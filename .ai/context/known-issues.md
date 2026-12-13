@@ -1,6 +1,7 @@
 ## Known Issues & Technical Debt
 
-> Last verified: 2026-11-20
+> Last verified: 2026-11-20; 2026-12-13 (L19 added — blocking-spinner/remount class still present in
+> `EventVisibilityGuard` and the events/tables/floor-plan routes)
 
 ## Firestore Security — P0 / P1 (from `docs/security/security-audit.md`)
 
@@ -128,6 +129,33 @@ change larger than the MVP scope. Cause + suggested fix only; no workaround is i
   is no focusable element to `userEvent`-click. This is a documented deviation, not a bug. **Open decision:** migrate the file
   wholesale to `userEvent` (it works on the mocked-canvas rows too, just slower), or add a documented exception in
   `.ai/skills/testing/SKILL.md` for suites whose primary interaction target is a mocked canvas/component double.
+
+## Routing / Visibility Guards (accepted, not fixed)
+
+- **L19 — `EventVisibilityGuard` still blocks the route with a full-page spinner; the events / tables / floor-plan routes
+  keep the defect class fixed for reservations on 2026-12-13.**
+  `src/modules/authorization/components/EventVisibilityGuard.tsx:11` returns `<LoadingSpinner />` whenever
+  `useEvent(eventId).isLoading`, so navigating to or deep-linking any guarded route replaces the page content with a
+  spinner until the event read settles: `operations/events/:eventId/floors/:floorId` (+ its
+  `tables/:tableId/{add,details,edit}` modal URLs), `operations/events/:eventId/edit`,
+  `operations/tables/events/:eventId/manage`, and
+  `operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` (`src/modules/routes.tsx`). It also reads a
+  **disabled** query as hidden: `useEvent` is disabled until the role/profile resolves (`enabled: !!eventId && isResolved`),
+  and a disabled TanStack query reports `isLoading === false` with `data === undefined`, so the guard's
+  `if (!eventQuery.data) return <Navigate to='/operations/events' replace />` line (`:13`) can fire during that window. The guard
+  is additionally a real element between `PermissionGuard` and its children, so a page that exists both inside and outside
+  its branch (`EventsPage` at `operations/events` vs `operations/events/:eventId/edit`) sits at a different element
+  position; the nested UPDATE `PermissionGuard` is an independent second cause of the same remount.
+  **Affected:** `src/modules/authorization/components/EventVisibilityGuard.tsx`, `src/modules/routes.tsx` (events READ
+  floors branch, events UPDATE edit, tables READ manage, reservations UPDATE floor-plan edit).
+  **Not fixed in this change:** the 2026-12-13 fix is scoped to the reservations list/details routes
+  (`ReservationVisibilityGuard` is now a settled-only, non-blocking gate) and deliberately left `EventVisibilityGuard`
+  untouched.
+  **Suggested fix (not applied):** rewrite the guard as a settled-only, non-blocking gate like
+  `ReservationVisibilityGuard` — render `<Outlet/>` while the event/role is unresolved, redirect only on a settled hidden
+  event — and decide whether the events list/edit hop should be restructured under one shared pathless guard so
+  `EventsPage` keeps its filter/search/page state (the nested UPDATE `PermissionGuard` is the layer that forces that
+  remount, so changing the visibility guard alone will not fix it).
 
 ## Knowledge Base
 

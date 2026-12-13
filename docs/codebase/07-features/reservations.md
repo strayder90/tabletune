@@ -40,7 +40,11 @@ stateDiagram-v2
 
 ## Implementation Details
 
-1. **Entry point:** `operations/reservations` renders `ReservationsPage`; add/edit/assign/details routes and `ReservationFloorPlanPage` share reservation state.
+1. **Entry point:** `operations/reservations` renders `ReservationsPage`; the details modal URL
+   (`…/:reservationId/details`) is the **same page instance** because one shared, non-blocking
+   `ReservationVisibilityGuard` wraps both routes inside the `reservations` READ gate — filter/tab/search/page state
+   survives list↔details. `/add` and `/edit` sit behind their own `PermissionGuard` layers and mount their own instance;
+   `AssignTablePage` and `ReservationFloorPlanPage` are separate pages. See [Pages: Reservations](../../pages/reservations.md#route-guards-shared-visibility-gate-and-list-state).
 2. **Components:** `ReservationCard`, `ReservationTable`, `ReservationTabs`, `StatCards`, `EventSelector`, `ReservationSearch`, `ReservationDetailModal`, `ReservationFormDialog`.
 3. **Hooks / state:** `useReservationsPage`, `useReservationsByEventWithStatus`, `useReservationsByVenue`, `useTableStatusMap`; query keys `reservationKeys`, `guestKeys`.
 4. **Services called:** `src/services/reservations.ts` (`createReservation`, `updateReservation`, `deleteReservation`, `createReservationWithTableAssignment`, `updateReservationWithTableSync`, `moveReservationToWaitingList`), `src/services/guests.ts` (`findOrCreateGuest`).
@@ -57,8 +61,8 @@ stateDiagram-v2
    `80px`, then `MOBILE_NAV_LIFT` = `max(80px, calc(64px + env(safe-area-inset-bottom)))`). The paper `maxHeight` is
    unchanged. Only one filter surface exists per viewport: the desktop tree is not mounted on
    mobile, and the sheet is not mounted at `sm+`. Filters apply on change without Apply/Reset; the drawer's open state is page-local and resets
-   whenever the success tree unmounts (viewport crossing, loading, error, venue error, dialog route) without clearing
-   search/selection. Add Reservation shows icon + label on both viewports, stays in the header, and is never mounted
+   whenever the success tree unmounts (viewport crossing, loading, error, venue error, add/edit route) without clearing
+   search/selection. Details is no longer one of those triggers — the shared guard keeps the page mounted. Add Reservation shows icon + label on both viewports, stays in the header, and is never mounted
    in the sheet. Interaction details are owned by [Pages: Reservations](../../pages/reservations.md).
 
 ## Source Code References

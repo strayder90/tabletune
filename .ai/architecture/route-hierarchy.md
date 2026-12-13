@@ -1,6 +1,8 @@
 # Route & Component Hierarchy
 
-> Last verified: 2026-09-15
+> Last verified: 2026-09-15; 2026-12-13 (reservations guard placement — ONE shared pathless, non-blocking
+> `ReservationVisibilityGuard` around the list + details routes; `/edit` + `/assign` keep their own guard inside the
+> UPDATE `PermissionGuard`)
 
 ## Provider Hierarchy (src/main.tsx)
 
@@ -64,12 +66,12 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
   /operations/events/:eventId/edit  ← EventsPage (edit-event dialog open)
   /operations/tables                ← TablesPage
   /operations/tables/events/:eventId/manage ← EventAllTablesPage
-  /operations/reservations          ← ReservationsPage
+  /operations/reservations          ← ReservationsPage          (shared ReservationVisibilityGuard — list + details)
   /operations/reservations/add      ← ReservationsPage (create-reservation dialog open)
-  /operations/reservations/:reservationId/details ← ReservationsPage (read-only detail modal)
-  /operations/reservations/:reservationId/edit ← ReservationsPage (edit-reservation dialog open)
-  /operations/reservations/assign/:reservationId ← AssignTablePage
-  /operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit ← ReservationFloorPlanPage
+  /operations/reservations/:reservationId/details ← ReservationsPage (read-only detail modal — same shared guard)
+  /operations/reservations/:reservationId/edit ← ReservationsPage (edit-reservation dialog open — guard inside UPDATE)
+  /operations/reservations/assign/:reservationId ← AssignTablePage (guard inside UPDATE)
+  /operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit ← ReservationFloorPlanPage (EventVisibilityGuard)
   /admin/staff                      ← StaffPage
   /admin/staff/add                  ← StaffPage (create-staff dialog open)
   /admin/staff/:staffId/edit        ← StaffPage (edit-staff dialog open)
@@ -138,6 +140,21 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 
 > **Current gap**: Routes are not lazy-loaded (`React.lazy()` + `Suspense`). This should be added for production.
 
+> **Reservations visibility gate (2026-12-13)**: the `reservations` READ `PermissionGuard` contains ONE pathless
+> `ReservationVisibilityGuard` whose children are `operations/reservations` (list) and
+> `operations/reservations/:reservationId/details` (modal). Sharing the element position keeps the single
+> `ReservationsPage` instance — and its local event/status-card/search/page/sheet state — mounted across list↔details.
+> The guard is **non-blocking**: it renders `<Outlet/>` for every pending/unresolved read (reservation, role/profile,
+> linked event) and redirects to `/operations/reservations` (`replace`) only on a settled hidden decision (missing
+> reservation, draft/deleted event, event read error). The windows where it must not decide early — the staff/hostess
+> projection window — are covered by reading the RAW cached detail document for its `eventId`.
+>
+> The UPDATE `reservations` `PermissionGuard` keeps its own nested `ReservationVisibilityGuard` around
+> `:reservationId/edit` and `assign/:reservationId`, and `EventVisibilityGuard` around the floor-plan edit route. The
+> UPDATE layer is pre-existing, so list↔edit still remounts the page; only the guard's full-page spinner is gone.
+> **Known issue:** `EventVisibilityGuard` (events list/edit, tables manage, reservation floor-plan edit) still uses the
+> blocking full-page spinner pattern — see [Known Issues](../context/known-issues.md).
+
 > **Venue-existence gate (non-staff)**: `OnboardingGuard` and `DashboardGuard` mount `useOnboardingGate()` first.
 > While `hasVenues === null` (never resolved all-initial / reload), the guard renders `LoadingSpinner` — or
 > `ErrorState` with retry when the first-run query failed. A background refetch error (stale `hasVenues` resolved)
@@ -181,12 +198,17 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
           ├── /operations/events/:eventId/edit → EventsPage (edit-event dialog open)
           ├── /operations/tables         → TablesPage
           ├── /operations/tables/events/:eventId/manage → EventAllTablesPage
-          ├── /operations/reservations   → ReservationsPage
-          ├── /operations/reservations/add → ReservationsPage (create-reservation dialog open)
-          ├── /operations/reservations/:reservationId/details → ReservationsPage (read-only detail modal)
-          ├── /operations/reservations/:reservationId/edit → ReservationsPage (edit-reservation dialog open)
-          ├── /operations/reservations/assign/:reservationId → AssignTablePage
-          ├── /operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit → ReservationFloorPlanPage
+          ├── [reservations READ PermissionGuard]
+          │   ├── [ReservationVisibilityGuard — pathless, non-blocking, SHARED]
+          │   │   ├── /operations/reservations   → ReservationsPage
+          │   │   └── /operations/reservations/:reservationId/details → ReservationsPage (read-only detail modal)
+          │   ├── [reservations CREATE PermissionGuard] /operations/reservations/add → ReservationsPage
+          │   └── [reservations UPDATE PermissionGuard]
+          │       ├── [ReservationVisibilityGuard — pathless, non-blocking]
+          │       │   ├── /operations/reservations/:reservationId/edit → ReservationsPage (edit-reservation dialog open)
+          │       │   └── /operations/reservations/assign/:reservationId → AssignTablePage
+          │       └── [EventVisibilityGuard — blocking]
+          │           └── /operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit → ReservationFloorPlanPage
           ├── /admin/staff               → StaffPage
           ├── /admin/staff/add           → StaffPage (create-staff dialog open)
           ├── /admin/staff/:staffId/edit → StaffPage (edit-staff dialog open)

@@ -232,10 +232,16 @@ export const RoutesConfig: RouteObject[] = [
                             {
                                 element: <PermissionGuard resource='reservations' action={READ}/>,
                                 children: [
-                                    {path: 'operations/reservations', element: <ReservationsPage />},
+                                    // ONE shared pathless guard around the list and
+                                    // the details modal keeps `ReservationsPage` at
+                                    // the same element position for both routes, so
+                                    // React preserves its instance (and local filter/
+                                    // search/page state) across list↔details. The
+                                    // guard is non-blocking while it resolves.
                                     {
                                         element: <ReservationVisibilityGuard />,
                                         children: [
+                                            {path: 'operations/reservations', element: <ReservationsPage />},
                                             {path: 'operations/reservations/:reservationId/details', element: <ReservationsPage />},
                                         ],
                                     },

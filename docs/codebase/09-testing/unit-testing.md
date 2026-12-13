@@ -4,7 +4,7 @@
 Describes unit and component test coverage across modules, hooks, services, and utilities. Audience: developers writing or reviewing tests in `src/`.
 
 ## Overview
-The repository contains 234 unit and component test files under `src/` as of 2026-12-12, including separate `EventVisibilityGuard.test.tsx` and `ReservationVisibilityGuard.test.tsx` suites. The historical 2026-11-29 baseline reported 4505 passing tests across 231 files. Test files are discovered by the Vitest include pattern. Tests use React Testing Library for components, Jest-dom matchers for assertions, and shared Firebase and PWA mocks from `src/testing/`.
+The repository contains 235 unit and component test files under `src/` as of 2026-12-13, including separate `EventVisibilityGuard.test.tsx` and `ReservationVisibilityGuard.test.tsx` suites and the reservations route-transition suite (`src/modules/__tests__/routes.reservationsStatePreservation.test.tsx`). The historical 2026-11-29 baseline reported 4505 passing tests across 231 files. Test files are discovered by the Vitest include pattern. Tests use React Testing Library for components, Jest-dom matchers for assertions, and shared Firebase and PWA mocks from `src/testing/`.
 
 | Target | Typical location | Example |
 |---|---|---|
@@ -30,7 +30,7 @@ Covered areas include app components and hooks, authorization guards, dashboard 
 Unit tests depend on the configuration in [Test Architecture](test-architecture.md) and complement the emulator suites in [Integration Testing](integration-testing.md). Quality thresholds are in [Coverage and Quality](coverage-and-quality.md). Adjacent hub: [API and Integrations Overview](../08-api-and-integrations/api-overview.md).
 
 ## Important Considerations
-Count of 231 files (2026-11-29) is a source-derived snapshot, not a guaranteed constant. Achieved coverage is UNKNOWN because no coverage run was executed during the source-verified audit. Tests run under relaxed TypeScript settings, so passing tests do not prove strict app compilation. Mocked Firebase means unit tests do not validate security rules; use the emulator suites for that.
+Count of 231 files (2026-11-29) and the current 235 (2026-12-13) are source-derived snapshots, not a guaranteed constant. Achieved coverage is UNKNOWN because no coverage run was executed during the source-verified audit. Tests run under relaxed TypeScript settings, so passing tests do not prove strict app compilation. Mocked Firebase means unit tests do not validate security rules; use the emulator suites for that.
 
 ## Related Documentation
 - [Section hub](testing-overview.md) and [Testing page guide](../../pages/testing.md).

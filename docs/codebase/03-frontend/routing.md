@@ -22,8 +22,18 @@ Routing is declared centrally in `src/modules/routes.tsx` and rendered by `src/T
 `src/modules/routes.tsx:42` documents that `PermissionGuard` has no `redirectTo` anywhere; the table in that file is the authoritative route list. Protected operational pages are wrapped by `DashboardLayout`. The app index under `DashboardLayout` navigates to `/operations/events`. Legacy `/admin/venue` redirects to `/admin/settings` and is not a live page. Navigation visibility is computed from the same permission vocabulary by `anyGate`, `isNavGateSatisfied`, and `isNavItemVisible` in `src/modules/dashboard/utils/navGating.ts`, and by `isSettingsGateSatisfied` in `src/modules/settings/utils/settingsGates.ts`. There is no route-level `React.lazy()` or Suspense.
 
 Event and reservation direct routes additionally use centralized visibility guards. `EventVisibilityGuard` redirects every
-role away from a `draft` event, while `ReservationVisibilityGuard` resolves the linked event before rendering a
-reservation detail/assign route. These guards use the same centralized hook projection and do not change Firestore ACLs.
+role away from a `draft` event, while `ReservationVisibilityGuard` resolves the linked event before admitting a reservation
+route. These guards use the same centralized hook projection and do not change Firestore ACLs.
+
+Reservations are guarded by **one shared pathless `ReservationVisibilityGuard`** inside the `reservations` READ
+`PermissionGuard`, wrapping both `operations/reservations` (list) and
+`operations/reservations/:reservationId/details` (modal). Sharing the element position keeps the `ReservationsPage`
+instance — and its local event/status-card/search/page state — alive across list↔details. The guard is
+**non-blocking**: pending or unresolved reads render `<Outlet/>`, and only a settled hidden decision redirects to the list
+(`replace`). `/edit` and `/assign/:reservationId` keep their own guard nested inside the UPDATE `PermissionGuard`; that
+layer is pre-existing, so list↔edit still remounts `ReservationsPage`. **Known issue:** `EventVisibilityGuard` and the
+events/tables/floor-plan routes still use the blocking full-page spinner pattern — recorded in
+[Known Issues](../../../.ai/context/known-issues.md).
 
 ## Source Code References
 - `src/modules/routes.tsx` (`RoutesConfig`) — full route table and guard composition.
@@ -47,5 +57,5 @@ Routing depends on guards in the authorization module and on layouts in [Layouts
 
 > **Status:** Implemented
 > **Scope covered:** Route table, guard chain, redirects, and navigation gating.
-> **Verified against:** `src/modules/routes.tsx` (`RoutesConfig`), `src/modules/authorization/components/PermissionGuard.tsx` (`PermissionGuard`)
-> **Not covered / gaps:** `PermissionGuard` misuse branches render blank output; no route-level lazy loading.
+> **Verified against:** `src/modules/routes.tsx` (`RoutesConfig`), `src/modules/authorization/components/PermissionGuard.tsx` (`PermissionGuard`), `src/modules/authorization/components/ReservationVisibilityGuard.tsx` (`ReservationVisibilityGuard`)
+> **Not covered / gaps:** `PermissionGuard` misuse branches render blank output; no route-level lazy loading. `EventVisibilityGuard` still blocks the whole route with a spinner while its event read resolves.

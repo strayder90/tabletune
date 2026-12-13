@@ -1,6 +1,8 @@
 # Testing Strategy
 
-> Last verified: 2026-12-12 (targeted TableCard, TablesPage, and date-utils suites passed); 2026-11-29 post-remediation
+> Last verified: 2026-12-13 (new `routes.reservationsStatePreservation.test.tsx` route-transition suite; guard suites
+> updated for the non-blocking `ReservationVisibilityGuard` — pending now renders the outlet, not a spinner); 2026-12-12
+> (targeted TableCard, TablesPage, and date-utils suites passed); 2026-11-29 post-remediation
 > full-suite rerun after the app-wide clear-search helper suite, pagination tests, audit-test fixes and table/reservation
 > header/stat-card polish
 
@@ -13,7 +15,7 @@
 
 ## Coverage
 
-**234 test files on disk (2026-12-12, after adding Event and Reservation visibility guard suites)** — counted via `src/**/*.test.{ts,tsx}`. 238 files under `__tests__/` directories — 4 are non-test helpers (`testUtils.ts` and three `types.ts` stubs, including `src/modules/floorEditor/__tests__/types.ts`). Coverage threshold: ≥90% per module (enforced by orchestrator). Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc. The 2026-11-29 historical baseline reported 4505 passing tests across 231 files; 2026-12-12 added two guard suites with six focused tests.
+**235 test files on disk (2026-12-13, after adding the reservations route-transition suite)** — counted via `src/**/*.test.{ts,tsx}`. 239 files under `__tests__/` directories — 4 are non-test helpers (`testUtils.ts` and three `types.ts` stubs, including `src/modules/floorEditor/__tests__/types.ts`). Coverage threshold: ≥90% per module (enforced by orchestrator). Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc. The 2026-11-29 historical baseline reported 4505 passing tests across 231 files; 2026-12-12 added two guard suites, and 2026-12-13 added the route-transition suite plus the non-blocking guard rewrites.
 
 ## Test File Organization
 
@@ -92,10 +94,11 @@ src/
 - **ActivityRow:** Tests tone icon/colors per tone, guest name as primary line, status label on its own line, detail line (table • guests • activity title), "No table assigned" red accent, relative time
 
 ### Route / Guard Testing
-- **routes.test.tsx:** renders the real `RoutesConfig` guard tree under `MemoryRouter` (leaf pages stubbed). Covers: unauthenticated deep link → sign-in, allowed dashboard access, permission-denied route → inline "No access", the `/admin/roles` capability + role allow-list matrix, ungated settings hub and self-service sub-routes, legacy `/admin/venue` replace-redirect, and the wildcard.
+- **routes.test.tsx:** renders the real `RoutesConfig` guard tree under `MemoryRouter` + a scoped `QueryClientProvider` (leaf pages stubbed; the reservations guard reads the query cache, and `useReservation`/`useEvent` are overridden with pending reads so the non-blocking guard never redirects on an unresolved document). Covers: unauthenticated deep link → sign-in, allowed dashboard access, permission-denied route → inline "No access", the `/admin/roles` capability + role allow-list matrix, ungated settings hub and self-service sub-routes, legacy `/admin/venue` replace-redirect, and the wildcard.
+- **routes.reservationsStatePreservation.test.tsx:** route-transition regression suite for the shared non-blocking `ReservationVisibilityGuard`. Pins: list → details does not remount the page and preserves its local input state (`mountTracker`); the page is not blanked by a spinner while the reservation/event detail reads resolve; a hidden draft event still redirects `/details` to `/operations/reservations`; the UPDATE-gated `/edit` route is reachable without a blocking spinner; and a `reservations` READ-only user is still denied `/edit` (inline "No access", neither the page nor a spinner rendered).
 - **AuthorizationGuard.test.tsx:** unit-level auth states (uninitialized → null, unauthenticated → redirect, authenticated → Outlet).
-- **EventVisibilityGuard.test.tsx:** visible event outlet, hidden draft redirect, and loading state.
-- **ReservationVisibilityGuard.test.tsx:** visible linked event outlet, hidden draft-linked reservation redirect, and loading state.
+- **EventVisibilityGuard.test.tsx:** visible event outlet, hidden draft redirect, and loading state — `EventVisibilityGuard` still renders `LoadingSpinner` while its event read resolves.
+- **ReservationVisibilityGuard.test.tsx:** non-blocking gate matrix — outlet while the reservation/role/linked-event reads are pending (no spinner), outlet for the plain list route, for a reservation with no `eventId`, and for the staff/hostess projection window; redirect for a hidden draft-linked reservation, a settled missing reservation, a settled reservation read error, and a linked-event error (fail closed); outlet when the linked event settles visible.
 
 ### Utility Function Testing
 - **`date-utils.test.ts`** — covers shared date helpers, including the additive `formatDateDayMonthYear` display formatter

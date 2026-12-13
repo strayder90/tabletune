@@ -1,6 +1,9 @@
 # Page: Reservations
 
-> Last verified: 2026-11-29 (`/operations/reservations` uses the four `StatCards` as the only status filter, in the order
+> Last verified: 2026-12-13 (the list and `…/:reservationId/details` share ONE non-blocking pathless
+> `ReservationVisibilityGuard`, so opening/closing the detail modal no longer remounts `ReservationsPage` or resets its
+> event/status-card/search/page state; the guard redirects only after a settled hidden decision. Earlier verification:
+> 2026-11-29 (`/operations/reservations` uses the four `StatCards` as the only status filter, in the order
 > `Pending` → `Waiting` → `CHECKED` → `Total` with `Pending` selected by default (`'upcoming'`); exactly one card selected
 > at a time, search still spans every status, and `ReservationTabs` is gone. The selected card has a status-colored glow
 > (Pending orange, Waiting purple, CHECKED green, Total blue); unselected cards keep the existing neutral borders and no
@@ -39,6 +42,8 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
 - `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` → ReservationFloorPlanPage
 - Auth required (AuthorizationGuard)
 - Inside DashboardLayout
+- List + details share one non-blocking pathless `ReservationVisibilityGuard`; `/edit` and `/assign` keep their own guard
+  inside the UPDATE gate — see [Route guards](#route-guards-shared-visibility-gate-and-list-state)
 
 ### `ReservationFloorPlanPage` floor view
 
@@ -112,6 +117,50 @@ at the table level while that guard is still false.
   unchanged org scope and `getVenueOrg` cross-check. The shipped default masks give Hostess and Staff
   `READ|CREATE|UPDATE` (7) — they work reservations but cannot delete one.
 - Full enforcement story: [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
+
+### Route guards: shared visibility gate and list state
+
+Two layers gate the reservations routes, in this order:
+
+1. **`PermissionGuard`** — `reservations` READ for the list **and** `…/:reservationId/details`; CREATE for `/add`; UPDATE
+   for `…/:reservationId/edit`, `…/assign/:reservationId` and the floor-plan edit route.
+2. **`ReservationVisibilityGuard`** — a **pathless** element *inside* the READ gate wrapping the list and the details route
+   together, plus a second one inside the UPDATE gate wrapping `/edit` and `/assign/:reservationId`.
+
+**The READ guard is shared on purpose.** The list and the details modal resolve to the same element position in the route
+tree, so React keeps the **same `ReservationsPage` instance** when the modal opens and closes. The page's local
+`selectedEventId`, status card (`activeTab`), `searchQuery`, `page` and filter-sheet state therefore survive
+list ↔ details. The modal stays URL-derived (`useParams` + `location.pathname.endsWith('/details')`), so a deep link to
+`…/details` still opens the modal directly.
+
+**The guard never blocks.** While the reservation document, the operator role, or the linked event is still resolving it
+renders its `<Outlet/>` — no full-page `LoadingSpinner`. Only a **settled-and-hidden** decision bounces (`replace`) to
+`/operations/reservations`:
+
+| Guard state | Result |
+|---|---|
+| No `reservationId` (the plain list route) | Outlet |
+| Role/profile unresolved | Outlet — a disabled event query is not read as "hidden" |
+| Reservation or linked event not settled | Outlet — no spinner, no premature redirect |
+| Reservation settled with data, linked event visible | Outlet |
+| Reservation settled with no projected data while its linked event resolves | Outlet — the staff/hostess projection window |
+| Reservation has no linked `eventId` | Outlet (unchanged prior behaviour) |
+| Settled hidden: missing reservation, draft/deleted event, or event read error | `Navigate` to the list (`replace`) — fail closed |
+
+Deep-link draft visibility is unchanged: staff/hostess are still redirected away from a reservation whose event is a draft
+on `details`, `edit` and `assign`. For the window in which `useReservation` projects `data` to `null`, the guard recovers
+the raw `eventId` from the already-cached detail document (read-only — no extra fetch and no second cache entry).
+
+Scope notes:
+
+- **`/edit` still remounts the page** (`/assign` is a separate page anyway). `/edit` and `/assign/:reservationId` keep
+  their own `ReservationVisibilityGuard` inside the UPDATE `PermissionGuard`, and that extra route layer (pre-existing,
+  predates the visibility guards) replaces the `ReservationsPage` instance on list ↔ edit. This fix removes that guard's
+  full-page spinner and keeps the page-level unknown-id redirect (`replace` to the list); it does **not** make
+  list ↔ edit state-preserving.
+- **Known issue, not fixed here:** `EventVisibilityGuard` — used by the events list/edit, `/operations/tables/events/:eventId/manage`
+  and the reservation floor-plan edit route — still uses the blocking full-page spinner pattern. Tracked in
+  [Known issues → routing/visibility guards](../../.ai/context/known-issues.md).
 
 ### Organization resolution is role-aware
 

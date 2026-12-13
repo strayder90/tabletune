@@ -1,5 +1,6 @@
 import React from 'react';
 import {MemoryRouter, useLocation, useRoutes} from 'react-router-dom';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {act, render, screen} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
@@ -11,6 +12,8 @@ import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate'
 import {PermissionAction} from '@/utils/permission';
 
 const mockUsePermissionGate = vi.hoisted(() => vi.fn());
+const mockUseReservation = vi.hoisted(() => vi.fn());
+const mockUseEvent = vi.hoisted(() => vi.fn());
 
 // The route tree is a data structure of REAL guards (AuthorizationGuard →
 // OnboardingGuard / DashboardGuard → PermissionGuard); only the leaf pages and
@@ -19,6 +22,29 @@ const mockUsePermissionGate = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: mockUsePermissionGate,
 }));
+
+// The reservations visibility guard is a non-blocking pass-through while its
+// detail/event reads are pending. Overriding only those two hooks keeps every
+// unrelated route test off real Firestore and stops the guard from redirecting
+// on an unresolved reservation; the rest of each module stays real so the
+// import surface used by other pages is intact.
+vi.mock('@/hooks/reservations.hooks', async () => {
+    const actual = await vi.importActual<typeof import('@/hooks/reservations.hooks')>('@/hooks/reservations.hooks');
+
+    return {
+        ...actual,
+        useReservation: mockUseReservation,
+    };
+});
+
+vi.mock('@/hooks/events.hooks', async () => {
+    const actual = await vi.importActual<typeof import('@/hooks/events.hooks')>('@/hooks/events.hooks');
+
+    return {
+        ...actual,
+        useEvent: mockUseEvent,
+    };
+});
 
 vi.mock('@/hooks/users.hooks', async () => {
     const actual = await vi.importActual<typeof import('@/hooks/users.hooks')>('@/hooks/users.hooks');
@@ -114,6 +140,12 @@ vi.mock('@modules/reservations/pages/ReservationsPage', () => ({
  * URL (e.g. after a `<Navigate replace />`).
  */
 function renderRoutes(initialEntries: string[]): void {
+    // The reservations visibility guard reads the query cache (read-only), so
+    // the route tree needs a QueryClient — scoped to this render.
+    const queryClient = new QueryClient({
+        defaultOptions: {queries: {retry: false, gcTime: 0}},
+    });
+
     function RoutesRenderer(): React.JSX.Element {
         const element = useRoutes(RoutesConfig);
 
@@ -128,10 +160,12 @@ function renderRoutes(initialEntries: string[]): void {
 
     render(
         <Provider store={store}>
-            <MemoryRouter initialEntries={initialEntries}>
-                <LocationProbe />
-                <RoutesRenderer />
-            </MemoryRouter>
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter initialEntries={initialEntries}>
+                    <LocationProbe />
+                    <RoutesRenderer />
+                </MemoryRouter>
+            </QueryClientProvider>
         </Provider>
     );
 }
@@ -146,6 +180,20 @@ describe('RoutesConfig route tree', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockUsePermissionGate.mockReturnValue(createPermissionGate());
+        // Pending (non-settled) reads: the guard renders its outlet, so route
+        // tests never depend on reservation/event fetch timing.
+        mockUseReservation.mockReturnValue({
+            data: undefined,
+            isPending: true,
+            isSuccess: false,
+            isError: false,
+        });
+        mockUseEvent.mockReturnValue({
+            data: undefined,
+            isPending: true,
+            isSuccess: false,
+            isError: false,
+        });
         signIn();
     });
 
