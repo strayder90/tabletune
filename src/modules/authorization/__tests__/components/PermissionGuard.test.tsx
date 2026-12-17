@@ -38,6 +38,7 @@ function renderGuard(props: GuardProps, initialEntries: string[] = ['/protected'
                     <Route path='/' element={<div>Sign In Page</div>} />
                     <Route path='/fallback' element={<div>Fallback Page</div>} />
                     <Route path='/previous' element={<div>Previous Page</div>} />
+                    <Route path='/dashboard' element={<div>Dashboard Page</div>} />
                 </Routes>
             </MemoryRouter>
         </Provider>
@@ -254,23 +255,23 @@ describe('PermissionGuard', () => {
         expect(
             screen.getByText('You do not have permission to view this area. Ask an administrator if you need access.')
         ).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: 'Go back'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Go to dashboard'})).toBeInTheDocument();
         // The technical-details collapse stays hidden (no error is passed in).
         expect(screen.queryByText('Show Technical Details')).not.toBeInTheDocument();
     });
 
-    test('the no-access Go back action navigates to the previous entry', () => {
+    test('the no-access action navigates to the dashboard', () => {
         mockUsePermissionGate.mockReturnValue(allowAllGate({can: () => false}));
 
-        // MemoryRouter starts on the LAST initial entry, so '/protected' must come last
-        // for navigate(-1) to have a real previous entry to land on.
         renderGuard({resource: 'venues'}, ['/previous', '/protected']);
 
         act(() => {
-            screen.getByRole('button', {name: 'Go back'}).click();
+            screen.getByRole('button', {name: 'Go to dashboard'}).click();
         });
 
-        expect(screen.getByText('Previous Page')).toBeInTheDocument();
+        expect(screen.getByText('Dashboard Page')).toBeInTheDocument();
+        expect(screen.queryByText('Previous Page')).not.toBeInTheDocument();
+        expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
     });
 
     test('renders the inline no-access state for a denied capability', () => {

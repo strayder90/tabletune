@@ -37,7 +37,7 @@ The role document feeds two INDEPENDENT paths: the frontend `usePermissionGate` 
 4. **Services called:** `src/services/permissions.ts` (`getPermission`, `getPermissions`), `src/services/roles.ts` (`getRole`), `src/services/users.ts` (`getUser`).
 5. **Collections accessed:** `users`, `roles`, `permissions`; write checks apply to `venues`, `floors`, `tables`, `events`, `reservations`, and `staff`.
 6. **Authorization checks:** `PermissionAction` bits `READ=1, CREATE=2, UPDATE=4, DELETE=8, ALL=15`; `hasPermission`, `maskHasAny`, and `hasCapability` (strict `true`); role allow-lists via `isRoleAllowed`.
-7. **Post-success behaviour:** An allowed gate renders children and sets `isReady`; a denied `PermissionGuard` renders an inline "No access" `ErrorState` with no `redirectTo`. Cache invalidation occurs on role/permission mutations through `roleKeys` and `permissionKeys`.
+7. **Post-success behaviour:** An allowed gate renders children and sets `isReady`; a denied `PermissionGuard` renders an inline "No access" `ErrorState` with no `redirectTo` and a primary "Go to dashboard" action that navigates to `/dashboard` (replace). Cache invalidation occurs on role/permission mutations through `roleKeys` and `permissionKeys`.
 8. **Error handling:** Missing, dangling, or cross-org `roleId` fails closed — rules `can()` returns 0 and `usePermissionGate` waits or denies. `PermissionGuard` misuse branches render `null` with no recovery UI (deferred finding L14).
 
 ## Source Code References

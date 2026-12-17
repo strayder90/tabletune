@@ -37,7 +37,7 @@ const LOAD_ERROR_DESCRIPTION =
  *     allow-list) → `<Outlet/>`,
  *  7. denied + `redirectTo` → redirect (carrying `state.from`),
  *  8. denied without `redirectTo` → inline "No access" state with a
- *     "Go back" action.
+ *     "Go to dashboard" action.
  */
 function PermissionGuard({
     resource,
@@ -135,14 +135,14 @@ function PermissionGuard({
         return <Navigate to={redirectTo} replace state={{from: location}}/>;
     }
 
-    // 8 — no escape hatch configured: explain and offer a way back.
+    // 8 — no escape hatch configured: explain and offer a safe route out.
     return (
         <ErrorState
             title={NO_ACCESS_TITLE}
             description={NO_ACCESS_DESCRIPTION}
             primaryAction={{
-                label: 'Go back',
-                onClick: () => { navigate(-1); },
+                label: 'Go to dashboard',
+                onClick: () => { navigate('/dashboard', {replace: true}); },
             }}
         />
     );

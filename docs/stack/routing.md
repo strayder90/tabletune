@@ -38,7 +38,7 @@ now gated on `venues` READ only). Nested create/edit `PermissionGuard`s still re
 
 **No route passes `redirectTo` to `PermissionGuard`** anywhere in the tree: the prop exists, but every candidate bounce
 target is itself gated, so a redirect would loop. A denied route renders an inline "No access" `ErrorState` with a
-**Go back** action; a failed permission read renders a retryable error. `isReady` / `isError` / `retry` / `isBypass` come from `usePermissionGate`
+**Go to dashboard** action (navigates to `/dashboard`, replace); a failed permission read renders a retryable error. `isReady` / `isError` / `retry` / `isBypass` come from `usePermissionGate`
 ([details](auth-flow.md#permissionguard--usepermissiongate)).
 
 ### Layout notes
@@ -77,5 +77,5 @@ This keeps routes defined without building features before their phase. When imp
 - The catch-all `*` route must always be last
 - Route paths use `kebab-case`
 - Route params use `camelCase` (e.g., `:eventId`)
-- No route passes `redirectTo` to `PermissionGuard` — denied routes render the inline "No access" state
+- No route passes `redirectTo` to `PermissionGuard` — denied routes render the inline "No access" state with a "Go to dashboard" action
 - Do NOT use `React.lazy()` for code splitting — not yet needed at MVP stage

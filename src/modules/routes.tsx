@@ -45,7 +45,7 @@ const {READ, CREATE, UPDATE} = PermissionAction;
  * `PermissionGuard` deliberately has NO `redirectTo` anywhere in the tree: every
  * candidate bounce target is itself gated, so a redirect would loop. Instead
  * a denied route renders the inline "No access" state, which the operator can
- * escape with "Go back" / the drawer.
+ * escape with "Go to dashboard" / the drawer.
  */
 export const RoutesConfig: RouteObject[] = [
     {

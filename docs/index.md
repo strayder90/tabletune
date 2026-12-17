@@ -282,7 +282,7 @@ src/
 | `/admin/venue` | Redirect to `/admin/settings` | Yes | AuthorizationGuard → DashboardGuard |
 | `*` | Redirect to `/` | — | — |
 
-`PermissionGuard` never sets `redirectTo`: a denied route renders an inline "No access" state with a Go back escape,
+`PermissionGuard` never sets `redirectTo`: a denied route renders an inline "No access" state with a "Go to dashboard" escape,
 because every candidate bounce target is itself gated and would loop.
 
 ### Data Flow

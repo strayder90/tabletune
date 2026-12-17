@@ -242,7 +242,7 @@ settings hub). Both are **fail-closed**.
   `roles` allow-list is ANDed on top for surfaces the rules authorize by enum (e.g. `/admin/roles` requires `manager`).
 - **No route passes `redirectTo` to `PermissionGuard`, ever.** The component supports the prop, but every candidate
   bounce target is itself gated, so using it would loop. A denied route renders an inline "No access" `ErrorState` with
-  a **Go back** action; the operator escapes via that or the drawer.
+  a **Go to dashboard** action (navigates to `/dashboard`, replace); the operator escapes via that or the drawer.
 
 ## Logout Flow
 

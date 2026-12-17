@@ -42,7 +42,7 @@ source-verified chain above when the two disagree.
 - **Frontend-only gates:** dashboard/floor-preview/activity-log/analytics/roles-manage capabilities are not enforced in
   rules; read ACLs are org-scoped only. (`venues.switch` was retired 2026-12-12; it was likewise never enforced by rules.)
 - **Fail-closed:** missing, dangling, or cross-org role docs deny in both frontend gates and rules. `PermissionGuard`
-  renders an inline "No access" state instead of redirecting.
+  renders an inline "No access" state with a "Go to dashboard" action instead of redirecting.
 - **Freshness:** "live" views use 30-second polling (`DASHBOARD_POLL_INTERVAL_MS`), not Firestore `onSnapshot`.
 - **Responsive:** mobile (<600px) presents cards; tablet and desktop (>=600px) present tables.
 

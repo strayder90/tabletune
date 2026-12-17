@@ -77,7 +77,7 @@ Three helper functions were added to `.config/firebase/firestore.rules`:
   for the whole application, and every surface reads from it.
 - **Two gate components** (`src/modules/authorization/components/`):
   - `PermissionGuard` — decides whether a **route** opens. Denied routes show a plain "No access" screen with a
-    "Go back" button instead of the page.
+    "Go to dashboard" button instead of the page.
   - `Can` — decides whether a **control** (button, menu entry, column) exists. Unauthorized controls are *hidden*, not
     greyed out: a disabled "Add Venue" still advertises an action you can never perform.
 - **Routes are now gated** (`src/modules/routes.tsx`):

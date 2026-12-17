@@ -73,7 +73,7 @@ PermissionGuard`:
 - **`AuthorizationGuard`** checks `authInitialized` **before** `isAuthenticated` and renders `null` while uninitialized.
 - **`OnboardingGuard` / `DashboardGuard`** settle the Firestore profile first, let org-assigned staff bypass via
   `isStaffRole`, and show a retryable `ErrorState` on a failed read instead of spinning forever.
-- **`PermissionGuard`** is **fail-closed**: a denied route renders an inline "No access" state with Go back. **No route
+- **`PermissionGuard`** is **fail-closed**: a denied route renders an inline "No access" state with "Go to dashboard". **No route
   passes `redirectTo`** — every bounce target is itself gated and would loop.
 
 Notable gates: `/venues` is gated on `venues` READ (the `venues.switch` capability was retired 2026-12-12; the generic
