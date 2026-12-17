@@ -1,6 +1,7 @@
 # Floor Editor — Complete UI & Functional Specification
 
-> Last updated: 2026-11-21 (status reconciled against code; see [Documentation Audit](../documentation-audit.md))
+> Last updated: 2026-12-17 (selection highlight split between editor and event floor); 2026-11-21 (status reconciled
+> against code; see [Documentation Audit](../documentation-audit.md))
 > This document is the canonical **target-state** specification. Current implemented behaviour is documented in
 > [Floor Canvas](../pages/floor-canvas.md); [Floor Plan Editor](floor-plan-editor.md) is a historical design reference.
 
@@ -147,7 +148,8 @@ locked, "coming soon"). Tools has Select (active) and Draw (placeholder).
 #### Select Tool (active by default)
 
 - Click to select elements on canvas
-- Static high-contrast red ring (#F87171) and pulsing red body overlay appear on selection
+- Editor selection shows a static, non-red primary-blue ring (#5B8CFF) — no pulse or body overlay
+- Event-floor operational highlight (previewMode + tableClickable) keeps the red ring and pulsing overlay
 - Click empty canvas to deselect
 - **Status: ✅ Implemented**
 
@@ -281,7 +283,8 @@ The canvas is configurable via Properties Panel → Floor Settings → Width / H
 
 #### Selection
 
-- Click element → selected (static high-contrast red ring #F87171 + pulsing body overlay)
+- Click element → selected (static primary-blue ring #5B8CFF in the editor; red ring + pulsing body overlay only on
+  the event floor)
 - Click same element again → deselects (toggle)
 - Click empty canvas → deselects all
 - **Status: ✅ Implemented** (single selection only)
@@ -357,11 +360,13 @@ they want — this example is for inspiration, NOT a strict build specification.
 #### 8. Selected Element Visual
 
 - **Description:** When an element is selected, it shows visible handles
-- **Visual:** Static high-contrast red (#F87171) outer ring with a pulsing body-matching red overlay
+- **Visual:** Editor — static primary-blue (#5B8CFF) outer ring, no overlay and no animation. Event floor — static
+  high-contrast red (#F87171) outer ring with a pulsing body-matching red overlay
 - **Handles:** Move (entire element), Resize (corner handles), Rotate (top center handle)
-- **Status: ⚠️ Partially implemented** — selected tables render a static red ring (Circle or Rect offset by 6px with
-  3px stroke) plus a body-matching red overlay pulsing from opacity 0.2 to 0.6 over 0.6s with EaseInOut/yoyo/infinite
-  repeat. Status-body colors remain readable. Resize handles and rotation handles are NOT implemented.
+- **Status: ⚠️ Partially implemented** — selected tables render a static ring (Circle or Rect offset by 6px with
+  3px stroke): blue in the editor, red on the event floor. Only the event-floor highlight adds a body-matching red
+  overlay pulsing from opacity 0.2 to 0.6 over 0.6s with EaseInOut/yoyo/infinite repeat. Status-body colors remain
+  readable. Resize handles and rotation handles are NOT implemented.
 
 ---
 
@@ -588,10 +593,10 @@ implementation status.
 | Table Rotation UI in panel                    | ❌ Not implemented  | `rotation` field exists in data, no control                                                                                                       |
 | Appearance color picker                       | ❌ Not implemented  | Colors are status-driven only                                                                                                                     |
 | **Selection**                                 |
-| Single-click selection                        | ✅ Implemented      | Static red ring + pulsing body overlay (#F87171), toggle deselect                                                                                |
+| Single-click selection                        | ✅ Implemented      | Static blue ring (#5B8CFF) in editor; event floor keeps red ring + pulsing overlay (#F87171); toggle deselect                                   |
 | Multi-selection (Ctrl+click)                  | ❌ Not implemented  | Single selection only                                                                                                                             |
 | Shift-drag rectangle selection                | ❌ Not implemented  | No marquee select                                                                                                                                 |
-| Selection ring with handles                   | ⚠️ Partial         | Static red ring + pulsing overlay exist; resize/rotate handles missing                                                                           |
+| Selection ring with handles                   | ⚠️ Partial         | Static ring exists (blue in editor, red on event floor with pulsing overlay); resize/rotate handles missing                                    |
 | **Properties Panel**                          |
 | Label field                                   | ✅ Implemented      | Save-on-blur                                                                                                                                      |
 | Capacity field                                | ✅ Implemented      | Clamped 1–20                                                                                                                                      |
@@ -762,13 +767,23 @@ interface FloorElement {
 
 ### Selection Highlight
 
-- Color: #F87171 (high-contrast red, distinct from every status-body color)
-- Static ring: round Circle uses `radius + 6`; rectangular Rect uses `x = -3, y = -3, width + 6, height + 6`;
-  both use `strokeWidth = 3`. The ring has no animated opacity.
-- Body overlay: body-matching Circle/Rect with `fill = #F87171`, baseline `opacity = 0.2`, `listening = false`,
-  no stroke and no shadow
-- Pulse: overlay opacity 0.2 → 0.6, `duration = 0.6`, `Konva.Easings.EaseInOut`, `yoyo: true`, `repeat: Infinity`;
-  tween destroyed with overlay opacity restored to 0.2 on deselect/unmount
+`TableShape` renders one of two visually distinct selection cues based on mode:
+
+- **Editor selection** (`previewMode = false`): a static primary-blue ring (`#5B8CFF`) only. No body overlay, no
+  opacity animation and no `Konva.Tween`. This is deliberate — a pulsing red table reads as an alarm while laying out
+  a floor. Selection still drives `PropertiesPanel`.
+- **Event-floor operational highlight** (`previewMode = true` and `tableClickable = true`, used by `EventFloorPage`,
+  `EventAllTablesPage` and `ReservationFloorPlanPage`): the high-visibility red cue is unchanged —
+  - Color: #F87171 (high-contrast red, distinct from every status-body color)
+  - Static ring: round Circle uses `radius + 6`; rectangular Rect uses `x = -3, y = -3, width + 6, height + 6`;
+    both use `strokeWidth = 3`. The ring has no animated opacity.
+  - Body overlay: body-matching Circle/Rect with `fill = #F87171`, baseline `opacity = 0.2`, `listening = false`,
+    no stroke and no shadow
+  - Pulse: overlay opacity 0.2 → 0.6, `duration = 0.6`, `Konva.Easings.EaseInOut`, `yoyo: true`, `repeat: Infinity`;
+    tween destroyed with overlay opacity restored to 0.2 on deselect/unmount
+
+Shared ring geometry (`radius + 6` / `+ 6px` rect, `strokeWidth = 3`) applies to both modes; only the color, overlay and
+animation differ. Preview mode without `tableClickable` hides selection entirely.
 
 ---
 
@@ -786,7 +801,7 @@ module structure.
 | `src/modules/floorEditor/components/LibrarySidebar.tsx`    | 180px left sidebar with 3 collapsible sections (Tools, Tables, Venue Features)                                                                     |
 | `src/modules/floorEditor/components/StatusBar.tsx`         | 28px bottom status bar — cursor position and relative zoom percentage                                                                              |
 | `src/modules/floorEditor/components/TableLayer.tsx`        | Fetches and renders all tables from Firestore for a floor map                                                                                      |
-| `src/modules/floorEditor/components/TableShape.tsx`        | Single table as Konva Group (shape + label-only text with verticalAlign='middle' + static selection ring and pulsing body overlay — capacity is stored but not rendered on canvas) |
+| `src/modules/floorEditor/components/TableShape.tsx`        | Single table as Konva Group (shape + label-only text with verticalAlign='middle'; static blue editor selection ring or red event-floor ring with pulsing body overlay — capacity is stored but not rendered on canvas) |
 | `src/modules/floorEditor/components/PropertiesPanel.tsx`   | Right sidebar (280px, always visible) — Floor Settings + Element Properties                                                                        |
 | `src/modules/floorEditor/hooks/useCanvasZoom.ts`           | Zoom/pan state management, mouse wheel handler, programmatic zoom controls (zoomIn, zoomOut, fitToScreen, setZoom)                                 |
 | `src/modules/floorEditor/hooks/useContainerSize.ts`        | ResizeObserver tracking of canvas container dimensions                                                                                             |
@@ -859,7 +874,7 @@ module structure.
 | 4    | Table shapes rendering from Firestore (status colors)             | ✅      |
 | 5    | Drag to move tables + grid snap + room bounds clamp               | ✅      |
 | 6    | Library sidebar (click to place at viewport center)               | ✅      |
-| 7    | Selection system (click, red ring + pulsing overlay, toggle deselect) | ✅  |
+| 7    | Selection system (click, static blue editor ring / red pulsing event-floor highlight, toggle deselect) | ✅  |
 | 8    | Properties panel (label, capacity, shape, X, Y, W, H, delete)     | ✅      |
 | 9    | Auto-create default floor map                                     | ✅      |
 | 10   | Zoom (mouse wheel, centered on cursor)                            | ✅      |

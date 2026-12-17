@@ -1,6 +1,6 @@
 # Floor Canvas — Phase 2 Steps 3–8
 
-> Last verified: 2026-11-21 (full docs↔code audit)
+> Last verified: 2026-12-17 (selection-highlight mode split reconciled against `TableShape.tsx`)
 >
 > **Document scope:** this page describes **current implemented canvas behaviour**. For the target-state feature
 > checklist use [UI & Functional Specification](../architecture/floor-editor-spec.md);
@@ -8,9 +8,10 @@
 
 > **Phase 2, Steps 3–8** — react-konva canvas foundation with dot grid, zoom/pan, responsive sizing, table shape
 > rendering from Firestore with status color coding, drag-to-move with grid snap, library sidebar for placing tables,
-> auto-creation of default floor maps, table selection with a static high-contrast red ring and pulsing body overlay, a right-side properties panel for editing table
+> auto-creation of default floor maps, table selection with a static non-red blue ring in the editor (the red pulsing
+> highlight is reserved for the event floor), a right-side properties panel for editing table
 > attributes, and touch/gesture support for mobile viewers.
-> Last updated: 2026-08-19
+> Last updated: 2026-12-17
 
 > **Current routing (2026-11-20):** the event floor page is `EventFloorPage` at
 > `/operations/events/:eventId/floors/:floorId` (+ `tables/:tableId/{add,details,edit}` dialog routes); venue floor
@@ -39,7 +40,7 @@ selection system, and properties panel of the Floor Plan Editor:
   Firestore
 - **Library sidebar** — 180px MUI sidebar with 4 table type items (Round, Square, Rectangle, VIP Booth) for
   click-to-place at viewport center
-- **Selection system** — click a table to select (static high-contrast red `#F87171` ring with pulsing body overlay), click same table or empty canvas to deselect
+- **Selection system** — click a table to select (static primary-blue `#5B8CFF` ring in the editor — no pulse or overlay; the event-floor operational highlight keeps the red `#F87171` ring and pulsing body overlay), click same table or empty canvas to deselect
 - **Properties panel** — 280px MUI Paper right sidebar with editable fields (Label, Capacity, Shape, X/Y, W/H),
   read-only status chip, and delete button
 - **Auto-create floor map** — when no active floor map exists, a "Default Floor" map is created automatically with
@@ -71,7 +72,7 @@ src/modules/floorEditor/
 │   ├── GridLayer.tsx               # Single Konva Shape drawing all grid dots (dynamic room size, background color)
 │   ├── LibrarySidebar.tsx          # 180px MUI sidebar with 3 collapsible sections (Tools, Tables, Venue Features)
 │   ├── TableLayer.tsx              # Queries tables via useTablesByFloorMap, wires drag-end mutations
-│   ├── TableShape.tsx              # Single table as Konva Group with status colors; draggable with grid snap, static red selection ring + pulsing body overlay
+│   ├── TableShape.tsx              # Single table as Konva Group with status colors; draggable with grid snap, static blue editor selection ring / red event-floor ring + pulsing body overlay
 │   ├── PropertiesPanel.tsx         # 280px MUI Paper right sidebar — always visible (Floor Settings + Element Properties)
 │   ├── PropertiesPanel.styles.ts   # Extracted sx-style objects for the PropertiesPanel layout
 │   └── StatusBar.tsx               # 28px bottom bar (cursor position and relative zoom percentage, positioned inside canvas column)
@@ -370,6 +371,9 @@ will see during operations.
 - `FloorEditorTopBar` renders a completely different JSX subtree when `isPreviewMode` is true
 - The `previewMode` prop is passed through `FloorCanvas` → `TableLayer` → `TableShape` to suppress draggability and
   the selection highlight (unless `tableClickable` is set)
+- `previewMode` + `tableClickable` is the event-floor operational mode (see [Event Floor](event-floor.md)); it opts a
+  selected table back into the high-visibility red ring and pulsing overlay. Without `tableClickable`, preview mode
+  hides selection entirely — it never shows the red pulse.
 - An `Escape` key listener is registered on `window` when preview mode is active
 
 ---
@@ -1325,8 +1329,8 @@ fires `onDragEnd` to persist the move.
         <Rect width={width} height={height} cornerRadius={cornerRadius}
               fill={color.fill} stroke={color.stroke} strokeWidth={2}/>
     )}
-    {showSelection && selectionOverlayEl} {/* Red body-matching pulse (Step 7) */}
-    {showSelection && selectionRingEl}    {/* Static red ring (Step 7), after the overlay */}
+    {showSelection && isOperationalHighlight && selectionOverlayEl} {/* Red body-matching pulse — event floor only (Step 7) */}
+    {showSelection && selectionRingEl}    {/* Static ring: blue in editor, red on event floor (Step 7), after the overlay */}
     <Text text={label} fill={color.text} verticalAlign='middle' ...
     /> {/* Table label only — vertically centered within 20px bounding box */}
 </Group>
@@ -1818,11 +1822,18 @@ The page layout was restructured from a single full-viewport canvas to a flex ro
 
 ## Step 7 — Selection System
 
-This step adds click-to-select interaction for tables on the canvas. A selected table gets a static high-contrast red
-(`#F87171`) ring outside its main shape and a body-matching red overlay that pulses between opacity 0.2 and 0.6 over
-0.6s with EaseInOut/yoyo/infinite repeat; the `useSelection` hook manages selection state in `FloorEditorPage`. The red
-highlight is deliberately distinct from every status-body color so a highlighted table stays immediately visible on all
-three entry surfaces.
+This step adds click-to-select interaction for tables on the canvas. `TableShape` renders two distinct selection cues
+based on mode; the `useSelection` hook manages selection state in `FloorEditorPage`:
+
+- **Editor selection** (`previewMode = false`, including `/floor-maps/floors/:floorMapId/edit`): a static, non-red
+  primary-blue (`#5B8CFF`) ring outside the main shape. There is **no** body overlay and **no** `Konva.Tween` — a
+  blinking red table reads as an alarm in a floor editor. Selection still opens `PropertiesPanel`.
+- **Event-floor operational highlight** (`previewMode = true` + `tableClickable = true`): the high-visibility red
+  (`#F87171`) ring plus a body-matching red overlay that pulses between opacity 0.2 and 0.6 over 0.6s with
+  EaseInOut/yoyo/infinite repeat. This red highlight is deliberately distinct from every status-body color so a
+  highlighted table stays immediately visible on the event floor, the event tables page and the reservation floor plan.
+
+Preview mode without `tableClickable` hides selection entirely (editor preview) and never shows the pulse.
 
 ### Architecture
 
@@ -1910,60 +1921,85 @@ User clicks empty canvas
             └→ deselect() → selectedTableId = null
 ```
 
-### Red Selection Highlight in `TableShape`
+### Selection Highlight in `TableShape`
 
 | Property  | Value                                                                                                               |
 |-----------|---------------------------------------------------------------------------------------------------------------------|
 | **File**  | `src/modules/floorEditor/components/TableShape.tsx`                                                                 |
 | **Props** | `TableShapeProps` — accepts `isSelected?: boolean` and `onTableClick?: (tableId: string) => void` (added in Step 7) |
 
-When `showSelection` is `true` (`isSelected && (!previewMode || tableClickable)`), the component renders two extra
-shapes (Circle or Rect) after the status-colored body:
+Selection visibility and highlight style are governed by two flags:
 
-- Static outer ring: `SELECTION_RING_COLOR = '#F87171'` (mirrors `theme.palette.error.light`), `strokeWidth: 3`,
+```tsx
+const showSelection = isSelected && (!previewMode || tableClickable);
+const isOperationalHighlight = previewMode && tableClickable;
+const highlightColor = isOperationalHighlight ? OPERATIONAL_HIGHLIGHT_COLOR : EDITOR_SELECTION_COLOR;
+```
+
+- `showSelection` controls whether any selection cue is drawn at all. Preview mode without `tableClickable` hides it.
+- `isOperationalHighlight` is true only on the event-floor operational surfaces (`EventFloorPage`,
+  `EventAllTablesPage`, `ReservationFloorPlanPage`), which pass `previewMode = true` and `tableClickable = true`. It is
+  the **only** path that renders the red pulse.
+
+**Editor selection** (`showSelection && !isOperationalHighlight`) renders exactly one extra shape after the body and no
+animation:
+
+- Static outer ring using `EDITOR_SELECTION_COLOR = '#5B8CFF'` (mirrors `theme.palette.primary.main`), `strokeWidth: 3`,
   `shadowBlur: 12`, `shadowOpacity: 0.8`, +6px padding (Circle `radius + 6`; Rect `x/y = -3`, `width/height + 6`);
   its opacity is never animated
+- No body overlay and no `Konva.Tween` — the editor must never blink red. Selection still opens `PropertiesPanel`.
+
+**Event-floor operational highlight** (`showSelection && isOperationalHighlight`) keeps the original red cue:
+
+- Static outer ring using `OPERATIONAL_HIGHLIGHT_COLOR = '#F87171'` (mirrors `theme.palette.error.light`), same geometry
+  and stroke/shadow settings as the editor ring; its opacity is never animated
 - Pulsing body overlay: same geometry as the body, `fill = #F87171`, baseline `opacity = 0.2`, `listening = false`,
   no stroke and no shadow, so status-body colors remain readable
-- Konva pulse on the overlay node only: tween to `opacity: 0.6`, `duration: 0.6`, `Konva.Easings.EaseInOut`,
-  `yoyo: true`, `repeat: Infinity`; `play()` on selection, `destroy()` and `opacity(0.2)` on deselect/unmount
+- Konva pulse on the overlay node only: tween to `opacity: 0.6`, `duration = 0.6`, `Konva.Easings.EaseInOut`,
+  `yoyo: true`, `repeat: Infinity`; `play()` on selection, `destroy()` and `opacity(0.2)` on deselect/unmount or when
+  the table switches back to editor selection
 
 The red highlight is deliberately distinct from the status-body colors, so a highlighted table reads as **selection**
-rather than a different reservation status — on the editor canvas, on event-floor `?highlight=` deep links, and from the
-tables-page table-card and reservation-details entry surfaces.
+rather than a different reservation status — on event-floor `?highlight=` deep links, and from the tables-page table-card
+and reservation-details entry surfaces.
 
 The selection highlight is always positioned in screen space relative to the Group origin (0,0):
 
 ```tsx
-const SELECTION_RING_COLOR = '#F87171'; // mirrors theme.palette.error.light
+const OPERATIONAL_HIGHLIGHT_COLOR = '#F87171'; // mirrors theme.palette.error.light
+const EDITOR_SELECTION_COLOR = '#5B8CFF';      // mirrors theme.palette.primary.main
 
-// Pulsing body overlay for Circle (round tables)
-<Circle
-    radius={(dims as {radius: number}).radius}
-    fill={SELECTION_RING_COLOR}
-    opacity={0.2}
-    listening={false}
-/>
+// Pulsing body overlay for Circle — EVENT FLOOR ONLY
+{showSelection && isOperationalHighlight && (
+    <Circle
+        radius={(dims as {radius: number}).radius}
+        fill={OPERATIONAL_HIGHLIGHT_COLOR}
+        opacity={0.2}
+        listening={false}
+    />
+)}
 
-// Static selection ring for Circle (round tables)
+// Static selection ring for Circle (round tables) — blue in editor, red on event floor
 <Circle
     radius={(dims as {radius: number}).radius + 6}
-    stroke={SELECTION_RING_COLOR}
+    stroke={highlightColor}
     strokeWidth={3}
-    shadowColor={SELECTION_RING_COLOR}
+    shadowColor={highlightColor}
     shadowBlur={12}
     shadowOpacity={0.8}
 />
 
-// Pulsing body overlay for Rect (square, rectangle, vip_booth)
-<Rect
-    width={dims.width}
-    height={dims.height}
-    fill={SELECTION_RING_COLOR}
-    opacity={0.2}
-    cornerRadius={cornerRadius}
-    listening={false}
-/>
+// Pulsing body overlay for Rect — EVENT FLOOR ONLY
+{showSelection && isOperationalHighlight && (
+    <Rect
+        width={dims.width}
+        height={dims.height}
+        fill={OPERATIONAL_HIGHLIGHT_COLOR}
+        opacity={0.2}
+        cornerRadius={cornerRadius}
+        listening={false}
+    />
+)}
 
 // Static selection ring for Rect (square, rectangle, vip_booth)
 <Rect
@@ -1971,18 +2007,18 @@ const SELECTION_RING_COLOR = '#F87171'; // mirrors theme.palette.error.light
     y={-3}
     width={dims.width + 6}
     height={dims.height + 6}
-    stroke={SELECTION_RING_COLOR}
+    stroke={highlightColor}
     strokeWidth={3}
     cornerRadius={cornerRadius}
-    shadowColor={SELECTION_RING_COLOR}
+    shadowColor={highlightColor}
     shadowBlur={12}
     shadowOpacity={0.8}
 />
 ```
 
-**Render order:** `TableShape.tsx` renders the main shape (`shapeEl`), then `selectionOverlayEl`, then `selectionRingEl` —
-the ring remains the later sibling in the Group's children array. Earlier docs that placed the ring before the body were
-stale.
+**Render order:** `TableShape.tsx` renders the main shape (`shapeEl`), then `selectionOverlayEl` (event floor only), then
+`selectionRingEl` — the ring remains the later sibling in the Group's children array. Earlier docs that placed the ring
+before the body were stale.
 
 **Click handler wiring on the Group:**
 
@@ -2326,7 +2362,7 @@ src/modules/floorEditor/
 │   ├── PropertiesPanel.styles.ts     # Extracted sx-style objects for PropertiesPanel
 │   ├── StatusBar.tsx                 # 28px bottom bar (cursor position, relative zoom percentage)
 │   ├── TableLayer.tsx                # Queries + renders table shapes, wires drag-end mutations, passes selection
-│   └── TableShape.tsx                # Single table as Konva Group, draggable with grid snap, static red selection ring + pulsing body overlay
+│   └── TableShape.tsx                # Single table as Konva Group, draggable with grid snap, static blue editor ring / red event-floor ring + pulsing body overlay
 ├── hooks/
 │   ├── useAutoCreateFloorMap.ts      # Auto-creates default floor map when none exists
 │   ├── useCanvasZoom.ts              # Zoom + pan (exposes zoomIn, zoomOut, fitToScreen, setZoom)

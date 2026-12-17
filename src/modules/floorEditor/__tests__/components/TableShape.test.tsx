@@ -577,9 +577,101 @@ describe('TableShape', () => {
         });
     });
 
-    describe('selection ring', () => {
-        test('renders a static red ring and body-matching overlay when isSelected is true for round tables', () => {
+    describe('editor selection (previewMode=false)', () => {
+        test('shows a static blue ring and no red overlay for round tables', () => {
             render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} />);
+
+            const circles = document.querySelectorAll('circle');
+
+            // body → static ring only (no filled overlay)
+            expect(circles).toHaveLength(2);
+
+            const ring = circles[1];
+
+            expect(ring).toHaveAttribute('data-stroke', '#5B8CFF');
+            expect(ring).toHaveAttribute('data-shadow-color', '#5B8CFF');
+            expect(ring).toHaveAttribute('data-stroke-width', '3');
+            // radius = 32 (cap=4) + 6 = 38
+            expect(ring).toHaveAttribute('data-radius', '38');
+            expect(ring).not.toHaveAttribute('data-opacity');
+            expect(ring).not.toHaveAttribute('data-fill');
+        });
+
+        test('shows a static blue ring and no red overlay for square tables', () => {
+            render(<TableShape {...createTableProps({shape: 'square', width: 60, height: 60, capacity: 4})} isSelected={true} />);
+
+            const rects = document.querySelectorAll('rect');
+
+            expect(rects).toHaveLength(2);
+
+            const ring = rects[1];
+
+            expect(ring).toHaveAttribute('data-stroke', '#5B8CFF');
+            expect(ring).toHaveAttribute('data-shadow-color', '#5B8CFF');
+            expect(ring).toHaveAttribute('data-stroke-width', '3');
+            expect(ring).toHaveAttribute('data-x', '-3');
+            expect(ring).toHaveAttribute('data-y', '-3');
+            expect(ring).toHaveAttribute('data-width', '66');
+            expect(ring).toHaveAttribute('data-height', '66');
+            expect(ring).not.toHaveAttribute('data-opacity');
+            expect(ring).not.toHaveAttribute('data-fill');
+        });
+
+        test('shows a static blue ring with intact geometry for rectangle tables', () => {
+            render(<TableShape {...createTableProps({shape: 'rectangle', width: 80, height: 50, capacity: 6})} isSelected={true} />);
+
+            const rects = document.querySelectorAll('rect');
+
+            expect(rects).toHaveLength(2);
+            expect(rects[1]).toHaveAttribute('data-stroke', '#5B8CFF');
+            expect(rects[1]).toHaveAttribute('data-shadow-color', '#5B8CFF');
+            expect(rects[1]).toHaveAttribute('data-width', '86');
+            expect(rects[1]).toHaveAttribute('data-height', '56');
+            expect(rects[1]).not.toHaveAttribute('data-opacity');
+        });
+
+        test('shows a static blue ring preserving cornerRadius for VIP booth tables', () => {
+            render(<TableShape {...createTableProps({shape: 'vip_booth', width: 80, height: 60, capacity: 4})} isSelected={true} />);
+
+            const rects = document.querySelectorAll('rect');
+
+            expect(rects).toHaveLength(2);
+            expect(rects[1]).toHaveAttribute('data-stroke', '#5B8CFF');
+            expect(rects[1]).toHaveAttribute('data-shadow-color', '#5B8CFF');
+            expect(rects[1]).toHaveAttribute('data-corner-radius', '8');
+            expect(rects[1]).not.toHaveAttribute('data-opacity');
+            expect(rects[1]).not.toHaveAttribute('data-fill');
+        });
+
+        test('does not render extra circle when isSelected is false for round tables', () => {
+            render(<TableShape {...createTableProps({shape: 'round'})} isSelected={false} />);
+
+            expect(document.querySelectorAll('circle')).toHaveLength(1);
+        });
+
+        test('does not render extra rect when isSelected is false for square tables', () => {
+            render(<TableShape {...createTableProps({shape: 'square'})} isSelected={false} />);
+
+            expect(document.querySelectorAll('rect')).toHaveLength(1);
+        });
+
+        test('does not render extra shapes when isSelected is undefined', () => {
+            render(<TableShape {...createTableProps({shape: 'round'})} />);
+
+            expect(document.querySelectorAll('circle')).toHaveLength(1);
+        });
+    });
+
+    describe('event-floor operational highlight (previewMode + tableClickable)', () => {
+        test('keeps the red ring and body overlay for round tables', () => {
+            render(
+                <TableShape
+                    {...createTableProps({shape: 'round', capacity: 4})}
+                    isSelected={true}
+                    previewMode={true}
+                    tableClickable={true}
+                />
+            );
 
             const circles = document.querySelectorAll('circle');
 
@@ -599,95 +691,58 @@ describe('TableShape', () => {
             expect(ring).toHaveAttribute('data-stroke', '#F87171');
             expect(ring).toHaveAttribute('data-shadow-color', '#F87171');
             expect(ring).toHaveAttribute('data-stroke-width', '3');
-            // radius = 32 (cap=4) + 6 = 38
-            expect(ring).toHaveAttribute('data-radius', '38');
             expect(ring).not.toHaveAttribute('data-opacity');
         });
 
-        test('renders a static red ring rect when isSelected is true for square tables', () => {
-            render(<TableShape {...createTableProps({shape: 'square', width: 60, height: 60, capacity: 4})} isSelected={true} />);
-
-            const rects = document.querySelectorAll('rect');
-
-            // body → overlay → static ring
-            expect(rects).toHaveLength(3);
-
-            // Ring is the third rect, with unchanged geometry and no opacity prop
-            const ring = rects[2];
-
-            expect(ring).toHaveAttribute('data-stroke', '#F87171');
-            expect(ring).toHaveAttribute('data-shadow-color', '#F87171');
-            expect(ring).toHaveAttribute('data-stroke-width', '3');
-            expect(ring).toHaveAttribute('data-x', '-3');
-            expect(ring).toHaveAttribute('data-y', '-3');
-            expect(ring).toHaveAttribute('data-width', '66');
-            expect(ring).toHaveAttribute('data-height', '66');
-            expect(ring).not.toHaveAttribute('data-opacity');
-        });
-
-        test('renders a static red ring rect for rectangle tables', () => {
-            render(<TableShape {...createTableProps({shape: 'rectangle', width: 80, height: 50, capacity: 6})} isSelected={true} />);
+        test('keeps the red ring and body overlay for VIP booth tables', () => {
+            render(
+                <TableShape
+                    {...createTableProps({shape: 'vip_booth', width: 80, height: 60, capacity: 4})}
+                    isSelected={true}
+                    previewMode={true}
+                    tableClickable={true}
+                />
+            );
 
             const rects = document.querySelectorAll('rect');
 
             expect(rects).toHaveLength(3);
-            expect(rects[2]).toHaveAttribute('data-stroke', '#F87171');
-            expect(rects[2]).toHaveAttribute('data-shadow-color', '#F87171');
-            expect(rects[2]).toHaveAttribute('data-width', '86');
-            expect(rects[2]).toHaveAttribute('data-height', '56');
-            expect(rects[2]).not.toHaveAttribute('data-opacity');
-        });
-
-        test('renders a static red ring and body-matching overlay for VIP booth tables', () => {
-            render(<TableShape {...createTableProps({shape: 'vip_booth', width: 80, height: 60, capacity: 4})} isSelected={true} />);
-
-            const rects = document.querySelectorAll('rect');
-            const overlay = rects[1];
-
-            expect(rects).toHaveLength(3);
-            expect(overlay).toHaveAttribute('data-fill', '#F87171');
-            expect(overlay).toHaveAttribute('data-opacity', '0.2');
-            expect(overlay).toHaveAttribute('data-listening', 'false');
-            expect(overlay).toHaveAttribute('data-width', '80');
-            expect(overlay).toHaveAttribute('data-height', '60');
-            expect(overlay).toHaveAttribute('data-corner-radius', '8');
-            expect(overlay).not.toHaveAttribute('data-stroke');
-            expect(overlay).not.toHaveAttribute('data-shadow-color');
-
+            expect(rects[1]).toHaveAttribute('data-fill', '#F87171');
+            expect(rects[1]).toHaveAttribute('data-opacity', '0.2');
+            expect(rects[1]).toHaveAttribute('data-listening', 'false');
+            expect(rects[1]).toHaveAttribute('data-corner-radius', '8');
             expect(rects[2]).toHaveAttribute('data-stroke', '#F87171');
             expect(rects[2]).toHaveAttribute('data-shadow-color', '#F87171');
             expect(rects[2]).toHaveAttribute('data-corner-radius', '8');
-            expect(rects[2]).not.toHaveAttribute('data-opacity');
-        });
-
-        test('does not render extra circle when isSelected is false for round tables', () => {
-            render(<TableShape {...createTableProps({shape: 'round'})} isSelected={false} />);
-
-            const circles = document.querySelectorAll('circle');
-
-            expect(circles).toHaveLength(1);
-        });
-
-        test('does not render extra rect when isSelected is false for square tables', () => {
-            render(<TableShape {...createTableProps({shape: 'square'})} isSelected={false} />);
-
-            const rects = document.querySelectorAll('rect');
-
-            expect(rects).toHaveLength(1);
-        });
-
-        test('does not render extra shapes when isSelected is undefined', () => {
-            render(<TableShape {...createTableProps({shape: 'round'})} />);
-
-            const circles = document.querySelectorAll('circle');
-
-            expect(circles).toHaveLength(1);
         });
     });
 
     describe('selection pulse', () => {
-        test('pulses the red overlay from 0.2 to 0.6 with 0.6s EaseInOut yoyo forever', () => {
+        test('never animates editor selection — no overlay nodes and no tween', () => {
             render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} />);
+
+            expect(konvaMocks.circleNodes).toHaveLength(0);
+            expect(konvaMocks.rectNodes).toHaveLength(0);
+            expect(konvaMocks.tweens).toHaveLength(0);
+        });
+
+        test('never animates editor selection once preview mode is toggled on', () => {
+            render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} previewMode={true} />);
+
+            expect(document.querySelectorAll('circle')).toHaveLength(1);
+            expect(konvaMocks.circleNodes).toHaveLength(0);
+            expect(konvaMocks.tweens).toHaveLength(0);
+        });
+
+        test('pulses the event-floor red overlay from 0.2 to 0.6 with 0.6s EaseInOut yoyo forever', () => {
+            render(
+                <TableShape
+                    {...createTableProps({shape: 'round', capacity: 4})}
+                    isSelected={true}
+                    previewMode={true}
+                    tableClickable={true}
+                />
+            );
 
             expect(konvaMocks.circleNodes).toHaveLength(1);
             expect(konvaMocks.tweens).toHaveLength(1);
@@ -703,8 +758,15 @@ describe('TableShape', () => {
             expect(konvaMocks.tweens.some(({config}) => typeof config.opacity === 'number' && config.opacity < 0.2)).toBe(false);
         });
 
-        test('attaches the pulse tween to the rect overlay node for VIP booth tables', () => {
-            render(<TableShape {...createTableProps({shape: 'vip_booth', width: 80, height: 60, capacity: 4})} isSelected={true} />);
+        test('attaches the pulse tween to the rect overlay node for VIP booth tables on the event floor', () => {
+            render(
+                <TableShape
+                    {...createTableProps({shape: 'vip_booth', width: 80, height: 60, capacity: 4})}
+                    isSelected={true}
+                    previewMode={true}
+                    tableClickable={true}
+                />
+            );
 
             expect(konvaMocks.rectNodes).toHaveLength(1);
             expect(konvaMocks.tweens).toHaveLength(1);
@@ -713,20 +775,30 @@ describe('TableShape', () => {
             expect(konvaMocks.tweens[0].play).toHaveBeenCalledTimes(1);
         });
 
-        test('destroys the pulse and restores overlay baseline opacity when selection is cleared by rerender', () => {
-            const {rerender} = render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} />);
+        test('destroys the pulse and restores overlay baseline opacity when event-floor selection is cleared by rerender', () => {
+            const props = createTableProps({shape: 'round', capacity: 4});
+            const {rerender} = render(
+                <TableShape {...props} isSelected={true} previewMode={true} tableClickable={true} />
+            );
             const overlayNode = konvaMocks.circleNodes[0];
 
             overlayNode.opacity(0.4);
 
-            rerender(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={false} />);
+            rerender(<TableShape {...props} isSelected={false} previewMode={true} tableClickable={true} />);
 
             expect(konvaMocks.tweens[0].destroy).toHaveBeenCalledTimes(1);
             expect(overlayNode.opacity()).toBe(0.2);
         });
 
         test('destroys the pulse and restores overlay baseline opacity on unmount', () => {
-            const {unmount} = render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} />);
+            const {unmount} = render(
+                <TableShape
+                    {...createTableProps({shape: 'round', capacity: 4})}
+                    isSelected={true}
+                    previewMode={true}
+                    tableClickable={true}
+                />
+            );
             const overlayNode = konvaMocks.circleNodes[0];
 
             overlayNode.opacity(0.4);
@@ -737,10 +809,24 @@ describe('TableShape', () => {
             expect(overlayNode.opacity()).toBe(0.2);
         });
 
-        test('does not create a tween when the table is unselected', () => {
+        test('does not create a tween when the table is unselected in the editor', () => {
             render(<TableShape {...createTableProps({shape: 'round'})} isSelected={false} />);
 
             expect(konvaMocks.tweens).toHaveLength(0);
+        });
+
+        test('stops an active event-floor pulse when the table switches to editor selection', () => {
+            const props = createTableProps({shape: 'round', capacity: 4});
+            const {rerender} = render(
+                <TableShape {...props} isSelected={true} previewMode={true} tableClickable={true} />
+            );
+            const overlayNode = konvaMocks.circleNodes[0];
+
+            rerender(<TableShape {...props} isSelected={true} />);
+
+            expect(konvaMocks.tweens[0].destroy).toHaveBeenCalledTimes(1);
+            expect(overlayNode.opacity()).toBe(0.2);
+            expect(document.querySelectorAll('circle')).toHaveLength(2);
         });
 
         test('does not create a tween, overlay or ring in preview mode without tableClickable', () => {
@@ -749,26 +835,6 @@ describe('TableShape', () => {
             expect(document.querySelectorAll('circle')).toHaveLength(1);
             expect(konvaMocks.circleNodes).toHaveLength(0);
             expect(konvaMocks.tweens).toHaveLength(0);
-        });
-
-        test('pulses the overlay in preview mode when tableClickable is true', () => {
-            render(
-                <TableShape
-                    {...createTableProps({shape: 'round', capacity: 4})}
-                    isSelected={true}
-                    previewMode={true}
-                    tableClickable={true}
-                />
-            );
-
-            const circles = document.querySelectorAll('circle');
-
-            expect(circles).toHaveLength(3);
-            expect(circles[1]).toHaveAttribute('data-fill', '#F87171');
-            expect(circles[2]).toHaveAttribute('data-stroke', '#F87171');
-            expect(konvaMocks.tweens).toHaveLength(1);
-            expect(konvaMocks.tweens[0].config.opacity).toBe(0.6);
-            expect(konvaMocks.tweens[0].play).toHaveBeenCalledTimes(1);
         });
     });
 

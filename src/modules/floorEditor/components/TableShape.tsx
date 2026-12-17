@@ -8,9 +8,13 @@ import {getTableStatusColors, getTableDimensions, getCircleDimensions, getCorner
 import {snapToGrid, clampToRoomBounds} from '@modules/floorEditor/utils/snapUtils';
 
 // Mirrors theme.palette.error.light — Konva shapes need a literal here.
-const SELECTION_RING_COLOR = '#F87171';
+// Reserved for the event-floor operational highlight (previewMode + tableClickable).
+const OPERATIONAL_HIGHLIGHT_COLOR = '#F87171';
 
-// The overlay never fades below its 0.2 baseline, so status colors stay legible.
+// Mirrors theme.palette.primary.main — a calm, non-alarming editor selection cue.
+const EDITOR_SELECTION_COLOR = '#5B8CFF';
+
+// The operational overlay never fades below its 0.2 baseline, so status colors stay legible.
 const SELECTION_OVERLAY_PEAK_OPACITY = 0.6;
 
 /**
@@ -22,6 +26,8 @@ const SELECTION_OVERLAY_PEAK_OPACITY = 0.6;
  *
  * During drag, the position is clamped to room bounds in real time.
  * In preview mode, tables are non-interactive (listening=false, no selection ring).
+ * Editor selection is always a static, non-red ring — the red pulsing highlight is
+ * reserved for the event floor (previewMode + tableClickable).
  * In a read-only (non-interactive) canvas the table is still selectable — the
  * read-only properties panel is a useful read view — but it is NOT draggable,
  * so a viewer can never fire a `tables` UPDATE the rules would refuse.
@@ -56,16 +62,21 @@ function TableShape({
         : {};
     const borderWidth = isStatusActive ? 3 : 2;
 
-    // Show in edit mode AND in preview mode when tables are clickable (event floor view).
+    // Selection is visible in the editor and in preview mode when tables are
+    // clickable (the event floor view). Only the latter is an operational
+    // highlight — the sole path allowed to pulse or render red.
     const showSelection = isSelected && (!previewMode || tableClickable);
+    const isOperationalHighlight = previewMode && tableClickable;
+    const highlightColor = isOperationalHighlight ? OPERATIONAL_HIGHLIGHT_COLOR : EDITOR_SELECTION_COLOR;
 
-    // Refs for the pulsing body overlay on selection
+    // Refs for the pulsing body overlay on the operational highlight
     const circleOverlayRef = useRef<Konva.Circle>(null);
     const rectOverlayRef = useRef<Konva.Rect>(null);
 
-    // Pulsing animation when table is highlighted
+    // Only the event-floor operational highlight pulses. Editor selection is
+    // static — a blinking red table reads as an alarm while laying out a floor.
     useEffect(() => {
-        if (!showSelection) {
+        if (!showSelection || !isOperationalHighlight) {
             circleOverlayRef.current?.opacity(0.2);
             rectOverlayRef.current?.opacity(0.2);
 
@@ -91,7 +102,7 @@ function TableShape({
             pulse.destroy();
             overlayNode.opacity(0.2);
         };
-    }, [showSelection, shape]);
+    }, [showSelection, isOperationalHighlight, shape]);
 
     const dims = shape === 'round'
         ? getCircleDimensions(capacity)
@@ -119,14 +130,14 @@ function TableShape({
             />
         );
 
-    // Red body overlay pulses while the static outer ring stays readable.
-    const selectionOverlayEl: React.JSX.Element | null = showSelection
+    // Only the event-floor operational highlight adds a pulsing body overlay.
+    const selectionOverlayEl: React.JSX.Element | null = showSelection && isOperationalHighlight
         ? shape === 'round'
             ? (
                 <Circle
                     ref={circleOverlayRef}
                     radius={(dims as {radius: number}).radius}
-                    fill={SELECTION_RING_COLOR}
+                    fill={OPERATIONAL_HIGHLIGHT_COLOR}
                     opacity={0.2}
                     listening={false}
                 />
@@ -136,7 +147,7 @@ function TableShape({
                     ref={rectOverlayRef}
                     width={dims.width}
                     height={dims.height}
-                    fill={SELECTION_RING_COLOR}
+                    fill={OPERATIONAL_HIGHLIGHT_COLOR}
                     opacity={0.2}
                     cornerRadius={cornerRadius}
                     listening={false}
@@ -144,15 +155,16 @@ function TableShape({
             )
         : null;
 
-    // Glowing selection ring — rendered slightly larger than the main shape.
+    // Static selection ring — rendered slightly larger than the main shape.
+    // Blue in the editor, red only for the event-floor operational highlight.
     const selectionRingEl: React.JSX.Element | null = showSelection
         ? shape === 'round'
             ? (
                 <Circle
                     radius={(dims as {radius: number}).radius + 6}
-                    stroke={SELECTION_RING_COLOR}
+                    stroke={highlightColor}
                     strokeWidth={3}
-                    shadowColor={SELECTION_RING_COLOR}
+                    shadowColor={highlightColor}
                     shadowBlur={12}
                     shadowOpacity={0.8}
                 />
@@ -163,10 +175,10 @@ function TableShape({
                     y={-3}
                     width={dims.width + 6}
                     height={dims.height + 6}
-                    stroke={SELECTION_RING_COLOR}
+                    stroke={highlightColor}
                     strokeWidth={3}
                     cornerRadius={cornerRadius}
-                    shadowColor={SELECTION_RING_COLOR}
+                    shadowColor={highlightColor}
                     shadowBlur={12}
                     shadowOpacity={0.8}
                 />
