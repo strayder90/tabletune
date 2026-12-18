@@ -8,7 +8,7 @@ import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useReservationsByVenue} from '@/hooks/reservations.hooks';
 import {useTablesByVenue} from '@/hooks/tables.hooks';
-import {useUsersByOrganization} from '@/hooks/users.hooks';
+import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import type {GuestProfile} from '@/types/firestore';
 import type {TabType, ReservationDisplayData, StatsData} from '@modules/reservations/types';
 import {buildReservationDisplayData} from '@modules/reservations/types';
@@ -22,6 +22,7 @@ export function useReservationsPage() {
     const {
         id: venueId,
         organizationId: orgId,
+        ownerId,
         isLoading: isVenueLoading,
         venuesError,
         venuesResolved,
@@ -173,6 +174,7 @@ export function useReservationsPage() {
 
     // Users for creator name lookup
     const {data: users} = useUsersByOrganization(orgId);
+    const {data: owner} = useUser(ownerId);
 
     const userLookup = useMemo<Map<string, string>>(() => {
         const map = new Map<string, string>();
@@ -184,8 +186,13 @@ export function useReservationsPage() {
             }
         }
 
+        if (owner && owner.id === ownerId) {
+            const name = `${owner.firstName} ${owner.lastName}`.trim();
+            map.set(owner.id, name || owner.email);
+        }
+
         return map;
-    }, [users]);
+    }, [users, owner, ownerId]);
 
     // Tables for label lookup
     const {data: tables} = useTablesByVenue(venueId);

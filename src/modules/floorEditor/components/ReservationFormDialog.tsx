@@ -25,7 +25,8 @@ import {TimePicker} from '@mui/x-date-pickers/TimePicker';
 import {dialogSlotProps} from '@constants';
 import {zodResolver} from '@utils/zodResolver';
 import {useFindOrCreateGuest, useGuest, useUpdateGuest} from '@/hooks/guests.hooks';
-import {useUsersByOrganization} from '@/hooks/users.hooks';
+import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
+import {useVenue} from '@/hooks/venues.hooks';
 import {useCreateReservationWithTableAssignment, useUpdateReservation, useDeleteReservation, useMoveReservationToWaitingList} from '@/hooks/reservations.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
@@ -196,8 +197,18 @@ function ReservationFormDialog({
     const {data: guestProfile} = useGuest(effectiveReservation?.guestId);
     const updateGuest = useUpdateGuest();
 
-    const {data: users = []} = useUsersByOrganization(organizationId);
-    const venueUsers = users.filter((u) => u.venueIds.includes(venueId) && u.isActive);
+    const {data: users} = useUsersByOrganization(organizationId);
+    const {data: venue} = useVenue(venueId);
+    const {data: owner} = useUser(venue?.ownerId);
+    const venueUsers = useMemo(() => {
+        const members = new Map((users ?? [])
+            .filter((u) => u.isActive && (u.venueIds.includes(venueId) || u.id === venue?.ownerId))
+            .map((u) => [u.id, u]));
+
+        if (owner?.isActive && owner.id === venue?.ownerId) members.set(owner.id, owner);
+
+        return [...members.values()];
+    }, [users, venueId, venue?.ownerId, owner]);
 
     const isSubmitting = createReservationWithTableAssignment.isPending || updateReservation.isPending || moveReservationToWaitingList.isPending || deleteReservation.isPending || updateGuest.isPending;
 
@@ -273,12 +284,23 @@ function ReservationFormDialog({
         if (open && !prevOpenRef.current && !cachedReservationRef.current) {
             reset({
                 ...CREATE_DEFAULTS,
+                reservedBy: venueUsers.some((u) => u.id === userId) ? userId : '',
                 date: dayjs().format('YYYY-MM-DD'),
                 time: '00:00',
             });
         }
         prevOpenRef.current = open;
-    }, [open, effectiveReservation, reset]);
+    }, [open, effectiveReservation, reset, userId, venueUsers]);
+
+    // The profile and venue can arrive after the dialog opens. Preserve any
+    // choice already made while those queries were loading.
+    useEffect(() => {
+        if (!open || isEditMode || !userId || !venueUsers.some((u) => u.id === userId)) return;
+
+        if (getFieldState('reservedBy').isTouched || getValues('reservedBy')) return;
+
+        setValue('reservedBy', userId, {shouldValidate: true, shouldDirty: false});
+    }, [open, isEditMode, userId, venueUsers, getFieldState, getValues, setValue]);
 
     // Auto-default only while the field is untouched and empty.
     useEffect(() => {

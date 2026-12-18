@@ -22,6 +22,7 @@ function createMockReservation(overrides: Partial<Reservation> = {}): Reservatio
         createdAt: '2026-06-15T20:30:00.000Z',
         updatedAt: '2026-06-15T20:30:00.000Z',
         createdBy: 'user-1',
+        reservedBy: '',
         ...overrides,
     };
 }
@@ -124,7 +125,14 @@ describe('buildReservationDisplayData', () => {
         expect(result.tag).toBeNull();
     });
 
-    test('returns creatorName from userLookup', () => {
+    test('credits the selected Reserved by user instead of the account that entered the booking', () => {
+        const reservation = createMockReservation({createdBy: 'user-1', reservedBy: 'user-2'});
+        const users = new Map([['user-1', 'Alice Johnson'], ['user-2', 'Sam Smith']]);
+
+        expect(buildReservationDisplayData(reservation, new Map(), users).creatorName).toBe('Sam Smith');
+    });
+
+    test('returns creatorName from userLookup for bookings without Reserved by', () => {
         const reservation = createMockReservation({createdBy: 'user-1'});
         const guestLookup = new Map<string, GuestProfile>();
         const userLookup = new Map<string, string>([['user-1', 'Alice Johnson']]);

@@ -20,6 +20,8 @@ const mockUpdateGuestMutateAsync = vi.hoisted(() => vi.fn());
 const mockUseUpdateGuest = vi.hoisted(() => vi.fn());
 const mockUseGuest = vi.hoisted(() => vi.fn());
 const mockUseUsersByOrganization = vi.hoisted(() => vi.fn());
+const mockUseUser = vi.hoisted(() => vi.fn());
+const mockUseVenue = vi.hoisted(() => vi.fn());
 const mockUseEventsByVenue = vi.hoisted(() => vi.fn());
 
 vi.mock('@/redux/hooks', () => ({
@@ -40,7 +42,12 @@ vi.mock('@/hooks/guests.hooks', () => ({
 }));
 
 vi.mock('@/hooks/users.hooks', () => ({
+    useUser: (...args: unknown[]) => mockUseUser(...args),
     useUsersByOrganization: (...args: unknown[]) => mockUseUsersByOrganization(...args),
+}));
+
+vi.mock('@/hooks/venues.hooks', () => ({
+    useVenue: (...args: unknown[]) => mockUseVenue(...args),
 }));
 
 vi.mock('@/hooks/events.hooks', () => ({
@@ -91,6 +98,7 @@ const guestProfile = {
 
 const venueUsers = [
     {id: 'staff-001', firstName: 'Staff', lastName: 'User', venueIds: ['venue-001'], isActive: true},
+    {id: 'user-001', firstName: 'Signed In', lastName: 'User', venueIds: ['venue-001'], isActive: true},
 ];
 
 const existingReservation = {
@@ -250,6 +258,8 @@ describe('ReservationFormDialog', () => {
         mockUseUpdateGuest.mockReturnValue({mutateAsync: mockUpdateGuestMutateAsync, isPending: false});
         mockUseGuest.mockReturnValue({data: guestProfile});
         mockUseUsersByOrganization.mockReturnValue({data: venueUsers});
+        mockUseUser.mockReturnValue({data: null});
+        mockUseVenue.mockReturnValue({data: {id: 'venue-001', ownerId: 'owner-001'}});
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isError: false,
@@ -886,6 +896,56 @@ describe('ReservationFormDialog', () => {
     });
 
     // ── Create mode (with table) ──
+
+    test('defaults Reserved by to the signed-in user and includes the venue owner without a venue assignment', async () => {
+        mockUseUsersByOrganization.mockReturnValue({data: [
+            ...venueUsers,
+            {id: 'other-001', firstName: 'Other', lastName: 'User', venueIds: ['other-venue'], isActive: true},
+        ]});
+        mockUseUser.mockReturnValue({data: {
+            id: 'owner-001', firstName: 'Venue', lastName: 'Owner', venueIds: [], isActive: true,
+        }});
+        renderDialog({existingReservation: undefined});
+
+        await waitFor(() => expect(screen.getByLabelText(/Reserved by/)).toHaveTextContent('Signed In User'));
+        fireEvent.mouseDown(screen.getByLabelText(/Reserved by/));
+        expect(await screen.findByRole('option', {name: 'Venue Owner'})).toBeInTheDocument();
+        expect(mockUseUser).toHaveBeenCalledWith('owner-001');
+        expect(screen.queryByRole('option', {name: 'Other User'})).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('option', {name: 'Staff User'}));
+
+        fillRequiredCreateFields();
+        await clickCreate();
+        await waitFor(() => expect(mockCreateReservationMutateAsync).toHaveBeenCalledWith(
+            expect.objectContaining({createdBy: 'user-001', reservedBy: 'staff-001'})
+        ));
+    });
+
+    test('defaults after the user roster loads without replacing a chosen colleague', async () => {
+        mockUseUsersByOrganization.mockReturnValue({data: []});
+        const {rerender} = renderDialog({existingReservation: undefined});
+        mockUseUsersByOrganization.mockReturnValue({data: venueUsers});
+        rerender(renderDialogJsx({existingReservation: undefined}));
+        await waitFor(() => expect(screen.getByLabelText(/Reserved by/)).toHaveTextContent('Signed In User'));
+        await selectOption(/Reserved by/, 'Staff User');
+        rerender(renderDialogJsx({existingReservation: undefined}));
+        await waitFor(() => expect(screen.getByRole('combobox', {name: /Reserved by/})).toHaveTextContent('Staff User'));
+    });
+
+    test('defaults to the venue owner when the owner is signed in without a venue assignment', async () => {
+        mockUseAppSelector.mockReturnValue({uid: 'owner-001'});
+        mockUseUser.mockReturnValue({data: {
+            id: 'owner-001', firstName: 'Venue', lastName: 'Owner', venueIds: [], isActive: true,
+        }});
+        renderDialog({existingReservation: undefined});
+
+        await waitFor(() => expect(screen.getByRole('combobox', {name: /Reserved by/})).toHaveTextContent('Venue Owner'));
+    });
+
+    test('keeps the existing Reserved by value when editing', () => {
+        renderDialog();
+        expect(screen.getByLabelText(/Reserved by/)).toHaveTextContent('Staff User');
+    });
 
     test('defaults date to today and time to 00:00 in create mode', () => {
         renderDialog({existingReservation: undefined});

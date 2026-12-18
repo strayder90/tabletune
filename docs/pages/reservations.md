@@ -303,7 +303,7 @@ instances per viewport is unchanged.
 | `ReservationSearch`      | `src/modules/reservations/components/ReservationSearch.tsx`      | Search field — legacy mobile/desktop fields; every field shows one small end `ClearRounded` `IconButton` only when the value is non-empty and calls `onChange('')`; the desktop variant is compact, while `search-mobile` and `reservations-sheet-search` use a 44×44px touch target; `sheetMode` renders one full-width field in the mobile sheet |
 | `StatCards`              | `src/modules/reservations/components/StatCards.tsx`              | 4 compact gradient cards and the status filter control, in DOM order: `Pending`, `Waiting`, `CHECKED`, `Total` |
 | `ReservationCard`        | `src/modules/reservations/components/ReservationCard.tsx`        | Mobile card: time left, guest/table/party/tags center, status right               |
-| `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table: Name, Time, People, Tag, Special request, Creator (from `createdBy`), Created At, Status, Actions |
+| `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table: Name, Time, People, Tag, Special request, Creator (credited `reservedBy`), Created At, Status, Actions |
 | `ReservationDetailModal` | `src/modules/reservations/components/ReservationDetailModal.tsx` | Read-only dialog (Guest/Reservation/Notes/Special Requests) + Check In; supports `hideFloorPlanAction` |
 
 #### Filter component props (mobile sheet)
@@ -548,9 +548,10 @@ export interface Reservation {
 3. **A denied floor deep link redirects, it does not dead-end.** `…/tables/:tableId/{add|edit}` without the matching
    bit bounces (`replace`) to the plain floor path with `?highlight=` intact; `details` stays reachable as a READ view.
 
-4. **Creator identity is `createdBy`; Analytics attributes by `reservedBy`.** `createdBy` is the immutable UID written at
-   creation and is shown in the reservations table's *Creator* column. `reservedBy` is the editable field captured by
-   the reservation form's "Reserved by" dropdown and identifies the user the reservation belongs to. The
+4. **Creator attribution uses `reservedBy`.** `createdBy` records the account that entered the booking and remains
+   unchanged. The *Creator* column and details show the user selected in the form's "Reserved by" dropdown, falling
+   back to `createdBy` for older bookings without `reservedBy`. New bookings default to the signed-in user. The
+   dropdown includes active venue team members and the venue owner, even when the owner has no venue assignment. The
    [Analytics & Reports](analytics-reports.md) Users chart, *Top Creator* card, and team rows credit that user even when
    somebody else created the booking. Reporting also buckets by `createdAt`, not the reservation's own `date` field.
 

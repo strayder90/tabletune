@@ -17,6 +17,7 @@ const mockUseReservationsByEvent = vi.fn();
 const mockUseReservationsByVenue = vi.fn();
 const mockUseTablesByVenue = vi.fn();
 const mockUseUsersByOrganization = vi.fn();
+const mockUseUser = vi.fn();
 const mockRefetchVenues = vi.fn();
 const mockNavigate = vi.fn();
 
@@ -63,6 +64,7 @@ vi.mock('@/hooks/tables.hooks', () => ({
 }));
 
 vi.mock('@/hooks/users.hooks', () => ({
+    useUser: (...args: unknown[]) => mockUseUser(...args),
     useUsersByOrganization: (...args: unknown[]) => mockUseUsersByOrganization(...args),
 }));
 
@@ -157,6 +159,7 @@ function setupDefaultMocks() {
     mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
     mockUseGuestsByOrganization.mockReturnValue(queryResult({data: []}));
     mockUseUsersByOrganization.mockReturnValue(queryResult({data: []}));
+    mockUseUser.mockReturnValue(queryResult({data: null}));
     mockUseTablesByVenue.mockReturnValue(queryResult({data: []}));
     mockUseReservationsByEvent.mockReturnValue(queryResult({data: [mockReservation]}));
     mockUseReservationsByVenue.mockReturnValue(queryResult({data: [mockReservation]}));
@@ -329,6 +332,23 @@ describe('useReservationsPage', () => {
         expect(result.current.allDisplayData[0]?.guestName).toBe('Ada Lovelace');
         expect(result.current.allDisplayData[0]?.tableLabel).toBe('T1');
         expect(result.current.allDisplayData[0]?.creatorName).toBe('Grace Hopper');
+    });
+
+    test('displays the venue owner when credited outside the organization roster', () => {
+        mockUseActiveVenue.mockReturnValue({
+            id: 'venue-1', organizationId: 'org-1', ownerId: 'owner-1', venuesResolved: true,
+        });
+        mockUseUser.mockReturnValue(queryResult({data: {
+            id: 'owner-1', firstName: 'Venue', lastName: 'Owner', email: 'owner@example.com',
+        }}));
+        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [{
+            ...mockReservation, createdBy: 'staff-1', reservedBy: 'owner-1',
+        }]}));
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(mockUseUser).toHaveBeenCalledWith('owner-1');
+        expect(result.current.allDisplayData[0]?.creatorName).toBe('Venue Owner');
     });
 
     test('i. event without startDate is excluded from dropdown options', () => {

@@ -109,7 +109,10 @@ export function buildReservationDisplayData(
         : '—';
 
     const tag = reservation.tag || null;
-    const creatorName = reservation.createdBy ? (userLookup.get(reservation.createdBy) || '—') : '—';
+    // Credit the person selected in Reserved by. Older bookings may only have
+    // createdBy, which records the account that entered the booking.
+    const creditedUserId = reservation.reservedBy || reservation.createdBy;
+    const creatorName = creditedUserId ? (userLookup.get(creditedUserId) || '—') : '—';
 
     return {
         id: reservation.id,
