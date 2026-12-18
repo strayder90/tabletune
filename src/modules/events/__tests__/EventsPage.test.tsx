@@ -1,6 +1,6 @@
 import React, {act} from 'react';
 import {describe, expect, test, vi, beforeEach, afterAll, beforeAll} from 'vitest';
-import {render, screen, fireEvent} from '@testing-library/react';
+import {render, screen, fireEvent, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {Provider} from 'react-redux';
 import {configureStore} from '@reduxjs/toolkit';
@@ -839,7 +839,7 @@ describe('EventsPage', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
     });
 
-    test('shows success snackbar when event update succeeds', () => {
+    test('shows a dismissible success banner when event update succeeds', () => {
         const editEvent = {
             id: 'event-1',
             organizationId: 'org-1',
@@ -888,7 +888,10 @@ describe('EventsPage', () => {
             mutateOptions.onSuccess?.();
         });
 
-        expect(screen.getByText('Event updated successfully')).toBeInTheDocument();
+        const banner = screen.getByText('Event updated successfully').closest('[role="alert"]') as HTMLElement;
+        expect(banner).toBeInTheDocument();
+        fireEvent.click(within(banner).getByRole('button', {name: 'Close'}));
+        expect(screen.queryByText('Event updated successfully')).not.toBeInTheDocument();
     });
 
     test('given reservations and a named floor map, when its card is clicked, then counts resolve and navigation uses the snapshot id', () => {
@@ -969,7 +972,7 @@ describe('EventsPage', () => {
         }
     });
 
-    test('given a card menu, when edit, activation, and delete are chosen, then each action routes through its event handler', () => {
+    test('given a card menu, edit, activation, and delete use their local handlers', () => {
         const event = createCardEvent({name: 'Menu Event'});
         mockEvents.mockReturnValue({
             data: [event],
@@ -987,7 +990,9 @@ describe('EventsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'Event options'}));
         fireEvent.click(screen.getByText('Edit'));
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/events/card-event/edit');
+          expect(screen.getByTestId('event-form-mode')).toHaveTextContent('edit');
+          expect(mockNavigate).not.toHaveBeenCalled();
+          fireEvent.click(screen.getByTestId('event-form-close'));
 
         fireEvent.click(screen.getByRole('button', {name: 'Event options'}));
         fireEvent.click(screen.getByText('Deactivate'));
@@ -995,10 +1000,54 @@ describe('EventsPage', () => {
             {venueId: 'dev-venue-001', eventId: 'card-event'},
             expect.any(Object),
         );
+          const activationOptions = mockSetActiveEvent.mock.calls.at(-1)?.[1] as {onSuccess: () => void};
+          act(() => activationOptions.onSuccess());
+          expect(screen.getByRole('alert')).toHaveTextContent('Event status updated');
 
         fireEvent.click(screen.getByRole('button', {name: 'Event options'}));
         fireEvent.click(screen.getByText('Delete'));
         expect(screen.getByTestId('mock-delete-dialog')).toBeInTheDocument();
+    });
+
+    test.each([
+        {tab: 'Upcoming', startDate: '2026-06-15T20:00:00', status: 'confirmed'},
+        {tab: 'Past', startDate: '2026-04-15T20:00:00', status: 'draft'},
+    ] as const)('keeps the $tab tab and opens the event editor from its card', ({tab, startDate, status}) => {
+        const event = {...createCardEvent({name: 'Selected Event', isActive: false}), startDate, status};
+        mockEvents.mockReturnValue({data: [event], isLoading: false, isError: false, error: null});
+        renderEventsPage();
+        mockNavigate.mockClear();
+
+        fireEvent.click(screen.getByRole('tab', {name: tab}));
+        fireEvent.click(screen.getByRole('button', {name: 'Event options'}));
+        fireEvent.click(screen.getByText('Edit'));
+        expect(screen.getByTestId('event-form-mode')).toHaveTextContent('edit');
+        expect(screen.getByRole('tab', {name: tab})).toHaveAttribute('aria-selected', 'true');
+
+        fireEvent.click(screen.getByTestId('event-form-close'));
+        expect(screen.queryByTestId('mock-event-form-dialog')).not.toBeInTheDocument();
+        expect(screen.getByRole('tab', {name: tab})).toHaveAttribute('aria-selected', 'true');
+        expect(screen.getByText('Selected Event')).toBeInTheDocument();
+        expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    test('keeps the selected tab after saving a card edit', () => {
+        const event = createCardEvent({name: 'Upcoming Event', isActive: false});
+        mockEvents.mockReturnValue({data: [event], isLoading: false, isError: false, error: null});
+        renderEventsPage();
+        mockNavigate.mockClear();
+
+        fireEvent.click(screen.getByRole('tab', {name: 'Upcoming'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Event options'}));
+        fireEvent.click(screen.getByText('Edit'));
+        fireEvent.click(screen.getByTestId('event-form-submit'));
+        expect(mockUpdateEvent).toHaveBeenCalledWith(expect.objectContaining({eventId: event.id}), expect.any(Object));
+
+        const options = mockUpdateEvent.mock.calls.at(-1)?.[1] as {onSuccess: () => void};
+        act(() => options.onSuccess());
+        expect(screen.queryByTestId('mock-event-form-dialog')).not.toBeInTheDocument();
+        expect(screen.getByRole('tab', {name: 'Upcoming'})).toHaveAttribute('aria-selected', 'true');
+        expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     test('given the mobile bottom navigation, when each section is chosen, then the corresponding handler runs', () => {

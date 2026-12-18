@@ -7,12 +7,10 @@ import {
     Container,
     Dialog,
     DialogContent,
-    Snackbar,
     Tab,
     Tabs,
     TextField,
     Typography,
-    useMediaQuery,
     useTheme,
 } from '@mui/material';
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
@@ -47,7 +45,6 @@ import {
 } from '@modules/events/utils/eventsData';
 import type {EventDisplayData, EventTab} from '@modules/events/types';
 import type {Event} from '@/types/firestore';
-import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 import {useEventVisibilityRole} from '@/hooks/useEventVisibility';
 import {isDraftHiddenRole} from '@/utils/eventVisibility';
@@ -66,7 +63,6 @@ function EventsPage(): React.JSX.Element {
     const [floorMapDialogEvent, setFloorMapDialogEvent] = useState<EventDisplayData | null>(null);
 
     const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const {role} = useEventVisibilityRole();
     const hidePastTab = isDraftHiddenRole(role);
     const eventTabs = useMemo<EventTab[]>(
@@ -83,7 +79,6 @@ function EventsPage(): React.JSX.Element {
     // ── URL-derived dialog state ──
     const isAddMode = location.pathname.endsWith('/add');
     const isEditMode = Boolean(eventId) && !isAddMode;
-    const dialogOpen = isAddMode || isEditMode;
 
     // ── Auth + Data ──
     const {
@@ -92,6 +87,10 @@ function EventsPage(): React.JSX.Element {
         isActivating,
         isDeleting,
         deleteTarget,
+        isFormOpen,
+        editingEvent: localEditingEvent,
+        openEditForm,
+        closeForm,
         createError,
         successMessage,
         handleSubmit,
@@ -109,10 +108,18 @@ function EventsPage(): React.JSX.Element {
         handleRetry,
     } = useEventsCrud();
 
+    useEffect(() => {
+        if (!successMessage) return;
+
+        const timeout = window.setTimeout(clearSuccessMessage, 4000);
+
+        return () => window.clearTimeout(timeout);
+    }, [successMessage, clearSuccessMessage]);
+
     const isLoadingEvents = eventsQuery.isLoading;
 
     // ── Resolve editing event from URL param + query data ──
-    const editingEvent = useMemo(() => {
+    const urlEditingEvent = useMemo(() => {
         if (!isEditMode || !eventId || isLoadingEvents) return null;
 
         return eventsQuery.data?.find((e) => e.id === eventId) ?? null;
@@ -120,10 +127,13 @@ function EventsPage(): React.JSX.Element {
 
     // Guard: redirect to list if eventId doesn't match any event
     useEffect(() => {
-        if (isEditMode && !isLoadingEvents && editingEvent === null) {
+        if (isEditMode && !isLoadingEvents && urlEditingEvent === null) {
             navigate('/operations/events', {replace: true});
         }
-    }, [isEditMode, isLoadingEvents, editingEvent, navigate]);
+    }, [isEditMode, isLoadingEvents, urlEditingEvent, navigate]);
+
+    const dialogOpen = isAddMode || isEditMode || isFormOpen;
+    const editingEvent = isEditMode ? urlEditingEvent : isAddMode ? null : localEditingEvent;
 
     const {id: activeVenueId, organizationId: activeOrgId, venues: activeVenues} = useActiveVenue();
     const {data: reservations = []} = useReservationsByVenue(activeVenueId, activeOrgId);
@@ -249,9 +259,11 @@ function EventsPage(): React.JSX.Element {
 
     const handleEditEvent = useCallback(
         (displayEvent: EventDisplayData) => {
-            navigate(`/operations/events/${displayEvent.id}/edit`);
+            const event = eventsQuery.data?.find((item) => item.id === displayEvent.id);
+
+            if (event) openEditForm(event);
         },
-        [navigate]
+        [eventsQuery.data, openEditForm]
     );
 
     const handleDeleteFromCard = useCallback(
@@ -469,6 +481,25 @@ function EventsPage(): React.JSX.Element {
                 )}
             />
 
+            {successMessage && (
+                <Container maxWidth='lg' sx={{pt: 2.5}}>
+                    <Alert
+                        severity='success'
+                        onClose={clearSuccessMessage}
+                        sx={(theme) => ({
+                            borderRadius: 2,
+                            backgroundColor: theme.palette.backgroundInput,
+                            border: `1px solid ${theme.palette.borderPrimary}`,
+                            borderLeft: `4px solid ${theme.palette.success.main}`,
+                            '& .MuiAlert-message': {color: theme.palette.text.primary},
+                            '& .MuiAlert-icon': {color: theme.palette.success.main},
+                        })}
+                    >
+                        <AlertTitle sx={{fontWeight: 600, mb: 0}}>{successMessage}</AlertTitle>
+                    </Alert>
+                </Container>
+            )}
+
             {activeTab === 'active' && isEmpty && !searchQuery && (
                 <Container maxWidth='lg' sx={{pt: 2.5}}>
                     <Alert
@@ -574,8 +605,14 @@ function EventsPage(): React.JSX.Element {
                 open={dialogOpen}
                 event={editingEvent}
                 isSubmitting={isSubmitting}
-                onSubmit={(values) => handleSubmit(values, editingEvent, () => navigate('/operations/events'))}
-                onClose={() => navigate('/operations/events')}
+                onSubmit={(values) => handleSubmit(values, editingEvent, () => {
+                    if (isAddMode || isEditMode) navigate('/operations/events');
+                    else closeForm();
+                })}
+                onClose={() => {
+                    if (isAddMode || isEditMode) navigate('/operations/events');
+                    else closeForm();
+                }}
                 isDeleting={isDeleting}
                 submitError={createError}
             />
@@ -599,29 +636,6 @@ function EventsPage(): React.JSX.Element {
                 onClose={closeActivateConfirm}
                 onConfirm={handleActivateConfirm}
             />
-
-            {/* ── Success Snackbar ── */}
-            <Snackbar
-                open={Boolean(successMessage)}
-                autoHideDuration={2000}
-                onClose={clearSuccessMessage}
-                anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
-                sx={{mb: isMobile ? MOBILE_NAV_LIFT : 0}}
-            >
-                <Alert
-                    onClose={clearSuccessMessage}
-                    severity='success'
-                    variant='filled'
-                    sx={(t) => ({
-                        width: '100%',
-                        borderRadius: 1.5,
-                        fontWeight: 500,
-                        boxShadow: `0 8px 24px ${t.palette.success.main}55`,
-                    })}
-                >
-                    {successMessage}
-                </Alert>
-            </Snackbar>
 
             {/* No Floor Map Dialog */}
             <Dialog

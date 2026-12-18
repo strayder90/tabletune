@@ -27,6 +27,9 @@
 
 ## Purpose
 
+The Event dropdown in the wait-list create form lists the available venue events without an empty
+“Select event” option. The form still requires an event and selects its default when events load.
+
 Reservation management linking events, guests, and tables. Status-driven lifecycle with per-event table status
 derivation from reservations (ADR-009), plus a full management page (`ReservationsPage`) and read-only detail/floor
 views. Reservation documents are also the source for [Analytics & Reports](analytics-reports.md), which counts them by

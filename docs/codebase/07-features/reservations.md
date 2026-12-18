@@ -79,6 +79,9 @@ Reservations drive derived [Tables](../07-features/tables.md) status and the [Fl
 
 ## Important Considerations
 
+- The wait-list create form lists only returned venue events in its Event menu. It has no empty
+  option and retains the required-field validation and automatic default selection.
+
 - Eight `ReservationStatus` values exist; active ones are `pending, confirmed, arrived, checked_in, waiting`.
 - No transition validator exists: `updateReservationWithTableSync` writes any `ReservationStatus` directly, and `moveReservationToWaitingList` detaches from any current status (hardcoding `status:'waiting'` and `tableId:null`). Creation writes are `confirmed` (form default), `checked_in` (occupied), `completed` (terminal free edit), or `waiting` (wait-list add or live edit → detach); `pending` is a stored active value, not a creation status. Wait-list add takes `eventId` from the dialog's required Event select; the page filter remains data-scoping only.
 - Duplicate-table validation uses active statuses, so a waiting guest still blocks a double-booked table.

@@ -1588,7 +1588,9 @@ describe('ReservationFormDialog', () => {
 
             expect(eventValue()).toHaveValue('event-upcoming');
             fireEvent.mouseDown(eventSelect());
-            expect(await screen.findByRole('option', {name: 'Select event'})).toBeInTheDocument();
+            expect(await screen.findByRole('listbox')).toBeInTheDocument();
+            expect(screen.queryByRole('option', {name: 'Select event'})).not.toBeInTheDocument();
+            expect(screen.getAllByRole('option')).toHaveLength(gatedEvents.length);
             expect(screen.getByRole('option', {name: 'Past Event — 01-10-2026'})).toBeInTheDocument();
             expect(screen.getByRole('option', {name: 'Upcoming Event — 29-11-2026'})).toBeInTheDocument();
             expect(screen.getByRole('option', {name: 'Later Event — 05-12-2026'})).toBeInTheDocument();
@@ -1754,16 +1756,19 @@ describe('ReservationFormDialog', () => {
             expect(eventValue()).toHaveValue('event-later');
         });
 
-        test('clearing Event blocks submit with Required field and never re-defaults until reopen', async () => {
+        test('requires an event when none are available and defaults when events arrive', async () => {
+            mockUseEventsByVenue.mockReturnValue({
+                data: [],
+                isError: false,
+                isLoading: false,
+                isFetching: false,
+                isSuccess: true,
+            });
             const {rerender} = renderGatedDialog();
             fillRequiredCreateFields();
             await selectOption(/Reserved by/, 'Staff User');
 
-            fireEvent.mouseDown(eventSelect());
-            fireEvent.click(await screen.findByRole('option', {name: 'Select event'}));
-
-            const eventCell = eventSelect().closest('.MuiGrid-grid-sm-6') as HTMLElement;
-            await waitFor(() => expect(within(eventCell).getByText('Required field')).toBeInTheDocument());
+            expect(screen.getByText('No events available.')).toBeInTheDocument();
             expect(eventValue()).toHaveValue('');
             expect((screen.getByRole('button', {name: 'Create'}) as HTMLButtonElement).disabled).toBe(true);
 
@@ -1774,7 +1779,6 @@ describe('ReservationFormDialog', () => {
             expect(mockFindOrCreateGuestMutateAsync).not.toHaveBeenCalled();
             expect(mockCreateReservationMutateAsync).not.toHaveBeenCalled();
 
-            // A refetch with a different earliest event must not overwrite a deliberate clear.
             mockUseEventsByVenue.mockReturnValue({
                 data: [{...gatedEvents[2], startDate: '2026-11-29T08:00:00Z'}],
                 isError: false,
@@ -1783,12 +1787,6 @@ describe('ReservationFormDialog', () => {
                 isSuccess: true,
             });
             rerender(gatedDialogJsx());
-            expect(eventValue()).toHaveValue('');
-            expect((screen.getByRole('button', {name: 'Create'}) as HTMLButtonElement).disabled).toBe(true);
-
-            // Fresh create open resets touched state, so the then-current default applies.
-            rerender(gatedDialogJsx({open: false}));
-            rerender(gatedDialogJsx({open: true}));
             expect(eventValue()).toHaveValue('event-later');
         });
 

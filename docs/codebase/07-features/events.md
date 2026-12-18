@@ -21,6 +21,11 @@ This page describes event listing, creation, editing, activation, and deletion. 
 
 ## Implementation Details
 
+Success feedback uses an inline, dismissible banner styled like the page's empty-state notice, with a green left border.
+
+Card edits use the local `useEventsCrud` dialog state so the list and its selected tab remain mounted.
+Direct edit URLs continue to use URL-derived dialog state.
+
 1. **Entry point:** `operations/events` renders `EventsPage` (`src/modules/events/pages/EventsPage.tsx`).
 2. **Components:** `EventCard`, `EventFormDialog`, `ConfirmActivateDialog`, `DeleteEventDialog`, `SegmentedTabs`, `FilterButton`, `LoadMoreButton`.
 3. **Hooks / state:** `useEventsCrud`, `useEventsByVenue`, `useCreateEventWithSnapshot`; query keys `eventKeys`, `eventFloorMapKeys`.

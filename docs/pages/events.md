@@ -11,6 +11,11 @@ venue (e.g. "Balkan Night", "Techno Saturday"). Includes both a data layer (Fire
 
 ## Route
 
+Successful event actions display a dismissible inline banner with a green left border above the list.
+
+Editing from a card opens the dialog on the current list without navigating. Closing or saving it
+preserves the selected tab, search, and loaded count. The edit URL remains available for direct links.
+
 - **UI page:** `/operations/events` — Events Management page (`src/modules/events/pages/EventsPage.tsx`)
 - **Create UI:** `/operations/events/add` — same page, create-event dialog open (`EventsPage.tsx`)
 - **Edit UI:** `/operations/events/:eventId/edit` — same page, edit-event dialog open (`EventsPage.tsx`)

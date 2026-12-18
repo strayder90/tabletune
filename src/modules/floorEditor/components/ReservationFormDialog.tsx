@@ -275,8 +275,7 @@ function ReservationFormDialog({
         prevOpenRef.current = open;
     }, [open, effectiveReservation, reset]);
 
-    // Auto-default only while the field is untouched AND empty. A deliberate
-    // clear marks it touched, so refetch/new events never silently re-default.
+    // Auto-default only while the field is untouched and empty.
     useEffect(() => {
         if (!open || !isEventSelectionEnabled || !eventsQuery.isSuccess) return;
 
@@ -636,13 +635,7 @@ function ReservationFormDialog({
                     label='Event'
                     select
                     {...field}
-                    onChange={(event) => {
-                        field.onChange(event.target.value as string);
-
-                        // A deliberate clear must mark the field touched so the
-                        // auto-default effect can never repopulate it later.
-                        if (event.target.value === '') field.onBlur();
-                    }}
+                    onChange={(event) => field.onChange(event.target.value as string)}
                     fullWidth
                     required
                     size='small'
@@ -662,7 +655,6 @@ function ReservationFormDialog({
                         ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
                     }}
                 >
-                    <MenuItem value=''>Select event</MenuItem>
                     {events.map((event) => (
                         <MenuItem key={event.id} value={event.id}>
                             {formatEventOptionLabel(event)}
