@@ -628,6 +628,26 @@ describe('CreateStaffDialog', () => {
         expect(card).toHaveAttribute('aria-checked', 'false');
     });
 
+    test.each(['create', 'edit'] as const)('shows plain venue names before their checkboxes in stacked %s rows', (mode) => {
+        renderDialog(mode === 'edit' ? {staff: editStaff, onDelete: vi.fn()} : {});
+
+        const rows = ['Luminus Vienna', 'Luminus Downtown', 'Luminus Rooftop'].map((name) => {
+            const row = screen.getByRole('checkbox', {name});
+            const label = within(row).getByText(name);
+            const checkbox = row.querySelector('input[type="checkbox"]')!;
+
+            expect(row).not.toHaveClass('MuiPaper-root');
+            expect(label.compareDocumentPosition(checkbox) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+            return row;
+        });
+
+        const grid = rows[0]!.parentElement!;
+        expect(getComputedStyle(grid).display).toBe('grid');
+        expect(getComputedStyle(rows[0]!).gridTemplateColumns).toBe('subgrid');
+        expect(rows[1]?.parentElement).toBe(rows[0]?.parentElement);
+        expect(rows[2]?.parentElement).toBe(rows[0]?.parentElement);
+    });
+
     test('venue card has accessible name from venue name', () => {
         renderDialog();
 

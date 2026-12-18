@@ -188,7 +188,7 @@ shell. Page-specific header values:
 - **Dual mode:** Create (no `staff` prop) and Edit (`staff` prop pre-fills form)
 - **Title:** "Create New User" or "Edit User"
 - **Fields (create mode):** First Name, Last Name, Email (`@luminus.org` suffix), Password (min 8 chars), Phone Number
-  (optional, left of Role in the same two-column Grid row), Role, Venues (multi-select venue cards), Active toggle
+  (optional, left of Role in the same two-column Grid row), Role, Venues (stacked multi-select rows), Active toggle
 - **Fields (edit mode):** Same minus Password — not changeable via this form. Phone Number pre-fills from
   `staff.phoneNumber ?? ''`; clearing it writes `null`. Neither a `null` nor a missing legacy value renders the text
   "null".
@@ -198,10 +198,11 @@ shell. Page-specific header values:
   keeps its trimmed notation. There is no `required` prop, no inline error, no helper text, and no submit blocking.
 - **Presence gating & validation:** unchanged — Phone Number is not part of `isCreateFormComplete` or `validateForm`,
   so it can never enable/disable Create on its own or surface a field error
-- **Venue selection:** Clickable venue cards (2-column grid on `sm+`, stacked on `xs`) with checkbox indicator — select
-  one or more venues; at least one required (`venueIds` array). A11y: each card is `role="checkbox"` with
-  `aria-checked` + venue name as `aria-label`, keyboard-toggleable via Enter/Space. Cards highlight with
-  `primary.main` border + `action.hover` background when selected, dark-theme safe (semantic tokens only)
+- **Venue selection:** Plain venue names appear on separate lines, with checkboxes aligned in a shared column
+  after the longest name — select
+  one or more venues; at least one required (`venueIds` array). A11y: each row is `role="checkbox"` with
+  `aria-checked` + venue name as `aria-label`, keyboard-toggleable via Enter/Space. The focused row has a
+  visible outline and the checkbox indicates selection.
 - **Active toggle:** MUI `Switch` at bottom — default ON for create, pre-filled for edit
 - **Validation:** Manual state-based — all required, email format, password length, at least one venue
 - **Actions (create):** \[Cancel\] \[Reset\] \[Create\] (house action-row pattern) — disabled until firstName, lastName, email, password, role, and at least one venueId are non-empty (venueIds array gated via `venueIds.length > 0`); format errors (email regex, password ≥8) surface on submit once enabled

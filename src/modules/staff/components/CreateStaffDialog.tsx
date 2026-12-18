@@ -11,7 +11,6 @@ import {
     IconButton,
     LinearProgress,
     MenuItem,
-    Paper,
     Stack,
     Switch,
     TextField,
@@ -519,56 +518,61 @@ function CreateStaffDialog({
                             Select which venues this user can access.
                         </Typography>
                         {venues && venues.length > 0 ? (
-                            <Grid container spacing={1}>
+                            <Box sx={{
+                                display: 'grid',
+                                gridTemplateColumns: 'minmax(0, max-content) max-content',
+                                columnGap: 2,
+                                rowGap: 0.25,
+                                justifyContent: 'start',
+                                maxWidth: '100%',
+                            }}>
                                 {venues.map((venue) => {
                                     const isSelected = form.venueIds.includes(venue.id);
 
                                     return (
-                                        <Grid size={{xs: 12, sm: 6}} key={venue.id}>
-                                            <Paper
-                                                elevation={0}
-                                                role='checkbox'
-                                                aria-checked={isSelected}
-                                                aria-label={venue.name}
-                                                tabIndex={isSubmitting ? -1 : 0}
-                                                onClick={() => !isSubmitting && handleVenueToggle(venue.id)}
-                                                onKeyDown={(e: React.KeyboardEvent) => {
-                                                    if (isSubmitting) return;
+                                        <Box
+                                            key={venue.id}
+                                            role='checkbox'
+                                            aria-checked={isSelected}
+                                            aria-label={venue.name}
+                                            tabIndex={isSubmitting ? -1 : 0}
+                                            onClick={() => !isSubmitting && handleVenueToggle(venue.id)}
+                                            onKeyDown={(e: React.KeyboardEvent) => {
+                                                if (isSubmitting) return;
 
-                                                    if (e.key === 'Enter' || e.key === ' ') {
-                                                        e.preventDefault();
-                                                        handleVenueToggle(venue.id);
-                                                    }
-                                                }}
-                                                sx={{
-                                                    p: 1.25,
-                                                    cursor: isSubmitting ? 'default' : 'pointer',
-                                                    border: '1px solid',
-                                                    borderColor: isSelected ? 'primary.main' : 'divider',
-                                                    bgcolor: isSelected ? 'action.hover' : 'background.paper',
-                                                    transition: 'border-color 0.15s ease-in-out, background-color 0.15s ease-in-out',
-                                                    '&:hover': {
-                                                        borderColor: isSelected ? 'primary.main' : 'action.active',
-                                                    },
-                                                }}
-                                            >
-                                                <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
-                                                    <Checkbox
-                                                        checked={isSelected}
-                                                        size='small'
-                                                        disabled={isSubmitting}
-                                                        tabIndex={-1}
-                                                        sx={{p: 0, pointerEvents: 'none', '&.Mui-checked': {color: 'primary.main'}}}
-                                                    />
-                                                    <Typography variant='body2' sx={{fontWeight: isSelected ? 600 : 400}}>
-                                                        {venue.name}
-                                                    </Typography>
-                                                </Box>
-                                            </Paper>
-                                        </Grid>
+                                                if (e.key === 'Enter' || e.key === ' ') {
+                                                    e.preventDefault();
+                                                    handleVenueToggle(venue.id);
+                                                }
+                                            }}
+                                            sx={{
+                                                display: 'grid',
+                                                gridColumn: '1 / -1',
+                                                gridTemplateColumns: 'subgrid',
+                                                alignItems: 'center',
+                                                minHeight: {xs: 44, sm: 32},
+                                                cursor: isSubmitting ? 'default' : 'pointer',
+                                                '&:focus-visible': {
+                                                    outline: '2px solid',
+                                                    outlineColor: 'primary.main',
+                                                    outlineOffset: 2,
+                                                },
+                                            }}
+                                        >
+                                            <Typography variant='body2' sx={{minWidth: 0, overflowWrap: 'anywhere'}}>
+                                                {venue.name}
+                                            </Typography>
+                                            <Checkbox
+                                                checked={isSelected}
+                                                size='small'
+                                                disabled={isSubmitting}
+                                                tabIndex={-1}
+                                                sx={{p: 0, justifySelf: 'start', pointerEvents: 'none', '&.Mui-checked': {color: 'primary.main'}}}
+                                            />
+                                        </Box>
                                     );
                                 })}
-                            </Grid>
+                            </Box>
                         ) : venuesError ? (
                             <Typography variant='body2' color='error'>
                                 Couldn&apos;t load venues — try again.
