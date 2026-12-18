@@ -30,7 +30,9 @@ member; the signed-in operator's own uid is never used as the organization. See
   (edit-floor-map dialog open) — all three render `FloorMapsPage`, guarded by `AuthorizationGuard`
 - **Guard:** `AuthorizationGuard` — redirects to `/` if not authenticated
 - **Route position:** Direct child of `AuthorizationGuard`, sibling to `DashboardGuard` (no `ProtectedLayout`)
-- **Editor route:** `/floor-maps/floors/:floorMapId/edit` — same guard, renders the floor editor for the given map
+- **Editor route:** `/floor-maps/floors/:floorMapId/edit` — same guard, renders the floor editor for the given map.
+  The page waits for the map query to settle. A missing map or load failure opens the shared `ErrorDialog` with a
+  Back to Floor Maps action that navigates to `/floor-maps`; the editor opens only when the map exists.
 - **Access:** Direct URL access works for any authenticated user, but the floor map query stays disabled until the
   active venue resolves **both** `id` and `organizationId` (`useActiveVenue`)
 

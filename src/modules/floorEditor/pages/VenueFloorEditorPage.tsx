@@ -4,6 +4,7 @@ import {Box, Button, CircularProgress, Typography, useMediaQuery, useTheme} from
 import MapOutlined from '@mui/icons-material/MapOutlined';
 
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
+import ErrorDialog from '@modules/app/components/ErrorDialog';
 import FloorEditorShell from '@modules/floorEditor/components/FloorEditorShell';
 
 function VenueFloorEditorPage(): React.JSX.Element {
@@ -13,6 +14,30 @@ function VenueFloorEditorPage(): React.JSX.Element {
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const navigate = useNavigate();
+
+    // Missing documents resolve to null. Undefined data can still mean the
+    // query is waiting, even when isLoading is false.
+    if (floorMapId && !isError && (isLoading || activeMap === undefined)) {
+        return (
+            <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh'}}>
+                <CircularProgress aria-label='Loading floor plan' />
+            </Box>
+        );
+    }
+
+    if (!floorMapId || isError || !activeMap) {
+        return (
+            <ErrorDialog
+                open
+                title={isError ? 'Failed to load floor plan' : 'Floor plan not found'}
+                message={isError
+                    ? 'We could not load this floor plan. Return to Floor Maps and try again.'
+                    : 'The requested floor plan could not be found. Choose another plan from Floor Maps.'}
+                actionLabel='Back to Floor Maps'
+                onBackToPage={() => navigate('/floor-maps')}
+            />
+        );
+    }
 
     // ── Mobile block ──
     if (isMobile) {
@@ -48,43 +73,11 @@ function VenueFloorEditorPage(): React.JSX.Element {
         );
     }
 
-    // ── Error state ──
-    if (isError) {
-        return (
-            <Box
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    height: '100vh',
-                }}
-            >
-                <Typography color='error'>Failed to load floor plan</Typography>
-            </Box>
-        );
-    }
-
-    // ── Loading state ──
-    if (isLoading || !floorMapId) {
-        return (
-            <Box
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    height: '100vh',
-                }}
-            >
-                <CircularProgress />
-            </Box>
-        );
-    }
-
     // ── Render editor shell ──
     return (
         <FloorEditorShell
             floorMapId={floorMapId}
-            activeMap={activeMap ?? null}
+            activeMap={activeMap}
             eventId=''
         />
     );

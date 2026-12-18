@@ -209,8 +209,24 @@ export function useReservationsPage() {
         return map;
     }, [tables]);
 
-    // Tab / Search state
-    const [activeTab, setActiveTab] = useState<TabType>('upcoming');
+    // Keep the selected status in the URL so edit routes can remount the page
+    // without resetting the card to Pending.
+    const requestedTab = searchParams.get('tab');
+    const activeTab: TabType = requestedTab === 'checked_in' || requestedTab === 'waiting' || requestedTab === 'history'
+        ? requestedTab
+        : 'upcoming';
+    const setActiveTab = useCallback((tab: TabType) => {
+        setSearchParams((previous) => {
+            const next = new URLSearchParams(previous);
+
+            if (tab === 'upcoming') next.delete('tab');
+            else next.set('tab', tab);
+
+            return next;
+        }, {replace: true});
+    }, [setSearchParams]);
+
+    // Search state
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedReservationId, setSelectedReservationId] = useState<string | null>(null);
 

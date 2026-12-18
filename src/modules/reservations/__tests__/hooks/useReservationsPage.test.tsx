@@ -194,6 +194,33 @@ describe('useReservationsPage', () => {
         expect(new URLSearchParams(result.current.location.search).get('view')).toBe('compact');
     });
 
+    test.each(['waiting', 'checked_in'] as const)('restores the %s card across an edit route remount', (tab) => {
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'evt-1', startDate: future})]}));
+        let initialPath = '/operations/reservations?eventId=evt-1&view=compact';
+
+        function routeWrapper({children}: {children: React.ReactNode}) {
+            return <MemoryRouter initialEntries={[initialPath]}>{children}</MemoryRouter>;
+        }
+
+        const first = renderHook(() => ({page: useReservationsPage(), location: useLocation()}), {wrapper: routeWrapper});
+        act(() => first.result.current.page.setActiveTab(tab));
+        const search = first.result.current.location.search;
+        expect(new URLSearchParams(search).get('tab')).toBe(tab);
+        expect(new URLSearchParams(search).get('eventId')).toBe('evt-1');
+        expect(new URLSearchParams(search).get('view')).toBe('compact');
+        first.unmount();
+
+        initialPath = `/operations/reservations/res-1/edit${search}`;
+        const edit = renderHook(() => ({page: useReservationsPage(), location: useLocation()}), {wrapper: routeWrapper});
+        expect(edit.result.current.page.activeTab).toBe(tab);
+        const closeSearch = edit.result.current.location.search;
+        edit.unmount();
+
+        initialPath = `/operations/reservations${closeSearch}`;
+        const closed = renderHook(() => useReservationsPage(), {wrapper: routeWrapper});
+        expect(closed.result.current.activeTab).toBe(tab);
+    });
+
     test('a. future-active event is auto-selected', () => {
         const futureActive = makeEvent({id: 'evt-active', name: 'Active', isActive: true, startDate: future});
         const futureInactive = makeEvent({id: 'evt-inactive', name: 'Inactive', isActive: false, startDate: future});
@@ -396,10 +423,11 @@ describe('useReservationsPage', () => {
         act(() => result.current.setSearchQuery('Alpha'));
         expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-confirmed']);
 
-        // clear search, then invalid tab filters everything out (default branch)
+        // An unknown tab falls back to Pending.
         act(() => result.current.setSearchQuery(''));
         act(() => result.current.setActiveTab('invalid' as TabType));
-        expect(result.current.searchedData.length).toBe(0);
+        expect(result.current.activeTab).toBe('upcoming');
+        expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-confirmed']);
     });
 
     test('j2. search across all tabs, not just active tab', () => {

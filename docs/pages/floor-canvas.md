@@ -17,6 +17,8 @@
 > `/operations/events/:eventId/floors/:floorId` (+ `tables/:tableId/{add,details,edit}` dialog routes); venue floor
 > editing is `VenueFloorEditorPage` at `/floor-maps/floors/:floorMapId/edit`. Both render the shared
 > `FloorEditorShell` / `FloorCanvas` components. `FloorEditorPage` still exists in source but is **not routed**.
+> The venue editor waits for the floor map query and shows the shared `ErrorDialog` with a return action on a
+> missing map or load failure.
 > Page-name attributions in the sections below are historical — use `src/modules/routes.tsx` as the route registry.
 
 ---

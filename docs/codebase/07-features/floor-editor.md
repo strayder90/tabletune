@@ -33,7 +33,7 @@ Pages (`VenueFloorEditorPage`, `EventFloorPage`, `FloorEditorPage`) compose `Flo
 5. **Collections accessed:** `floorMaps`, `tables`, `events`, `eventFloorMaps`, `reservations`, `guestProfiles`.
 6. **Authorization checks:** Venue editor requires `floors:UPDATE`; `EventFloorPage` requires `events:READ`; preview surfaces use `floorPreview.view` through `Can`.
 7. **Post-success behaviour:** Canvas/table writes call `updateTable`/`createTable` and invalidate `tableKeys`; event creation batches an `events` doc and an immutable snapshot and backfills `floorMapSnapshotId`.
-8. **Error handling:** `ReservationFormDialog` validates inline; `ErrorState`/`ErrorDialog` and normalized service errors surface canvas and save failures.
+8. **Error handling:** `ReservationFormDialog` validates inline; `ErrorState`/`ErrorDialog` and normalized service errors surface canvas and save failures. `VenueFloorEditorPage` waits for the map query and shows `ErrorDialog` with a Back to Floor Maps action when the map is missing or fails to load.
 
 ## Source Code References
 

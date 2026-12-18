@@ -1,6 +1,6 @@
 import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen, within} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
@@ -43,6 +43,7 @@ function renderAtRoute(route: string) {
                         path='floor-maps/floors/:floorMapId/edit'
                         element={<VenueFloorEditorPage />}
                     />
+                    <Route path='floor-maps' element={<div>Floor Maps List</div>} />
                 </Routes>
             </MemoryRouter>
         </QueryClientProvider>
@@ -60,7 +61,7 @@ describe('VenueFloorEditorPage', () => {
     test('shows mobile unavailable screen on mobile viewport', () => {
         mockUseMediaQuery.mockReturnValue(true);
         mockUseFloorMap.mockReturnValue({
-            data: null,
+            data: {id: 'map-1'},
             isLoading: false,
             isError: false,
             error: null,
@@ -98,6 +99,32 @@ describe('VenueFloorEditorPage', () => {
         renderAtRoute('/floor-maps/floors/map-1/edit');
 
         expect(screen.getByText('Failed to load floor plan')).toBeInTheDocument();
+        const dialog = screen.getByRole('dialog');
+        expect(within(dialog).getByRole('button', {name: 'Back to Floor Maps'})).toBeInTheDocument();
+    });
+
+    test.each([false, true])('shows a missing-floor error and a link back on mobile=%s', (isMobile) => {
+        mockUseMediaQuery.mockReturnValue(isMobile);
+        mockUseFloorMap.mockReturnValue({data: null, isLoading: false, isError: false});
+
+        renderAtRoute('/floor-maps/floors/missing/edit');
+
+        const dialog = screen.getByRole('dialog');
+        expect(within(dialog).getByText('Floor plan not found')).toBeInTheDocument();
+        expect(within(dialog).queryByRole('button', {name: 'Cancel'})).not.toBeInTheDocument();
+        expect(screen.queryByTestId('floor-editor-shell')).not.toBeInTheDocument();
+        fireEvent.click(within(dialog).getByRole('button', {name: 'Back to Floor Maps'}));
+        expect(screen.getByText('Floor Maps List')).toBeInTheDocument();
+    });
+
+    test('waits for the floor query before deciding that a floor is missing', () => {
+        mockUseFloorMap.mockReturnValue({data: undefined, isLoading: false, isError: false});
+
+        renderAtRoute('/floor-maps/floors/map-1/edit');
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByText('Floor plan not found')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('floor-editor-shell')).not.toBeInTheDocument();
     });
 
     test('renders FloorEditorShell with correct props when data is loaded', () => {

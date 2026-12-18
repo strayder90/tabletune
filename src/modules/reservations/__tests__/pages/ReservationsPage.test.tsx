@@ -1016,6 +1016,21 @@ describe('ReservationsPage — interactions', () => {
         expect(mockNavigate).toHaveBeenCalledWith(`/operations/reservations/${data.id}/details`);
     });
 
+    test.each(['waiting', 'checked_in'] as const)('preserves %s and the event when opening and closing edit', (tab) => {
+        const search = `?eventId=evt-1&tab=${tab}`;
+        mockUseLocation.mockReturnValue({pathname: '/operations/reservations', search, hash: '', state: null, key: 'list'});
+        renderWithData('res-1', 'Guest One', {activeTab: tab});
+
+        fireEvent.click(screen.getByLabelText('Actions for Guest One'));
+        fireEvent.click(screen.getByText('Edit'));
+        expect(mockNavigate).toHaveBeenCalledWith(`/operations/reservations/res-1/edit${search}`);
+
+        mockUseLocation.mockReturnValue({pathname: '/operations/reservations/res-1/edit', search, hash: '', state: null, key: 'edit'});
+        renderReservationsPage({params: {reservationId: 'res-1'}});
+        fireEvent.click(screen.getByTestId('mock-form-close'));
+        expect(mockNavigate).toHaveBeenCalledWith(`/operations/reservations${search}`);
+    });
+
     test('edit action navigates to the reservation edit route', () => {
         renderWithData('res-1', 'Guest One');
 

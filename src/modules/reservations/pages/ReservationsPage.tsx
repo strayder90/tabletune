@@ -139,7 +139,7 @@ function ReservationsPage(): React.JSX.Element {
 
     const handleCheckIn = (id: string) => {
         checkInMutation.mutate({reservationId: id, data: {status: 'checked_in'}});
-        navigate('/operations/reservations');
+        navigate(`/operations/reservations${location.search}`);
     };
 
     // Edit / Delete flows
@@ -208,8 +208,8 @@ function ReservationsPage(): React.JSX.Element {
     const sheetSlotProps = useMemo(() => ({paper: sheetPaperProps}), [sheetPaperProps]);
 
     const handleEditReservation = useCallback((id: string) => {
-        navigate(`/operations/reservations/${id}/edit`);
-    }, [navigate]);
+        navigate(`/operations/reservations/${id}/edit${location.search}`);
+    }, [navigate, location.search]);
 
     const handleOpenAdd = useCallback(() => {
         const params = new URLSearchParams(location.search);
@@ -230,9 +230,9 @@ function ReservationsPage(): React.JSX.Element {
     // Guard: redirect if reservationId doesn't exist after loading
     useEffect(() => {
         if (isEditMode && !isLoading && !editingReservation) {
-            navigate('/operations/reservations', {replace: true});
+            navigate(`/operations/reservations${location.search}`, {replace: true});
         }
-    }, [isEditMode, isLoading, editingReservation, navigate]);
+    }, [isEditMode, isLoading, editingReservation, navigate, location.search]);
 
     const handleConfirmDelete = () => {
         if (!deletingReservationId) return;
@@ -679,7 +679,7 @@ function ReservationsPage(): React.JSX.Element {
                                         key={r.id}
                                         reservation={r}
                                         onClick={() =>
-                                            navigate(`/operations/reservations/${r.id}/details`)
+                                            navigate(`/operations/reservations/${r.id}/details${location.search}`)
                                         }
                                         onEdit={canUpdateReservation ? handleEditReservation : undefined}
                                         onDelete={canDeleteReservation ? handleDelete : undefined}
@@ -689,7 +689,7 @@ function ReservationsPage(): React.JSX.Element {
                         ) : (
                             <ReservationTable
                                 reservations={pagedReservations}
-                                onSelect={(id) => navigate(`/operations/reservations/${id}/details`)}
+                                onSelect={(id) => navigate(`/operations/reservations/${id}/details${location.search}`)}
                                 onEdit={canUpdateReservation ? handleEditReservation : undefined}
                                 onDelete={canDeleteReservation ? handleDelete : undefined}
                             />
@@ -742,7 +742,7 @@ function ReservationsPage(): React.JSX.Element {
             <ReservationDetailModal
                 open={isDetailsMode}
                 reservation={selectedReservation}
-                onClose={() => navigate('/operations/reservations')}
+                onClose={() => navigate(`/operations/reservations${location.search}`)}
                 onCheckIn={canUpdateReservation ? handleCheckIn : undefined}
                 isCheckInPending={checkInMutation.isPending}
                 canUpdateReservation={canUpdateReservation}
