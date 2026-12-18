@@ -79,6 +79,9 @@ Reservations drive derived [Tables](../07-features/tables.md) status and the [Fl
 
 ## Important Considerations
 
+- The list stores its event selection in the `eventId` query parameter. Add preserves it across navigation,
+  and the form uses it as the initial event when present in the venue's event list.
+
 - The wait-list create form lists only returned venue events in its Event menu. It has no empty
   option and retains the required-field validation and automatic default selection.
 

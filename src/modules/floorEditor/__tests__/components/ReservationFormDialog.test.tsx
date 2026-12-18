@@ -1596,6 +1596,13 @@ describe('ReservationFormDialog', () => {
             expect(screen.getByRole('option', {name: 'Later Event — 05-12-2026'})).toBeInTheDocument();
         });
 
+        test('prefers the event selected on the reservations page when it is available', () => {
+            renderGatedDialog({eventId: 'event-later'});
+
+            expect(eventValue()).toHaveValue('event-later');
+            expect(eventSelect()).toHaveTextContent('Later Event');
+        });
+
         test('renders an exact menu label for a UTC timestamp on mocked today', async () => {
             const todayEvent: Event = {
                 ...gatedEvents[1],

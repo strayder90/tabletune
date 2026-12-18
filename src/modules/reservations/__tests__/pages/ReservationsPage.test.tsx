@@ -738,7 +738,7 @@ describe('ReservationsPage — URL-derived modal state', () => {
         expect(screen.getByTestId('mock-form-mode')).toHaveTextContent('edit');
     });
 
-    test('keeps selectedEventId as filter data while the dialog owns the create event source', () => {
+    test('passes the selected event to the create dialog', () => {
         const setSelectedEventId = vi.fn();
         mockUseReservationsPage.mockReturnValue({
             ...defaultMockData,
@@ -778,6 +778,22 @@ describe('ReservationsPage — URL-derived modal state', () => {
         fireEvent.click(addButton);
 
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/add');
+    });
+
+    test('keeps the selected event when opening and closing Add', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData, selectedEventId: 'other-event', reservations: [], searchedData: [], allDisplayData: [],
+        });
+        renderReservationsPage({pathname: '/operations/reservations'});
+        fireEvent.click(screen.getByText('Add Reservation'));
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/add?eventId=other-event');
+
+        mockUseLocation.mockReturnValue({
+            pathname: '/operations/reservations/add', search: '?eventId=other-event', hash: '', state: null, key: 'add',
+        });
+        renderReservationsPage();
+        fireEvent.click(screen.getByTestId('mock-form-close'));
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations?eventId=other-event');
     });
 
     test('redirects to base route when reservationId does not match any reservation', () => {

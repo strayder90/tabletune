@@ -27,6 +27,9 @@
 
 ## Purpose
 
+The selected event is retained in the `eventId` URL parameter when opening or closing Add Reservation.
+The create form initially selects that event when it is available and still allows a different choice.
+
 The Event dropdown in the wait-list create form lists the available venue events without an empty
 “Select event” option. The form still requires an event and selects its default when events load.
 

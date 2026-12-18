@@ -212,12 +212,16 @@ function ReservationsPage(): React.JSX.Element {
     }, [navigate]);
 
     const handleOpenAdd = useCallback(() => {
-        navigate('/operations/reservations/add');
-    }, [navigate]);
+        const params = new URLSearchParams(location.search);
+
+        if (selectedEventId) params.set('eventId', selectedEventId);
+        const search = params.toString();
+        navigate(`/operations/reservations/add${search ? `?${search}` : ''}`);
+    }, [navigate, location.search, selectedEventId]);
 
     const handleCloseForm = useCallback(() => {
-        navigate('/operations/reservations');
-    }, [navigate]);
+        navigate(`/operations/reservations${location.search}`);
+    }, [navigate, location.search]);
 
     const handleDelete = (id: string) => {
         setDeletingReservationId(id);

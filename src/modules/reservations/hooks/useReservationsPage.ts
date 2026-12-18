@@ -1,5 +1,5 @@
-import {useEffect, useMemo, useState} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useNavigate, useSearchParams} from 'react-router-dom';
 import {useMediaQuery, useTheme} from '@mui/material';
 
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
@@ -76,8 +76,19 @@ export function useReservationsPage() {
         console.warn('ReservationsPage: orgId unavailable — guest names will show as "Unknown"');
     }
 
-    // No auto-select — user picks from dropdown
-    const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+    // Keep the filter in the URL so route changes and browser Back retain it.
+    const [searchParams, setSearchParams] = useSearchParams();
+    const requestedEventId = searchParams.get('eventId');
+    const setSelectedEventId = useCallback((id: string | null) => {
+        setSearchParams((previous) => {
+            const next = new URLSearchParams(previous);
+
+            if (id) next.set('eventId', id);
+            else next.delete('eventId');
+
+            return next;
+        }, {replace: true});
+    }, [setSearchParams]);
 
     // Auto-select active event on load — computed over ALL events so a
     // past-but-active event still pre-fills the filter and shows its reservations.
@@ -86,11 +97,7 @@ export function useReservationsPage() {
         [events]
     );
 
-    useEffect(() => {
-        if (activeEvent && !selectedEventId) {
-            setSelectedEventId(activeEvent.id);
-        }
-    }, [activeEvent, selectedEventId]);
+    const selectedEventId = requestedEventId ?? activeEvent?.id ?? null;
 
     // Reset selection when the chosen event no longer exists (e.g. it was
     // deleted/deactivated elsewhere mid-session). Check ALL events — a past
@@ -98,10 +105,10 @@ export function useReservationsPage() {
     // Auto-select invariant is preserved: this only clears a stale id, it
     // never force-selects anything.
     useEffect(() => {
-        if (selectedEventId && events && !events.some((e) => e.id === selectedEventId)) {
+        if (requestedEventId && events && !events.some((e) => e.id === requestedEventId)) {
             setSelectedEventId(null);
         }
-    }, [selectedEventId, events]);
+    }, [requestedEventId, events, setSelectedEventId]);
 
     // Whether the "Select event" dropdown should be shown at all
     const hasActiveEvent = events?.some((e) => e.isActive === true) ?? false;

@@ -1,7 +1,7 @@
 import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 import {renderHook, act} from '@testing-library/react';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter, useLocation} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
@@ -169,6 +169,26 @@ describe('useReservationsPage', () => {
             defaultOptions: {queries: {retry: false, gcTime: Infinity}},
         });
         setupDefaultMocks();
+    });
+
+    test('stores the chosen event in the URL while retaining other parameters', () => {
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [
+            makeEvent({id: 'active', isActive: true, startDate: future}),
+            makeEvent({id: 'other', startDate: future}),
+        ]}));
+        function selectionWrapper({children}: {children: React.ReactNode}) {
+            return (
+                <MemoryRouter initialEntries={['/operations/reservations?view=compact']}>
+                    <DrawerContextProvider>{children}</DrawerContextProvider>
+                </MemoryRouter>
+            );
+        }
+        const {result} = renderHook(() => ({page: useReservationsPage(), location: useLocation()}), {wrapper: selectionWrapper});
+
+        act(() => result.current.page.setSelectedEventId('other'));
+        expect(result.current.page.selectedEventId).toBe('other');
+        expect(new URLSearchParams(result.current.location.search).get('eventId')).toBe('other');
+        expect(new URLSearchParams(result.current.location.search).get('view')).toBe('compact');
     });
 
     test('a. future-active event is auto-selected', () => {

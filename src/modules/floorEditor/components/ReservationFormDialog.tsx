@@ -162,7 +162,12 @@ function ReservationFormDialog({
         eventsEnabled ? organizationId : undefined
     );
     const events = eventsQuery.data ?? EMPTY_EVENTS;
-    const defaultEventId = useMemo(() => selectDefaultEventId(events), [events]);
+    const defaultEventId = useMemo(
+        () => eventId && events.some((event) => event.id === eventId)
+            ? eventId
+            : selectDefaultEventId(events),
+        [events, eventId]
+    );
     // First matching branch wins. `isLoading`, never bare `isPending`: a disabled
     // v5 query stays pending and would otherwise be mislabelled as loading.
     const eventStateMessage = eventsQuery.isError
