@@ -17,14 +17,6 @@ on:
           - production
 
 jobs:
-  package-consistency:
-    if: github.ref == 'refs/heads/develop'
-    uses: ./.github/workflows/package-consistency.yml
-
-  build:
-    if: github.ref == 'refs/heads/develop'
-    uses: ./.github/workflows/build.yml
-
   application-tests:
     if: github.ref == 'refs/heads/develop'
     uses: ./.github/workflows/application-tests.yml
@@ -33,9 +25,17 @@ jobs:
     if: github.ref == 'refs/heads/develop'
     uses: ./.github/workflows/code-duplication.yml
 
+  package-consistency:
+    if: github.ref == 'refs/heads/develop'
+    uses: ./.github/workflows/package-consistency.yml
+
+  build:
+    if: github.ref == 'refs/heads/develop'
+    uses: ./.github/workflows/build.yml
+
   deploy:
     if: success() && github.ref == 'refs/heads/develop'
-    needs: [package-consistency, build, application-tests, duplication]
+    needs: [application-tests, duplication, package-consistency, build]
     runs-on: ubuntu-latest
 
     permissions:

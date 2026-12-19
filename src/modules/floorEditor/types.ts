@@ -1,3 +1,4 @@
+import type React from 'react';
 import type Konva from 'konva';
 
 import type {Reservation, TableShape} from '@/types/firestore';
@@ -23,6 +24,8 @@ export interface ContainerSize {
     width: number;
     height: number;
 }
+
+export type ContainerSizeWithRef = ContainerSize & {ref: React.RefCallback<HTMLDivElement>};
 
 // ── Pan Bounds Configuration ──
 export interface PanBoundsConfig {

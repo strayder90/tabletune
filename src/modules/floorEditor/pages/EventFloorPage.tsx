@@ -1,11 +1,10 @@
-import React, {useRef, useMemo, useCallback, useEffect, useState} from 'react';
+import React, {useMemo, useCallback, useEffect, useState} from 'react';
 import {useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {Box, Button, CircularProgress, Container, Divider, IconButton, Typography} from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import CenterFocusStrong from '@mui/icons-material/CenterFocusStrong';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import MenuOutlined from '@mui/icons-material/MenuOutlined';
-import type Konva from 'konva';
 
 import {useEvent} from '@/hooks/events.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
@@ -27,11 +26,9 @@ import {buildReservationDisplayData, type ReservationDisplayData} from '@modules
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import {useAutoCreateFloorMap} from '@modules/floorEditor/hooks/useAutoCreateFloorMap';
-import {useCanvasZoom} from '@modules/floorEditor/hooks/useCanvasZoom';
-import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
+import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
 import {useResolveFloorMapId} from '@modules/floorEditor/hooks/useResolveFloorMapId';
-import type {CanvasViewportRef} from '@modules/floorEditor/types';
-import {ROOM_WIDTH, ROOM_HEIGHT, ROOM_BOUNDARY_PADDING} from '@modules/floorEditor/utils/gridUtils';
+import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 
@@ -93,31 +90,7 @@ function EventFloorPage(): React.JSX.Element {
     const gridStep = activeMap?.gridStep ?? DEFAULT_GRID_STEP;
 
     // Canvas setup
-    const stageRef = useRef<Konva.Stage | null>(null);
-    const containerSize = useContainerSize();
-    const canvasViewportRef = useRef<CanvasViewportRef>({
-        scale: 1,
-        position: {x: 0, y: 0},
-        containerSize: {width: 0, height: 0},
-    });
-
-    const panBoundsConfig = useMemo(() => ({
-        roomWidth,
-        roomHeight,
-        padding: ROOM_BOUNDARY_PADDING,
-    }), [roomWidth, roomHeight]);
-
-    const {
-        fitToScreen,
-        handleDragEnd,
-        handleDragStart,
-        handleWheel,
-        isDragging,
-        position,
-        scale,
-        transformRef,
-        commitTransform,
-    } = useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight, true);
+    const {viewport, containerSize, fitToScreen} = useFloorMapViewport(roomWidth, roomHeight);
 
     // ── Event & reservation data ──
     // eventForFloor is already fetched above for floor map resolution
@@ -458,21 +431,14 @@ function EventFloorPage(): React.JSX.Element {
                 {/* Canvas wrapper — fills remaining space */}
                 <Box sx={{width: '100%', flex: 1, position: 'relative', overflow: 'hidden'}}>
                     <FloorCanvas
+                        {...viewport}
                         eventId={eventId ?? ''}
                         floorMapId={floorMapId}
                         venueId={venueId}
-                        canvasViewportRef={canvasViewportRef}
                         gridStep={gridStep}
-                        stageRef={stageRef}
                         canvasContainerRef={containerSize.ref}
                         containerWidth={containerSize.width}
                         containerHeight={containerSize.height}
-                        scale={scale}
-                        position={position}
-                        handleWheel={handleWheel}
-                        handleDragEnd={handleDragEnd}
-                        handleDragStart={handleDragStart}
-                        isDragging={isDragging}
                         showGrid={false}
                         previewMode={true}
                         tableClickable={true}
@@ -481,9 +447,6 @@ function EventFloorPage(): React.JSX.Element {
                         roomWidth={roomWidth}
                         roomHeight={roomHeight}
                         onTableClick={handleTableClick}
-                        panBoundsConfig={panBoundsConfig}
-                        transformRef={transformRef}
-                        commitTransform={commitTransform}
                         tableStatusOverride={tableStatusOverride}
                     />
                 </Box>

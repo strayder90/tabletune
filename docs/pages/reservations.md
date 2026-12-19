@@ -202,6 +202,9 @@ delete-confirm defence-in-depth relies on the page flipping `readOnly` while the
 
 ### Table click (`EventAllTablesPage`, Floor Plan tab)
 
+Reservation and table floor views share `useFloorMapViewport` for zoom, pan, and container sizing.
+`ReservationMapPanel` supplies the common loading, empty, preview, and mobile notice states for reservation maps.
+
 A click on a **reserved/occupied** table opens the shared `ReservationDetailModal` for **every** permission level —
 exactly what `EventFloorPage` does with its `details` suffix. Editing is reached from *inside* the modal, not from the
 canvas. A **free** table has nothing to show in a read view, so it opens the create form instead:

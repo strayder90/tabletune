@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {
     Alert,
@@ -23,9 +23,7 @@ import {
     Close as CloseIcon,
     InfoOutlined,
     MenuOutlined,
-    TableBarOutlined,
 } from '@mui/icons-material';
-import type Konva from 'konva';
 
 import {dialogSlotProps} from '@constants';
 import {useReservation, useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
@@ -36,16 +34,13 @@ import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import {useGuest} from '@/hooks/guests.hooks';
-import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import ReservationMapPanel from '@modules/floorEditor/components/ReservationMapPanel';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
 import type {MobileSection} from '@modules/dashboard/types';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
-import {useCanvasZoom} from '@modules/floorEditor/hooks/useCanvasZoom';
-import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
-import type {CanvasViewportRef} from '@modules/floorEditor/types';
-import {ROOM_WIDTH, ROOM_HEIGHT, ROOM_BOUNDARY_PADDING} from '@modules/floorEditor/utils/gridUtils';
+import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
+import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 
 function AssignTablePage(): React.JSX.Element {
@@ -107,31 +102,7 @@ function AssignTablePage(): React.JSX.Element {
     const hasFloorMap = Boolean(floorMapSnapshotId);
 
     // ── Floor canvas state ──
-    const stageRef = useRef<Konva.Stage | null>(null);
-    const containerSize = useContainerSize();
-    const canvasViewportRef = useRef<CanvasViewportRef>({
-        scale: 1,
-        position: {x: 0, y: 0},
-        containerSize: {width: 0, height: 0},
-    });
-
-    const panBoundsConfig = useMemo(() => ({
-        roomWidth,
-        roomHeight,
-        padding: ROOM_BOUNDARY_PADDING,
-    }), [roomWidth, roomHeight]);
-
-    const {
-        scale,
-        position,
-        handleWheel,
-        handleDragEnd,
-        handleDragStart,
-        isDragging,
-        fitToScreen,
-        transformRef,
-        commitTransform,
-    } = useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight, true);
+    const {viewport, containerSize, fitToScreen} = useFloorMapViewport(roomWidth, roomHeight);
 
     // ── Confirmation dialog state ──
     const [selectedAssignTable, setSelectedAssignTable] = useState<{id: string; label: string} | null>(null);
@@ -248,95 +219,24 @@ function AssignTablePage(): React.JSX.Element {
                 </Box>
 
                 {/* ── Floor canvas ── */}
-                <Box sx={{flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0}}>
-                    {(isLoading || floorMapDataLoading) && (
-                        <LoadingSpinner />
-                    )}
-
-                    {!isLoading && !floorMapDataLoading && !hasFloorMap && (
-                        <Box sx={{textAlign: 'center', py: 8, flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center'}}>
-                            <TableBarOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4, mb: 1.5}} />
-                            <Typography variant='h6' sx={{color: 'text.primary', fontWeight: 600, mb: 0.5}}>
-                                No Floor Map Assigned
-                            </Typography>
-                            <Typography variant='body2' sx={{color: 'text.disabled', maxWidth: 360, mx: 'auto'}}>
-                                This event doesn&apos;t have a floor map yet.
-                            </Typography>
-                        </Box>
-                    )}
-
-                    {!isLoading && !floorMapDataLoading && floorMapId && (
-                        <Box
-                            ref={containerSize.ref}
-                            sx={{
-                                flex: 1,
-                                position: 'relative',
-                                overflow: 'hidden',
-                            }}
-                        >
-                            <FloorCanvas
-                                eventId={eventId ?? ''}
-                                floorMapId={floorMapId}
-                                venueId={venueId}
-                                canvasViewportRef={canvasViewportRef}
-                                gridStep={gridStep}
-                                stageRef={stageRef}
-                                canvasContainerRef={containerSize.ref}
-                                containerWidth={containerSize.width}
-                                containerHeight={containerSize.height}
-                                scale={scale}
-                                position={position}
-                                handleWheel={handleWheel}
-                                handleDragEnd={handleDragEnd}
-                                handleDragStart={handleDragStart}
-                                isDragging={isDragging}
-                                showGrid={false}
-                                previewMode={true}
-                                tableClickable={true}
-                                selectedTableId={undefined}
-                                visibleTableIds={undefined}
-                                backgroundColor={floorBgColor}
-                                roomWidth={roomWidth}
-                                roomHeight={roomHeight}
-                                onTableClick={handleTableClick}
-                                onCanvasClick={() => setSnackbarMessage(null)}
-                                panBoundsConfig={panBoundsConfig}
-                                transformRef={transformRef}
-                                commitTransform={commitTransform}
-                                tableStatusOverride={tableStatusOverride}
-                            />
-                            {/* Mobile snackbar — floats over canvas */}
-                            {isMobile && snackbarMessage && (
-                                <Alert
-                                    severity='info'
-                                    icon={<InfoOutlined />}
-                                    sx={(theme) => ({
-                                        position: 'absolute',
-                                        top: 8,
-                                        left: 0,
-                                        right: 0,
-                                        mx: 1,
-                                        maxWidth: 'none',
-                                        borderRadius: 2,
-                                        backgroundColor: theme.palette.backgroundInput,
-                                        border: `1px solid ${theme.palette.borderPrimary}`,
-                                        '& .MuiAlert-message': {
-                                            color: theme.palette.text.primary,
-                                            fontSize: '0.8rem',
-                                            textAlign: 'center',
-                                            width: '100%',
-                                        },
-                                        '& .MuiAlert-icon': {
-                                            color: theme.palette.primary.main,
-                                        },
-                                    })}
-                                >
-                                    {snackbarMessage}
-                                </Alert>
-                            )}
-                        </Box>
-                    )}
-                </Box>
+                <ReservationMapPanel
+                        loading={isLoading || floorMapDataLoading}
+                        hasFloorMap={hasFloorMap}
+                        notice={isMobile ? snackbarMessage : null}
+                        containerSize={containerSize}
+                        viewport={{...viewport, gridStep}}
+                        eventId={eventId ?? ''}
+                        floorMapId={floorMapId}
+                        venueId={venueId}
+                        selectedTableId={undefined}
+                        visibleTableIds={undefined}
+                        backgroundColor={floorBgColor}
+                        roomWidth={roomWidth}
+                        roomHeight={roomHeight}
+                        onTableClick={handleTableClick}
+                        onCanvasClick={() => setSnackbarMessage(null)}
+                        tableStatusOverride={tableStatusOverride}
+                    />
             </Box>
 
             {/* ── Assign confirmation dialog ── */}
