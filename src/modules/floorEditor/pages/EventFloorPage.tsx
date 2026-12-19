@@ -1,11 +1,10 @@
 import React, {useMemo, useCallback, useEffect, useState} from 'react';
 import {useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
-import {Box, Button, CircularProgress, Container, Divider, IconButton, Typography} from '@mui/material';
+import {Box, Button, CircularProgress, Typography} from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
-import CenterFocusStrong from '@mui/icons-material/CenterFocusStrong';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
-import MenuOutlined from '@mui/icons-material/MenuOutlined';
 
+import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import {useEvent} from '@/hooks/events.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
@@ -500,29 +499,14 @@ function EventFloorPage(): React.JSX.Element {
         }}>
             <Box sx={{display: 'flex', flexDirection: 'column', height: {xs: NAV_CONTENT_HEIGHT_XS, sm: NAV_CONTENT_HEIGHT_SM}, overflow: 'hidden'}}>
                 {/* Fixed header section */}
-                <Box sx={{flexShrink: 0}}>
-                    <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
-                        {/* Header — arrow + title + burger (desktop only) */}
-                        <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
-                            <IconButton onClick={() => navigate(-1)} sx={{color: 'text.secondary'}}>
-                                <ArrowBackRoundedIcon />
-                            </IconButton>
-                            <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
-                                {eventForFloor?.name || ''}
-                            </Typography>
-                            <IconButton onClick={fitToScreen} sx={{color: 'text.secondary'}} aria-label='recenter floor map'>
-                                <CenterFocusStrong />
-                            </IconButton>
-                            <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
-                                <MenuOutlined />
-                            </IconButton>
-                        </Box>
-                        <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
-                            View, manage and organize all your tables.
-                        </Typography>
-                        <Divider sx={{mb: 2, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-                    </Container>
-                </Box>
+                <FloorPlanPageHeader
+                    title={eventForFloor?.name || ''}
+                    description='View, manage and organize all your tables.'
+                    onBack={() => navigate(-1)}
+                    onRecenter={fitToScreen}
+                    onOpenMenu={toggleDrawer}
+                    dividerSpacing={2}
+                />
 
                 {/* Content area */}
                 <Box sx={{flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minHeight: 0}}>

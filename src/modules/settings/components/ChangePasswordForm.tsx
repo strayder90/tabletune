@@ -1,10 +1,11 @@
 import {useState} from 'react';
-import {Alert, Box, Button, CircularProgress, IconButton, InputAdornment, Stack, TextField} from '@mui/material';
+import {Box, IconButton, InputAdornment, Stack, TextField} from '@mui/material';
 import {Visibility, VisibilityOff} from '@mui/icons-material';
 
+import SettingsFormActions from '@modules/settings/components/SettingsFormActions';
 import {useChangePasswordForm} from '@modules/settings/hooks/useChangePasswordForm';
 import {resolveAuthFieldProps} from '@modules/settings/utils/authErrorMapping';
-import {settingsActionBarSx, settingsActionButtonSx, settingsFieldSx} from '@modules/settings/styles/Settings.styles';
+import {settingsFieldSx} from '@modules/settings/styles/Settings.styles';
 import type {PasswordFieldName} from '@modules/settings/types';
 
 /** All passwords start hidden; each has its own toggle. */
@@ -113,22 +114,13 @@ function ChangePasswordForm(): React.JSX.Element {
                     }}
                 />
 
-                {submitError && <Alert severity='error'>{submitError}</Alert>}
-                {isSaved && <Alert severity='success'>Password updated.</Alert>}
-
-                <Box sx={settingsActionBarSx}>
-                    <Button
-                        type='submit'
-                        variant='outlined'
-                        color='primary'
-                        size='small'
-                        disabled={isPending}
-                        startIcon={isPending ? <CircularProgress size={18} sx={{color: 'inherit'}} /> : undefined}
-                        sx={settingsActionButtonSx}
-                    >
-                        Update password
-                    </Button>
-                </Box>
+                <SettingsFormActions
+                    pending={isPending}
+                    error={submitError}
+                    saved={isSaved}
+                    successMessage='Password updated.'
+                    submitLabel='Update password'
+                />
             </Stack>
         </Box>
     );

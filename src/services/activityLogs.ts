@@ -2,18 +2,16 @@ import {
     collection,
     addDoc,
     doc,
-    getDoc,
-    getDocs,
     deleteDoc,
     query,
     where,
     serverTimestamp,
 } from 'firebase/firestore';
-import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
+import type {DocumentReference} from 'firebase/firestore';
 
+import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {db} from '@/firebase/firebase';
 import {mapToFirestoreServiceError} from '@/services/errors';
-import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     ActivityLog,
     ActivityEntityType,
@@ -34,17 +32,7 @@ function activityLogDocRef(logId: string): DocumentReference {
  * @remarks Activity logs are append-only — documents are never updated after creation.
  */
 export async function getActivityLog(logId: string): Promise<ActivityLog | null> {
-    try {
-        const snapshot: DocumentSnapshot = await getDoc(activityLogDocRef(logId));
-
-        if (!snapshot.exists()) {
-            return null;
-        }
-
-        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as ActivityLog;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get activity log ${logId}`);
-    }
+    return readFormattedDocument<ActivityLog>(() => activityLogDocRef(logId), `Failed to get activity log ${logId}`);
 }
 
 /**
@@ -55,17 +43,10 @@ export async function getActivityLog(logId: string): Promise<ActivityLog | null>
  * @remarks Activity logs are append-only — documents are never modified after creation.
  */
 export async function getActivityLogsByVenue(venueId: string): Promise<ActivityLog[]> {
-    try {
-        const q = query(
+    return readFormattedDocuments<ActivityLog>(() => query(
             collection(db, COLLECTION_NAME),
             where('venueId', '==', venueId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as ActivityLog);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get activity logs for venue ${venueId}`);
-    }
+        ), `Failed to get activity logs for venue ${venueId}`);
 }
 
 /**
@@ -76,17 +57,10 @@ export async function getActivityLogsByVenue(venueId: string): Promise<ActivityL
  * @remarks Activity logs are append-only — documents are never modified after creation.
  */
 export async function getActivityLogsByOrganization(orgId: string): Promise<ActivityLog[]> {
-    try {
-        const q = query(
+    return readFormattedDocuments<ActivityLog>(() => query(
             collection(db, COLLECTION_NAME),
             where('organizationId', '==', orgId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as ActivityLog);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get activity logs for organization ${orgId}`);
-    }
+        ), `Failed to get activity logs for organization ${orgId}`);
 }
 
 /**

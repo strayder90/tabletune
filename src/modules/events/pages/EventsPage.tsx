@@ -16,9 +16,13 @@ import {
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
-import {BoltOutlined, EventOutlined, HistoryOutlined, InfoOutlined, StarBorder} from '@mui/icons-material';
+import {BoltOutlined, EventOutlined, HistoryOutlined, StarBorder} from '@mui/icons-material';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 
+import EmptyListMessage from '@modules/app/components/EmptyListMessage';
+import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
+import {searchFieldStyles} from '@utils/mui/searchFieldStyles';
+import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import {dialogSlotProps} from '@constants';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -56,9 +60,10 @@ const EVENTS_PER_PAGE = 10;
 
 function EventsPage(): React.JSX.Element {
     const navigate = useNavigate();
+    const handleMobileNavChange = useMobileNavHandler({stayOnCurrent: 'events'});
     const {eventId} = useParams<{eventId?: string}>();
     const location = useLocation();
-    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
+    const {isDrawerOpen, toggleDrawer} = useDrawer();
     const dispatch = useAppDispatch();
     const activeTab = useAppSelector(selectEventTab);
     const [searchQuery, setSearchQuery] = useState<string>('');
@@ -376,37 +381,9 @@ function EventsPage(): React.JSX.Element {
                                     endAdornment: renderClearSearchAdornment(searchQuery, handleSearchChange, theme),
                                 },
                             }}
-                            sx={(theme) => ({
+                            sx={(theme) => ({...searchFieldStyles(theme),
                                 flex: 1,
-                                maxWidth: {md: '300px'},
-                                '& .MuiOutlinedInput-root': {
-                                    height: {xs: '44px', md: '42px'},
-                                    borderRadius: '14px',
-                                    backgroundColor: theme.palette.backgroundInput,
-                                    '& fieldset': {
-                                        borderColor: theme.palette.borderPrimary,
-                                    },
-                                    '&:hover fieldset': {
-                                        borderColor: theme.palette.borderLight,
-                                    },
-                                    '&.Mui-focused fieldset': {
-                                        borderColor: theme.palette.borderFocus,
-                                    },
-                                },
-                                '& .MuiInputBase-input': {
-                                    color: theme.palette.text.primary,
-                                    fontSize: '14px',
-                                    '&::placeholder': {
-                                        color: theme.palette.textMuted,
-                                        opacity: 1,
-                                    },
-                                },
-                                /* Kill browser autofill blue background */
-                                '& input:-webkit-autofill': {
-                                    WebkitBoxShadow: `0 0 0 30px ${theme.palette.backgroundInput} inset !important`,
-                                    WebkitTextFillColor: `${theme.palette.text.primary} !important`,
-                                },
-                            })}
+                                maxWidth: {md: '300px'}})}
                             />
                             {/* Desktop: icon + text, far right; Mobile: icon only, centered */}
                             {/* Hidden, not disabled: a read-only role is not offered an
@@ -506,60 +483,22 @@ function EventsPage(): React.JSX.Element {
 
             {activeTab === 'active' && isEmpty && !searchQuery && (
                 <Container maxWidth='lg' sx={{pt: 2.5}}>
-                    <Alert
-                        severity='info'
-                        icon={<InfoOutlined />}
-                        sx={(theme) => ({
-                            borderRadius: 2,
-                            backgroundColor: theme.palette.backgroundInput,
-                            border: `1px solid ${theme.palette.borderPrimary}`,
-                            borderLeft: `4px solid ${theme.palette.primary.main}`,
-                            '& .MuiAlert-message': {
-                                color: theme.palette.text.primary,
-                            },
-                            '& .MuiAlert-icon': {
-                                color: theme.palette.primary.main,
-                            },
-                            '& .MuiAlertTitle-root': {
-                                color: theme.palette.text.primary,
-                                fontWeight: 600,
-                            },
-                        })}
-                    >
+                    <PageInfoBanner>
                         <AlertTitle>No Active Events</AlertTitle>
                         <Typography variant='body2' sx={{color: 'textMuted'}}>
                             Activate an event to view it&#39;s data here.
                         </Typography>
-                    </Alert>
+                    </PageInfoBanner>
                 </Container>
             )}
 
             {isEmpty ? (
                 <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, gap: 2}}>
-                    <EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
-                    <Typography
-                        sx={(theme) => ({
-                            fontSize: '18px',
-                            fontWeight: 600,
-                            color: theme.palette.text.secondary,
-                        })}
-                    >
-                        No events found
-                    </Typography>
-                    <Typography
-                        sx={(theme) => ({
-                            fontSize: '14px',
-                            color: theme.palette.textMuted,
-                            textAlign: 'center',
-                            maxWidth: '320px',
-                        })}
-                    >
-                        {searchQuery
+                    <EmptyListMessage icon={<EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />} title='No events found' description={<>{searchQuery
                             ? 'Try adjusting your search or filters to find what you\'re looking for.'
                             : activeTab === 'active'
                                 ? 'There are no active events to display in this section.'
-                                : 'There are no events to display in this section.'}
-                    </Typography>
+                                : 'There are no events to display in this section.'}</>} />
                 </Box>
             ) : (
                 <PageScrollArea containerSx={{pt: 2.5}}>
@@ -588,21 +527,8 @@ function EventsPage(): React.JSX.Element {
             <MobileBottomNav
                 value={mobileSection}
                 isMenuActive={isDrawerOpen}
-                onChange={(newValue) => {
-                    if (newValue === 'menu') {
-                        toggleDrawer();
-                    } else if (newValue === 'overview') {
-                        closeDrawer();
-                        navigate('/dashboard');
-                    } else if (newValue === 'reservations') {
-                        closeDrawer();
-                        navigate('/operations/reservations');
-                    } else {
-                        // events — already on this page
-                        closeDrawer();
-                    }
-                }}
-            />
+                onChange={handleMobileNavChange}
+                />
 
             {/* ── Event Form Dialog ── */}
             <EventFormDialog

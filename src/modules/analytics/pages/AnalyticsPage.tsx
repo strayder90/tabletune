@@ -15,6 +15,7 @@ import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownR
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import {useNavigate} from 'react-router-dom';
 
+import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
@@ -22,7 +23,6 @@ import PageShell from '@modules/app/components/PageShell';
 import ErrorState from '@modules/app/components/ErrorState';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import type {MobileSection} from '@modules/dashboard/types';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import AnalyticsFilterBar from '@modules/analytics/components/AnalyticsFilterBar';
 import SummaryCards from '@modules/analytics/components/SummaryCards';
@@ -38,7 +38,7 @@ function AnalyticsPage(): React.JSX.Element {
     const navigate = useNavigate();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
+    const {isDrawerOpen, toggleDrawer} = useDrawer();
     const activeVenue = useActiveVenue();
     const {
         filters,
@@ -72,18 +72,7 @@ function AnalyticsPage(): React.JSX.Element {
         return filters.preset === 'thisWeek' && filters.eventId === 'all';
     }, [filters.preset, filters.eventId]);
 
-    const handleMobileNavChange = (newValue: MobileSection): void => {
-        if (newValue === 'menu') {
-            toggleDrawer();
-
-            return;
-        }
-        closeDrawer();
-
-        if (newValue === 'events') navigate('/operations/events');
-        else if (newValue === 'reservations') navigate('/operations/reservations');
-        else navigate('/dashboard');
-    };
+    const handleMobileNavChange = useMobileNavHandler();
 
     const filterBarDesktop = (
         <AnalyticsFilterBar

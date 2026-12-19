@@ -20,8 +20,10 @@ import {
 import {Close as CloseIcon} from '@mui/icons-material';
 import dayjs from 'dayjs';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
-import {TimePicker} from '@mui/x-date-pickers/TimePicker';
 
+import FormTimePicker from '@modules/app/components/FormTimePicker';
+import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
+import FormDialogTitle from '@modules/app/components/FormDialogTitle';
 import {dialogSlotProps} from '@constants';
 import {zodResolver} from '@utils/zodResolver';
 import {useFindOrCreateGuest, useGuest, useUpdateGuest} from '@/hooks/guests.hooks';
@@ -433,40 +435,8 @@ function ReservationFormDialog({
                         data: updateData as unknown as UpdateReservationInput,
                     });
                 }
-            } else if (isWaitListMode) {
-                const guestId = await findOrCreateGuest.mutateAsync({
-                    organizationId,
-                    firstName: values.firstName.trim(),
-                    lastName: values.lastName.trim(),
-                    phoneNumber,
-                    email: values.email.trim(),
-                });
-
-                const createData: CreateReservationInput = {
-                    organizationId,
-                    venueId,
-                    // Enabled wait-list create: the form field is the ONLY source.
-                    eventId: isEventSelectionEnabled ? values.eventId : eventId,
-                    guestId,
-                    status: 'waiting' as ReservationStatus,
-                    guestsCount: values.guestsCount,
-                    notes: values.notes || '',
-                    date: values.date,
-                    time: values.time,
-                    createdBy: userId,
-                };
-
-                if (values.tag) {
-                    createData.tag = values.tag as ReservationTag;
-                }
-
-                if (values.reservedBy) {
-                    createData.reservedBy = values.reservedBy;
-                }
-
-                await createReservationWithTableAssignment.mutateAsync(createData);
             } else {
-                if (values.status === 'free') {
+                if (!isWaitListMode && values.status === 'free') {
                     setSubmitError('New reservations require a reserved or occupied table.');
 
                     return;
@@ -477,16 +447,16 @@ function ReservationFormDialog({
                     firstName: values.firstName.trim(),
                     lastName: values.lastName.trim(),
                     phoneNumber,
-                    email: values.email.trim(),
+                    email,
                 });
 
                 const createData: CreateReservationInput = {
                     organizationId,
                     venueId,
-                    eventId,
+                    eventId: isWaitListMode && isEventSelectionEnabled ? values.eventId : eventId,
                     guestId,
-                    tableId,
-                    status: LIFECYCLE_STATUS[values.status] ?? 'confirmed',
+                    ...(!isWaitListMode ? {tableId} : {}),
+                    status: isWaitListMode ? 'waiting' as ReservationStatus : LIFECYCLE_STATUS[values.status] ?? 'confirmed',
                     guestsCount: values.guestsCount,
                     notes: values.notes || '',
                     date: values.date,
@@ -733,16 +703,10 @@ function ReservationFormDialog({
                 <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
             )}
 
-            <DialogTitle sx={{px: 3, pt: 2.5}}>
-                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                    <Box>
-                        <Typography
-                            variant='h5'
-                            sx={{fontWeight: 700, fontSize: '1.25rem', letterSpacing: '-0.02em'}}
-                        >
-                            {isEditMode ? 'Edit Reservation' : (effectiveIsWaitListMode ? 'Add to Wait List' : 'New Reservation')}
-                        </Typography>
-                        {effectiveTableId ? (
+            <FormDialogTitle
+                title={isEditMode ? 'Edit Reservation' : (effectiveIsWaitListMode ? 'Add to Wait List' : 'New Reservation')}
+                onClose={onClose}
+                detail={effectiveTableId ? (
                             <Typography variant='body2' sx={{mt: 0.25}}>
                                 <Typography component='span' variant='body2' color='text.secondary'>
                                     Table{' — '}
@@ -756,12 +720,8 @@ function ReservationFormDialog({
                                 Wait List — No table assigned
                             </Typography>
                         ) : null}
-                    </Box>
-                    <IconButton onClick={onClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
-                        <CloseIcon />
-                    </IconButton>
-                </Box>
-            </DialogTitle>
+                closeDisabled={isSubmitting}
+            />
 
             <form onSubmit={handleSubmit(onSubmit)} noValidate>
                 <DialogContent sx={{px: 1.5, py: 1}}>
@@ -869,40 +829,12 @@ function ReservationFormDialog({
                                             }}
                                             format='DD/MMM/YYYY'
                                             closeOnSelect
-                                            slotProps={{
-                                                textField: {
-                                                    disabled: isSubmitting || isRO,
-                                                    size: 'small',
-                                                    fullWidth: true,
-                                                    required: true,
-                                                    error: !!errors.date,
-                                                    helperText: errors.date?.message,
-                                                    sx: {
-                                                        '& .MuiOutlinedInput-root': {
-                                                            fontSize: {xs: '0.75rem', sm: '0.875rem'},
-                                                            cursor: 'pointer',
-                                                        },
-                                                        '& .MuiOutlinedInput-input': {
-                                                            WebkitTextFillColor: 'inherit',
-                                                            paddingRight: {xs: '4px', sm: '8px'},
-                                                        },
-                                                        '& .MuiInputAdornment-root': {
-                                                            marginLeft: {xs: '2px', sm: '8px'},
-                                                        },
-                                                    },
-                                                    ...(isEditMode ? {slotProps: {inputLabel: {shrink: true}}} : {}),
-                                                },
-                                                openPickerButton: {
-                                                    size: 'small',
-                                                    sx: {
-                                                        mr: {xs: -1, sm: -0.5},
-                                                        cursor: 'pointer',
-                                                        '& .MuiSvgIcon-root': {
-                                                            fontSize: {xs: '1rem', sm: '1.25rem'},
-                                                        },
-                                                    },
-                                                },
-                                            }}
+                                            slotProps={compactPickerSlotProps({
+                                                disabled: isSubmitting || isRO,
+                                                error: !!errors.date,
+                                                helperText: errors.date?.message,
+                                                shrinkLabel: isEditMode,
+                                            })}
                                         />
                                     )}
                                 />
@@ -912,47 +844,15 @@ function ReservationFormDialog({
                                     name='time'
                                     control={control}
                                     render={({field}) => (
-                                        <TimePicker
+                                        <FormTimePicker
                                             label='Time'
-                                            value={field.value ? dayjs(field.value, 'HH:mm') : null}
-                                            onChange={(newValue) => {
-                                                field.onChange(newValue ? newValue.format('HH:mm') : '');
-                                            }}
-                                            ampm={false}
-                                            closeOnSelect
-                                            slotProps={{
-                                                textField: {
-                                                    disabled: isSubmitting || isRO,
-                                                    size: 'small',
-                                                    fullWidth: true,
-                                                    required: true,
-                                                    error: !!errors.time,
-                                                    helperText: errors.time?.message,
-                                                    sx: {
-                                                        '& .MuiOutlinedInput-root': {
-                                                            fontSize: {xs: '0.75rem', sm: '0.875rem'},
-                                                            cursor: 'pointer',
-                                                        },
-                                                        '& .MuiOutlinedInput-input': {
-                                                            WebkitTextFillColor: 'inherit',
-                                                            paddingRight: {xs: '4px', sm: '8px'},
-                                                        },
-                                                        '& .MuiInputAdornment-root': {
-                                                            marginLeft: {xs: '2px', sm: '8px'},
-                                                        },
-                                                    },
-                                                    ...(isEditMode ? {slotProps: {inputLabel: {shrink: true}}} : {}),
-                                                },
-                                                openPickerButton: {
-                                                    size: 'small',
-                                                    sx: {
-                                                        mr: {xs: -1, sm: -0.5},
-                                                        cursor: 'pointer',
-                                                        '& .MuiSvgIcon-root': {
-                                                            fontSize: {xs: '1rem', sm: '1.25rem'},
-                                                        },
-                                                    },
-                                                },
+                                            value={field.value}
+                                            onChange={field.onChange}
+                                            options={{
+                                                disabled: isSubmitting || isRO,
+                                                error: !!errors.time,
+                                                helperText: errors.time?.message,
+                                                shrinkLabel: isEditMode,
                                             }}
                                         />
                                     )}

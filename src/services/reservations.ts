@@ -13,10 +13,10 @@ import {
 import type {
     DocumentReference,
     DocumentSnapshot,
-    QuerySnapshot,
 } from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {readFormattedDocuments} from '@/services/formattedReads';
 import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
 import type {
@@ -96,18 +96,14 @@ export async function getReservation(reservationId: string): Promise<Reservation
  * Returns an empty array when no reservations are found.
  */
 export async function getReservationsByEvent(eventId: string, organizationId: string): Promise<Reservation[]> {
-    try {
-        const q = query(
+    return readFormattedDocuments<Reservation>(
+        () => query(
             collection(db, COLLECTION_NAME),
             where('organizationId', '==', organizationId),
             where('eventId', '==', eventId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Reservation);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get reservations for event ${eventId}`);
-    }
+        ),
+        `Failed to get reservations for event ${eventId}`
+    );
 }
 
 /**
@@ -124,22 +120,15 @@ export async function getReservationsByEventWithStatus(
     status: ReservationStatus,
     organizationId: string
 ): Promise<Reservation[]> {
-    try {
-        const q = query(
+    return readFormattedDocuments<Reservation>(
+        () => query(
             collection(db, COLLECTION_NAME),
             where('organizationId', '==', organizationId),
             where('eventId', '==', eventId),
             where('status', '==', status)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Reservation);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(
-            error,
-            `Failed to get reservations for event ${eventId} with status ${status}`
-        );
-    }
+        ),
+        `Failed to get reservations for event ${eventId} with status ${status}`
+    );
 }
 
 /**
@@ -152,18 +141,14 @@ export async function getReservationsByEventWithStatus(
  * Returns an empty array when no reservations are found.
  */
 export async function getReservationsByVenue(venueId: string, organizationId: string): Promise<Reservation[]> {
-    try {
-        const q = query(
+    return readFormattedDocuments<Reservation>(
+        () => query(
             collection(db, COLLECTION_NAME),
             where('organizationId', '==', organizationId),
             where('venueId', '==', venueId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Reservation);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get reservations for venue ${venueId}`);
-    }
+        ),
+        `Failed to get reservations for venue ${venueId}`
+    );
 }
 
 /**
@@ -176,18 +161,14 @@ export async function getReservationsByVenue(venueId: string, organizationId: st
  * Returns an empty array when no reservations are found.
  */
 export async function getReservationsByGuest(guestId: string, organizationId: string): Promise<Reservation[]> {
-    try {
-        const q = query(
+    return readFormattedDocuments<Reservation>(
+        () => query(
             collection(db, COLLECTION_NAME),
             where('organizationId', '==', organizationId),
             where('guestId', '==', guestId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Reservation);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get reservations for guest ${guestId}`);
-    }
+        ),
+        `Failed to get reservations for guest ${guestId}`
+    );
 }
 
 /**

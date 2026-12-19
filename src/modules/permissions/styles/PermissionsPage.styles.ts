@@ -1,5 +1,4 @@
 import {Box, Paper} from '@mui/material';
-import type {Theme} from '@mui/material';
 import {styled} from '@mui/material/styles';
 
 /**
@@ -28,32 +27,5 @@ const SectionCard = styled(Box)(({theme}) => ({
     backgroundColor: theme.palette.backgroundSurface,
     overflow: 'hidden',
 }));
-
-/**
- * Shared search-field styling used by the roles and permissions searches —
- * mirrors the ReservationSearch pattern (44/42px height, 14px radius,
- * backgroundInput surface, autofill fix).
- */
-export function searchFieldSx(theme: Theme) {
-    return {
-        '& .MuiOutlinedInput-root': {
-            height: {xs: '44px', md: '42px'},
-            borderRadius: '14px',
-            backgroundColor: theme.palette.backgroundInput,
-            '& fieldset': {borderColor: theme.palette.borderPrimary},
-            '&:hover fieldset': {borderColor: theme.palette.borderLight},
-            '&.Mui-focused fieldset': {borderColor: theme.palette.borderFocus},
-        },
-        '& .MuiInputBase-input': {
-            color: theme.palette.text.primary,
-            fontSize: '14px',
-            '&::placeholder': {color: theme.palette.textMuted, opacity: 1},
-        },
-        '& input:-webkit-autofill': {
-            WebkitBoxShadow: `0 0 0 30px ${theme.palette.backgroundInput} inset !important`,
-            WebkitTextFillColor: `${theme.palette.text.primary} !important`,
-        },
-    };
-}
 
 export {StatCardTile, SectionCard};

@@ -7,12 +7,7 @@ import {
     IconButton,
     Menu,
     MenuItem,
-    Paper,
-    Table,
-    TableBody,
     TableCell,
-    TableContainer,
-    TableHead,
     TableRow,
     Typography,
 } from '@mui/material';
@@ -25,7 +20,9 @@ import {
     StarBorder,
 } from '@mui/icons-material';
 
+import DataTable, {CenteredHeaderCell, headerCellSx} from '@modules/app/components/DataTable';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import FloorMapStatusBadge from '@modules/floors/components/FloorMapStatusBadge';
 import Can from '@modules/authorization/components/Can';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
@@ -33,30 +30,7 @@ import type {FloorMap} from '@/types/firestore';
 import type {FloorMapsTableProps} from '@modules/floors/types';
 import {formatDateTime} from '@utils/date-utils';
 import {activeRowBorderSx, emptyStateIconSx} from '@modules/floors/styles/floorMaps.styles';
-import {GOLD_ACCENT, STATUS_ACTIVE, STATUS_DISABLED, STATUS_ACTIVE_BG, STATUS_INACTIVE_BG} from '@utils/mui/colorTokens';
-
-const STATUS_STYLE = {
-    active: {
-        dot: STATUS_ACTIVE,
-        bg: STATUS_ACTIVE_BG,
-        label: 'Active',
-        text: STATUS_ACTIVE,
-    },
-    inactive: {
-        dot: STATUS_DISABLED,
-        bg: STATUS_INACTIVE_BG,
-        label: 'Inactive',
-        text: STATUS_DISABLED,
-    },
-} as const;
-
-const headerCellSx = {
-    fontWeight: 600,
-    color: 'text.secondary',
-    fontSize: '0.75rem',
-    letterSpacing: '0.5px',
-    textTransform: 'uppercase' as const,
-};
+import {GOLD_ACCENT} from '@utils/mui/colorTokens';
 
 function FloorMapsTable({
     floorMaps,
@@ -145,144 +119,87 @@ function FloorMapsTable({
 
     // ── Data state ──
     return (
-        <TableContainer
-            component={Paper}
-            sx={{
-                bgcolor: 'background.paper',
-                borderRadius: 2,
-                border: '1px solid',
-                borderColor: 'rgba(255, 255, 255, 0.05)',
-                overflow: 'hidden',
-            }}
-        >
-            <Table>
-                <TableHead
-                    sx={{
-                        '&& .MuiTableRow-root': {
-                            bgcolor: 'rgba(18, 22, 33, 0.85)',
-                        },
-                    }}
-                >
-                    <TableRow
-                        sx={{
-                            '& .MuiTableCell-root': {px: 1.5, py: 2},
-                        }}
-                    >
-                        <TableCell sx={headerCellSx}>Name</TableCell>
-                        <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Status</TableCell>
-                        <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Width/Height</TableCell>
-                        <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Created</TableCell>
-                        <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Created By</TableCell>
-                        <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Last Updated</TableCell>
-                        {showActions && <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Actions</TableCell>}
-                    </TableRow>
-                </TableHead>
-                <TableBody>
-                    {floorMaps.map((map, index) => {
-                        const statusStyle = map.activeMap ? STATUS_STYLE.active : STATUS_STYLE.inactive;
+        <>
+            <DataTable header={(
+                <>
+                    <TableCell sx={headerCellSx}>Name</TableCell>
+                    <CenteredHeaderCell>Status</CenteredHeaderCell>
+                    <CenteredHeaderCell>Width/Height</CenteredHeaderCell>
+                    <CenteredHeaderCell>Created</CenteredHeaderCell>
+                    <CenteredHeaderCell>Created By</CenteredHeaderCell>
+                    <CenteredHeaderCell>Last Updated</CenteredHeaderCell>
+                    {showActions && <CenteredHeaderCell>Actions</CenteredHeaderCell>}
+                </>
+            )}>
+                {floorMaps.map((map, index) => {
 
-                        return (
-                            <TableRow
-                                key={map.id}
-                                hover
-                                onClick={() => navigate(`/floor-maps/floors/${map.id}/edit`)}
-                                sx={{
-                                    cursor: 'pointer',
-                                    borderBottom: index < floorMaps.length - 1 ? '1px solid' : 'none',
-                                    borderColor: 'rgba(255, 255, 255, 0.04)',
-                                    ...(map.activeMap ? activeRowBorderSx : {}),
-                                }}
-                            >
-                                <TableCell>
-                                    <Typography variant='body2' sx={{fontWeight: 600, color: 'text.primary'}}>
-                                        {map.name}
+                    return (
+                        <TableRow
+                            key={map.id}
+                            hover
+                            onClick={() => navigate(`/floor-maps/floors/${map.id}/edit`)}
+                            sx={{
+                                cursor: 'pointer',
+                                borderBottom: index < floorMaps.length - 1 ? '1px solid' : 'none',
+                                borderColor: 'rgba(255, 255, 255, 0.04)',
+                                ...(map.activeMap ? activeRowBorderSx : {}),
+                            }}
+                        >
+                            <TableCell>
+                                <Typography variant='body2' sx={{fontWeight: 600, color: 'text.primary'}}>
+                                    {map.name}
+                                </Typography>
+                            </TableCell>
+                            <TableCell sx={{textAlign: 'center'}}>
+                                <FloorMapStatusBadge active={map.activeMap} />
+                            </TableCell>
+                            <TableCell sx={{textAlign: 'center'}}>
+                                <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                                    {map.canvasWidth && map.canvasHeight
+                                        ? `${map.canvasWidth}\u00D7${map.canvasHeight}`
+                                        : '\u2014'}
+                                </Typography>
+                            </TableCell>
+                            <TableCell sx={{textAlign: 'center'}}>
+                                <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
+                                    <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
+                                    <Typography variant='body2' color='text.disabled'>
+                                        {formatDateTime(map.createdAt)}
                                     </Typography>
-                                </TableCell>
-                                <TableCell sx={{textAlign: 'center'}}>
-                                    <Box
-                                        sx={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: 0.75,
-                                            px: 1.25,
-                                            py: 0.5,
-                                            borderRadius: 1.5,
-                                            bgcolor: statusStyle.bg,
-                                        }}
-                                    >
-                                        <Box
-                                            sx={{
-                                                width: 8,
-                                                height: 8,
-                                                borderRadius: '50%',
-                                                bgcolor: statusStyle.dot,
-                                                flexShrink: 0,
-                                                boxShadow: `0 0 4px ${statusStyle.dot}40`,
-                                            }}
-                                        />
-                                        <Typography
-                                            variant='caption'
-                                            sx={{
-                                                fontWeight: 600,
-                                                fontSize: '0.7rem',
-                                                letterSpacing: '0.3px',
-                                                color: statusStyle.text,
-                                                textTransform: 'uppercase' as const,
-                                                lineHeight: 1,
-                                            }}
-                                        >
-                                            {statusStyle.label}
-                                        </Typography>
-                                    </Box>
-                                </TableCell>
-                                <TableCell sx={{textAlign: 'center'}}>
-                                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                                        {map.canvasWidth && map.canvasHeight
-                                            ? `${map.canvasWidth}\u00D7${map.canvasHeight}`
-                                            : '\u2014'}
-                                    </Typography>
-                                </TableCell>
-                                <TableCell sx={{textAlign: 'center'}}>
+                                </Box>
+                            </TableCell>
+                            <TableCell sx={{textAlign: 'center'}}>
+                                <Typography variant='caption' color='text.disabled'>
+                                    {userLookup[map.createdBy ?? ''] || map.createdBy || '—'}
+                                </Typography>
+                            </TableCell>
+                            <TableCell sx={{textAlign: 'center'}}>
+                                {map.createdAt !== map.updatedAt ? (
                                     <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
                                         <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
                                         <Typography variant='body2' color='text.disabled'>
-                                            {formatDateTime(map.createdAt)}
+                                            {formatDateTime(map.updatedAt)}
                                         </Typography>
                                     </Box>
-                                </TableCell>
-                                <TableCell sx={{textAlign: 'center'}}>
-                                    <Typography variant='caption' color='text.disabled'>
-                                        {userLookup[map.createdBy ?? ''] || map.createdBy || '—'}
-                                    </Typography>
-                                </TableCell>
-                                <TableCell sx={{textAlign: 'center'}}>
-                                    {map.createdAt !== map.updatedAt ? (
-                                        <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
-                                            <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                                            <Typography variant='body2' color='text.disabled'>
-                                                {formatDateTime(map.updatedAt)}
-                                            </Typography>
-                                        </Box>
-                                    ) : (
-                                        <Typography variant='body2' sx={{color: 'text.disabled'}}>&mdash;</Typography>
-                                    )}
-                                </TableCell>
-                                {showActions && (
-                                    <TableCell sx={{textAlign: 'center'}}>
-                                        <IconButton
-                                            size='small'
-                                            aria-label={`Actions for ${map.name}`}
-                                            onClick={(e) => { e.stopPropagation(); handleMenuOpen(e, map); }}
-                                        >
-                                            <MoreVert sx={{fontSize: 18}} />
-                                        </IconButton>
-                                    </TableCell>
+                                ) : (
+                                    <Typography variant='body2' sx={{color: 'text.disabled'}}>&mdash;</Typography>
                                 )}
-                            </TableRow>
-                        );
-                    })}
-                </TableBody>
-            </Table>
+                            </TableCell>
+                            {showActions && (
+                                <TableCell sx={{textAlign: 'center'}}>
+                                    <IconButton
+                                        size='small'
+                                        aria-label={`Actions for ${map.name}`}
+                                        onClick={(e) => { e.stopPropagation(); handleMenuOpen(e, map); }}
+                                    >
+                                        <MoreVert sx={{fontSize: 18}} />
+                                    </IconButton>
+                                </TableCell>
+                            )}
+                        </TableRow>
+                    );
+                })}
+            </DataTable>
 
             {/* ── Action Menu ── */}
             <Menu
@@ -308,7 +225,7 @@ function FloorMapsTable({
                     </MenuItem>
                 </Can>
             </Menu>
-        </TableContainer>
+        </>
     );
 }
 

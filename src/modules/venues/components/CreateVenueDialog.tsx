@@ -20,6 +20,8 @@ import {
 } from '@mui/material';
 import {Close as CloseIcon} from '@mui/icons-material';
 
+import EntityFormActions from '@modules/app/components/EntityFormActions';
+import FormDialogTitle from '@modules/app/components/FormDialogTitle';
 import {dialogSlotProps} from '@constants';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
 import {createVenueSchema} from '@modules/venues/forms/createVenueSchema';
@@ -118,41 +120,11 @@ function CreateVenueDialog({
                     }}
                 />
             )}
-            <DialogTitle sx={{px: 3, pt: 2.5}}>
-                <Box
-                    sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                    }}
-                >
-                    <Box>
-                        <Typography
-                            variant='h5'
-                            sx={{
-                                fontWeight: 700,
-                                fontSize: '1.25rem',
-                                letterSpacing: '-0.02em',
-                            }}
-                        >
-                            {isEditMode ? 'Edit Venue' : 'Create New Venue'}
-                        </Typography>
-                        <Typography variant='body2' sx={{mt: '5px', color: 'text.disabled'}}>
-                            {isEditMode
-                                ? `Update details for ${venue?.name}.`
-                                : 'Set up a new venue with all the details.'}
-                        </Typography>
-                    </Box>
-                    <IconButton
-                        onClick={handleClose}
-                        size='small'
-                        aria-label='Close dialog'
-                        sx={{color: 'text.disabled'}}
-                    >
-                        <CloseIcon />
-                    </IconButton>
-                </Box>
-            </DialogTitle>
+            <FormDialogTitle
+                title={isEditMode ? 'Edit Venue' : 'Create New Venue'}
+                description={isEditMode ? `Update details for ${venue?.name}.` : 'Set up a new venue with all the details.'}
+                onClose={handleClose}
+            />
             <form onSubmit={handleSubmit(handleFormSubmit)} noValidate>
                 <DialogContent sx={{px: 1.5, py: 1}}>
                     {/* Submit error — compact */}
@@ -226,51 +198,14 @@ function CreateVenueDialog({
                         </Box>
                     </Stack>
                 </DialogContent>
-                <DialogActions
-                    sx={{
-                        justifyContent: {xs: 'stretch', sm: 'flex-end'},
-                        px: 1.5,
-                        pb: 2,
-                        pt: 1.5,
-                        borderTop: '1px solid',
-                        borderColor: 'rgba(255, 255, 255, 0.22)',
-                    }}
-                >
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            gap: 1,
-                            width: {xs: '100%', sm: 'auto'},
-                        }}
-                    >
-                        {isEditMode && onDelete ? (
-                            <Button
-                                onClick={() => setConfirmDeleteOpen(true)}
-                                variant='outlined'
-                                color='error'
-                                size='small'
-                                fullWidth
-                                disabled={isDeleting || isSubmitting}
-                            >
-                                {isDeleting ? 'Deleting...' : 'Delete'}
-                            </Button>
-                        ) : null}
-                        <Button size='small' fullWidth onClick={handleClose} variant='outlined' disabled={isSubmitting}>
-                            Cancel
-                        </Button>
-                        <Button
-                            type='submit'
-                            size='small'
-                            fullWidth
-                            variant='contained'
-                            disabled={saveDisabled}
-                        >
-                            {isSubmitting
-                                ? 'Saving...'
-                                : isEditMode ? 'Save' : 'Create'}
-                        </Button>
-                    </Box>
-                </DialogActions>
+                <EntityFormActions
+                editing={isEditMode}
+                submitting={isSubmitting}
+                deleting={Boolean(isDeleting)}
+                saveDisabled={saveDisabled}
+                onClose={handleClose}
+                onDelete={onDelete ? () => setConfirmDeleteOpen(true) : undefined}
+            />
             </form>
             {/* Delete confirmation */}
             <Dialog open={confirmDeleteOpen} onClose={() => setConfirmDeleteOpen(false)} maxWidth='xs' fullWidth slotProps={dialogSlotProps}>

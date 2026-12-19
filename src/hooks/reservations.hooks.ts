@@ -1,5 +1,5 @@
 import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
-import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
+import type {QueryClient, UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as reservationService from '@/services/reservations';
 import {FirestoreServiceError} from '@/services/errors';
@@ -14,6 +14,11 @@ import {reservationKeys} from '@/hooks/queryKeys';
 import {useEventsByVenue, useEventsByOrganization, useEvent} from '@/hooks/events.hooks';
 import {useEventVisibilityRole} from '@/hooks/useEventVisibility';
 import {filterEventLinkedItemsForVisibleEvents, isDraftHiddenRole} from '@/utils/eventVisibility';
+
+function invalidateReservationQueries(client: QueryClient, reservationId: string): void {
+    void client.invalidateQueries({queryKey: reservationKeys.detail(reservationId)});
+    void client.invalidateQueries({queryKey: reservationKeys.all});
+}
 
 /**
  * Fetches a single reservation by ID.
@@ -237,10 +242,7 @@ export function useUpdateReservation(): UseMutationResult<
         mutationFn: ({reservationId, data}) =>
             reservationService.updateReservation(reservationId, data),
         onSuccess: (_data, variables) => {
-            queryClient.invalidateQueries({
-                queryKey: reservationKeys.detail(variables.reservationId),
-            });
-            queryClient.invalidateQueries({queryKey: reservationKeys.all});
+            invalidateReservationQueries(queryClient, variables.reservationId);
         },
     });
 }
@@ -264,10 +266,7 @@ export function useMoveReservationToWaitingList(): UseMutationResult<
         mutationFn: ({reservationId, extraUpdates}) =>
             reservationService.moveReservationToWaitingList(reservationId, extraUpdates),
         onSuccess: (_data, {reservationId}) => {
-            queryClient.invalidateQueries({
-                queryKey: reservationKeys.detail(reservationId),
-            });
-            queryClient.invalidateQueries({queryKey: reservationKeys.all});
+            invalidateReservationQueries(queryClient, reservationId);
         },
     });
 }
@@ -295,10 +294,7 @@ export function useUpdateReservationWithTableSync(): UseMutationResult<
         mutationFn: ({reservationId, status}) =>
             reservationService.updateReservationWithTableSync(reservationId, status),
         onSuccess: (_data, variables) => {
-            queryClient.invalidateQueries({
-                queryKey: reservationKeys.detail(variables.reservationId),
-            });
-            queryClient.invalidateQueries({queryKey: reservationKeys.all});
+            invalidateReservationQueries(queryClient, variables.reservationId);
         },
     });
 }

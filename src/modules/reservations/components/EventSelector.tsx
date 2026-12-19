@@ -7,41 +7,11 @@ import {
     Typography,
     useTheme,
 } from '@mui/material';
-import type {SelectChangeEvent, Theme} from '@mui/material';
+import type {SelectChangeEvent} from '@mui/material';
 
+import {sheetNativeSelectStyles} from '@utils/mui/sheetNativeSelectStyles';
 import {getEventRelativeLabel} from '@modules/reservations/utils/eventLabels';
 import type {EventSelectorProps} from '@modules/reservations/types';
-
-/** Compact surface for the mobile sheet's native OS/touch picker. Applied to the TextField root. */
-function sheetNativeFieldSx(theme: Theme) {
-    return {
-        flex: '1 1 0',
-        minWidth: 0,
-        '& .MuiOutlinedInput-root': {
-            height: '44px',
-            minHeight: '44px',
-            boxSizing: 'border-box',
-            borderRadius: '14px',
-            backgroundColor: theme.palette.backgroundInput,
-        },
-        '& .MuiOutlinedInput-notchedOutline': {
-            borderColor: theme.palette.borderPrimary,
-            borderRadius: '14px',
-        },
-        '&:hover .MuiOutlinedInput-notchedOutline': {borderColor: theme.palette.borderLight},
-        '&.Mui-focused .MuiOutlinedInput-notchedOutline': {borderColor: theme.palette.borderFocus},
-        '& .MuiInputBase-input': {
-            color: theme.palette.text.primary,
-            fontSize: '14px',
-        },
-        '& .MuiInputLabel-root': {
-            color: theme.palette.textMuted,
-        },
-        '& .MuiInputLabel-root.Mui-focused': {
-            color: theme.palette.text.primary,
-        },
-    };
-}
 
 function EventSelector({
     events,
@@ -71,7 +41,7 @@ function EventSelector({
                     select: {native: true, inputProps: {'data-testid': 'reservations-event-filter'}},
                     inputLabel: {shrink: true},
                 }}
-                sx={sheetNativeFieldSx(theme)}
+                sx={sheetNativeSelectStyles(theme)}
             >
                 <option value='' disabled>
                     Select event

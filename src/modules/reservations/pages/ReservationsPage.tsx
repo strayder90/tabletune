@@ -1,6 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
-    Alert,
     AlertTitle,
     Box,
     Button,
@@ -22,13 +21,16 @@ import {
     Close as CloseIcon,
     CloseRounded,
     EventOutlined,
-    InfoOutlined,
-    KeyboardArrowDownRounded,
     SearchOffOutlined,
-    TuneRounded,
 } from '@mui/icons-material';
 import {useParams, useLocation} from 'react-router-dom';
 
+import EmptyListMessage from '@modules/app/components/EmptyListMessage';
+import PageInfoBanner from '@modules/app/components/PageInfoBanner';
+import {useFilterSheetSlotProps} from '@modules/app/hooks/useFilterSheetSlotProps';
+import MobileFilterButton from '@modules/app/components/MobileFilterButton';
+import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
+import PageLoadError from '@modules/app/components/PageLoadError';
 import {dialogSlotProps} from '@constants';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -51,17 +53,6 @@ import StatCards from '@modules/reservations/components/StatCards';
 import ReservationCard from '@modules/reservations/components/ReservationCard';
 import ReservationTable from '@modules/reservations/components/ReservationTable';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
-
-// Shared styling for the page's info banners (no-active-event and event-passed).
-const infoBannerSx = (theme: Theme) => ({
-    borderRadius: 2,
-    backgroundColor: theme.palette.backgroundInput,
-    border: `1px solid ${theme.palette.borderPrimary}`,
-    borderLeft: `4px solid ${theme.palette.primary.main}`,
-    '& .MuiAlert-message': {color: theme.palette.text.primary},
-    '& .MuiAlert-icon': {color: theme.palette.primary.main},
-    '& .MuiAlertTitle-root': {color: theme.palette.text.primary, fontWeight: 600},
-});
 
 const PAGE_SIZE = 10;
 
@@ -93,8 +84,9 @@ function ReservationsPage(): React.JSX.Element {
         errorMessage,
         handleRefetch,
     } = useReservationsPage();
+    const handleMobileNavChange = useMobileNavHandler({onToggleDrawer: toggleDrawer});
 
-    const {isDrawerOpen, closeDrawer} = useDrawer();
+    const {isDrawerOpen} = useDrawer();
 
     // Append the active event to the dropdown options when it isn't already
     // present (e.g. it is past-dated and filtered out) so the prefilled value renders.
@@ -187,25 +179,7 @@ function ReservationsPage(): React.JSX.Element {
         if (!isMobile || !filtersAvailable) setFiltersSheetOpen(false);
     }, [isMobile, filtersAvailable]);
 
-    // Memoized so typing inside the sheet does not forward fresh slot identities
-    // through Drawer → Modal → FocusTrap.
-    const sheetPaperProps = useMemo(() => ({
-        'data-testid': 'reservations-filters-sheet',
-        'aria-labelledby': 'reservations-filters-title',
-        sx: {
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
-            backgroundColor: 'backgroundApp',
-            borderTop: '1px solid',
-            borderColor: 'divider',
-            boxShadow: theme.shadows[24],
-            maxHeight: 'min(92dvh, calc(100dvh - 12px))',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-        },
-    }), [theme.shadows]);
-    const sheetSlotProps = useMemo(() => ({paper: sheetPaperProps}), [sheetPaperProps]);
+    const sheetSlotProps = useFilterSheetSlotProps('reservations-filters-sheet', 'reservations-filters-title');
 
     const handleEditReservation = useCallback((id: string) => {
         navigate(`/operations/reservations/${id}/edit${location.search}`);
@@ -264,41 +238,13 @@ function ReservationsPage(): React.JSX.Element {
         );
     }
 
-    // ── Error state ──
     if (isError && !isLoading) {
         return (
-            <Box
-                sx={{
-                    minHeight: '100vh',
-                    pb: {xs: MOBILE_NAV_LIFT, md: 0},
-                    background:
-                        'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
-                }}
-            >
-                <Container maxWidth='lg' sx={{py: {xs: 3, md: 4}}}>
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            minHeight: '60vh',
-                            gap: 2,
-                            textAlign: 'center',
-                        }}
-                    >
-                        <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>
-                            Error loading reservations
-                        </Typography>
-                        <Typography variant='body2' color='text.secondary'>
-                            {errorMessage}
-                        </Typography>
-                        <Button variant='contained' onClick={handleRefetch}>
-                            Retry
-                        </Button>
-                    </Box>
-                </Container>
-            </Box>
+            <PageLoadError
+                title='Error loading reservations'
+                description={errorMessage}
+                onAction={handleRefetch}
+            />
         );
     }
 
@@ -379,37 +325,11 @@ function ReservationsPage(): React.JSX.Element {
                                 direction='row'
                                 sx={{display: {xs: 'flex', sm: 'none'}, gap: 1.5, width: '100%', minWidth: 0, mb: 2}}
                             >
-                                <Button
-                                    data-testid='reservations-filters-open'
-                                    variant='outlined'
+                                <MobileFilterButton
+                                    testId='reservations-filters-open'
+                                    expanded={filtersSheetOpen}
                                     onClick={openFiltersSheet}
-                                    aria-haspopup='dialog'
-                                    aria-expanded={filtersSheetOpen}
-                                    startIcon={<TuneRounded />}
-                                    endIcon={<KeyboardArrowDownRounded />}
-                                    sx={{
-                                        flex: 1,
-                                        minWidth: 0,
-                                        height: 44,
-                                        borderRadius: '16px',
-                                        borderColor: 'borderPrimary',
-                                        bgcolor: 'background.paper',
-                                        color: 'text.primary',
-                                        textTransform: 'none',
-                                        justifyContent: 'space-between',
-                                        px: 2,
-                                        '&:hover': {
-                                            borderColor: 'borderLight',
-                                            bgcolor: 'backgroundSurfaceLight',
-                                        },
-                                    }}
-                                >
-                                    <Box sx={{textAlign: 'left', flex: 1, minWidth: 0}}>
-                                        <Typography variant='subtitle2' sx={{fontWeight: 700}}>
-                                            Filters
-                                        </Typography>
-                                    </Box>
-                                </Button>
+                                />
                                 {addReservationButton}
                             </Stack>
                         ) : (
@@ -557,32 +477,24 @@ function ReservationsPage(): React.JSX.Element {
             {/* No active event — info banner */}
             {!selectedEventId && !hasActiveEvent && events !== undefined && (
                 <Container maxWidth='lg' sx={{pt: 2.5}}>
-                    <Alert
-                        severity='info'
-                        icon={<InfoOutlined />}
-                        sx={infoBannerSx}
-                    >
+                    <PageInfoBanner>
                         <AlertTitle>No Active Event</AlertTitle>
                         <Typography variant='body2' sx={{color: 'textMuted'}}>
                             Activate the event or select an event from the dropdown above to view and manage its reservations.
                         </Typography>
-                    </Alert>
+                    </PageInfoBanner>
                 </Container>
             )}
 
             {/* Passed event — info banner */}
             {showPassedEventBanner && (
                 <Container maxWidth='lg' sx={{pt: 0, pb: '8px'}}>
-                    <Alert
-                        severity='info'
-                        icon={<InfoOutlined />}
-                        sx={infoBannerSx}
-                    >
+                    <PageInfoBanner>
                         <AlertTitle>The current event has already passed.</AlertTitle>
                         <Typography variant='body2' sx={{color: 'textMuted'}}>
                             Please adjust the event date or choose a different one.
                         </Typography>
-                    </Alert>
+                    </PageInfoBanner>
                 </Container>
             )}
 
@@ -590,39 +502,9 @@ function ReservationsPage(): React.JSX.Element {
             {!selectedEventId && !hasActiveEvent && (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: 2,
-                                textAlign: 'center',
-                            }}
-                        >
-                            <EventOutlined
+                        <EmptyListMessage icon={<EventOutlined
                                 sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}}
-                            />
-                            <Typography
-                                sx={(theme) => ({
-                                    fontSize: '18px',
-                                    fontWeight: 600,
-                                    color: theme.palette.text.secondary,
-                                })}
-                            >
-                                No reservations found
-                            </Typography>
-                            <Typography
-                                sx={(theme) => ({
-                                    fontSize: '14px',
-                                    color: theme.palette.textMuted,
-                                    textAlign: 'center',
-                                    maxWidth: '320px',
-                                })}
-                            >
-                                Event must be active first to view reservations here.
-                            </Typography>
-                        </Box>
+                            />} title='No reservations found' description={<>Event must be active first to view reservations here.</>} />
                     </Container>
                 </Box>
             )}
@@ -631,43 +513,13 @@ function ReservationsPage(): React.JSX.Element {
             {selectedEventId && searchedData.length === 0 ? (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: 2,
-                                textAlign: 'center',
-                            }}
-                        >
-                            <SearchOffOutlined
+                        <EmptyListMessage icon={<SearchOffOutlined
                                 sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}}
-                            />
-                            <Typography
-                                sx={(theme) => ({
-                                    fontSize: '18px',
-                                    fontWeight: 600,
-                                    color: theme.palette.text.secondary,
-                                })}
-                            >
-                                No reservations found
-                            </Typography>
-                            <Typography
-                                sx={(theme) => ({
-                                    fontSize: '14px',
-                                    color: theme.palette.textMuted,
-                                    textAlign: 'center',
-                                    maxWidth: '320px',
-                                })}
-                            >
-                                {allDisplayData.length === 0
+                            />} title='No reservations found' description={<>{allDisplayData.length === 0
                                     ? 'No reservations for this event yet.'
                                     : searchQuery.trim()
                                         ? 'Try adjusting your search query.'
-                                        : 'Try adjusting the status filter.'}
-                            </Typography>
-                        </Box>
+                                        : 'Try adjusting the status filter.'}</>} />
                     </Container>
                 </Box>
             ) : selectedEventId && searchedData.length > 0 ? (
@@ -720,21 +572,7 @@ function ReservationsPage(): React.JSX.Element {
                 <MobileBottomNav
                     value='reservations'
                     isMenuActive={isDrawerOpen}
-                    onChange={(newValue) => {
-                        if (newValue === 'menu') {
-                            toggleDrawer();
-                        } else {
-                            closeDrawer();
-
-                            if (newValue === 'events') {
-                                navigate('/operations/events');
-                            } else if (newValue === 'reservations') {
-                                navigate('/operations/reservations');
-                            } else {
-                                navigate('/dashboard');
-                            }
-                        }
-                    }}
+                    onChange={handleMobileNavChange}
                 />
             )}
 

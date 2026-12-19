@@ -1,8 +1,9 @@
 import React, {useEffect, useMemo, useReducer} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {Alert, AlertTitle, Box, Stack, Typography} from '@mui/material';
-import {CalendarMonthOutlined, EventBusyOutlined, EventOutlined, InfoOutlined} from '@mui/icons-material';
+import {CalendarMonthOutlined, EventBusyOutlined, EventOutlined} from '@mui/icons-material';
 
+import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
@@ -160,31 +161,12 @@ function Dashboard(): React.JSX.Element {
                     ) : (
                         <>
                             {!hasActiveEvent ? (
-                                <Alert
-                                    severity='info'
-                                    icon={<InfoOutlined />}
-                                    sx={(theme) => ({
-                                        borderRadius: 2,
-                                        backgroundColor: theme.palette.backgroundInput,
-                                        border: `1px solid ${theme.palette.borderPrimary}`,
-                                        borderLeft: `4px solid ${theme.palette.primary.main}`,
-                                        '& .MuiAlert-message': {
-                                            color: theme.palette.text.primary,
-                                        },
-                                        '& .MuiAlert-icon': {
-                                            color: theme.palette.primary.main,
-                                        },
-                                        '& .MuiAlertTitle-root': {
-                                            color: theme.palette.text.primary,
-                                            fontWeight: 600,
-                                        },
-                                    })}
-                                >
+                                <PageInfoBanner>
                                     <AlertTitle>No Active Events</AlertTitle>
                                     <Typography variant='body2' sx={{color: 'textMuted'}}>
                                         Activate an event to view it&#39;s data here.
                                     </Typography>
-                                </Alert>
+                                </PageInfoBanner>
                             ) : null}
 
                             {isError ? (

@@ -1,22 +1,25 @@
 import React, {useCallback, useMemo, useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {
-    Box, Button, Container, Divider, IconButton, InputAdornment,
-    Pagination, Stack, TextField,
+    Box, Container,
+    Pagination, Stack,
     ToggleButton, ToggleButtonGroup, Typography,
     useMediaQuery, useTheme,
-    type Theme,
 } from '@mui/material';
 import {
-    ArrowBackRounded, CalendarMonthOutlined, CenterFocusStrong,
-    GridViewOutlined, MenuOutlined,
+    CalendarMonthOutlined,
+    GridViewOutlined,
     PeopleOutlined,
-    SearchRounded, TableBarOutlined, ViewListOutlined,
+    TableBarOutlined, ViewListOutlined,
 } from '@mui/icons-material';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import MapOutlined from '@mui/icons-material/MapOutlined';
 
+import SearchInput from '@modules/app/components/SearchInput';
+import FloorPlanPageShell from '@modules/floorEditor/components/FloorPlanPageShell';
+import PageLoadError from '@modules/app/components/PageLoadError';
+import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import type {GuestProfile, Reservation} from '@/types/firestore';
@@ -40,8 +43,6 @@ import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 import {getOnFloorMapTables} from '@modules/floorEditor/utils/tableUtils';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import {NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
-import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import TableCard from '@modules/tables/components/TableCard';
 
@@ -543,106 +544,40 @@ function EventAllTablesPage(): React.JSX.Element {
     // ── Render: Error state ──
     if (eventError && !eventLoading) {
         return (
-            <Box sx={{
-                minHeight: '100vh',
-                background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
-            }}>
-                <Container maxWidth='lg' sx={{py: {xs: 3, md: 4}}}>
-                    <Box sx={{
-                        display: 'flex', flexDirection: 'column', alignItems: 'center',
-                        justifyContent: 'center', minHeight: '60vh', gap: 2, textAlign: 'center',
-                    }}>
-                        <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>Event not found</Typography>
-                        <Typography variant='body2' color='text.secondary'>
-                            This event may have been deleted or you don&apos;t have access.
-                        </Typography>
-                        <Button variant='contained' onClick={handleBack}>Back to Events</Button>
-                    </Box>
-                </Container>
-                {isMobile && renderMobileNav()}
-            </Box>
+            <PageLoadError
+                title='Event not found'
+                description="This event may have been deleted or you don't have access."
+                actionLabel='Back to Events'
+                onAction={handleBack}
+                reserveNav={false}
+                footer={isMobile && renderMobileNav()}
+            />
         );
     }
 
-    // ── Loading state: header + divider + spinner, nothing else ──
+    const header = <FloorPlanPageHeader
+                        title={event?.name || 'Tables Management'}
+                        description='View, manage and organize all your tables.'
+                        onBack={handleBack}
+                        onRecenter={fitToScreen}
+                        onOpenMenu={toggleDrawer}
+                        dividerSpacing={1.25}
+                    />;
+
     if (isLoading) {
         return (
-            <Box sx={{
-                display: 'flex', flexDirection: 'column',
-                height: {xs: ['100vh', 'calc(100dvh)'], sm: ['100vh', '100dvh']},
-                overflow: 'hidden',
-                background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
-            }}>
-                <Box sx={{
-                    display: 'flex', flexDirection: 'column',
-                    height: {xs: NAV_CONTENT_HEIGHT_XS, sm: ['100vh', '100dvh']},
-                    overflow: 'hidden',
-                }}>
-                    <Box sx={{flexShrink: 0, overflow: 'visible'}}>
-                        <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
-                            <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
-                                <IconButton onClick={handleBack} sx={{color: 'text.secondary'}}>
-                                    <ArrowBackRounded />
-                                </IconButton>
-                                <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
-                                    {event?.name || 'Tables Management'}
-                                </Typography>
-                                <IconButton onClick={fitToScreen} sx={{color: 'text.secondary'}} aria-label='recenter floor map'>
-                                    <CenterFocusStrong />
-                                </IconButton>
-                                <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
-                                    <MenuOutlined />
-                                </IconButton>
-                            </Box>
-                            <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
-                                View, manage and organize all your tables.
-                            </Typography>
-                            <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-                        </Container>
-                    </Box>
-                    <LoadingSpinner />
-                </Box>
-                {isMobile && renderMobileNav()}
-            </Box>
+            <FloorPlanPageShell footer={isMobile && renderMobileNav()}>
+                {header}
+                <LoadingSpinner />
+            </FloorPlanPageShell>
         );
     }
 
     return (
-        <Box sx={{
-            display: 'flex', flexDirection: 'column',
-            height: {xs: ['100vh', 'calc(100dvh)'], sm: ['100vh', '100dvh']},
-            overflow: 'hidden',
-            background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
-        }}>
-            {/* Content area — subtracts bottom nav height on mobile */}
-            <Box sx={{
-                display: 'flex', flexDirection: 'column',
-                height: {xs: NAV_CONTENT_HEIGHT_XS, sm: ['100vh', '100dvh']},
-                overflow: 'hidden',
-            }}>
+        <FloorPlanPageShell footer={isMobile && renderMobileNav()}>
                 {/* ── Fixed header section ── */}
                 <Box sx={{flexShrink: 0, overflow: 'visible'}}>
-                    <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
-                        {/* Header */}
-                        <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
-                            <IconButton onClick={handleBack} sx={{color: 'text.secondary'}}>
-                                <ArrowBackRounded />
-                            </IconButton>
-                            <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
-                                {event?.name || 'Tables Management'}
-                            </Typography>
-                            <IconButton onClick={fitToScreen} sx={{color: 'text.secondary'}} aria-label='recenter floor map'>
-                                <CenterFocusStrong />
-                            </IconButton>
-                            <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
-                                <MenuOutlined />
-                            </IconButton>
-                        </Box>
-                        <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
-                            View, manage and organize all your tables.
-                        </Typography>
-                        <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-                    </Container>
+                    {header}
                     {/* Tabs */}
                     <Container maxWidth='lg'>
                         <Box sx={{mb: 1.25}}>
@@ -674,41 +609,11 @@ function EventAllTablesPage(): React.JSX.Element {
                         <Container maxWidth='lg'>
                             {/* Search & Toolbar */}
                             <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5, mb: 2.5}}>
-                                <TextField
-                                    size='small'
+                                <SearchInput
                                     placeholder='Search guests...'
                                     value={searchQuery}
-                                    onChange={(e) => handleSearchChange(e.target.value)}
-                                    sx={(theme: Theme) => ({
-                                        width: {xs: '100%', sm: 300},
-                                        '& .MuiOutlinedInput-root': {
-                                            height: {xs: '44px', md: '42px'},
-                                            borderRadius: '14px',
-                                            backgroundColor: theme.palette.backgroundInput,
-                                            '& fieldset': {borderColor: theme.palette.borderPrimary},
-                                            '&:hover fieldset': {borderColor: theme.palette.borderLight},
-                                            '&.Mui-focused fieldset': {borderColor: theme.palette.borderFocus},
-                                        },
-                                        '& .MuiInputBase-input': {
-                                            color: theme.palette.text.primary,
-                                            fontSize: '14px',
-                                            '&::placeholder': {color: theme.palette.textMuted, opacity: 1},
-                                        },
-                                        '& input:-webkit-autofill': {
-                                            WebkitBoxShadow: `0 0 0 30px ${theme.palette.backgroundInput} inset !important`,
-                                            WebkitTextFillColor: `${theme.palette.text.primary} !important`,
-                                        },
-                                    })}
-                                    slotProps={{
-                                        input: {
-                                            startAdornment: (
-                                                <InputAdornment position='start'>
-                                                    <SearchRounded sx={(theme: Theme) => ({fontSize: '18px', color: theme.palette.textMuted, mr: 1.5})} />
-                                                </InputAdornment>
-                                            ),
-                                            endAdornment: renderClearSearchAdornment(searchQuery, handleSearchChange, theme),
-                                        },
-                                    }}
+                                    onChange={handleSearchChange}
+                                    sx={{width: {xs: '100%', sm: 300}}}
                                 />
                                 {/* View switch */}
                                 <ToggleButtonGroup
@@ -925,11 +830,7 @@ function EventAllTablesPage(): React.JSX.Element {
                         />
                     </Box>
                 )}
-            </Box>
-
-            {/* Mobile bottom navigation */}
-            {isMobile && renderMobileNav()}
-        </Box>
+        </FloorPlanPageShell>
     );
 }
 

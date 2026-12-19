@@ -1,48 +1,13 @@
 import {Box, Button, InputAdornment, MenuItem, TextField, Typography, useTheme} from '@mui/material';
-import type {Theme} from '@mui/material';
 import {Add, SearchRounded} from '@mui/icons-material';
 
+import {sheetNativeSelectStyles} from '@utils/mui/sheetNativeSelectStyles';
 import type {StaffFiltersProps, StaffRole} from '@modules/staff/types';
 import {STAFF_ROLE_LABELS} from '@modules/staff/types';
-import {searchFieldSx} from '@modules/permissions/styles/PermissionsPage.styles';
+import {searchFieldStyles as searchFieldSx} from '@utils/mui/searchFieldStyles';
 import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 
 const ROLE_OPTIONS = (Object.keys(STAFF_ROLE_LABELS) as StaffRole[]).filter((r) => r !== 'venue_owner');
-
-/** Compact surface for the mobile sheet's native OS/touch pickers. Applied to the TextField root. */
-function sheetNativeFieldSx(theme: Theme) {
-    return {
-        flex: '1 1 0',
-        minWidth: 0,
-        '& .MuiOutlinedInput-root': {
-            height: '44px',
-            minHeight: '44px',
-            boxSizing: 'border-box',
-            borderRadius: '14px',
-            backgroundColor: theme.palette.backgroundInput,
-        },
-        '& .MuiOutlinedInput-notchedOutline': {
-            borderColor: theme.palette.borderPrimary,
-            borderRadius: '14px',
-        },
-        '&:hover .MuiOutlinedInput-notchedOutline': {
-            borderColor: theme.palette.borderLight,
-        },
-        '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-            borderColor: theme.palette.borderFocus,
-        },
-        '& .MuiInputBase-input': {
-            color: theme.palette.text.primary,
-            fontSize: '14px',
-        },
-        '& .MuiInputLabel-root': {
-            color: theme.palette.textMuted,
-        },
-        '& .MuiInputLabel-root.Mui-focused': {
-            color: theme.palette.text.primary,
-        },
-    };
-}
 
 function StaffFilters({
     searchValue,
@@ -86,6 +51,7 @@ function StaffFilters({
                     displayEmpty: true,
                     renderValue: (selected) => {
                         const value = String(selected ?? '');
+
                         if (!value) {
                             return (
                                 <Typography
@@ -133,6 +99,7 @@ function StaffFilters({
                     displayEmpty: true,
                     renderValue: (selected) => {
                         const value = String(selected ?? '') as StaffRole | '';
+
                         if (!value) {
                             return (
                                 <Typography
@@ -178,7 +145,7 @@ function StaffFilters({
                 select: {native: true, inputProps: {'data-testid': 'staff-venue-filter'}},
                 inputLabel: {shrink: true},
             }}
-            sx={sheetNativeFieldSx}
+            sx={sheetNativeSelectStyles}
         >
             <option value=''>All Venues</option>
             {venues.map((venue) => (
@@ -199,7 +166,7 @@ function StaffFilters({
                 select: {native: true, inputProps: {'data-testid': 'staff-role-filter'}},
                 inputLabel: {shrink: true},
             }}
-            sx={sheetNativeFieldSx}
+            sx={sheetNativeSelectStyles}
         >
             <option value=''>All Roles</option>
             {ROLE_OPTIONS.map((role) => (

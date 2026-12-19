@@ -1,30 +1,27 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {
-    Alert,
     Box,
     Button,
-    Container,
     Dialog,
     DialogActions,
     DialogContent,
     DialogTitle,
-    Divider,
     IconButton,
-    Snackbar,
     Typography,
     useMediaQuery,
     useTheme,
 } from '@mui/material';
 import {
-    ArrowBackRounded,
-    CenterFocusStrong,
     CheckCircleOutlined,
     Close as CloseIcon,
-    InfoOutlined,
-    MenuOutlined,
 } from '@mui/icons-material';
 
+import PageLoadError from '@modules/app/components/PageLoadError';
+import FloorPlanNotice from '@modules/floorEditor/components/FloorPlanNotice';
+import FloorPlanPageShell from '@modules/floorEditor/components/FloorPlanPageShell';
+import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
+import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import {dialogSlotProps} from '@constants';
 import {useReservation, useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
 import {useEvent} from '@/hooks/events.hooks';
@@ -36,8 +33,6 @@ import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import {useGuest} from '@/hooks/guests.hooks';
 import ReservationMapPanel from '@modules/floorEditor/components/ReservationMapPanel';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import {NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
-import type {MobileSection} from '@modules/dashboard/types';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
 import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
@@ -47,25 +42,10 @@ function AssignTablePage(): React.JSX.Element {
     const navigate = useNavigate();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
+    const {isDrawerOpen, toggleDrawer} = useDrawer();
     const {reservationId} = useParams<{reservationId: string}>();
 
-    const handleMobileNavChange = (newValue: MobileSection): void => {
-        if (newValue === 'menu') {
-            toggleDrawer();
-
-            return;
-        }
-        closeDrawer();
-
-        if (newValue === 'events') {
-            navigate('/operations/events');
-        } else if (newValue === 'reservations') {
-            navigate('/operations/reservations');
-        } else {
-            navigate('/dashboard');
-        }
-    };
+    const handleMobileNavChange = useMobileNavHandler();
 
     // Ensure venue is selected (required by DashboardGuard)
     const activeVenue = useActiveVenue();
@@ -161,62 +141,28 @@ function AssignTablePage(): React.JSX.Element {
     // ── Error state ──
     if (reservationError && !reservationLoading) {
         return (
-            <Box sx={{
-                minHeight: '100vh',
-                background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
-            }}>
-                <Container maxWidth='lg' sx={{py: {xs: 3, md: 4}}}>
-                    <Box sx={{
-                        display: 'flex', flexDirection: 'column', alignItems: 'center',
-                        justifyContent: 'center', minHeight: '60vh', gap: 2, textAlign: 'center',
-                    }}>
-                        <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>Reservation not found</Typography>
-                        <Typography variant='body2' color='text.secondary'>
-                            This reservation may have been deleted or you don&apos;t have access.
-                        </Typography>
-                        <Button variant='contained' onClick={handleBack}>Back to Reservations</Button>
-                    </Box>
-                </Container>
-                {isMobile && <MobileBottomNav value='reservations' isMenuActive={isDrawerOpen} onChange={handleMobileNavChange} />}
-            </Box>
+            <PageLoadError
+                title='Reservation not found'
+                description="This reservation may have been deleted or you don't have access."
+                actionLabel='Back to Reservations'
+                onAction={handleBack}
+                reserveNav={false}
+                footer={isMobile && <MobileBottomNav value='reservations' isMenuActive={isDrawerOpen} onChange={handleMobileNavChange} />}
+            />
         );
     }
 
     return (
-        <Box sx={{
-            display: 'flex', flexDirection: 'column',
-            height: {xs: ['100vh', 'calc(100dvh)'], sm: ['100vh', '100dvh']},
-            overflow: 'hidden',
-            background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
-        }}>
-            <Box sx={{
-                display: 'flex', flexDirection: 'column',
-                height: {xs: NAV_CONTENT_HEIGHT_XS, sm: ['100vh', '100dvh']},
-                overflow: 'hidden',
-            }}>
+        <FloorPlanPageShell footer={isMobile && <MobileBottomNav value='reservations' isMenuActive={isDrawerOpen} onChange={handleMobileNavChange} />}>
                 {/* ── Fixed header ── */}
-                <Box sx={{flexShrink: 0}}>
-                    <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
-                        <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
-                            <IconButton onClick={handleBack} sx={{color: 'text.secondary'}}>
-                                <ArrowBackRounded />
-                            </IconButton>
-                            <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, color: 'text.primary', flex: 1}}>
-                                {event?.name || 'Assign Table'}
-                            </Typography>
-                            <IconButton onClick={fitToScreen} aria-label='recenter floor map' sx={{color: 'text.secondary'}}>
-                                <CenterFocusStrong />
-                            </IconButton>
-                            <IconButton onClick={toggleDrawer} sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
-                                <MenuOutlined />
-                            </IconButton>
-                        </Box>
-                        <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
-                            Select a free table to assign this reservation.
-                        </Typography>
-                        <Divider sx={{mb: 3, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-                    </Container>
-                </Box>
+                <FloorPlanPageHeader
+                    title={event?.name || 'Assign Table'}
+                    description='Select a free table to assign this reservation.'
+                    onBack={handleBack}
+                    onRecenter={fitToScreen}
+                    onOpenMenu={toggleDrawer}
+                    dividerSpacing={3}
+                />
 
                 {/* ── Floor canvas ── */}
                 <ReservationMapPanel
@@ -237,7 +183,7 @@ function AssignTablePage(): React.JSX.Element {
                         onCanvasClick={() => setSnackbarMessage(null)}
                         tableStatusOverride={tableStatusOverride}
                     />
-            </Box>
+
 
             {/* ── Assign confirmation dialog ── */}
             <Dialog
@@ -283,32 +229,8 @@ function AssignTablePage(): React.JSX.Element {
             </Dialog>
 
             {/* ── Desktop snackbar ── */}
-            {!isMobile && (
-                <Snackbar
-                    open={!!snackbarMessage}
-                    autoHideDuration={3000}
-                    onClose={() => setSnackbarMessage(null)}
-                    anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
-                >
-                    <Alert
-                        severity='info'
-                        icon={<InfoOutlined />}
-                        onClose={() => setSnackbarMessage(null)}
-                        sx={(theme) => ({
-                            borderRadius: 2,
-                            borderLeft: `4px solid ${theme.palette.primary.main}`,
-                            backgroundColor: theme.palette.backgroundInput,
-                            color: theme.palette.text.primary,
-                            '& .MuiAlert-icon': {color: theme.palette.primary.main},
-                        })}
-                    >
-                        {snackbarMessage}
-                    </Alert>
-                </Snackbar>
-            )}
-
-            {isMobile && <MobileBottomNav value='reservations' isMenuActive={isDrawerOpen} onChange={handleMobileNavChange} />}
-        </Box>
+            {!isMobile && <FloorPlanNotice message={snackbarMessage} onClose={() => setSnackbarMessage(null)} />}
+        </FloorPlanPageShell>
     );
 }
 

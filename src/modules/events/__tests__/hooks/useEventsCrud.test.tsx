@@ -634,12 +634,13 @@ describe('useEventsCrud', () => {
         // The org is `undefined` — which is what makes the real hook's
         // `enabled: !!venueId && !!organizationId` disable itself — and
         // crucially it is NEVER the signed-in user's uid.
-        expect(mockUseEventsByVenue).toHaveBeenCalledWith('dev-venue-001', undefined);
+        expect(mockUseEventsByVenue).toHaveBeenCalledWith('dev-venue-001', undefined, {includeDraftEvents: true});
         expect(lastQueryOrg()).toBeUndefined();
-        expect(mockUseEventsByVenue).not.toHaveBeenCalledWith('dev-venue-001', 'team-member-uid');
+        expect(mockUseEventsByVenue).not.toHaveBeenCalledWith('dev-venue-001', 'team-member-uid', {includeDraftEvents: true});
         expect(mockUseEventsByVenue).not.toHaveBeenCalledWith(
             'dev-venue-001',
-            expect.any(String)
+            expect.any(String),
+            {includeDraftEvents: true}
         );
     });
 
@@ -681,9 +682,9 @@ describe('useEventsCrud', () => {
 
         const {result} = renderHook(() => useEventsCrud(), {wrapper: createWrapper()});
 
-        expect(mockUseEventsByVenue).toHaveBeenCalledWith('dev-venue-001', 'owner-uid');
+        expect(mockUseEventsByVenue).toHaveBeenCalledWith('dev-venue-001', 'owner-uid', {includeDraftEvents: true});
         // Not the operator's own uid — the org is the VENUE's owner uid.
-        expect(mockUseEventsByVenue).not.toHaveBeenCalledWith('dev-venue-001', 'team-member-uid');
+        expect(mockUseEventsByVenue).not.toHaveBeenCalledWith('dev-venue-001', 'team-member-uid', {includeDraftEvents: true});
         expect(result.current.eventsQuery.isLoading).toBe(false);
     });
 
@@ -737,7 +738,7 @@ describe('useEventsCrud', () => {
 
         const {result} = renderHook(() => useEventsCrud(), {wrapper: createWrapper()});
 
-        expect(mockUseEventsByVenue).toHaveBeenCalledWith('dev-venue-001', 'owner-uid');
+        expect(mockUseEventsByVenue).toHaveBeenCalledWith('dev-venue-001', 'owner-uid', {includeDraftEvents: true});
         expect(result.current.eventsQuery.isLoading).toBe(false);
     });
 

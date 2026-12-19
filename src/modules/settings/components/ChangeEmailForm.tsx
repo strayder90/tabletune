@@ -1,10 +1,11 @@
 import {useState} from 'react';
-import {Alert, Box, Button, CircularProgress, IconButton, InputAdornment, Stack, TextField, Typography} from '@mui/material';
+import {Box, IconButton, InputAdornment, Stack, TextField, Typography} from '@mui/material';
 import {Visibility, VisibilityOff} from '@mui/icons-material';
 
+import SettingsFormActions from '@modules/settings/components/SettingsFormActions';
 import {useChangeEmailForm} from '@modules/settings/hooks/useChangeEmailForm';
 import {resolveAuthFieldProps} from '@modules/settings/utils/authErrorMapping';
-import {settingsActionBarSx, settingsActionButtonSx, settingsFieldSx} from '@modules/settings/styles/Settings.styles';
+import {settingsFieldSx} from '@modules/settings/styles/Settings.styles';
 import type {ChangeEmailFormProps} from '@modules/settings/types';
 
 /**
@@ -70,22 +71,13 @@ function ChangeEmailForm({user}: ChangeEmailFormProps): React.JSX.Element {
                     }}
                 />
 
-                {submitError && <Alert severity='error'>{submitError}</Alert>}
-                {isSaved && <Alert severity='success'>Email address updated.</Alert>}
-
-                <Box sx={settingsActionBarSx}>
-                    <Button
-                        type='submit'
-                        variant='outlined'
-                        color='primary'
-                        size='small'
-                        disabled={isPending}
-                        startIcon={isPending ? <CircularProgress size={18} sx={{color: 'inherit'}} /> : undefined}
-                        sx={settingsActionButtonSx}
-                    >
-                        Update email
-                    </Button>
-                </Box>
+                <SettingsFormActions
+                    pending={isPending}
+                    error={submitError}
+                    saved={isSaved}
+                    successMessage='Email address updated.'
+                    submitLabel='Update email'
+                />
             </Stack>
         </Box>
     );

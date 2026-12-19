@@ -44,6 +44,50 @@ function analyticsFilterFieldSx(theme: Theme) {
     };
 }
 
+function AnalyticsDateField({label, value, onChange, testId}: {
+    label: string;
+    value: string;
+    onChange: (value: string) => void;
+    testId: string;
+}) {
+    return (
+        <DatePicker
+            label={label}
+            value={value ? dayjs(value, 'YYYY-MM-DD') : null}
+            onChange={(newValue) => onChange(newValue ? newValue.format('YYYY-MM-DD') : '')}
+            format='DD/MMM/YYYY'
+            closeOnSelect
+            slotProps={{
+                textField: {
+                    size: 'small',
+                    fullWidth: true,
+                    slotProps: {htmlInput: {'data-testid': testId}} as unknown as object,
+                    sx: (theme: Theme) => ({
+                        ...analyticsFilterFieldSx(theme),
+                        minWidth: 0,
+                        flex: {xs: '1 1 0%', sm: '1 1 140px'},
+                        width: '100%',
+                        '& .MuiPickersOutlinedInput-root, & .MuiOutlinedInput-root': {
+                            cursor: 'pointer',
+                            boxSizing: 'border-box',
+                        },
+                        '& .MuiPickersInputBase-sectionsContainer': {paddingTop: 0, paddingBottom: 0},
+                        '& .MuiPickersInputBase-root': {boxSizing: 'border-box'},
+                    }),
+                },
+                openPickerButton: {
+                    size: 'small',
+                    sx: {
+                        mr: {xs: -1, sm: -0.5},
+                        cursor: 'pointer',
+                        '& .MuiSvgIcon-root': {fontSize: {xs: '1rem', sm: '1.25rem'}},
+                    },
+                },
+            } as unknown as object}
+        />
+    );
+}
+
 function AnalyticsFilterBar({
     venueOptions,
     filters,
@@ -177,91 +221,17 @@ function AnalyticsFilterBar({
                             flex: {xs: '1 1 auto', sm: '0 1 auto'},
                         }}
                     >
-                        <DatePicker
+                        <AnalyticsDateField
                             label='Start date'
-                            value={filters.customStart ? dayjs(filters.customStart, 'YYYY-MM-DD') : null}
-                            onChange={(newValue) => {
-                                onCustomStartChange(newValue ? newValue.format('YYYY-MM-DD') : '');
-                            }}
-                            format='DD/MMM/YYYY'
-                            closeOnSelect
-                            slotProps={{
-                                textField: {
-                                    size: 'small',
-                                    fullWidth: true,
-                                    slotProps: {htmlInput: {'data-testid': 'analytics-custom-start'}} as unknown as object,
-                                    sx: (theme: Theme) => ({
-                                        ...analyticsFilterFieldSx(theme as Theme),
-                                        minWidth: 0,
-                                        flex: {xs: '1 1 0%', sm: '1 1 140px'},
-                                        width: '100%',
-                                        '& .MuiPickersOutlinedInput-root, & .MuiOutlinedInput-root': {
-                                            cursor: 'pointer',
-                                            boxSizing: 'border-box',
-                                        },
-                                        '& .MuiPickersInputBase-sectionsContainer': {
-                                            paddingTop: 0,
-                                            paddingBottom: 0,
-                                        },
-                                        '& .MuiPickersInputBase-root': {
-                                            boxSizing: 'border-box',
-                                        },
-                                    }),
-                                },
-                                openPickerButton: {
-                                    size: 'small',
-                                    sx: {
-                                        mr: {xs: -1, sm: -0.5},
-                                        cursor: 'pointer',
-                                        '& .MuiSvgIcon-root': {
-                                            fontSize: {xs: '1rem', sm: '1.25rem'},
-                                        },
-                                    },
-                                },
-                            } as unknown as object}
+                            value={filters.customStart}
+                            onChange={onCustomStartChange}
+                            testId='analytics-custom-start'
                         />
-                        <DatePicker
+                        <AnalyticsDateField
                             label='End date'
-                            value={filters.customEnd ? dayjs(filters.customEnd, 'YYYY-MM-DD') : null}
-                            onChange={(newValue) => {
-                                onCustomEndChange(newValue ? newValue.format('YYYY-MM-DD') : '');
-                            }}
-                            format='DD/MMM/YYYY'
-                            closeOnSelect
-                            slotProps={{
-                                textField: {
-                                    size: 'small',
-                                    fullWidth: true,
-                                    slotProps: {htmlInput: {'data-testid': 'analytics-custom-end'}} as unknown as object,
-                                    sx: (theme: Theme) => ({
-                                        ...analyticsFilterFieldSx(theme as Theme),
-                                        minWidth: 0,
-                                        flex: {xs: '1 1 0%', sm: '1 1 140px'},
-                                        width: '100%',
-                                        '& .MuiPickersOutlinedInput-root, & .MuiOutlinedInput-root': {
-                                            cursor: 'pointer',
-                                            boxSizing: 'border-box',
-                                        },
-                                        '& .MuiPickersInputBase-sectionsContainer': {
-                                            paddingTop: 0,
-                                            paddingBottom: 0,
-                                        },
-                                        '& .MuiPickersInputBase-root': {
-                                            boxSizing: 'border-box',
-                                        },
-                                    }),
-                                },
-                                openPickerButton: {
-                                    size: 'small',
-                                    sx: {
-                                        mr: {xs: -1, sm: -0.5},
-                                        cursor: 'pointer',
-                                        '& .MuiSvgIcon-root': {
-                                            fontSize: {xs: '1rem', sm: '1.25rem'},
-                                        },
-                                    },
-                                },
-                            } as unknown as object}
+                            value={filters.customEnd}
+                            onChange={onCustomEndChange}
+                            testId='analytics-custom-end'
                         />
                     </Box>
                 )}

@@ -12,8 +12,12 @@ import {
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {Add, CloseRounded, KeyboardArrowDownRounded, PeopleOutlined, SearchOffOutlined, TuneRounded} from '@mui/icons-material';
+import {Add, CloseRounded, PeopleOutlined, SearchOffOutlined} from '@mui/icons-material';
 
+import EmptyListMessage from '@modules/app/components/EmptyListMessage';
+import {useFilterSheetSlotProps} from '@modules/app/hooks/useFilterSheetSlotProps';
+import MobileFilterButton from '@modules/app/components/MobileFilterButton';
+import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
@@ -51,7 +55,8 @@ function StaffPage(): React.JSX.Element {
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const {mobileSection, setMobileSection} = useDashboardView();
-    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
+    const handleMobileNavChange = useMobileNavHandler({onSectionChange: setMobileSection});
+    const {isDrawerOpen, toggleDrawer} = useDrawer();
     const user = useAppSelector(selectUser);
     // Role-aware venue + org resolution: `useActiveVenue` reads the OWNER's
     // venues for an owner and the user doc's `venueIds` for an org-assigned team
@@ -95,6 +100,7 @@ function StaffPage(): React.JSX.Element {
 
     const defaultVenueId = useMemo(() => {
         if (!venuesResolved || !activeVenueId) return '';
+
         return activeVenues.some((venue) => venue.id === activeVenueId) ? activeVenueId : '';
     }, [venuesResolved, activeVenueId, activeVenues]);
 
@@ -267,27 +273,7 @@ function StaffPage(): React.JSX.Element {
         setPage(1);
     }, []);
 
-    // A named slot-props object keeps the paper's test id off MUI's strict
-    // slotProps literal type while preserving all paper tokens. Memoized so
-    // typing in the sheet does not forward fresh object identities through
-    // Drawer → Modal → FocusTrap.
-    const sheetPaperProps = useMemo(() => ({
-        'data-testid': 'staff-filters-sheet',
-        'aria-labelledby': 'staff-filters-title',
-        sx: {
-            borderTopLeftRadius: 20,
-            borderTopRightRadius: 20,
-            backgroundColor: 'backgroundApp',
-            borderTop: '1px solid',
-            borderColor: 'divider',
-            boxShadow: theme.shadows[24],
-            maxHeight: 'min(92dvh, calc(100dvh - 12px))',
-            display: 'flex',
-            flexDirection: 'column',
-            overflow: 'hidden',
-        },
-    }), [theme.shadows]);
-    const sheetSlotProps = useMemo(() => ({paper: sheetPaperProps}), [sheetPaperProps]);
+    const sheetSlotProps = useFilterSheetSlotProps('staff-filters-sheet', 'staff-filters-title');
 
     const handleCloseDialog = useCallback(() => {
         navigate('/admin/staff');
@@ -448,38 +434,11 @@ function StaffPage(): React.JSX.Element {
                         direction='row'
                         sx={{display: {xs: 'flex', sm: 'none'}, gap: 1.5, width: '100%', minWidth: 0}}
                     >
-                        <Button
-                            data-testid='staff-filters-open'
-                            fullWidth
-                            variant='outlined'
-                            onClick={openFiltersSheet}
-                            aria-haspopup='dialog'
-                            aria-expanded={filtersSheetOpen}
-                            startIcon={<TuneRounded />}
-                            endIcon={<KeyboardArrowDownRounded />}
-                            sx={{
-                                flex: 1,
-                                minWidth: 0,
-                                height: 44,
-                                borderRadius: '16px',
-                                borderColor: 'borderPrimary',
-                                bgcolor: 'background.paper',
-                                color: 'text.primary',
-                                textTransform: 'none',
-                                justifyContent: 'space-between',
-                                px: 2,
-                                '&:hover': {
-                                    borderColor: 'borderLight',
-                                    bgcolor: 'backgroundSurfaceLight',
-                                },
-                            }}
-                        >
-                            <Box sx={{textAlign: 'left', flex: 1, minWidth: 0}}>
-                                <Typography variant='subtitle2' sx={{fontWeight: 700}}>
-                                    Filters
-                                </Typography>
-                            </Box>
-                        </Button>
+                        <MobileFilterButton
+                                    testId='staff-filters-open'
+                                    expanded={filtersSheetOpen}
+                                    onClick={openFiltersSheet}
+                                />
                         {canCreateStaff && (
                             <Button
                                 variant='contained'
@@ -546,15 +505,7 @@ function StaffPage(): React.JSX.Element {
             {!usersError && staffMembers.length > 0 && filteredStaff.length === 0 && (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
-                        <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, textAlign: 'center'}}>
-                            <SearchOffOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
-                            <Typography sx={(theme) => ({fontSize: '18px', fontWeight: 600, color: theme.palette.text.secondary})}>
-                                No users found.
-                            </Typography>
-                            <Typography sx={(theme) => ({fontSize: '14px', color: theme.palette.textMuted, textAlign: 'center', maxWidth: '320px'})}>
-                                Try adjusting your search or filters to find staff.
-                            </Typography>
-                        </Box>
+                        <EmptyListMessage icon={<SearchOffOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />} title='No users found.' description={<>Try adjusting your search or filters to find staff.</>} />
                     </Container>
                 </Box>
             )}
@@ -645,23 +596,7 @@ function StaffPage(): React.JSX.Element {
                 <MobileBottomNav
                     value={mobileSection}
                     isMenuActive={isDrawerOpen}
-                    onChange={(newValue) => {
-                        if (newValue === 'menu') {
-                            toggleDrawer();
-                        } else if (newValue === 'overview') {
-                            closeDrawer();
-                            setMobileSection(newValue);
-                            navigate('/dashboard');
-                        } else if (newValue === 'events') {
-                            closeDrawer();
-                            setMobileSection(newValue);
-                            navigate('/operations/events');
-                        } else if (newValue === 'reservations') {
-                            closeDrawer();
-                            setMobileSection(newValue);
-                            navigate('/operations/reservations');
-                        }
-                    }}
+                    onChange={handleMobileNavChange}
                 />
             )}
 

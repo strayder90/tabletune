@@ -21,8 +21,10 @@ import {
 import {Close as CloseIcon, CloudUpload as CloudUploadIcon} from '@mui/icons-material';
 import dayjs from 'dayjs';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
-import {TimePicker} from '@mui/x-date-pickers/TimePicker';
 
+import FormTimePicker from '@modules/app/components/FormTimePicker';
+import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
+import FormDialogTitle from '@modules/app/components/FormDialogTitle';
 import {dialogSlotProps} from '@constants';
 import {zodResolver} from '@utils/zodResolver';
 import type {Event} from '@/types/firestore';
@@ -182,40 +184,11 @@ function EventFormDialog({
                 />
             )}
 
-            <DialogTitle sx={{px: 3, pt: 2.5}}>
-                <Box
-                    sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                    }}
-                >
-                    <Box>
-                        <Typography
-                            variant='h5'
-                            sx={{
-                                fontWeight: 700,
-                                fontSize: '1.25rem',
-                                letterSpacing: '-0.02em',
-                            }}
-                        >
-                            {isEditMode ? 'Edit Event' : 'Create New Event'}
-                        </Typography>
-                        <Typography variant='body2' sx={{mt: '5px', color: 'text.disabled'}}>
-                            {isEditMode
-                                ? `Update details for ${shownEvent?.name}.`
-                                : 'Set up a new event with all the details.'}
-                        </Typography>
-                    </Box>
-                    <IconButton
-                        onClick={handleClose}
-                        size='small'
-                        sx={{color: 'text.disabled'}}
-                    >
-                        <CloseIcon />
-                    </IconButton>
-                </Box>
-            </DialogTitle>
+            <FormDialogTitle
+                title={isEditMode ? 'Edit Event' : 'Create New Event'}
+                description={isEditMode ? `Update details for ${shownEvent?.name}.` : 'Set up a new event with all the details.'}
+                onClose={handleClose}
+            />
 
             <form onSubmit={rhfHandleSubmit(handleFormSubmit)} noValidate>
                 <DialogContent sx={{px: 1.5, py: 1}}>
@@ -272,41 +245,14 @@ function EventFormDialog({
                                             }}
                                             format={isMobile ? 'DD/MM/YY' : 'DD/MMM/YYYY'}
                                             closeOnSelect
-                                            slotProps={{
-                                                textField: {
-                                                    disabled: isSubmitting || floorMapsLoading,
-                                                    size: 'small',
-                                                    fullWidth: true,
-                                                    required: true,
-                                                    error: !!errors.startDate,
-                                                    helperText: errors.startDate?.message,
-                                                    sx: {
-                                                        '& .MuiOutlinedInput-root': {
-                                                            fontSize: {xs: '0.7rem', sm: '0.875rem'},
-                                                            cursor: 'pointer',
-                                                        },
-                                                        '& .MuiOutlinedInput-input': {
-                                                            textOverflow: 'clip',
-                                                            WebkitTextFillColor: 'inherit',
-                                                            paddingRight: {xs: '4px', sm: '8px'},
-                                                        },
-                                                        '& .MuiInputAdornment-root': {
-                                                            marginLeft: {xs: '2px', sm: '8px'},
-                                                        },
-                                                    },
-                                                },
-                                                openPickerButton: {
-                                                    size: 'small',
-                                                    disabled: isSubmitting || floorMapsLoading,
-                                                    sx: {
-                                                        mr: {xs: -1, sm: -0.5},
-                                                        cursor: 'pointer',
-                                                        '& .MuiSvgIcon-root': {
-                                                            fontSize: {xs: '1rem', sm: '1.25rem'},
-                                                        },
-                                                    },
-                                                },
-                                            }}
+                                            slotProps={compactPickerSlotProps({
+                                                disabled: isSubmitting || floorMapsLoading,
+                                                error: !!errors.startDate,
+                                                helperText: errors.startDate?.message,
+                                                mobileFontSize: '0.7rem',
+                                                clipText: true,
+                                                disablePickerButton: isSubmitting || floorMapsLoading,
+                                            })}
                                         />
                                     )}
                                 />
@@ -316,48 +262,16 @@ function EventFormDialog({
                                     name='startTime'
                                     control={control}
                                     render={({field}) => (
-                                        <TimePicker
+                                        <FormTimePicker
                                             label='Event Time'
-                                            value={field.value ? dayjs(field.value, 'HH:mm') : null}
-                                            onChange={(newValue) => {
-                                                field.onChange(newValue ? newValue.format('HH:mm') : '');
-                                            }}
-                                            ampm={false}
-                                            closeOnSelect
-                                            slotProps={{
-                                                textField: {
-                                                    disabled: isSubmitting || floorMapsLoading,
-                                                    size: 'small',
-                                                    fullWidth: true,
-                                                    required: true,
-                                                    error: !!errors.startTime,
-                                                    helperText: errors.startTime?.message,
-                                                    sx: {
-                                                        '& .MuiOutlinedInput-root': {
-                                                            fontSize: {xs: '0.75rem', sm: '0.875rem'},
-                                                            cursor: 'pointer',
-                                                        },
-                                                        '& .MuiOutlinedInput-input': {
-                                                            textOverflow: 'clip',
-                                                            WebkitTextFillColor: 'inherit',
-                                                            paddingRight: {xs: '4px', sm: '8px'},
-                                                        },
-                                                        '& .MuiInputAdornment-root': {
-                                                            marginLeft: {xs: '2px', sm: '8px'},
-                                                        },
-                                                    },
-                                                },
-                                                openPickerButton: {
-                                                    size: 'small',
-                                                    disabled: isSubmitting || floorMapsLoading,
-                                                    sx: {
-                                                        mr: {xs: -1, sm: -0.5},
-                                                        cursor: 'pointer',
-                                                        '& .MuiSvgIcon-root': {
-                                                            fontSize: {xs: '1rem', sm: '1.25rem'},
-                                                        },
-                                                    },
-                                                },
+                                            value={field.value}
+                                            onChange={field.onChange}
+                                            options={{
+                                                disabled: isSubmitting || floorMapsLoading,
+                                                error: !!errors.startTime,
+                                                helperText: errors.startTime?.message,
+                                                clipText: true,
+                                                disablePickerButton: isSubmitting || floorMapsLoading,
                                             }}
                                         />
                                     )}

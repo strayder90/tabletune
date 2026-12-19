@@ -1,20 +1,15 @@
 import React, {useMemo, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {
-    Alert,
     AlertTitle,
     Box,
-    Button,
     Container,
-    InputAdornment,
     Stack,
     Tab,
     Tabs,
-    TextField,
     Typography,
     useMediaQuery,
     useTheme,
-    type Theme,
 } from '@mui/material';
 import {
     AccessTimeOutlined,
@@ -22,12 +17,16 @@ import {
     CalendarMonthOutlined,
     ChevronRight,
     EventOutlined,
-    InfoOutlined,
     MapOutlined,
     PlaceOutlined,
-    SearchRounded,
 } from '@mui/icons-material';
 
+import SearchInput from '@modules/app/components/SearchInput';
+import {getEventStatusStyle, getEventTableDetails} from '@modules/tables/utils/eventStatusStyle';
+import EmptyListMessage from '@modules/app/components/EmptyListMessage';
+import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
+import PageLoadError from '@modules/app/components/PageLoadError';
+import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
@@ -40,28 +39,13 @@ import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
 import EventsTable from '@modules/tables/components/EventsTable';
-import {formatDateMedium} from '@utils/date-utils';
-import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
-
-const STATUS_STYLE = {
-    draft: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Draft'},
-    confirmed: {dot: '#4CAF50', bg: 'rgba(76, 175, 80, 0.12)', label: 'Confirmed'},
-    completed: {dot: '#2196F3', bg: 'rgba(33, 150, 243, 0.12)', label: 'Completed'},
-    cancelled: {dot: '#9E9E9E', bg: 'rgba(158, 158, 158, 0.10)', label: 'Cancelled'},
-} as const;
-
-const STATUS_TEXT_COLOR: Record<string, string> = {
-    draft: '#F59E0B',
-    confirmed: '#4CAF50',
-    completed: '#2196F3',
-    cancelled: '#9E9E9E',
-};
 
 function TablesPage(): React.JSX.Element {
     const navigate = useNavigate();
+    const handleMobileNavChange = useMobileNavHandler();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
+    const {isDrawerOpen, toggleDrawer} = useDrawer();
 
     const {
         id: venueId,
@@ -187,40 +171,13 @@ function TablesPage(): React.JSX.Element {
         );
     }
 
-    // ── Error state ──
     if (isError && !isLoading) {
         return (
-            <Box
-                sx={{
-                    minHeight: '100vh',
-                    pb: {xs: MOBILE_NAV_LIFT, md: 0},
-                    background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
-                }}
-            >
-                <Container maxWidth='lg' sx={{py: {xs: 3, md: 4}}}>
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            minHeight: '60vh',
-                            gap: 2,
-                            textAlign: 'center',
-                        }}
-                    >
-                        <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>
-                            Error loading events
-                        </Typography>
-                        <Typography variant='body2' color='text.secondary'>
-                            {error?.message || 'Something went wrong'}
-                        </Typography>
-                        <Button variant='contained' onClick={() => refetch()}>
-                            Retry
-                        </Button>
-                    </Box>
-                </Container>
-            </Box>
+            <PageLoadError
+                title='Error loading events'
+                description={error?.message || 'Something went wrong'}
+                onAction={() => { void refetch(); }}
+            />
         );
     }
 
@@ -248,84 +205,20 @@ function TablesPage(): React.JSX.Element {
                 onToggleDrawer={toggleDrawer}
                 tools={(
                     <>
-                    {/* Mobile search — full width on xs only */}
-                    <TextField
-                        size='small'
+                    <SearchInput
                         placeholder='Search events...'
                         value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
+                        onChange={setSearchQuery}
                         fullWidth
-                        data-testid='search-mobile'
-                        sx={(theme: Theme) => ({
-                            display: {xs: 'flex', sm: 'none'},
-                            '& .MuiOutlinedInput-root': {
-                                height: {xs: '44px', md: '42px'},
-                                borderRadius: '14px',
-                                backgroundColor: theme.palette.backgroundInput,
-                                '& fieldset': {borderColor: theme.palette.borderPrimary},
-                                '&:hover fieldset': {borderColor: theme.palette.borderLight},
-                                '&.Mui-focused fieldset': {borderColor: theme.palette.borderFocus},
-                            },
-                            '& .MuiInputBase-input': {
-                                color: theme.palette.text.primary,
-                                fontSize: '14px',
-                                '&::placeholder': {color: theme.palette.textMuted, opacity: 1},
-                            },
-                            '& input:-webkit-autofill': {
-                                WebkitBoxShadow: `0 0 0 30px ${theme.palette.backgroundInput} inset !important`,
-                                WebkitTextFillColor: `${theme.palette.text.primary} !important`,
-                            },
-                        })}
-                        slotProps={{
-                            input: {
-                                startAdornment: (
-                                    <InputAdornment position='start'>
-                                        <SearchRounded sx={(theme: Theme) => ({fontSize: '18px', color: theme.palette.textMuted, mr: 1.5})} />
-                                    </InputAdornment>
-                                ),
-                                endAdornment: renderClearSearchAdornment(searchQuery, setSearchQuery, theme),
-                            },
-                        }}
+                        testId='search-mobile'
+                        sx={{display: {xs: 'flex', sm: 'none'}}}
                     />
-
-                    {/* Desktop search — left-aligned, normal width */}
-                    <TextField
-                        size='small'
+                    <SearchInput
                         placeholder='Search events...'
                         value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        data-testid='search-desktop'
-                        sx={(theme: Theme) => ({
-                            display: {xs: 'none', sm: 'flex'},
-                            width: 300,
-                            '& .MuiOutlinedInput-root': {
-                                height: {xs: '44px', md: '42px'},
-                                borderRadius: '14px',
-                                backgroundColor: theme.palette.backgroundInput,
-                                '& fieldset': {borderColor: theme.palette.borderPrimary},
-                                '&:hover fieldset': {borderColor: theme.palette.borderLight},
-                                '&.Mui-focused fieldset': {borderColor: theme.palette.borderFocus},
-                            },
-                            '& .MuiInputBase-input': {
-                                color: theme.palette.text.primary,
-                                fontSize: '14px',
-                                '&::placeholder': {color: theme.palette.textMuted, opacity: 1},
-                            },
-                            '& input:-webkit-autofill': {
-                                WebkitBoxShadow: `0 0 0 30px ${theme.palette.backgroundInput} inset !important`,
-                                WebkitTextFillColor: `${theme.palette.text.primary} !important`,
-                            },
-                        })}
-                        slotProps={{
-                            input: {
-                                startAdornment: (
-                                    <InputAdornment position='start'>
-                                        <SearchRounded sx={(theme: Theme) => ({fontSize: '18px', color: theme.palette.textMuted, mr: 1.5})} />
-                                    </InputAdornment>
-                                ),
-                                endAdornment: renderClearSearchAdornment(searchQuery, setSearchQuery, theme),
-                            },
-                        }}
+                        onChange={setSearchQuery}
+                        testId='search-desktop'
+                        sx={{display: {xs: 'none', sm: 'flex'}, width: 300}}
                     />
 
                     {/* Upcoming / All Events tabs */}
@@ -358,31 +251,12 @@ function TablesPage(): React.JSX.Element {
             {/* No active events info banner */}
             {!isFetching && eventsData !== undefined && tabValue === 0 && processedEvents.length === 0 && !searchQuery.trim() && (
                 <Container maxWidth='lg' sx={{pt: 2.5}}>
-                    <Alert
-                        severity='info'
-                        icon={<InfoOutlined />}
-                        sx={(theme) => ({
-                            borderRadius: 2,
-                            backgroundColor: theme.palette.backgroundInput,
-                            border: `1px solid ${theme.palette.borderPrimary}`,
-                            borderLeft: `4px solid ${theme.palette.primary.main}`,
-                            '& .MuiAlert-message': {
-                                color: theme.palette.text.primary,
-                            },
-                            '& .MuiAlert-icon': {
-                                color: theme.palette.primary.main,
-                            },
-                            '& .MuiAlertTitle-root': {
-                                color: theme.palette.text.primary,
-                                fontWeight: 600,
-                            },
-                        })}
-                    >
+                    <PageInfoBanner>
                         <AlertTitle>No Active Events</AlertTitle>
                         <Typography variant='body2' sx={{color: 'textMuted'}}>
                             Activate an event to view it&#39;s floor tables here.
                         </Typography>
-                    </Alert>
+                    </PageInfoBanner>
                 </Container>
             )}
 
@@ -390,37 +264,7 @@ function TablesPage(): React.JSX.Element {
             {!isFetching && (eventsData === undefined || eventsData.length === 0 || processedEvents.length === 0) && (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                flexDirection: 'column',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: 2,
-                                textAlign: 'center',
-                            }}
-                        >
-                            <EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />
-                            <Typography
-                                sx={(theme: Theme) => ({
-                                    fontSize: '18px',
-                                    fontWeight: 600,
-                                    color: theme.palette.text.secondary,
-                                })}
-                            >
-                                No tables found
-                            </Typography>
-                            <Typography
-                                sx={(theme: Theme) => ({
-                                    fontSize: '14px',
-                                    color: theme.palette.textMuted,
-                                    textAlign: 'center',
-                                    maxWidth: '320px',
-                                })}
-                            >
-                                Event must be active first to view tables here.
-                            </Typography>
-                        </Box>
+                        <EmptyListMessage icon={<EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />} title='No tables found' description={<>Event must be active first to view tables here.</>} />
                     </Container>
                 </Box>
             )}
@@ -430,18 +274,10 @@ function TablesPage(): React.JSX.Element {
                         {isMobile ? (
                             <Stack spacing={1.5}>
                                 {processedEvents.map((event) => {
-                                    const statusKey = event.status as keyof typeof STATUS_STYLE;
-                                    const statusStyle = STATUS_STYLE[statusKey] ?? STATUS_STYLE.draft;
-                                    const statusTextColor = STATUS_TEXT_COLOR[statusKey] ?? '#F59E0B';
-                                    const dateStr = formatDateMedium(event.startDate);
-                                    const timeStr = event.startDate.includes('T')
-                                        ? (event.startDate.split('T')[1]?.slice(0, 5) || '—')
-                                        : '—';
-                                    const venueName = venueNameMap[event.venueId] || '—';
-                                    const hasFloorMap = Boolean(event.floorMapSnapshotId);
-                                    const floorMapName = hasFloorMap
-                                        ? (floorMapNameMap[event.floorMapSnapshotId!] ?? 'Yes')
-                                        : 'No';
+                                    const statusStyle = getEventStatusStyle(event.status);
+                                    const statusTextColor = statusStyle.dot;
+                                    const {dateStr, timeStr, venueName, hasFloorMap, floorMapName} =
+                                        getEventTableDetails(event, venueNameMap, floorMapNameMap);
 
                                     return (
                                         <Box
@@ -553,21 +389,7 @@ function TablesPage(): React.JSX.Element {
                 <MobileBottomNav
                     value='overview'
                     isMenuActive={isDrawerOpen}
-                    onChange={(newValue) => {
-                        if (newValue === 'menu') {
-                            toggleDrawer();
-                        } else {
-                            closeDrawer();
-
-                            if (newValue === 'events') {
-                                navigate('/operations/events');
-                            } else if (newValue === 'reservations') {
-                                navigate('/operations/reservations');
-                            } else {
-                                navigate('/dashboard');
-                            }
-                        }
-                    }}
+                    onChange={handleMobileNavChange}
                 />
             )}
         </PageShell>

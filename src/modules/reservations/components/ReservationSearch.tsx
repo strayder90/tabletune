@@ -4,6 +4,8 @@ import ClearRounded from '@mui/icons-material/ClearRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 
 import type {ReservationSearchProps} from '@modules/reservations/types';
+import {searchFieldStyles} from '@utils/mui/searchFieldStyles';
+import {sheetNativeSelectStyles} from '@utils/mui/sheetNativeSelectStyles';
 
 function renderClearSearchAdornment(
     value: ReservationSearchProps['value'],
@@ -39,25 +41,7 @@ function ReservationSearch({
     const theme = useTheme();
 
     const iconSx = {fontSize: '18px', color: theme.palette.textMuted, mr: 1.5};
-    const searchFieldSx = {
-        '& .MuiOutlinedInput-root': {
-            height: {xs: '44px', md: '42px'},
-            borderRadius: '14px',
-            backgroundColor: theme.palette.backgroundInput,
-            '& fieldset': {borderColor: theme.palette.borderPrimary},
-            '&:hover fieldset': {borderColor: theme.palette.borderLight},
-            '&.Mui-focused fieldset': {borderColor: theme.palette.borderFocus},
-        },
-        '& .MuiInputBase-input': {
-            color: theme.palette.text.primary,
-            fontSize: '14px',
-            '&::placeholder': {color: theme.palette.textMuted, opacity: 1},
-        },
-        '& input:-webkit-autofill': {
-            WebkitBoxShadow: `0 0 0 30px ${theme.palette.backgroundInput} inset !important`,
-            WebkitTextFillColor: `${theme.palette.text.primary} !important`,
-        },
-    } satisfies SxProps<Theme>;
+    const searchFieldSx = searchFieldStyles(theme) satisfies SxProps<Theme>;
 
     if (sheetMode) {
         return (
@@ -70,19 +54,7 @@ function ReservationSearch({
                 data-testid='reservations-sheet-search'
                 sx={{
                     width: '100%',
-                    '& .MuiOutlinedInput-root': {
-                        height: '44px',
-                        minHeight: '44px',
-                        boxSizing: 'border-box',
-                        borderRadius: '14px',
-                        backgroundColor: theme.palette.backgroundInput,
-                    },
-                    '& .MuiOutlinedInput-notchedOutline': {
-                        borderColor: theme.palette.borderPrimary,
-                        borderRadius: '14px',
-                    },
-                    '&:hover .MuiOutlinedInput-notchedOutline': {borderColor: theme.palette.borderLight},
-                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {borderColor: theme.palette.borderFocus},
+                    ...sheetNativeSelectStyles(theme),
                     '& .MuiInputBase-input': {
                         color: theme.palette.text.primary,
                         fontSize: '14px',

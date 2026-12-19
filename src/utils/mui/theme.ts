@@ -4,68 +4,45 @@ import type {PaletteColor, PaletteColorOptions} from '@mui/material/styles';
 // ---------------------------------------------------------------------------
 // Module augmentation – extend MUI Palette with custom dashboard tokens
 // ---------------------------------------------------------------------------
+interface CustomPaletteTokens {
+    backgroundSurface: string;
+    backgroundSurfaceLight: string;
+    backgroundApp: string;
+    backgroundInput: string;
+    borderPrimary: string;
+    borderLight: string;
+    borderFocus: string;
+    textMuted: string;
+    glassBackground: string;
+    glassBorder: string;
+    gradientPrimary: string;
+    gradientGold: string;
+    gradientDark: string;
+    primaryHover: string;
+    statusActive: string;
+    statusPending: string;
+    statusDisabled: string;
+    goldAccent: string;
+    roleVenueOwner: string;
+    roleManager: string;
+    roleHostess: string;
+    roleStaff: string;
+    accentBlue: string;
+    accentOrange: string;
+    accentGreen: string;
+    accentPurple: string;
+    floorMapDefaultBg: string;
+}
+
 declare module '@mui/material/styles' {
-    interface Palette {
-        backgroundSurface: string;
-        backgroundSurfaceLight: string;
-        backgroundApp: string;
-        backgroundInput: string;
-        borderPrimary: string;
-        borderLight: string;
-        borderFocus: string;
+    interface Palette extends CustomPaletteTokens {
         beige: PaletteColor;
         beigeDark: PaletteColor;
-        textMuted: string;
-        glassBackground: string;
-        glassBorder: string;
-        gradientPrimary: string;
-        gradientGold: string;
-        gradientDark: string;
-        primaryHover: string;
-        statusActive: string;
-        statusPending: string;
-        statusDisabled: string;
-        goldAccent: string;
-        roleVenueOwner: string;
-        roleManager: string;
-        roleHostess: string;
-        roleStaff: string;
-        accentBlue: string;
-        accentOrange: string;
-        accentGreen: string;
-        accentPurple: string;
-        floorMapDefaultBg: string;
     }
-    interface PaletteOptions {
-        backgroundSurface?: string;
-        backgroundSurfaceLight?: string;
-        backgroundApp?: string;
-        backgroundInput?: string;
-        borderPrimary?: string;
-        borderLight?: string;
-        borderFocus?: string;
+
+    interface PaletteOptions extends Partial<CustomPaletteTokens> {
         beige?: PaletteColorOptions;
         beigeDark?: PaletteColorOptions;
-        textMuted?: string;
-        glassBackground?: string;
-        glassBorder?: string;
-        gradientPrimary?: string;
-        gradientGold?: string;
-        gradientDark?: string;
-        primaryHover?: string;
-        statusActive?: string;
-        statusPending?: string;
-        statusDisabled?: string;
-        goldAccent?: string;
-        roleVenueOwner?: string;
-        roleManager?: string;
-        roleHostess?: string;
-        roleStaff?: string;
-        accentBlue?: string;
-        accentOrange?: string;
-        accentGreen?: string;
-        accentPurple?: string;
-        floorMapDefaultBg?: string;
     }
 }
 

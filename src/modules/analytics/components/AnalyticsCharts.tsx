@@ -135,31 +135,28 @@ export function ReservationsTrendChart({data}: {data: AnalyticsTrendPoint[]}): R
     );
 }
 
-export function ReservationsByStaffChart({data}: {data: AnalyticsStaffDatum[]}): React.JSX.Element {
+export function HorizontalCountChart({data, countLabel, ariaLabel, integerTicks = false}: {
+    data: ReadonlyArray<{label: string; count: number}>;
+    countLabel: string;
+    ariaLabel?: string;
+    integerTicks?: boolean;
+}): React.JSX.Element {
     const theme = useTheme();
     const isTabletOrWider = useMediaQuery(theme.breakpoints.up('sm'));
     const [page, setPage] = useState(0);
-    const PAGE_SIZE = 7;
+    const pageSize = 7;
 
     useEffect(() => {
         setPage(0);
     }, [data]);
 
-    const pageCount = Math.max(1, Math.ceil(data.length / PAGE_SIZE));
+    const pageCount = Math.max(1, Math.ceil(data.length / pageSize));
+    const pagedData = useMemo(() => data.slice(page * pageSize, (page + 1) * pageSize), [data, page]);
 
-    const pagedData = useMemo(() => {
-        const start = page * PAGE_SIZE;
-
-        return data.slice(start, start + PAGE_SIZE);
-    }, [data, page]);
-
-    if (data.length === 0) {
-        return <ChartEmpty />;
-    }
+    if (data.length === 0) return <ChartEmpty />;
 
     const tickStyle = {fill: theme.palette.text.secondary, fontSize: 11};
     const maxCount = pagedData.reduce((max, point) => Math.max(max, point.count), 0);
-    const tickStep = Math.max(1, Math.ceil(maxCount / 5));
 
     return (
         <Box sx={{width: '100%', minWidth: 0}}>
@@ -168,6 +165,8 @@ export function ReservationsByStaffChart({data}: {data: AnalyticsStaffDatum[]}):
                 height={Math.max(220, pagedData.length * 44)}
                 margin={{left: isTabletOrWider ? 6 : 4, right: 4, top: 4, bottom: 4}}
                 sx={chartSx(theme)}
+                role={ariaLabel ? 'img' : undefined}
+                aria-label={ariaLabel}
                 yAxis={[{
                     data: pagedData.map((point) => point.label),
                     scaleType: 'band',
@@ -175,25 +174,29 @@ export function ReservationsByStaffChart({data}: {data: AnalyticsStaffDatum[]}):
                     tickLabelStyle: tickStyle,
                 }]}
                 xAxis={[{
-                    tickMinStep: tickStep,
+                    ...(integerTicks ? {tickMinStep: Math.max(1, Math.ceil(maxCount / 5))} : {}),
                     tickLabelStyle: tickStyle,
-                    label: 'Reservations',
+                    label: countLabel,
                     labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},
                 }]}
                 series={[{
                     data: pagedData.map((point) => point.count),
-                    label: 'Reservations',
+                    label: countLabel,
                     color: theme.palette.beige.main,
                 }]}
                 grid={{vertical: true}}
             />
             {pageCount > 1 && (
                 <Box sx={{display: 'flex', justifyContent: 'center', mt: 1, pb: 0.5}}>
-                    <Pagination count={pageCount} page={page + 1} onChange={(_, v) => setPage(v - 1)} size='small' color='primary' />
+                    <Pagination count={pageCount} page={page + 1} onChange={(_, value) => setPage(value - 1)} size='small' color='primary' />
                 </Box>
             )}
         </Box>
     );
+}
+
+export function ReservationsByStaffChart({data}: {data: AnalyticsStaffDatum[]}) {
+    return <HorizontalCountChart data={data} countLabel='Reservations' integerTicks />;
 }
 
 export function ReservationsByEventChart({data}: {data: AnalyticsEventDatum[]}): React.JSX.Element {

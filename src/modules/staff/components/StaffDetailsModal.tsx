@@ -148,29 +148,13 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                             Contact & Role
                         </Typography>
                         <Stack spacing={0.25}>
-                            <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
-                                <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                                    <EmailOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                                    <Typography variant='caption' color='text.disabled'>
-                                        Email
-                                    </Typography>
-                                </Box>
-                                <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
-                                    {staff.email}
-                                </Typography>
-                            </Box>
+                            <InfoRow label='Email' value={staff.email} icon={EmailOutlined} />
                             <InfoRow label='Role' value={STAFF_ROLE_LABELS[staff.role]} icon={WorkOutlined} />
-                            <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
-                                <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                                    <StorefrontOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                                    <Typography variant='caption' color='text.disabled'>
-                                        {staff.venueNames && staff.venueNames.length > 1 ? 'Venues' : 'Venue'}
-                                    </Typography>
-                                </Box>
-                                <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
-                                    {staff.venueNames?.join(', ') || '—'}
-                                </Typography>
-                            </Box>
+                            <InfoRow
+                                label={staff.venueNames && staff.venueNames.length > 1 ? 'Venues' : 'Venue'}
+                                value={staff.venueNames?.join(', ') || '—'}
+                                icon={StorefrontOutlined}
+                            />
                         </Stack>
                     </Box>
 
@@ -215,50 +199,10 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                             Dates
                         </Typography>
                         <Stack spacing={0.25}>
-                            <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
-                                <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                                    <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                                    <Typography variant='caption' color='text.disabled'>
-                                        Created
-                                    </Typography>
-                                </Box>
-                                <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
-                                    {formatDateTime(staff.createdAt)}
-                                </Typography>
-                            </Box>
-                            <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
-                                <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                                    <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                                    <Typography variant='caption' color='text.disabled'>
-                                        Last Updated
-                                    </Typography>
-                                </Box>
-                                <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
-                                    {formatDateTime(staff.updatedAt)}
-                                </Typography>
-                            </Box>
-                            <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
-                                <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                                    <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                                    <Typography variant='caption' color='text.disabled'>
-                                        Created by
-                                    </Typography>
-                                </Box>
-                                <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
-                                    {staff.createdBy || '—'}
-                                </Typography>
-                            </Box>
-                            <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
-                                <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                                    <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                                    <Typography variant='caption' color='text.disabled'>
-                                        Updated by
-                                    </Typography>
-                                </Box>
-                                <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
-                                    {staff.updatedBy || '—'}
-                                </Typography>
-                            </Box>
+                            <InfoRow label='Created' value={formatDateTime(staff.createdAt)} icon={CalendarMonthOutlined} />
+                            <InfoRow label='Last Updated' value={formatDateTime(staff.updatedAt)} icon={CalendarMonthOutlined} />
+                            <InfoRow label='Created by' value={staff.createdBy || '—'} icon={CalendarMonthOutlined} />
+                            <InfoRow label='Updated by' value={staff.updatedBy || '—'} icon={CalendarMonthOutlined} />
                         </Stack>
                     </Box>
                 </Stack>

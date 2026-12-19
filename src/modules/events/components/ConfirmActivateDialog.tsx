@@ -1,18 +1,13 @@
 import {
-    Box,
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
-    DialogTitle, Divider,
-    IconButton,
-    LinearProgress,
+    Divider,
     Stack,
     Typography,
 } from '@mui/material';
-import {Close as CloseIcon} from '@mui/icons-material';
 
-import {dialogSlotProps} from '@constants';
+import ConfirmDialogShell from '@modules/app/components/ConfirmDialogShell';
 import type {ConfirmActivateDialogProps} from '@modules/events/types';
 
 function ConfirmActivateDialog({
@@ -30,25 +25,13 @@ function ConfirmActivateDialog({
     }
 
     return (
-        <Dialog
+        <ConfirmDialogShell
             open={open}
-            onClose={handleClose}
-            maxWidth='xs'
-            fullWidth
-            slotProps={dialogSlotProps}
-            sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
+            title='Activate Event?'
+            submitting={isSubmitting}
+            onClose={onClose}
+            rounded={true}
         >
-            {isSubmitting && (
-                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
-            )}
-            <DialogTitle>
-                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                    Activate Event?
-                    <IconButton onClick={handleClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
-                        <CloseIcon />
-                    </IconButton>
-                </Box>
-            </DialogTitle>
             <Divider />
             <DialogContent>
                 <Stack spacing={2} sx={{mt: 1}}>
@@ -77,7 +60,7 @@ function ConfirmActivateDialog({
                     {isSubmitting ? 'Activating...' : 'Yes, Activate'}
                 </Button>
             </DialogActions>
-        </Dialog>
+        </ConfirmDialogShell>
     );
 }
 

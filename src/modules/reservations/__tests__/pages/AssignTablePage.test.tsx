@@ -615,13 +615,15 @@ describe('AssignTablePage', () => {
         expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
     });
 
-    test('falls back to empty event id when reservation has no event', () => {
+    test('shows the empty floor-map state when the reservation has no event', () => {
         mockUseReservation.mockReturnValue({data: null, isLoading: false, isError: false});
         mockUseEvent.mockReturnValue({data: undefined, isLoading: false});
 
         renderPage();
 
-        expect(MockFloorCanvas.mock.calls[0][0].eventId).toBe('');
+        expect(mockUseEvent).toHaveBeenCalledWith(undefined);
+        expect(screen.getByText('No Floor Map Assigned')).toBeInTheDocument();
+        expect(MockFloorCanvas).not.toHaveBeenCalled();
     });
 
     test('escape key closes the assign dialog via its onClose', async () => {

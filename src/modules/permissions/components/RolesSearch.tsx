@@ -3,7 +3,7 @@ import {InputAdornment, TextField, useTheme} from '@mui/material';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 
 import type {RolesSearchProps} from '@/modules/permissions/types';
-import {searchFieldSx} from '@/modules/permissions/styles/PermissionsPage.styles';
+import {searchFieldStyles as searchFieldSx} from '@utils/mui/searchFieldStyles';
 import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 
 function RolesSearch({value, onChange}: RolesSearchProps): React.JSX.Element {

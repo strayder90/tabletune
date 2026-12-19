@@ -16,11 +16,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node.js for the baseline check
-        if: github.event_name == 'pull_request'
+      - name: Setup Node.js for duplication checks
         uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      - name: Enforce full-codebase duplication target
+        run: |
+          FALLOW_VERSION="$(node -p "require('./package.json').devDependencies.fallow")"
+          npm exec --yes --package="fallow@$FALLOW_VERSION" -- fallow dupes --threshold 2.99 --summary
 
       - name: Check pull request duplication
         if: github.event_name == 'pull_request'

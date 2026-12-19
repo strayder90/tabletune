@@ -285,90 +285,6 @@ export function useCanvasZoom(
 
     // ── Programmatic zoom controls (animated) ──
 
-    const zoomIn = useCallback(() => {
-        const containerW = containerSize?.width ?? 0;
-        const containerH = containerSize?.height ?? 0;
-
-        const prev = transformRef.current;
-        const newScale = Math.min(prev.scale / ZOOM_FACTOR, MAX_ZOOM);
-
-        if (containerW === 0 || containerH === 0) {
-            transformRef.current = {...prev, scale: newScale};
-            applyTransform(transformRef.current);
-            commitTransform();
-
-            return;
-        }
-
-        const newTransform = computeCenterAnchoredZoom(
-            prev,
-            containerW,
-            containerH,
-            newScale,
-            MIN_ZOOM,
-            MAX_ZOOM
-        );
-
-        let clampedTransform: TransformState = newTransform;
-
-        if (panBoundsConfig && containerW > 0 && containerH > 0) {
-            clampedTransform = clampPosition(
-                newTransform,
-                containerW,
-                containerH,
-                panBoundsConfig.roomWidth,
-                panBoundsConfig.roomHeight,
-                panBoundsConfig.padding
-            );
-        }
-
-        transformRef.current = clampedTransform;
-        applyTransform(clampedTransform);
-        commitTransform();
-    }, [panBoundsConfig, containerSize, applyTransform, commitTransform]);
-
-    const zoomOut = useCallback(() => {
-        const containerW = containerSize?.width ?? 0;
-        const containerH = containerSize?.height ?? 0;
-
-        const prev = transformRef.current;
-        const newScale = Math.max(prev.scale * ZOOM_FACTOR, MIN_ZOOM);
-
-        if (containerW === 0 || containerH === 0) {
-            transformRef.current = {...prev, scale: newScale};
-            applyTransform(transformRef.current);
-            commitTransform();
-
-            return;
-        }
-
-        const newTransform = computeCenterAnchoredZoom(
-            prev,
-            containerW,
-            containerH,
-            newScale,
-            MIN_ZOOM,
-            MAX_ZOOM
-        );
-
-        let clampedTransform: TransformState = newTransform;
-
-        if (panBoundsConfig && containerW > 0 && containerH > 0) {
-            clampedTransform = clampPosition(
-                newTransform,
-                containerW,
-                containerH,
-                panBoundsConfig.roomWidth,
-                panBoundsConfig.roomHeight,
-                panBoundsConfig.padding
-            );
-        }
-
-        transformRef.current = clampedTransform;
-        applyTransform(clampedTransform);
-        commitTransform();
-    }, [panBoundsConfig, containerSize, applyTransform, commitTransform]);
-
     const fitToScreen = useCallback(() => {
         if (!containerSize || containerSize.width === 0 || containerSize.height === 0) return;
 
@@ -433,6 +349,14 @@ export function useCanvasZoom(
         },
         [panBoundsConfig, containerSize, applyTransform, commitTransform]
     );
+
+    const zoomIn = useCallback(() => {
+        setZoom(Math.min(transformRef.current.scale / ZOOM_FACTOR, MAX_ZOOM));
+    }, [setZoom]);
+
+    const zoomOut = useCallback(() => {
+        setZoom(Math.max(transformRef.current.scale * ZOOM_FACTOR, MIN_ZOOM));
+    }, [setZoom]);
 
     const updatePanBy = useCallback((deltaX: number, deltaY: number) => {
         cancelAnimations();

@@ -11,11 +11,11 @@ import {
     serverTimestamp,
     writeBatch,
 } from 'firebase/firestore';
-import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
+import type {DocumentReference, DocumentSnapshot} from 'firebase/firestore';
 
+import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {db} from '@/firebase/firebase';
 import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
-import {formatDocumentDates} from '@/utils/date-utils';
 import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
 
 export {createEventWithSnapshot} from '@/services/eventFloorMaps';
@@ -32,17 +32,7 @@ function eventDocRef(eventId: string): DocumentReference {
  * Returns the event data, or `null` if the document does not exist.
  */
 export async function getEvent(eventId: string): Promise<Event | null> {
-    try {
-        const snapshot: DocumentSnapshot = await getDoc(eventDocRef(eventId));
-
-        if (!snapshot.exists()) {
-            return null;
-        }
-
-        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as Event;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get event ${eventId}`);
-    }
+    return readFormattedDocument<Event>(() => eventDocRef(eventId), `Failed to get event ${eventId}`);
 }
 
 /**
@@ -55,18 +45,11 @@ export async function getEvent(eventId: string): Promise<Event | null> {
  * Returns an empty array when no events are found.
  */
 export async function getEventsByVenue(venueId: string, organizationId: string): Promise<Event[]> {
-    try {
-        const q = query(
+    return readFormattedDocuments<Event>(() => query(
             collection(db, COLLECTION_NAME),
             where('organizationId', '==', organizationId),
             where('venueId', '==', venueId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Event);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get events for venue ${venueId}`);
-    }
+        ), `Failed to get events for venue ${venueId}`);
 }
 
 /**
@@ -75,17 +58,10 @@ export async function getEventsByVenue(venueId: string, organizationId: string):
  * Returns an empty array when no events are found.
  */
 export async function getEventsByOrganization(orgId: string): Promise<Event[]> {
-    try {
-        const q = query(
+    return readFormattedDocuments<Event>(() => query(
             collection(db, COLLECTION_NAME),
             where('organizationId', '==', orgId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Event);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get events for organization ${orgId}`);
-    }
+        ), `Failed to get events for organization ${orgId}`);
 }
 
 /**

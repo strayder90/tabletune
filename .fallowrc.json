@@ -1,5 +1,6 @@
 {
   "duplicates": {
+    "threshold": 2.99,
     "minTokens": 50,
     "minLines": 5,
     "ignoreSymlinks": true

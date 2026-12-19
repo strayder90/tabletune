@@ -11,8 +11,9 @@ import {
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {Add, InfoOutlined, MapOutlined} from '@mui/icons-material';
+import {Add, MapOutlined} from '@mui/icons-material';
 
+import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
@@ -191,32 +192,12 @@ function FloorMapsPage(): React.JSX.Element {
 
                     {/* Mobile-only hint */}
                     {isMobile && (
-                        <Alert
-                            severity='info'
-                            icon={<InfoOutlined />}
-                            sx={(theme) => ({
-                                mt: 2,
-                                borderRadius: 2,
-                                backgroundColor: theme.palette.backgroundInput,
-                                border: `1px solid ${theme.palette.borderPrimary}`,
-                                borderLeft: `4px solid ${theme.palette.primary.main}`,
-                                '& .MuiAlert-message': {
-                                    color: theme.palette.text.primary,
-                                },
-                                '& .MuiAlert-icon': {
-                                    color: theme.palette.primary.main,
-                                },
-                                '& .MuiAlertTitle-root': {
-                                    color: theme.palette.text.primary,
-                                    fontWeight: 600,
-                                },
-                            })}
-                        >
+                        <PageInfoBanner spaced>
                             <AlertTitle>Desktop Editor</AlertTitle>
                             <Typography variant='body2' sx={{color: 'textMuted'}}>
                                 Switch to a desktop to edit floor tables.
                             </Typography>
-                        </Alert>
+                        </PageInfoBanner>
                     )}
                     </>
                 )}
@@ -363,22 +344,13 @@ function FloorMapsPage(): React.JSX.Element {
                 <MobileBottomNav
                     value={navSection}
                     isMenuActive={drawerOpen}
-                    onChange={(newValue) => {
-                        if (newValue === 'menu') {
+                    onChange={(section) => {
+                        if (section === 'menu') {
                             toggleDrawer();
                         } else {
                             closeDrawer();
-
-                            if (newValue === 'overview') {
-                                setNavSection(newValue);
-                                navigate('/dashboard');
-                            } else if (newValue === 'events') {
-                                setNavSection(newValue);
-                                navigate('/operations/events');
-                            } else if (newValue === 'reservations') {
-                                setNavSection(newValue);
-                                navigate('/operations/reservations');
-                            }
+                            setNavSection(section);
+                            navigate(section === 'overview' ? '/dashboard' : `/operations/${section}`);
                         }
                     }}
                 />

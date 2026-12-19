@@ -13,6 +13,7 @@ import {
 import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {readFormattedDocuments} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {getFloorMap} from '@/services/floorMaps';
 import {getTablesByFloorMap} from '@/services/tables';
@@ -83,18 +84,14 @@ export async function getEventFloorMapsByEvent(eventId: string, organizationId: 
  * Returns an empty array when no snapshots are found.
  */
 export async function getEventFloorMapsByVenue(venueId: string, organizationId: string): Promise<EventFloorMap[]> {
-    try {
-        const q = query(
+    return readFormattedDocuments<EventFloorMap>(
+        () => query(
             collection(db, COLLECTION_NAME),
             where('organizationId', '==', organizationId),
             where('venueId', '==', venueId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as EventFloorMap);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get event floor maps for venue ${venueId}`);
-    }
+        ),
+        `Failed to get event floor maps for venue ${venueId}`
+    );
 }
 
 /**

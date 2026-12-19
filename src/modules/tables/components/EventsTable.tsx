@@ -3,42 +3,17 @@ import {
     Alert,
     Box,
     Button,
-    Paper,
-    Table,
-    TableBody,
     TableCell,
-    TableContainer,
-    TableHead,
     TableRow,
     Typography,
 } from '@mui/material';
 import {ChevronRight, EventOutlined} from '@mui/icons-material';
 
+import DataTable, {CenteredHeaderCell, headerCellSx} from '@modules/app/components/DataTable';
+import StatusBadge from '@modules/app/components/StatusBadge';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import type {EventsTableProps} from '@modules/tables/types';
-import {formatDateMedium} from '@utils/date-utils';
-
-const STATUS_STYLE = {
-    draft: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Draft'},
-    confirmed: {dot: '#4CAF50', bg: 'rgba(76, 175, 80, 0.12)', label: 'Confirmed'},
-    completed: {dot: '#2196F3', bg: 'rgba(33, 150, 243, 0.12)', label: 'Completed'},
-    cancelled: {dot: '#9E9E9E', bg: 'rgba(158, 158, 158, 0.10)', label: 'Cancelled'},
-} as const;
-
-const STATUS_TEXT_COLOR: Record<string, string> = {
-    draft: '#F59E0B',
-    confirmed: '#4CAF50',
-    completed: '#2196F3',
-    cancelled: '#9E9E9E',
-};
-
-const headerCellSx = {
-    fontWeight: 600,
-    color: 'text.secondary',
-    fontSize: '0.75rem',
-    letterSpacing: '0.5px',
-    textTransform: 'uppercase' as const,
-};
+import {getEventStatusStyle, getEventTableDetails} from '@modules/tables/utils/eventStatusStyle';
 
 function EventsTable({
     events,
@@ -89,160 +64,100 @@ function EventsTable({
 
     // ── Data state ──
     return (
-        <TableContainer
-            component={Paper}
-            sx={{
-                bgcolor: 'background.paper',
-                borderRadius: 2,
-                border: '1px solid',
-                borderColor: 'rgba(255, 255, 255, 0.05)',
-                overflow: 'hidden',
-            }}
-        >
-            <Table sx={{minWidth: 850}}>
-                <TableHead
-                    sx={{
-                        '&& .MuiTableRow-root': {
-                            bgcolor: 'rgba(18, 22, 33, 0.85)',
-                        },
-                    }}
-                >
-                    <TableRow
-                        sx={{
-                            '& .MuiTableCell-root': {px: 1.5, py: 2},
-                        }}
-                    >
-                        <TableCell sx={headerCellSx}>Event Name</TableCell>
-                        <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Date</TableCell>
-                        <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Time</TableCell>
-                        <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Status</TableCell>
-                        <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Venue</TableCell>
-                        <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Floor Map</TableCell>
-                        <TableCell sx={{width: 40}} />
-                    </TableRow>
-                </TableHead>
-                <TableBody>
-                    {events.map((event, index) => {
-                        const statusKey = event.status as keyof typeof STATUS_STYLE;
-                        const statusStyle = STATUS_STYLE[statusKey] ?? STATUS_STYLE.draft;
-                        const statusTextColor = STATUS_TEXT_COLOR[statusKey] ?? '#F59E0B';
+        <>
+            <DataTable header={(
+                <>
+                    <TableCell sx={headerCellSx}>Event Name</TableCell>
+                    <CenteredHeaderCell>Date</CenteredHeaderCell>
+                    <CenteredHeaderCell>Time</CenteredHeaderCell>
+                    <CenteredHeaderCell>Status</CenteredHeaderCell>
+                    <CenteredHeaderCell>Venue</CenteredHeaderCell>
+                    <CenteredHeaderCell>Floor Map</CenteredHeaderCell>
+                    <TableCell sx={{width: 40}} />
+                </>
+            )}>
+                {events.map((event, index) => {
+                    const statusStyle = getEventStatusStyle(event.status);
 
-                        const dateStr = formatDateMedium(event.startDate);
-                        const timeStr = event.startDate.includes('T')
-                            ? (event.startDate.split('T')[1]?.slice(0, 5) || '—')
-                            : '—';
-                        const venueName = venueNameMap[event.venueId] || '—';
-                        const hasFloorMap = Boolean(event.floorMapSnapshotId);
-                        const floorMapName = hasFloorMap
-                            ? (floorMapNameMap[event.floorMapSnapshotId!] ?? 'Yes')
-                            : 'No';
+                    const {dateStr, timeStr, venueName, hasFloorMap, floorMapName} =
+                        getEventTableDetails(event, venueNameMap, floorMapNameMap);
 
-                        return (
-                            <TableRow
-                                key={event.id}
-                                hover
-                                onClick={() => onEventClick(event.id)}
-                                sx={{
-                                    cursor: 'pointer',
-                                    borderBottom: index < events.length - 1 ? '1px solid' : 'none',
-                                    borderColor: 'rgba(255, 255, 255, 0.04)',
-                                    '& .MuiSvgIcon-root': {opacity: 0.5},
-                                    '&:hover .MuiSvgIcon-root': {opacity: 1},
-                                }}
-                            >
-                                <TableCell>
-                                    <Typography variant='body2' sx={{fontWeight: 600, color: 'text.primary'}}>
-                                        {event.name}
-                                    </Typography>
-                                </TableCell>
-                                <TableCell sx={{textAlign: 'center'}}>
-                                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                                        {dateStr}
-                                    </Typography>
-                                </TableCell>
-                                <TableCell sx={{textAlign: 'center'}}>
-                                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                                        {timeStr}
-                                    </Typography>
-                                </TableCell>
-                                <TableCell sx={{textAlign: 'center'}}>
-                                    <Box
+                    return (
+                        <TableRow
+                            key={event.id}
+                            hover
+                            onClick={() => onEventClick(event.id)}
+                            sx={{
+                                cursor: 'pointer',
+                                borderBottom: index < events.length - 1 ? '1px solid' : 'none',
+                                borderColor: 'rgba(255, 255, 255, 0.04)',
+                                '& .MuiSvgIcon-root': {opacity: 0.5},
+                                '&:hover .MuiSvgIcon-root': {opacity: 1},
+                            }}
+                        >
+                            <TableCell>
+                                <Typography variant='body2' sx={{fontWeight: 600, color: 'text.primary'}}>
+                                    {event.name}
+                                </Typography>
+                            </TableCell>
+                            <TableCell sx={{textAlign: 'center'}}>
+                                <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                                    {dateStr}
+                                </Typography>
+                            </TableCell>
+                            <TableCell sx={{textAlign: 'center'}}>
+                                <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                                    {timeStr}
+                                </Typography>
+                            </TableCell>
+                            <TableCell sx={{textAlign: 'center'}}>
+                                <StatusBadge
+                                    label={statusStyle.label}
+                                    dot={statusStyle.dot}
+                                    background={statusStyle.bg}
+                                    color={statusStyle.dot}
+                                />
+                            </TableCell>
+                            <TableCell sx={{textAlign: 'center'}}>
+                                <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                                    {venueName}
+                                </Typography>
+                            </TableCell>
+                            <TableCell sx={{textAlign: 'center'}}>
+                                <Box
+                                    sx={{
+                                        display: 'inline-flex',
+                                        px: 1.25,
+                                        py: 0.5,
+                                        borderRadius: 1.5,
+                                        bgcolor: hasFloorMap
+                                            ? 'rgba(76, 175, 80, 0.12)'
+                                            : 'rgba(158, 158, 158, 0.10)',
+                                    }}
+                                >
+                                    <Typography
+                                        variant='caption'
                                         sx={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: 0.75,
-                                            px: 1.25,
-                                            py: 0.5,
-                                            borderRadius: 1.5,
-                                            bgcolor: statusStyle.bg,
+                                            fontWeight: 600,
+                                            fontSize: '0.7rem',
+                                            letterSpacing: '0.3px',
+                                            color: hasFloorMap ? '#4CAF50' : '#9E9E9E',
+                                            textTransform: 'uppercase' as const,
+                                            lineHeight: 1,
                                         }}
                                     >
-                                        <Box
-                                            sx={{
-                                                width: 8,
-                                                height: 8,
-                                                borderRadius: '50%',
-                                                bgcolor: statusStyle.dot,
-                                                flexShrink: 0,
-                                                boxShadow: `0 0 4px ${statusStyle.dot}40`,
-                                            }}
-                                        />
-                                        <Typography
-                                            variant='caption'
-                                            sx={{
-                                                fontWeight: 600,
-                                                fontSize: '0.7rem',
-                                                letterSpacing: '0.3px',
-                                                color: statusTextColor,
-                                                textTransform: 'uppercase' as const,
-                                                lineHeight: 1,
-                                            }}
-                                        >
-                                            {statusStyle.label}
-                                        </Typography>
-                                    </Box>
-                                </TableCell>
-                                <TableCell sx={{textAlign: 'center'}}>
-                                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                                        {venueName}
+                                        {floorMapName}
                                     </Typography>
-                                </TableCell>
-                                <TableCell sx={{textAlign: 'center'}}>
-                                    <Box
-                                        sx={{
-                                            display: 'inline-flex',
-                                            px: 1.25,
-                                            py: 0.5,
-                                            borderRadius: 1.5,
-                                            bgcolor: hasFloorMap
-                                                ? 'rgba(76, 175, 80, 0.12)'
-                                                : 'rgba(158, 158, 158, 0.10)',
-                                        }}
-                                    >
-                                        <Typography
-                                            variant='caption'
-                                            sx={{
-                                                fontWeight: 600,
-                                                fontSize: '0.7rem',
-                                                letterSpacing: '0.3px',
-                                                color: hasFloorMap ? '#4CAF50' : '#9E9E9E',
-                                                textTransform: 'uppercase' as const,
-                                                lineHeight: 1,
-                                            }}
-                                        >
-                                            {floorMapName}
-                                        </Typography>
-                                    </Box>
-                                </TableCell>
-                                <TableCell sx={{width: 40, textAlign: 'center'}}>
-                                    <ChevronRight sx={{fontSize: 20, color: 'text.disabled'}} />
-                                </TableCell>
-                            </TableRow>
-                        );
-                    })}
-                </TableBody>
-            </Table>
-        </TableContainer>
+                                </Box>
+                            </TableCell>
+                            <TableCell sx={{width: 40, textAlign: 'center'}}>
+                                <ChevronRight sx={{fontSize: 20, color: 'text.disabled'}} />
+                            </TableCell>
+                        </TableRow>
+                    );
+                })}
+            </DataTable>
+        </>
     );
 }
 

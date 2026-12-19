@@ -1,9 +1,10 @@
-import {Alert, Box, Button, CircularProgress, MenuItem, Stack, TextField} from '@mui/material';
+import {Box, MenuItem, Stack, TextField} from '@mui/material';
 import {Controller} from 'react-hook-form';
 
+import SettingsFormActions from '@modules/settings/components/SettingsFormActions';
 import {CURRENCY_OPTIONS, DATE_FORMAT_OPTIONS, TIMEZONE_OPTIONS} from '@modules/settings/constants/preferencesOptions';
 import {useGeneralPreferencesForm} from '@modules/settings/hooks/useGeneralPreferencesForm';
-import {settingsActionBarSx, settingsActionButtonSx, settingsFieldSx} from '@modules/settings/styles/Settings.styles';
+import {settingsFieldSx} from '@modules/settings/styles/Settings.styles';
 import type {GeneralPreferencesFormProps} from '@modules/settings/types';
 
 /**
@@ -99,22 +100,13 @@ function GeneralPreferencesForm({user}: GeneralPreferencesFormProps): React.JSX.
                     )}
                 />
 
-                {submitError && <Alert severity='error'>{submitError}</Alert>}
-                {isSaved && <Alert severity='success'>Preferences saved.</Alert>}
-
-                <Box sx={settingsActionBarSx}>
-                    <Button
-                        type='submit'
-                        variant='outlined'
-                        color='primary'
-                        size='small'
-                        disabled={isPending}
-                        startIcon={isPending ? <CircularProgress size={18} sx={{color: 'inherit'}} /> : undefined}
-                        sx={settingsActionButtonSx}
-                    >
-                        Save preferences
-                    </Button>
-                </Box>
+                <SettingsFormActions
+                    pending={isPending}
+                    error={submitError}
+                    saved={isSaved}
+                    successMessage='Preferences saved.'
+                    submitLabel='Save preferences'
+                />
             </Stack>
         </Box>
     );

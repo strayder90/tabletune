@@ -13,6 +13,7 @@ import {
 import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {readFormattedDocuments} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
 import type {
@@ -54,17 +55,13 @@ export async function getTable(tableId: string): Promise<Table | null> {
 export async function getTablesByVenue(
     venueId: string
 ): Promise<Table[]> {
-    try {
-        const q = query(
+    return readFormattedDocuments<Table>(
+        () => query(
             collection(db, COLLECTION_NAME),
             where('venueId', '==', venueId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Table);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get tables for venue ${venueId}`);
-    }
+        ),
+        `Failed to get tables for venue ${venueId}`
+    );
 }
 
 /**

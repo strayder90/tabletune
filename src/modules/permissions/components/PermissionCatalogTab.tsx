@@ -7,7 +7,8 @@ import type {PermissionKind} from '@/types/firestore';
 import {DEFAULT_PERMISSIONS_CATALOG, PERMISSION_GROUPS} from '@/modules/permissions/constants/roleCatalog';
 import {filterPermissionsBySearch} from '@/modules/permissions/utils/roleStats';
 import type {PermissionCatalogTabProps} from '@/modules/permissions/types';
-import {SectionCard, searchFieldSx} from '@/modules/permissions/styles/PermissionsPage.styles';
+import {SectionCard} from '@/modules/permissions/styles/PermissionsPage.styles';
+import {searchFieldStyles as searchFieldSx} from '@utils/mui/searchFieldStyles';
 import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 
 interface DisplayPermission {

@@ -1,0 +1,42 @@
+import {Box, Container, Divider, IconButton, Typography} from '@mui/material';
+import {ArrowBackRounded, CenterFocusStrong, MenuOutlined} from '@mui/icons-material';
+
+interface FloorPlanPageHeaderProps {
+    title: string;
+    description: string;
+    onBack: () => void;
+    onRecenter: () => void;
+    onOpenMenu: () => void;
+    dividerSpacing?: number;
+}
+
+function FloorPlanPageHeader({
+    title, description, onBack, onRecenter, onOpenMenu, dividerSpacing = 2,
+}: FloorPlanPageHeaderProps) {
+    return (
+        <Box sx={{flexShrink: 0}}>
+            <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
+                <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
+                    <IconButton onClick={onBack} aria-label='Back' sx={{color: 'text.secondary'}}>
+                        <ArrowBackRounded />
+                    </IconButton>
+                    <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
+                        {title}
+                    </Typography>
+                    <IconButton onClick={onRecenter} aria-label='recenter floor map' sx={{color: 'text.secondary'}}>
+                        <CenterFocusStrong />
+                    </IconButton>
+                    <IconButton onClick={onOpenMenu} aria-label='Open menu' sx={{display: {xs: 'none', md: 'inline-flex'}, color: 'text.secondary'}}>
+                        <MenuOutlined />
+                    </IconButton>
+                </Box>
+                <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
+                    {description}
+                </Typography>
+                <Divider sx={{mb: dividerSpacing, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+            </Container>
+        </Box>
+    );
+}
+
+export default FloorPlanPageHeader;

@@ -26,6 +26,7 @@
     "watch-css": "npm run build-css && sass src/ --watch",
     "docs:drift": "node scripts/docs-drift.mjs",
     "quality:dupes": "fallow dupes",
+    "quality:dupes:target": "fallow dupes --threshold 2.99 --summary",
     "quality:dupes:ci": "fallow dupes --baseline fallow-baselines/dupes.json --fail-on-issues",
     "typecheck:prod": "tsc -p tsconfig.json --noEmit",
     "tsc:diag": "tsc --extendedDiagnostics"

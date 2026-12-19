@@ -19,6 +19,7 @@ import {
 } from '@mui/material';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 
+import {searchFieldStyles} from '@utils/mui/searchFieldStyles';
 import type {AnalyticsTeamRow} from '@modules/analytics/types';
 import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 
@@ -175,26 +176,8 @@ function TeamPerformanceTable({rows}: TeamPerformanceTableProps): React.JSX.Elem
                         onChange={(event) => setSearch(event.target.value)}
                         size='small'
                         fullWidth
-                        sx={{
-                            width: {xs: '100%', sm: 240},
-                            '& .MuiOutlinedInput-root': {
-                                height: {xs: '44px', md: '42px'},
-                                borderRadius: '14px',
-                                backgroundColor: theme.palette.backgroundInput,
-                                '& fieldset': {borderColor: theme.palette.borderPrimary},
-                                '&:hover fieldset': {borderColor: theme.palette.borderLight},
-                                '&.Mui-focused fieldset': {borderColor: theme.palette.borderFocus},
-                            },
-                            '& .MuiInputBase-input': {
-                                color: theme.palette.text.primary,
-                                fontSize: '14px',
-                                '&::placeholder': {color: theme.palette.textMuted, opacity: 1},
-                            },
-                            '& input:-webkit-autofill': {
-                                WebkitBoxShadow: `0 0 0 30px ${theme.palette.backgroundInput} inset !important`,
-                                WebkitTextFillColor: `${theme.palette.text.primary} !important`,
-                            },
-                        }}
+                        sx={(theme) => ({...searchFieldStyles(theme),
+                                width: {xs: '100%', sm: 240}})}
                         slotProps={{
                             htmlInput: {'data-testid': 'analytics-team-search'},
                             input: {

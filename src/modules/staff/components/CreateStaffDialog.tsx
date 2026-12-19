@@ -18,6 +18,7 @@ import {
 } from '@mui/material';
 import {Close as CloseIcon} from '@mui/icons-material';
 
+import EntityFormActions from '@modules/app/components/EntityFormActions';
 import {dialogSlotProps} from '@constants';
 import type {CreateStaffDialogProps, CreateStaffInput, StaffMember, StaffRole} from '@modules/staff/types';
 import {STAFF_ROLE_LABELS} from '@modules/staff/types';
@@ -600,48 +601,16 @@ function CreateStaffDialog({
                     </Box>
                 </Stack>
             </DialogContent>
-            <DialogActions
-                sx={{
-                    justifyContent: {xs: 'stretch', sm: 'flex-end'},
-                    px: 1.5,
-                    pb: 2,
-                    pt: 1.5,
-                    borderTop: '1px solid',
-                    borderColor: 'rgba(255, 255, 255, 0.22)',
-                }}
-            >
-                <Box sx={{display: 'flex', gap: 1, width: {xs: '100%', sm: 'auto'}}}>
-                    {isEditMode && onDelete && (
-                        <Button
-                            onClick={handleOpenDeleteConfirm}
-                            variant='outlined'
-                            color='error'
-                            disabled={isDeleting || isSubmitting}
-                            size='small'
-                            fullWidth
-                        >
-                            {isDeleting ? 'Deleting...' : 'Delete'}
-                        </Button>
-                    )}
-                    <Button onClick={handleClose} variant='outlined' disabled={isSubmitting} size='small' fullWidth>
-                        Cancel
-                    </Button>
-                    {!isEditMode && (
-                        <Button onClick={handleReset} variant='outlined' color='warning' size='small' fullWidth disabled={isSubmitting}>
-                            Reset
-                        </Button>
-                    )}
-                    <Button
-                        onClick={handleSubmit}
-                        variant='contained'
-                        size='small'
-                        fullWidth
-                        disabled={isSubmitting || isCreateDisabled || (isEditMode && !isEditDirty)}
-                    >
-                        {isSubmitting ? 'Saving...' : isEditMode ? 'Save' : 'Create'}
-                    </Button>
-                </Box>
-            </DialogActions>
+            <EntityFormActions
+                editing={isEditMode}
+                submitting={isSubmitting}
+                deleting={Boolean(isDeleting)}
+                saveDisabled={isSubmitting || isCreateDisabled || (isEditMode && !isEditDirty)}
+                onClose={handleClose}
+                onSubmit={handleSubmit}
+                onReset={handleReset}
+                onDelete={onDelete ? handleOpenDeleteConfirm : undefined}
+            />
 
             {/* Delete confirmation */}
             <Dialog

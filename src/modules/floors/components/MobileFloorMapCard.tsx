@@ -17,27 +17,13 @@ import {
     StraightenOutlined as StraightenIcon,
 } from '@mui/icons-material';
 
+import FloorMapStatusBadge from '@modules/floors/components/FloorMapStatusBadge';
 import Can from '@modules/authorization/components/Can';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import type {MobileFloorMapCardProps} from '@modules/floors/types';
 import {formatDateTime} from '@utils/date-utils';
-import {GOLD_ACCENT, STATUS_ACTIVE, STATUS_DISABLED, STATUS_ACTIVE_BG, STATUS_INACTIVE_BG} from '@utils/mui/colorTokens';
-
-const STATUS_STYLE = {
-    active: {
-        dot: STATUS_ACTIVE,
-        bg: STATUS_ACTIVE_BG,
-        label: 'Active',
-        text: STATUS_ACTIVE,
-    },
-    inactive: {
-        dot: STATUS_DISABLED,
-        bg: STATUS_INACTIVE_BG,
-        label: 'Inactive',
-        text: STATUS_DISABLED,
-    },
-} as const;
+import {GOLD_ACCENT} from '@utils/mui/colorTokens';
 
 function MobileFloorMapCard({
     floorMap,
@@ -67,8 +53,6 @@ function MobileFloorMapCard({
         handleMenuClose();
     }
 
-    const statusStyle = floorMap.activeMap ? STATUS_STYLE.active : STATUS_STYLE.inactive;
-
     return (
         <Card
             sx={{
@@ -87,41 +71,7 @@ function MobileFloorMapCard({
                     <Typography variant='body1' sx={{fontWeight: 700, fontSize: 16, color: 'text.primary'}}>
                         {floorMap.name}
                     </Typography>
-                    <Box
-                        sx={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 0.75,
-                            px: 1.25,
-                            py: 0.5,
-                            borderRadius: 1.5,
-                            bgcolor: statusStyle.bg,
-                        }}
-                    >
-                        <Box
-                            sx={{
-                                width: 8,
-                                height: 8,
-                                borderRadius: '50%',
-                                bgcolor: statusStyle.dot,
-                                flexShrink: 0,
-                                boxShadow: `0 0 4px ${statusStyle.dot}40`,
-                            }}
-                        />
-                        <Typography
-                            variant='caption'
-                            sx={{
-                                fontWeight: 600,
-                                fontSize: '0.7rem',
-                                letterSpacing: '0.3px',
-                                color: statusStyle.text,
-                                textTransform: 'uppercase' as const,
-                                lineHeight: 1,
-                            }}
-                        >
-                            {statusStyle.label}
-                        </Typography>
-                    </Box>
+                    <FloorMapStatusBadge active={floorMap.activeMap} />
                 </Stack>
 
                 {/* Row 2: Dimensions */}

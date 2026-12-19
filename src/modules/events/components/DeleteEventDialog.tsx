@@ -1,19 +1,14 @@
 import React from 'react';
 import {
     Alert,
-    Box,
     Button,
-    Dialog,
     DialogActions,
     DialogContent,
-    DialogTitle, Divider,
-    IconButton,
-    LinearProgress,
+    Divider,
     Typography,
 } from '@mui/material';
-import {Close as CloseIcon} from '@mui/icons-material';
 
-import {dialogSlotProps} from '@constants';
+import ConfirmDialogShell from '@modules/app/components/ConfirmDialogShell';
 import type {DeleteEventDialogProps} from '@modules/events/types';
 
 function DeleteEventDialog({
@@ -31,24 +26,13 @@ function DeleteEventDialog({
     }
 
     return (
-        <Dialog
+        <ConfirmDialogShell
             open={open}
-            onClose={handleClose}
-            maxWidth='xs'
-            fullWidth
-            slotProps={dialogSlotProps}
+            title='Delete Event?'
+            submitting={isSubmitting}
+            onClose={onClose}
+            rounded={false}
         >
-            {isSubmitting && (
-                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
-            )}
-            <DialogTitle>
-                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                    Delete Event?
-                    <IconButton onClick={handleClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
-                        <CloseIcon />
-                    </IconButton>
-                </Box>
-            </DialogTitle>
             <Divider />
             <DialogContent>
                 <Typography variant='body2' sx={{color: 'text.disabled'}}>
@@ -70,7 +54,7 @@ function DeleteEventDialog({
                     {isSubmitting ? 'Deleting...' : 'Delete'}
                 </Button>
             </DialogActions>
-        </Dialog>
+        </ConfirmDialogShell>
     );
 }
 

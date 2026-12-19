@@ -2,7 +2,6 @@ import {
     collection,
     addDoc,
     doc,
-    getDoc,
     getDocs,
     updateDoc,
     deleteDoc,
@@ -10,8 +9,9 @@ import {
     where,
     serverTimestamp,
 } from 'firebase/firestore';
-import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
+import type {DocumentReference, QuerySnapshot} from 'firebase/firestore';
 
+import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {db} from '@/firebase/firebase';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
@@ -38,17 +38,7 @@ function guestDocRef(guestId: string): DocumentReference {
  * Returns the guest profile data, or `null` if the document does not exist.
  */
 export async function getGuest(guestId: string): Promise<GuestProfile | null> {
-    try {
-        const snapshot: DocumentSnapshot = await getDoc(guestDocRef(guestId));
-
-        if (!snapshot.exists()) {
-            return null;
-        }
-
-        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as GuestProfile;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get guest ${guestId}`);
-    }
+    return readFormattedDocument<GuestProfile>(() => guestDocRef(guestId), `Failed to get guest ${guestId}`);
 }
 
 /**
@@ -57,17 +47,10 @@ export async function getGuest(guestId: string): Promise<GuestProfile | null> {
  * Returns an empty array when no guests are found.
  */
 export async function getGuestsByOrganization(orgId: string): Promise<GuestProfile[]> {
-    try {
-        const q = query(
+    return readFormattedDocuments<GuestProfile>(() => query(
             collection(db, COLLECTION_NAME),
             where('organizationId', '==', orgId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as GuestProfile);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get guests for organization ${orgId}`);
-    }
+        ), `Failed to get guests for organization ${orgId}`);
 }
 
 /**

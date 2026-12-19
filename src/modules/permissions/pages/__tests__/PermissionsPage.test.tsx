@@ -7,6 +7,7 @@ import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
 import PermissionsPage from '@/modules/permissions/pages/PermissionsPage';
+import {CATALOG_TOTAL_ACTIONS} from '@/modules/permissions/constants/roleCatalog';
 import {FirestoreServiceError} from '@/services/errors';
 import {createPermissionGate} from '@/testing/permissionGate';
 import type {AppUser, Permission, Role} from '@/types/firestore';
@@ -214,7 +215,7 @@ describe('PermissionsPage', () => {
         // Manager: reservations=7 (3) + staff=1 (1) + 2 capabilities = 6.
         renderPage();
 
-        expect(screen.getByTestId('role-actions-org-1:manager')).toHaveTextContent('6 of 30 actions');
+        expect(screen.getByTestId('role-actions-org-1:manager')).toHaveTextContent(`6 of ${CATALOG_TOTAL_ACTIONS} actions`);
     });
 
     test('shows only the header + spinner while roles load (no chrome)', () => {
