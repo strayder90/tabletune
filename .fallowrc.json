@@ -1,0 +1,7 @@
+{
+  "duplicates": {
+    "minTokens": 50,
+    "minLines": 5,
+    "ignoreSymlinks": true
+  }
+}

@@ -211,6 +211,7 @@ All detailed guidance lives in `.ai/`. Consult these when making changes:
 - TanStack Query for all Firestore reads/writes (never raw `getDocs`/`setDoc` in components)
 - Query key hierarchy: `['collection']` → `['collection', id]` → `['collection', id, 'subcollection']`
 - Run `npm run lint && npm run typecheck:prod` before every commit
+- Run `npm run quality:dupes:ci` after code changes. Review reported clones for equivalent behavior before extracting shared code. Follow [Test Commands](docs/codebase/09-testing/test-commands.md) for baseline updates and CI behavior.
 
 ---
 

@@ -24,6 +24,8 @@
     "build-css": "sass src/",
     "watch-css": "npm run build-css && sass src/ --watch",
     "docs:drift": "node scripts/docs-drift.mjs",
+    "quality:dupes": "fallow dupes",
+    "quality:dupes:ci": "fallow dupes --baseline fallow-baselines/dupes.json --fail-on-issues",
     "typecheck:prod": "tsc -p tsconfig.json --noEmit",
     "tsc:diag": "tsc --extendedDiagnostics"
   },
@@ -85,6 +87,7 @@
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",
+    "fallow": "3.59.1",
     "firebase-admin": "^14.4.0",
     "firebase-tools": "^15.30.2",
     "globals": "^17.6.0",
