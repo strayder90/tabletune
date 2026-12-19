@@ -12,6 +12,8 @@ import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
 import {eventKeys} from '@/hooks/queryKeys';
 import type {User} from '@redux/authentication/types';
+import eventsReducer from '@redux/events/EventsSlice';
+import {selectEventTab} from '@redux/events/eventsSelectors';
 
 // ── Mocks ──
 const mockNavigate = vi.fn();
@@ -178,6 +180,7 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
 function createStore(user: User | null = {uid: 'org-1', email: 'test@test.com', name: 'Test'}) {
     return configureStore({
         reducer: {
+            events: eventsReducer,
             authentication: () => ({
                 user,
                 isAuthenticated: true,
@@ -192,10 +195,10 @@ const FIXED_NOW = new Date('2026-05-20T12:00:00');
 
 function renderEventsPage(user?: User | null, queryClient: QueryClient = new QueryClient({
     defaultOptions: {queries: {retry: false, gcTime: Infinity}},
-})) {
+}), store: ReturnType<typeof createStore> = createStore(user)) {
 
     return render(
-        <Provider store={createStore(user)}>
+        <Provider store={store}>
             <QueryClientProvider client={queryClient}>
                 <MemoryRouter>
                     <DrawerContextProvider>
@@ -776,6 +779,34 @@ describe('EventsPage', () => {
             state: null,
             key: 'default',
         });
+    });
+
+    test.each(['close', 'save'] as const)('keeps Upcoming selected when adding an event and choosing %s', (action) => {
+        const store = createStore();
+        const list = renderEventsPage(undefined, undefined, store);
+        fireEvent.click(screen.getByRole('tab', {name: 'Upcoming'}));
+        expect(selectEventTab(store.getState())).toBe('upcoming');
+
+        fireEvent.click(screen.getByText('Add Event'));
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events/add');
+        list.unmount();
+
+        mockUseLocation.mockReturnValue({pathname: '/operations/events/add', search: '', hash: '', state: null, key: 'add'});
+        const add = renderEventsPage(undefined, undefined, store);
+        expect(screen.getByRole('tab', {name: 'Upcoming'})).toHaveAttribute('aria-selected', 'true');
+        if (action === 'close') {
+            fireEvent.click(screen.getByTestId('event-form-close'));
+        } else {
+            fireEvent.click(screen.getByTestId('event-form-submit'));
+            const options = mockCreateEvent.mock.calls.at(-1)?.[1] as {onSuccess: () => void};
+            act(() => options.onSuccess());
+        }
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
+        add.unmount();
+
+        mockUseLocation.mockReturnValue({pathname: '/operations/events', search: '', hash: '', state: null, key: 'list'});
+        renderEventsPage(undefined, undefined, store);
+        expect(screen.getByRole('tab', {name: 'Upcoming'})).toHaveAttribute('aria-selected', 'true');
     });
 
     test('Add Event button navigates to /operations/events/add', () => {

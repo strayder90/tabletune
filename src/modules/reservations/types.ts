@@ -3,7 +3,7 @@ import type {SxProps, Theme} from '@mui/material';
 import type {Event, GuestProfile, Reservation} from '@/types/firestore';
 import {formatDateMedium} from '@utils/date-utils';
 
-export type TabType = 'upcoming' | 'checked_in' | 'waiting' | 'history';
+export type {ReservationTab as TabType} from '@redux/reservations/ReservationsSlice';
 
 export interface ReservationDisplayData {
     id: string;

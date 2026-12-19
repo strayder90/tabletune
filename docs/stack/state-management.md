@@ -2,7 +2,7 @@
 
 ## Overview
 
-Redux Toolkit manages **client-only global state** (authentication + venue selection). Server data from Firestore belongs in TanStack Query (see `tanstack-query.md`). This split is intentional — Redux handles auth lifecycle + venue selection, TanStack Query handles Firestore reads/writes.
+Redux Toolkit manages **client-only global state** (authentication, venue selection, and the reservation and event tabs). Server data from Firestore belongs in TanStack Query (see `tanstack-query.md`).
 
 ## Store Configuration
 
@@ -35,7 +35,7 @@ export type AppDispatch = typeof store.dispatch;
 ## Persistence
 
 ### Root reducer (`src/redux/rootReducer.ts`)
-Both reducers (auth + venue) are wrapped with `persistReducer` before being combined:
+The auth and venue reducers are wrapped with `persistReducer`. The reservations UI slice stays in memory.
 ```typescript
 const persistedAuthenticationReducer = persistReducer(
     authenticationPersistConfig,
@@ -50,6 +50,8 @@ const persistedVenueReducer = persistReducer(
 const rootReducer = combineReducers({
     authentication: persistedAuthenticationReducer,
     venue: persistedVenueReducer,
+    reservations: ReservationsReducer,
+    events: EventsReducer,
 });
 ```
 
@@ -76,6 +78,8 @@ const venuePersistConfig = {
 - Auth: only `user`, `isAuthenticated`, and `authInitialized` are persisted
 - Venue: only `selectedVenueId`, `hasVenues`, and `completedSteps` are persisted (venue selection survives page
   refresh; cleared on logout via `clearVenue()`)
+- Reservations: the active status card is held in the unpersisted `reservations` slice and defaults to Pending on refresh.
+- Events: the selected tab is held in the unpersisted `events` slice and defaults to Active on refresh.
 - On rehydrate, Firebase `onAuthStateChanged` in `AuthStateBootstrap` overrides stale state
 - The PersistGate in `main.tsx` delays rendering until state is restored
 

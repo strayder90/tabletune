@@ -15,6 +15,8 @@ Successful event actions display a dismissible inline banner with a green left b
 
 Editing from a card opens the dialog on the current list without navigating. Closing or saving it
 preserves the selected tab, search, and loaded count. The edit URL remains available for direct links.
+The selected tab is held in the Redux events slice. Opening, closing, or saving the Add Event form
+preserves the tab across route changes without adding a tab parameter to the URL.
 
 - **UI page:** `/operations/events` — Events Management page (`src/modules/events/pages/EventsPage.tsx`)
 - **Create UI:** `/operations/events/add` — same page, create-event dialog open (`EventsPage.tsx`)
@@ -193,7 +195,8 @@ Rendered via the shared `PageHeader` component; the shell, header rhythm, and sc
 - **Load More:** Paginated by 10 events per page (EVENTS_PER_PAGE constant). `handleSearchChange(nextValue: string)`
   still resets `visibleCount` to `EVENTS_PER_PAGE` on every search change, so clearing through the new button behaves
   exactly like typing an empty query (a previously expanded list returns to the first page).
-- **Tabs:** Upcoming (today + future dates), All Events (all), Past (past dates + completed)
+- **Tabs:** Active (active events), Upcoming (today or later, inactive events), Past (earlier, inactive events).
+  Staff and Hostess do not see the Past tab.
 
 ### EventCard Layout (Desktop)
 

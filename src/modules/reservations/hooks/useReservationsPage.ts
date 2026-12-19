@@ -9,6 +9,9 @@ import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useReservationsByVenue} from '@/hooks/reservations.hooks';
 import {useTablesByVenue} from '@/hooks/tables.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
+import {useAppDispatch, useAppSelector} from '@redux/hooks';
+import {setReservationTab} from '@redux/reservations/ReservationsSlice';
+import {selectReservationTab} from '@redux/reservations/reservationsSelectors';
 import type {GuestProfile} from '@/types/firestore';
 import type {TabType, ReservationDisplayData, StatsData} from '@modules/reservations/types';
 import {buildReservationDisplayData} from '@modules/reservations/types';
@@ -79,6 +82,18 @@ export function useReservationsPage() {
 
     // Keep the filter in the URL so route changes and browser Back retain it.
     const [searchParams, setSearchParams] = useSearchParams();
+    // Older links may contain a status card. Remove it without using it as state.
+    useEffect(() => {
+        if (!searchParams.has('tab')) return;
+
+        setSearchParams((previous) => {
+            const next = new URLSearchParams(previous);
+            next.delete('tab');
+
+            return next;
+        }, {replace: true});
+    }, [searchParams, setSearchParams]);
+
     const requestedEventId = searchParams.get('eventId');
     const setSelectedEventId = useCallback((id: string | null) => {
         setSearchParams((previous) => {
@@ -209,22 +224,12 @@ export function useReservationsPage() {
         return map;
     }, [tables]);
 
-    // Keep the selected status in the URL so edit routes can remount the page
-    // without resetting the card to Pending.
-    const requestedTab = searchParams.get('tab');
-    const activeTab: TabType = requestedTab === 'checked_in' || requestedTab === 'waiting' || requestedTab === 'history'
-        ? requestedTab
-        : 'upcoming';
+    // Keep the selected card across list, edit and details route remounts.
+    const dispatch = useAppDispatch();
+    const activeTab = useAppSelector(selectReservationTab);
     const setActiveTab = useCallback((tab: TabType) => {
-        setSearchParams((previous) => {
-            const next = new URLSearchParams(previous);
-
-            if (tab === 'upcoming') next.delete('tab');
-            else next.set('tab', tab);
-
-            return next;
-        }, {replace: true});
-    }, [setSearchParams]);
+        dispatch(setReservationTab(tab));
+    }, [dispatch]);
 
     // Search state
     const [searchQuery, setSearchQuery] = useState('');

@@ -1017,7 +1017,7 @@ describe('ReservationsPage — interactions', () => {
     });
 
     test.each(['waiting', 'checked_in'] as const)('preserves %s and the event when opening and closing edit', (tab) => {
-        const search = `?eventId=evt-1&tab=${tab}`;
+        const search = '?eventId=evt-1';
         mockUseLocation.mockReturnValue({pathname: '/operations/reservations', search, hash: '', state: null, key: 'list'});
         renderWithData('res-1', 'Guest One', {activeTab: tab});
 

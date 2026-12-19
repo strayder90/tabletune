@@ -4,12 +4,14 @@
 Explains which state lives in Redux and which lives in the TanStack Query cache. Audience: developers deciding where new state belongs.
 
 ## Overview
-Redux Toolkit stores only authentication state and the selected venue, both persisted. All Firestore data is server state held by TanStack Query under hierarchical keys. No Firestore document is written into Redux.
+Redux Toolkit stores authentication state, the selected venue, and the reservation and event tabs. Authentication and venue state are persisted. The tabs are session-local and reset to Pending and Active respectively on refresh. All Firestore data is server state held by TanStack Query under hierarchical keys. No Firestore document is written into Redux.
 
 | Store | Holds | Key configuration |
 |---|---|---|
 | Redux `authentication` | `user`, `isAuthenticated`, `authInitialized` | Persist key `authentication` |
 | Redux `venue` | `selectedVenueId`, `hasVenues`, `completedSteps` | Persist key `venue` |
+| Redux `reservations` | `activeTab` | In-memory only |
+| Redux `events` | `activeTab` | In-memory only |
 | TanStack Query cache | All Firestore collections | `staleTime` 5 min, `gcTime` 30 min, `retry` 1 |
 
 ## Architecture

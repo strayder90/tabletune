@@ -5,6 +5,8 @@ import AuthenticationReducer from '@redux/authentication/AuthenticationSlice';
 import authenticationPersistConfig from '@redux/authentication/persistedObject';
 import VenueReducer from '@redux/venue/VenueSlice';
 import venuePersistConfig from '@redux/venue/persistedObject';
+import ReservationsReducer from '@redux/reservations/ReservationsSlice';
+import EventsReducer from '@redux/events/EventsSlice';
 
 const persistedAuthenticationReducer = persistReducer(
     authenticationPersistConfig,
@@ -20,6 +22,8 @@ const persistedVenueReducer = persistReducer(
 const rootReducer: Reducer = combineReducers({
     authentication: persistedAuthenticationReducer,
     venue: persistedVenueReducer,
+    reservations: ReservationsReducer,
+    events: EventsReducer,
 });
 
 export default rootReducer;

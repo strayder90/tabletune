@@ -4,7 +4,7 @@ import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
 
 // ── Tab types ──
 
-export type EventTab = 'active' | 'upcoming' | 'past';
+export type {EventTab} from '@redux/events/EventsSlice';
 
 // ── Display accent colors ──
 

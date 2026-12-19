@@ -3,13 +3,14 @@ import {describe, expect, test, vi, beforeEach} from 'vitest';
 import {renderHook, act} from '@testing-library/react';
 import {MemoryRouter, useLocation} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+import {configureStore} from '@reduxjs/toolkit';
+import {Provider} from 'react-redux';
 
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import type {Event, Reservation} from '@/types/firestore';
-import type {TabType} from '@modules/reservations/types';
+import reservationsReducer from '@redux/reservations/ReservationsSlice';
 
 // ── Mocks ──
-const mockUseAppSelector = vi.fn();
 const mockUseActiveVenue = vi.fn();
 const mockUseEventsByVenue = vi.fn();
 const mockUseGuestsByOrganization = vi.fn();
@@ -20,10 +21,6 @@ const mockUseUsersByOrganization = vi.fn();
 const mockUseUser = vi.fn();
 const mockRefetchVenues = vi.fn();
 const mockNavigate = vi.fn();
-
-vi.mock('@redux/hooks', () => ({
-    useAppSelector: (selector: unknown) => mockUseAppSelector(selector),
-}));
 
 vi.mock('@redux/authentication/authenticationSelectors', () => ({
     selectUser: (state: unknown) => state,
@@ -131,19 +128,25 @@ function queryResult(overrides: Record<string, unknown>) {
 }
 
 let queryClient: QueryClient;
+let reservationStore: ReturnType<typeof createReservationStore>;
+
+function createReservationStore() {
+    return configureStore({reducer: {reservations: reservationsReducer}});
+}
 
 function wrapper({children}: {children: React.ReactNode}) {
     return (
-        <QueryClientProvider client={queryClient}>
-            <MemoryRouter>
-                <DrawerContextProvider>{children}</DrawerContextProvider>
-            </MemoryRouter>
-        </QueryClientProvider>
+        <Provider store={reservationStore}>
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter>
+                    <DrawerContextProvider>{children}</DrawerContextProvider>
+                </MemoryRouter>
+            </QueryClientProvider>
+        </Provider>
     );
 }
 
 function setupDefaultMocks() {
-    mockUseAppSelector.mockReturnValue({uid: 'user-1'});
     // Settled successfully: the active venue resolved, so its owner uid IS the
     // org scope for every org-scoped query below.
     mockUseActiveVenue.mockReturnValue({
@@ -168,6 +171,7 @@ function setupDefaultMocks() {
 describe('useReservationsPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        reservationStore = createReservationStore();
         queryClient = new QueryClient({
             defaultOptions: {queries: {retry: false, gcTime: Infinity}},
         });
@@ -181,9 +185,11 @@ describe('useReservationsPage', () => {
         ]}));
         function selectionWrapper({children}: {children: React.ReactNode}) {
             return (
-                <MemoryRouter initialEntries={['/operations/reservations?view=compact']}>
-                    <DrawerContextProvider>{children}</DrawerContextProvider>
-                </MemoryRouter>
+                <Provider store={reservationStore}>
+                    <MemoryRouter initialEntries={['/operations/reservations?view=compact']}>
+                        <DrawerContextProvider>{children}</DrawerContextProvider>
+                    </MemoryRouter>
+                </Provider>
             );
         }
         const {result} = renderHook(() => ({page: useReservationsPage(), location: useLocation()}), {wrapper: selectionWrapper});
@@ -199,13 +205,13 @@ describe('useReservationsPage', () => {
         let initialPath = '/operations/reservations?eventId=evt-1&view=compact';
 
         function routeWrapper({children}: {children: React.ReactNode}) {
-            return <MemoryRouter initialEntries={[initialPath]}>{children}</MemoryRouter>;
+            return <Provider store={reservationStore}><MemoryRouter initialEntries={[initialPath]}>{children}</MemoryRouter></Provider>;
         }
 
         const first = renderHook(() => ({page: useReservationsPage(), location: useLocation()}), {wrapper: routeWrapper});
         act(() => first.result.current.page.setActiveTab(tab));
         const search = first.result.current.location.search;
-        expect(new URLSearchParams(search).get('tab')).toBe(tab);
+        expect(new URLSearchParams(search).has('tab')).toBe(false);
         expect(new URLSearchParams(search).get('eventId')).toBe('evt-1');
         expect(new URLSearchParams(search).get('view')).toBe('compact');
         first.unmount();
@@ -216,9 +222,36 @@ describe('useReservationsPage', () => {
         const closeSearch = edit.result.current.location.search;
         edit.unmount();
 
-        initialPath = `/operations/reservations${closeSearch}`;
+        initialPath = `/operations/reservations/res-1/details${closeSearch}`;
+        const details = renderHook(() => ({page: useReservationsPage(), location: useLocation()}), {wrapper: routeWrapper});
+        expect(details.result.current.page.activeTab).toBe(tab);
+        const detailsSearch = details.result.current.location.search;
+        details.unmount();
+
+        initialPath = `/operations/reservations${detailsSearch}`;
         const closed = renderHook(() => useReservationsPage(), {wrapper: routeWrapper});
         expect(closed.result.current.activeTab).toBe(tab);
+    });
+
+    test('removes a legacy tab parameter without changing the selected event or Redux card', () => {
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'evt-1', startDate: future})]}));
+
+        function legacyWrapper({children}: {children: React.ReactNode}) {
+            return (
+                <Provider store={reservationStore}>
+                    <MemoryRouter initialEntries={['/operations/reservations?eventId=evt-1&tab=waiting&view=compact']}>
+                        {children}
+                    </MemoryRouter>
+                </Provider>
+            );
+        }
+
+        const {result} = renderHook(() => ({page: useReservationsPage(), location: useLocation()}), {wrapper: legacyWrapper});
+        const params = new URLSearchParams(result.current.location.search);
+        expect(params.has('tab')).toBe(false);
+        expect(params.get('eventId')).toBe('evt-1');
+        expect(params.get('view')).toBe('compact');
+        expect(result.current.page.activeTab).toBe('upcoming');
     });
 
     test('a. future-active event is auto-selected', () => {
@@ -423,9 +456,9 @@ describe('useReservationsPage', () => {
         act(() => result.current.setSearchQuery('Alpha'));
         expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-confirmed']);
 
-        // An unknown tab falls back to Pending.
+        // Returning to Pending restores its matching rows.
         act(() => result.current.setSearchQuery(''));
-        act(() => result.current.setActiveTab('invalid' as TabType));
+        act(() => result.current.setActiveTab('upcoming'));
         expect(result.current.activeTab).toBe('upcoming');
         expect(result.current.searchedData.map((r) => r.id)).toEqual(['r-confirmed']);
     });

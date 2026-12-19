@@ -48,6 +48,9 @@ import type {Event} from '@/types/firestore';
 import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 import {useEventVisibilityRole} from '@/hooks/useEventVisibility';
 import {isDraftHiddenRole} from '@/utils/eventVisibility';
+import {useAppDispatch, useAppSelector} from '@redux/hooks';
+import {setEventTab} from '@redux/events/EventsSlice';
+import {selectEventTab} from '@redux/events/eventsSelectors';
 
 const EVENTS_PER_PAGE = 10;
 
@@ -56,7 +59,8 @@ function EventsPage(): React.JSX.Element {
     const {eventId} = useParams<{eventId?: string}>();
     const location = useLocation();
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
-    const [activeTab, setActiveTab] = useState<EventTab>('active');
+    const dispatch = useAppDispatch();
+    const activeTab = useAppSelector(selectEventTab);
     const [searchQuery, setSearchQuery] = useState<string>('');
     const mobileSection = 'events' as const;
     const [visibleCount, setVisibleCount] = useState<number>(EVENTS_PER_PAGE);
@@ -72,9 +76,9 @@ function EventsPage(): React.JSX.Element {
 
     useEffect(() => {
         if (hidePastTab && activeTab === 'past') {
-            setActiveTab('active');
+            dispatch(setEventTab('active'));
         }
-    }, [hidePastTab, activeTab]);
+    }, [hidePastTab, activeTab, dispatch]);
 
     // ── URL-derived dialog state ──
     const isAddMode = location.pathname.endsWith('/add');
@@ -231,9 +235,9 @@ function EventsPage(): React.JSX.Element {
     }, []);
 
     const handleTabChange = useCallback((_event: React.SyntheticEvent, newValue: number) => {
-        setActiveTab(eventTabs[newValue]);
+        dispatch(setEventTab(eventTabs[newValue]));
         setVisibleCount(EVENTS_PER_PAGE);
-    }, [eventTabs]);
+    }, [dispatch, eventTabs]);
 
     const handleSearchChange = useCallback((nextValue: string) => {
         setSearchQuery(nextValue);

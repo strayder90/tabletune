@@ -135,9 +135,9 @@ Two layers gate the reservations routes, in this order:
 
 **The READ guard is shared on purpose.** The list and the details modal resolve to the same element position in the route
 tree, so React keeps the **same `ReservationsPage` instance** when the modal opens and closes. The page's local
-`searchQuery`, `page` and filter-sheet state survive list ↔ details. The selected event and status card are stored
-in the URL query (`eventId` and `tab`), and list, edit and details navigation preserves that query. The default
-Pending card has no `tab` parameter, and an unknown value falls back to Pending. The modal stays URL-derived
+`searchQuery`, `page` and filter-sheet state survive list ↔ details. The selected event is stored in the URL query
+as `eventId`. The status card lives in the Redux reservations slice and survives list, edit and details navigation.
+It defaults to Pending on a fresh store. Legacy `tab` query parameters are removed without changing the card. The modal stays URL-derived
 (`useParams` + `location.pathname.endsWith('/details')`), so a deep link to
 `…/details` still opens the modal directly.
 
