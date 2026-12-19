@@ -23,7 +23,7 @@ The project uses Node with Vite for local development and Firebase emulators for
 ## Implementation Details
 - Dev server binds `0.0.0.0` (`vite.config.ts`); Docker `EXPOSE 5173`.
 - `npm run test:rules` runs `firebase emulators:exec` against project `demo-tabletune` for the users, roles, permissions, and resource-permissions rule suites under `scripts/rules-tests/`.
-- SASS is compiled with `build-css`/`watch-css`; `src/main.tsx` imports `src/sass/style.scss` and a reset stylesheet, so SASS remains active.
+- Vite compiles and watches the SASS and reset stylesheets imported by `src/main.tsx`.
 - Operator migrations (`backfill-org-default-roles.mjs`, `migrate-org-roles.mjs`, `migrate-role-bitmasks.mjs`, `upgrade-staff-dashboard-caps.mjs`, `migrate-guest-profiles-phone-number.mjs`, `migrate-users-phone-number.mjs`) are manual, one-shot scripts using `firebase-admin`.
 - `npm run test:migrations` runs Node's built-in test runner over `scripts/__tests__/*.test.mjs` with 90% thresholds for all three phone-number migration files (two CLI wrappers plus the shared helper).
 - `scripts/docs-drift.mjs` backs the `docs:drift` gate; it exits non-zero on stale numeric claims.

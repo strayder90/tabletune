@@ -10,14 +10,14 @@ MUI 9 with Emotion provides the component system, supported by a custom theme an
 |---|---|---|
 | Theme | `src/utils/mui/theme.ts` | MUI theme, palette, typography |
 | Color tokens | `src/utils/mui/colorTokens.ts` | Shared color values |
-| Global styles | `src/sass/` | SASS compiled by `build-css` |
+| Global styles | `src/sass/` | SASS compiled by Vite |
 | Date localization | `LocalizationProvider(AdapterDayjs)` | MUI X date pickers, Dayjs |
 
 ## Architecture
 `ThemeProvider` wraps `BrowserRouter` from outside so both the sign-in page and protected routes receive the theme. `LocalizationProvider` sits inside `PersistGate` around `App`, giving every page access to date pickers. Shared dialog and page styling is centralized in `src/modules/app/constants/index.ts` and `dialogSlotProps.ts` to avoid ad-hoc overrides. Design tokens and responsive conventions are documented in the `.ai/` context notes.
 
 ## Implementation Details
-The theme is exported from `src/utils/mui/theme.ts`, with supporting types and color tokens in neighboring files under `src/utils/mui/`. Emotion is the runtime for MUI `sx` and `styled` usage. SASS files under `src/sass/` are compiled with `npm run build-css` and watched with `npm run watch-css`. `vite-plugin-pwa` and `workbox-window` provide PWA assets and service-worker support configured by `pwa-assets.config.ts` and `vite.config.ts`. `dayjs` drives date formatting utilities across modules.
+The theme is exported from `src/utils/mui/theme.ts`, with supporting types and color tokens in neighboring files under `src/utils/mui/`. Emotion is the runtime for MUI `sx` and `styled` usage. Vite compiles and watches the SASS files imported by `src/main.tsx`. `vite-plugin-pwa` and `workbox-window` provide PWA assets and service-worker support configured by `pwa-assets.config.ts` and `vite.config.ts`. `dayjs` drives date formatting utilities across modules.
 
 ## Source Code References
 - `src/utils/mui/theme.ts` — MUI theme definition.

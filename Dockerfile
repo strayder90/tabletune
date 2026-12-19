@@ -1,24 +1,17 @@
-# Use an official Node.js runtime as a parent image
-FROM node:22
+FROM node:22 AS dependencies
 
-# Set timezone to match host (UTC+2)
-ENV TZ=Europe/Berlin
-RUN ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && echo $TZ > /etc/timezone
-
-# Set the working directory inside the container
 WORKDIR /usr/src/app
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
 
-# Copy package.json and package-lock.json to install dependencies first
-COPY package*.json ./
-
-# Install dependencies
-RUN npm install
-
-# Copy the rest of your app's files to the container
+FROM dependencies AS source
 COPY . .
 
-# Expose the port your app runs on
-EXPOSE 5173
+FROM source AS build
+RUN npm run build
 
-# Command to run the app (use `npm run build` for production)
+# The default target remains the local Vite development server.
+FROM source AS development
+ENV NODE_ENV=development
+EXPOSE 5173
 CMD ["npm", "start"]

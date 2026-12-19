@@ -1,6 +1,6 @@
 # Deployment
 
-> Last verified: 2026-08-11
+> Last verified: 2026-12-19
 
 ## CI/CD Pipeline
 
@@ -9,20 +9,14 @@ A GitHub Actions workflow at `.github/workflows/firebase-hosting-merge.yml` hand
 ### Trigger
 
 - **Push to `develop` branch:** Automatically deploys to staging
-- **Manual dispatch (`workflow_dispatch`):** Supports deploying to either `staging` or `production` via workflow inputs
+- **Manual dispatch (`workflow_dispatch`):** Staging from `develop`, production from `main`
 
 ### Job Steps
 
-1. **Checkout:** `actions/checkout@v4`
-2. **Build:**
-   - Runs `npm ci && npm run build`
-   - Firebase config variables (`VITE_FIREBASE_*`) injected from GitHub Secrets
-3. **Environment decision:**
-   - `workflow_dispatch`: uses the input environment
-   - Push to `develop`: defaults to `staging`
-4. **Auth:** `google-github-actions/auth@v2` — authenticates via `FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO` secret and exports credentials for `firebase-tools`
-5. **Deploy:** Direct `npx firebase-tools@latest deploy` or `hosting:channel:deploy` — targets `staging` channel or `live` (production) channel
-5. **Git tag:** Creates a version tag: `release-{branch}-v{RUN_NUMBER}-{shortSHA}-{timestamp}` and pushes it
+1. Validate the branch and target, then run package consistency, build, lint, Docker build, full tests, migration and emulator tests, and duplication checks.
+2. Select the corresponding GitHub environment and build with the target's `VITE_FIREBASE_*` configuration.
+3. Use the locked Firebase CLI to deploy the selected Hosting target. Temporary credentials are removed when the step exits.
+4. Record the deployed commit SHA in the workflow summary. The workflow does not push a release tag.
 
 ### Firebase Hosting Configuration
 
@@ -56,8 +50,8 @@ A `Dockerfile` is provided at project root:
 
 - **Base image:** `node:22`
 - **Working dir:** `/usr/src/app`
-- **Steps:** Copy `package*.json` → `npm install` → Copy all files → Expose `5173` → `npm start`
-- **Use case:** Local development containerization (not intended for production — Firebase Hosting handles production)
+- **Stages:** Install locked dependencies with `npm ci`, copy source, then build `dist` in the `build` target or run Vite in the default `development` target.
+- **Use case:** Local development and CI build validation. Firebase Hosting serves production.
 
 There is no `docker-compose.yml` file in the repository.
 

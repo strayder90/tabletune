@@ -23,16 +23,12 @@ npm run build    # Build first
 npm run preview  # Serve the production build locally
 ```
 
-## SASS Compile
+## SASS
 
-```bash
-npm run build-css      # One-off compile
-npm run watch-css      # Watch mode
-```
+Vite compiles the styles imported by `src/main.tsx` and updates them during development.
+Use `npm start` for hot reload and `npm run build` for the production bundle.
 
 ## CI Sequence
 
-1. `npm run lint`
-2. `npm run typecheck:prod`
-3. `npm test`
-4. `npm run build`
+The CI workflow runs package consistency, build and lint, the Docker build target,
+full tests, migration and emulator tests, and the duplication checks before deployment.

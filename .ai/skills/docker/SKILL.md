@@ -29,31 +29,21 @@ docker exec -w /usr/src/app react_app npx vitest run   # Run tests (see below)
 - Lockfile: `package-lock.json`.
 - All dependencies in `package.json`.
 
-## SASS Watch
+## SASS
 
 ```bash
-npm run watch-css    # Watch and compile SASS automatically
+npm start            # Vite watches imported SASS with hot reload
 ```
 
 ### Dockerfile Structure
 
-The project uses a simple development-focused Dockerfile (see `Dockerfile` at project root):
-
-```dockerfile
-FROM node:22
-ENV TZ=Europe/Berlin
-WORKDIR /usr/src/app
-COPY package*.json ./
-RUN npm install
-COPY . .
-EXPOSE 5173
-CMD ["npm", "start"]
-```
+The root `Dockerfile` uses Node 22 and installs locked dependencies with `npm ci`.
+The `build` target runs `npm run build` for CI validation. The default `development`
+target runs Vite on port 5173.
 
 Key points:
-- `node:22` (not alpine), `WORKDIR /usr/src/app`, `RUN npm install` (not `npm ci`), `CMD npm start`
-- `ENV TZ=Europe/Berlin` matches the host timezone
-- Dev-oriented — no multi-stage production image (acceptable for MVP)
+- Build the validation target with `docker build --target build .`.
+- Firebase Hosting serves the production bundle.
 
 ### Docker Compose
 
@@ -105,7 +95,7 @@ docker exec -w /usr/src/app react_app npx vitest run          # all tests
 For production:
 1. Run `npm run build` to generate the `dist/` directory
 2. The output can be served via Firebase Hosting (CI/CD) or any static file server
-3. No Docker multi-stage build is currently configured — this is acceptable for MVP
+3. Use `docker build --target build .` to validate the container build locally.
 
 ### Container Best Practices
 

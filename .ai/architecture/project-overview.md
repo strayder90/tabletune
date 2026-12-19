@@ -56,6 +56,6 @@ npm run build          # tsc -b + vite build
 npm run lint           # ESLint (exits on warnings)
 npm test               # Vitest
 npm run typecheck:prod # tsc --noEmit with prod config
-npm run build-css      # SASS compile
+npm start              # Vite compiles and watches imported SASS
 npm run preview        # Preview production build
 ```

@@ -9,7 +9,7 @@ All commands are defined in the root `package.json`. Vitest drives unit and comp
 | Script | Verbatim command | Purpose |
 |---|---|---|
 | `test` | `vitest` | Unit and component tests, watch in TTY |
-| `test:ci` | `vitest --run --maxWorkers=2` with selected paths | Run the application UI and utility suites in [Testing Strategy](../../pages/testing.md) |
+| `test:ci` | `vitest --run --maxWorkers=2` | Run the full Vitest suite |
 | `test:coverage` | `vitest --coverage` | Coverage run |
 | `test:watch` | `vitest --watch` | Explicit watch mode |
 | `test:rules` | `firebase emulators:exec --project demo-tabletune --only firestore "node scripts/rules-tests/users-rules.test.mjs && node scripts/rules-tests/roles-rules.test.mjs && node scripts/rules-tests/permissions-rules.test.mjs && node scripts/rules-tests/resource-permissions-rules.test.mjs"` | Four emulator rule suites |
@@ -25,7 +25,7 @@ All commands are defined in the root `package.json`. Vitest drives unit and comp
 `test`, `test:coverage`, and `test:watch` read `vitest.config.ts`. `test:rules` bypasses Vitest and invokes `firebase-tools` with `@firebase/rules-unit-testing` suites. `test:migrations` uses Node's built-in test runner and coverage for `scripts/__tests__/*.test.mjs`. Lint uses the flat ESLint 9 configuration in `eslint.config.mjs`, and the zero-warning flag makes any warning fail the gate. `typecheck:prod` uses the root project references rather than the relaxed test config.
 
 ## Implementation Details
-Related build commands are `build` (`tsc -b && vite build`) and `prebuild`/`prestart`, both of which run `scripts/generate-build-info.mjs`. `tsc:diag` runs TypeScript diagnostics. No E2E command exists because no browser test framework is configured. The rules script is the only command that requires the Firestore emulator.
+Related build commands are `build` (`tsc -b && vite build`) and `prebuild`/`prestart`, both of which run `scripts/generate-build-info.mjs`. No E2E command exists because no browser test framework is configured. The rules script is the only command that requires the Firestore emulator.
 
 ## Source Code References
 - `package.json` — script definitions.
@@ -40,7 +40,7 @@ Script behaviour depends on configuration in [Test Architecture](test-architectu
 
 ## Important Considerations
 
-Fallow checks JavaScript and TypeScript duplication with the default mild mode, a minimum of 50 tokens and 5 lines, and symlinks ignored. Test files and hidden directories such as `.ai` are excluded by default. Run `npm run quality:dupes` to inspect the full backlog and `npm run quality:dupes:ci` to reproduce the CI gate. The [duplication workflow](../../../.github/workflows/code-duplication.yml) also rejects baseline growth on pull requests. Existing groups are recorded in `fallow-baselines/dupes.json`. Review baseline changes explicitly and avoid refreshing it to hide new duplication. After removing existing clones, refresh the baseline deliberately with `npx fallow dupes --save-baseline fallow-baselines/dupes.json` and inspect the diff. Detection is token-based, so review each reported group before extracting shared code. See [Fallow’s duplication guide](https://fallow.tools/docs/analysis/duplication/).
+Fallow checks JavaScript and TypeScript duplication with the default mild mode, a minimum of 50 tokens and 5 lines, and symlinks ignored. Test files and hidden directories such as `.ai` are excluded by default. Run `npm run quality:dupes` to inspect the full backlog and `npm run quality:dupes:ci` to reproduce the CI gate. The [duplication workflow](../../../.github/workflows/firebase-hosting-merge.yml) also rejects baseline growth on pull requests. Existing groups are recorded in `fallow-baselines/dupes.json`. Review baseline changes explicitly and avoid refreshing it to hide new duplication. After removing existing clones, refresh the baseline deliberately with `npx fallow dupes --save-baseline fallow-baselines/dupes.json` and inspect the diff. Detection is token-based, so review each reported group before extracting shared code. See [Fallow’s duplication guide](https://fallow.tools/docs/analysis/duplication/).
 `lint` fails on warnings because of `--max-warnings 0`. `typecheck:prod` uses strict app configuration, unlike `tsconfig.test.json`. The docs-only validation for this documentation effort relies on file counts, headings, source paths, links, and `npm run docs:drift`, not on source-code tests. Achieved coverage is not asserted by any command here without running `test:coverage`.
 
 ## Related Documentation

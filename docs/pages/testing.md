@@ -2,15 +2,15 @@
 
 ## CI application checks
 
-The `Application UI tests` GitHub Actions job runs on pull requests and pushes to `main`. The deployment workflow calls it on `develop` before deploying. It runs selected reservation components, floor components and utilities, table components, floor editor utilities, and the event card, segmented tabs, and event display mapper suites. The exact paths are in the `test:ci` script. Other suites are outside this check, including the broader page and hook suites.
+The `Application UI tests` job in the [CI workflow](../../.github/workflows/firebase-hosting-merge.yml) runs the full Vitest suite with `npm run test:ci`, followed by `npm run test:migrations` and the Firestore emulator suites with `npm run test:rules`. The emulator uses Java 21.
 
-A broader local selection of the event, reservation, floor, table, and floor editor directories on 2026-12-18 reported 53 failures across `useEventsCrud.test.tsx`, `StatCards.test.tsx`, `ReservationFloorPlanPage.test.tsx`, `EventFloorPage.test.tsx`, and `EventAllTablesPage.test.tsx`. Those failures remain unresolved in the broader selection, which is not yet a required CI check. Review the failing suites before expanding the CI scope.
+The 2026-12-19 local full-suite run passed 4,640 tests across 238 files. Deployment requires the full suite to pass again on the triggering commit.
 
 ```bash
 npm run test:ci
 ```
 
-The separate `Package consistency` and `Build` jobs run `npm ci` with `npm ls --all` and `npm run build` respectively. The build job uses no application environment variables. Required checks must be selected in repository settings to enforce them before merging.
+The `Package consistency` and `Build` jobs check the locked dependency tree and run the production build, lint and Docker build target. The build job uses no application environment variables. Required checks must be selected in repository settings to enforce them before merging.
 
 > Last verified: 2026-12-13 (new `routes.reservationsStatePreservation.test.tsx` route-transition suite; guard suites
 > updated for the non-blocking `ReservationVisibilityGuard` — pending now renders the outlet, not a spinner); 2026-12-12

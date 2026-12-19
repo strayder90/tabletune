@@ -1,8 +1,13 @@
-name: Firebase Deploy
+name: CI and Firebase Deploy
+
+permissions:
+  contents: read
 
 on:
+  pull_request:
   push:
     branches:
+      - main
       - develop
 
   workflow_dispatch:
@@ -17,29 +22,103 @@ on:
           - production
 
 jobs:
+  prepare:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/develop')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate deployment branch and target
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          TARGET: ${{ inputs.environment || 'staging' }}
+        run: |
+          case "$EVENT_NAME:$GITHUB_REF:$TARGET" in
+            push:refs/heads/develop:staging|workflow_dispatch:refs/heads/develop:staging|workflow_dispatch:refs/heads/main:production) ;;
+            *) echo "Unsupported deployment branch or target" >&2; exit 1 ;;
+          esac
+
   application-tests:
-    if: github.ref == 'refs/heads/develop'
-    uses: ./.github/workflows/application-tests.yml
+    name: Application UI tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Run full application tests
+        run: npm run test:ci
+      - name: Run migration tests
+        run: npm run test:migrations
+      - name: Run Firestore emulator tests
+        run: npm run test:rules
 
   duplication:
-    if: github.ref == 'refs/heads/develop'
-    uses: ./.github/workflows/code-duplication.yml
-
+    name: Code duplication
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Check full-codebase duplication target
+        run: npm run quality:dupes:target
+      - name: Check duplication baseline
+        run: npm run quality:dupes:ci
+      - name: Prevent baseline growth
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
+        run: ./node_modules/.bin/fallow dupes --baseline fallow-baselines/dupes.json --fail-on-baseline-growth --baseline-base "$BASE_REF" --summary
   package-consistency:
-    if: github.ref == 'refs/heads/develop'
-    uses: ./.github/workflows/package-consistency.yml
+    name: Package consistency
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Check installed dependency tree
+        run: npm ls --all --parseable > /dev/null
 
   build:
-    if: github.ref == 'refs/heads/develop'
-    uses: ./.github/workflows/build.yml
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Build application
+        run: npm run build
+      - name: Lint application
+        run: npm run lint
+      - name: Build Docker image target
+        run: docker build --target build .
 
   deploy:
-    if: success() && github.ref == 'refs/heads/develop'
-    needs: [application-tests, duplication, package-consistency, build]
+    needs: [prepare, application-tests, duplication, package-consistency, build]
+    environment: ${{ inputs.environment || 'staging' }}
+    concurrency:
+      group: firebase-hosting-${{ inputs.environment || 'staging' }}
+      cancel-in-progress: false
     runs-on: ubuntu-latest
-
-    permissions:
-      contents: write
 
     steps:
       - name: Checkout repository
@@ -48,11 +127,19 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Install dependencies and build
-        run: npm ci && npm run build
+        run: |
+          for key in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_STORAGE_BUCKET VITE_FIREBASE_MESSAGING_SENDER_ID VITE_FIREBASE_APP_ID VITE_FIREBASE_MEASUREMENT_ID; do
+            if [ -z "${!key:-}" ]; then
+              echo "Missing required build variable: $key" >&2
+              exit 1
+            fi
+          done
+          npm ci --no-audit --no-fund
+          npm run build
         env:
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
@@ -73,31 +160,19 @@ jobs:
 
           echo "TARGET=$ENV" >> "$GITHUB_OUTPUT"
 
-      - name: Create Service Account File
-        run: |
-          echo '${{ secrets.FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO }}' > service-account.json
-
-      - name: Verify Service Account JSON
-        run: |
-          cat service-account.json | jq '.project_id,.client_email,.type'
-
-      - name: Install Firebase CLI
-        run: npm install -g firebase-tools
-
       - name: Deploy to Firebase Hosting
         env:
-          GOOGLE_APPLICATION_CREDENTIALS: service-account.json
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO }}
+          TARGET: ${{ steps.env.outputs.TARGET }}
         run: |
-          firebase deploy \
-            --only hosting:${{ steps.env.outputs.TARGET }} \
-            --project tabletuneio
-
-      - name: Create Git version tag
-        run: |
-          VERSION="release-${GITHUB_REF_NAME}-v${GITHUB_RUN_NUMBER}-$(git rev-parse --short HEAD)-$(date +%Y%m%d-%H%M%S)"
-
-          git config user.name "github-actions"
-          git config user.email "github-actions@github.com"
-
-          git tag "$VERSION"
-          git push origin "$VERSION"
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "Missing Firebase service account" >&2
+            exit 1
+          fi
+          credential_file=$(mktemp)
+          trap 'rm -f -- "$credential_file"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$credential_file"
+          jq -e 'has("project_id") and has("client_email") and has("private_key")' "$credential_file" > /dev/null
+          export GOOGLE_APPLICATION_CREDENTIALS="$credential_file"
+          ./node_modules/.bin/firebase deploy --only "hosting:$TARGET" --project tabletuneio
+          echo "Deployed $GITHUB_SHA to $TARGET" >> "$GITHUB_STEP_SUMMARY"
