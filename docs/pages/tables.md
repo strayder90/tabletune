@@ -143,6 +143,7 @@ Clicking a table card switches to the Floor Plan tab and highlights that table w
 (`#F87171`) static selection ring and pulsing body overlay (`TableShape`). Clicking a table on the canvas opens
 the appropriate reservation surface. The card-origin highlight target is tracked separately from map interaction
 selection: clicking or tapping another table keeps its existing reservation behavior but does not move the red pulse.
+Clicking a table directly on the floor plan also leaves it unpulsed when no card highlight is active.
 Clicking or tapping empty floor space clears the card-origin highlight. Selecting a different table card sets the new
 highlight target on both desktop and mobile.
 

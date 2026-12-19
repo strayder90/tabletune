@@ -25,6 +25,7 @@ function FloorCanvas({
     gridStep,
     selectedTableId,
     highlightedTableId,
+    highlightSelectedTable,
     visibleTableIds,
     onTableClick,
     onCanvasClick,
@@ -408,6 +409,7 @@ function FloorCanvas({
                             gridStep={gridStep}
                             selectedTableId={selectedTableId}
                             highlightedTableId={highlightedTableId}
+                            highlightSelectedTable={highlightSelectedTable}
                             visibleTableIds={visibleTableIds}
                             tableClickable={tableClickable}
                             onTableClick={onTableClick}

@@ -1,5 +1,6 @@
 import React from 'react';
 import {act} from 'react';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 
@@ -123,6 +124,7 @@ vi.mock('@/hooks/guests.hooks', () => ({
 const mockUseUsersByOrganization = vi.fn();
 
 vi.mock('@/hooks/users.hooks', () => ({
+    useUser: () => ({data: undefined, isLoading: false, isError: false}),
     useUsersByOrganization: (...args: unknown[]) => mockUseUsersByOrganization(...args),
 }));
 
@@ -206,11 +208,13 @@ import {ThemeProvider} from '@utils/mui';
 
 function renderTree() {
     return (
-        <ThemeProvider>
-            <LocalizationProvider dateAdapter={AdapterDayjs}>
-                <EventFloorPage />
-            </LocalizationProvider>
-        </ThemeProvider>
+        <QueryClientProvider client={new QueryClient({defaultOptions: {queries: {retry: false}}})}>
+            <ThemeProvider>
+                <LocalizationProvider dateAdapter={AdapterDayjs}>
+                    <EventFloorPage />
+                </LocalizationProvider>
+            </ThemeProvider>
+        </QueryClientProvider>
     );
 }
 

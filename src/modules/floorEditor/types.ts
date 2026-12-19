@@ -166,6 +166,8 @@ export interface FloorCanvasProps {
     selectedTableId?: string;
     /** Explicit visual target, independent of map interaction selection. */
     highlightedTableId?: string;
+    /** Whether selection supplies a visual target when no explicit target is set. Defaults to true. */
+    highlightSelectedTable?: boolean;
     /** When set, only these table IDs are rendered (used for status filtering in manage page) */
     visibleTableIds?: string[];
 
@@ -236,6 +238,8 @@ export interface TableLayerProps {
     selectedTableId?: string;
     /** Explicit visual target, independent of map interaction selection. */
     highlightedTableId?: string;
+    /** Whether selection supplies a visual target when no explicit target is set. Defaults to true. */
+    highlightSelectedTable?: boolean;
     /** When set, only these table IDs are rendered */
     visibleTableIds?: string[];
     previewMode?: boolean;

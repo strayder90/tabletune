@@ -87,10 +87,10 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     }, [highlightTableId, reservations]);
 
     // ── UI state ──
-    const [cardHighlightTableId, setCardHighlightTableId] = useState<string | undefined>(undefined);
+    const [tableSelection, setTableSelection] = useState({selected: highlightTableId, card: highlightTableId});
 
     useEffect(() => {
-        setCardHighlightTableId(highlightTableId);
+        setTableSelection({selected: highlightTableId, card: highlightTableId});
     }, [highlightTableId]);
 
     const isLoading = eventLoading || floorMapLoading || tablesLoading;
@@ -148,7 +148,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
         (tableId: string) => {
             if (isCheckedInView) return; // Read-only — no interactions
 
-            setCardHighlightTableId((prev) => (prev === tableId ? prev : undefined));
+            setTableSelection((prev) => ({...prev, selected: prev.selected === tableId ? undefined : tableId}));
             setCheckInTarget(null);
             setSnackbarMessage(null);
 
@@ -187,7 +187,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     }, [checkInTarget, checkInMutation]);
 
     const handleCanvasClick = useCallback(() => {
-        setCardHighlightTableId(undefined);
+        setTableSelection((prev) => ({...prev, selected: prev.card}));
     }, []);
 
     const handleBack = useCallback(() => navigate('/operations/reservations'), [navigate]);
@@ -301,8 +301,8 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                                 showGrid={false}
                                 previewMode={true}
                                 tableClickable={true}
-                                selectedTableId={cardHighlightTableId}
-                                highlightedTableId={cardHighlightTableId}
+                                selectedTableId={tableSelection.selected}
+                                highlightedTableId={tableSelection.card}
                                 visibleTableIds={undefined}
                                 backgroundColor={floorBgColor}
                                 roomWidth={roomWidth}

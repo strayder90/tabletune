@@ -1,11 +1,11 @@
 name: Code duplication
 
 on:
+  workflow_call:
   pull_request:
   push:
     branches:
       - main
-      - develop
 
 jobs:
   duplication:
@@ -41,7 +41,7 @@ jobs:
           npm exec --yes --package="fallow@$FALLOW_VERSION" -- fallow dupes --baseline fallow-baselines/dupes.json --fail-on-baseline-growth --baseline-base "$BASE_REF" --summary
 
       - name: Check duplication
-        if: github.event_name == 'push'
+        if: github.event_name != 'pull_request'
         uses: fallow-rs/fallow@v3
         with:
           command: dupes

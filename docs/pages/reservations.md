@@ -69,6 +69,9 @@ IconButton (`CenterFocusStrong` → `fitToScreen`) sits between the title and th
 and loading headers; the error state keeps only Back. Wheel/touch canvas gestures, all transform props, the snackbar and
 the assignment confirmation dialog are unchanged.
 
+In `ReservationFloorPlanPage`, the route's table stays highlighted while another table is selected on the canvas.
+Clicking empty floor space restores the route table as the selection. Without a route table, clicking a table toggles its selection.
+
 ### Floor-view deep-link denial (`EventFloorPage`)
 
 `/operations/operations/events/:eventId/floors/:floorIds/:floorId/tables/:tableId/{add|edit}` is reachable by deep link, bypassing the table

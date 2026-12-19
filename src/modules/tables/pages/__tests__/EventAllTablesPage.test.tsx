@@ -92,6 +92,7 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
                 data-testid="FloorCanvas"
                 data-selectedtableid={props.selectedTableId as string || ''}
                 data-highlightedtableid={props.highlightedTableId as string || ''}
+                data-highlight-selected-table={String(props.highlightSelectedTable ?? true)}
                 data-visibletableids={props.visibleTableIds ? JSON.stringify(props.visibleTableIds as string[]) : ''}
                 onClick={() => (props.onTableClick as ((id: string) => void) | undefined)?.(mockCanvasTableId.current)}
                 onTouchEnd={() => (props.onTableClick as ((id: string) => void) | undefined)?.(mockCanvasTableId.current)}
@@ -1456,7 +1457,30 @@ describe('EventAllTablesPage', () => {
 
         expect(canvas.getAttribute('data-selectedtableid')).toBe('table-2');
         expect(canvas.getAttribute('data-highlightedtableid')).toBe('table-1');
+        expect(canvas).toHaveAttribute('data-highlight-selected-table', 'false');
         expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+    });
+
+    test('opening tables directly on the floor does not highlight the clicked table', () => {
+        renderComponent();
+        fireEvent.click(screen.getByText('Floor Plan'));
+
+        const canvas = screen.getByTestId('FloorCanvas');
+
+        mockCanvasTableId.current = 'table-1';
+        fireEvent.click(canvas);
+        expect(screen.getByTestId('ReservationFormDialog')).toBeInTheDocument();
+        expect(canvas).toHaveAttribute('data-selectedtableid', 'table-1');
+        expect(canvas).toHaveAttribute('data-highlightedtableid', '');
+        expect(canvas).toHaveAttribute('data-highlight-selected-table', 'false');
+
+        fireEvent.click(screen.getByText('Close form'));
+        mockCanvasTableId.current = 'table-2';
+        fireEvent.click(canvas);
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+        expect(canvas).toHaveAttribute('data-selectedtableid', 'table-2');
+        expect(canvas).toHaveAttribute('data-highlightedtableid', '');
+        mockCanvasTableId.current = 'table-1';
     });
 
     test.each([

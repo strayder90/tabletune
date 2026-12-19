@@ -451,6 +451,38 @@ describe('TableLayer', () => {
             expect(highlightedGroups).toHaveLength(1);
         });
 
+        test('does not highlight a map selection when selection highlighting is disabled', () => {
+            const {rerender} = render(
+                <TableLayer
+                    floorMapId='floor-map-001'
+                    gridStep={8}
+                    selectedTableId='table-2'
+                    highlightSelectedTable={false}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                />
+            );
+
+            expect(Array.from(document.querySelectorAll('group')).every(
+                (group) => group.getAttribute('data-is-selected') === 'false'
+            )).toBe(true);
+
+            rerender(
+                <TableLayer
+                    floorMapId='floor-map-001'
+                    gridStep={8}
+                    selectedTableId='table-2'
+                    highlightedTableId='table-1'
+                    highlightSelectedTable={false}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS}
+                />
+            );
+
+            const groups = document.querySelectorAll('group');
+
+            expect(groups[0]).toHaveAttribute('data-is-selected', 'true');
+            expect(groups[1]).toHaveAttribute('data-is-selected', 'false');
+        });
+
         test('passes isSelected=false to all tables when selectedTableId is undefined', () => {
             render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 

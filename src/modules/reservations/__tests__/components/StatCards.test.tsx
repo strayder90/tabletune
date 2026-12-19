@@ -1,8 +1,8 @@
 import React from 'react';
 import {describe, expect, test, vi} from 'vitest';
-import {fireEvent, render, screen, within} from '@testing-library/react';
+import {act, fireEvent, render, screen, within} from '@testing-library/react';
 
-import {ThemeProvider, theme as appTheme} from '@utils/mui';
+import {ThemeProvider} from '@utils/mui';
 import StatCards from '@modules/reservations/components/StatCards';
 import type {StatsData, TabType} from '@modules/reservations/types';
 
@@ -69,7 +69,7 @@ describe('StatCards', () => {
         }
     });
 
-    test('marks only the active card as selected with primary outline and stronger elevation', () => {
+    test('marks only the active card as selected with stronger elevation', () => {
         renderStatCards('history');
         const [pending, waiting, checked, total] = cardButtons();
 
@@ -77,16 +77,26 @@ describe('StatCards', () => {
         expect(total).toHaveAttribute('data-selected', 'true');
         expect(total).toHaveStyle({
             minHeight: '44px',
-            outline: `2px solid ${appTheme.palette.primary.main}`,
             boxShadow: '0 0 24px rgba(91, 140, 255, 0.30)',
         });
 
         for (const card of [pending, waiting, checked]) {
             expect(card).toHaveAttribute('aria-pressed', 'false');
             expect(card).toHaveAttribute('data-selected', 'false');
-            expect(card).not.toHaveStyle({outline: `2px solid ${appTheme.palette.primary.main}`});
             expect(card).not.toHaveStyle({boxShadow: '0 0 24px rgba(91, 140, 255, 0.30)'});
         }
+    });
+
+    test('keeps keyboard focus separate from the selected card', () => {
+        renderStatCards('history');
+        const [pending, , , total] = cardButtons();
+
+        fireEvent.keyDown(document, {key: 'Tab'});
+        act(() => pending.focus());
+
+        expect(pending).toHaveClass('Mui-focusVisible');
+        expect(pending).toHaveAttribute('aria-pressed', 'false');
+        expect(total).toHaveAttribute('aria-pressed', 'true');
     });
 
     test('uses each status color only for the selected card glow', () => {

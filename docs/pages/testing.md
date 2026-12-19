@@ -1,5 +1,17 @@
 # Testing Strategy
 
+## CI application checks
+
+The `Application UI tests` GitHub Actions job runs on pull requests and pushes to `main`. The deployment workflow calls it on `develop` before deploying. It runs selected reservation components, floor components and utilities, table components, floor editor utilities, and the event card, segmented tabs, and event display mapper suites. The exact paths are in the `test:ci` script. Other suites are outside this check, including the broader page and hook suites.
+
+A broader local selection of the event, reservation, floor, table, and floor editor directories on 2026-12-18 reported 53 failures across `useEventsCrud.test.tsx`, `StatCards.test.tsx`, `ReservationFloorPlanPage.test.tsx`, `EventFloorPage.test.tsx`, and `EventAllTablesPage.test.tsx`. Those failures remain unresolved in the broader selection, which is not yet a required CI check. Review the failing suites before expanding the CI scope.
+
+```bash
+npm run test:ci
+```
+
+The separate `Package consistency` and `Build` jobs run `npm ci` with `npm ls --all` and `npm run build` respectively. The build job uses no application environment variables. Required checks must be selected in repository settings to enforce them before merging.
+
 > Last verified: 2026-12-13 (new `routes.reservationsStatePreservation.test.tsx` route-transition suite; guard suites
 > updated for the non-blocking `ReservationVisibilityGuard` — pending now renders the outlet, not a spinner); 2026-12-12
 > (targeted TableCard, TablesPage, and date-utils suites passed); 2026-11-29 post-remediation

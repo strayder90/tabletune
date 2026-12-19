@@ -9,6 +9,7 @@ All commands are defined in the root `package.json`. Vitest drives unit and comp
 | Script | Verbatim command | Purpose |
 |---|---|---|
 | `test` | `vitest` | Unit and component tests, watch in TTY |
+| `test:ci` | `vitest --run --maxWorkers=2` with selected paths | Run the application UI and utility suites in [Testing Strategy](../../pages/testing.md) |
 | `test:coverage` | `vitest --coverage` | Coverage run |
 | `test:watch` | `vitest --watch` | Explicit watch mode |
 | `test:rules` | `firebase emulators:exec --project demo-tabletune --only firestore "node scripts/rules-tests/users-rules.test.mjs && node scripts/rules-tests/roles-rules.test.mjs && node scripts/rules-tests/permissions-rules.test.mjs && node scripts/rules-tests/resource-permissions-rules.test.mjs"` | Four emulator rule suites |

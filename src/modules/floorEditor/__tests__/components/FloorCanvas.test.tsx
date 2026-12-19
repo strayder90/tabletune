@@ -73,6 +73,7 @@ vi.mock('@modules/floorEditor/components/TableLayer', () => ({
         gridStep,
         selectedTableId,
         highlightedTableId,
+        highlightSelectedTable,
         previewMode,
         tableClickable: _tableClickable,
         onTableClick: _onTableClick,
@@ -84,6 +85,7 @@ vi.mock('@modules/floorEditor/components/TableLayer', () => ({
         gridStep: number;
         selectedTableId?: string;
         highlightedTableId?: string;
+        highlightSelectedTable?: boolean;
         previewMode?: boolean;
         tableClickable?: boolean;
         // eslint-disable-next-line no-unused-vars
@@ -103,6 +105,7 @@ vi.mock('@modules/floorEditor/components/TableLayer', () => ({
             'data-grid-step': String(gridStep),
             'data-selected-table-id': selectedTableId ?? '',
             'data-highlighted-table-id': highlightedTableId ?? '',
+            'data-highlight-selected-table': String(highlightSelectedTable),
             'data-preview-mode': String(!!previewMode),
             'data-table-clickable': String(!!_tableClickable),
             'data-has-click-handler': String(!!_onTableClick),
@@ -320,6 +323,7 @@ describe('FloorCanvas', () => {
                 gridStep={8}
                 selectedTableId='table-2'
                 highlightedTableId='table-1'
+                highlightSelectedTable={false}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 roomWidth={900}
                 roomHeight={1305}
@@ -337,6 +341,7 @@ describe('FloorCanvas', () => {
 
         expect(tableLayer).toHaveAttribute('data-selected-table-id', 'table-2');
         expect(tableLayer).toHaveAttribute('data-highlighted-table-id', 'table-1');
+        expect(tableLayer).toHaveAttribute('data-highlight-selected-table', 'false');
     });
 
     test('passes gridStep to TableLayer', () => {

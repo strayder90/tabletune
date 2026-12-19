@@ -463,6 +463,27 @@ describe('ReservationFloorPlanPage', () => {
         expect(MockFloorCanvas.mock.calls.at(-1)?.[0].selectedTableId).toBe('table-1');
     });
 
+    test('keeps the route table highlighted while selecting another table', () => {
+        mockUseParams.mockReturnValue({eventId: 'event-1', floorId: 'fm-1', tableId: 'table-1'});
+        renderPage();
+
+        act(() => {
+            MockFloorCanvas.mock.calls.at(-1)?.[0].onTableClick('table-2');
+        });
+
+        const selected = MockFloorCanvas.mock.calls.at(-1)?.[0];
+        expect(selected.selectedTableId).toBe('table-2');
+        expect(selected.highlightedTableId).toBe('table-1');
+
+        act(() => {
+            selected.onCanvasClick();
+        });
+
+        const afterCanvasClick = MockFloorCanvas.mock.calls.at(-1)?.[0];
+        expect(afterCanvasClick.selectedTableId).toBe('table-1');
+        expect(afterCanvasClick.highlightedTableId).toBe('table-1');
+    });
+
     // ── Table selection / snackbars ──
 
     test('free table click shows check-in hint and highlights table', () => {

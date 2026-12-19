@@ -943,8 +943,9 @@ function EventAllTablesPage(): React.JSX.Element {
                                     showGrid={false}
                                     previewMode={true}
                                     tableClickable={true}
-                                    selectedTableId={cardHighlightTableId}
+                                    selectedTableId={selectedTableId}
                                     highlightedTableId={cardHighlightTableId}
+                                    highlightSelectedTable={false}
                                     backgroundColor={floorBgColor}
                                     roomWidth={roomWidth}
                                     roomHeight={roomHeight}
