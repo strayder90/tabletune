@@ -6,7 +6,7 @@ This section describes how Table Tune is built, deployed, and operated. It is wr
 
 ## Overview
 
-The app builds to `dist` with Vite and deploys to Firebase Hosting targets `production` and `staging`. A single GitHub Actions workflow deploys staging on pushes to `develop` and supports manual dispatch to either target. Firestore rules and indexes are wired in `firebase.json` but have no CI deploy step.
+The app builds to `dist` with Vite and deploys to Firebase Hosting targets `production` and `staging`. The workflow deploys indexes to the shared Firestore project before Hosting. Rules deployment remains a separate operator task.
 
 | Concern | Documented in |
 |---|---|

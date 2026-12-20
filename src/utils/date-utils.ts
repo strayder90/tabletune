@@ -42,6 +42,8 @@ export const DATE_FIELDS = new Set([
     'endDate',
     'lastVisitAt',
     'checkInTime',
+    'startsAt',
+    'endsAt',
 ] as const);
 
 type DateFieldName = typeof DATE_FIELDS extends Set<infer U> ? U : never;

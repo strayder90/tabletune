@@ -1,0 +1,72 @@
+import {fireEvent, render, screen} from '@testing-library/react';
+import {describe, expect, it, vi} from 'vitest';
+
+import ScheduleGrid from '@modules/reservations/schedule/components/ScheduleGrid';
+import type {ScheduleBooking} from '@modules/reservations/schedule/types';
+
+const booking: ScheduleBooking = {
+    id: 'b', guestName: 'Ada Lee', guestsCount: 2, tableId: 't', startsAt: 0,
+    endsAt: 90 * 60_000, status: 'confirmed', editable: true,
+};
+const tables = [{id: 't', label: 'T1', capacity: 4}, {id: 't2', label: 'T2', capacity: 2}];
+
+describe('ScheduleGrid', () => {
+    it('renders dynamic tables, time and editable bookings', () => {
+        const onEdit = vi.fn();
+        render(<ScheduleGrid tables={tables} bookings={[booking]} windowStart={0} windowEnd={120 * 60_000}
+            timeZone='UTC' now={30 * 60_000} intervalMinutes={30} onEdit={onEdit} onMove={vi.fn()} />);
+        expect(screen.getByText('T1')).toBeInTheDocument();
+        expect(screen.getByText('T2')).toBeInTheDocument();
+        expect(screen.getAllByText('00:30')).toHaveLength(2);
+        fireEvent.click(screen.getByRole('button', {name: /Ada Lee/}));
+        expect(onEdit).toHaveBeenCalledWith('b');
+    });
+
+    it('does not make read-only bookings draggable or show an out-of-range indicator', () => {
+        render(<ScheduleGrid tables={tables} bookings={[{...booking, editable: false}]} windowStart={0}
+            windowEnd={120 * 60_000} timeZone='UTC' now={NaN} intervalMinutes={30} onEdit={vi.fn()} onMove={vi.fn()} />);
+        expect(screen.getByRole('button', {name: /Ada Lee/})).toHaveAttribute('draggable', 'false');
+        expect(screen.getAllByText('00:30')).toHaveLength(1);
+    });
+
+    it('scrolls to the current time once without interrupting manual scrolling', () => {
+        const props = {tables, bookings: [booking], windowStart: 0, windowEnd: 180 * 60_000,
+            timeZone: 'UTC', intervalMinutes: 30, onEdit: vi.fn(), onMove: vi.fn()};
+        const {rerender} = render(<ScheduleGrid {...props} now={30 * 60_000} />);
+        const scrollArea = screen.getByRole('group', {name: 'T1 schedule'}).parentElement!.parentElement!;
+        expect(scrollArea.scrollTop).toBeGreaterThan(0);
+        scrollArea.scrollTop = 10;
+        rerender(<ScheduleGrid {...props} now={31 * 60_000} />);
+        expect(scrollArea.scrollTop).toBe(10);
+    });
+
+    it('moves a booking to another table and snaps its start time', () => {
+        vi.stubGlobal('DragEvent', MouseEvent);
+        const onMove = vi.fn();
+        render(<ScheduleGrid tables={tables} bookings={[booking]} windowStart={0} windowEnd={180 * 60_000}
+            timeZone='UTC' now={NaN} intervalMinutes={30} onEdit={vi.fn()} onMove={onMove} />);
+        fireEvent.dragStart(screen.getByRole('button', {name: /Ada Lee/}), {
+            clientY: 0, dataTransfer: {setData: vi.fn(), effectAllowed: 'move'},
+        });
+        fireEvent.drop(screen.getByRole('group', {name: 'T2 schedule'}), {clientY: 45});
+        expect(onMove).toHaveBeenCalledWith({id: 'b', tableId: 't2', startsAt: 30 * 60_000, endsAt: 120 * 60_000});
+        vi.unstubAllGlobals();
+    });
+
+    it('resizes a booking using the snapped bottom edge', () => {
+        vi.stubGlobal('PointerEvent', MouseEvent);
+        const onMove = vi.fn();
+        try {
+            render(<ScheduleGrid tables={tables} bookings={[booking]} windowStart={0} windowEnd={180 * 60_000}
+                timeZone='UTC' now={NaN} intervalMinutes={30} onEdit={vi.fn()} onMove={onMove} />);
+            const handle = screen.getByRole('button', {name: /Ada Lee/}).querySelector('span[aria-hidden="true"]')!;
+            Object.defineProperty(handle, 'setPointerCapture', {value: vi.fn()});
+            fireEvent.pointerDown(handle, {clientY: 100, pointerId: 1});
+            fireEvent.pointerMove(handle, {clientY: 145, pointerId: 1});
+            fireEvent.pointerUp(handle, {clientY: 145, pointerId: 1});
+            expect(onMove).toHaveBeenCalledWith({id: 'b', tableId: 't', startsAt: 0, endsAt: 120 * 60_000});
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+});

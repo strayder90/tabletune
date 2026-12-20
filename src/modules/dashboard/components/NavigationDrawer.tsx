@@ -17,6 +17,7 @@ import {
 import {
     BarChart as BarChartIcon,
     BookOnline as BookOnlineIcon,
+    CalendarMonthOutlined,
     CloseRounded,
     Dashboard as DashboardIcon,
     Event as EventIcon,
@@ -60,6 +61,7 @@ const NAV_SECTIONS: NavSection[] = [
             {label: 'Events', path: '/operations/events', gate: crudReadGate('events')},
             {label: 'Tables', path: '/operations/tables', gate: crudReadGate('tables')},
             {label: 'Reservations', path: '/operations/reservations', gate: crudReadGate('reservations')},
+            {label: 'Restaurant Schedule', path: '/operations/reservations/schedule', gate: crudReadGate('reservations')},
         ],
     },
     {
@@ -103,6 +105,8 @@ function getIconForNavItem(item: NavItem): React.JSX.Element {
             return <TableRestaurantIcon />;
         case '/operations/reservations':
             return <BookOnlineIcon />;
+        case '/operations/reservations/schedule':
+            return <CalendarMonthOutlined />;
         case '/admin/staff':
             return <PeopleIcon />;
         case '/admin/roles':
@@ -144,6 +148,10 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     function isActivePath(path: string): boolean {
         if (path === '/dashboard') {
             return location.pathname === '/dashboard';
+        }
+
+        if (path === '/operations/reservations' && location.pathname.startsWith('/operations/reservations/schedule')) {
+            return false;
         }
 
         return location.pathname.startsWith(path);

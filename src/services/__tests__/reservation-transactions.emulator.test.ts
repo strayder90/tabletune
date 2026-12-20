@@ -1,0 +1,70 @@
+import {readFile} from 'node:fs/promises';
+import {afterAll, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {initializeTestEnvironment, assertFails, type RulesTestEnvironment} from '@firebase/rules-unit-testing';
+import {doc, getDoc, setDoc, type Firestore} from 'firebase/firestore';
+
+const holder = vi.hoisted(() => ({db: undefined as Firestore | undefined}));
+vi.mock('@/firebase/firebase', () => ({get db() { return holder.db; }}));
+
+import {writeReservationAtomically} from '@/services/reservation-transactions';
+import type {CreateServiceReservationInput} from '@/types/firestore';
+
+const input: CreateServiceReservationInput = {
+    organizationId: 'org', venueId: 'venue', guestId: 'guest', tableId: 'table', status: 'confirmed',
+    guestsCount: 2, serviceDate: '2026-06-10', startsAt: '2026-06-10T12:00:00Z',
+    endsAt: '2026-06-10T13:00:00Z', createdBy: 'owner', reservedBy: 'owner',
+};
+
+describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions with Firestore rules', () => {
+    let env: RulesTestEnvironment;
+
+    beforeAll(async () => {
+        const rules = await readFile('.config/firebase/firestore.rules', 'utf8');
+        env = await initializeTestEnvironment({projectId: 'demo-tabletune', firestore: {rules}});
+    });
+
+    beforeEach(async () => {
+        await env.clearFirestore();
+        await env.withSecurityRulesDisabled(async (context) => {
+            const db = context.firestore();
+            await setDoc(doc(db, 'users', 'owner'), {role: 'venue_owner', organizationId: 'org'});
+            await setDoc(doc(db, 'venues', 'venue'), {organizationId: 'org', timeZone: 'UTC', active: true});
+            await setDoc(doc(db, 'tables', 'table'), {venueId: 'venue', capacity: 4});
+            await setDoc(doc(db, 'tables', 'other'), {venueId: 'venue', capacity: 4});
+        });
+        holder.db = env.authenticatedContext('owner').firestore() as unknown as Firestore;
+    });
+
+    afterAll(async () => { await env?.cleanup(); });
+
+    it('serializes competing bookings and permits adjacent intervals', async () => {
+        const results = await Promise.allSettled([
+            writeReservationAtomically({create: input}), writeReservationAtomically({create: input}),
+        ]);
+        expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+        expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+        await expect(writeReservationAtomically({create: {
+            ...input, startsAt: input.endsAt, endsAt: '2026-06-10T14:00:00Z',
+        }})).resolves.toBeTruthy();
+    });
+
+    it('releases and moves table locks on updates and deletion', async () => {
+        const id = await writeReservationAtomically({create: input});
+        await writeReservationAtomically({id, changes: {tableId: 'other'}});
+        const replacement = await writeReservationAtomically({create: input});
+        await writeReservationAtomically({id: replacement, remove: true});
+        await expect(writeReservationAtomically({create: input})).resolves.toBeTruthy();
+        expect((await getDoc(doc(holder.db!, 'reservationTableLocks', 'other'))).exists()).toBe(true);
+    });
+
+    it('blocks shared event conflicts and direct writes without a lock', async () => {
+        await writeReservationAtomically({create: {
+            organizationId: 'org', venueId: 'venue', guestId: 'guest', tableId: 'table', status: 'confirmed',
+            guestsCount: 2, createdBy: 'owner', eventId: 'event', date: input.serviceDate, time: '12:00',
+        }});
+        await expect(writeReservationAtomically({create: input})).rejects.toMatchObject({code: 'reservation/table-conflict'});
+        await assertFails(setDoc(doc(holder.db!, 'reservations', 'bypass'), {
+            ...input, bookingType: 'service',
+        }));
+    });
+});

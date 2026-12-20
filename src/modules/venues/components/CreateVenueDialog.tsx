@@ -26,6 +26,7 @@ import {dialogSlotProps} from '@constants';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
 import {createVenueSchema} from '@modules/venues/forms/createVenueSchema';
 import {useCreateVenueForm} from '@modules/venues/hooks/useCreateVenueForm';
+import VenueServiceHoursFields, {emptyServiceHours} from '@modules/venues/components/VenueServiceHoursFields';
 import type {Venue} from '@/types/firestore';
 
 export interface CreateVenueDialogProps {
@@ -79,6 +80,8 @@ function CreateVenueDialog({
                     type: venue.type,
                     address: venue.address,
                     active: venue.active,
+                    timeZone: venue.timeZone,
+                    serviceHours: venue.serviceHours,
                 });
             } else {
                 reset();
@@ -186,6 +189,21 @@ function CreateVenueDialog({
                             error={Boolean(errors.address)}
                             helperText={errors.address?.message}
                         />
+
+                            <>
+                                <TextField label='Venue timezone' placeholder='Europe/Berlin' fullWidth size='small'
+                                    {...register('timeZone')} disabled={isSubmitting}
+                                    error={!!errors.timeZone} helperText={errors.timeZone?.message ?? 'IANA timezone for service days'} />
+                                <Button onClick={() => setValue('serviceHours', watch('serviceHours') ?? emptyServiceHours(), {
+                                    shouldDirty: true, shouldValidate: true,
+                                })} disabled={isSubmitting || !!watch('serviceHours')}>
+                                    Configure service hours
+                                </Button>
+                                {watch('serviceHours') && <VenueServiceHoursFields value={watch('serviceHours')}
+                                    disabled={isSubmitting} onChange={(hours) => setValue('serviceHours', hours, {
+                                        shouldDirty: true, shouldValidate: true,
+                                    })} />}
+                            </>
 
                         {/* Active */}
                         <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>

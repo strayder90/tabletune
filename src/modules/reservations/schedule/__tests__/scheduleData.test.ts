@@ -1,0 +1,65 @@
+import {describe, expect, it} from 'vitest';
+
+import type {GuestProfile, ServiceReservation, Venue} from '@/types/firestore';
+import {getScheduleBookings, getScheduleMetrics, getScheduleWindow, guestDisplayName, isCancelled, reservationDate} from '@modules/reservations/schedule/utils/scheduleData';
+import {formatScheduleDate, formatScheduleTime, scheduleBlockPosition, schedulePeriodDates, shiftScheduleDate, shiftSchedulePeriod} from '@modules/reservations/schedule/utils/scheduleLayout';
+
+const booking: ServiceReservation = {
+    id: 'b', organizationId: 'o', venueId: 'v', bookingType: 'service', guestId: 'g', tableId: 't',
+    status: 'checked_in', guestsCount: 2, deposit: 0, depositCurrency: '', notes: '', tag: null,
+    reservedBy: 'u', createdBy: 'u', createdAt: '', updatedAt: '', serviceDate: '2026-06-10',
+    startsAt: '2026-06-10T09:00:00.000Z', endsAt: '2026-06-10T10:00:00.000Z',
+};
+const venue: Venue = {
+    id: 'v', organizationId: 'o', name: 'Restaurant', type: 'restaurant', address: '', ownerId: 'u',
+    active: true, timeZone: 'UTC', createdAt: '', updatedAt: '',
+    serviceHours: {monday: [], tuesday: [], wednesday: [{opens: '12:00', closes: '22:00'}], thursday: [], friday: [], saturday: [], sunday: []},
+};
+const guest: GuestProfile = {id: 'g', organizationId: 'o', firstName: 'Ada', lastName: 'Lee', phoneNumber: null, email: '', notes: '', tags: [], createdAt: '', updatedAt: ''};
+const tables = [{id: 't', label: 'Table 1', capacity: 4}, {id: 't2', label: 'Table 2', capacity: 4}];
+
+describe('schedule calendar', () => {
+    it('handles calendar boundaries and period navigation', () => {
+        expect(shiftScheduleDate('2024-02-28', 1)).toBe('2024-02-29');
+        expect(shiftSchedulePeriod('2024-01-31', 'month', 1)).toBe('2024-02-29');
+        expect(shiftSchedulePeriod('2026-01-01', 'day', -1)).toBe('2025-12-31');
+        expect(shiftSchedulePeriod('2026-06-10', 'week', 1)).toBe('2026-06-17');
+        expect(schedulePeriodDates('2026-06-10', 'day')).toEqual(['2026-06-10']);
+        expect(schedulePeriodDates('2026-06-10', 'week')).toEqual(['2026-06-08', '2026-06-09', '2026-06-10', '2026-06-11', '2026-06-12', '2026-06-13', '2026-06-14']);
+        expect(schedulePeriodDates('2026-06-10', 'month')).toHaveLength(42);
+        expect(schedulePeriodDates('2026-06-10', 'month')[0]).toBe('2026-06-01');
+    });
+
+    it('clips blocks and formats venue time', () => {
+        expect(scheduleBlockPosition(0, 120_000, 60_000, 180_000)).toEqual({top: 0, height: 1});
+        expect(scheduleBlockPosition(0, 60_000, 60_000, 180_000)).toBeNull();
+        expect(scheduleBlockPosition(0, 60_000, 60_000, 0)).toBeNull();
+        expect(formatScheduleTime(Date.parse('2026-06-10T09:00:00Z'), 'Europe/Paris')).toBe('11:00');
+        expect(formatScheduleDate('2026-06-10', {weekday: 'long'})).toBe('Wednesday');
+    });
+});
+
+describe('schedule data', () => {
+    it('expands service hours for bookings outside opening hours', () => {
+        expect(getScheduleWindow(venue, booking.serviceDate, [booking], 'UTC')).toEqual({
+            start: Date.parse(booking.startsAt), end: Date.parse('2026-06-10T22:00:00Z'),
+        });
+        expect(getScheduleWindow(venue, '2026-06-11', [], 'UTC')).toEqual({
+            start: Date.parse('2026-06-11T00:00:00Z'), end: Date.parse('2026-06-12T00:00:00Z'),
+        });
+    });
+
+    it('counts unique seated tables and excludes cancelled bookings', () => {
+        const reservations = [booking, {...booking, id: 'b2'}, {...booking, id: 'b3', tableId: 't2', status: 'confirmed' as const},
+            {...booking, id: 'b4', status: 'cancelled' as const}];
+        expect(getScheduleMetrics(reservations, tables)).toEqual({reservations: 3, guests: 6, seatedTables: 1, totalTables: 2, occupancy: 50});
+        expect(getScheduleMetrics([], []).occupancy).toBe(0);
+        expect(getScheduleBookings(reservations, [guest], true)).toHaveLength(3);
+        expect(getScheduleBookings([booking], [guest], true)[0]).toMatchObject({guestName: 'Ada Lee', editable: true});
+        expect(getScheduleBookings([{...booking, status: 'completed'}], [], true)[0]).toMatchObject({guestName: 'Guest', editable: false});
+        expect(getScheduleBookings([{...booking, endsAt: 'invalid'}], [], true)).toEqual([]);
+        expect(guestDisplayName(undefined)).toBe('Guest');
+        expect(isCancelled({...booking, status: 'no_show'})).toBe(true);
+        expect(reservationDate(booking)).toBe(booking.serviceDate);
+    });
+});

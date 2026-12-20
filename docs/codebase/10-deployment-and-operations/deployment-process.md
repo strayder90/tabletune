@@ -6,18 +6,19 @@ This page describes the CI workflow, hosting targets, and the rules/indexes depl
 
 ## Overview
 
-`.github/workflows/firebase-hosting-merge.yml` triggers on pushes to `develop` and on `workflow_dispatch`. Pushes deploy Hosting to `staging`; manual dispatch selects `staging` or `production`. The workflow injects Firebase secrets, writes a service-account file, installs the Firebase CLI, and creates a `release-*` tag.
+`.github/workflows/firebase-hosting-merge.yml` runs checks on pull requests and pushes to `develop` and `main`. Pushes to `develop` deploy staging Hosting. Manual dispatch selects staging from `develop` or production from `main`.
 
 | Aspect | Behaviour |
 |---|---|
 | Push to `develop` | Deploy staging |
 | Manual dispatch | Choose staging or production |
-| Rules/indexes | No CI step |
-| Runtime | `ubuntu-latest`, Node 20 |
+| Indexes | Deployed before Hosting to `tabletuneio` |
+| Rules | Manual deployment |
+| Runtime | `ubuntu-latest`, Node 22 |
 
 ## Architecture
 
-The workflow injects the seven `VITE_FIREBASE_*` keys from GitHub secrets and writes `FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO` to `service-account.json` for CLI authentication. `firebase.json` wires rules and indexes files, but deployment of those files is a manual operator task.
+The workflow injects the seven `VITE_FIREBASE_*` keys from GitHub secrets and writes `FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO` to a temporary file for CLI authentication. Both Hosting targets share the `tabletuneio` Firestore project.
 
 ## Implementation Details
 
@@ -25,8 +26,8 @@ The workflow injects the seven `VITE_FIREBASE_*` keys from GitHub secrets and wr
 - Build environment receives `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, and `VITE_FIREBASE_MEASUREMENT_ID`.
 - The service-account secret is written to a temporary JSON file, validated, and used for Firebase CLI auth.
 - Hosting deploy targets `staging` on push and either target on manual dispatch.
-- A `release-*` git tag is created during deployment.
-- Firestore rules and indexes are not deployed by CI; `npm run test:rules` runs locally in the emulator only.
+- Firestore indexes are deployed before Hosting. Index builds may continue after the deploy command returns.
+- Firestore rules require a separate operator deployment. `npm run test:rules` runs in the emulator in CI.
 
 ## Source Code References
 
@@ -42,7 +43,7 @@ Deployment consumes [Build and Release](../10-deployment-and-operations/build-an
 ## Important Considerations
 
 - Hardened rules are wired and emulator-verified but not confirmed live; the actual remote state is NOT VERIFIED.
-- There is no CI step for rules or indexes; operators must deploy them manually.
+- Review rules separately before deploying them to the shared project.
 - Secret values are never recorded here; only key names appear.
 - Firebase Hosting serves an SPA rewrite, so deep links resolve to `index.html`.
 
@@ -57,4 +58,4 @@ Deployment consumes [Build and Release](../10-deployment-and-operations/build-an
 > **Status:** Implemented
 > **Scope covered:** CI triggers, hosting targets, secrets usage, and deployment gaps.
 > **Verified against:** `.github/workflows/firebase-hosting-merge.yml`, `firebase.json`
-> **Not covered / gaps:** Rules/indexes deploy is manual; live project state is NOT VERIFIED.
+> **Not covered / gaps:** Rules deployment is manual; live project state is NOT VERIFIED.

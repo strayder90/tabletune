@@ -4,7 +4,7 @@
 Describes tests that exercise multiple layers together, especially Firestore security rules under the emulator. Audience: developers validating authorization or provider-wired components.
 
 ## Overview
-Integration coverage comes from four Firestore-emulator rule suites and from React Testing Library tests that render components with their real providers and mocked SDK boundaries. There is no separate integration-test runner or dedicated integration configuration.
+Integration coverage includes four Firestore-emulator rule suites, reservation transaction tests against the emulator, and React Testing Library tests with mocked SDK boundaries.
 
 | Suite | File | Focus |
 |---|---|---|
@@ -14,6 +14,7 @@ Integration coverage comes from four Firestore-emulator rule suites and from Rea
 | Resource permissions | `scripts/rules-tests/resource-permissions-rules.test.mjs` | CRUD bit checks |
 
 ## Architecture
+`npm run test:rules` also runs `src/services/__tests__/reservation-transactions.emulator.test.ts` using `vitest.emulator.config.ts` to verify conflicts, moves and protected writes against the emulator.
 `npm run test:rules` starts the Firestore emulator for project `demo-tabletune` via `firebase emulators:exec` and runs all four suites with `@firebase/rules-unit-testing`. These suites validate the deny-all root, tenant scoping, role ownership checks, and bitmask-based CRUD gates in `.config/firebase/firestore.rules`. Component-level integration uses `src/testing/setup.ts` and `src/testing/permissionGate.ts` to render guarded UI with auth and query state supplied.
 
 ## Implementation Details

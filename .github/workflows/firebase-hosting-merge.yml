@@ -160,7 +160,7 @@ jobs:
 
           echo "TARGET=$ENV" >> "$GITHUB_OUTPUT"
 
-      - name: Deploy to Firebase Hosting
+      - name: Deploy Firestore indexes and Firebase Hosting
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO }}
           TARGET: ${{ steps.env.outputs.TARGET }}
@@ -174,5 +174,6 @@ jobs:
           printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$credential_file"
           jq -e 'has("project_id") and has("client_email") and has("private_key")' "$credential_file" > /dev/null
           export GOOGLE_APPLICATION_CREDENTIALS="$credential_file"
+          ./node_modules/.bin/firebase deploy --only firestore:indexes --project tabletuneio
           ./node_modules/.bin/firebase deploy --only "hosting:$TARGET" --project tabletuneio
           echo "Deployed $GITHUB_SHA to $TARGET" >> "$GITHUB_STEP_SUMMARY"

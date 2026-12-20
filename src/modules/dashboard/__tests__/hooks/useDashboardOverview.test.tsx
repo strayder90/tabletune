@@ -278,7 +278,7 @@ describe('useDashboardOverview', () => {
         const metricById = new Map(result.current.metrics.map((m) => [m.id, m.value]));
         expect(metricById.get('metric-reservations')).toBe('2');
         expect(metricById.get('metric-guests')).toBe('4');
-        expect(metricById.get('metric-occupancy')).toBe('100%');
+        expect(metricById.get('metric-occupancy')).toBe('50%');
         expect(metricById.get('metric-vip')).toBe('1');
         expect(result.current.feedItems).toHaveLength(2);
         // r-2 waiting → activity time = updatedAt (21:05) → sorts first

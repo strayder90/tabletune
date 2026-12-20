@@ -6,11 +6,11 @@ This page records composite-index coverage and the query-key conventions used fo
 
 ## Overview
 
-`.config/firebase/firestore.indexes.json` declares 32 composite indexes and an empty `fieldOverrides` list. Reads are cached by TanStack Query under hierarchical keys from `src/hooks/queryKeys.ts`, so mutations invalidate a precise subtree.
+`.config/firebase/firestore.indexes.json` declares 34 composite indexes and an empty `fieldOverrides` list. Reads are cached by TanStack Query under hierarchical keys from `src/hooks/queryKeys.ts`, so mutations invalidate a precise subtree.
 
 | Collection group | Index count |
 |---|---|
-| `reservations` | 9 |
+| `reservations` | 11 |
 | `events`, `floorMaps` | 5 each |
 | `eventFloorMaps` | 4 |
 | `tables`, `activity_logs`, `operations_feed` | 2 each |
@@ -23,6 +23,9 @@ Query key factories root at the collection name and expose `byVenue`, `byEvent`,
 ## Implementation Details
 
 Representative indexes:
+
+- `reservations(organizationId, venueId, serviceDate)` and `reservations(organizationId, venueId, date)` support date-range schedule reads for service and legacy event bookings.
+- If Firestore reports a failed precondition for a schedule range query, the client falls back to a tenant-scoped read and filters the venue and dates locally. Deploy the indexes to keep reads bounded by date.
 
 - `events(venueId ASC, dateIso DESC)` and `events(venueId, status, dateIso DESC)`
 - `tables(venueId, status)`

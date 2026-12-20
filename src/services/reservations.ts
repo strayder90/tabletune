@@ -1,14 +1,10 @@
 import {
     collection,
-    addDoc,
     doc,
     getDoc,
     getDocs,
-    updateDoc,
-    deleteDoc,
     query,
     where,
-    serverTimestamp,
 } from 'firebase/firestore';
 import type {
     DocumentReference,
@@ -19,17 +15,21 @@ import {db} from '@/firebase/firebase';
 import {readFormattedDocuments} from '@/services/formattedReads';
 import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
+import {writeReservationAtomically} from '@/services/reservation-transactions';
+import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 import type {
     Reservation,
     CreateReservationInput,
     UpdateReservationInput,
     ReservationStatus,
     ExtraReservationUpdates,
+    ServiceReservation,
+    ScheduleReservation,
+    CreateServiceReservationInput,
+    UpdateServiceReservationInput,
 } from '@/types/firestore';
 
 const COLLECTION_NAME = 'reservations' as const;
-
-const ACTIVE_RESERVATION_STATUSES: ReservationStatus[] = ['pending', 'confirmed', 'arrived', 'checked_in', 'waiting'];
 
 export {ACTIVE_RESERVATION_STATUSES};
 
@@ -141,7 +141,7 @@ export async function getReservationsByEventWithStatus(
  * Returns an empty array when no reservations are found.
  */
 export async function getReservationsByVenue(venueId: string, organizationId: string): Promise<Reservation[]> {
-    return readFormattedDocuments<Reservation>(
+    const reservations = await readFormattedDocuments<ScheduleReservation>(
         () => query(
             collection(db, COLLECTION_NAME),
             where('organizationId', '==', organizationId),
@@ -149,6 +149,9 @@ export async function getReservationsByVenue(venueId: string, organizationId: st
         ),
         `Failed to get reservations for venue ${venueId}`
     );
+
+    // Existing event views require an event ID and date/time fields.
+    return reservations.filter((item): item is Reservation => item.bookingType !== 'service');
 }
 
 /**
@@ -179,13 +182,7 @@ export async function getReservationsByGuest(guestId: string, organizationId: st
  */
 export async function createReservation(data: CreateReservationInput): Promise<string> {
     try {
-        const docRef = await addDoc(collection(db, COLLECTION_NAME), {
-            ...data,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-        });
-
-        return docRef.id;
+        return await writeReservationAtomically({create: data});
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, 'Failed to create reservation');
     }
@@ -202,10 +199,7 @@ export async function updateReservation(
     data: UpdateReservationInput
 ): Promise<void> {
     try {
-        await updateDoc(reservationDocRef(reservationId), {
-            ...data,
-            updatedAt: serverTimestamp(),
-        });
+        await writeReservationAtomically({id: reservationId, changes: data});
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(
             error,
@@ -234,12 +228,11 @@ export async function moveReservationToWaitingList(
     extraUpdates?: ExtraReservationUpdates
 ): Promise<void> {
     try {
-        await updateDoc(reservationDocRef(reservationId), {
+        await writeReservationAtomically({id: reservationId, changes: {
             status: 'waiting',
             tableId: null,
             ...extraUpdates,
-            updatedAt: serverTimestamp(),
-        });
+        }});
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(
             error,
@@ -253,12 +246,98 @@ export async function moveReservationToWaitingList(
  */
 export async function deleteReservation(reservationId: string): Promise<void> {
     try {
-        await deleteDoc(reservationDocRef(reservationId));
+        await writeReservationAtomically({id: reservationId, remove: true});
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(
             error,
             `Failed to delete reservation ${reservationId}`
         );
+    }
+}
+
+export async function getServiceReservations(
+    organizationId: string, venueId: string, fromServiceDate: string, throughServiceDate: string
+): Promise<ServiceReservation[]> {
+    const records = await readFormattedDocuments<ServiceReservation>(() => query(
+        collection(db, COLLECTION_NAME),
+        where('organizationId', '==', organizationId),
+        where('venueId', '==', venueId),
+        where('serviceDate', '>=', fromServiceDate),
+        where('serviceDate', '<=', throughServiceDate)
+    ), 'Failed to get service reservations');
+
+    return records.filter((record) => record.bookingType === 'service');
+}
+
+/** Includes legacy event bookings for display; their duration is unknown. */
+export async function getScheduleReservations(
+    organizationId: string, venueId: string, fromServiceDate: string, throughServiceDate: string
+): Promise<ScheduleReservation[]> {
+    try {
+        const [service, events] = await Promise.all([
+            getServiceReservations(organizationId, venueId, fromServiceDate, throughServiceDate),
+            readFormattedDocuments<ScheduleReservation>(() => query(
+                collection(db, COLLECTION_NAME),
+                where('organizationId', '==', organizationId),
+                where('venueId', '==', venueId),
+                where('date', '>=', fromServiceDate),
+                where('date', '<=', throughServiceDate)
+            ), 'Failed to get event reservations for the schedule'),
+        ]);
+
+        return [...service, ...events.filter((booking) => booking.bookingType !== 'service')];
+    } catch (error) {
+        // Composite indexes can be unavailable until the Firestore deployment finishes.
+        // Keep the tenant constraint on every fallback query.
+        if (!(error instanceof FirestoreServiceError) || !['failed-precondition', 'firestore/failed-precondition'].includes(error.code)) {
+            throw error;
+        }
+
+        return getScheduleReservationsWithoutDateIndex(organizationId, venueId, fromServiceDate, throughServiceDate);
+    }
+}
+
+async function getScheduleReservationsWithoutDateIndex(
+    organizationId: string, venueId: string, fromDate: string, throughDate: string
+): Promise<ScheduleReservation[]> {
+    let records: ScheduleReservation[];
+    const read = (includeVenue: boolean) => readFormattedDocuments<ScheduleReservation>(() => query(
+        collection(db, COLLECTION_NAME),
+        where('organizationId', '==', organizationId),
+        ...(includeVenue ? [where('venueId', '==', venueId)] : [])
+    ), 'Failed to get reservations for the schedule');
+
+    try {
+        records = await read(true);
+    } catch (error) {
+        if (!(error instanceof FirestoreServiceError) || !['failed-precondition', 'firestore/failed-precondition'].includes(error.code)) {
+            throw error;
+        }
+
+        records = await read(false);
+    }
+
+    return records.filter((booking) => {
+        const date = booking.bookingType === 'service' ? booking.serviceDate : booking.date;
+
+        return booking.organizationId === organizationId && booking.venueId === venueId &&
+            typeof date === 'string' && date.slice(0, 10) >= fromDate && date.slice(0, 10) <= throughDate;
+    });
+}
+
+export async function createServiceReservation(data: CreateServiceReservationInput): Promise<string> {
+    try {
+        return await writeReservationAtomically({create: data});
+    } catch (error) {
+        throw mapToFirestoreServiceError(error, 'Failed to create service reservation');
+    }
+}
+
+export async function updateServiceReservation(id: string, data: UpdateServiceReservationInput): Promise<void> {
+    try {
+        await writeReservationAtomically({id, changes: data});
+    } catch (error) {
+        throw mapToFirestoreServiceError(error, 'Failed to update service reservation');
     }
 }
 

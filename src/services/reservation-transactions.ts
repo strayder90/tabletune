@@ -1,0 +1,160 @@
+import {collection, doc, getDocs, query, runTransaction, serverTimestamp, Timestamp, where} from 'firebase/firestore';
+
+import {db} from '@/firebase/firebase';
+import type {CreateReservationInput, CreateServiceReservationInput, ScheduleReservation, UpdateReservationInput, UpdateServiceReservationInput, Venue} from '@/types/firestore';
+import {formatDocumentDates} from '@/utils/date-utils';
+import {bookingInterval, bookingsConflict, refreshBookingInterval, type TableBookingInterval} from '@/services/reservation-availability';
+import {FirestoreServiceError} from '@/services/errors';
+
+type Changes = UpdateReservationInput | UpdateServiceReservationInput;
+type CreateData = CreateReservationInput | CreateServiceReservationInput;
+interface TableLock {
+    organizationId: string;
+    venueId: string;
+    revision: number;
+    lastReservationId: string;
+    entries: Record<string, TableBookingInterval>;
+}
+
+function storedFields(data: CreateData | Changes): Record<string, unknown> {
+    const result: Record<string, unknown> = {...data};
+
+    for (const key of ['startsAt', 'endsAt'] as const) {
+        if (key in result) {
+            const date = new Date(String(result[key]));
+
+            if (!Number.isFinite(date.getTime())) throw new FirestoreServiceError('reservation/invalid-time', 'Invalid booking time');
+            result[key] = Timestamp.fromDate(date);
+        }
+    }
+
+    return result;
+}
+
+function validateServiceBooking(reservation: ScheduleReservation): void {
+    if (reservation.bookingType !== 'service') return;
+    const start = Date.parse(reservation.startsAt);
+    const end = Date.parse(reservation.endsAt);
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(reservation.serviceDate) || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+        throw new FirestoreServiceError('reservation/invalid-time', 'A valid service date and booking interval are required');
+    }
+
+    if (!Number.isInteger(reservation.guestsCount) || reservation.guestsCount < 1) {
+        throw new FirestoreServiceError('reservation/invalid-guests', 'Guest count must be at least one');
+    }
+}
+
+/**
+ * All table assignments share a lock document. Transactions serialize concurrent
+ * changes to the same table, including changes made by the event workflow.
+ */
+export async function writeReservationAtomically(
+    operation: {create: CreateData} | {id: string; changes: Changes} | {id: string; remove: true}
+): Promise<string> {
+    const ref = 'create' in operation ? doc(collection(db, 'reservations')) : doc(db, 'reservations', operation.id);
+
+    return runTransaction(db, async (transaction) => {
+        const snapshot = 'create' in operation ? null : await transaction.get(ref);
+
+        if (snapshot && !snapshot.exists()) throw new FirestoreServiceError('reservation/not-found', 'Reservation not found');
+        const before = snapshot?.exists()
+            ? formatDocumentDates({id: ref.id, ...snapshot.data()}) as ScheduleReservation : null;
+        const after = 'remove' in operation ? null : {
+            ...before,
+            ...('create' in operation ? {status: 'pending'} : {}),
+            ...('create' in operation ? operation.create : operation.changes),
+            ...('create' in operation && 'serviceDate' in operation.create ? {bookingType: 'service'} : {}),
+            id: ref.id,
+        } as ScheduleReservation;
+
+        if (after) validateServiceBooking(after);
+        const scope = after ?? before;
+
+        if (!scope?.organizationId || !scope.venueId) throw new FirestoreServiceError('reservation/invalid-scope', 'Venue and organization are required');
+        const tableIds = [...new Set([before?.tableId, after?.tableId].filter((id): id is string => !!id))];
+        const locks = new Map<string, TableLock>();
+        let venue: Venue | null = null;
+
+        if (tableIds.length) {
+            const venueSnapshot = await transaction.get(doc(db, 'venues', scope.venueId));
+
+            if (!venueSnapshot.exists() || venueSnapshot.data().organizationId !== scope.organizationId) {
+                throw new FirestoreServiceError('reservation/invalid-scope', 'Venue does not belong to this organization');
+            }
+            venue = {id: venueSnapshot.id, ...venueSnapshot.data()} as Venue;
+        }
+
+        for (const tableId of tableIds) {
+            const table = await transaction.get(doc(db, 'tables', tableId));
+
+            if (!table.exists() || table.data().venueId !== scope.venueId) {
+                throw new FirestoreServiceError('reservation/invalid-table', 'Table does not belong to this venue');
+            }
+
+            if (after?.bookingType === 'service' && after.tableId === tableId && after.guestsCount > table.data().capacity) {
+                throw new FirestoreServiceError('reservation/capacity', 'Guest count exceeds table capacity');
+            }
+            const lockSnapshot = await transaction.get(doc(db, 'reservationTableLocks', tableId));
+
+            if (lockSnapshot.exists()) {
+                const lock = lockSnapshot.data() as TableLock;
+
+                if (lock.organizationId !== scope.organizationId || lock.venueId !== scope.venueId) {
+                    throw new FirestoreServiceError('reservation/invalid-scope', 'Table lock scope mismatch');
+                }
+                locks.set(tableId, {...lock, entries: {...lock.entries}});
+            } else {
+                // Seed once from legacy records. A concurrent new writer also reads
+                // this missing lock, so the transaction retries if it creates it.
+                const existing = await getDocs(query(collection(db, 'reservations'),
+                    where('organizationId', '==', scope.organizationId), where('venueId', '==', scope.venueId)));
+                const entries: Record<string, TableBookingInterval> = {};
+
+                for (const item of existing.docs) {
+                    const booking = formatDocumentDates({id: item.id, ...item.data()}) as ScheduleReservation;
+
+                    if (booking.tableId !== tableId) continue;
+                    const interval = bookingInterval(booking, venue!);
+
+                    if (interval) entries[item.id] = interval;
+                }
+                locks.set(tableId, {organizationId: scope.organizationId, venueId: scope.venueId, revision: 0, lastReservationId: ref.id, entries});
+            }
+        }
+
+        for (const [tableId, lock] of locks) {
+            delete lock.entries[ref.id];
+
+            if (after?.tableId === tableId) {
+                const interval = bookingInterval(after, venue!);
+
+                if (interval) {
+                    if (Object.values(lock.entries).some((other) => bookingsConflict(interval, refreshBookingInterval(other, venue!)))) {
+                        throw new FirestoreServiceError('reservation/table-conflict', 'This table is already reserved during that time');
+                    }
+                    lock.entries[ref.id] = interval;
+                }
+            }
+        }
+
+        // All transaction reads precede writes.
+        for (const [tableId, lock] of locks) {
+            transaction.set(doc(db, 'reservationTableLocks', tableId), {...lock, revision: lock.revision + 1, lastReservationId: ref.id});
+        }
+
+        if ('create' in operation) {
+            const fields = storedFields(operation.create);
+            fields.status ??= 'pending';
+
+            if ('serviceDate' in operation.create) fields.bookingType = 'service';
+            transaction.set(ref, {...fields, createdAt: serverTimestamp(), updatedAt: serverTimestamp()});
+        } else if ('remove' in operation) {
+            transaction.delete(ref);
+        } else {
+            transaction.update(ref, {...storedFields(operation.changes), updatedAt: serverTimestamp()});
+        }
+
+        return ref.id;
+    });
+}

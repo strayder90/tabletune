@@ -1,6 +1,24 @@
 {
     "indexes": [
         {
+            "collectionGroup": "reservations",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "serviceDate", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "reservations",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "date", "order": "ASCENDING"}
+            ]
+        },
+        {
             "collectionGroup": "events",
             "queryScope": "COLLECTION",
             "fields": [

@@ -7,6 +7,17 @@ export type TableShape = 'round' | 'square' | 'rectangle' | 'vip_booth';
 /** free → reserved → occupied → free (ADR-009) */
 export type TableStatus = 'free' | 'reserved' | 'occupied';
 
+export type ServiceWeekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+/** Local wall-clock hours. A closing time at or before opening ends on the following day. */
+export interface ServicePeriod {
+    opens: string;
+    closes: string;
+}
+export type VenueServiceHours = Record<ServiceWeekday, ServicePeriod[]> & {
+    dateOverrides?: Record<string, ServicePeriod[]>;
+    closed?: boolean;
+};
+
 
 // ── Interfaces ──
 
@@ -31,6 +42,8 @@ export interface Venue {
     address: string;
     ownerId: string;
     active: boolean;
+    timeZone?: string;
+    serviceHours?: VenueServiceHours;
     createdAt: string;
     updatedAt: string;
 }
@@ -90,6 +103,8 @@ export interface CreateVenueInput {
     address: string;
     ownerId: string;
     active: boolean;
+    timeZone?: string;
+    serviceHours?: VenueServiceHours;
 }
 
 export interface UpdateVenueInput {
@@ -97,6 +112,8 @@ export interface UpdateVenueInput {
     type?: VenueType;
     address?: string;
     active?: boolean;
+    timeZone?: string;
+    serviceHours?: VenueServiceHours;
 }
 
 export interface CreateTableInput {
@@ -440,6 +457,8 @@ export interface Reservation {
     organizationId: string;
     venueId: string;
     eventId: string;
+    /** Absent on legacy event bookings. */
+    bookingType?: 'event';
     guestId: string;
     tableId: string | null;
     status: ReservationStatus;
@@ -455,6 +474,19 @@ export interface Reservation {
     updatedAt: string;
     createdBy: string;
 }
+
+/** Restaurant bookings share the reservations collection with event bookings. */
+export interface ServiceReservation extends Omit<Reservation, 'eventId' | 'bookingType' | 'date' | 'time'> {
+    bookingType: 'service';
+    eventId?: null;
+    /** Local operating date in the venue's timezone, independent of midnight. */
+    serviceDate: string;
+    /** UTC ISO instants at the application boundary. */
+    startsAt: string;
+    endsAt: string;
+}
+
+export type ScheduleReservation = Reservation | ServiceReservation;
 
 export interface ActivityLog {
     id: string;
@@ -545,6 +577,28 @@ export interface CreateReservationInput {
     reservedBy?: string;
     createdBy: string;
 }
+
+export interface CreateServiceReservationInput {
+    organizationId: string;
+    venueId: string;
+    guestId: string;
+    tableId: string | null;
+    status: ReservationStatus;
+    guestsCount: number;
+    serviceDate: string;
+    startsAt: string;
+    endsAt: string;
+    createdBy: string;
+    reservedBy: string;
+    notes?: string;
+    tag?: ReservationTag;
+    deposit?: number;
+    depositCurrency?: string;
+}
+
+export type UpdateServiceReservationInput = Partial<Pick<ServiceReservation,
+    'tableId' | 'status' | 'guestsCount' | 'serviceDate' | 'startsAt' | 'endsAt' | 'notes' | 'tag' | 'reservedBy'
+>>;
 
 export interface UpdateReservationInput {
     tableId?: string | null;

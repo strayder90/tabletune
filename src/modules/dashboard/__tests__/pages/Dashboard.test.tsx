@@ -42,6 +42,10 @@ vi.mock('@modules/dashboard/hooks/useDashboardOverview', () => ({
     useDashboardOverview: mockUseDashboardOverview,
 }));
 
+vi.mock('@modules/dashboard/components/RestaurantDashboard', () => ({
+    default: () => <div data-testid='restaurant-dashboard'>Restaurant service</div>,
+}));
+
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => ({
         id: 'venue-1',
@@ -321,16 +325,14 @@ describe('Dashboard', () => {
         expect(getMediaRuleStyle(header, 'top', 900)).toBe('12px');
     });
 
-    test('renders empty state when there are no active events', () => {
+    test('renders restaurant service when there are no active events', () => {
         renderDashboard();
 
         expect(screen.getByText('Club Exclusive')).toBeInTheDocument();
         // "Overview" appears both as a heading and as the MobileBottomNav button
         expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);
-        expect(screen.getByText('No data to show')).toBeInTheDocument();
-        expect(screen.getByText('There is no current active event.')).toBeInTheDocument();
-        expect(screen.getByText('No Active Events')).toBeInTheDocument();
-        expect(screen.getByText('Activate an event to view it\'s data here.')).toBeInTheDocument();
+        expect(screen.getByText('Restaurant service')).toBeInTheDocument();
+        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
         expect(screen.queryByText('Average Occupancy')).not.toBeInTheDocument();
         // Feed header is gated on the active event — hidden in the empty state
         expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
@@ -931,8 +933,7 @@ describe('Dashboard', () => {
         renderDashboard();
 
         expect(screen.getByText('Failed to log out')).toBeInTheDocument();
-        // Info banner (no active event) + error alert are both role="alert"
-        expect(screen.getAllByRole('alert')).toHaveLength(2);
+        expect(screen.getAllByRole('alert')).toHaveLength(1);
     });
 
     test('display name uses user name when available', () => {
@@ -1068,7 +1069,7 @@ describe('Dashboard', () => {
             });
 
             // No re-render side effect: dashboard stays in the empty state
-            expect(screen.getByText('No data to show')).toBeInTheDocument();
+            expect(screen.getByText('Restaurant service')).toBeInTheDocument();
             // Header row (static) remains, but no feed card content or feed heading
             expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
             expect(screen.queryByText('Real-time event operations and recent activity.')).not.toBeInTheDocument();

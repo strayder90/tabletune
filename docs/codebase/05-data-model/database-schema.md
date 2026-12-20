@@ -27,7 +27,7 @@ The actively referenced collections and their key fields are:
 |---|---|---|
 | `organizations/{id}` | `name`, `slug`, `type`, `status`, `ownerId`, `createdBy`, `trialEndsAt` | org root; single-owner orgs use `organizationId == ownerUid` |
 | `users/{uid}` | `organizationId`, `role`, `roleId`, `venueIds`, `isActive`, `preferences`, canonical `phoneNumber: string \| null` (no legacy `phone`) | org; `roleId` points to a same-org role |
-| `venues/{id}` | `organizationId`, `ownerId`, `name`, `type`, `active` | org, owner |
+| `venues/{id}` | `organizationId`, `ownerId`, `name`, `type`, `active`, optional `timeZone`, `serviceHours` | org, owner |
 | `roles/{id}` | `organizationId`, `kind`, `permissions`, `capabilities` | org; seeded IDs `<orgId>:<kind>` |
 | `permissions/{id}` | `type`, `resource`/`capability`, `actions`, `groupId` | global read-only catalog |
 | `floorMaps/{id}` | `venueId`, `organizationId`, `canvasWidth`, `canvasHeight`, `gridStep`, `activeMap` | org and venue; also holds legacy onboarding shape |
@@ -35,7 +35,8 @@ The actively referenced collections and their key fields are:
 | `events/{id}` | `organizationId`, `venueId`, `name`, `status`, `floorMapSnapshotId`, `previousStatus` | org and venue |
 | `eventFloorMaps/{id}` | `eventId`, `venueId`, `organizationId`, `originalFloorMapId`, `canvasData` | org and venue; immutable |
 | `guestProfiles/{id}` | `organizationId`, `firstName`, `lastName`, `phoneNumber: string \| null`, `email`, `tags` | org; non-blank `phoneNumber` dedup |
-| `reservations/{id}` | `organizationId`, `venueId`, `eventId`, `guestId`, `tableId`, `status` | org, venue, event |
+| `reservations/{id}` | `organizationId`, `venueId`, `guestId`, `tableId`, `status`; event bookings have `eventId`, `date`, `time`; service bookings have `bookingType: service`, `serviceDate`, timestamp `startsAt`, `endsAt` | org, venue |
+| `reservationTableLocks/{tableId}` | `organizationId`, `venueId`, `revision`, `lastReservationId`, `entries` | org, venue, table |
 | `activity_logs/{id}` | `organizationId`, `venueId` (nullable), `userId`, `entityType`, `action`, `diff` | org or venue; append-only |
 
 `operations_feed` has no type or service and is Planned; only two indexes exist for it.
@@ -54,6 +55,9 @@ Field relationships are expanded in [Entity Relationships](../05-data-model/enti
 ## Important Considerations
 
 - `Table` documents are pure structural objects; status is derived from reservations, not stored.
+- Service hours contain local opening and closing periods by weekday, optional date overrides and a closure flag.
+  Closing at or before opening denotes an overnight period. Service booking instants are Firestore timestamps
+  returned as UTC ISO strings by the service layer.
 - The `floorMaps` collection is heterogeneous: production docs carry `organizationId` and canvas config, while legacy onboarding docs carry `ownerId` and `hasBeenUpdated`.
 - `activity_logs` keeps its snake_case collection name intentionally.
 - `guestKeys.all` uses `['guest_profiles']` although the collection is `guestProfiles`; the cache key does not affect data paths.

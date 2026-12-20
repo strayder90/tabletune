@@ -8,6 +8,7 @@ import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
+import RestaurantDashboard from '@modules/dashboard/components/RestaurantDashboard';
 import EventFloorPreview from '@modules/dashboard/components/EventFloorPreview';
 import LiveOperationsFeedHeader from '@modules/dashboard/components/LiveOperationsFeedHeader';
 import LiveStatusCard from '@modules/dashboard/components/LiveStatusCard';
@@ -30,6 +31,7 @@ function Dashboard(): React.JSX.Element {
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
     const {hasCapability} = usePermissionGate();
     const {
+        venueId,
         activeEvent,
         metrics,
         feedItems,
@@ -160,7 +162,7 @@ function Dashboard(): React.JSX.Element {
                         <LoadingSpinner />
                     ) : (
                         <>
-                            {!hasActiveEvent ? (
+                            {!hasActiveEvent && !venueId ? (
                                 <PageInfoBanner>
                                     <AlertTitle>No Active Events</AlertTitle>
                                     <Typography variant='body2' sx={{color: 'textMuted'}}>
@@ -291,7 +293,7 @@ function Dashboard(): React.JSX.Element {
                                         </Box>
                                     ) : null}
                                 </Box>
-                            ) : (
+                            ) : venueId ? <RestaurantDashboard /> : (
                                 <Box
                                     sx={{
                                         display: 'flex',

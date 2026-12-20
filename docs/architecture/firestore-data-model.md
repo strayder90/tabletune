@@ -1,6 +1,8 @@
 # Firestore Data Model
 
 > Authoritative Firestore collection schemas, relationships, and migration plan.
+>
+> **Update 2026-12-19:** Restaurant service and event bookings share `reservations`. Per-table `reservationTableLocks` coordinate booking writes in transactions. Venue timezone and service hours support the schedule. See the [database schema](../codebase/05-data-model/database-schema.md) for current fields.
 > All decisions resolved — no open items.
 >
 > **Update 2026-06-20:** Collections for Phases 2-5 (organizations, venues, tables, floor_maps, events, guest_profiles,

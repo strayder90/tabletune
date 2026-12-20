@@ -4,7 +4,7 @@
 Catalogues the Firestore and auth service functions that form the application's internal data API. Audience: developers adding data operations or tracing a query to its collection.
 
 ## Overview
-Fourteen modules under `src/services/` export async functions that read and write named Firestore collections. They import the shared `db`, normalize errors through `errors.ts`, and normalize dates through `formatDocumentDates`. Hooks are the only non-service callers in the client.
+Modules under `src/services/` export async functions that read and write named Firestore collections. They import the shared `db`, normalize errors through `errors.ts`, and normalize dates through `formatDocumentDates`. Hooks are the only non-service callers in the client.
 
 | Service file | Collections touched | Notable exports |
 |---|---|---|
@@ -17,6 +17,7 @@ Fourteen modules under `src/services/` export async functions that read and writ
 | `activityLogs.ts` | `activity_logs` | `createActivityLog`, `logActivity` |
 
 ## Architecture
+`reservations.ts` delegates writes to `reservation-transactions.ts`, which updates the booking and its `reservationTableLocks` documents atomically. `reservation-availability.ts` checks table capacity and time conflicts across service and event bookings. Schedule reads use the venue and date range.
 Each service module owns the query and write logic for one or two collections, including tenant filters and batch operations. Batch writes implement event activation, floor-map activation, and event snapshot creation. `users.createUserIfAbsent` is transactional: it returns `false` without writing when `users/{userId}` already exists, otherwise writes once with `uid` enforced after caller data plus `venueIds`, `isActive`, `createdBy`, `createdAt`, and `updatedAt` defaults. Deletion guards such as `getFloorMapUsage` scan both direct `events.floorMapSnapshotId` references and `eventFloorMaps.originalFloorMapId` snapshots. Errors are normalized by `FirestoreServiceError` and its helpers before reaching hooks.
 
 ## Implementation Details

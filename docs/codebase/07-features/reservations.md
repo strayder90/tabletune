@@ -6,6 +6,19 @@ This page describes reservation CRUD, table assignment, and the reservation life
 
 ## Overview
 
+The `/operations/reservations/schedule` workspace uses the shared page shell, header and responsive `lg` container.
+The header opens the shared navigation drawer on desktop and mobile. The calendar sits below the header in a bordered panel with its own scrolling area. On the current service day,
+the grid initially scrolls to the current time. The workspace supports service-day bookings without an event.
+It uses the active venue's floor map, timezone and service hours. Day view positions bookings by table and
+duration, while week and month views summarize dates. Staff can create, edit, move and resize bookings with
+reservation permissions. The selected date's occupancy counts distinct tables with checked-in bookings.
+Bookings outside opening hours remain visible and can be created. Overnight service periods retain their
+opening date. Configure the timezone and hours in the venue form before editing service bookings.
+
+Event reservations remain in the same `reservations` collection. Legacy event bookings have no end time, so
+the schedule lists them separately and table conflict checks conservatively reserve the entire local date.
+The event workflow remains available for editing those bookings.
+
 `ReservationsPage` lists bookings with tabs, search, and stat cards. A reservation links an event, guest profile, and optional table. `ACTIVE_RESERVATION_STATUSES` determines which bookings block double assignment.
 
 ### Diagram D7 Reservation Lifecycle
@@ -89,7 +102,11 @@ Reservations drive derived [Tables](../07-features/tables.md) status and the [Fl
 - No transition validator exists: `updateReservationWithTableSync` writes any `ReservationStatus` directly, and `moveReservationToWaitingList` detaches from any current status (hardcoding `status:'waiting'` and `tableId:null`). Creation writes are `confirmed` (form default), `checked_in` (occupied), `completed` (terminal free edit), or `waiting` (wait-list add or live edit → detach); `pending` is a stored active value, not a creation status. Wait-list add takes `eventId` from the dialog's required Event select; the page filter remains data-scoping only.
 - Duplicate-table validation uses active statuses, so a waiting guest still blocks a double-booked table.
 - `guestKeys.all` uses `['guest_profiles']` while the collection is `guestProfiles`; this is a cache-key trap only.
-- No transaction or locking was found beyond batch writes; concurrent assignment behaviour is UNKNOWN.
+- Assigned-table mutations use `writeReservationAtomically` and per-table `reservationTableLocks` documents.
+  Transactions serialize concurrent app writes, check overlapping intervals and capacity, and release locks
+  when bookings move, end or are deleted. Existing records seed a lock on first use. Deploy the matching rules,
+  indexes and client together. Direct privileged or modified-client writes are outside the client-side overlap
+  check; a trusted server would be needed to enforce arbitrary interval conflicts against malicious clients.
 
 ## Related Documentation
 
@@ -100,6 +117,6 @@ Reservations drive derived [Tables](../07-features/tables.md) status and the [Fl
 ## Documentation Status
 
 > **Status:** Implemented
-> **Scope covered:** Reservation CRUD, assignment, statuses, wait-list add event selection, duplicate guards, and responsive filters.
+> **Scope covered:** Event and service-day reservation CRUD, assignment, statuses, schedule and duplicate guards.
 > **Verified against:** `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`), `src/modules/reservations/hooks/useReservationsPage.ts` (`useReservationsPage`), `src/modules/reservations/pages/ReservationsPage.tsx` (`ReservationsPage`), `src/modules/floorEditor/components/ReservationFormDialog.tsx` (`ReservationFormDialog`), `src/modules/floorEditor/utils/eventSelection.ts` (`selectDefaultEventId`, `formatEventStartDate`, `formatEventOptionLabel`), `src/modules/reservations/components/EventSelector.tsx` (`EventSelector`), `src/modules/reservations/components/ReservationSearch.tsx` (`ReservationSearch`), `src/modules/reservations/types.ts` (`EventSelectorProps`, `ReservationSearchProps`)
-> **Not covered / gaps:** Concurrent assignment behaviour is UNKNOWN.
+> **Not covered / gaps:** Legacy event bookings lack end times. See the conservative date blocking above.

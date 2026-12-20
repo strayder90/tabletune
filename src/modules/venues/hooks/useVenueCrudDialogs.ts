@@ -64,6 +64,8 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
                 type: values.type as VenueType,
                 address: values.address,
                 active: values.active,
+                ...(values.timeZone ? {timeZone: values.timeZone} : {}),
+                ...(values.serviceHours ? {serviceHours: values.serviceHours} : {}),
             };
 
             createVenue.mutate(input, {
@@ -92,6 +94,8 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
                 type: values.type as VenueType,
                 address: values.address,
                 active: values.active,
+                ...(values.timeZone ? {timeZone: values.timeZone} : {}),
+                ...(values.serviceHours ? {serviceHours: values.serviceHours} : {}),
             };
 
             updateVenue.mutate(

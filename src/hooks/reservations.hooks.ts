@@ -9,6 +9,10 @@ import type {
     UpdateReservationInput,
     ReservationStatus,
     ExtraReservationUpdates,
+    ServiceReservation,
+    ScheduleReservation,
+    CreateServiceReservationInput,
+    UpdateServiceReservationInput,
 } from '@/types/firestore';
 import {reservationKeys} from '@/hooks/queryKeys';
 import {useEventsByVenue, useEventsByOrganization, useEvent} from '@/hooks/events.hooks';
@@ -18,6 +22,61 @@ import {filterEventLinkedItemsForVisibleEvents, isDraftHiddenRole} from '@/utils
 function invalidateReservationQueries(client: QueryClient, reservationId: string): void {
     void client.invalidateQueries({queryKey: reservationKeys.detail(reservationId)});
     void client.invalidateQueries({queryKey: reservationKeys.all});
+}
+
+export function useServiceReservations(
+    organizationId: string | null | undefined, venueId: string | null | undefined,
+    fromServiceDate: string, throughServiceDate: string
+): UseQueryResult<ServiceReservation[], FirestoreServiceError> {
+    return useQuery({
+        queryKey: reservationKeys.service(organizationId!, venueId!, fromServiceDate, throughServiceDate),
+        queryFn: () => reservationService.getServiceReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate),
+        enabled: !!organizationId && !!venueId && !!fromServiceDate && !!throughServiceDate,
+    });
+}
+
+/** Service bookings plus event bookings visible to the current operator. */
+export function useScheduleReservations(
+    organizationId: string | null | undefined, venueId: string | null | undefined,
+    fromServiceDate: string, throughServiceDate: string, options?: {refetchInterval?: number}
+): UseQueryResult<ScheduleReservation[], FirestoreServiceError> {
+    const {role} = useEventVisibilityRole();
+    const events = useEventsByVenue(venueId, organizationId);
+    const visibleIds = new Set((events.data ?? []).map((event) => event.id));
+
+    return useQuery({
+        queryKey: reservationKeys.schedule(organizationId!, venueId!, fromServiceDate, throughServiceDate),
+        queryFn: () => reservationService.getScheduleReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate),
+        enabled: !!organizationId && !!venueId && !!fromServiceDate && !!throughServiceDate,
+        refetchInterval: options?.refetchInterval,
+        select: (bookings) => !isDraftHiddenRole(role) ? bookings : bookings.filter(
+            (booking) => booking.bookingType === 'service' || (events.isSuccess && visibleIds.has(booking.eventId))
+        ),
+    });
+}
+
+export function useCreateServiceReservation(): UseMutationResult<string, FirestoreServiceError, CreateServiceReservationInput> {
+    const client = useQueryClient();
+
+    return useMutation({
+        mutationFn: reservationService.createServiceReservation,
+        onSuccess: () => { void client.invalidateQueries({queryKey: reservationKeys.all}); },
+    });
+}
+
+export function useUpdateServiceReservation(): UseMutationResult<
+    void, FirestoreServiceError, {reservationId: string; data: UpdateServiceReservationInput}
+> {
+    const client = useQueryClient();
+
+    return useMutation({
+        mutationFn: ({reservationId, data}) => reservationService.updateServiceReservation(reservationId, data),
+        onSuccess: (_data, {reservationId}) => invalidateReservationQueries(client, reservationId),
+    });
+}
+
+export function useDeleteServiceReservation(): UseMutationResult<void, FirestoreServiceError, string> {
+    return useDeleteReservation();
 }
 
 /**

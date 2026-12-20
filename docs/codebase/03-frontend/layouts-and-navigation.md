@@ -18,6 +18,8 @@ Two layouts cover the application: `AuthorizationLayout` wraps sign-in, and `Das
 `DashboardLayout` provides the persistent chrome for events, tables, reservations, staff, roles, and settings pages. Navigation items are described by a shared gate vocabulary and filtered through `isNavItemVisible`, `isNavGateSatisfied`, and `anyGate` so that the drawer, bottom bar, and routes cannot drift. Settings cards apply their own gates through `isSettingsGateSatisfied`. Page primitives from the app module keep headers and scroll containers consistent across modules.
 
 ## Implementation Details
+
+The schedule uses `PageHeader` with `showDrawerOnMobile` to expose the navigation button at every breakpoint. Other pages retain the default desktop-only header button.
 `AuthorizationLayout` is attached to the `/` index route; `DashboardLayout` is attached to the `dashboard` branch in `src/modules/routes.tsx`. Header and status components in `src/modules/dashboard/components/` include `DashboardHeader`, `ActivityRow`, `DashboardStatCard`, `LiveStatusCard`, `LiveOperationsFeedHeader`, and `RecentActivityCard`. Shared shell primitives are `PageShell`, `PageHeader`, `PageScrollArea`, and `LoadingSpinner` under `src/modules/app/components/`. Layouts are responsive across mobile, tablet, and desktop breakpoints as required by the project's mobile-first strategy.
 
 ## Source Code References

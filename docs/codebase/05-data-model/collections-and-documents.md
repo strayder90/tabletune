@@ -6,7 +6,7 @@ This page records the purpose, identifier conventions, and tenant scope of each 
 
 ## Overview
 
-Twelve top-level collections are referenced by source. Each service owns one collection, with shared access through TanStack Query hooks. The table below summarizes document purpose.
+The table below summarizes collections referenced by the client. Services own collection access through TanStack Query hooks.
 
 | Collection | Document purpose |
 |---|---|
@@ -15,9 +15,12 @@ Twelve top-level collections are referenced by source. Each service owns one col
 | `floorMaps`, `tables` | Canvas configuration and structural table geometry |
 | `events`, `eventFloorMaps` | Event documents and immutable floor-map snapshots |
 | `guestProfiles`, `reservations` | Guest identities and their bookings |
+| `reservationTableLocks` | Per-table booking intervals used in reservation transactions |
 | `activity_logs` | Append-only audit trail |
 
 ## Architecture
+
+Service bookings and event bookings share `reservations`. Service bookings store a local service date and explicit start and end instants. A table lock is updated in the same transaction as the booking.
 
 Collection names are declared as constants inside each service (for example `COLLECTION_NAME` in `src/services/roles.ts` and `src/services/guests.ts`) or as local literals. Services are the only layer that constructs Firestore paths. Reads flow through hooks in `src/hooks/`, and mutations invalidate hierarchical query keys from `src/hooks/queryKeys.ts`.
 

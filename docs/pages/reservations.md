@@ -40,6 +40,11 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
 
 ## Route
 
+- `/operations/reservations/schedule` → restaurant schedule with shared navigation, gated by reservations READ.
+  Configure venue timezone and service hours in the venue form. Day, week and month views use service dates.
+  Assigned bookings can be moved or resized when the operator has UPDATE permission. Event bookings without
+  recorded durations are listed separately. The back arrow returns to the reservations page.
+
 - `/operations/reservations` → ReservationsPage
 - `/operations/reservations/add` → ReservationsPage (create dialog)
 - `/operations/reservations/:reservationId/details` → ReservationsPage (read-only detail modal)

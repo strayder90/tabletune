@@ -1,0 +1,149 @@
+import type {ServiceWeekday, Venue} from '@/types/firestore';
+
+export type TimeDisambiguation = 'reject' | 'earlier' | 'later';
+
+function dateParts(date: string): [number, number, number] {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+
+    if (!match) throw new RangeError('Expected a date in YYYY-MM-DD format');
+    const [, year, month, day] = match;
+    const values: [number, number, number] = [Number(year), Number(month), Number(day)];
+    const check = new Date(Date.UTC(...[values[0], values[1] - 1, values[2]] as [number, number, number]));
+
+    if (check.getUTCFullYear() !== values[0] || check.getUTCMonth() + 1 !== values[1] || check.getUTCDate() !== values[2]) {
+        throw new RangeError('Invalid local date');
+    }
+
+    return values;
+}
+
+function localParts(instant: Date, timeZone: string): {date: string; time: string} {
+    if (!Number.isFinite(instant.getTime())) throw new RangeError('Invalid instant');
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(instant);
+    const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value;
+
+    return {date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}`};
+}
+
+export function instantToVenueParts(instant: string, timeZone: string): {date: string; time: string} {
+    return localParts(new Date(instant), timeZone);
+}
+
+export function getVenueToday(timeZone: string, now: Date = new Date()): string {
+    return localParts(now, timeZone).date;
+}
+
+export function addLocalDays(date: string, days: number): string {
+    const [year, month, day] = dateParts(date);
+
+    if (!Number.isInteger(days)) throw new RangeError('Expected a whole number of days');
+    const result = new Date(Date.UTC(year, month - 1, day + days));
+
+    return result.toISOString().slice(0, 10);
+}
+
+/** Resolve a wall-clock minute, rejecting nonexistent times and ambiguous times by default. */
+export function venueLocalToInstant(
+    date: string,
+    time: string,
+    timeZone: string,
+    disambiguation: TimeDisambiguation = 'reject'
+): string {
+    const [year, month, day] = dateParts(date);
+    const match = /^(\d{2}):(\d{2})$/.exec(time);
+
+    if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) throw new RangeError('Invalid local time');
+    const wall = Date.UTC(year, month - 1, day, Number(match[1]), Number(match[2]));
+    const offsets = new Set<number>();
+
+    // Sample both sides of a transition, including zones with non-hour offsets.
+    for (let hours = -36; hours <= 36; hours += 6) {
+        const sample = wall + hours * 3_600_000;
+        const local = localParts(new Date(sample), timeZone);
+        const [y, m, d] = dateParts(local.date);
+        const [h, min] = local.time.split(':').map(Number);
+        offsets.add(Date.UTC(y, m - 1, d, h, min) - sample);
+    }
+    const candidates = [...offsets].map((offset) => wall - offset)
+        .filter((candidate) => {
+            const local = localParts(new Date(candidate), timeZone);
+
+            return local.date === date && local.time === time;
+        }).sort((a, b) => a - b);
+
+    if (!candidates.length) throw new RangeError('This local time does not exist in the venue timezone');
+
+    if (candidates.length > 1 && disambiguation === 'reject') throw new RangeError('This local time occurs twice in the venue timezone');
+
+    return new Date(disambiguation === 'later' ? candidates[candidates.length - 1]! : candidates[0]!).toISOString();
+}
+
+
+const WEEKDAYS: ServiceWeekday[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
+/** Individual opening periods, including overnight periods and date overrides. */
+export function getServicePeriods(venue: Pick<Venue, 'timeZone' | 'serviceHours'>, date: string): {start: string; end: string}[] {
+    const [year, month, day] = dateParts(date);
+    const hours = venue.serviceHours;
+
+    if (!venue.timeZone || !hours || hours.closed) return [];
+    const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]!;
+    const periods = hours.dateOverrides?.[date] ?? hours[weekday] ?? [];
+
+    return periods.map(({opens, closes}) => ({
+        start: venueLocalToInstant(date, opens, venue.timeZone!, 'earlier'),
+        end: venueLocalToInstant(closes <= opens ? addLocalDays(date, 1) : date, closes, venue.timeZone!, 'later'),
+    })).sort((a, b) => a.start.localeCompare(b.start));
+}
+
+export function getServiceDayWindow(venue: Pick<Venue, 'timeZone' | 'serviceHours'>, serviceDate: string): {start: string; end: string} | null {
+    const periods = getServicePeriods(venue, serviceDate);
+
+    if (!periods.length) return null;
+
+    return {start: periods[0]!.start, end: periods.reduce((latest, period) => period.end > latest ? period.end : latest, periods[0]!.end)};
+}
+
+/** An overnight service remains on its opening date until its last period closes. */
+export function getVenueServiceDate(venue: Pick<Venue, 'timeZone' | 'serviceHours'>, now: Date): string {
+    if (!venue.timeZone) throw new RangeError('Venue timezone is required');
+    const today = getVenueToday(venue.timeZone, now);
+    const previous = addLocalDays(today, -1);
+
+    try {
+        const overnight = getServicePeriods(venue, previous).some(
+            (period) => Date.parse(period.start) <= now.getTime() && now.getTime() < Date.parse(period.end)
+        );
+
+        return overnight ? previous : today;
+    } catch {
+        return today;
+    }
+}
+
+export function getVenueOperatingStatus(
+    venue: Pick<Venue, 'timeZone' | 'serviceHours' | 'active'>,
+    instant: string | Date
+): 'open' | 'closing_soon' | 'closed' | 'unknown' {
+    if (!venue.active || venue.serviceHours?.closed) return 'closed';
+
+    if (!venue.timeZone || !venue.serviceHours) return 'unknown';
+    const now = new Date(instant).getTime();
+
+    if (!Number.isFinite(now)) return 'unknown';
+
+    try {
+        const today = getVenueToday(venue.timeZone, new Date(now));
+        const periods = [addLocalDays(today, -1), today].flatMap((date) => getServicePeriods(venue, date));
+        const current = periods.find((period) => Date.parse(period.start) <= now && now < Date.parse(period.end));
+
+        if (!current) return 'closed';
+
+        return Date.parse(current.end) - now <= 30 * 60_000 ? 'closing_soon' : 'open';
+    } catch {
+        return 'unknown';
+    }
+}

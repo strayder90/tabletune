@@ -19,6 +19,10 @@ This page describes the operations dashboard and its live-status views. It is wr
 
 `useDashboardOverview` aggregates events, reservations, tables, guests, and floor maps through query hooks with `refetchInterval: DASHBOARD_POLL_INTERVAL_MS` (30,000 ms). The feed is derived from reservations/tables/guest names via `buildActivityFeed`, not read from `activity_logs`; `activityLogs.view` only gates its visibility. `useDashboardView` and `useDrawer` provide view and drawer context. `selectActiveEvent`, `computeLiveStatusRows`, and `getTodaysDayName` drive display logic.
 
+When no event is active and a venue is selected, `RestaurantDashboard` shows service-day reservations, guests,
+physically seated table occupancy and venue operating status. It uses the active floor map and service-day
+timezone, including the previous date during overnight service. The floor preview follows the existing capability gate.
+
 ## Implementation Details
 
 1. **Entry point:** `dashboard` renders `Dashboard` inside `DashboardLayout`; the app index redirects to `/operations/events`.

@@ -26,6 +26,7 @@ import {PermissionsPage} from '@modules/permissions';
 import TablesPage from '@modules/tables/pages/TablesPage';
 import EventAllTablesPage from '@modules/tables/pages/EventAllTablesPage';
 import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
+import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import ReservationFloorPlanPage from '@modules/reservations/pages/ReservationFloorPlanPage';
 import AssignTablePage from '@modules/reservations/pages/AssignTablePage';
 import EventVisibilityGuard from '@modules/authorization/components/EventVisibilityGuard';
@@ -232,6 +233,7 @@ export const RoutesConfig: RouteObject[] = [
                             {
                                 element: <PermissionGuard resource='reservations' action={READ}/>,
                                 children: [
+                                    {path: 'operations/reservations/schedule', element: <RestaurantSchedulePage />},
                                     // ONE shared pathless guard around the list and
                                     // the details modal keeps `ReservationsPage` at
                                     // the same element position for both routes, so

@@ -148,13 +148,13 @@ describe('computeDashboardMetrics', () => {
         expect(metrics.find((m) => m.id === 'metric-guests')?.value).toBe('7');
     });
 
-    test('computes rounded occupancy from booked tables', () => {
+    test('computes rounded occupancy from physically seated tables', () => {
         const tables = [
             makeTable({id: 't-1'}),
             makeTable({id: 't-2'}),
             makeTable({id: 't-3'}),
         ];
-        const statusMap = {'t-1': 'reserved' as const};
+        const statusMap = {'t-1': 'occupied' as const};
         const metrics = computeDashboardMetrics(tables, statusMap, []);
 
         expect(metrics.find((m) => m.id === 'metric-occupancy')?.value).toBe('33%');
@@ -166,7 +166,7 @@ describe('computeDashboardMetrics', () => {
         expect(metrics.find((m) => m.id === 'metric-occupancy')?.value).toBe('0%');
     });
 
-    test('counts only reserved or occupied tables as booked', () => {
+    test('counts occupied tables only toward physical occupancy', () => {
         const tables = [
             makeTable({id: 't-1'}),
             makeTable({id: 't-2'}),
@@ -180,7 +180,7 @@ describe('computeDashboardMetrics', () => {
         } as Record<string, 'reserved' | 'occupied' | 'free'>;
         const metrics = computeDashboardMetrics(tables, statusMap, []);
 
-        expect(metrics.find((m) => m.id === 'metric-occupancy')?.value).toBe('50%');
+        expect(metrics.find((m) => m.id === 'metric-occupancy')?.value).toBe('25%');
     });
 
     test('counts VIP tables only when vip_booth and booked', () => {
@@ -218,10 +218,10 @@ describe('computeDashboardMetrics', () => {
             makeTable({id: 't-3'}),
             makeTable({id: 't-4', positionX: null, positionY: null}),
         ];
-        const statusMap = {'t-1': 'reserved' as const};
+        const statusMap = {'t-1': 'occupied' as const};
         const metrics = computeDashboardMetrics(tables, statusMap, []);
 
-        // Denominator = 3 positioned tables, 1 booked → 33% (NOT 1/4 = 25%)
+        // Denominator = 3 positioned tables, with one occupied table.
         expect(metrics.find((m) => m.id === 'metric-occupancy')?.value).toBe('33%');
     });
 
@@ -247,10 +247,10 @@ describe('computeDashboardMetrics', () => {
             // Positioned but fully outside the 1000×800 canvas — invisible ghost
             makeTable({id: 't-4', positionX: 5000, positionY: 5000}),
         ];
-        const statusMap = {'t-1': 'reserved' as const, 't-4': 'occupied' as const};
+        const statusMap = {'t-1': 'occupied' as const, 't-4': 'occupied' as const};
         const metrics = computeDashboardMetrics(tables, statusMap, [], 1000, 800);
 
-        // Denominator = 3 canvas-visible tables, 1 booked → 33% (NOT 1/4 = 25%)
+        // Denominator = 3 canvas-visible tables, with one occupied table.
         expect(metrics.find((m) => m.id === 'metric-occupancy')?.value).toBe('33%');
     });
 
@@ -284,7 +284,7 @@ describe('computeDashboardMetrics', () => {
         expect(metrics[3].tone).toBe('warning');
         expect(metrics[0].description).toBe('Active reservations');
         expect(metrics[1].description).toBe('Guest count');
-        expect(metrics[2].description).toBe('Total reservations');
+        expect(metrics[2].description).toBe('Physically seated tables');
         expect(metrics[3].description).toBe('Premium tables');
     });
 });

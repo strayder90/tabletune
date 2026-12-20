@@ -26,6 +26,9 @@ Per-collection enforcement highlights:
 - `users`: self or same-org reads; registration, owner bootstrap, `can('staff',2)` create, mask-gated org-admin update, and super-admin or `can('staff',8)` delete.
 - `organizations`: owner create, owner+org update, super-admin delete.
 - `venues`, `tables`, `events`, `reservations`: org/venue reads and CRUD-bit writes with tenant cross-checks.
+- Assigned reservation writes must update the table's `reservationTableLocks` document in the same commit.
+  Rules verify scope, revision and the reservation entry's presence. The client transaction checks interval
+  overlap. Rules do not independently evaluate every interval in the lock map.
 - `eventFloorMaps`: org-scoped reads, owner/manager create, immutable update, super-admin delete.
 - `floorMaps`: production maps gated by `can('floors', ...)`; legacy maps gated by `ownerId`.
 - `guestProfiles`: org-scoped reads, role-based create/update/delete.
@@ -48,7 +51,7 @@ Rules enforce the model in [Database Schema](../05-data-model/database-schema.md
 
 ## Important Considerations
 
-- Rules are emulator-verified through `npm run test:rules` (four suites, project `demo-tabletune`) but are not confirmed deployed to the live project; there is no CI deploy step for rules or indexes.
+- `npm run test:rules` runs the rules suites and transaction integration tests against `demo-tabletune`. Deploy rules and indexes with the matching client.
 - `.config/firebase/firestore.rules.backup` and `.backup.2` are historical (8 and 259 lines) and must not be deployed.
 - `roleMask()` returns 0 on any failure — a dangling or cross-org role denies writes.
 - `PermissionGuard` misuse branches in the frontend are unrelated to rules and render `null` without recovery.

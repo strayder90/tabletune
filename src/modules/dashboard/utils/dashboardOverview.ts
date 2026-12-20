@@ -97,10 +97,8 @@ export function computeDashboardMetrics(
         0
     );
     const canvasTables = getOnFloorMapTables(tables, canvasWidth, canvasHeight);
-    const bookedCount = canvasTables.filter((table) =>
-        RESERVED_OR_OCCUPIED.includes(statusMap[table.id] ?? 'free')
-    ).length;
-    const averageOccupancy = canvasTables.length > 0 ? Math.round((bookedCount / canvasTables.length) * 100) : 0;
+    const occupiedCount = canvasTables.filter((table) => statusMap[table.id] === 'occupied').length;
+    const averageOccupancy = canvasTables.length > 0 ? Math.round((occupiedCount / canvasTables.length) * 100) : 0;
     const vipCount = canvasTables.filter(
         (table) => table.shape === 'vip_booth' && RESERVED_OR_OCCUPIED.includes(statusMap[table.id] ?? 'free')
     ).length;
@@ -124,7 +122,7 @@ export function computeDashboardMetrics(
             id: 'metric-occupancy',
             label: 'Average Occupancy',
             value: `${averageOccupancy}%`,
-            description: 'Total reservations',
+            description: 'Physically seated tables',
             tone: 'success',
         },
         {
