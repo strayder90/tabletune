@@ -6,7 +6,7 @@ This page describes owner onboarding and venue CRUD. It is written for developer
 
 ## Overview
 
-Venue forms support a timezone and weekly service hours, including overnight periods. These settings drive the restaurant schedule and dashboard. Staff can book outside configured hours.
+Venue forms support a timezone and weekly service hours, including overnight periods. The searchable timezone dropdown uses the runtime's IANA zone list and a validated fallback when `Intl.supportedValuesOf` is unavailable. It excludes Asia, India, Pacific, Atlantic, Australia, Africa, Antarctica, and Arctic, including aliases into those regions. Existing saved values remain unchanged and visible until replaced. New venues use the device timezone when selectable and UTC otherwise. The inline Configure control expands a weekday editor with open/closed switches and compact time pickers. Opening or closing the editor leaves form values unchanged. Editing periods preserves date overrides and the temporary closure flag. These settings drive the restaurant schedule and dashboard. Staff can book outside configured hours.
 
 `VenuesOnboardingPage` guides a new owner through four steps; `VenuesPage` lists, creates, and edits venues. Completion is tracked in the persisted Redux `venue` slice (`completedSteps`, `hasVenues`), and `useEnsureOwnerDoc` delegates to the shared `useEnsureOwnerUserDoc` status guard. An existing profile is a strict no-op; a missing owner doc is attempted once through the atomic `users.createUserIfAbsent` transaction, and default roles are seeded only when that write reports that it wrote.
 

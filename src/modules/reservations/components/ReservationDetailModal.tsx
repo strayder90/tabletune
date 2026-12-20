@@ -48,6 +48,8 @@ interface ReservationDetailModalProps {
     onClose: () => void;
     onEdit?: () => void;
     onCheckIn?: (id: string) => void;
+    onAddForTable?: () => void;
+    errorMessage?: string;
     isCheckInPending?: boolean;
     hideFloorPlanAction?: boolean;
     /**
@@ -101,6 +103,8 @@ function ReservationDetailModal({
     onClose,
     onEdit,
     onCheckIn,
+    onAddForTable,
+    errorMessage,
     isCheckInPending = false,
     hideFloorPlanAction = false,
     canUpdateReservation = false,
@@ -177,6 +181,7 @@ function ReservationDetailModal({
             <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
             <DialogContent>
                 <Stack spacing={1.5}>
+                    {errorMessage && <Typography role='alert' color='error'>{errorMessage}</Typography>}
                     {/* Guest Section */}
                     <Box>
                         <Typography variant='overline' sx={{fontSize: '0.65rem', color: 'text.disabled', mb: 0.5, display: 'block'}}>
@@ -288,6 +293,7 @@ function ReservationDetailModal({
                 borderTop: '1px solid',
                 borderColor: 'rgba(255, 255, 255, 0.22)',
             }}>
+                {onAddForTable && <Button onClick={onAddForTable} disabled={isCheckInPending}>Add reservation</Button>}
                 {/* Footer layout: [floor-plan/assign (mr:auto → left)] [Edit (mr:auto → left)] ... [Close] [Check In (right)]
                     Check In is OUTLINED, like Close and Edit beside it — one contained
                     green pill among three outlined controls read as a different,

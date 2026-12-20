@@ -20,7 +20,6 @@ import {
     AddRounded,
     Close as CloseIcon,
     CloseRounded,
-    EventOutlined,
     SearchOffOutlined,
 } from '@mui/icons-material';
 import {useParams, useLocation} from 'react-router-dom';
@@ -53,6 +52,7 @@ import StatCards from '@modules/reservations/components/StatCards';
 import ReservationCard from '@modules/reservations/components/ReservationCard';
 import ReservationTable from '@modules/reservations/components/ReservationTable';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
+import RestaurantBookingDialog from '@modules/reservations/schedule/components/RestaurantBookingDialog';
 
 const PAGE_SIZE = 10;
 
@@ -65,7 +65,7 @@ function ReservationsPage(): React.JSX.Element {
         toggleDrawer,
         events,
         activeEvent,
-        hasActiveEvent,
+        isGeneralMode,
         showEventFilter,
         showPassedEventBanner,
         selectedEventId,
@@ -73,6 +73,7 @@ function ReservationsPage(): React.JSX.Element {
         searchedData,
         allDisplayData,
         reservations,
+        serviceReservations,
         stats,
         activeTab,
         setActiveTab,
@@ -117,6 +118,18 @@ function ReservationsPage(): React.JSX.Element {
         () => (isEditMode && reservations && reservationId ? reservations.find((r) => r.id === reservationId) ?? null : null),
         [isEditMode, reservations, reservationId]
     );
+    const editingService = isEditMode ? serviceReservations?.find((r) => r.id === reservationId) : undefined;
+    const bookingSearch = useMemo(() => {
+        const params = new URLSearchParams(location.search);
+
+        if (isGeneralMode) {
+            params.delete('eventId');
+            params.set('mode', 'restaurant');
+        }
+        const search = params.toString();
+
+        return search ? `?${search}` : '';
+    }, [isGeneralMode, location.search]);
 
     // Data needed for ReservationFormDialog. The org comes from the ACTIVE venue,
     // which is role-aware (`useActiveVenue` resolves a team member's venues from
@@ -182,16 +195,20 @@ function ReservationsPage(): React.JSX.Element {
     const sheetSlotProps = useFilterSheetSlotProps('reservations-filters-sheet', 'reservations-filters-title');
 
     const handleEditReservation = useCallback((id: string) => {
-        navigate(`/operations/reservations/${id}/edit${location.search}`);
-    }, [navigate, location.search]);
+        navigate(`/operations/reservations/${id}/edit${bookingSearch}`);
+    }, [navigate, bookingSearch]);
 
     const handleOpenAdd = useCallback(() => {
         const params = new URLSearchParams(location.search);
 
         if (selectedEventId) params.set('eventId', selectedEventId);
+        else if (isGeneralMode) {
+            params.delete('eventId');
+            params.set('mode', 'restaurant');
+        }
         const search = params.toString();
         navigate(`/operations/reservations/add${search ? `?${search}` : ''}`);
-    }, [navigate, location.search, selectedEventId]);
+    }, [navigate, location.search, selectedEventId, isGeneralMode]);
 
     const handleCloseForm = useCallback(() => {
         navigate(`/operations/reservations${location.search}`);
@@ -203,10 +220,10 @@ function ReservationsPage(): React.JSX.Element {
 
     // Guard: redirect if reservationId doesn't exist after loading
     useEffect(() => {
-        if (isEditMode && !isLoading && !editingReservation) {
+        if (isEditMode && !isLoading && !(isGeneralMode ? editingService : editingReservation)) {
             navigate(`/operations/reservations${location.search}`, {replace: true});
         }
-    }, [isEditMode, isLoading, editingReservation, navigate, location.search]);
+    }, [isEditMode, isLoading, isGeneralMode, editingService, editingReservation, navigate, location.search]);
 
     const handleConfirmDelete = () => {
         if (!deletingReservationId) return;
@@ -254,7 +271,7 @@ function ReservationsPage(): React.JSX.Element {
             <PageShell>
                 <PageHeader
                     title='Reservations'
-                    helper='Manage reservations for the selected event.'
+                    helper='Manage restaurant and event reservations.'
                     onBack={() => navigate(-1)}
                     onToggleDrawer={toggleDrawer}
                 />
@@ -315,7 +332,7 @@ function ReservationsPage(): React.JSX.Element {
         <PageShell>
             <PageHeader
                 title='Reservations'
-                helper='Manage reservations for the selected event.'
+                helper='Manage restaurant and event reservations.'
                 onBack={() => navigate(-1)}
                 onToggleDrawer={toggleDrawer}
                 tools={(
@@ -366,6 +383,7 @@ function ReservationsPage(): React.JSX.Element {
                                         {showEventFilter && (
                                             <Box sx={{flex: {xs: 1, sm: 'none'}}}>
                                                 <EventSelector
+                                                    includeRestaurant
                                                     events={selectorEvents}
                                                     selectedEventId={selectedEventId}
                                                     onChange={handleEventChange}
@@ -380,7 +398,7 @@ function ReservationsPage(): React.JSX.Element {
 
                         {/* Stat Cards */}
                         <StatCards
-                            stats={!selectedEventId && !hasActiveEvent ? {todayReservations: 0, checkedIn: 0, pending: 0, waitList: 0, history: 0} : stats}
+                            stats={stats}
                             activeTab={activeTab}
                             onSelect={handleStatusTabChange}
                         />
@@ -463,6 +481,7 @@ function ReservationsPage(): React.JSX.Element {
                                 sx={{display: 'flex', flexDirection: 'row', gap: 1.5, width: '100%', minWidth: 0}}
                             >
                                 <EventSelector
+                                    includeRestaurant
                                     events={selectorEvents}
                                     selectedEventId={selectedEventId}
                                     onChange={handleEventChange}
@@ -472,18 +491,6 @@ function ReservationsPage(): React.JSX.Element {
                         )}
                     </Box>
                 </SwipeableDrawer>
-            )}
-
-            {/* No active event — info banner */}
-            {!selectedEventId && !hasActiveEvent && events !== undefined && (
-                <Container maxWidth='lg' sx={{pt: 2.5}}>
-                    <PageInfoBanner>
-                        <AlertTitle>No Active Event</AlertTitle>
-                        <Typography variant='body2' sx={{color: 'textMuted'}}>
-                            Activate the event or select an event from the dropdown above to view and manage its reservations.
-                        </Typography>
-                    </PageInfoBanner>
-                </Container>
             )}
 
             {/* Passed event — info banner */}
@@ -498,31 +505,20 @@ function ReservationsPage(): React.JSX.Element {
                 </Container>
             )}
 
-            {/* No active event — show empty state */}
-            {!selectedEventId && !hasActiveEvent && (
-                <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
-                    <Container maxWidth='lg'>
-                        <EmptyListMessage icon={<EventOutlined
-                                sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}}
-                            />} title='No reservations found' description={<>Event must be active first to view reservations here.</>} />
-                    </Container>
-                </Box>
-            )}
-
             {/* Event selected — empty reservations */}
-            {selectedEventId && searchedData.length === 0 ? (
+            {(selectedEventId || isGeneralMode) && searchedData.length === 0 ? (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
                         <EmptyListMessage icon={<SearchOffOutlined
                                 sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}}
                             />} title='No reservations found' description={<>{allDisplayData.length === 0
-                                    ? 'No reservations for this event yet.'
+                                    ? isGeneralMode ? 'No restaurant reservations yet.' : 'No reservations for this event yet.'
                                     : searchQuery.trim()
                                         ? 'Try adjusting your search query.'
                                         : 'Try adjusting the status filter.'}</>} />
                     </Container>
                 </Box>
-            ) : selectedEventId && searchedData.length > 0 ? (
+            ) : (selectedEventId || isGeneralMode) && searchedData.length > 0 ? (
                 <PageScrollArea>
                     {isMobile ? (
                             <Stack spacing={1.5}>
@@ -531,7 +527,7 @@ function ReservationsPage(): React.JSX.Element {
                                         key={r.id}
                                         reservation={r}
                                         onClick={() =>
-                                            navigate(`/operations/reservations/${r.id}/details${location.search}`)
+                                            navigate(`/operations/reservations/${r.id}/details${bookingSearch}`)
                                         }
                                         onEdit={canUpdateReservation ? handleEditReservation : undefined}
                                         onDelete={canDeleteReservation ? handleDelete : undefined}
@@ -541,7 +537,8 @@ function ReservationsPage(): React.JSX.Element {
                         ) : (
                             <ReservationTable
                                 reservations={pagedReservations}
-                                onSelect={(id) => navigate(`/operations/reservations/${id}/details${location.search}`)}
+                                showServiceDetails={isGeneralMode}
+                                onSelect={(id) => navigate(`/operations/reservations/${id}/details${bookingSearch}`)}
                                 onEdit={canUpdateReservation ? handleEditReservation : undefined}
                                 onDelete={canDeleteReservation ? handleDelete : undefined}
                             />
@@ -584,11 +581,15 @@ function ReservationsPage(): React.JSX.Element {
                 onCheckIn={canUpdateReservation ? handleCheckIn : undefined}
                 isCheckInPending={checkInMutation.isPending}
                 canUpdateReservation={canUpdateReservation}
+                onEdit={isGeneralMode && canUpdateReservation && reservationId ? () => handleEditReservation(reservationId) : undefined}
+                hideFloorPlanAction={isGeneralMode}
                 floorMapId={selectorEvents?.find((e) => e.id === selectedReservation?.eventId)?.floorMapSnapshotId ?? undefined}
             />
 
             {/* Add / Edit Reservation dialog */}
-            <ReservationFormDialog
+            {isGeneralMode ? dialogOpen && (isAddMode || editingService) && (
+                <RestaurantBookingDialog key={editingService?.id ?? 'new'} reservation={editingService} onClose={handleCloseForm} />
+            ) : <ReservationFormDialog
                 open={dialogOpen}
                 onClose={handleCloseForm}
                 enableEventSelection={isAddMode}
@@ -596,7 +597,7 @@ function ReservationsPage(): React.JSX.Element {
                 venueId={venueId ?? ''}
                 organizationId={organizationId ?? ''}
                 existingReservation={editingReservation ?? undefined}
-            />
+            />}
 
             {/* Delete confirmation dialog */}
             <Dialog

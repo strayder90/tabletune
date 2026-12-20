@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 
 import type {Venue} from '@/types/firestore';
-import {addLocalDays, getServiceDayWindow, getServicePeriods, getVenueOperatingStatus, getVenueServiceDate, getVenueToday, instantToVenueParts, venueLocalToInstant} from '@/utils/venue-time';
+import {addLocalDays, defaultServiceHours, getServiceDayWindow, getServicePeriods, getVenueOperatingStatus, getVenueServiceDate, getVenueToday, instantToVenueParts, resolveVenueTimeZone, venueLocalToInstant} from '@/utils/venue-time';
 
 const venue: Venue = {
     id: 'v', organizationId: 'o', name: 'Restaurant', type: 'restaurant', address: '', ownerId: 'u',
@@ -11,6 +11,25 @@ const venue: Venue = {
 };
 
 describe('venue time', () => {
+    it('uses 08:00–23:00 every day when hours are missing and preserves custom closures', () => {
+        const hours = defaultServiceHours();
+        expect(Object.values(hours)).toHaveLength(7);
+        for (const periods of Object.values(hours)) expect(periods).toEqual([{opens: '08:00', closes: '23:00'}]);
+        const legacy = {...venue, serviceHours: undefined};
+        expect(getServiceDayWindow(legacy, '2026-06-10')).toEqual({
+            start: '2026-06-10T06:00:00.000Z', end: '2026-06-10T21:00:00.000Z',
+        });
+        expect(getVenueOperatingStatus(legacy, '2026-06-10T12:00:00Z')).toBe('open');
+        expect(getServicePeriods({...legacy, serviceHours: {...hours, wednesday: []}}, '2026-06-10')).toEqual([]);
+        hours.monday[0]!.opens = '09:00';
+        expect(hours.tuesday[0]!.opens).toBe('08:00');
+    });
+
+    it('uses the device zone for missing or invalid timezone values', () => {
+        expect(resolveVenueTimeZone('Europe/Paris')).toEqual({timeZone: 'Europe/Paris', isFallback: false});
+        expect(resolveVenueTimeZone('invalid-zone').isFallback).toBe(true);
+        expect(resolveVenueTimeZone().timeZone).toBeTruthy();
+    });
     it('converts wall times and calendar dates in the venue zone', () => {
         expect(venueLocalToInstant('2026-06-10', '18:00', 'Europe/Paris')).toBe('2026-06-10T16:00:00.000Z');
         expect(instantToVenueParts('2026-06-10T16:00:00Z', 'Europe/Paris')).toEqual({date: '2026-06-10', time: '18:00'});

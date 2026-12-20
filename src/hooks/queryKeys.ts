@@ -44,6 +44,7 @@ export const guestKeys = {
 export const reservationKeys = {
     all: ['reservations'] as const,
     byVenue: (venueId: string, organizationId: string) => [...reservationKeys.all, 'venue', venueId, organizationId] as const,
+    serviceByVenue: (venueId: string, organizationId: string) => [...reservationKeys.all, 'service-venue', venueId, organizationId] as const,
     service: (organizationId: string, venueId: string, from: string, through: string) =>
         [...reservationKeys.all, 'service', organizationId, venueId, from, through] as const,
     schedule: (organizationId: string, venueId: string, from: string, through: string) =>

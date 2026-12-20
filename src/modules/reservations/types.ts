@@ -1,6 +1,7 @@
 import type {SxProps, Theme} from '@mui/material';
 
-import type {Event, GuestProfile, Reservation} from '@/types/firestore';
+import type {Event, GuestProfile, ScheduleReservation} from '@/types/firestore';
+import {instantToVenueParts} from '@/utils/venue-time';
 import {formatDateMedium} from '@utils/date-utils';
 
 export type {ReservationTab as TabType} from '@redux/reservations/ReservationsSlice';
@@ -24,6 +25,7 @@ export interface ReservationDisplayData {
     guestsCount: number;
     date: string;
     reservationNumber: string;
+    bookingType?: 'service' | 'event';
 }
 
 export interface StatsData {
@@ -41,6 +43,7 @@ export interface EventSelectorProps {
     disabled?: boolean;
     /** Renders a native OS picker for mobile touch surfaces instead of the MUI menu. */
     native?: boolean;
+    includeRestaurant?: boolean;
 }
 
 export interface ReservationSearchProps {
@@ -90,10 +93,11 @@ export const TAG_BG_COLORS: Record<string, string> = {
 };
 
 export function buildReservationDisplayData(
-    reservation: Reservation,
+    reservation: ScheduleReservation,
     guestLookup: Map<string, GuestProfile>,
     userLookup: Map<string, string>,
-    tableLookup: Map<string, string> = new Map()
+    tableLookup: Map<string, string> = new Map(),
+    timeZone: string = 'UTC'
 ): ReservationDisplayData {
     const guest = guestLookup.get(reservation.guestId);
     const guestName = guest ? `${guest.firstName} ${guest.lastName}` : 'Unknown';
@@ -102,7 +106,7 @@ export function buildReservationDisplayData(
 
     const guestTags: string[] = [...(guest?.tags || [])];
 
-    const date = formatDateMedium(reservation.date);
+    const date = formatDateMedium(reservation.bookingType === 'service' ? reservation.serviceDate : reservation.date);
 
     const tableLabel = reservation.tableId
         ? tableLookup.get(reservation.tableId) ?? `Table ${reservation.tableId.slice(0, 8)}`
@@ -116,9 +120,11 @@ export function buildReservationDisplayData(
 
     return {
         id: reservation.id,
-        eventId: reservation.eventId,
+        bookingType: reservation.bookingType === 'service' ? 'service' : 'event',
+        eventId: reservation.eventId ?? '',
         tableId: reservation.tableId ?? undefined,
-        time: reservation.time || '—',
+        time: reservation.bookingType === 'service'
+            ? instantToVenueParts(reservation.startsAt, timeZone).time : reservation.time || '—',
         guestName,
         guestPhone,
         guestEmail,

@@ -143,7 +143,7 @@ export interface KonvaDragEvent {
 
 // ── Component Props ──
 export interface FloorCanvasProps {
-    eventId: string;
+    eventId?: string;
     floorMapId?: string | null;
     /** Venue owning the floor map — MANDATORY: table queries must constrain
      *  venueId (security rules gate tables on venue → org lookup). */

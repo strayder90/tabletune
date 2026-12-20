@@ -53,7 +53,11 @@ vi.mock('@/hooks/guests.hooks', () => ({
 
 vi.mock('@/hooks/reservations.hooks', () => ({
     useReservationsByEvent: (...args: unknown[]) => mockUseReservationsByEvent(...args),
-    useReservationsByVenue: (...args: unknown[]) => mockUseReservationsByVenue(...args),
+    useServiceReservationsByVenue: (...args: unknown[]) => mockUseReservationsByVenue(...args),
+}));
+
+vi.mock('@/hooks/venues.hooks', () => ({
+    useVenue: () => ({data: {timeZone: 'UTC'}}),
 }));
 
 vi.mock('@/hooks/tables.hooks', () => ({
@@ -200,6 +204,21 @@ describe('useReservationsPage', () => {
         expect(new URLSearchParams(result.current.location.search).get('view')).toBe('compact');
     });
 
+    test('switches from an active event to restaurant service and back', () => {
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [
+            makeEvent({id: 'active', isActive: true, startDate: future}),
+        ]}));
+        const {result} = renderHook(() => ({page: useReservationsPage(), location: useLocation()}), {wrapper});
+
+        expect(result.current.page.selectedEventId).toBe('active');
+        act(() => result.current.page.setSelectedEventId(null));
+        expect(result.current.page.isGeneralMode).toBe(true);
+        expect(new URLSearchParams(result.current.location.search).get('mode')).toBe('restaurant');
+        act(() => result.current.page.setSelectedEventId('active'));
+        expect(result.current.page.selectedEventId).toBe('active');
+        expect(new URLSearchParams(result.current.location.search).has('mode')).toBe(false);
+    });
+
     test.each(['waiting', 'checked_in'] as const)('restores the %s card across an edit route remount', (tab) => {
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'evt-1', startDate: future})]}));
         let initialPath = '/operations/reservations?eventId=evt-1&view=compact';
@@ -341,7 +360,7 @@ describe('useReservationsPage', () => {
 
         const {result, rerender} = renderHook(() => useReservationsPage(), {wrapper});
         expect(result.current.isGeneralMode).toBe(true);
-        expect(result.current.reservations).toEqual([venueRes]);
+        expect(result.current.serviceReservations).toEqual([venueRes]);
 
         // now switch to event-scoped mode by selecting an id that exists in events
         mockUseEventsByVenue.mockReturnValue(
@@ -363,7 +382,7 @@ describe('useReservationsPage', () => {
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
 
-        expect(result.current.reservations).toEqual([]);
+        expect(result.current.serviceReservations).toEqual([]);
         expect(result.current.allDisplayData).toEqual([]);
         expect(result.current.stats.todayReservations).toBe(0);
     });

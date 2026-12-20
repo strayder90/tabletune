@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {Alert, Button, Dialog, DialogActions, DialogContent, MenuItem, Stack, TextField, Typography} from '@mui/material';
+import {z} from 'zod';
 
 import FormDialogTitle from '@modules/app/components/FormDialogTitle';
 import {useFindOrCreateGuest} from '@/hooks/guests.hooks';
@@ -8,6 +9,7 @@ import {instantToVenueParts, venueLocalToInstant} from '@/utils/venue-time';
 import type {GuestProfile, ReservationStatus, ServiceReservation} from '@/types/firestore';
 import type {ScheduleTable} from '@modules/reservations/schedule/types';
 import {shiftScheduleDate} from '@modules/reservations/schedule/utils/scheduleLayout';
+import GuestContactFields from '@modules/reservations/components/GuestContactFields';
 
 interface ScheduleReservationEditorProps {
     reservation?: ServiceReservation;
@@ -17,6 +19,8 @@ interface ScheduleReservationEditorProps {
     serviceDate: string;
     timeZone: string;
     defaultTime: string;
+    initialTableId?: string;
+    notice?: string;
     tables: ScheduleTable[];
     guests: GuestProfile[];
     operators: {id: string; label: string}[];
@@ -30,7 +34,7 @@ function localInput(instant: string, timeZone: string): string {
 }
 
 function ScheduleReservationEditor({
-    reservation, organizationId, venueId, userId, serviceDate, timeZone, defaultTime, tables, guests, operators, onClose,
+    reservation, organizationId, venueId, userId, serviceDate, timeZone, defaultTime, initialTableId, notice, tables, guests, operators, onClose,
 }: ScheduleReservationEditorProps) {
     const create = useCreateServiceReservation();
     const update = useUpdateServiceReservation();
@@ -39,6 +43,8 @@ function ScheduleReservationEditor({
     const [reservedBy, setReservedBy] = useState(reservation?.reservedBy || userId);
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
+    const [phoneNumber, setPhoneNumber] = useState('');
+    const [email, setEmail] = useState('');
     const [date, setDate] = useState(reservation?.serviceDate ?? serviceDate);
     const [start, setStart] = useState(() => localInput(
         reservation?.startsAt ?? venueLocalToInstant(serviceDate, defaultTime, timeZone), timeZone
@@ -47,7 +53,7 @@ function ScheduleReservationEditor({
         reservation?.endsAt ?? new Date(new Date(venueLocalToInstant(serviceDate, defaultTime, timeZone)).getTime() + 90 * 60_000).toISOString(),
         timeZone
     ));
-    const [tableId, setTableId] = useState(reservation?.tableId ?? '');
+    const [tableId, setTableId] = useState(reservation?.tableId ?? initialTableId ?? '');
     const [count, setCount] = useState(String(reservation?.guestsCount ?? 2));
     const [status, setStatus] = useState<ReservationStatus>(reservation?.status ?? 'confirmed');
     const [notes, setNotes] = useState(reservation?.notes ?? '');
@@ -87,8 +93,11 @@ function ScheduleReservationEditor({
 
                 if (guestId === 'new') {
                     if (!firstName.trim() || !lastName.trim()) throw new Error('Enter the guest’s first and last name.');
+
+                    if (email.trim() && !z.email().safeParse(email.trim()).success) throw new Error('Enter a valid email address.');
                     selectedGuest = await findGuest.mutateAsync({
                         organizationId, firstName: firstName.trim(), lastName: lastName.trim(),
+                        phoneNumber: phoneNumber.trim(), email: email.trim(),
                     });
                 }
 
@@ -121,6 +130,7 @@ function ScheduleReservationEditor({
                 <FormDialogTitle title={reservation ? 'Edit reservation' : 'New reservation'} onClose={onClose} closeDisabled={pending} />
                 <DialogContent>
                     <Stack spacing={2} sx={{pt: 1}}>
+                        {notice && <Alert severity='warning'>{notice}</Alert>}
                         {error && <Alert severity='error'>{error}</Alert>}
                         <TextField select label='Guest' value={guestId} disabled={Boolean(reservation) || pending} onChange={(event) => setGuestId(event.target.value)} fullWidth>
                             <MenuItem value=''>Select guest</MenuItem>
@@ -128,10 +138,12 @@ function ScheduleReservationEditor({
                             <MenuItem value='new'>Add a new guest</MenuItem>
                         </TextField>
                         {guestId === 'new' && (
-                            <Stack direction={{xs: 'column', sm: 'row'}} spacing={1}>
-                                <TextField label='First name' value={firstName} onChange={(event) => setFirstName(event.target.value)} fullWidth />
-                                <TextField label='Last name' value={lastName} onChange={(event) => setLastName(event.target.value)} fullWidth />
-                            </Stack>
+                            <GuestContactFields
+                                firstName={{value: firstName, onChange: (event) => setFirstName(event.target.value)}}
+                                lastName={{value: lastName, onChange: (event) => setLastName(event.target.value)}}
+                                phoneNumber={{value: phoneNumber, onChange: (event) => setPhoneNumber(event.target.value)}}
+                                email={{value: email, onChange: (event) => setEmail(event.target.value)}}
+                            />
                         )}
                         <TextField label='Reserved by' select value={reservedBy} onChange={(event) => setReservedBy(event.target.value)}>
                             {!operators.some((operator) => operator.id === reservedBy) && <MenuItem value={reservedBy}>{reservedBy === userId ? 'Me' : 'Current assignee'}</MenuItem>}

@@ -2,6 +2,8 @@ import {describe, expect, test} from 'vitest';
 import {renderHook, act, waitFor} from '@testing-library/react';
 
 import {useCreateVenueForm} from '@modules/venues/hooks/useCreateVenueForm';
+import {defaultServiceHours} from '@/utils/venue-time';
+import {getDefaultVenueTimeZone} from '@/utils/venue-timezones';
 
 describe('useCreateVenueForm', () => {
     test('initializes with default values', () => {
@@ -12,6 +14,8 @@ describe('useCreateVenueForm', () => {
             type: 'nightclub',
             address: '',
             active: true,
+            timeZone: getDefaultVenueTimeZone(),
+            serviceHours: defaultServiceHours(),
         });
     });
 

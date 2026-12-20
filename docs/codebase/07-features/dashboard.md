@@ -1,5 +1,9 @@
 # Dashboard
 
+When no event is active, the restaurant dashboard's Open Floor Map action opens
+`/operations/reservations/floor/:floorId` for the active venue. It requires reservations READ and uses the
+shared floor canvas and restaurant booking editor. Floor map management remains at `/floor-maps`.
+
 ## Purpose
 
 This page describes the operations dashboard and its live-status views. It is written for developers working on dashboard aggregation and for reviewers checking the polling model and capability gates.

@@ -77,13 +77,15 @@ describe('RestaurantSchedulePage', () => {
         }
     });
 
-    it('reports failed moves and prevents editing without a configured timezone', async () => {
+    it('reports failed moves and allows bookings with a device timezone warning', async () => {
         mocks.update.mockRejectedValue(new Error('Table already reserved'));
         const {rerender} = render(<ScheduleTestApp />);
         fireEvent.click(screen.getByText('Move'));
         expect(await screen.findByText('Table already reserved')).toBeInTheDocument();
         mocks.venue.mockReturnValue({data: {id: 'v', active: true}});
         rerender(<ScheduleTestApp />);
-        await waitFor(() => expect(screen.getByText(/Set the venue timezone/)).toBeInTheDocument());
+        await waitFor(() => expect(screen.getByText(/Using the device timezone/)).toBeInTheDocument());
+        fireEvent.click(screen.getByText('New'));
+        expect(screen.getByText('Editor open')).toBeInTheDocument();
     });
 });

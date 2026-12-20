@@ -70,6 +70,15 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
 }));
 
 // Mock ReservationFormDialog to avoid complex dependencies
+vi.mock('@modules/reservations/schedule/components/RestaurantBookingDialog', () => ({
+    default: ({reservation, onClose}: {reservation?: {id: string}; onClose: () => void}) => (
+        <div data-testid='restaurant-booking-dialog'>
+            {reservation?.id ?? 'New restaurant booking'}
+            <button onClick={onClose}>Close restaurant booking</button>
+        </div>
+    ),
+}));
+
 vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
     default: function MockReservationFormDialog(props: {
         open: boolean;
@@ -105,6 +114,7 @@ vi.mock('@/hooks/useActiveVenue', () => ({
 }));
 
 vi.mock('@/hooks/venues.hooks', () => ({
+    useVenue: () => ({data: {timeZone: 'UTC'}}),
     useVenuesByOwner: () => ({data: [{id: 'venue-1', organizationId: 'org-1'}]}),
 }));
 
@@ -193,7 +203,7 @@ const defaultMockData = {
     showPassedEventBanner: false,
     selectedEventId: null,
     setSelectedEventId: vi.fn(),
-    isGeneralMode: true,
+    isGeneralMode: false,
     reservations: [mockReservation],
     searchedData: [mockReservation] as unknown as ReservationDisplayData[],
     allDisplayData: [mockReservation] as unknown as ReservationDisplayData[],
@@ -265,7 +275,7 @@ describe('ReservationsPage', () => {
         renderReservationsPage();
 
         expect(
-            screen.getByText('Manage reservations for the selected event.'),
+            screen.getByText('Manage restaurant and event reservations.'),
         ).toBeInTheDocument();
     });
 
@@ -331,35 +341,46 @@ describe('ReservationsPage', () => {
     test('renders event selector and stat cards when not loading', () => {
         renderReservationsPage();
 
-        expect(screen.getByText('Select event')).toBeInTheDocument();
+        expect(screen.getByText('Restaurant service')).toBeInTheDocument();
         expect(screen.getByText("Total")).toBeInTheDocument();
         expect(screen.getAllByText('CHECKED').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Pending').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Waiting').length).toBeGreaterThanOrEqual(1);
     });
 
-    test('renders info banner with no active events message when there are no events', () => {
+    test('shows restaurant bookings without requiring an active event', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData, isGeneralMode: true, searchedData: [], allDisplayData: [],
+        });
         renderReservationsPage();
-        expect(screen.getByText('No Active Event')).toBeInTheDocument();
-        expect(
-            screen.getByText('Activate the event or select an event from the dropdown above to view and manage its reservations.')
-        ).toBeInTheDocument();
+        expect(screen.getByText('No restaurant reservations yet.')).toBeInTheDocument();
+        expect(screen.queryByText('No Active Event')).not.toBeInTheDocument();
     });
 
-    test('renders info banner when events exist but none is active', () => {
+    test('opens the restaurant editor on the add route without an event', () => {
+        mockUseReservationsPage.mockReturnValue({
+            ...defaultMockData, isGeneralMode: true, searchedData: [], allDisplayData: [],
+        });
+        renderReservationsPage({pathname: '/operations/reservations/add'});
+        expect(screen.getByText('New restaurant booking')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('Close restaurant booking'));
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
+    });
+
+    test('allows restaurant service when no event is active', () => {
         mockUseReservationsPage.mockReturnValue({
             ...defaultMockData,
             events: [{id: 'e1', name: 'Event One', isActive: false}] as Event[],
             selectedEventId: null,
+            isGeneralMode: true,
+            searchedData: [],
+            allDisplayData: [],
             isLoading: false,
         });
 
         renderReservationsPage();
 
-        expect(screen.getByText('No Active Event')).toBeInTheDocument();
-        expect(
-            screen.getByText('Activate the event or select an event from the dropdown above to view and manage its reservations.')
-        ).toBeInTheDocument();
+        expect(screen.getByText('No restaurant reservations yet.')).toBeInTheDocument();
     });
 
     test('does not flash no-events empty state when an active event exists but auto-select has not run yet', () => {
@@ -608,9 +629,8 @@ describe('ReservationsPage', () => {
 
         renderReservationsPage();
 
-        expect(screen.getByText('Select event')).toBeInTheDocument();
-        // banner still shows — nothing selected
-        expect(screen.getByText('No Active Event')).toBeInTheDocument();
+        expect(screen.getByText('Restaurant service')).toBeInTheDocument();
+        expect(screen.queryByText('No Active Event')).not.toBeInTheDocument();
     });
 });
 
@@ -673,13 +693,16 @@ describe('ReservationsPage — failed venue read', () => {
         mockUseReservationsPage.mockReturnValue({
             ...defaultMockData,
             venuesError: false,
+            isGeneralMode: true,
+            searchedData: [],
+            allDisplayData: [],
         });
 
         renderReservationsPage();
 
         expect(screen.queryByText('Unable to Load Venues')).not.toBeInTheDocument();
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
-        expect(screen.getByText('No Active Event')).toBeInTheDocument();
+        expect(screen.queryByText('No Active Event')).not.toBeInTheDocument();
         expect(screen.getByText('No reservations found')).toBeInTheDocument();
     });
 });
@@ -1692,7 +1715,7 @@ describe('ReservationsPage — mobile filters sheet', () => {
         const options = within(within(sheet).getByTestId('reservations-event-filter')).getAllByRole('option');
 
         expect(options.map((option) => option.textContent)).toEqual([
-            'Select event',
+            'Restaurant service',
             'Past Active — Today',
         ]);
         expect(options[1]).toHaveValue('past-1');

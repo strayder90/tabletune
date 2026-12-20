@@ -1,0 +1,80 @@
+import {Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle} from '@mui/material';
+
+import {useActiveVenue} from '@/hooks/useActiveVenue';
+import {useVenue} from '@/hooks/venues.hooks';
+import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
+import {useTablesByVenue} from '@/hooks/tables.hooks';
+import {useGuestsByOrganization} from '@/hooks/guests.hooks';
+import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
+import {useAppSelector} from '@redux/hooks';
+import {selectUser} from '@redux/authentication/authenticationSelectors';
+import {getServiceDayWindow, getVenueServiceDate, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
+import type {ServiceReservation} from '@/types/firestore';
+
+import ScheduleReservationEditor from './ScheduleReservationEditor';
+
+interface RestaurantBookingDialogProps {
+    reservation?: ServiceReservation;
+    tableId?: string;
+    floorId?: string;
+    serviceDate?: string;
+    onClose: () => void;
+}
+
+/** Shared entry point for restaurant bookings from the floor and reservation list. */
+function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, onClose}: RestaurantBookingDialogProps) {
+    const active = useActiveVenue();
+    const venue = useVenue(active.id);
+    const floor = useActiveFloorMap(active.id, active.organizationId);
+    const tables = useTablesByVenue(active.id);
+    const guests = useGuestsByOrganization(active.organizationId);
+    const users = useUsersByOrganization(active.organizationId);
+    const owner = useUser(active.ownerId);
+    const user = useAppSelector(selectUser);
+    const operator = useUser(user?.uid);
+    const failed = venue.isError || (!floorId && floor.isError) || tables.isError;
+    const loading = venue.isLoading || (!floorId && floor.isLoading) || tables.isLoading;
+
+    if (failed || loading || !active.id || !active.organizationId || !user?.uid || !venue.data) {
+        const reason = venue.isError ? 'The venue could not be loaded.'
+            : tables.isError || (!floorId && floor.isError) ? 'The floor tables could not be loaded.'
+                : !user?.uid ? 'Sign in to create a reservation.' : 'Select an available venue first.';
+
+        return (
+            <Dialog open onClose={onClose} fullWidth maxWidth='xs'>
+                <DialogTitle>Restaurant reservation</DialogTitle>
+                <DialogContent>
+                    {loading && !failed ? <CircularProgress size={24} /> : (
+                        <Alert severity='error'>{reason}</Alert>
+                    )}
+                </DialogContent>
+                <DialogActions><Button onClick={onClose}>Close</Button></DialogActions>
+            </Dialog>
+        );
+    }
+
+    const {timeZone: zone, isFallback} = resolveVenueTimeZone(venue.data.timeZone);
+    const date = reservation?.serviceDate ?? serviceDate ?? getVenueServiceDate({...venue.data, timeZone: zone}, new Date());
+    let serviceWindow: ReturnType<typeof getServiceDayWindow> = null;
+
+    try {
+        serviceWindow = getServiceDayWindow({...venue.data, timeZone: zone}, date);
+    } catch { /* Fall back to noon when opening hours cross an invalid local time. */ }
+    const defaultTime = serviceWindow ? instantToVenueParts(serviceWindow.start, zone).time : '12:00';
+    const operators = [...new Map([...(users.data ?? []), ...(owner.data ? [owner.data] : []), ...(operator.data ? [operator.data] : [])]
+        .filter((person) => person.id === active.ownerId || person.id === user.uid || person.venueIds?.includes(active.id!))
+        .map((person) => [person.id, {id: person.id, label: `${person.firstName} ${person.lastName}`.trim() || person.email}])).values()];
+    const availableTables = (tables.data ?? []).filter((table) =>
+        (table.floorMapId === (floorId ?? floor.data?.id)) || table.id === reservation?.tableId || table.id === tableId
+    );
+
+    return (
+        <ScheduleReservationEditor reservation={reservation} initialTableId={tableId}
+            organizationId={active.organizationId} venueId={active.id} userId={user.uid}
+            serviceDate={date} timeZone={zone} defaultTime={defaultTime}
+            notice={isFallback ? `Venue timezone is not configured. Using ${zone} from this device. Set the venue timezone to keep times consistent across devices.` : undefined}
+            tables={availableTables} guests={guests.data ?? []} operators={operators} onClose={onClose} />
+    );
+}
+
+export default RestaurantBookingDialog;

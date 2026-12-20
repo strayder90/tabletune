@@ -1,5 +1,29 @@
 # Restaurant schedule documentation sync
 
+## Restaurant floor and list integration
+
+The floor supports table action routes. Missing hours default to 08:00–23:00 daily.
+New venues receive those defaults, and editing a legacy venue offers them for saving.
+Missing or invalid timezones use the device timezone until configured.
+Explicit closures and custom hours remain unchanged.
+
+The dashboard links to the operational restaurant floor. The floor uses the shared canvas and opens the
+same service editor as the schedule and reservation list. Service bookings are listed by venue and organization,
+with date and table displayed. Event bookings remain available through the event selector.
+
+Changed areas include the reservation service and hooks, reservation list and selector, floor canvas props,
+dashboard preview, restaurant booking dialog, floor route, and their tests. Updated documentation covers
+the feature architecture, reservation routes and dashboard entry point.
+
+Documentation verification
+
+- Links and anchors in the five updated documents resolved.
+- Markdown fences are balanced. Existing Mermaid diagrams were unchanged.
+- Referenced inline source paths exist. No private-key markers were found.
+- `npm run docs:drift` passed with zero drifts.
+- The source fingerprint remained unchanged during documentation verification.
+- Verdict — CLEARED.
+
 ## Changed code and configuration
 - `.config/firebase/firestore.indexes.json`
 - `.config/firebase/firestore.rules`

@@ -18,6 +18,7 @@ import {formatDateTime} from '@utils/date-utils';
 
 interface ReservationTableProps {
     reservations: ReservationDisplayData[];
+    showServiceDetails?: boolean;
     onSelect: (id: string) => void;
     onEdit?: (id: string) => void;
     onDelete?: (id: string) => void;
@@ -25,6 +26,7 @@ interface ReservationTableProps {
 
 function ReservationTable({
     reservations,
+    showServiceDetails = false,
     onSelect,
     onEdit,
     onDelete,
@@ -51,7 +53,7 @@ function ReservationTable({
         <>
             <DataTable header={(
                 <>
-                    {['Name', 'Time', 'People', 'Tag', 'Special request', 'Creator', 'Created At', 'Status', 'Actions'].map(
+                    {['Name', ...(showServiceDetails ? ['Date', 'Table'] : []), 'Time', 'People', 'Tag', 'Special request', 'Creator', 'Created At', 'Status', 'Actions'].map(
                         (label) => <CenteredHeaderCell key={label}>{label}</CenteredHeaderCell>
                     )}
                 </>
@@ -80,6 +82,10 @@ function ReservationTable({
                                     {r.guestName}
                                 </Typography>
                             </TableCell>
+                            {showServiceDetails && <>
+                                <TableCell sx={{textAlign: 'center'}}>{r.date}</TableCell>
+                                <TableCell sx={{textAlign: 'center'}}>{r.tableLabel}</TableCell>
+                            </>}
                             <TableCell sx={{textAlign: 'center'}}>
                                 <Typography
                                     variant='body2'

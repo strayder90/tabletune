@@ -1,7 +1,9 @@
-import {useLayoutEffect, useState} from 'react';
+import {useLayoutEffect, useMemo, useState} from 'react';
 import {
+    Autocomplete,
     Box,
     Button,
+    Collapse,
     Dialog,
     DialogActions,
     DialogContent,
@@ -18,7 +20,7 @@ import {
     TextField,
     Typography,
 } from '@mui/material';
-import {Close as CloseIcon} from '@mui/icons-material';
+import {Close as CloseIcon, ExpandMore as ExpandMoreIcon} from '@mui/icons-material';
 
 import EntityFormActions from '@modules/app/components/EntityFormActions';
 import FormDialogTitle from '@modules/app/components/FormDialogTitle';
@@ -26,7 +28,9 @@ import {dialogSlotProps} from '@constants';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
 import {createVenueSchema} from '@modules/venues/forms/createVenueSchema';
 import {useCreateVenueForm} from '@modules/venues/hooks/useCreateVenueForm';
-import VenueServiceHoursFields, {emptyServiceHours} from '@modules/venues/components/VenueServiceHoursFields';
+import VenueServiceHoursFields from '@modules/venues/components/VenueServiceHoursFields';
+import {defaultServiceHours, resolveVenueTimeZone} from '@/utils/venue-time';
+import {filterVenueTimeZones, getDefaultVenueTimeZone, getVenueTimeZoneOptions} from '@/utils/venue-timezones';
 import type {Venue} from '@/types/firestore';
 
 export interface CreateVenueDialogProps {
@@ -62,6 +66,7 @@ function CreateVenueDialog({
 }: CreateVenueDialogProps): React.JSX.Element {
     const isEditMode = Boolean(venue);
     const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+    const [hoursExpanded, setHoursExpanded] = useState(false);
     const {
         register,
         handleSubmit,
@@ -70,18 +75,24 @@ function CreateVenueDialog({
         setValue,
         watch,
     } = useCreateVenueForm();
+    const timeZone = watch('timeZone');
+    const timeZoneOptions = useMemo(() => getVenueTimeZoneOptions(timeZone), [timeZone]);
 
     // Reset and pre-fill when opening — useLayoutEffect avoids flash of stale data
     useLayoutEffect(() => {
         if (open) {
+            setHoursExpanded(false);
+
             if (venue) {
+                const zone = resolveVenueTimeZone(venue.timeZone);
+
                 reset({
                     name: venue.name,
                     type: venue.type,
                     address: venue.address,
                     active: venue.active,
-                    timeZone: venue.timeZone,
-                    serviceHours: venue.serviceHours,
+                    timeZone: zone.isFallback ? getDefaultVenueTimeZone() : zone.timeZone,
+                    serviceHours: venue.serviceHours ?? defaultServiceHours(),
                 });
             } else {
                 reset();
@@ -101,7 +112,8 @@ function CreateVenueDialog({
     }
 
     const formIsValid = createVenueSchema.safeParse(watch()).success;
-    const saveDisabled = isEditMode ? !isDirty || isSubmitting : !formIsValid || isSubmitting;
+    const missingDefaults = Boolean(venue && (resolveVenueTimeZone(venue.timeZone).isFallback || !venue.serviceHours));
+    const saveDisabled = isEditMode ? (!isDirty && !missingDefaults) || !formIsValid || isSubmitting : !formIsValid || isSubmitting;
 
     return (
         <Dialog
@@ -128,8 +140,9 @@ function CreateVenueDialog({
                 description={isEditMode ? `Update details for ${venue?.name}.` : 'Set up a new venue with all the details.'}
                 onClose={handleClose}
             />
-            <form onSubmit={handleSubmit(handleFormSubmit)} noValidate>
-                <DialogContent sx={{px: 1.5, py: 1}}>
+            <Box component='form' onSubmit={handleSubmit(handleFormSubmit)} noValidate
+                sx={{display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden'}}>
+                <DialogContent sx={{px: 1.5, py: 1, overflowY: 'auto'}}>
                     {/* Submit error — compact */}
                     {submitError ? (
                         <Typography variant='body2' color='error' sx={{mb: 1.5, fontWeight: 600}}>
@@ -190,26 +203,45 @@ function CreateVenueDialog({
                             helperText={errors.address?.message}
                         />
 
-                            <>
-                                <TextField label='Venue timezone' placeholder='Europe/Berlin' fullWidth size='small'
-                                    {...register('timeZone')} disabled={isSubmitting}
-                                    error={!!errors.timeZone} helperText={errors.timeZone?.message ?? 'IANA timezone for service days'} />
-                                <Button onClick={() => setValue('serviceHours', watch('serviceHours') ?? emptyServiceHours(), {
-                                    shouldDirty: true, shouldValidate: true,
-                                })} disabled={isSubmitting || !!watch('serviceHours')}>
-                                    Configure service hours
-                                </Button>
-                                {watch('serviceHours') && <VenueServiceHoursFields value={watch('serviceHours')}
-                                    disabled={isSubmitting} onChange={(hours) => setValue('serviceHours', hours, {
-                                        shouldDirty: true, shouldValidate: true,
-                                    })} />}
-                            </>
+                            <Stack spacing={1}>
+                                <Autocomplete
+                                    options={timeZoneOptions}
+                                    filterOptions={(zones, {inputValue}) => filterVenueTimeZones(zones, inputValue)}
+                                    value={timeZone || ''}
+                                    disableClearable
+                                    disabled={isSubmitting}
+                                    onChange={(_, zone) => setValue('timeZone', zone, {shouldDirty: true, shouldValidate: true})}
+                                    renderInput={(params) => (
+                                        <TextField {...params} label='Venue timezone' placeholder='Search city or timezone' size='small'
+                                            error={!!errors.timeZone}
+                                            helperText={errors.timeZone?.message ?? 'Timezone for working days'} />
+                                    )}
+                                />
+                                <Stack direction='row' sx={{alignItems: 'center', justifyContent: 'space-between'}}>
+                                    <Typography variant='body2'>Configure working hours</Typography>
+                                    <Button type='button' size='small' variant='outlined' disabled={isSubmitting}
+                                        aria-expanded={hoursExpanded} aria-controls='venue-working-hours'
+                                        endIcon={<ExpandMoreIcon sx={{transform: hoursExpanded ? 'rotate(180deg)' : 'none'}} />}
+                                        onClick={() => setHoursExpanded((expanded) => !expanded)}>
+                                        Configure
+                                    </Button>
+                                </Stack>
+                                <Collapse in={hoursExpanded} unmountOnExit>
+                                    <Box id='venue-working-hours'>
+                                        <VenueServiceHoursFields value={watch('serviceHours') ?? defaultServiceHours()}
+                                            disabled={isSubmitting} onChange={(hours) => setValue('serviceHours', hours, {
+                                                shouldDirty: true, shouldValidate: true,
+                                            })} />
+                                    </Box>
+                                </Collapse>
+                            </Stack>
 
                         {/* Active */}
                         <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
                             <Typography variant='body2'>Active</Typography>
                             <Switch
                                 checked={watch('active')}
+                                slotProps={{input: {'aria-label': 'Venue active'}}}
                                 onChange={(e) => setValue('active', e.target.checked, {shouldDirty: true})}
                                 disabled={isSubmitting}
                             />
@@ -224,7 +256,7 @@ function CreateVenueDialog({
                 onClose={handleClose}
                 onDelete={onDelete ? () => setConfirmDeleteOpen(true) : undefined}
             />
-            </form>
+            </Box>
             {/* Delete confirmation */}
             <Dialog open={confirmDeleteOpen} onClose={() => setConfirmDeleteOpen(false)} maxWidth='xs' fullWidth slotProps={dialogSlotProps}>
                 <DialogTitle>

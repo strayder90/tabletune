@@ -31,6 +31,32 @@ describe('ScheduleReservationEditor', () => {
         mocks.create.mockResolvedValue('new');
     });
 
+    it('saves the table selected on the restaurant floor', async () => {
+        const close = vi.fn();
+        render(<ScheduleReservationEditor {...props} initialTableId='t' guests={[{id: 'g', firstName: 'Alex', lastName: 'Smith'} as never]} onClose={close} />);
+        fireEvent.mouseDown(screen.getByRole('combobox', {name: 'Guest'}));
+        fireEvent.click(screen.getByRole('option', {name: 'Alex Smith'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Save reservation'}));
+        await waitFor(() => expect(close).toHaveBeenCalledOnce());
+        expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({tableId: 't', guestId: 'g'}));
+    });
+
+    it('uses the shared guest contact fields when creating a guest', async () => {
+        mocks.guest.mockResolvedValue('new-guest');
+        const close = vi.fn();
+        render(<ScheduleReservationEditor {...props} initialTableId='t' onClose={close} />);
+        fireEvent.mouseDown(screen.getByRole('combobox', {name: 'Guest'}));
+        fireEvent.click(screen.getByRole('option', {name: 'Add a new guest'}));
+        fireEvent.change(screen.getByLabelText(/First Name/), {target: {value: 'Ada'}});
+        fireEvent.change(screen.getByLabelText(/Last Name/), {target: {value: 'Lovelace'}});
+        fireEvent.change(screen.getByLabelText('Phone Number'), {target: {value: '+15551234567'}});
+        fireEvent.change(screen.getByLabelText('Email'), {target: {value: 'ada@example.com'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Save reservation'}));
+        await waitFor(() => expect(close).toHaveBeenCalledOnce());
+        expect(mocks.guest).toHaveBeenCalledWith({organizationId: 'o', firstName: 'Ada', lastName: 'Lovelace',
+            phoneNumber: '+15551234567', email: 'ada@example.com'});
+    });
+
     it('saves edits with venue-local times', async () => {
         const close = vi.fn();
         render(<ScheduleReservationEditor {...props} reservation={existing} onClose={close} />);

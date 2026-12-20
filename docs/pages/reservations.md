@@ -40,6 +40,12 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
 
 ## Route
 
+- `/operations/reservations/floor` → interactive restaurant floor for the active venue, gated by reservations READ.
+  Select a service date and table to view bookings or create a reservation. The canvas cannot move tables.
+- `/operations/reservations/floor/:floorId` supports table add, details and service reservation edit routes.
+- `/operations/reservations?mode=restaurant` → restaurant bookings in the list. Add and edit use the shared
+  service editor without an event. Select an event to return to the event list.
+
 - `/operations/reservations/schedule` → restaurant schedule with shared navigation, gated by reservations READ.
   Configure venue timezone and service hours in the venue form. Day, week and month views use service dates.
   Assigned bookings can be moved or resized when the operator has UPDATE permission. Event bookings without

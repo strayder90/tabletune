@@ -168,9 +168,11 @@ export function getOnFloorMapTables(
  * preview stays consistent with the dashboard feed's severity flags.
  *
  * Used to determine per-event table visual state without writing to the table doc.
+ * Restaurant views can require check-in before a table is considered physically occupied.
  */
 export function deriveTableStatusMap(
-    reservations: Reservation[]
+    reservations: Pick<Reservation, 'tableId' | 'status'>[],
+    physicallySeatedOnly: boolean = false
 ): Record<string, TableStatus> {
     const statusMap: Record<string, TableStatus> = {};
     const precedence: Record<TableStatus, number> = {free: 0, reserved: 1, occupied: 2};
@@ -187,6 +189,8 @@ export function deriveTableStatusMap(
                 status = 'reserved';
                 break;
             case 'arrived':
+                status = physicallySeatedOnly ? 'reserved' : 'occupied';
+                break;
             case 'checked_in':
                 status = 'occupied';
                 break;

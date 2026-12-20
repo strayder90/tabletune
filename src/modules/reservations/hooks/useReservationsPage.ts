@@ -6,7 +6,9 @@ import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
-import {useReservationsByEvent, useReservationsByVenue} from '@/hooks/reservations.hooks';
+import {useReservationsByEvent, useServiceReservationsByVenue} from '@/hooks/reservations.hooks';
+import {useVenue} from '@/hooks/venues.hooks';
+import {resolveVenueTimeZone} from '@/utils/venue-time';
 import {useTablesByVenue} from '@/hooks/tables.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
@@ -102,6 +104,9 @@ export function useReservationsPage() {
             if (id) next.set('eventId', id);
             else next.delete('eventId');
 
+            if (id) next.delete('mode');
+            else next.set('mode', 'restaurant');
+
             return next;
         }, {replace: true});
     }, [setSearchParams]);
@@ -113,7 +118,7 @@ export function useReservationsPage() {
         [events]
     );
 
-    const selectedEventId = requestedEventId ?? activeEvent?.id ?? null;
+    const selectedEventId = searchParams.get('mode') === 'restaurant' ? null : requestedEventId ?? activeEvent?.id ?? null;
 
     // Reset selection when the chosen event no longer exists (e.g. it was
     // deleted/deactivated elsewhere mid-session). Check ALL events — a past
@@ -157,10 +162,12 @@ export function useReservationsPage() {
         isError: isVenueReservationsError,
         error: venueReservationsError,
         refetch: refetchVenueReservations,
-    } = useReservationsByVenue(venueId, orgId);
+    } = useServiceReservationsByVenue(!selectedEventId ? venueId : null, orgId);
 
     const isGeneralMode = !selectedEventId;
-    const reservations = isGeneralMode ? venueReservations : eventReservations;
+    const reservations = isGeneralMode ? undefined : eventReservations;
+    const {data: venue} = useVenue(venueId);
+    const {timeZone} = resolveVenueTimeZone(venue?.timeZone);
     const isLoadingReservations = isGeneralMode
         ? isLoadingVenueReservations
         : isLoadingEventReservations;
@@ -237,10 +244,10 @@ export function useReservationsPage() {
 
     // Build display data
     const allDisplayData = useMemo<ReservationDisplayData[]>(() => {
-        if (!reservations) return [];
+        const items = isGeneralMode ? venueReservations : eventReservations;
 
-        return reservations.map((r) => buildReservationDisplayData(r, guestLookup, userLookup, tableLookup));
-    }, [reservations, guestLookup, userLookup, tableLookup]);
+        return (items ?? []).map((r) => buildReservationDisplayData(r, guestLookup, userLookup, tableLookup, timeZone));
+    }, [isGeneralMode, venueReservations, eventReservations, guestLookup, userLookup, tableLookup, timeZone]);
 
     // Filter by tab
     const tabFiltered = useMemo<ReservationDisplayData[]>(() => {
@@ -352,6 +359,7 @@ export function useReservationsPage() {
 
         // Reservations
         reservations,
+        serviceReservations: venueReservations,
         searchedData,
         allDisplayData,
         stats,

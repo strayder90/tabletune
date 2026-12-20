@@ -140,8 +140,8 @@ export async function getReservationsByEventWithStatus(
  *
  * Returns an empty array when no reservations are found.
  */
-export async function getReservationsByVenue(venueId: string, organizationId: string): Promise<Reservation[]> {
-    const reservations = await readFormattedDocuments<ScheduleReservation>(
+async function getVenueBookings(venueId: string, organizationId: string): Promise<ScheduleReservation[]> {
+    return readFormattedDocuments<ScheduleReservation>(
         () => query(
             collection(db, COLLECTION_NAME),
             where('organizationId', '==', organizationId),
@@ -150,8 +150,18 @@ export async function getReservationsByVenue(venueId: string, organizationId: st
         `Failed to get reservations for venue ${venueId}`
     );
 
-    // Existing event views require an event ID and date/time fields.
+}
+
+export async function getReservationsByVenue(venueId: string, organizationId: string): Promise<Reservation[]> {
+    const reservations = await getVenueBookings(venueId, organizationId);
+
     return reservations.filter((item): item is Reservation => item.bookingType !== 'service');
+}
+
+export async function getServiceReservationsByVenue(venueId: string, organizationId: string): Promise<ServiceReservation[]> {
+    const reservations = await getVenueBookings(venueId, organizationId);
+
+    return reservations.filter((item): item is ServiceReservation => item.bookingType === 'service');
 }
 
 /**

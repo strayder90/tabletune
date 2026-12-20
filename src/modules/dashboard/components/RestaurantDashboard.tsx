@@ -9,13 +9,14 @@ import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useScheduleReservations} from '@/hooks/reservations.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
-import {getVenueOperatingStatus, getVenueServiceDate} from '@/utils/venue-time';
+import {getVenueOperatingStatus, getVenueServiceDate, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {TableStatus} from '@/types/firestore';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
 import EventFloorPreview from '@modules/dashboard/components/EventFloorPreview';
 import type {DashboardMetricCard} from '@modules/dashboard/types';
 import {ACTIVE_RESERVATION_STATUSES} from '@modules/dashboard/utils/dashboardOverview';
 import {DASHBOARD_POLL_INTERVAL_MS} from '@modules/dashboard/utils/dashboardOverview';
+import {deriveTableStatusMap} from '@modules/floorEditor/utils/tableUtils';
 
 function RestaurantDashboard() {
     const navigate = useNavigate();
@@ -31,31 +32,15 @@ function RestaurantDashboard() {
         return () => window.clearInterval(timer);
     }, []);
 
-    let date = new Date(now).toISOString().slice(0, 10);
-
-    if (venue.data?.timeZone) {
-        try {
-            date = getVenueServiceDate(venue.data, new Date(now));
-        } catch {
-            // Invalid or unavailable timezone falls back to the UTC calendar date.
-        }
-    }
+    const {timeZone} = resolveVenueTimeZone(venue.data?.timeZone);
+    const date = venue.data ? getVenueServiceDate({...venue.data, timeZone}, new Date(now)) : new Date(now).toISOString().slice(0, 10);
 
     const reservations = useScheduleReservations(organizationId, id, date, date, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const data = (reservations.data ?? []).filter((item) => item.bookingType === 'service');
     const active = data.filter((item) => ACTIVE_RESERVATION_STATUSES.includes(item.status));
-    const statusMap = useMemo(() => {
-        const result: Record<string, TableStatus> = {};
-
-        for (const item of data) {
-            if (!item.tableId || !ACTIVE_RESERVATION_STATUSES.includes(item.status)) continue;
-
-            if (item.status === 'checked_in') result[item.tableId] = 'occupied';
-            else if (!result[item.tableId]) result[item.tableId] = 'reserved';
-        }
-
-        return result;
-    }, [data]);
+    const statusMap: Record<string, TableStatus> = useMemo(
+        () => deriveTableStatusMap(reservations.data ?? [], true), [reservations.data]
+    );
     const floorTables = tables.data ?? [];
     const seated = floorTables.filter((table) => statusMap[table.id] === 'occupied').length;
     const metrics: DashboardMetricCard[] = [
@@ -64,7 +49,7 @@ function RestaurantDashboard() {
         {id: 'occupancy', label: 'Table Occupancy', value: floorTables.length ? `${Math.round(seated / floorTables.length * 100)}%` : '—', description: `${seated} physically seated`, tone: 'success'},
         {id: 'status', label: 'Venue Status', value: venue.data ? ({
             open: 'Open', closing_soon: 'Closing soon', closed: 'Closed', unknown: 'Hours not set',
-        })[getVenueOperatingStatus(venue.data, new Date(now))] : '—', description: 'Service hours', tone: 'warning'},
+        })[getVenueOperatingStatus({...venue.data, timeZone}, new Date(now))] : '—', description: 'Service hours', tone: 'warning'},
     ];
 
     if (venue.isError || floor.isError || tables.isError || reservations.isError) {
@@ -86,7 +71,7 @@ function RestaurantDashboard() {
             </Box>
             {hasCapability('floorPreview.view') && floor.data && (
                 <EventFloorPreview floorMap={floor.data} tables={floorTables} statusMap={statusMap}
-                    onOpenFloor={() => navigate('/floor-maps')} />
+                    onOpenFloor={can('reservations', 1) ? () => navigate(`/operations/reservations/floor/${floor.data!.id}`) : undefined} />
             )}
         </Stack>
     );

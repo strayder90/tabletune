@@ -17,7 +17,7 @@ import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {PermissionAction} from '@/utils/permission';
-import {getVenueOperatingStatus, getVenueServiceDate, getVenueToday, instantToVenueParts} from '@/utils/venue-time';
+import {getVenueOperatingStatus, getVenueServiceDate, getVenueToday, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {ServiceReservation} from '@/types/firestore';
 import ScheduleToolbar from '@modules/reservations/schedule/components/ScheduleToolbar';
 import type {ScheduleFilters} from '@modules/reservations/schedule/components/ScheduleToolbar';
@@ -29,18 +29,6 @@ import type {ScheduleMove} from '@modules/reservations/schedule/types';
 import {getScheduleBookings, getScheduleMetrics, getScheduleWindow, guestDisplayName, reservationDate} from '@modules/reservations/schedule/utils/scheduleData';
 import {formatScheduleDate, formatScheduleTime, schedulePeriodDates, shiftSchedulePeriod} from '@modules/reservations/schedule/utils/scheduleLayout';
 import type {ScheduleView} from '@modules/reservations/schedule/utils/scheduleLayout';
-
-function validTimeZone(zone: string | undefined): zone is string {
-    if (!zone) return false;
-
-    try {
-        new Intl.DateTimeFormat('en', {timeZone: zone}).format();
-
-        return true;
-    } catch {
-        return false;
-    }
-}
 
 function RestaurantSchedulePage() {
     const navigate = useNavigate();
@@ -70,12 +58,12 @@ function RestaurantSchedulePage() {
         return () => window.clearInterval(timer);
     }, []);
 
-    const configuredZone = validTimeZone(venue?.timeZone);
-    const timeZone = configuredZone ? venue!.timeZone! : 'UTC';
+    const {timeZone, isFallback} = resolveVenueTimeZone(venue?.timeZone);
+    const configuredZone = Boolean(venue);
     const today = getVenueToday(timeZone, new Date(now));
     const serviceToday = useMemo(
-        () => configuredZone && venue ? getVenueServiceDate(venue, new Date(now)) : today,
-        [configuredZone, venue, now, today]
+        () => venue ? getVenueServiceDate({...venue, timeZone}, new Date(now)) : today,
+        [venue, timeZone, now, today]
     );
     const date = selectedDate ?? serviceToday;
     const dates = useMemo(() => schedulePeriodDates(date, view), [date, view]);
@@ -92,7 +80,7 @@ function RestaurantSchedulePage() {
     const tableIds = new Set(visibleTables.map((table) => table.id));
     const unplaced = bookings.filter((booking) => !booking.tableId || !tableIds.has(booking.tableId));
     const legacy = day.filter((item) => item.bookingType !== 'service');
-    const windowRange = venue ? getScheduleWindow(venue, date, day, timeZone) : null;
+    const windowRange = venue ? getScheduleWindow({...venue, timeZone}, date, day, timeZone) : null;
     const metrics = getScheduleMetrics(reservations.filter((item) => reservationDate(item) === date), tables);
     const canCreate = configuredZone && Boolean(active.id && active.organizationId && user?.uid) &&
         permissions.can('reservations', PermissionAction.CREATE);
@@ -154,8 +142,8 @@ function RestaurantSchedulePage() {
                         <Alert severity='info'>Select a venue to view its schedule.</Alert>
                     ) : (
                         <>
-                            {!configuredZone && <Alert severity='warning' action={<Button component={Link} to='/venues' color='inherit'>Venues</Button>}>
-                                Set the venue timezone to create or edit reservations. Dates are currently shown in UTC.
+                            {isFallback && <Alert severity='warning' action={<Button component={Link} to='/venues' color='inherit'>Venues</Button>}>
+                                Using the device timezone ({timeZone}). Set the venue timezone to keep booking times consistent across devices.
                             </Alert>}
                             <Box sx={{border: '1px solid', borderColor: 'borderPrimary', borderRadius: 2, bgcolor: 'backgroundSurface', overflow: 'hidden'}}>
                                 <Stack spacing={1.5} sx={{p: {xs: 1.5, md: 2}}}>
@@ -197,12 +185,12 @@ function RestaurantSchedulePage() {
                                         onSelect={(next) => { selectDate(next); setView('day'); }} />}
                                 </Stack>
                             </Box>
-                            <ScheduleSummary metrics={metrics} operatingStatus={getVenueOperatingStatus(venue, new Date(now))} />
+                            <ScheduleSummary metrics={metrics} operatingStatus={getVenueOperatingStatus({...venue, timeZone}, new Date(now))} />
                             {editor && active.id && active.organizationId && user?.uid && configuredZone && windowRange && (
                                 <ScheduleReservationEditor key={editor === 'new' ? 'new' : editor.id}
                                     reservation={editor === 'new' ? undefined : editor} organizationId={active.organizationId} venueId={active.id}
                                     userId={user.uid} serviceDate={date} timeZone={timeZone}
-                                    defaultTime={venue.serviceHours ? instantToVenueParts(new Date(windowRange.start).toISOString(), timeZone).time : '12:00'}
+                                    defaultTime={venue.serviceHours ? instantToVenueParts(new Date(windowRange.start).toISOString(), timeZone).time : '08:00'}
                                     tables={tables} guests={guests} operators={operators} onClose={() => setEditor(null)} />
                             )}
                         </>

@@ -12,6 +12,8 @@ page is **table-only**: the onboarding wizard that used to live here moved to th
 
 **Route configuration:** `src/modules/routes.tsx`
 
+In the add and edit dialog, search the **Venue timezone** dropdown by city, IANA timezone, or supported country keywords. The dropdown excludes Asia, India, Pacific, Atlantic, Australia, Africa, Antarctica, and Arctic. An existing timezone from an excluded region remains saved until you choose another. Choose the venue's location so daylight saving changes follow its timezone. Select **Configure** beside **Configure working hours** to expand the weekly editor. Each day can be opened or closed and can contain multiple time periods. Closing the editor keeps changes in the form.
+
 ## Route
 
 - **URLs:** `/venues` (venue list) · `/venues/add` (create-venue dialog open) · `/venues/:venueId/edit` (edit-venue

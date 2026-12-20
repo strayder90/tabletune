@@ -18,6 +18,10 @@ Routing is declared centrally in `src/modules/routes.tsx` and rendered by `src/T
 ## Architecture
 
 `/operations/reservations/schedule` uses the dashboard and reservations READ guards inside `DashboardLayout`. Its shared page header opens the navigation drawer on desktop and mobile and provides a back action to the reservations list.
+
+`/operations/reservations/floor/:floorId` and its table action routes use the same guards and open the
+selected venue's operational floor. The floor route without an ID remains available for the active floor.
+Restaurant list mode is retained with `mode=restaurant` across add, edit and details routes.
 `RoutesConfig` composes guarded route objects. `AuthorizationGuard` renders nothing until `authInitialized`, then redirects unauthenticated users with `state.from`. `OnboardingGuard` and `DashboardGuard` apply onboarding completion and selected-venue requirements, with staff roles bypassing onboarding. `PermissionGuard` evaluates route-level `any` expressions, `resource` plus `action`, or `capability` plus an optional role allow-list; denials render an inline "No access" state (primary action "Go to dashboard", navigate to `/dashboard` with replace) and never auto-redirect. `Can` is the control-level equivalent used inside pages.
 
 ## Implementation Details

@@ -5,6 +5,16 @@ import {render, screen, fireEvent, waitFor, within} from '@testing-library/react
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
 import CreateVenueDialog from '@modules/venues/components/CreateVenueDialog';
 import type {Venue} from '@/types/firestore';
+import {defaultServiceHours} from '@/utils/venue-time';
+
+vi.mock('@modules/app/components/FormTimePicker', () => ({
+    default: ({label, value, onChange, options}: {
+        label: string; value: string; onChange: (_value: string) => void; options: {disabled: boolean};
+    }) => (
+        <label>{label}<input type='time' value={value} disabled={options.disabled}
+            onChange={(event) => onChange(event.target.value)} /></label>
+    ),
+}));
 
 const defaultProps = {
     open: true,
@@ -60,6 +70,36 @@ describe('CreateVenueDialog', () => {
         renderDialog({venue: editVenue});
 
         expect(screen.getByText('Update details for Main.')).toBeInTheDocument();
+    });
+
+    test('preserves an existing timezone alias and saves a searched IANA zone', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({venue: {...editVenue, timeZone: 'US/Eastern', serviceHours: defaultServiceHours()}, onSubmit});
+
+        const timezone = screen.getByRole('combobox', {name: 'Venue timezone'});
+        expect(timezone).toHaveValue('US/Eastern');
+        fireEvent.focus(timezone);
+        fireEvent.change(timezone, {target: {value: 'Serbia'}});
+        fireEvent.click(await screen.findByRole('option', {name: 'Europe/Belgrade'}));
+        expect(timezone).toHaveValue('Europe/Belgrade');
+        fireEvent.click(screen.getByRole('button', {name: /^save$/i}));
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({timeZone: 'Europe/Belgrade'})));
+    });
+
+    test('preserves an excluded saved timezone when editing unrelated fields', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({venue: {...editVenue, timeZone: 'Asia/Tokyo', serviceHours: defaultServiceHours()}, onSubmit});
+
+        const timezone = screen.getByRole('combobox', {name: 'Venue timezone'});
+        expect(timezone).toHaveValue('Asia/Tokyo');
+        expect(screen.getByText('Timezone for working days')).toBeInTheDocument();
+        fireEvent.focus(timezone);
+        fireEvent.change(timezone, {target: {value: 'Tokyo'}});
+        expect(screen.queryByRole('option', {name: 'Asia/Tokyo'})).not.toBeInTheDocument();
+        fireEvent.blur(timezone);
+        fireEvent.change(screen.getByRole('textbox', {name: /venue name/i}), {target: {value: 'Main Hall'}});
+        fireEvent.click(screen.getByRole('button', {name: /^save$/i}));
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({timeZone: 'Asia/Tokyo'})));
     });
 
     test('close button calls onClose', () => {
@@ -157,12 +197,12 @@ describe('CreateVenueDialog', () => {
     test('active switch toggles its value', () => {
         renderDialog();
 
-        const activeSwitch = screen.getByRole('switch');
+        const activeSwitch = screen.getByRole('switch', {name: 'Venue active'});
         expect(activeSwitch).toBeChecked();
 
         fireEvent.click(activeSwitch);
 
-        expect(screen.getByRole('switch')).not.toBeChecked();
+        expect(activeSwitch).not.toBeChecked();
     });
 
     test('type select allows changing the venue type', () => {
@@ -219,8 +259,7 @@ describe('CreateVenueDialog', () => {
         const onSubmit = vi.fn();
         renderDialog({venue: editVenue, onSubmit});
 
-        expect(screen.getByRole('button', {name: /^save$/i})).toBeDisabled();
-
+        expect(screen.getByRole('button', {name: /^save$/i})).toBeEnabled();
         fireEvent.change(screen.getByRole('textbox', {name: /venue name/i}), {
             target: {value: 'Main Hall'},
         });
@@ -236,6 +275,59 @@ describe('CreateVenueDialog', () => {
                 })
             );
         });
+    });
+
+    test('expands working hours without modifying the venue and retains edits when collapsed', async () => {
+        const onSubmit = vi.fn();
+        const venue = {...editVenue, timeZone: 'Europe/Berlin', serviceHours: {
+            ...defaultServiceHours(), sunday: [], closed: false, dateOverrides: {'2026-12-24': []},
+        }};
+        renderDialog({venue, onSubmit});
+
+        const configure = screen.getByRole('button', {name: 'Configure'});
+        const save = screen.getByRole('button', {name: /^save$/i});
+        expect(configure).toHaveAttribute('aria-expanded', 'false');
+        expect(save).toBeDisabled();
+        fireEvent.click(configure);
+        expect(configure).toHaveAttribute('aria-expanded', 'true');
+        expect(save).toBeDisabled();
+        expect(screen.getByRole('switch', {name: 'Sunday open'})).not.toBeChecked();
+        const monday = within(screen.getByRole('group', {name: 'Monday period 1'}));
+        expect(monday.getByLabelText('Opens')).toHaveValue('08:00');
+        fireEvent.change(monday.getByLabelText('Closes'), {target: {value: '22:00'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Add Monday period'}));
+        expect(screen.getByRole('group', {name: 'Monday period 2'})).toBeInTheDocument();
+        expect(screen.getByRole('alert')).toHaveTextContent('Enter valid opening and closing times.');
+        expect(save).toBeDisabled();
+        fireEvent.click(screen.getByRole('button', {name: 'Remove Monday period 2'}));
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        fireEvent.click(configure);
+        fireEvent.click(configure);
+        expect(within(screen.getByRole('group', {name: 'Monday period 1'})).getByLabelText('Closes')).toHaveValue('22:00');
+        fireEvent.click(configure);
+        fireEvent.click(save);
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+            serviceHours: expect.objectContaining({
+                monday: [{opens: '08:00', closes: '22:00'}], sunday: [],
+                closed: false, dateOverrides: {'2026-12-24': []},
+            }),
+        })));
+    });
+
+    test('opens and closes weekdays and preserves the temporary closure setting', async () => {
+        const onSubmit = vi.fn();
+        const venue = {...editVenue, timeZone: 'Europe/Berlin', serviceHours: {...defaultServiceHours(), sunday: []}};
+        renderDialog({venue, onSubmit});
+        fireEvent.click(screen.getByRole('button', {name: 'Configure'}));
+        fireEvent.click(screen.getByRole('switch', {name: 'Sunday open'}));
+        expect(screen.getByRole('group', {name: 'Sunday period 1'})).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('switch', {name: 'Monday open'}));
+        expect(screen.queryByRole('group', {name: 'Monday period 1'})).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('switch', {name: 'Venue temporarily closed'}));
+        fireEvent.click(screen.getByRole('button', {name: /^save$/i}));
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+            serviceHours: expect.objectContaining({monday: [], sunday: [{opens: '08:00', closes: '23:00'}], closed: true}),
+        })));
     });
 
     test('shows submit error text when set', () => {

@@ -149,7 +149,7 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                     >
                         {'FLOOR PREVIEW'}
                     </Typography>
-                    <Button
+                    {onOpenFloor && <Button
                         variant='contained'
                         size='medium'
                         startIcon={<ChevronRight />}
@@ -170,7 +170,7 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                         }}
                     >
                         {'Open Floor Map'}
-                    </Button>
+                    </Button>}
                 </Stack>
                 <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
 

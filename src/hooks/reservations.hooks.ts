@@ -24,6 +24,17 @@ function invalidateReservationQueries(client: QueryClient, reservationId: string
     void client.invalidateQueries({queryKey: reservationKeys.all});
 }
 
+export function useServiceReservationsByVenue(
+    venueId: string | null | undefined, organizationId: string | null | undefined
+): UseQueryResult<ServiceReservation[], FirestoreServiceError> {
+    return useQuery({
+        queryKey: reservationKeys.serviceByVenue(venueId!, organizationId!),
+        queryFn: () => reservationService.getServiceReservationsByVenue(venueId!, organizationId!),
+        enabled: !!venueId && !!organizationId,
+        refetchInterval: 30_000,
+    });
+}
+
 export function useServiceReservations(
     organizationId: string | null | undefined, venueId: string | null | undefined,
     fromServiceDate: string, throughServiceDate: string
@@ -96,7 +107,8 @@ export function useReservation(
     const eventQuery = useEvent(reservationQuery.data?.eventId);
     const {role} = useEventVisibilityRole();
 
-    if (isDraftHiddenRole(role) && (!eventQuery.isSuccess || !eventQuery.data)) {
+    if ((reservationQuery.data as ScheduleReservation | null)?.bookingType !== 'service'
+        && isDraftHiddenRole(role) && (!eventQuery.isSuccess || !eventQuery.data)) {
         return {...reservationQuery, data: null} as UseQueryResult<Reservation | null, FirestoreServiceError>;
     }
 

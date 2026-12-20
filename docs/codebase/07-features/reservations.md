@@ -13,11 +13,24 @@ It uses the active venue's floor map, timezone and service hours. Day view posit
 duration, while week and month views summarize dates. Staff can create, edit, move and resize bookings with
 reservation permissions. The selected date's occupancy counts distinct tables with checked-in bookings.
 Bookings outside opening hours remain visible and can be created. Overnight service periods retain their
-opening date. Configure the timezone and hours in the venue form before editing service bookings.
+opening date. Missing hours default to 08:00–23:00 daily. An unset timezone uses the device zone
+until configured in the venue form.
 
 Event reservations remain in the same `reservations` collection. Legacy event bookings have no end time, so
 the schedule lists them separately and table conflict checks conservatively reserve the entire local date.
 The event workflow remains available for editing those bookings.
+
+The dashboard opens `/operations/reservations/floor/:floorId` for the active venue's restaurant floor. This uses the
+shared read-only floor canvas and displays bookings for the selected service date. Selecting a free table
+opens the restaurant editor with that table selected. Selecting a booked table shows its active bookings,
+with edit and check-in actions when permitted. The editor uses the same service reservation writes and
+table conflict transactions as the schedule. The reservations list also supports Restaurant service,
+including date and table columns, and can switch between service and event bookings.
+
+Table actions use `/tables/:tableId/add` and `/tables/:tableId/details` beneath the floor route.
+Editing uses `/tables/:tableId/reservations/:reservationId/edit`. The service date is retained in the URL.
+The floor route without an ID remains available for the active floor. The floor and schedule share the
+service editor. An unset or invalid venue timezone uses the device timezone with a warning until saved.
 
 `ReservationsPage` lists bookings with tabs, search, and stat cards. A reservation links an event, guest profile, and optional table. `ACTIVE_RESERVATION_STATUSES` determines which bookings block double assignment.
 

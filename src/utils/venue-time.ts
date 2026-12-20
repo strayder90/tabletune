@@ -1,6 +1,19 @@
-import type {ServiceWeekday, Venue} from '@/types/firestore';
+import type {ServiceWeekday, Venue, VenueServiceHours} from '@/types/firestore';
 
 export type TimeDisambiguation = 'reject' | 'earlier' | 'later';
+
+/** Legacy venues may not have a timezone yet. Use the device zone until one is configured. */
+export function resolveVenueTimeZone(configured?: string): {timeZone: string; isFallback: boolean} {
+    if (configured) {
+        try {
+            new Intl.DateTimeFormat('en', {timeZone: configured}).format();
+
+            return {timeZone: configured, isFallback: false};
+        } catch { /* Treat invalid legacy values like an unset timezone. */ }
+    }
+
+    return {timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', isFallback: true};
+}
 
 function dateParts(date: string): [number, number, number] {
     const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
@@ -84,10 +97,20 @@ export function venueLocalToInstant(
 
 const WEEKDAYS: ServiceWeekday[] = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
+/** Return fresh periods so editing one day never changes another. */
+export function defaultServiceHours(): VenueServiceHours {
+    const period = () => [{opens: '08:00', closes: '23:00'}];
+
+    return {
+        monday: period(), tuesday: period(), wednesday: period(), thursday: period(),
+        friday: period(), saturday: period(), sunday: period(),
+    };
+}
+
 /** Individual opening periods, including overnight periods and date overrides. */
 export function getServicePeriods(venue: Pick<Venue, 'timeZone' | 'serviceHours'>, date: string): {start: string; end: string}[] {
     const [year, month, day] = dateParts(date);
-    const hours = venue.serviceHours;
+    const hours = venue.serviceHours ?? defaultServiceHours();
 
     if (!venue.timeZone || !hours || hours.closed) return [];
     const weekday = WEEKDAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]!;
@@ -130,7 +153,7 @@ export function getVenueOperatingStatus(
 ): 'open' | 'closing_soon' | 'closed' | 'unknown' {
     if (!venue.active || venue.serviceHours?.closed) return 'closed';
 
-    if (!venue.timeZone || !venue.serviceHours) return 'unknown';
+    if (!venue.timeZone) return 'unknown';
     const now = new Date(instant).getTime();
 
     if (!Number.isFinite(now)) return 'unknown';

@@ -38,6 +38,7 @@ import type {CreateReservationInput, Event, ReservationStatus, ReservationTag, U
 import type {ReservationFormDialogProps} from '@modules/floorEditor/types';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {formatEventOptionLabel, selectDefaultEventId} from '@modules/floorEditor/utils/eventSelection';
+import GuestContactFields from '@modules/reservations/components/GuestContactFields';
 
 function createUserId(user: {uid: string} | null): string {
     return user?.uid ?? '';
@@ -756,63 +757,15 @@ function ReservationFormDialog({
                     )}
 
                     <Stack spacing={1.5}>
-                        {/* Name row — grouped First + Last */}
-                        <Grid container spacing={1.5}>
-                            <Grid size={{xs: 6}}>
-                                <TextField
-                                    label='First Name'
-                                    {...register('firstName')}
-                                    fullWidth
-                                    required
-                                    size='small'
-                                    error={!!errors.firstName}
-                                    helperText={errors.firstName?.message}
-                                    autoFocus={!isEditMode}
-                                    slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
-                                    disabled={isSubmitting || isRO}
-                                />
-                            </Grid>
-                            <Grid size={{xs: 6}}>
-                                <TextField
-                                    label='Last Name'
-                                    {...register('lastName')}
-                                    fullWidth
-                                    required
-                                    size='small'
-                                    error={!!errors.lastName}
-                                    helperText={errors.lastName?.message}
-                                    slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
-                                    disabled={isSubmitting || isRO}
-                                />
-                            </Grid>
-                        </Grid>
-
-                        {/* Contact row — Phone Number + optional Email */}
-                        <Grid container spacing={1.5}>
-                            <Grid size={{xs: 12, sm: 6}}>
-                                <TextField
-                                    label='Phone Number'
-                                    {...register('phoneNumber')}
-                                    fullWidth
-                                    size='small'
-                                    placeholder='+1 (555) 000-0000'
-                                    slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
-                                    disabled={isSubmitting || isRO}
-                                />
-                            </Grid>
-                            <Grid size={{xs: 12, sm: 6}}>
-                                <TextField
-                                    label='Email'
-                                    {...register('email')}
-                                    fullWidth
-                                    size='small'
-                                    error={!!errors.email}
-                                    helperText={errors.email?.message}
-                                    slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
-                                    disabled={isSubmitting || isRO}
-                                />
-                            </Grid>
-                        </Grid>
+                        <GuestContactFields
+                            firstName={{...register('firstName'), error: !!errors.firstName, helperText: errors.firstName?.message,
+                                autoFocus: !isEditMode, slotProps: isEditMode ? {inputLabel: {shrink: true}} : undefined, disabled: isSubmitting || isRO}}
+                            lastName={{...register('lastName'), error: !!errors.lastName, helperText: errors.lastName?.message,
+                                slotProps: isEditMode ? {inputLabel: {shrink: true}} : undefined, disabled: isSubmitting || isRO}}
+                            phoneNumber={{...register('phoneNumber'), slotProps: isEditMode ? {inputLabel: {shrink: true}} : undefined, disabled: isSubmitting || isRO}}
+                            email={{...register('email'), error: !!errors.email, helperText: errors.email?.message,
+                                slotProps: isEditMode ? {inputLabel: {shrink: true}} : undefined, disabled: isSubmitting || isRO}}
+                        />
 
                         {/* Date + Time — grouped row */}
                         <Grid container spacing={1.5} sx={{flexWrap: 'nowrap'}}>

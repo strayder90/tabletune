@@ -135,6 +135,9 @@ function ReservationCard({
                         >
                             {reservation.partySize} Guest{reservation.partySize !== 1 ? 's' : ''}
                         </Typography>
+                        {reservation.bookingType === 'service' && (
+                            <Typography variant='caption' color='text.secondary'>{reservation.date} · {reservation.tableLabel}</Typography>
+                        )}
 
                         {/* Tag chip */}
                         {reservation.tag && (

@@ -5,6 +5,7 @@ import {
     getReservationsByEvent,
     getReservationsByEventWithStatus,
     getReservationsByVenue,
+    getServiceReservationsByVenue,
     getReservationsByGuest,
     getScheduleReservations,
     createReservation,
@@ -275,6 +276,20 @@ describe('reservations service', () => {
     });
 
     describe('getReservationsByVenue', () => {
+        test('keeps restaurant bookings separate from event bookings in the venue list', async () => {
+            const bookings = [
+                {id: 'service-1', bookingType: 'service', venueId},
+                {id: 'event-1', eventId, venueId},
+            ];
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({
+                docs: bookings.map((booking) => ({id: booking.id, data: () => booking})),
+            });
+
+            expect((await getServiceReservationsByVenue(venueId, 'org-1')).map((booking) => booking.id)).toEqual(['service-1']);
+            expect((await getReservationsByVenue(venueId, 'org-1')).map((booking) => booking.id)).toEqual(['event-1']);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', 'org-1');
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('venueId', '==', venueId);
+        });
         test('returns reservations for the venue', async () => {
             const reservations = [
                 {id: 'r1', eventId, venueId, guestId: 'g1', status: 'pending' as ReservationStatus},

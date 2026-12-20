@@ -74,7 +74,7 @@ export interface EventFloorPreviewProps {
     floorMap: FloorMap | null;
     tables: Table[];
     statusMap: Record<string, TableStatus>;
-    onOpenFloor: () => void;
+    onOpenFloor?: () => void;
 }
 
 export interface LiveOperationsFeedHeaderProps {
