@@ -9,9 +9,8 @@ TanStack Query v5 manages all server-side data that comes from Firestore. It rep
 - **Core package:** `@tanstack/react-query` ^5.x — this is what production code uses (`useQuery` / `useMutation`)
 - **Typed services:** `src/services/*.ts` wrap the raw Firestore SDK; they are the only layer that touches Firebase
 - **DevTools:** `@tanstack/react-query-devtools` ^5.x — mounted **only in development AND only on desktop viewports**
-- `@tanstack-query-firebase/react` is installed, but the `src/utils/react-query/useFirestore*` hooks that wrap its
-  `useDocumentQuery` / `useCollectionQuery` are **unused examples, not production architecture**. Do not copy them
-  into new code; follow the path below.
+- The unused `src/utils/react-query/useFirestore*` examples use native TanStack Query and Firebase APIs.
+  Production hooks follow the typed service path below.
 
 ## The Production Data Path
 

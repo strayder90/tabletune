@@ -321,7 +321,7 @@ describe('Dashboard', () => {
             .join('\n');
 
         expect(rawCss).toContain(`@media (min-width:600px){.${cls}{top:calc(8px + env(safe-area-inset-top));`);
-        expect(getMediaRuleStyle(header, 'top', 600)).toBeNull();
+        expect(getMediaRuleStyle(header, 'top', 600)).toBe('calc(8px + env(safe-area-inset-top))');
         expect(getMediaRuleStyle(header, 'top', 900)).toBe('12px');
     });
 

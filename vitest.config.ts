@@ -18,6 +18,16 @@ export default defineConfig({
     test: {
         globals: true,
         environment: 'happy-dom',
+        // Unit tests may import Firebase modules without a local .env file.
+        env: {
+            VITE_FIREBASE_API_KEY: 'test-api-key',
+            VITE_FIREBASE_AUTH_DOMAIN: 'demo-tabletune.firebaseapp.com',
+            VITE_FIREBASE_PROJECT_ID: 'demo-tabletune',
+            VITE_FIREBASE_STORAGE_BUCKET: 'demo-tabletune.appspot.com',
+            VITE_FIREBASE_MESSAGING_SENDER_ID: '123456789',
+            VITE_FIREBASE_APP_ID: 'test-app-id',
+            VITE_FIREBASE_MEASUREMENT_ID: 'test-measurement-id',
+        },
         setupFiles: ['./src/testing/setup.ts'],
         // Only src/ holds vitest suites — scripts/rules-tests/*.test.mjs are
         // standalone Firestore emulator harnesses run via `npm run test:rules`.

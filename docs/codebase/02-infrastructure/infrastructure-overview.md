@@ -12,7 +12,7 @@ Table Tune runs entirely on Firebase infrastructure: Hosting serves the built SP
 | Hosting targets | `production`, `staging`, both serving `dist` with SPA rewrite |
 | Data / rules | `.config/firebase/firestore.rules`, `.config/firebase/firestore.indexes.json` |
 | CI | One workflow: push to `develop` → staging; dispatch → staging/production |
-| Local runtime | Vite dev server on port 5173; `node:22` Docker dev image |
+| Local runtime | Vite dev server on port 5173; `node:24` Docker dev image |
 | Migrations | One-shot `firebase-admin` operator scripts |
 
 ## Architecture

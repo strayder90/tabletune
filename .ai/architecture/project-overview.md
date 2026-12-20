@@ -6,8 +6,8 @@
 
 | Layer      | Technology                                       |
 |------------|--------------------------------------------------|
-| Framework  | React 19 (TypeScript 5, strict mode)             |
-| Build Tool | Vite 8 + `vite-tsconfig-paths`                   |
+| Framework  | React 19 (TypeScript 6, strict mode)             |
+| Build Tool | Vite 8 with native tsconfig paths                   |
 | UI Library | Material-UI 9 + Emotion 11                       |
 | Routing    | React Router DOM 7 (`useRoutes` + `RouteObject`) |
 | State Mgmt | Redux Toolkit 2 + Redux Persist 6                |

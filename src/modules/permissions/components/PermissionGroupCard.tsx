@@ -166,7 +166,7 @@ function PermissionGroupCard({
                         indeterminate={partial}
                         disabled={isSubmitting}
                         onChange={onToggleGroup}
-                        slotProps={{input: {'aria-label': `Select all ${meta.label} permissions`}}}
+                        slotProps={{input: {'aria-label': `Select all ${meta.label} permissions`, 'aria-checked': partial ? 'mixed' : undefined}}}
                         sx={{
                             color: alpha(groupColor, 0.6),
                             '&.Mui-checked': {color: groupColor},
@@ -289,7 +289,7 @@ function PermissionGroupCard({
                                                 indeterminate={mask > 0 && mask < PermissionAction.ALL}
                                                 disabled={isSubmitting}
                                                 onChange={() => onToggleCrudAll(row.key)}
-                                                slotProps={{input: {'aria-label': `Toggle Can do all on ${row.name}`}}}
+                                                slotProps={{input: {'aria-label': `Toggle Can do all on ${row.name}`, 'aria-checked': mask > 0 && mask < PermissionAction.ALL ? 'mixed' : undefined}}}
                                                 data-testid={`crud-all-${row.key}`}
                                                 sx={{
                                                     p: 0.5,

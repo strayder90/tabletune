@@ -71,12 +71,12 @@ authorization/__tests__/
 - Manual real-time subscription lifecycle management (`onSnapshot`)
 - Complex pagination logic reimplemented per feature
 
-**Decision**: Adopt TanStack Query v5 with `@tanstack-query-firebase/react` for all Firestore server state. Redux remains exclusively for client state (auth, UI preferences).
+**Decision**: Adopt TanStack Query v5 with typed Firestore services for all Firestore server state. Redux remains exclusively for client state (auth, UI preferences).
 
 **Architecture**:
 ```
 Client State → Redux Toolkit + Redux Persist
-Server State → TanStack Query + @tanstack-query-firebase/react
+Server State → TanStack Query + typed Firestore services
 ```
 
 **Provider hierarchy**:

@@ -17,7 +17,7 @@ Dispatching with an unsupported branch or target fails validation. Pull requests
 without deployment.
 
 ## Architecture
-The hosting workflow runs on `ubuntu-latest` with Node 22. It builds the SPA for the selected environment, deploys to Firebase Hosting and records the commit SHA in the workflow summary. The deployment job selects the corresponding GitHub environment. Environment protection rules must be configured in repository settings. The validation build is environment-independent, so deployment builds again with the target's Vite configuration. `firebase.json` defines Hosting/rules/indexes wiring, but only Hosting is deployed in CI. See [hosting and domains](hosting-and-domains.md). The duplication job installs the locked Fallow version and runs the target and baseline checks.
+The hosting workflow runs on `ubuntu-latest` with Node 24. It builds the SPA for the selected environment, deploys to Firebase Hosting and records the commit SHA in the workflow summary. The deployment job selects the corresponding GitHub environment. Environment protection rules must be configured in repository settings. The validation build is environment-independent, so deployment builds again with the target's Vite configuration. `firebase.json` defines Hosting/rules/indexes wiring, but only Hosting is deployed in CI. See [hosting and domains](hosting-and-domains.md). The duplication job installs the locked Fallow version and runs the target and baseline checks.
 
 ### Diagram D9 Deployment Pipeline
 
@@ -37,11 +37,11 @@ flowchart LR
 ```
 
 ## Implementation Details
-- Workflow file: `.github/workflows/firebase-hosting-merge.yml`; runtime `ubuntu-latest`, Node 22.
+- Workflow file: `.github/workflows/firebase-hosting-merge.yml`; runtime `ubuntu-latest`, Node 24.
 - The `Code duplication` job checks clone groups against `fallow-baselines/dupes.json`. Pull requests also check that the baseline has not grown. See [Test Commands](../09-testing/test-commands.md) for local use and baseline updates.
 - The `Package consistency` job installs the lockfile with `npm ci` and checks the installed tree with `npm ls --all`. Different dependency versions can still be valid.
-- The `Build` job runs `npm run build`, `npm run lint`, and `docker build --target build .` on Node 22. The Docker target validates the local build and does not publish an image.
-- The `Application UI tests` job runs the full Vitest suite with `npm run test:ci`, migration tests with `npm run test:migrations`, and Firestore emulator tests with `npm run test:rules` using Java 21. See [Testing Strategy](../../pages/testing.md).
+- The `Build` job runs `npm run build`, `npm run lint`, and `docker build --target build .` on Node 24. The Docker target validates the local build and does not publish an image.
+- The `Application UI tests` job runs the full Vitest suite with `npm run test:ci`, migration tests with `npm run test:migrations`, and Firestore emulator tests with `npm run test:rules` using Java 25. See [Testing Strategy](../../pages/testing.md).
 - The job names `Package consistency`, `Build`, `Application UI tests`, and `Code duplication` can be selected as required checks in repository settings. The workflow does not change branch protection or merge rules.
 - Build-time secrets: the seven Firebase client keys listed in [environment configuration](environment-configuration.md).
 - The service-account secret is written to a temporary file for the locked Firebase CLI and removed on step exit. Its contents are never printed.

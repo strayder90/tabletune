@@ -1,7 +1,7 @@
-FROM node:22 AS dependencies
+FROM node:24 AS dependencies
 
 WORKDIR /usr/src/app
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json .npmrc ./
 RUN npm ci --no-audit --no-fund
 
 FROM dependencies AS source

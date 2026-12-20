@@ -19,7 +19,7 @@
    - `firebase`
 
 6. **Build/Tooling Layer**
-   - `vite`, `@vitejs/plugin-react`, `vite-tsconfig-paths`, `vite-plugin-pwa`
+   - `vite`, `@vitejs/plugin-react`, `vite-plugin-pwa`
 
 7. **Testing Layer**
    - `vitest`, `@testing-library/react`, `happy-dom`

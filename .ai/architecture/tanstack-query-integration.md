@@ -67,7 +67,6 @@ Component/Page
 | Package                          | Version | Purpose                                                             |
 |----------------------------------|---------|---------------------------------------------------------------------|
 | `@tanstack/react-query`          | ^5.x    | Core query client, hooks, cache                                     |
-| `@tanstack-query-firebase/react` | ^2.x    | Firestore-native hooks (useDocumentQuery, useCollectionQuery, etc.) |
 | `@tanstack/react-query-devtools` | ^5.x    | Development debugging (not in production)                           |
 
 ## QueryClient Defaults (src/utils/react-query/queryClient.ts)

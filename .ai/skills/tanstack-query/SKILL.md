@@ -4,7 +4,7 @@
 >
 > **PRODUCTION PATTERN:** all Firestore reads/writes use raw `useQuery`/`useMutation` from `@tanstack/react-query`, with `queryFn`/`mutationFn` calling the service layer (`src/services/*` — named exports like `getEventsByVenue`, `updateReservation`). Hooks live in `src/hooks/*.hooks.ts` (shared) or `@modules/<feature>/hooks/`.
 >
-> **LEGACY:** `@tanstack-query-firebase/react` is installed and its `useFirestore*` wrappers exist in `src/utils/react-query/` (`useFirestoreCollection`, `useFirestoreDocument`, `useFirestoreMutation`) but they are **imported by nothing** — do not use them in new code.
+> The unused `src/utils/react-query/useFirestore*` examples use native TanStack Query and Firebase APIs. Follow the service-layer pattern for new features.
 
 ## Core Rule
 

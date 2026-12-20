@@ -122,14 +122,9 @@ const queryClient = new QueryClient({
 Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider → ...
 ```
 
-### Hooks Provided by @tanstack-query-firebase/react
+### Firestore hooks
 
-| Hook                                         | Purpose                                            |
-|----------------------------------------------|----------------------------------------------------|
-| `useDocumentQuery(docRef, options)`          | Fetch a single Firestore document                  |
-| `useCollectionQuery(query, options)`         | Fetch a Firestore collection with optional filters |
-| `useSetDocumentMutation(docRef, options)`    | Create or update a document                        |
-| `useDeleteDocumentMutation(docRef, options)` | Delete a document                                  |
+Use native `useQuery` and `useMutation` with the typed service layer.
 
 ### Data Flow Pattern
 

@@ -63,7 +63,7 @@ not by reflex, since each connected server costs context on every turn.
 | Layer        | Technology                                  |
 |--------------|---------------------------------------------|
 | Framework    | React 19 (TypeScript, strict mode)          |
-| Build Tool   | Vite 8 + `vite-tsconfig-paths`              |
+| Build Tool   | Vite 8 with native tsconfig paths              |
 | UI           | MUI 9 + Emotion 11 + SASS                   |
 | Routing      | React Router DOM 7 (`useRoutes`)            |
 | State        | Redux Toolkit 2 + Redux Persist 6           |

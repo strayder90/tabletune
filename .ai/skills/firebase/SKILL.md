@@ -124,7 +124,7 @@ await setDoc(doc(db, 'users', user.uid), {
 
 All application data queries use raw `useQuery`/`useMutation` from `@tanstack/react-query` with service functions. The service layer calls Firestore SDK directly; the hook manages caching and re-rendering.
 
-> **Note:** `@tanstack-query-firebase/react` is installed as a dependency but the project uses raw `useQuery`/`useMutation` instead.
+> The project uses native `useQuery`/`useMutation` with typed services.
 
 **Collection query (with filters):**
 
@@ -324,7 +324,7 @@ service cloud.firestore {
 
 ### Firestore Pagination
 
-Firestore pagination uses `limit()` with cursor-based pagination via `startAfter()`. The `@tanstack-query-firebase/react` package is installed but its wrappers are unused (see legacy note in `.ai/skills/tanstack-query/SKILL.md`). Pagination uses TanStack Query's `useInfiniteQuery` combined with Firestore cursors.
+Firestore pagination uses `limit()` with cursor-based pagination via `startAfter()`. Pagination uses TanStack Query's `useInfiniteQuery` combined with Firestore cursors.
 
 **Pattern: Infinite scroll with `useInfiniteQuery` + Firestore cursors** (illustrative — no paginated view exists in the app yet; in a real implementation route the query through a `src/services/*` function instead of importing `db` directly):
 

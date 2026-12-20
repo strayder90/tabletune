@@ -8,7 +8,7 @@ Build and tooling configuration lives at the repository root. Vite produces the 
 
 | File | Role |
 |---|---|
-| `vite.config.ts` | React + tsconfig-paths plugins, PWA, chunk splitting, dev server |
+| `vite.config.ts` | React plugin, native tsconfig paths, PWA, chunk splitting, dev server |
 | `tsconfig.app.json` | Strict app TypeScript and path aliases |
 | `tsconfig.test.json` | Looser test-only TypeScript |
 | `vitest.config.ts` | Unit tests, happy-dom, coverage thresholds |
@@ -19,6 +19,7 @@ Build and tooling configuration lives at the repository root. Vite produces the 
 `vite.config.ts` enables `vite-plugin-pwa` with `registerType:'prompt'` and a disabled dev service worker, sets Workbox `maximumFileSizeToCacheInBytes` to 4 MiB, and splits `vendor`, `mui`, `firebase`, and `redux` chunks via rolldown `manualChunks`. `vitest.audit.config.mjs` mirrors aliases/setup but has no coverage thresholds. See [development environment](development-environment.md).
 
 ## Implementation Details
+- `.npmrc` sets `min-release-age=7` to delay selection of newly published npm releases for seven days.
 - Path aliases (`@*`, `@assets`, `@modules`, `@appComponents`, `@constants`, `@utils`, `@redux`) are defined in `tsconfig.app.json`.
 - `vitest.config.ts` uses globals, happy-dom, `src/testing/setup.ts`, and an include pattern covering test/spec files under `src/`; rules suites under `scripts/rules-tests/` are excluded from unit runs.
 - Coverage uses provider `v8` with text/html/json reporters and thresholds of 85% for lines, functions, branches, and statements; it also carries an exclusion glob for a config directory that is not present in the current source tree.
@@ -43,6 +44,7 @@ Build output feeds [CI/CD pipelines](ci-cd-pipelines.md) and [hosting and domain
 
 ## Related Documentation
 - [Development environment](development-environment.md)
+- [Dependency upgrade audit](../../stack/dependency-upgrade-audit.md)
 - [Existing testing guide](../../pages/testing.md)
 - [Project index](../../index.md)
 

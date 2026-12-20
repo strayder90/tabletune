@@ -72,7 +72,7 @@ function renderWithQueryClient(ui: React.ReactElement) {
 }
 ```
 
-For hooks using `@tanstack-query-firebase/react`, mock the Firestore SDK at the hook level:
+For hooks that call Firestore, mock the SDK or typed service at the appropriate boundary:
 
 ```tsx
 vi.mock('firebase/firestore', () => ({

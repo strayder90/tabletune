@@ -50,7 +50,7 @@ The following GitHub secrets must be configured:
 
 A `Dockerfile` is provided at project root:
 
-- **Base image:** `node:22`
+- **Base image:** `node:24`
 - **Working dir:** `/usr/src/app`
 - **Stages:** Install locked dependencies with `npm ci`, copy source, then build `dist` in the `build` target or run Vite in the default `development` target.
 - **Use case:** Local development and CI build validation. Firebase Hosting serves production.

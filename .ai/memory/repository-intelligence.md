@@ -149,7 +149,7 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 - **Client**: `src/utils/react-query/queryClient.ts` — singleton `QueryClient`
 - **Provider**: `src/utils/react-query/QueryProvider.tsx` — wraps `QueryClientProvider` + devtools
 - **Defaults**: `staleTime: 5min`, `gcTime: 30min`, `retry: 1`, `refetchOnWindowFocus: true`
-- **Library**: raw `@tanstack/react-query` `useQuery`/`useMutation` with `queryFn` calling `src/services/*` (production pattern). `@tanstack-query-firebase/react` is installed but its `useFirestore*` wrappers in `src/utils/react-query/` are legacy and imported by nothing. See `.ai/context/dashboard-data-contract.md` for the polling pattern.
+- **Library**: raw `@tanstack/react-query` `useQuery`/`useMutation` with `queryFn` calling `src/services/*` (production pattern). The unused `useFirestore*` examples in `src/utils/react-query/` use native TanStack Query and Firebase APIs. See `.ai/context/dashboard-data-contract.md` for the polling pattern.
 - **Service layer**: `src/services/*.ts` — raw Firestore SDK calls
 - **Hook layer**: `src/hooks/*.hooks.ts` — TanStack Query wrappers around services
 - **Query keys**: `src/hooks/queryKeys.ts` — hierarchical key factories for cache invalidation

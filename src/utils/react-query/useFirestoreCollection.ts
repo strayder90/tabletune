@@ -1,5 +1,5 @@
-import {useCollectionQuery} from '@tanstack-query-firebase/react/firestore';
-import {collection, query, where} from 'firebase/firestore';
+import {useQuery} from '@tanstack/react-query';
+import {collection, getDocs, query, where} from 'firebase/firestore';
 import type {CollectionReference, DocumentData, Query} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
@@ -8,7 +8,7 @@ import {db} from '@/firebase/firebase';
  * EXAMPLE REFERENCE HOOK: Firestore collection query with filters.
  *
  * Pattern:
- *   Component → Custom Hook → useCollectionQuery → Firestore
+ *   Component → Custom Hook → useQuery → Firestore
  *
  * Usage:
  *   const {data: snapshots, isPending} = useActiveVenues();
@@ -23,7 +23,8 @@ export function useActiveVenues(activeOnly: boolean = true) {
         ? query(venuesRef, where('active', '==', true))
         : venuesRef;
 
-    return useCollectionQuery(venuesQuery, {
+    return useQuery({
         queryKey: ['venues', 'active', activeOnly],
+        queryFn: () => getDocs(venuesQuery),
     });
 }

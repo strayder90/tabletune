@@ -37,7 +37,7 @@ npm start            # Vite watches imported SASS with hot reload
 
 ### Dockerfile Structure
 
-The root `Dockerfile` uses Node 22 and installs locked dependencies with `npm ci`.
+The root `Dockerfile` uses Node 24 and installs locked dependencies with `npm ci`.
 The `build` target runs `npm run build` for CI validation. The default `development`
 target runs Vite on port 5173.
 
@@ -53,7 +53,7 @@ The compose file lives in the **parent directory** `/home/strayder/workspace/tab
 services:
   react-app:
     hostname: react-app
-    image: node:22
+    image: node:24
     container_name: react_app
     working_dir: /usr/src/app
     ports:
@@ -67,7 +67,7 @@ services:
       - NODE_ENV=development
 ```
 
-- Service `react-app`, `container_name react_app`, `working_dir /usr/src/app`, `image node:22`
+- Service `react-app`, `container_name react_app`, `working_dir /usr/src/app`, `image node:24`
 - Host webroot mounted over `/usr/src/app` via `${FE_APP_PATH}` (hot reload)
 - Entry command runs `npm ci` (lockfile install) then `npm run start`
 - Port 5173 mapped to the host; `NODE_ENV=development` set

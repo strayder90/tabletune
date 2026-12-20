@@ -108,156 +108,13 @@ function mapServiceError(error: unknown): ServiceError {
 }
 ```
 
-### 4b. Create Query Hook (reads)
+### 4b. Create a query hook
 
-**Document query (single record):**
+Use `useQuery` from `@tanstack/react-query` with a hierarchical key and a `queryFn` calling the typed service. Disable dependent queries until their required IDs are available. See `src/hooks/venues.hooks.ts` and `src/services/venues.ts` for the working pattern.
 
-```ts
-// modules/<feature>/hooks/use<Name>.ts
-import {useDocumentQuery} from '@tanstack-query-firebase/react/firestore';
-import {doc} from 'firebase/firestore';
-import {db} from '@/firebase/firebase';
+### 4c. Create a mutation hook
 
-export function useItem(itemId: string) {
-    const itemRef = doc(db, 'items', itemId);
-
-    return useDocumentQuery(itemRef, {
-        queryKey: ['items', itemId],
-        staleTime: 5 * 60 * 1000,
-    });
-}
-```
-
-**Collection query (list with optional filters):**
-
-```ts
-// modules/<feature>/hooks/use<Name>s.ts
-import {useCollectionQuery} from '@tanstack-query-firebase/react/firestore';
-import {collection, query, where} from 'firebase/firestore';
-import {db} from '@/firebase/firebase';
-
-export function useActiveItems(activeOnly: boolean = true) {
-    const itemsRef = collection(db, 'items');
-
-    const itemsQuery = activeOnly
-        ? query(itemsRef, where('active', '==', true))
-        : itemsRef;
-
-    return useCollectionQuery(itemsQuery, {
-        queryKey: ['items', 'active', activeOnly],
-    });
-}
-```
-
-**Raw useQuery (for computed/aggregate data):**
-
-```ts
-// modules/<feature>/hooks/use<Name>Stats.ts
-import {useQuery} from '@tanstack/react-query';
-import {collection, getDocs} from 'firebase/firestore';
-import {db} from '@/firebase/firebase';
-
-export function useItemStats() {
-    return useQuery({
-        queryKey: ['items', 'stats'],
-        queryFn: async () => {
-            const snapshot = await getDocs(collection(db, 'items'));
-            return snapshot.docs.length;
-        },
-    });
-}
-```
-
-**Auth-dependent query (requires authenticated user):**
-
-```ts
-// modules/<feature>/hooks/useMy<Name>s.ts
-import {useQuery} from '@tanstack/react-query';
-import {collection, query, where, getDocs} from 'firebase/firestore';
-import {useAppSelector} from '@redux/hooks';
-import {selectUser} from '@redux/authentication/authenticationSelectors';
-import {db} from '@/firebase/firebase';
-
-export function useMyItems() {
-    const user = useAppSelector(selectUser);
-
-    return useQuery({
-        queryKey: ['items', 'my', user?.uid],
-        queryFn: async () => {
-            const q = query(collection(db, 'items'), where('ownerId', '==', user?.uid));
-            const snapshot = await getDocs(q);
-            return snapshot.docs.map(doc => ({id: doc.id, ...doc.data()}));
-        },
-        enabled: !!user,
-    });
-}
-```
-
-### 4c. Create Mutation Hook (writes)
-
-**Create / Update a document:**
-
-```ts
-// modules/<feature>/hooks/use<Name>Mutations.ts
-import {useSetDocumentMutation} from '@tanstack-query-firebase/react/firestore';
-import {doc} from 'firebase/firestore';
-import {useQueryClient} from '@tanstack/react-query';
-import {db} from '@/firebase/firebase';
-
-export function useUpdateItem(itemId: string) {
-    const queryClient = useQueryClient();
-    const itemRef = doc(db, 'items', itemId);
-
-    return useSetDocumentMutation(itemRef, {
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: ['items']});
-        },
-    });
-}
-```
-
-**Delete a document:**
-
-```ts
-import {useDeleteDocumentMutation} from '@tanstack-query-firebase/react/firestore';
-
-export function useDeleteItem(itemId: string) {
-    const queryClient = useQueryClient();
-    const itemRef = doc(db, 'items', itemId);
-
-    return useDeleteDocumentMutation(itemRef, {
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: ['items']});
-        },
-    });
-}
-```
-
-**Optimistic update (immediate UI feedback):**
-
-```ts
-export function useUpdateItemOptimistic(itemId: string) {
-    const queryClient = useQueryClient();
-    const itemRef = doc(db, 'items', itemId);
-
-    return useSetDocumentMutation(itemRef, {
-        onMutate: async (newData) => {
-            await queryClient.cancelQueries({queryKey: ['items', itemId]});
-            const previous = queryClient.getQueryData(['items', itemId]);
-            queryClient.setQueryData(['items', itemId], newData);
-            return {previous};
-        },
-        onError: (_err, _new, context) => {
-            if (context?.previous) {
-                queryClient.setQueryData(['items', itemId], context.previous);
-            }
-        },
-        onSettled: () => {
-            queryClient.invalidateQueries({queryKey: ['items']});
-        },
-    });
-}
-```
+Use `useMutation` with a service function as `mutationFn`. Obtain the query client with `useQueryClient` and invalidate the affected keys on success. Use an optimistic update only when its rollback and refresh behavior are covered by tests. See `src/hooks/venues.hooks.ts` for the existing mutation pattern.
 
 ### 4d. Cache Invalidation
 
@@ -273,8 +130,8 @@ Always invalidate related queries after a mutation to keep the UI in sync:
 ### Rules (Firestore Services)
 
 - NEVER import Firebase SDK in components — always use a custom hook that wraps `useQuery`/`useMutation`.
-- Use `useDocumentQuery` and `useCollectionQuery` from `@tanstack-query-firebase/react/firestore` for standard reads.
-- Use `useSetDocumentMutation` and `useDeleteDocumentMutation` for standard writes.
+- Use `useQuery` with typed service functions for standard reads.
+- Use `useMutation` with typed service functions for standard writes.
 - Always use hierarchical query keys for precise cache invalidation (e.g., `['items']`, `['items', id]`, `['items', id, 'sub']`).
 - Always call `queryClient.invalidateQueries` in `onSuccess`/`onSettled` of mutations.
 - Never store Firestore data in Redux — server state belongs in TanStack Query cache.
