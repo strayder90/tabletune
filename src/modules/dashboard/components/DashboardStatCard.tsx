@@ -6,6 +6,7 @@ import {
     TableRestaurantOutlined,
     WorkspacePremiumOutlined,
 } from '@mui/icons-material';
+import {Box} from '@mui/material';
 import type {SvgIconProps} from '@mui/material';
 import {alpha} from '@mui/material/styles';
 
@@ -48,7 +49,7 @@ function DashboardStatCard({metric}: DashboardStatCardProps): React.JSX.Element 
     return (
         <MetricCard
             label={metric.label}
-            value={metric.value}
+            value={metric.valueColor ? <Box component='span' sx={{color: metric.valueColor, textTransform: 'none'}}>{metric.value}</Box> : metric.value}
             description={metric.description}
             icon={config.icon}
             accent={config.accent}

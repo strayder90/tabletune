@@ -1,5 +1,8 @@
 import {useEffect, useMemo, useState} from 'react';
-import {Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography} from '@mui/material';
+import {Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack, Tooltip, Typography} from '@mui/material';
+import {CalendarMonthOutlined} from '@mui/icons-material';
+import {DatePicker} from '@mui/x-date-pickers/DatePicker';
+import dayjs from 'dayjs';
 import {Link, useLocation, useNavigate, useParams} from 'react-router-dom';
 
 import {useActiveVenue} from '@/hooks/useActiveVenue';
@@ -11,6 +14,7 @@ import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
+import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
 import {getVenueServiceDate, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {TableStatus} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
@@ -120,21 +124,36 @@ function RestaurantFloorPage() {
     }
 
     return (
-        <FloorPlanPageShell footer={<MobileBottomNav value='reservations' isMenuActive={isDrawerOpen} onChange={onMobileNav} />}>
+        <FloorPlanPageShell footer={<MobileBottomNav value={null} isMenuActive={isDrawerOpen} onChange={onMobileNav} />}>
             <FloorPlanPageHeader title='Restaurant floor' description='Select a table to view or add a reservation.'
-                onBack={() => onMobileNav('overview')} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0} />
-            <Stack direction='row' spacing={1} sx={{px: 2, py: 1, alignItems: 'center', flexWrap: 'wrap'}}>
-                <TextField type='date' size='small' label='Service date' value={date} slotProps={{inputLabel: {shrink: true}}}
-                    onChange={(event) => { if (event.target.value) navigate(`${floorPath}?date=${encodeURIComponent(event.target.value)}`, {replace: true}); }} />
-                <Button onClick={() => navigate(floorPath, {replace: true})}>Today</Button>
-                <Button component={Link} to='/operations/reservations/schedule'>Schedule</Button>
-            </Stack>
+                onBack={() => onMobileNav('overview')} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0}
+                actions={(
+                    <Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', width: {xs: '100%', sm: 'auto'}}}>
+                        <Button variant='outlined' sx={{flex: {xs: '1 1 auto', sm: '0 0 auto'}}} onClick={() => navigate(floorPath, {replace: true})}>Today</Button>
+                        <Box sx={{width: {xs: 'auto', sm: 170}, flex: {xs: '2 1 130px', sm: '0 0 auto'}, minWidth: 0, maxWidth: '100%'}}>
+                            <DatePicker label='Working date' value={dayjs(date)} format='DD/MMM/YYYY' closeOnSelect
+                                slotProps={compactPickerSlotProps({disabled: false, error: false, shrinkLabel: true})}
+                                onChange={(value) => {
+                                    if (value?.isValid()) navigate(`${floorPath}?date=${encodeURIComponent(value.format('YYYY-MM-DD'))}`, {replace: true});
+                                }} />
+                        </Box>
+                        <Tooltip title='Open schedule' placement='top-end' arrow describeChild slotProps={{tooltip: {sx: {fontSize: '0.8rem'}}}}>
+                            <IconButton component={Link} to='/operations/reservations/schedule' aria-label='Open schedule' sx={{color: 'common.white'}}>
+                                <CalendarMonthOutlined sx={{fontSize: 28}} />
+                            </IconButton>
+                        </Tooltip>
+                    </Stack>
+                )} />
             {error && !tableId && <Alert severity='warning' onClose={() => setError('')}>{error}</Alert>}
             <Box sx={{flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden'}}>
                 {failed ? <Alert severity='error' action={<Button color='inherit' onClick={() => {
                     void venue.refetch(); void floor.refetch(); void tables.refetch(); void bookings.refetch();
                 }}>Retry</Button>}>Unable to load the restaurant floor.</Alert>
-                    : loading ? <CircularProgress />
+                    : loading ? (
+                        <Box sx={{position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none'}}>
+                            <CircularProgress aria-label='Loading restaurant floor' />
+                        </Box>
+                    )
                         : !validFloor ? <Alert severity='error'>This floor does not belong to the selected venue.</Alert>
                             : !floor.data ? <Alert severity='info' action={<Button component={Link} to='/floor-maps'>Floor maps</Button>}>
                             Activate a floor map for this venue to view its tables.

@@ -17,6 +17,17 @@ const mockMetric: DashboardMetricCard = {
     tone: 'primary',
 };
 
+test.each([
+    ['Open', 'success.main', '#22C55E'],
+    ['Closed', 'error.main', '#EF4444'],
+    ['Closing soon', 'warning.main', '#F59E0B'],
+] as const)('applies the %s status value color', (value, valueColor, color) => {
+    render(<ThemeProvider><DashboardStatCard metric={{...mockMetric, label: 'Venue Status', value, valueColor}} /></ThemeProvider>);
+
+    expect(getBaseRuleStyle(screen.getByText(value), 'color')).toBe(color);
+    expect(getBaseRuleStyle(screen.getByText(value), 'text-transform')).toBe('none');
+});
+
 const toneCases: {tone: DashboardMetricTone; accent: string; tint: string}[] = [
     {tone: 'primary', accent: '#5B8CFF', tint: 'rgba(91, 140, 255, 0.12)'},
     {tone: 'gold', accent: '#F0BB78', tint: 'rgba(240, 187, 120, 0.12)'},

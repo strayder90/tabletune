@@ -4,7 +4,11 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import RestaurantDashboard from '@modules/dashboard/components/RestaurantDashboard';
 
-const mocks = vi.hoisted(() => ({reservations: vi.fn(), preview: false}));
+const mocks = vi.hoisted(() => ({reservations: vi.fn(), operatingStatus: vi.fn(), preview: false}));
+vi.mock('@/utils/venue-time', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/utils/venue-time')>(),
+    getVenueOperatingStatus: mocks.operatingStatus,
+}));
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organizationId: 'o'})}));
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => ({data: {active: true, timeZone: 'UTC'}})}));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => ({data: {id: 'f'}})}));
@@ -15,17 +19,33 @@ vi.mock('@modules/dashboard/components/EventFloorPreview', () => ({
     default: ({onOpenFloor}: {onOpenFloor: () => void}) => <button onClick={onOpenFloor}>Open Floor Map</button>,
 }));
 vi.mock('@modules/dashboard/components/DashboardStatCard', () => ({
-    default: ({metric}: {metric: {label: string; value: string}}) => <div>{metric.label} {metric.value}</div>,
+    default: ({metric}: {metric: {label: string; value: string; description: string; valueColor?: string}}) => (
+        <div data-value-color={metric.valueColor} data-description={metric.description}>{metric.label} {metric.value}</div>
+    ),
 }));
 
 describe('RestaurantDashboard', () => {
     beforeEach(() => {
         mocks.preview = false;
+        mocks.operatingStatus.mockReturnValue('unknown');
         mocks.reservations.mockReturnValue({data: [
             {bookingType: 'service', tableId: 't', status: 'checked_in', guestsCount: 2},
             {bookingType: 'service', tableId: 't2', status: 'confirmed', guestsCount: 3},
             {bookingType: 'service', tableId: null, status: 'cancelled', guestsCount: 4},
         ]});
+    });
+
+    it.each([
+        ['open', 'Open', 'success.main'],
+        ['closed', 'Closed', 'error.main'],
+        ['closing_soon', 'Closing soon', 'warning.main'],
+        ['unknown', 'Hours not set', null],
+    ])('shows %s venue status with the appropriate value color', (status, label, color) => {
+        mocks.operatingStatus.mockReturnValue(status);
+        render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
+
+        const card = screen.getByText(`Venue Status ${label}`);
+        expect(card.getAttribute('data-value-color')).toBe(color);
     });
 
     it('opens the operational restaurant floor from the dashboard', () => {
@@ -41,8 +61,25 @@ describe('RestaurantDashboard', () => {
     it('counts only physically seated tables as occupied', () => {
         render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
         expect(screen.getByText('Table Occupancy 50%')).toBeInTheDocument();
-        expect(screen.getByText('Expected Guests 5')).toBeInTheDocument();
+        expect(screen.getByText('Expected Guests 5')).toHaveAttribute('data-description', 'Guest count');
+        expect(screen.getByText('Reservations 2')).toHaveAttribute('data-description', 'Active reservations');
         expect(screen.getByRole('link', {name: 'Open schedule'})).toHaveAttribute('href', '/operations/reservations/schedule');
+    });
+
+    it('labels the schedule calendar icon and opens the schedule', async () => {
+        render(<MemoryRouter><Routes>
+            <Route path='/' element={<RestaurantDashboard />} />
+            <Route path='/operations/reservations/schedule' element={<div>Schedule destination</div>} />
+        </Routes></MemoryRouter>);
+
+        const link = screen.getByRole('link', {name: 'Open schedule'});
+        expect(link.querySelector('[data-testid="CalendarMonthOutlinedIcon"]')).toBeInTheDocument();
+        fireEvent.mouseOver(link);
+        const tooltip = await screen.findByRole('tooltip');
+        expect(tooltip).toHaveTextContent('Open schedule');
+        expect(tooltip.querySelector('.MuiTooltip-arrow')).toBeInTheDocument();
+        fireEvent.click(link);
+        expect(screen.getByText('Schedule destination')).toBeInTheDocument();
     });
 
     it('includes seated event bookings in the shared floor occupancy', () => {

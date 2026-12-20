@@ -13,6 +13,9 @@ venue see [Analytics & Reports](analytics-reports.md); the Dashboard stays the l
 
 **Route configuration:** `src/modules/routes.tsx:57-78`
 
+The restaurant dashboard provides a white calendar icon link with an **Open schedule** tooltip for the reservation schedule.
+Its Venue Status value is green when open, red when closed, and amber when closing soon. Unknown hours use the default text color. The reservation and guest cards describe their values as **Active reservations** and **Guest count**.
+
 ## Route
 
 - **URL:** `/dashboard`

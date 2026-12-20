@@ -1,5 +1,6 @@
 import {Box, Container, Divider, IconButton, Typography} from '@mui/material';
 import {ArrowBackRounded, CenterFocusStrong, MenuOutlined} from '@mui/icons-material';
+import type {ReactNode} from 'react';
 
 interface FloorPlanPageHeaderProps {
     title: string;
@@ -7,11 +8,12 @@ interface FloorPlanPageHeaderProps {
     onBack: () => void;
     onRecenter: () => void;
     onOpenMenu: () => void;
+    actions?: ReactNode;
     dividerSpacing?: number;
 }
 
 function FloorPlanPageHeader({
-    title, description, onBack, onRecenter, onOpenMenu, dividerSpacing = 2,
+    title, description, onBack, onRecenter, onOpenMenu, actions, dividerSpacing = 2,
 }: FloorPlanPageHeaderProps) {
     return (
         <Box sx={{flexShrink: 0}}>
@@ -34,6 +36,7 @@ function FloorPlanPageHeader({
                     {description}
                 </Typography>
                 <Divider sx={{mb: dividerSpacing, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                {actions && <Box sx={{display: 'flex', justifyContent: 'flex-end', width: {xs: '100%', sm: 'auto'}, pt: 1}}>{actions}</Box>}
             </Container>
         </Box>
     );

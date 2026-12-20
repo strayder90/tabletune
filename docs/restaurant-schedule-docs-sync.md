@@ -3,6 +3,9 @@
 ## Restaurant floor and list integration
 
 The floor supports table action routes. Missing hours default to 08:00–23:00 daily.
+Below the header divider, Today, the Working date picker, and the schedule calendar link align on the right and wrap on narrow screens. The date picker uses the reservation form's compact style.
+On mobile the controls fill the header width. The floor leaves navigation sections unselected, while the Menu action still highlights when the drawer opens.
+While the floor loads, an accessible progress indicator is centered in the viewport and the header and navigation remain visible.
 New venues receive those defaults, and editing a legacy venue offers them for saving.
 Missing or invalid timezones use the device timezone until configured.
 Explicit closures and custom hours remain unchanged.

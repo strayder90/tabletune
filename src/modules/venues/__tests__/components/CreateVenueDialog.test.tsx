@@ -209,9 +209,26 @@ describe('CreateVenueDialog', () => {
         renderDialog();
 
         fireEvent.mouseDown(screen.getByRole('combobox', {name: /venue type/i}));
+        expect(screen.queryByRole('option', {name: 'Other'})).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('option', {name: 'Restaurant'}));
 
         expect(screen.getByRole('combobox', {name: /venue type/i})).toHaveTextContent('Restaurant');
+    });
+
+    test('preserves a saved Other type without offering it as a choice', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({venue: {...editVenue, type: 'other'}, onSubmit});
+
+        const type = screen.getByRole('combobox', {name: /venue type/i});
+        expect(type).toHaveTextContent('Other');
+        fireEvent.mouseDown(type);
+        expect(screen.queryByRole('option', {name: 'Other'})).not.toBeInTheDocument();
+        fireEvent.keyDown(screen.getByRole('listbox'), {key: 'Escape'});
+        await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+        fireEvent.change(screen.getByRole('textbox', {name: /venue name/i}), {target: {value: 'Updated'}});
+        fireEvent.submit(type.closest('form')!);
+
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({name: 'Updated', type: 'other'})));
     });
 
     test('edit mode delete flow requires confirmation before calling onDelete', () => {

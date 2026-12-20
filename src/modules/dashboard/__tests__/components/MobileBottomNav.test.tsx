@@ -137,6 +137,18 @@ describe('MobileBottomNav', () => {
         expect(screen.getByText('Overview').closest('button')).not.toHaveClass('Mui-selected');
     });
 
+    test('leaves tabs unselected outside a section and still selects an open menu', () => {
+        const onChange = vi.fn();
+        const {rerender} = render(<ThemeProvider><MobileBottomNav value={null} onChange={onChange} /></ThemeProvider>);
+
+        expect(document.querySelector('.MuiBottomNavigationAction-root.Mui-selected')).toBeNull();
+        screen.getByText('Reservations').closest('button')!.click();
+        expect(onChange).toHaveBeenCalledWith('reservations');
+
+        rerender(<ThemeProvider><MobileBottomNav value={null} onChange={onChange} isMenuActive /></ThemeProvider>);
+        expect(screen.getByText('Menu').closest('button')).toHaveClass('Mui-selected');
+    });
+
     test('does not mark Menu tab as selected when isMenuActive is false', () => {
         const onChange = vi.fn();
         render(

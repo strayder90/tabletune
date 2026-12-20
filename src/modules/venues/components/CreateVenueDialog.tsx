@@ -51,7 +51,6 @@ const VENUE_TYPE_OPTIONS: Array<{value: string; label: string}> = [
     {value: 'catering', label: 'Catering'},
     {value: 'bar', label: 'Bar'},
     {value: 'lounge', label: 'Lounge'},
-    {value: 'other', label: 'Other'},
 ];
 
 function CreateVenueDialog({
@@ -179,6 +178,10 @@ function CreateVenueDialog({
                                 name='type'
                                 disabled={isSubmitting}
                             >
+                                {/* Keep a saved legacy value displayable without offering it as a choice. */}
+                                {watch('type') === 'other' && (
+                                    <MenuItem value='other' disabled sx={{display: 'none'}}>Other</MenuItem>
+                                )}
                                 {VENUE_TYPE_OPTIONS.map((option) => (
                                     <MenuItem key={option.value} value={option.value}>
                                         {option.label}

@@ -63,7 +63,7 @@ function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps):
     // page is reachable by deep link, or the role changed mid-session). MUI
     // BottomNavigation would then render nothing selected — fall back to the
     // first remaining action. `menu` is ungated, so the bar is never empty.
-    const safeValue = visibleSections.includes(effectiveValue)
+    const safeValue = effectiveValue === null ? null : visibleSections.includes(effectiveValue)
         ? effectiveValue
         : (visibleSections[0] ?? 'menu');
 

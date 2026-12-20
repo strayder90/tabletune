@@ -9,6 +9,7 @@ export interface DashboardMetricCard {
     value: string;
     description: string;
     tone: DashboardMetricTone;
+    valueColor?: 'success.main' | 'error.main' | 'warning.main';
 }
 
 export type DashboardActivityTone = 'checkedIn' | 'confirmed' | 'waiting' | 'muted';
@@ -109,7 +110,7 @@ export interface UseDashboardActionsResult {
 export type MobileSection = 'overview' | 'events' | 'reservations' | 'menu';
 
 export interface MobileBottomNavProps {
-    value: MobileSection;
+    value: MobileSection | null;
 
     onChange: (_newValue: MobileSection) => void;
     /** When true, the Menu tab appears selected (drawer is open) */

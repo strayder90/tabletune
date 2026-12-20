@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useState} from 'react';
-import {Alert, Box, Button, CircularProgress, Stack, Typography} from '@mui/material';
+import {Alert, Box, CircularProgress, IconButton, Stack, Tooltip, Typography} from '@mui/material';
 import {CalendarMonthOutlined} from '@mui/icons-material';
 import {Link, useNavigate} from 'react-router-dom';
 
@@ -43,13 +43,15 @@ function RestaurantDashboard() {
     );
     const floorTables = tables.data ?? [];
     const seated = floorTables.filter((table) => statusMap[table.id] === 'occupied').length;
+    const operatingStatus = venue.data ? getVenueOperatingStatus({...venue.data, timeZone}, new Date(now)) : 'unknown';
+    const statusLabels = {open: 'Open', closing_soon: 'Closing soon', closed: 'Closed', unknown: 'Hours not set'};
+    const statusColors = {open: 'success.main', closing_soon: 'warning.main', closed: 'error.main', unknown: undefined} as const;
     const metrics: DashboardMetricCard[] = [
-        {id: 'reservations', label: 'Reservations', value: String(active.length), description: 'Active service bookings', tone: 'primary'},
-        {id: 'guests', label: 'Expected Guests', value: String(active.reduce((sum, item) => sum + item.guestsCount, 0)), description: 'Active bookings', tone: 'gold'},
+        {id: 'reservations', label: 'Reservations', value: String(active.length), description: 'Active reservations', tone: 'primary'},
+        {id: 'guests', label: 'Expected Guests', value: String(active.reduce((sum, item) => sum + item.guestsCount, 0)), description: 'Guest count', tone: 'gold'},
         {id: 'occupancy', label: 'Table Occupancy', value: floorTables.length ? `${Math.round(seated / floorTables.length * 100)}%` : '—', description: `${seated} physically seated`, tone: 'success'},
-        {id: 'status', label: 'Venue Status', value: venue.data ? ({
-            open: 'Open', closing_soon: 'Closing soon', closed: 'Closed', unknown: 'Hours not set',
-        })[getVenueOperatingStatus({...venue.data, timeZone}, new Date(now))] : '—', description: 'Service hours', tone: 'warning'},
+        {id: 'status', label: 'Venue Status', value: venue.data ? statusLabels[operatingStatus] : '—',
+            valueColor: statusColors[operatingStatus], description: 'Service hours', tone: 'warning'},
     ];
 
     if (venue.isError || floor.isError || tables.isError || reservations.isError) {
@@ -64,7 +66,13 @@ function RestaurantDashboard() {
         <Stack spacing={2} data-testid='restaurant-dashboard'>
             <Stack direction='row' sx={{alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1}}>
                 <Typography variant='h6'>Restaurant service</Typography>
-                {can('reservations', 1) && <Button component={Link} to='/operations/reservations/schedule' startIcon={<CalendarMonthOutlined />}>Open schedule</Button>}
+                {can('reservations', 1) && (
+                    <Tooltip title='Open schedule' placement='top-end' arrow describeChild slotProps={{tooltip: {sx: {fontSize: '0.8rem'}}}}>
+                        <IconButton component={Link} to='/operations/reservations/schedule' aria-label='Open schedule' sx={{color: 'common.white'}}>
+                            <CalendarMonthOutlined />
+                        </IconButton>
+                    </Tooltip>
+                )}
             </Stack>
             <Box sx={{display: 'grid', gridTemplateColumns: {xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))'}, gap: 2}}>
                 {metrics.map((metric) => <DashboardStatCard key={metric.id} metric={metric} />)}
