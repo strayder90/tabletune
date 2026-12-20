@@ -102,6 +102,8 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   bookings as Waiting. They appear in the Waiting card on the reservations list. Assigning a table changes them to Reserved.
   Restaurant list add/edit forms show one Tag field alongside Reserved by. New list bookings save as Waiting,
   and edits preserve the existing status. Floor add/edit forms offer Tag above Status and Reserved by.
+  A new booking on a table saves as Pending and appears in the Pending card on the reservations list.
+  The list opens in restaurant mode even when an event is active. Select an event to view its bookings.
   New schedule and restaurant list forms use the Add to Wait List title and show that no table is assigned.
   Edits preselect the saved tag and allow clearing it. Existing overnight bookings remain editable.
   Schedule and floor edits retain the Status control and existing tag.
@@ -319,7 +321,7 @@ this page is local state, so there is nothing to navigate back to.
 
 ### Purpose
 
-Full reservations management page with auto-selected event, status-card filtering, search, stat cards, and read-only detail
+Full reservations management page with restaurant and explicit event selection, status-card filtering, search, stat cards, and read-only detail
 modal.
 
 ### Layout
@@ -466,20 +468,13 @@ The floor-plan page has its own inline check-in confirmation dialog. It follows 
 
 | Hook                  | File                                                    | Purpose                                                                                            |
 |-----------------------|---------------------------------------------------------|----------------------------------------------------------------------------------------------------|
-| `useReservationsPage` | `src/modules/reservations/hooks/useReservationsPage.ts` | Orchestrates all data fetching, auto-selects event, manages status-card/search/modal state, computes stats |
+| `useReservationsPage` | `src/modules/reservations/hooks/useReservationsPage.ts` | Orchestrates data fetching, event selection, status-card/search/modal state and stats |
 
-### Auto-Select
+### Restaurant and event selection
 
-On load, the page auto-selects the venue's **active event** — any event with `isActive === true`, computed over
-ALL events so a past-but-active event still pre-fills the filter and shows its event-scoped reservations. No other
-event is auto-selected:
-
-- **Active event exists** → pre-selected on load (`selectedEventId` set to it).
-- **No active, but upcoming event(s) exist** → nothing auto-selected; the "Select event" dropdown stays visible and
-  the user picks.
-- **No active and no upcoming** → dropdown hidden (see "Select event" visibility rules below); page shows the
-  "No Active Event" empty state. `selectedEventId` stays `null` (hook's general mode queries venue reservations)
-  but the page does not render that data here.
+The bare route opens restaurant service and displays venue service bookings. An explicit `eventId` selects
+event-scoped bookings. Active events remain available in the selector, including past active events.
+Returning to Restaurant service clears the event selection.
 
 ### Status-Card Filtering
 
@@ -546,7 +541,7 @@ and the page returns to the status-filtered list.
 
 - **Loading**: Header chrome visible + centered CircularProgress
 - **Error**: Centered message + Retry button
-- **Empty (no active event)**: EventOutlined icon + 'No reservations found' + 'Event must be active first to view reservations here.' — shown when no event is active (zero events, or events exist but none `isActive`), or nothing is selected. Once an active event is auto-selected (or the user picks one), the reservations list/empty-reservations state replaces it.
+- **Empty restaurant service**: The selected status card shows its empty state when no matching service bookings exist.
 - **Empty (no matching reservations)**: SearchOffOutlined icon + "No reservations found"
   - Search active: "Try adjusting your search query." — the search already spans every status, so changing status cards
     cannot surface new results; only a different query can.
@@ -761,18 +756,17 @@ Creates Reservation document with auto-ID. No table doc mutation.
 
 ### Event Filter ("Select event") Visibility
 
-The dropdown is shown/hidden and pre-filled based on the venue's event state:
+The dropdown is shown or hidden based on the venue's event state:
 
 - **Hidden** when there is neither an active event nor any upcoming event (i.e. empty events, or only past
   inactive events). In that case the sm+ tools row shows only Search + Add Reservation; the mobile sheet omits the
   event row and keeps only the search field (with Add Reservation in the header).
 - **Shown** when an active event exists OR any upcoming event exists.
-- **Past-but-active event auto-prefills the filter:** when an active event's `startDate` is in the past, it is still
-  pre-selected and its event-scoped reservations are shown. The dropdown options remain future/today-only, so the
-  past-active event is appended to the option list (when absent) purely so the prefilled value can render.
+- **Past-but-active event:** the event is appended to the option list when absent from the future/today options,
+  so it can still be selected.
 - Downstream data gating relies on `selectedEventId` alone (not on the filtered event list) so past-active
   reservations render even though the filtered `events` list is empty.
-- **Past-but-active auto-selected event shows an info banner:** when the selected/current event has already passed,
+- **Past-but-active selected event shows an info banner:** when the selected/current event has already passed,
   an info banner reads "The current event has already passed. Please adjust the event date or choose a different
   one." above the reservations. It disappears when the user selects a different (upcoming) event.
 

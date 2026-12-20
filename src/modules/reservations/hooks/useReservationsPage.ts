@@ -111,14 +111,13 @@ export function useReservationsPage() {
         }, {replace: true});
     }, [setSearchParams]);
 
-    // Auto-select active event on load — computed over ALL events so a
-    // past-but-active event still pre-fills the filter and shows its reservations.
+    // Keep active-event metadata available for the selector and past-event banner.
     const activeEvent = useMemo(
         () => events?.find((e) => e.isActive === true) ?? null,
         [events]
     );
 
-    const selectedEventId = searchParams.get('mode') === 'restaurant' ? null : requestedEventId ?? activeEvent?.id ?? null;
+    const selectedEventId = searchParams.get('mode') === 'restaurant' ? null : requestedEventId;
 
     // Reset selection when the chosen event no longer exists (e.g. it was
     // deleted/deactivated elsewhere mid-session). Check ALL events — a past
@@ -345,8 +344,7 @@ export function useReservationsPage() {
         isMobile,
         toggleDrawer,
 
-        // Events (filtered — no past events in dropdown; activeEvent handled
-        // separately so a past-but-active event still pre-fills the filter)
+        // Events are filtered by date; activeEvent is available separately for the selector.
         events: activeEvents,
         activeEvent,
         selectedEventId,

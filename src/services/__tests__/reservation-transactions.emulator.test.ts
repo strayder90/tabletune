@@ -7,6 +7,7 @@ const holder = vi.hoisted(() => ({db: undefined as Firestore | undefined}));
 vi.mock('@/firebase/firebase', () => ({get db() { return holder.db; }}));
 
 import {writeReservationAtomically} from '@/services/reservation-transactions';
+import {getServiceReservationsByVenue, getScheduleReservations} from '@/services/reservations';
 import type {CreateServiceReservationInput} from '@/types/firestore';
 
 const input: CreateServiceReservationInput = {
@@ -36,6 +37,17 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
     });
 
     afterAll(async () => { await env?.cleanup(); });
+
+    it('returns the same pending floor booking to the list, schedule and floor queries', async () => {
+        const id = await writeReservationAtomically({create: {...input, bookingSource: 'floor', status: 'pending'}});
+        const list = await getServiceReservationsByVenue('venue', 'org');
+        const schedule = await getScheduleReservations('org', 'venue', input.serviceDate, input.serviceDate);
+
+        for (const bookings of [list, schedule]) {
+            expect(bookings).toHaveLength(1);
+            expect(bookings[0]).toMatchObject({id, bookingType: 'service', bookingSource: 'floor', status: 'pending', tableId: 'table'});
+        }
+    });
 
     it.each(['schedule', 'list'] as const)('persists new %s bookings as waiting and confirms table assignment', async (bookingSource) => {
         const id = await writeReservationAtomically({create: {...input, bookingSource, status: 'waiting', tableId: null}});

@@ -122,7 +122,7 @@ describe('ScheduleReservationEditor', () => {
         fireEvent.click(screen.getByRole('option', {name: 'Celebration'}));
         fireEvent.click(screen.getByRole('button', {name: 'Create'}));
         await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
-            tag: 'Celebration', tableId: 't', status: 'confirmed', bookingSource: 'floor',
+            tag: 'Celebration', tableId: 't', status: 'pending', bookingSource: 'floor',
         })));
     });
 

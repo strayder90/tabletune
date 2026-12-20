@@ -26,6 +26,9 @@ opens the restaurant editor with that table selected. Selecting a booked table s
 with edit and check-in actions when permitted. The editor uses the same service reservation writes and
 table conflict transactions as the schedule. The reservations list also supports Restaurant service,
 including date and table columns, and can switch between service and event bookings.
+The bare reservations route opens restaurant service. Events are selected explicitly through the event filter
+or `eventId`. A new floor booking saves as pending, appears in the list's Pending card and uses the same
+service document for the scheduler and floor status. Existing confirmed bookings also appear in Pending.
 The compact editor pairs Work date with Guests at equal widths directly above Starts and Ends. Floor and schedule
 edits pair Status with Reserved by. Floor status offers Free, Reserved and Occupied, saving completed, confirmed and checked-in respectively.
 The new schedule reservation form instead displays an optional Tag using the shared reservation tag options. New

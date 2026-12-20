@@ -133,7 +133,7 @@ function ScheduleReservationEditor({
     const originalTableId = reservation?.tableId ?? initialTableId ?? '';
     const tableId = restoredDraft?.tableId ?? originalTableId;
     const [count, setCount] = useState(restoredDraft?.count ?? String(reservation?.guestsCount ?? 2));
-    const [status, setStatus] = useState<ReservationStatus>(restoredDraft?.status ?? reservation?.status ?? (floorMode ? 'confirmed' : 'waiting'));
+    const [status, setStatus] = useState<ReservationStatus>(restoredDraft?.status ?? reservation?.status ?? (floorMode ? 'pending' : 'waiting'));
     const [tag, setTag] = useState<ReservationTag | null>(() => restoredDraft ? restoredDraft.tag ?? null : reservation?.tag ?? null);
     const [notes, setNotes] = useState(restoredDraft?.notes ?? reservation?.notes ?? '');
     const [error, setError] = useState('');

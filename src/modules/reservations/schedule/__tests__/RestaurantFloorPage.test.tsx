@@ -197,6 +197,15 @@ describe('RestaurantFloorPage', () => {
         expect(screen.queryByText('No active reservations for this service date.')).not.toBeInTheDocument();
     });
 
+    test('marks a pending table booking reserved and opens its details', () => {
+        mocks.bookings = [{id: 'booking', bookingType: 'service', tableId: 'table', guestId: 'guest',
+            status: 'pending', guestsCount: 2, startsAt: '2026-01-01T12:00:00Z', endsAt: '2026-01-01T13:00:00Z'}];
+        renderFloor();
+        expect(mocks.canvas).toHaveBeenLastCalledWith({table: 'reserved'});
+        fireEvent.click(screen.getByText('Select table'));
+        expect(screen.getByText('Alex Smith')).toBeInTheDocument();
+    });
+
     test('shows existing bookings and marks checked-in tables occupied', () => {
         mocks.bookings = [{id: 'booking', bookingType: 'service', tableId: 'table', guestId: 'guest',
             status: 'checked_in', guestsCount: 2, startsAt: '2026-01-01T12:00:00Z', endsAt: '2026-01-01T13:00:00Z'}];

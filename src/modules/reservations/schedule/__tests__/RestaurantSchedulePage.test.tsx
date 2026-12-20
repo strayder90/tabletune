@@ -101,7 +101,7 @@ describe('RestaurantSchedulePage', () => {
             mocks.tables.mockReturnValue(['free', 'reserved', 'occupied'].map((id) => ({id, label: id, capacity: 4})));
             const base = {bookingType: 'service', organizationId: 'o', venueId: 'v', serviceDate: '2026-06-10',
                 startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z', guestId: 'g', guestsCount: 2};
-            mocks.schedule.mockReturnValue({data: [{...base, id: 'r', tableId: 'reserved', status: 'confirmed'},
+            mocks.schedule.mockReturnValue({data: [{...base, id: 'r', tableId: 'reserved', status: 'pending'},
                 {...base, id: 'o', tableId: 'occupied', status: 'checked_in'}]});
             render(<ScheduleTestApp />);
             for (const [status, bookings] of [['Free', ''], ['Reserved', 'r'], ['Occupied', 'o']]) {
