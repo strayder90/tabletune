@@ -28,6 +28,7 @@ vi.mock('@/services/reservations', () => ({
     getReservationsByVenue: vi.fn(),
     getReservationsByGuest: vi.fn(),
     createReservation: vi.fn(),
+    createServiceReservation: vi.fn(),
     createReservationWithTableAssignment: vi.fn(),
     updateReservation: vi.fn(),
     moveReservationToWaitingList: vi.fn(),
@@ -64,6 +65,7 @@ import {
     useReservationsByVenue,
     useReservationsByGuest,
     useCreateReservation,
+    useCreateServiceReservation,
     useCreateReservationWithTableAssignment,
     useUpdateReservation,
     useMoveReservationToWaitingList,
@@ -905,6 +907,26 @@ describe('mutation cache invalidation', () => {
         // Reservation detail invalidated
         const resDetailState = queryClient.getQueryState(reservationKeys.detail('res-1'));
         expect(resDetailState?.isInvalidated).toBe(true);
+    });
+
+    test('creating a service booking invalidates the schedule cache', async () => {
+        vi.mocked(reservationService.createServiceReservation).mockResolvedValue('new-booking');
+        const {queryClient, Wrapper} = createTestContext();
+        const scheduleKey = reservationKeys.schedule('org-1', 'venue-1', '2026-06-10', '2026-06-10');
+
+        queryClient.setQueryData(scheduleKey, []);
+        const {result} = renderHook(() => useCreateServiceReservation(), {wrapper: Wrapper});
+
+        await act(async () => {
+            await result.current.mutateAsync({
+                organizationId: 'org-1', venueId: 'venue-1', guestId: 'guest-1', tableId: 'table-1',
+                status: 'confirmed', guestsCount: 2, serviceDate: '2026-06-10',
+                startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z',
+                createdBy: 'user-1', reservedBy: 'user-1',
+            });
+        });
+        expect(queryClient.getQueryState(scheduleKey)?.isInvalidated).toBe(true);
+        expect(reservationService.createServiceReservation).toHaveBeenCalledOnce();
     });
 
     test('useDeleteReservation invalidates reservationKeys.all on success', async () => {

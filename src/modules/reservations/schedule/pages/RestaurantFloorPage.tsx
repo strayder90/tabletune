@@ -162,7 +162,7 @@ function RestaurantFloorPage() {
                                 gridStep={floor.data.gridStep ?? DEFAULT_GRID_STEP} canvasContainerRef={containerSize.ref}
                                 containerWidth={containerSize.width} containerHeight={containerSize.height}
                                 showGrid={false} previewMode tableClickable interactive={false}
-                                selectedTableId={tableId ?? undefined} backgroundColor={floor.data.backgroundColor ?? '#333333'}
+                                backgroundColor={floor.data.backgroundColor ?? '#333333'}
                                 roomWidth={roomWidth} roomHeight={roomHeight} onTableClick={selectTable} tableStatusOverride={statusMap} />
                         )}
             </Box>

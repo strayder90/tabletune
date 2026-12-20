@@ -72,6 +72,7 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
         <ScheduleReservationEditor reservation={reservation} initialTableId={tableId}
             organizationId={active.organizationId} venueId={active.id} userId={user.uid}
             serviceDate={date} timeZone={zone} defaultTime={defaultTime}
+            allowFollowingDay={Boolean(serviceWindow && instantToVenueParts(serviceWindow.end, zone).date > date)}
             notice={isFallback ? `Venue timezone is not configured. Using ${zone} from this device. Set the venue timezone to keep times consistent across devices.` : undefined}
             tables={availableTables} guests={guests.data ?? []} operators={operators} onClose={onClose} />
     );

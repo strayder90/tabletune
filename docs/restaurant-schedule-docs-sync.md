@@ -1,5 +1,18 @@
 # Restaurant schedule documentation sync
 
+## Restaurant booking editor
+
+The floor, schedule and reservation list share a compact editor. Guest name and party size,
+Work date and Table, Starts and Ends, and Status and Reserved by are paired on wider screens.
+The editor uses the shared date and time pickers. A following-day start can be selected for
+overnight service, and an end time at or before the start time rolls into the next day.
+New bookings use Create and existing bookings use Save. The restaurant floor does not show
+the pulsing red selection overlay used by the event floor.
+The dialog title shows the selected table in purple, and omits the subtitle when unassigned.
+Successful service booking mutations invalidate the reservation query prefix, refreshing
+both floor and schedule views. Service records are excluded from the event portion of the
+schedule result to avoid duplicate entries.
+
 ## Restaurant floor and list integration
 
 The floor supports table action routes. Missing hours default to 08:00–23:00 daily.

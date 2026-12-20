@@ -190,6 +190,7 @@ function RestaurantSchedulePage() {
                                 <ScheduleReservationEditor key={editor === 'new' ? 'new' : editor.id}
                                     reservation={editor === 'new' ? undefined : editor} organizationId={active.organizationId} venueId={active.id}
                                     userId={user.uid} serviceDate={date} timeZone={timeZone}
+                                    allowFollowingDay={instantToVenueParts(new Date(windowRange.end).toISOString(), timeZone).date > date}
                                     defaultTime={venue.serviceHours ? instantToVenueParts(new Date(windowRange.start).toISOString(), timeZone).time : '08:00'}
                                     tables={tables} guests={guests} operators={operators} onClose={() => setEditor(null)} />
                             )}

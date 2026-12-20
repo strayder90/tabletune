@@ -26,6 +26,10 @@ opens the restaurant editor with that table selected. Selecting a booked table s
 with edit and check-in actions when permitted. The editor uses the same service reservation writes and
 table conflict transactions as the schedule. The reservations list also supports Restaurant service,
 including date and table columns, and can switch between service and event bookings.
+The compact editor pairs Guest name with Guests, Work date with Table, Starts with Ends, and Status
+with Reserved by on wider screens. Notes follow these fields. Create and Save submit new and existing
+bookings respectively. Overnight service can start the following day. The restaurant floor omits
+the event floor's pulsing selection overlay. Successful writes invalidate schedule queries.
 
 Table actions use `/tables/:tableId/add` and `/tables/:tableId/details` beneath the floor route.
 Editing uses `/tables/:tableId/reservations/:reservationId/edit`. The service date is retained in the URL.

@@ -1,8 +1,13 @@
-import {useState} from 'react';
-import {Alert, Button, Dialog, DialogActions, DialogContent, MenuItem, Stack, TextField, Typography} from '@mui/material';
+import {useRef, useState} from 'react';
+import {Alert, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, FormControlLabel, Grid, MenuItem, Stack, TextField, Typography} from '@mui/material';
+import {DatePicker} from '@mui/x-date-pickers/DatePicker';
+import dayjs from 'dayjs';
 import {z} from 'zod';
 
 import FormDialogTitle from '@modules/app/components/FormDialogTitle';
+import FormTimePicker from '@modules/app/components/FormTimePicker';
+import {dialogSlotProps} from '@constants';
+import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
 import {useFindOrCreateGuest} from '@/hooks/guests.hooks';
 import {useCreateServiceReservation, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
 import {instantToVenueParts, venueLocalToInstant} from '@/utils/venue-time';
@@ -20,6 +25,7 @@ interface ScheduleReservationEditorProps {
     timeZone: string;
     defaultTime: string;
     initialTableId?: string;
+    allowFollowingDay?: boolean;
     notice?: string;
     tables: ScheduleTable[];
     guests: GuestProfile[];
@@ -34,7 +40,7 @@ function localInput(instant: string, timeZone: string): string {
 }
 
 function ScheduleReservationEditor({
-    reservation, organizationId, venueId, userId, serviceDate, timeZone, defaultTime, initialTableId, notice, tables, guests, operators, onClose,
+    reservation, organizationId, venueId, userId, serviceDate, timeZone, defaultTime, initialTableId, allowFollowingDay, notice, tables, guests, operators, onClose,
 }: ScheduleReservationEditorProps) {
     const create = useCreateServiceReservation();
     const update = useUpdateServiceReservation();
@@ -58,10 +64,15 @@ function ScheduleReservationEditor({
     const [status, setStatus] = useState<ReservationStatus>(reservation?.status ?? 'confirmed');
     const [notes, setNotes] = useState(reservation?.notes ?? '');
     const [error, setError] = useState('');
+    const submitting = useRef(false);
     const pending = create.isPending || update.isPending || findGuest.isPending;
+    const tableLabel = tables.find((table) => table.id === tableId)?.label;
 
     async function handleSubmit(event: React.FormEvent) {
         event.preventDefault();
+
+        if (submitting.current) return;
+        submitting.current = true;
         setError('');
 
         try {
@@ -109,6 +120,8 @@ function ScheduleReservationEditor({
             onClose();
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : 'Unable to save reservation.');
+        } finally {
+            submitting.current = false;
         }
     }
 
@@ -124,19 +137,59 @@ function ScheduleReservationEditor({
         setDate(next);
     }
 
+    function changeEndTime(time: string) {
+        if (!time || !start) {
+            setEnd('');
+
+            return;
+        }
+
+        const startDate = start.slice(0, 10);
+        const endDate = time <= start.slice(11) ? shiftScheduleDate(startDate, 1) : startDate;
+
+        setEnd(`${endDate}T${time}`);
+    }
+
+    function changeStartDay(nextDay: boolean) {
+        const nextDate = nextDay ? shiftScheduleDate(date, 1) : date;
+        const oldDate = start.slice(0, 10);
+        const days = Math.round((Date.parse(nextDate) - Date.parse(oldDate)) / 86_400_000);
+
+        if (!Number.isFinite(days)) return;
+
+        setStart(`${nextDate}${start.slice(10)}`);
+
+        if (end) setEnd(`${shiftScheduleDate(end.slice(0, 10), days)}${end.slice(10)}`);
+    }
+
     return (
-        <Dialog open onClose={pending ? undefined : onClose} fullWidth maxWidth='sm'>
+        <Dialog open onClose={pending ? undefined : onClose} fullWidth maxWidth='xs' slotProps={dialogSlotProps}
+            sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}>
             <Stack component='form' onSubmit={handleSubmit}>
-                <FormDialogTitle title={reservation ? 'Edit reservation' : 'New reservation'} onClose={onClose} closeDisabled={pending} />
-                <DialogContent>
-                    <Stack spacing={2} sx={{pt: 1}}>
+                <FormDialogTitle title={reservation ? 'Edit Reservation' : 'New Reservation'} onClose={onClose} closeDisabled={pending}
+                    detail={tableLabel ? (
+                        <Typography variant='body2' sx={{mt: 0.25}}>
+                            <Typography component='span' variant='body2' color='text.secondary'>Table{' — '}</Typography>
+                            <Typography component='span' variant='body2' sx={{color: '#7C5CFC', fontWeight: 600}}>{tableLabel}</Typography>
+                        </Typography>
+                    ) : undefined} />
+                <DialogContent sx={{px: 1.5, py: 1}}>
+                    <Stack spacing={1.5} sx={{pt: 1}}>
                         {notice && <Alert severity='warning'>{notice}</Alert>}
                         {error && <Alert severity='error'>{error}</Alert>}
-                        <TextField select label='Guest' value={guestId} disabled={Boolean(reservation) || pending} onChange={(event) => setGuestId(event.target.value)} fullWidth>
-                            <MenuItem value=''>Select guest</MenuItem>
-                            {guests.map((guest) => <MenuItem key={guest.id} value={guest.id}>{guest.firstName} {guest.lastName}</MenuItem>)}
-                            <MenuItem value='new'>Add a new guest</MenuItem>
-                        </TextField>
+                        <Grid container spacing={1.5}>
+                            <Grid size={{xs: 12, sm: 8}}>
+                                <TextField select size='small' label='Guest name' value={guestId} disabled={Boolean(reservation) || pending} onChange={(event) => setGuestId(event.target.value)} fullWidth>
+                                    <MenuItem value=''>Select guest</MenuItem>
+                                    {reservation && !guests.some((guest) => guest.id === guestId) && <MenuItem value={guestId}>Guest · {guestId}</MenuItem>}
+                                    {guests.map((guest) => <MenuItem key={guest.id} value={guest.id}>{guest.firstName} {guest.lastName}</MenuItem>)}
+                                    <MenuItem value='new'>Add a new guest</MenuItem>
+                                </TextField>
+                            </Grid>
+                            <Grid size={{xs: 12, sm: 4}}>
+                                <TextField label='Guests' size='small' type='number' value={count} onChange={(event) => setCount(event.target.value)} slotProps={{htmlInput: {min: 1}}} fullWidth />
+                            </Grid>
+                        </Grid>
                         {guestId === 'new' && (
                             <GuestContactFields
                                 firstName={{value: firstName, onChange: (event) => setFirstName(event.target.value)}}
@@ -145,33 +198,59 @@ function ScheduleReservationEditor({
                                 email={{value: email, onChange: (event) => setEmail(event.target.value)}}
                             />
                         )}
-                        <TextField label='Reserved by' select value={reservedBy} onChange={(event) => setReservedBy(event.target.value)}>
-                            {!operators.some((operator) => operator.id === reservedBy) && <MenuItem value={reservedBy}>{reservedBy === userId ? 'Me' : 'Current assignee'}</MenuItem>}
-                            {operators.map((operator) => <MenuItem key={operator.id} value={operator.id}>{operator.label}</MenuItem>)}
-                        </TextField>
-                        <TextField label='Service date' type='date' value={date} onChange={(event) => changeServiceDate(event.target.value)} slotProps={{inputLabel: {shrink: true}}} />
-                        <Stack direction={{xs: 'column', sm: 'row'}} spacing={1}>
-                            <TextField label='Starts' type='datetime-local' value={start} onChange={(event) => setStart(event.target.value)} slotProps={{inputLabel: {shrink: true}}} fullWidth />
-                            <TextField label='Ends' type='datetime-local' value={end} onChange={(event) => setEnd(event.target.value)} slotProps={{inputLabel: {shrink: true}}} fullWidth />
-                        </Stack>
-                        <Typography variant='caption' color='text.secondary'>Times use {timeZone}. Service dates can include bookings after midnight.</Typography>
-                        <Stack direction={{xs: 'column', sm: 'row'}} spacing={1}>
-                            <TextField select label='Table' value={tableId} onChange={(event) => setTableId(event.target.value)} fullWidth>
-                                <MenuItem value=''>Unassigned</MenuItem>
-                                {tables.map((table) => <MenuItem key={table.id} value={table.id}>{table.label} · {table.capacity} seats</MenuItem>)}
-                            </TextField>
-                            <TextField label='Guests' type='number' value={count} onChange={(event) => setCount(event.target.value)} slotProps={{htmlInput: {min: 1}}} />
-                        </Stack>
-                        <TextField select label='Status' value={status} onChange={(event) => setStatus(event.target.value as ReservationStatus)}>
-                            {(['pending', 'confirmed', 'arrived', 'checked_in', 'waiting', 'completed', 'cancelled', 'no_show'] as const)
-                                .map((value) => <MenuItem key={value} value={value}>{value.replaceAll('_', ' ')}</MenuItem>)}
-                        </TextField>
-                        <TextField label='Notes' value={notes} onChange={(event) => setNotes(event.target.value)} multiline minRows={2} />
+                        <Grid container spacing={1.5}>
+                            <Grid size={{xs: 12, sm: 6}}>
+                                <DatePicker label='Work date' value={date ? dayjs(date) : null} format='DD/MMM/YYYY' closeOnSelect
+                                    slotProps={compactPickerSlotProps({disabled: pending, error: false, shrinkLabel: true})}
+                                    onChange={(value) => { if (value?.isValid()) changeServiceDate(value.format('YYYY-MM-DD')); }} />
+                            </Grid>
+                            <Grid size={{xs: 12, sm: 6}}>
+                                <TextField select size='small' label='Table' value={tableId} onChange={(event) => setTableId(event.target.value)} fullWidth>
+                                    <MenuItem value=''>Unassigned</MenuItem>
+                                    {tables.map((table) => <MenuItem key={table.id} value={table.id}>{table.label} · {table.capacity} seats</MenuItem>)}
+                                </TextField>
+                            </Grid>
+                        </Grid>
+                        <Grid container spacing={1.5}>
+                            <Grid size={{xs: 6}}>
+                                <FormTimePicker label='Starts' value={start.slice(11)}
+                                    onChange={(time) => setStart(time ? `${start.slice(0, 10) || date}T${time}` : '')}
+                                    options={{disabled: pending, error: false, shrinkLabel: true}} />
+                            </Grid>
+                            <Grid size={{xs: 6}}>
+                                <FormTimePicker label='Ends' value={end.slice(11)} onChange={changeEndTime}
+                                    options={{disabled: pending, error: false, shrinkLabel: true}} />
+                            </Grid>
+                        </Grid>
+                        <Box>
+                            {(allowFollowingDay || Boolean(start && start.slice(0, 10) !== date)) && (
+                                <FormControlLabel control={<Checkbox size='small' checked={Boolean(start && start.slice(0, 10) !== date)}
+                                    disabled={pending || !start} onChange={(event) => changeStartDay(event.target.checked)} />} label='Starts the following day' />
+                            )}
+                            <Typography variant='caption' color='text.secondary' sx={{display: 'block'}}>Times use {timeZone}. Ends after midnight roll into the next day.</Typography>
+                        </Box>
+                        <Grid container spacing={1.5}>
+                            <Grid size={{xs: 12, sm: 6}}>
+                                <TextField select size='small' label='Status' value={status} onChange={(event) => setStatus(event.target.value as ReservationStatus)} fullWidth>
+                                    {(['pending', 'confirmed', 'arrived', 'checked_in', 'waiting', 'completed', 'cancelled', 'no_show'] as const)
+                                        .map((value) => <MenuItem key={value} value={value}>{value.replaceAll('_', ' ')}</MenuItem>)}
+                                </TextField>
+                            </Grid>
+                            <Grid size={{xs: 12, sm: 6}}>
+                                <TextField label='Reserved by' size='small' select value={reservedBy} onChange={(event) => setReservedBy(event.target.value)} fullWidth>
+                                    {!operators.some((operator) => operator.id === reservedBy) && <MenuItem value={reservedBy}>{reservedBy === userId ? 'Me' : 'Current assignee'}</MenuItem>}
+                                    {operators.map((operator) => <MenuItem key={operator.id} value={operator.id}>{operator.label}</MenuItem>)}
+                                </TextField>
+                            </Grid>
+                        </Grid>
+                        <TextField label='Notes' size='small' value={notes} onChange={(event) => setNotes(event.target.value)} multiline rows={2} fullWidth />
                     </Stack>
                 </DialogContent>
-                <DialogActions sx={{px: 3, pb: 2}}>
-                    <Button onClick={onClose} disabled={pending}>Cancel</Button>
-                    <Button type='submit' variant='contained' disabled={pending}>Save reservation</Button>
+                <DialogActions sx={{px: 1.5, pb: 2, pt: 1.5, borderTop: '1px solid', borderColor: 'rgba(255, 255, 255, 0.22)'}}>
+                    <Box sx={{display: 'flex', gap: 1, width: {xs: '100%', sm: 'auto'}}}>
+                        <Button onClick={onClose} variant='outlined' disabled={pending} size='small' fullWidth>Cancel</Button>
+                        <Button type='submit' variant='contained' disabled={pending} size='small' fullWidth>{pending ? 'Saving...' : reservation ? 'Save' : 'Create'}</Button>
+                    </Box>
                 </DialogActions>
             </Stack>
         </Dialog>
