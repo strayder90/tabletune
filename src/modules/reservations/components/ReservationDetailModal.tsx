@@ -49,6 +49,8 @@ interface ReservationDetailModalProps {
     onEdit?: () => void;
     onCheckIn?: (id: string) => void;
     onAddForTable?: () => void;
+    onAssignTable?: () => void;
+    onViewTable?: () => void;
     errorMessage?: string;
     isCheckInPending?: boolean;
     hideFloorPlanAction?: boolean;
@@ -104,6 +106,8 @@ function ReservationDetailModal({
     onEdit,
     onCheckIn,
     onAddForTable,
+    onAssignTable,
+    onViewTable,
     errorMessage,
     isCheckInPending = false,
     hideFloorPlanAction = false,
@@ -116,16 +120,31 @@ function ReservationDetailModal({
     if (!reservation) return <></>;
 
     const statusKey = reservation.status as keyof typeof STATUS_STYLE;
-    const statusStyle = STATUS_STYLE[statusKey] ?? STATUS_STYLE.pending;
+    const serviceReserved = reservation.bookingType === 'service' && ['confirmed', 'pending', 'arrived', 'waiting'].includes(statusKey);
+    const statusStyle = serviceReserved
+        ? {label: 'Reserved', dot: '#3b82f6', bg: 'rgba(59, 130, 246, 0.12)'}
+        : STATUS_STYLE[statusKey] ?? STATUS_STYLE.pending;
     const isCheckedIn = statusKey === 'checked_in';
     const isWaitList = statusKey === 'waiting';
     const StatusIcon = isCheckedIn ? CheckCircleOutlined : AccessTimeOutlined;
 
     const handleViewFloorPlan = () => {
+        if (onViewTable) {
+            onViewTable();
+
+            return;
+        }
+
         // Defence in depth behind the render gate: both destinations are
         // UPDATE-gated routes, so a caller that renders the button anyway must
         // not reach a "No access" page either.
         if (!canUpdateReservation) return;
+
+        if (onAssignTable) {
+            onAssignTable();
+
+            return;
+        }
 
         const tableId = reservation.tableId;
 
@@ -299,15 +318,16 @@ function ReservationDetailModal({
                     green pill among three outlined controls read as a different,
                     higher-emphasis action than it is (it is the same UPDATE-gated
                     status change as Edit, and it stays disabled while pending). */}
-                {!hideFloorPlanAction && canUpdateReservation && (isWaitList || Boolean(reservation.tableId && floorMapId)) && (
+                {!hideFloorPlanAction && (onViewTable || (canUpdateReservation && (onAssignTable || isWaitList || Boolean(reservation.tableId && floorMapId)))) && (
                     <Tooltip
-                        title={isWaitList ? 'Assign reservation to a table' : 'View table on a floor.'}
+                        title={onViewTable ? 'View table on a floor.' : onAssignTable || isWaitList ? 'Assign reservation to a table' : 'View table on a floor.'}
                         arrow
                         placement='top-end'
                     >
                         <Button
                             variant='outlined'
                             onClick={handleViewFloorPlan}
+                            {...(onViewTable ? {'aria-label': 'View table on floor'} : onAssignTable ? {'aria-label': 'Assign table'} : {})}
                             disabled={isCheckInPending}
                             size='small'
                             sx={{
@@ -363,7 +383,8 @@ function ReservationDetailModal({
                 <Button size='small' onClick={onClose} variant='outlined' disabled={isCheckInPending} sx={{textTransform: 'none', fontWeight: 600}}>
                     Close
                 </Button>
-                {onCheckIn && !isCheckedIn && !isWaitList && (
+                {onCheckIn && (reservation.bookingType === 'service'
+                    ? serviceReserved && Boolean(reservation.tableId) : !isCheckedIn && !isWaitList) && (
                     <Button
                         onClick={() => onCheckIn(reservation.id)}
                         variant='outlined'

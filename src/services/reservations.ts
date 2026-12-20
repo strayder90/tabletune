@@ -360,10 +360,11 @@ export async function createServiceReservation(data: CreateServiceReservationInp
 }
 
 export async function updateServiceReservation(
-    id: string, data: UpdateServiceReservationInput, assignScheduled?: {organizationId: string; venueId: string}
+    id: string, data: UpdateServiceReservationInput, assignScheduled?: {organizationId: string; venueId: string},
+    assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}
 ): Promise<void> {
     try {
-        await writeReservationAtomically({id, changes: data, ...(assignScheduled ? {assignScheduled} : {})});
+        await writeReservationAtomically({id, changes: data, ...(assignScheduled ? {assignScheduled} : {}), ...(assignExisting ? {assignExisting} : {})});
     } catch (error) {
         throw mapToFirestoreServiceError(error, 'Failed to update service reservation');
     }

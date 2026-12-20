@@ -1,6 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
-    Alert,
     AlertTitle,
     Box,
     Button,
@@ -23,6 +22,7 @@ import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import {searchFieldStyles} from '@utils/mui/searchFieldStyles';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
+import SuccessBanner from '@modules/app/components/SuccessBanner';
 import {dialogSlotProps} from '@constants';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -464,20 +464,7 @@ function EventsPage(): React.JSX.Element {
 
             {successMessage && (
                 <Container maxWidth='lg' sx={{pt: 2.5}}>
-                    <Alert
-                        severity='success'
-                        onClose={clearSuccessMessage}
-                        sx={(theme) => ({
-                            borderRadius: 2,
-                            backgroundColor: theme.palette.backgroundInput,
-                            border: `1px solid ${theme.palette.borderPrimary}`,
-                            borderLeft: `4px solid ${theme.palette.success.main}`,
-                            '& .MuiAlert-message': {color: theme.palette.text.primary},
-                            '& .MuiAlert-icon': {color: theme.palette.success.main},
-                        })}
-                    >
-                        <AlertTitle sx={{fontWeight: 600, mb: 0}}>{successMessage}</AlertTitle>
-                    </Alert>
+                    <SuccessBanner message={successMessage} onClose={clearSuccessMessage} />
                 </Container>
             )}
 

@@ -61,6 +61,21 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
         expect(['table', 'other']).toContain((await getDoc(doc(holder.db!, 'reservations', id))).data()?.tableId);
     });
 
+    it('assigns an existing booking atomically and rejects stale table or venue scope', async () => {
+        const id = await writeReservationAtomically({create: input});
+        const assignExisting = {organizationId: 'org', venueId: 'venue', originalTableId: 'table'};
+
+        await expect(writeReservationAtomically({id, changes: {tableId: 'other', status: 'confirmed'},
+            assignExisting: {...assignExisting, venueId: 'another-venue'}})).rejects.toMatchObject({code: 'reservation/not-available'});
+        await expect(writeReservationAtomically({id, changes: {tableId: 'other', status: 'confirmed'},
+            assignExisting})).resolves.toBe(id);
+        const saved = (await getDoc(doc(holder.db!, 'reservations', id))).data();
+        expect(saved).toMatchObject({tableId: 'other', status: 'confirmed'});
+        await expect(writeReservationAtomically({id, changes: {tableId: 'table'}, assignExisting}))
+            .rejects.toMatchObject({code: 'reservation/not-available'});
+        expect((await getDoc(doc(holder.db!, 'reservations', id))).data()?.tableId).toBe('other');
+    });
+
     it.each(['manager', 'hostess', 'staff'])('creates and assigns a service booking with the default %s reservation permissions', async (role) => {
         await env.withSecurityRulesDisabled(async (context) => {
             const db = context.firestore();

@@ -1,5 +1,6 @@
 import {useMemo, useRef, useState} from 'react';
-import {Alert, Autocomplete, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, FormControlLabel, Grid, MenuItem, Stack, Switch, TextField, Typography} from '@mui/material';
+import {Alert, Autocomplete, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, FormControlLabel, Grid, MenuItem, Stack, Switch, TextField, Tooltip, Typography} from '@mui/material';
+import {TableRestaurantOutlined} from '@mui/icons-material';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
 import {z} from 'zod';
@@ -12,8 +13,8 @@ import {useFindOrCreateGuest, useUpdateGuest} from '@/hooks/guests.hooks';
 import {useCreateServiceReservation, useServiceReservations, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 import {instantToVenueParts, venueLocalToInstant} from '@/utils/venue-time';
-import type {GuestProfile, ReservationStatus, ServiceReservation} from '@/types/firestore';
-import type {ScheduleTable} from '@modules/reservations/schedule/types';
+import type {FloorMap, GuestProfile, ReservationStatus, ServiceReservation, TableStatus} from '@/types/firestore';
+import type {RestaurantEditorDraft, ScheduleTable} from '@modules/reservations/schedule/types';
 import {shiftScheduleDate} from '@modules/reservations/schedule/utils/scheduleLayout';
 import GuestContactFields from '@modules/reservations/components/GuestContactFields';
 
@@ -28,10 +29,28 @@ interface ScheduleReservationEditorProps {
     initialTableId?: string;
     bookingSource?: 'schedule' | 'floor' | 'list';
     allowFollowingDay?: boolean;
+    floorMap?: FloorMap | null;
+    canSelectTable?: boolean;
+    restoredDraft?: RestaurantEditorDraft;
+    onPickTable?: (draft: RestaurantEditorDraft, startsAt: string, endsAt: string) => void;
     tables: ScheduleTable[];
     guests: GuestProfile[];
     operators: {id: string; label: string}[];
     onClose: () => void;
+}
+
+const TABLE_RESERVATION_STATUS: Record<TableStatus, ReservationStatus> = {
+    free: 'completed',
+    reserved: 'confirmed',
+    occupied: 'checked_in',
+};
+
+function tableStatusForReservation(status: ReservationStatus): TableStatus {
+    if (status === 'checked_in') return 'occupied';
+
+    if (ACTIVE_RESERVATION_STATUSES.includes(status)) return 'reserved';
+
+    return 'free';
 }
 
 function localInput(instant: string, timeZone: string): string {
@@ -75,7 +94,7 @@ function sameBookingInstant(input: string, timeZone: string, known: string | nul
 }
 
 function ScheduleReservationEditor({
-    reservation, organizationId, venueId, userId, serviceDate, timeZone, defaultTime, initialTableId, bookingSource = 'schedule', allowFollowingDay, tables, guests, operators, onClose,
+    reservation, organizationId, venueId, userId, serviceDate, timeZone, defaultTime, initialTableId, bookingSource = 'schedule', allowFollowingDay, floorMap, canSelectTable, restoredDraft, onPickTable, tables, guests, operators, onClose,
 }: ScheduleReservationEditorProps) {
     const create = useCreateServiceReservation();
     const update = useUpdateServiceReservation();
@@ -86,29 +105,32 @@ function ScheduleReservationEditor({
     const [useScheduled, setUseScheduled] = useState(false);
     const [scheduled, setScheduled] = useState<ServiceReservation | null>(null);
     const [assignmentCommitted, setAssignmentCommitted] = useState(false);
-    const [reservedBy, setReservedBy] = useState(reservation?.reservedBy || userId);
-    const [firstName, setFirstName] = useState(initialGuest?.firstName ?? '');
-    const [lastName, setLastName] = useState(initialGuest?.lastName ?? '');
-    const [phoneNumber, setPhoneNumber] = useState(initialGuest?.phoneNumber ?? '');
-    const [email, setEmail] = useState(initialGuest?.email ?? '');
-    const [date, setDate] = useState(reservation?.serviceDate ?? serviceDate);
+    const [reservedBy, setReservedBy] = useState(restoredDraft?.reservedBy ?? (reservation?.reservedBy || userId));
+    const [firstName, setFirstName] = useState(restoredDraft?.firstName ?? initialGuest?.firstName ?? '');
+    const [lastName, setLastName] = useState(restoredDraft?.lastName ?? initialGuest?.lastName ?? '');
+    const [phoneNumber, setPhoneNumber] = useState(restoredDraft?.phoneNumber ?? initialGuest?.phoneNumber ?? '');
+    const [email, setEmail] = useState(restoredDraft?.email ?? initialGuest?.email ?? '');
+    const [date, setDate] = useState(restoredDraft?.date ?? reservation?.serviceDate ?? serviceDate);
     const [initialInstants] = useState(() => {
+        if (restoredDraft) return restoredDraft.initialInstants;
+
         const start = reservation?.startsAt ?? venueLocalToInstant(serviceDate, defaultTime, timeZone);
 
         return {start, end: reservation?.endsAt ?? new Date(Date.parse(start) + 60 * 60_000).toISOString()};
     });
-    const [start, setStart] = useState(() => localInput(initialInstants.start, timeZone));
-    const [end, setEnd] = useState(() => localInput(initialInstants.end, timeZone));
-    const [knownInstants, setKnownInstants] = useState<KnownInstants>(initialInstants);
-    const tableId = reservation?.tableId ?? initialTableId ?? '';
-    const [count, setCount] = useState(String(reservation?.guestsCount ?? 2));
-    const [status, setStatus] = useState<ReservationStatus>(reservation?.status ?? 'confirmed');
-    const [notes, setNotes] = useState(reservation?.notes ?? '');
+    const [start, setStart] = useState(() => restoredDraft?.start ?? localInput(initialInstants.start, timeZone));
+    const [end, setEnd] = useState(() => restoredDraft?.end ?? localInput(initialInstants.end, timeZone));
+    const [knownInstants, setKnownInstants] = useState<KnownInstants>(restoredDraft?.knownInstants ?? initialInstants);
+    const originalTableId = reservation?.tableId ?? initialTableId ?? '';
+    const tableId = restoredDraft?.tableId ?? originalTableId;
+    const [count, setCount] = useState(restoredDraft?.count ?? String(reservation?.guestsCount ?? 2));
+    const [status, setStatus] = useState<ReservationStatus>(restoredDraft?.status ?? reservation?.status ?? 'confirmed');
+    const [notes, setNotes] = useState(restoredDraft?.notes ?? reservation?.notes ?? '');
     const [error, setError] = useState('');
-    const [initialValues] = useState(() => ({
+    const [initialValues] = useState(() => restoredDraft?.initialValues ?? ({
         firstName, lastName, phoneNumber, email, date, count: Number(count), status, reservedBy, notes,
     }));
-    const lastValidDate = useRef(reservation?.serviceDate ?? serviceDate);
+    const lastValidDate = useRef(date);
     const submitting = useRef(false);
     const assigned = useRef<string | null>(null);
     const previousDraft = useRef<{
@@ -131,13 +153,27 @@ function ScheduleReservationEditor({
     const hasChanges = useMemo(() => !reservation ||
         firstName.trim() !== initialValues.firstName.trim() || lastName.trim() !== initialValues.lastName.trim() ||
         phoneNumber.trim() !== initialValues.phoneNumber.trim() || email.trim() !== initialValues.email.trim() ||
-        date !== initialValues.date || guestsCount !== initialValues.count || status !== initialValues.status ||
+        date !== initialValues.date || guestsCount !== initialValues.count || status !== initialValues.status || tableId !== originalTableId ||
         reservedBy !== initialValues.reservedBy || notes !== initialValues.notes ||
         !sameBookingInstant(start, timeZone, knownInstants.start, initialInstants.start) ||
         !sameBookingInstant(end, timeZone, knownInstants.end, initialInstants.end),
-    [reservation, firstName, lastName, phoneNumber, email, date, guestsCount, status, reservedBy, notes, initialValues,
+    [reservation, firstName, lastName, phoneNumber, email, date, guestsCount, status, tableId, originalTableId, reservedBy, notes, initialValues,
         start, end, timeZone, knownInstants, initialInstants]);
     const canSubmit = guestValid && timesValid && Number.isInteger(guestsCount) && guestsCount > 0 && Boolean(userId) && hasChanges && !pending;
+
+    function changeTableStatus(next: TableStatus) {
+        // Restore the original legacy status when the displayed choice is reverted.
+        const original = reservation?.status ?? scheduled?.status;
+        setStatus(original && tableStatusForReservation(original) === next ? original : TABLE_RESERVATION_STATUS[next]);
+    }
+
+    function openTableMap() {
+        if (!onPickTable || !timesValid) return;
+
+        onPickTable({firstName, lastName, phoneNumber, email, date, start, end, count, status, reservedBy, notes, tableId,
+            knownInstants, initialInstants, initialValues},
+        resolveInputInstant(start, timeZone, knownInstants.start), resolveInputInstant(end, timeZone, knownInstants.end));
+    }
 
     function selectScheduled(next: ServiceReservation | null) {
         if (next && !scheduled) {
@@ -336,6 +372,7 @@ function ScheduleReservationEditor({
     }
 
     return (
+        <>
         <Dialog open onClose={pending ? undefined : onClose} fullWidth maxWidth='xs' slotProps={dialogSlotProps}
             sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}>
             <Stack component='form' onSubmit={handleSubmit} noValidate>
@@ -402,9 +439,11 @@ function ScheduleReservationEditor({
                         </Box>
                         <Grid container spacing={1.5}>
                             <Grid size={{xs: 12, sm: 6}}>
-                                <TextField select size='small' label='Status' value={status} onChange={(event) => setStatus(event.target.value as ReservationStatus)} fullWidth>
-                                    {(['pending', 'confirmed', 'arrived', 'checked_in', 'waiting', 'completed', 'cancelled', 'no_show'] as const)
-                                        .map((value) => <MenuItem key={value} value={value}>{value.split('_').map((word) => word[0]!.toUpperCase() + word.slice(1)).join(' ')}</MenuItem>)}
+                                <TextField select size='small' label='Status' value={tableStatusForReservation(status)}
+                                    onChange={(event) => changeTableStatus(event.target.value as TableStatus)} fullWidth>
+                                    <MenuItem value='free'>Free</MenuItem>
+                                    <MenuItem value='reserved'>Reserved</MenuItem>
+                                    <MenuItem value='occupied' disabled={!tableId}>Occupied</MenuItem>
                                 </TextField>
                             </Grid>
                             <Grid size={{xs: 12, sm: 6}}>
@@ -418,13 +457,26 @@ function ScheduleReservationEditor({
                     </Stack>
                 </DialogContent>
                 <DialogActions sx={{px: 1.5, pb: 2, pt: 1.5, borderTop: '1px solid', borderColor: 'rgba(255, 255, 255, 0.22)'}}>
-                    <Box sx={{display: 'flex', gap: 1, width: {xs: '100%', sm: 'auto'}}}>
+                    {bookingSource === 'schedule' && canSelectTable && onPickTable && (
+                        <Tooltip title='Assign reservation to a table' arrow placement='top-end'>
+                            <span style={{marginRight: 'auto'}}>
+                                <Button variant='outlined' aria-label='Assign table' disabled={pending || !floorMap || !timesValid || !Number.isInteger(guestsCount) || guestsCount < 1}
+                                    onClick={openTableMap} size='small'
+                                    sx={{mr: 'auto', minWidth: 44, px: 1, py: 0.5, textTransform: 'none', fontWeight: 600,
+                                        borderColor: 'rgba(255,255,255,0.5)', color: 'text.secondary', '&:hover': {borderColor: 'primary.main', color: 'primary.main'}}}>
+                                    <TableRestaurantOutlined sx={{fontSize: 22}} />
+                                </Button>
+                            </span>
+                        </Tooltip>
+                    )}
+                    <Box sx={{display: 'flex', gap: 1, flex: {xs: '1 1 auto', sm: '0 0 auto'}}}>
                         <Button onClick={onClose} variant='outlined' disabled={pending} size='small' fullWidth>Cancel</Button>
                         <Button type='submit' variant='contained' disabled={!canSubmit} size='small' fullWidth>{pending ? 'Saving...' : reservation ? 'Save' : 'Create'}</Button>
                     </Box>
                 </DialogActions>
             </Stack>
         </Dialog>
+        </>
     );
 }
 

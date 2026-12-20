@@ -1,9 +1,10 @@
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter, Route, Routes, useLocation, useNavigate} from 'react-router-dom';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import type {RestaurantEditorDraft} from '@modules/reservations/schedule/types';
 
 const mocks = vi.hoisted(() => ({schedule: vi.fn(), update: vi.fn(), venue: vi.fn()}));
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organizationId: 'o', ownerId: 'owner'})}));
@@ -23,11 +24,28 @@ vi.mock('@modules/reservations/schedule/components/ScheduleToolbar', () => ({
     ),
 }));
 vi.mock('@modules/reservations/schedule/components/ScheduleGrid', () => ({
-    default: ({onMove}: {onMove: (move: {id: string; tableId: string; startsAt: number; endsAt: number}) => void}) => (
-        <button onClick={() => onMove({id: 'b', tableId: 't', startsAt: 0, endsAt: 60_000})}>Move</button>
+    default: ({onMove, onEdit}: {onMove: (move: {id: string; tableId: string; startsAt: number; endsAt: number}) => void; onEdit: (id: string) => void}) => (
+        <><button onClick={() => onMove({id: 'b', tableId: 't', startsAt: 0, endsAt: 60_000})}>Move</button>
+            <button onClick={() => onEdit('booking')}>Open booking</button></>
     ),
 }));
-vi.mock('@modules/reservations/schedule/components/ScheduleReservationEditor', () => ({default: () => <div>Editor open</div>}));
+vi.mock('@modules/reservations/schedule/components/ScheduleReservationEditor', () => ({
+    default: ({onPickTable, restoredDraft}: {onPickTable: (draft: RestaurantEditorDraft, start: string, end: string) => void; restoredDraft?: RestaurantEditorDraft}) => (
+        <div>Editor open {restoredDraft?.notes}
+            <button onClick={() => onPickTable({date: '2026-06-10', notes: 'Window'} as RestaurantEditorDraft,
+                '2026-06-10T12:00:00Z', '2026-06-10T13:00:00Z')}>Pick table</button>
+        </div>
+    ),
+}));
+
+function FloorDestination() {
+    const location = useLocation();
+    const navigate = useNavigate();
+
+    return <><div>Floor destination</div><output data-testid='floor-state'>{JSON.stringify(location.state)}</output>
+        <output data-testid='floor-url'>{location.pathname}{location.search}</output>
+        <button onClick={() => navigate(-1)}>Browser back</button></>;
+}
 
 function ScheduleWithDrawerState() {
     const {isDrawerOpen} = useDrawer();
@@ -54,6 +72,86 @@ describe('RestaurantSchedulePage', () => {
         expect(screen.getByText('Editor open')).toBeInTheDocument();
         fireEvent.click(screen.getByText('Week'));
         expect(screen.getAllByRole('button', {name: /Open \d{4}-\d{2}-\d{2}/})).toHaveLength(7);
+    });
+
+    it('opens the existing floor and restores the draft on browser Back', () => {
+        render(<MemoryRouter initialEntries={['/operations/reservations/schedule']}><DrawerContextProvider>
+            <Routes><Route path='/operations/reservations/schedule' element={<RestaurantSchedulePage />} />
+                <Route path='/operations/reservations/floor/:floorId' element={<FloorDestination />} /></Routes>
+        </DrawerContextProvider></MemoryRouter>);
+        fireEvent.click(screen.getByText('New'));
+        fireEvent.click(screen.getByText('Pick table'));
+        expect(screen.getByText('Floor destination')).toBeInTheDocument();
+        expect(screen.getByTestId('floor-state')).toHaveTextContent('"notes":"Window"');
+        fireEvent.click(screen.getByText('Browser back'));
+        expect(screen.getByText(/Editor open Window/)).toBeInTheDocument();
+    });
+
+    it('opens details for an unassigned booking and routes its table action to the restaurant floor', () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.schedule.mockReturnValue({data: [{id: 'booking', bookingType: 'service', organizationId: 'o', venueId: 'v',
+                serviceDate: '2026-06-10', startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z',
+                guestId: 'guest', tableId: null, guestsCount: 2, status: 'waiting', createdAt: '2026-06-01T10:00:00Z'}]});
+            render(<MemoryRouter initialEntries={['/operations/reservations/schedule']}><DrawerContextProvider>
+                <Routes><Route path='/operations/reservations/schedule' element={<RestaurantSchedulePage />} />
+                    <Route path='/operations/reservations/floor/:floorId' element={<FloorDestination />} /></Routes>
+            </DrawerContextProvider></MemoryRouter>);
+            fireEvent.click(screen.getByRole('button', {name: /Guest · 2 guests/}));
+            expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+            expect(screen.getByText('Reserved')).toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Check'})).not.toBeInTheDocument();
+            expect(screen.queryByText('Assign a table before checking in.')).not.toBeInTheDocument();
+            expect(screen.queryByText('Editor open')).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Assign table'}));
+            expect(screen.getByText('Floor destination')).toBeInTheDocument();
+            expect(screen.getByTestId('floor-state')).toHaveTextContent('"reservationId":"booking"');
+            expect(screen.getByTestId('floor-state')).toHaveTextContent('"originalTableId":null');
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    it('views an assigned table on the active floor from booking details', () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.schedule.mockReturnValue({data: [{id: 'booking', bookingType: 'service', organizationId: 'o', venueId: 'v',
+                serviceDate: '2026-06-10', startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z',
+                guestId: 'guest', tableId: 't', guestsCount: 2, status: 'confirmed', createdAt: '2026-06-01T10:00:00Z'}]});
+            render(<MemoryRouter initialEntries={['/operations/reservations/schedule']}><DrawerContextProvider>
+                <Routes><Route path='/operations/reservations/schedule' element={<RestaurantSchedulePage />} />
+                    <Route path='/operations/reservations/floor/:floorId' element={<FloorDestination />} /></Routes>
+            </DrawerContextProvider></MemoryRouter>);
+            fireEvent.click(screen.getByText('Open booking'));
+            expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'View table on floor'}));
+            expect(screen.getByText('Floor destination')).toBeInTheDocument();
+            expect(screen.getByTestId('floor-state')).toHaveTextContent('"fromRestaurantSchedule":true');
+            expect(screen.getByTestId('floor-url')).toHaveTextContent('/operations/reservations/floor/f?date=2026-06-10&highlight=t');
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    it('shows Reserved and checks in an assigned service booking without an Edit action', async () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.schedule.mockReturnValue({data: [{id: 'booking', bookingType: 'service', organizationId: 'o', venueId: 'v',
+                serviceDate: '2026-06-10', startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z',
+                guestId: 'guest', tableId: 't', guestsCount: 2, status: 'pending', createdAt: '2026-06-01T10:00:00Z'}]});
+            mocks.update.mockRejectedValueOnce(new Error('Check-in failed')).mockResolvedValueOnce(undefined);
+            render(<ScheduleTestApp />);
+            fireEvent.click(screen.getByText('Open booking'));
+            expect(screen.getByText('Reserved')).toBeInTheDocument();
+            expect(screen.queryByLabelText('Edit reservation')).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Check'}));
+            expect(await screen.findByText('Check-in failed')).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Check'}));
+            await waitFor(() => expect(mocks.update).toHaveBeenLastCalledWith({reservationId: 'booking', data: {status: 'checked_in'}}));
+            expect(await screen.findByText('Reservation checked in.')).toBeInTheDocument();
+        } finally {
+            clock.mockRestore();
+        }
     });
 
     it('opens and closes navigation from the header', () => {

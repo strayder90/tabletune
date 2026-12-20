@@ -76,12 +76,13 @@ export function useCreateServiceReservation(): UseMutationResult<string, Firesto
 }
 
 export function useUpdateServiceReservation(): UseMutationResult<
-    void, FirestoreServiceError, {reservationId: string; data: UpdateServiceReservationInput; assignScheduled?: {organizationId: string; venueId: string}}
+    void, FirestoreServiceError, {reservationId: string; data: UpdateServiceReservationInput; assignScheduled?: {organizationId: string; venueId: string};
+        assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}}
 > {
     const client = useQueryClient();
 
     return useMutation({
-        mutationFn: ({reservationId, data, assignScheduled}) => reservationService.updateServiceReservation(reservationId, data, assignScheduled),
+        mutationFn: ({reservationId, data, assignScheduled, assignExisting}) => reservationService.updateServiceReservation(reservationId, data, assignScheduled, assignExisting),
         onSuccess: (_data, {reservationId}) => invalidateReservationQueries(client, reservationId),
     });
 }

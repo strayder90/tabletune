@@ -27,20 +27,36 @@ with edit and check-in actions when permitted. The editor uses the same service 
 table conflict transactions as the schedule. The reservations list also supports Restaurant service,
 including date and table columns, and can switch between service and event bookings.
 The compact editor pairs Work date with Guests at equal widths directly above Starts and Ends, and pairs Status
-with Reserved by. The floor's scheduled-booking switch appears above the contact fields and hides first and last
+with Reserved by. Status offers Free, Reserved and Occupied, saving completed, confirmed and checked-in respectively.
+Free releases the table and completes the booking, making it non-editable on the schedule. An unchanged displayed choice
+preserves its original legacy status. Occupied requires an assigned table. The floor's scheduled-booking switch appears above the contact fields and hides first and last
 name while requiring a booking selection. Phone and email remain visible. Changing Starts sets Ends one hour later
 in the venue timezone, including overnight rollover. Ends remains editable. Create and Save require valid names or
 a scheduled selection, a work date, a positive guest count and valid times. Notes follow these fields. The schedule
-preserves an existing table while hiding its selector. The floor fixes the selected table and offers
+opens the existing restaurant floor from the Table action. Selecting a table returns to the draft, and Back
+leaves the draft unchanged. The floor shows availability for the draft's time interval and checks table capacity.
+Unassigned or other-floor schedule entries open `ReservationDetailModal`. Its assignment action opens the same floor
+for the existing booking. `AssignTableConfirmation` is shared with the event assignment page. Confirming writes the
+table and confirmed status atomically, checking the original table and venue scope before the write. A successful
+assignment stays on the floor with a success banner and no pulse; cancellation and errors leave the operator on the floor.
+Scheduled bookings open the details modal. Its view action opens the active floor with `?highlight=` for the assigned
+table. `FloorCanvas` uses the shared `TableShape` operational pulse and the usual reserved blue border. Normal table
+clicks do not move the highlight.
+During assignment, the floor displays the normal service-date statuses and checks overlapping intervals separately.
+Schedule details offer Check for assigned reserved bookings with update access. Unassigned bookings hide Check.
+Schedule blocks use the shared floor
+status colors, blue for reserved and orange for occupied. Floor reservation details omit Add reservation.
+Create or Save writes the booking and table together using the existing conflict transaction. The floor fixes the selected table and offers
 a searchable Guest name selector for assigning unassigned scheduled bookings. Assignment updates
 the existing booking atomically and rejects bookings already assigned elsewhere. Legacy unassigned
 service bookings remain eligible. Create and Save submit new and existing bookings respectively.
 The selected booking must remain eligible for the venue and work date. Save requires a change from
 the initial values and is disabled again when changes are reverted, including times and contact details.
-Overnight service can start the following day. The restaurant floor omits the event floor's pulsing
-selection overlay. Successful writes invalidate schedule queries.
+Overnight service can start the following day. Successful writes invalidate schedule queries.
 
 Table actions use `/tables/:tableId/add` and `/tables/:tableId/details` beneath the floor route.
+`RestaurantBookingDialog` shows an inline loading indicator while required data and authentication resolve,
+then opens the editor. A failure displays an actionable error dialog.
 Editing uses `/tables/:tableId/reservations/:reservationId/edit`. The service date is retained in the URL.
 The floor route without an ID remains available for the active floor. The floor and schedule share the
 service editor. An unset or invalid venue timezone uses the device timezone with a warning until saved.

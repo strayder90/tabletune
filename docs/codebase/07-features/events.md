@@ -22,6 +22,7 @@ This page describes event listing, creation, editing, activation, and deletion. 
 ## Implementation Details
 
 Success feedback uses an inline, dismissible banner styled like the page's empty-state notice, with a green left border.
+The shared `SuccessBanner` renders the alert for events and restaurant floor assignments.
 
 Card edits use the local `useEventsCrud` dialog state so the list and its selected tab remain mounted.
 The Events page stores its selected tab in the in-memory `events` Redux slice, preserving it across

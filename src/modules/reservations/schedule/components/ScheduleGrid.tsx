@@ -4,6 +4,8 @@ import {AccessTimeOutlined, GroupsOutlined, PersonOutlined, TableRestaurantOutli
 
 import type {ScheduleBooking, ScheduleMove, ScheduleTable} from '@modules/reservations/schedule/types';
 import {formatScheduleTime, scheduleBlockPosition} from '@modules/reservations/schedule/utils/scheduleLayout';
+import {getTableStatusColors} from '@modules/floorEditor/utils/tableUtils';
+import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 
 const MINUTE_MS = 60_000;
 const PIXELS_PER_MINUTE = 1.5;
@@ -121,8 +123,9 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                             const position = scheduleBlockPosition(booking.startsAt, end, windowStart, windowEnd);
 
                             if (!position) return null;
-                            const color = booking.tag === 'VIP' ? 'warning' : booking.guestsCount >= 6 ? 'success' :
-                                booking.tag === 'Celebration' || booking.tag === 'Birthday' ? 'secondary' : 'primary';
+                            const status = booking.status === 'checked_in' ? 'occupied' :
+                                ACTIVE_RESERVATION_STATUSES.includes(booking.status) ? 'reserved' : 'free';
+                            const color = getTableStatusColors(status).stroke;
 
                             return (
                                 <Box
@@ -139,17 +142,17 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                                         event.dataTransfer.setData('text/plain', booking.id);
                                     }}
                                     onDragEnd={() => { drag.current = null; }}
-                                    sx={(theme) => ({
+                                    sx={{
                                         position: 'absolute', top: position.top * PIXELS_PER_MINUTE + 1,
                                         height: Math.max(1, position.height * PIXELS_PER_MINUTE - 2),
                                         left: 4, right: 4, width: 'calc(100% - 8px)', overflow: 'hidden',
                                         textAlign: 'left', cursor: booking.editable ? 'grab' : 'pointer',
                                         color: 'text.primary', borderRadius: 1.5, p: 0.75,
-                                        border: `1px solid ${alpha(theme.palette[color].main, 0.65)}`,
-                                        backgroundColor: alpha(theme.palette[color].main, booking.status === 'checked_in' ? 0.32 : 0.19),
-                                        '&:hover': {backgroundColor: alpha(theme.palette[color].main, 0.32)},
-                                        '&:focus-visible': {outline: `2px solid ${theme.palette.primary.light}`},
-                                    })}
+                                        border: `1px solid ${alpha(color, 0.65)}`,
+                                        backgroundColor: alpha(color, booking.status === 'checked_in' ? 0.32 : 0.19),
+                                        '&:hover': {backgroundColor: alpha(color, 0.32)},
+                                        '&:focus-visible': {outline: '2px solid', outlineColor: 'primary.light'},
+                                    }}
                                 >
                                     <Box component='span' sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
                                         <GroupsOutlined sx={{fontSize: 16, flexShrink: 0}} />

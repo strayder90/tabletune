@@ -1,28 +1,16 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {
-    Box,
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    IconButton,
-    Typography,
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {
-    CheckCircleOutlined,
-    Close as CloseIcon,
-} from '@mui/icons-material';
 
 import PageLoadError from '@modules/app/components/PageLoadError';
 import FloorPlanNotice from '@modules/floorEditor/components/FloorPlanNotice';
 import FloorPlanPageShell from '@modules/floorEditor/components/FloorPlanPageShell';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
-import {dialogSlotProps} from '@constants';
+import AssignTableConfirmation from '@modules/reservations/components/AssignTableConfirmation';
 import {useReservation, useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
 import {useEvent} from '@/hooks/events.hooks';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
@@ -186,47 +174,8 @@ function AssignTablePage(): React.JSX.Element {
 
 
             {/* ── Assign confirmation dialog ── */}
-            <Dialog
-                open={!!selectedAssignTable}
-                onClose={() => setSelectedAssignTable(null)}
-                maxWidth='xs'
-                fullWidth
-                slotProps={dialogSlotProps}
-                sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
-            >
-                <DialogTitle>
-                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                        <Typography variant='subtitle1' sx={{fontWeight: 600}}>
-                            Assign Table
-                        </Typography>
-                        <IconButton onClick={() => setSelectedAssignTable(null)} size='small' sx={{color: 'text.disabled'}}>
-                            <CloseIcon />
-                        </IconButton>
-                    </Box>
-                </DialogTitle>
-                <DialogContent>
-                    <Typography variant='body2' sx={{color: 'text.secondary', mb: 1}}>
-                        Assign <strong>{guestName}</strong> to table <strong>{selectedAssignTable?.label}</strong>?
-                    </Typography>
-                    <Typography variant='caption' sx={{color: 'text.disabled'}}>
-                        This will mark the reservation as confirmed and assign the table.
-                    </Typography>
-                </DialogContent>
-                <DialogActions sx={{px: 3, pb: 2}}>
-                    <Button onClick={() => setSelectedAssignTable(null)} variant='outlined' size='small' disabled={updateReservation.isPending}>
-                        Cancel
-                    </Button>
-                    <Button
-                        onClick={handleConfirmAssign}
-                        variant='contained'
-                        size='small'
-                        disabled={updateReservation.isPending}
-                        startIcon={<CheckCircleOutlined />}
-                    >
-                        {updateReservation.isPending ? 'Assigning...' : 'Assign'}
-                    </Button>
-                </DialogActions>
-            </Dialog>
+            <AssignTableConfirmation table={selectedAssignTable} guestName={guestName} pending={updateReservation.isPending}
+                onCancel={() => setSelectedAssignTable(null)} onConfirm={() => { void handleConfirmAssign(); }} />
 
             {/* ── Desktop snackbar ── */}
             {!isMobile && <FloorPlanNotice message={snackbarMessage} onClose={() => setSnackbarMessage(null)} />}

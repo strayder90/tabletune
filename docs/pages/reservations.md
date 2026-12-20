@@ -44,6 +44,23 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   Select a service date and table to view bookings or create a reservation. The canvas cannot move tables.
 - `/operations/reservations/floor/:floorId` supports table add, details and service reservation edit routes.
   Details appear after booking data loads and close immediately when opening Add or Edit.
+  Add and Edit show a loading indicator while editor data and account initialization resolve. The editor opens
+  when ready, and a separate error dialog appears only if the required data cannot be loaded.
+  The shared restaurant editor offers Free, Reserved and Occupied. These save as completed, confirmed and checked-in
+  reservations respectively. Free releases the table and completes the booking, which cannot be edited on the schedule.
+  Existing legacy statuses are preserved when the displayed choice is unchanged.
+- The schedule editor's Table action opens the existing restaurant floor for the draft's working date.
+  Select a table to return to the draft, or use Back to return unchanged. The floor shows availability for the
+  draft's time interval and checks capacity. Create or Save commits the booking and table together, with conflict checks.
+- Select an entry under **Unassigned or other floor** to open its reservation details. Operators with update access
+  can use the table action to open the restaurant floor, choose a table and confirm with Assign. After success the
+  floor stays open with a success banner and the reserved border. Cancel keeps the floor open, and errors leave the booking unchanged.
+- Select a scheduled booking to open its details. The table action for an assigned table on the active floor opens
+  that floor in view mode, with a red pulsing highlight around the table. Reserved tables retain their blue border.
+  Details show Reserved for pending or confirmed bookings. Operators with update access can check in an assigned
+  reservation with Check. Unassigned bookings have no Check action. Schedule blocks use blue for reserved and orange for occupied. The floor shows the day's
+  table statuses during assignment and checks the selected booking's time for conflicts. Floor reservation details
+  do not offer Add reservation.
 - `/operations/reservations?mode=restaurant` → restaurant bookings in the list. Add and edit use the shared
   service editor without an event. Select an event to return to the event list.
 

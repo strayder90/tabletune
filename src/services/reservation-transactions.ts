@@ -50,7 +50,8 @@ function validateServiceBooking(reservation: ScheduleReservation): void {
  * changes to the same table, including changes made by the event workflow.
  */
 export async function writeReservationAtomically(
-    operation: {create: CreateData} | {id: string; changes: Changes; assignScheduled?: {organizationId: string; venueId: string}} | {id: string; remove: true}
+    operation: {create: CreateData} | {id: string; changes: Changes; assignScheduled?: {organizationId: string; venueId: string};
+        assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}} | {id: string; remove: true}
 ): Promise<string> {
     const ref = 'create' in operation ? doc(collection(db, 'reservations')) : doc(db, 'reservations', operation.id);
 
@@ -68,6 +69,16 @@ export async function writeReservationAtomically(
                 before.venueId !== scope.venueId || before.tableId || (before.bookingSource && before.bookingSource !== 'schedule') ||
                 !ACTIVE_RESERVATION_STATUSES.includes(before.status)) {
                 throw new FirestoreServiceError('reservation/not-available', 'This scheduled reservation is no longer available for assignment.');
+            }
+        }
+
+        if ('changes' in operation && operation.assignExisting) {
+            const scope = operation.assignExisting;
+
+            if (!before || before.bookingType !== 'service' || before.organizationId !== scope.organizationId ||
+                before.venueId !== scope.venueId || (before.tableId ?? null) !== scope.originalTableId ||
+                !ACTIVE_RESERVATION_STATUSES.includes(before.status)) {
+                throw new FirestoreServiceError('reservation/not-available', 'This reservation is no longer available for assignment.');
             }
         }
 

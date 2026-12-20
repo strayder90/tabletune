@@ -1,4 +1,4 @@
-import {Alert, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle} from '@mui/material';
+import {Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle} from '@mui/material';
 
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useVenue} from '@/hooks/venues.hooks';
@@ -7,7 +7,7 @@ import {useTablesByVenue} from '@/hooks/tables.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useAppSelector} from '@redux/hooks';
-import {selectUser} from '@redux/authentication/authenticationSelectors';
+import {selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
 import {getServiceDayWindow, getVenueServiceDate, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {ServiceReservation} from '@/types/firestore';
 
@@ -31,23 +31,36 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
     const users = useUsersByOrganization(active.organizationId);
     const owner = useUser(active.ownerId);
     const user = useAppSelector(selectUser);
+    const authInitialized = useAppSelector(selectAuthInitialized);
     const operator = useUser(user?.uid);
-    const failed = venue.isError || (!floorId && floor.isError) || tables.isError || guests.isError;
-    const loading = venue.isLoading || (!floorId && floor.isLoading) || tables.isLoading || guests.isLoading;
+    const failed = venue.isError || (!floorId && floor.isError) || tables.isError || guests.isError ||
+        (!active.id && (active.venuesError || operator.isError));
+    const loading = !authInitialized || active.isLoading ||
+        (!active.id && !active.venuesResolved && !active.venuesError && !operator.isError && Boolean(user?.uid)) ||
+        venue.isLoading || (!floorId && floor.isLoading) || tables.isLoading || guests.isLoading;
 
-    if (failed || loading || !active.id || !active.organizationId || !user?.uid || !venue.data) {
+    if (!authInitialized || (loading && !failed)) {
+        return (
+            <Box role='status' sx={{position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)',
+                zIndex: (theme) => theme.zIndex.modal, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1}}>
+                <CircularProgress aria-label='Loading reservation' />
+                <Button onClick={onClose}>Cancel</Button>
+            </Box>
+        );
+    }
+
+    if (failed || !active.id || !active.organizationId || !user?.uid || !venue.data) {
         const reason = venue.isError ? 'The venue could not be loaded.'
             : guests.isError ? 'Guest details could not be loaded.'
             : tables.isError || (!floorId && floor.isError) ? 'The floor tables could not be loaded.'
+                : active.venuesError || operator.isError ? 'Your venue or account details could not be loaded.'
                 : !user?.uid ? 'Sign in to create a reservation.' : 'Select an available venue first.';
 
         return (
             <Dialog open onClose={onClose} fullWidth maxWidth='xs'>
-                <DialogTitle>Restaurant reservation</DialogTitle>
+                <DialogTitle>Unable to open reservation</DialogTitle>
                 <DialogContent>
-                    {loading && !failed ? <CircularProgress size={24} /> : (
-                        <Alert severity='error'>{reason}</Alert>
-                    )}
+                    <Alert severity='error'>{reason}</Alert>
                 </DialogContent>
                 <DialogActions><Button onClick={onClose}>Close</Button></DialogActions>
             </Dialog>

@@ -1,13 +1,15 @@
-import {describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {render, screen} from '@testing-library/react';
 
-const mocks = vi.hoisted(() => ({zone: undefined as string | undefined, user: {uid: 'user'}, guestLoading: false, guestError: false}));
+const mocks = vi.hoisted(() => ({zone: undefined as string | undefined, user: {uid: 'user'} as {uid: string} | null,
+    authInitialized: true, guestLoading: false, guestError: false, venueLoading: false,
+    active: {id: 'venue' as string | undefined, organizationId: 'org', ownerId: 'user', isLoading: false, venuesResolved: true, venuesError: false}}));
 
 vi.mock('@/hooks/useActiveVenue', () => ({
-    useActiveVenue: () => ({id: 'venue', organizationId: 'org', ownerId: 'user'}),
+    useActiveVenue: () => mocks.active,
 }));
 vi.mock('@/hooks/venues.hooks', () => ({
-    useVenue: () => ({data: {id: 'venue', timeZone: mocks.zone}}),
+    useVenue: () => ({data: mocks.venueLoading ? undefined : {id: 'venue', timeZone: mocks.zone}, isLoading: mocks.venueLoading}),
 }));
 vi.mock('@/hooks/floorMaps.hooks', () => ({
     useActiveFloorMap: () => ({data: {id: 'floor'}}),
@@ -22,7 +24,8 @@ vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: () => ({isError: true}),
     useUser: () => ({data: {id: 'user', firstName: 'Owner', lastName: 'Name'}}),
 }));
-vi.mock('@redux/hooks', () => ({useAppSelector: () => mocks.user}));
+vi.mock('@redux/hooks', () => ({useAppSelector: (selector: {name: string}) =>
+    selector.name === 'selectAuthInitialized' ? mocks.authInitialized : mocks.user}));
 vi.mock('@modules/reservations/schedule/components/ScheduleReservationEditor', () => ({
     default: ({initialTableId, notice, defaultTime}: {initialTableId: string; notice?: string; defaultTime: string}) => (
         <div>{initialTableId} {defaultTime} {notice}</div>
@@ -32,6 +35,48 @@ vi.mock('@modules/reservations/schedule/components/ScheduleReservationEditor', (
 import RestaurantBookingDialog from '@modules/reservations/schedule/components/RestaurantBookingDialog';
 
 describe('RestaurantBookingDialog', () => {
+    beforeEach(() => {
+        mocks.zone = undefined;
+        mocks.user = {uid: 'user'};
+        mocks.authInitialized = true;
+        mocks.guestLoading = false;
+        mocks.guestError = false;
+        mocks.venueLoading = false;
+        mocks.active = {id: 'venue', organizationId: 'org', ownerId: 'user', isLoading: false, venuesResolved: true, venuesError: false};
+    });
+
+    it('shows no temporary dialog while loading, then opens the editor', () => {
+        mocks.guestLoading = true;
+        mocks.venueLoading = true;
+        const view = render(<RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />);
+
+        expect(screen.getByRole('progressbar', {name: 'Loading reservation'})).toBeInTheDocument();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        expect(screen.queryByText('Restaurant reservation')).not.toBeInTheDocument();
+        mocks.guestLoading = false;
+        mocks.venueLoading = false;
+        view.rerender(<RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />);
+        expect(screen.getByText('table 08:00')).toBeInTheDocument();
+        expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    it('waits for authentication and venue resolution before reporting missing access', () => {
+        mocks.authInitialized = false;
+        mocks.user = null;
+        const view = render(<RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />);
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        mocks.authInitialized = true;
+        mocks.user = {uid: 'user'};
+        mocks.active = {...mocks.active, id: undefined, venuesResolved: false};
+        view.rerender(<RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />);
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        mocks.active = {...mocks.active, id: 'venue', venuesResolved: true};
+        view.rerender(<RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />);
+        expect(screen.getByText('table 08:00')).toBeInTheDocument();
+    });
+
     it('waits for guest data and reports a failed guest lookup', () => {
         mocks.guestLoading = true;
         const view = render(<RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />);

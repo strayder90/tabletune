@@ -11,6 +11,17 @@ const booking: ScheduleBooking = {
 const tables = [{id: 't', label: 'T1', capacity: 4}, {id: 't2', label: 'T2', capacity: 2}];
 
 describe('ScheduleGrid', () => {
+    it('uses the floor status colors regardless of tags or party size', () => {
+        render(<ScheduleGrid tables={tables} bookings={[
+            {...booking, tag: 'VIP', guestsCount: 8},
+            {...booking, id: 'occupied', guestName: 'Ben', tableId: 't2', status: 'checked_in'},
+        ]} windowStart={0} windowEnd={120 * 60_000} timeZone='UTC' now={NaN} intervalMinutes={30}
+            onEdit={vi.fn()} onMove={vi.fn()} />);
+
+        expect(screen.getByRole('button', {name: /Ada Lee/})).toHaveStyle({backgroundColor: 'rgba(59, 130, 246, 0.19)'});
+        expect(screen.getByRole('button', {name: /Ben/})).toHaveStyle({backgroundColor: 'rgba(255, 152, 0, 0.32)'});
+    });
+
     it('renders dynamic tables, time and editable bookings', () => {
         const onEdit = vi.fn();
         render(<ScheduleGrid tables={tables} bookings={[booking]} windowStart={0} windowEnd={120 * 60_000}
