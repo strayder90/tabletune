@@ -37,6 +37,16 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
 
     afterAll(async () => { await env?.cleanup(); });
 
+    it.each(['schedule', 'list'] as const)('persists new %s bookings as waiting and confirms table assignment', async (bookingSource) => {
+        const id = await writeReservationAtomically({create: {...input, bookingSource, status: 'waiting', tableId: null}});
+        expect((await getDoc(doc(holder.db!, 'reservations', id))).data()).toMatchObject({
+            bookingType: 'service', bookingSource, status: 'waiting', tableId: null,
+        });
+        await writeReservationAtomically({id, changes: {tableId: 'table', status: 'confirmed'},
+            assignExisting: {organizationId: 'org', venueId: 'venue', originalTableId: null}});
+        expect((await getDoc(doc(holder.db!, 'reservations', id))).data()).toMatchObject({status: 'confirmed', tableId: 'table'});
+    });
+
     it('serializes competing bookings and permits adjacent intervals', async () => {
         const results = await Promise.allSettled([
             writeReservationAtomically({create: input}), writeReservationAtomically({create: input}),

@@ -169,6 +169,26 @@ describe('RestaurantSchedulePage', () => {
         expect(screen.queryByRole('textbox', {name: 'Search guest name'})).not.toBeInTheDocument();
     });
 
+    it('closes search on outside click without taking focus from the clicked control', () => {
+        render(<ScheduleTestApp />);
+        fireEvent.click(screen.getByRole('button', {name: 'Search reservations'}));
+        const search = screen.getByRole('textbox', {name: 'Search guest name'});
+
+        fireEvent.change(search, {target: {value: 'Alex'}});
+        fireEvent.click(search);
+        expect(search).toHaveValue('Alex');
+        fireEvent.click(screen.getByRole('button', {name: 'Clear guest search'}));
+        expect(search).toHaveValue('');
+        const outside = screen.getByRole('button', {name: 'Week'});
+
+        outside.focus();
+        fireEvent.click(outside);
+        expect(screen.queryByRole('textbox', {name: 'Search guest name'})).not.toBeInTheDocument();
+        expect(outside).toHaveFocus();
+        fireEvent.click(screen.getByRole('button', {name: 'Search reservations'}));
+        expect(screen.getByRole('textbox', {name: 'Search guest name'})).toHaveValue('');
+    });
+
     it('opens details for an unassigned booking and routes its table action to the restaurant floor', () => {
         const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
         try {

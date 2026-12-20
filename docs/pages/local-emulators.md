@@ -16,7 +16,7 @@ The stack binds ports 5174, 8080 and 9099 to the local machine. Stop it with
 docker compose -f compose.emulators.yml down
 ```
 
-On a clean stop, Auth and Firestore export their data to the `emulator_data` Docker volume. The next start imports it and seeds any missing demo documents. An abrupt shutdown can lose changes since the last export. The seed can be inspected with `docker compose -f compose.emulators.yml logs seed`. If a port is already in use, stop the process using it before starting this stack. The first build and emulator startup may download dependencies and the Firestore emulator.
+On a clean stop, Auth and Firestore export their data to the `emulator_data` Docker volume. The next start imports it and seeds any missing demo documents. The synthetic scheduled reservation starts in Waiting when first seeded. Existing demo documents are preserved. An abrupt shutdown can lose changes since the last export. The seed can be inspected with `docker compose -f compose.emulators.yml logs seed`. If a port is already in use, stop the process using it before starting this stack. The first build and emulator startup may download dependencies and the Firestore emulator.
 
 To reset the demo, stop the stack with `docker compose -f compose.emulators.yml down -v`. This removes this stack's named volumes, including local demo data and its dependency and emulator caches.
 

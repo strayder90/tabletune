@@ -11,6 +11,18 @@ const booking: ScheduleBooking = {
 const tables = [{id: 't', label: 'T1', capacity: 4}, {id: 't2', label: 'T2', capacity: 2}];
 
 describe('ScheduleGrid', () => {
+    it('keeps the scrollable grid keyboard accessible without visible scrollbars', () => {
+        render(<ScheduleGrid tables={tables} bookings={[booking]} windowStart={0} windowEnd={120 * 60_000}
+            timeZone='UTC' now={NaN} intervalMinutes={30} onEdit={vi.fn()} onMove={vi.fn()} />);
+        const area = screen.getByRole('region', {name: 'Reservation schedule grid'});
+
+        expect(area).toHaveAttribute('tabindex', '0');
+        expect(window.getComputedStyle(area).overflow).toBe('auto');
+        expect(window.getComputedStyle(area).scrollbarWidth).toBe('none');
+        area.focus();
+        expect(area).toHaveFocus();
+    });
+
     it('sorts table columns naturally and keeps bookings with their table', () => {
         render(<ScheduleGrid tables={[{id: 't10', label: 'T10', capacity: 4}, {id: 't42', label: 'T42', capacity: 4},
             {id: 't2', label: 'T2', capacity: 4}, {id: 't', label: 'T1', capacity: 4}, {id: 'unnamed', label: '', capacity: 4}]}

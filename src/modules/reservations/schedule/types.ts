@@ -10,13 +10,14 @@ export interface RestaurantEditorDraft {
     end: string;
     count: string;
     status: ReservationStatus;
+    tag?: ReservationTag | null;
     reservedBy: string;
     notes: string;
     tableId: string;
     knownInstants: {start: string | null; end: string | null};
     initialInstants: {start: string; end: string};
     initialValues: {firstName: string; lastName: string; phoneNumber: string; email: string; date: string;
-        count: number; status: ReservationStatus; reservedBy: string; notes: string};
+        count: number; status: ReservationStatus; tag?: ReservationTag | null; reservedBy: string; notes: string};
 }
 
 export interface RestaurantEditorReturn {

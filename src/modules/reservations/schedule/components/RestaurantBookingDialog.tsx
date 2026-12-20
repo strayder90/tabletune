@@ -20,10 +20,11 @@ interface RestaurantBookingDialogProps {
     serviceDate?: string;
     onClose: () => void;
     onSaved?: (status: ReservationStatus) => void;
+    canDelete?: boolean;
 }
 
 /** Shared entry point for restaurant bookings from the floor and reservation list. */
-function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, onClose, onSaved}: RestaurantBookingDialogProps) {
+function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, onClose, onSaved, canDelete}: RestaurantBookingDialogProps) {
     const active = useActiveVenue();
     const venue = useVenue(active.id);
     const floor = useActiveFloorMap(active.id, active.organizationId);
@@ -85,10 +86,9 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
 
     return (
         <ScheduleReservationEditor reservation={reservation} initialTableId={tableId}
-            bookingSource={tableId ? 'floor' : 'list'}
+            bookingSource={tableId ? 'floor' : 'list'} canDelete={canDelete}
             organizationId={active.organizationId} venueId={active.id} userId={user.uid}
             serviceDate={date} timeZone={zone} defaultTime={defaultTime}
-            allowFollowingDay={Boolean(serviceWindow && instantToVenueParts(serviceWindow.end, zone).date > date)}
             tables={availableTables} guests={guests.data ?? []} operators={operators} onClose={onClose} onSaved={onSaved} />
     );
 }

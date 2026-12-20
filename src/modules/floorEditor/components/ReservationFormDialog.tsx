@@ -39,6 +39,7 @@ import type {ReservationFormDialogProps} from '@modules/floorEditor/types';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {formatEventOptionLabel, selectDefaultEventId} from '@modules/floorEditor/utils/eventSelection';
 import GuestContactFields from '@modules/reservations/components/GuestContactFields';
+import {RESERVATION_TAG_OPTIONS} from '@modules/reservations/tagOptions';
 
 function createUserId(user: {uid: string} | null): string {
     return user?.uid ?? '';
@@ -87,19 +88,6 @@ const LIFECYCLE_STATUS: Record<string, ReservationStatus> = {
 };
 
 type FormValues = z.infer<typeof formSchema>;
-
-const TAG_OPTIONS = [
-    {value: 'VIP', label: 'VIP'},
-    {value: 'Birthday', label: 'Birthday'},
-    {value: 'Bachelor Party', label: 'Bachelor Party'},
-    {value: 'Celebration', label: 'Celebration'},
-    {value: 'Special Request', label: 'Special Request'},
-    {value: 'Walk-in', label: 'Walk-in'},
-    {value: 'High Spender', label: 'High Spender'},
-    {value: 'Regular', label: 'Regular'},
-    {value: 'Influencer', label: 'Influencer'},
-    {value: 'Blacklisted', label: 'Blacklisted'},
-] as const;
 
 const CREATE_DEFAULTS: FormValues = {
     firstName: '',
@@ -552,7 +540,7 @@ function ReservationFormDialog({
                         ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
                     }}
                 >
-                    {TAG_OPTIONS.map((opt) => (
+                    {RESERVATION_TAG_OPTIONS.map((opt) => (
                         <MenuItem key={opt.value} value={opt.value}>
                             {opt.label}
                         </MenuItem>

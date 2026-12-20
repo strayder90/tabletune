@@ -62,6 +62,7 @@ function ScheduleToolbar({view, date, filters, canCreate, intervalMinutes, onInt
                 <IconButton aria-label='Previous period' onClick={() => onShift(-1)}><ChevronLeft /></IconButton>
                 <DatePicker
                     value={dayjs(date)}
+                    format='DD/MM/YYYY'
                     onChange={(value) => { if (value?.isValid()) onDate(value.format('YYYY-MM-DD')); }}
                     slotProps={{textField: {size: 'small', 'aria-label': 'Schedule date', sx: {width: 165}}}}
                 />
@@ -78,7 +79,7 @@ function ScheduleToolbar({view, date, filters, canCreate, intervalMinutes, onInt
                 {canCreate && (
                     <Button variant='contained' startIcon={<Add />} onClick={onCreate} sx={(theme) => ({
                         background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-                        color: 'common.white',
+                        color: 'common.white', textTransform: 'none',
                     })}>
                         Add Reservation
                     </Button>

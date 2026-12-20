@@ -18,6 +18,9 @@ const mockNavigate = vi.fn();
 const mockToggleDrawer = vi.fn();
 const mockUpdateMutate = vi.fn();
 const mockDeleteMutate = vi.fn();
+const mockUpdateAsync = vi.fn();
+const mockTables = vi.hoisted(() => ({data: [] as Array<{id: string; floorMapId: string}>}));
+const mockFloor = vi.hoisted(() => ({data: null as {id: string} | null}));
 const mockUseParams = vi.fn().mockReturnValue({});
 const mockUseLocation = vi.fn().mockReturnValue({pathname: '/', search: '', hash: '', state: null, key: 'default'});
 
@@ -110,7 +113,7 @@ vi.mock('@modules/reservations/hooks/useReservationsPage', () => ({
 
 // Mock hooks used directly by ReservationsPage
 vi.mock('@/hooks/useActiveVenue', () => ({
-    useActiveVenue: () => ({id: 'venue-1', name: 'Test Venue', isLoading: false, venues: []}),
+    useActiveVenue: () => ({id: 'venue-1', organizationId: 'org-1', name: 'Test Venue', isLoading: false, venues: []}),
 }));
 
 vi.mock('@/hooks/venues.hooks', () => ({
@@ -140,6 +143,7 @@ vi.mock('@/hooks/permissions.hooks', () => ({
 vi.mock('@/hooks/reservations.hooks', () => ({
     useUpdateReservation: () => ({
         mutate: mockUpdateMutate,
+        mutateAsync: mockUpdateAsync,
         isPending: false,
     }),
     useDeleteReservation: () => ({
@@ -147,6 +151,9 @@ vi.mock('@/hooks/reservations.hooks', () => ({
         isPending: false,
     }),
 }));
+
+vi.mock('@/hooks/tables.hooks', () => ({useTablesByVenue: () => mockTables}));
+vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => mockFloor}));
 
 vi.mock('@/hooks/events.hooks', () => ({
     useEvent: () => ({data: null}),
@@ -257,12 +264,49 @@ function renderReservationsPage(
 describe('ReservationsPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockTables.data = [];
+        mockFloor.data = null;
         mockUseReservationsPage.mockReturnValue({...defaultMockData});
         mockUseParams.mockReturnValue({});
         mockUseLocation.mockReturnValue({pathname: '/', search: '', hash: '', state: null, key: 'default'});
         // Every reservations bit granted unless a test narrows it.
         mockGate.resources = new Set<string>(['reservations']);
         mockGate.actions = new Set<number>([1, 2, 4, 8]);
+    });
+
+    test('opens the assigned restaurant floor and confirms check-in from details', async () => {
+        const display = {...mockReservation, bookingType: 'service' as const, guestName: 'Alex Smith', guestPhone: '—', guestEmail: '—',
+            guestTags: [], tableLabel: 'T1', creatorName: 'Operator', partySize: 4, reservationNumber: 'res-1', createdAt: '2026-08-26T12:00:00Z'};
+        mockTables.data = [{id: 'table-1', floorMapId: 'floor-1'}];
+        mockUpdateAsync.mockResolvedValue(undefined);
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, isGeneralMode: true,
+            searchedData: [display], allDisplayData: [display], serviceReservations: [{...mockReservation, bookingType: 'service', serviceDate: '2026-08-26'}]});
+        renderReservationsPage({params: {reservationId: 'res-1'}, pathname: '/operations/reservations/res-1/details'});
+        expect(screen.queryByRole('button', {name: 'Edit reservation'})).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'View table on floor'}));
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/floor/floor-1?date=2026-08-26&highlight=table-1',
+            {state: {fromRestaurantList: true, restaurantCheckInReservationId: 'res-1'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Check'}));
+        expect(screen.getByText('Check in Reservation')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Check'}));
+        await waitFor(() => expect(mockUpdateAsync).toHaveBeenCalledWith({reservationId: 'res-1', data: {status: 'checked_in'}}));
+    });
+
+    test('opens the existing assignment flow for an unassigned waiting restaurant reservation', () => {
+        const display = {...mockReservation, bookingType: 'service' as const, tableId: undefined, status: 'waiting',
+            guestName: 'Alex Smith', guestPhone: '—', guestEmail: '—', guestTags: [], tableLabel: '—',
+            creatorName: 'Operator', partySize: 4, reservationNumber: 'res-1', createdAt: '2026-08-26T12:00:00Z'};
+        mockFloor.data = {id: 'floor-1'};
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, isGeneralMode: true, searchedData: [display],
+            allDisplayData: [display], serviceReservations: [{...mockReservation, bookingType: 'service',
+                tableId: null, status: 'waiting', serviceDate: '2026-08-26'}]});
+        renderReservationsPage({params: {reservationId: 'res-1'}, pathname: '/operations/reservations/res-1/details'});
+        expect(screen.queryByRole('button', {name: 'Check'})).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Assign table'}));
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/floor/floor-1?date=2026-08-26', {state: {
+            fromRestaurantList: true, restaurantExistingAssignment: {reservationId: 'res-1', organizationId: 'org-1',
+                venueId: 'venue-1', floorId: 'floor-1', date: '2026-08-26', originalTableId: null},
+        }});
     });
 
     test('renders header', () => {

@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import dayjs from 'dayjs';
 import {TimePicker} from '@mui/x-date-pickers/TimePicker';
 
@@ -8,9 +9,13 @@ interface FormTimePickerProps {
     value: string;
     onChange: (value: string) => void;
     options: Parameters<typeof compactPickerSlotProps>[0];
+    closeOnAccept?: boolean;
 }
 
-function FormTimePicker({label, value, onChange, options}: FormTimePickerProps) {
+function FormTimePicker({label, value, onChange, options, closeOnAccept = false}: FormTimePickerProps) {
+    const [open, setOpen] = useState(false);
+    const slotProps = compactPickerSlotProps(options);
+
     return (
         <TimePicker
             label={label}
@@ -18,7 +23,16 @@ function FormTimePicker({label, value, onChange, options}: FormTimePickerProps) 
             onChange={(time) => onChange(time?.isValid() ? time.format('HH:mm') : '')}
             ampm={false}
             closeOnSelect
-            slotProps={compactPickerSlotProps(options)}
+            {...(closeOnAccept && {
+                open, onOpen: () => setOpen(true), onClose: () => setOpen(false), onAccept: () => setOpen(false),
+            })}
+            slotProps={{...slotProps, ...(closeOnAccept && {popper: {
+                // Desktop hours and minutes are separate lists. Close after either
+                // selection, once the option has handled its click. Mobile uses a dialog.
+                onClick: (event: React.MouseEvent<HTMLElement>) => {
+                    if (event.target instanceof Element && event.target.closest('[role="option"]:not([aria-disabled="true"])')) setOpen(false);
+                },
+            }})}}
         />
     );
 }

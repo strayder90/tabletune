@@ -1,30 +1,16 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {
-    Box,
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Divider,
-    IconButton,
-    LinearProgress,
-    Typography,
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {
-    CheckCircleOutlined,
-    Close as CloseIcon,
-} from '@mui/icons-material';
 
 import PageLoadError from '@modules/app/components/PageLoadError';
 import FloorPlanNotice from '@modules/floorEditor/components/FloorPlanNotice';
 import FloorPlanPageShell from '@modules/floorEditor/components/FloorPlanPageShell';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
-import {dialogSlotProps} from '@constants';
+import CheckInReservationConfirmation from '@modules/reservations/components/CheckInReservationConfirmation';
 import {useEvent} from '@/hooks/events.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
@@ -208,62 +194,8 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                         tableStatusOverride={tableStatusOverride}
                     />
                     {/* Check-in dialog */}
-                    <Dialog
-                        open={!!checkInTarget}
-                        onClose={() => {
-                            if (!checkInMutation.isPending) setCheckInTarget(null);
-                        }}
-                        maxWidth='xs'
-                        fullWidth
-                        slotProps={dialogSlotProps}
-                        sx={{'& .MuiPaper-root': {borderRadius: '16px'}}}
-                    >
-                        {checkInMutation.isPending && (
-                            <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
-                        )}
-                        <DialogTitle>
-                            <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                                <Typography variant='subtitle1' sx={{fontWeight: 600}}>
-                                    Check in Reservation
-                                </Typography>
-                                <IconButton onClick={() => setCheckInTarget(null)} size='small' sx={{color: 'text.disabled'}} disabled={checkInMutation.isPending}>
-                                    <CloseIcon />
-                                </IconButton>
-                            </Box>
-                        </DialogTitle>
-                        <Divider />
-                        <DialogContent>
-                            <Typography variant='body2' sx={{color: 'text.secondary', mb: 1}}>
-                                Check in <strong>{guestName}</strong> at the table{' '}
-                                <strong>{checkInTarget?.label}</strong>?
-                            </Typography>
-                            <Typography variant='caption' sx={{color: 'text.disabled'}}>
-                                This will mark the reservation as checked in.
-                            </Typography>
-                        </DialogContent>
-                        <DialogActions sx={{px: 3, pb: 2}}>
-                            <Button
-                                onClick={() => setCheckInTarget(null)}
-                                variant='outlined'
-                                size='small'
-                                disabled={checkInMutation.isPending}
-                                sx={{textTransform: 'none'}}
-                            >
-                                Cancel
-                            </Button>
-                            <Button
-                                onClick={handleCheckInConfirm}
-                                variant='outlined'
-                                size='small'
-                                color='success'
-                                disabled={checkInMutation.isPending}
-                                startIcon={<CheckCircleOutlined />}
-                                sx={{textTransform: 'none'}}
-                            >
-                                {checkInMutation.isPending ? 'Checking...' : 'Check'}
-                            </Button>
-                        </DialogActions>
-                    </Dialog>
+                    <CheckInReservationConfirmation open={!!checkInTarget} guestName={guestName} tableLabel={checkInTarget?.label ?? ''}
+                        pending={checkInMutation.isPending} onCancel={() => setCheckInTarget(null)} onConfirm={handleCheckInConfirm} />
 
                     {/* ── Desktop snackbar ── */}
                     {!isMobile && <FloorPlanNotice message={snackbarMessage} onClose={() => setSnackbarMessage(null)} />}

@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {Alert, Box, Button, CircularProgress, Container, IconButton, InputAdornment, Stack, TextField, Tooltip, Typography} from '@mui/material';
 import {CloseRounded, SearchRounded} from '@mui/icons-material';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
@@ -71,16 +71,32 @@ function RestaurantSchedulePage() {
     const [guestSearch, setGuestSearch] = useState('');
     const searchButton = useRef<HTMLButtonElement>(null);
     const searchInput = useRef<HTMLInputElement>(null);
+    const searchPanel = useRef<HTMLDivElement>(null);
 
-    function closeSearch() {
+    const closeSearch = useCallback((restoreFocus = true) => {
         setSearchOpen(false);
         setGuestSearch('');
-        searchButton.current?.focus();
-    }
+
+        if (restoreFocus) searchButton.current?.focus();
+    }, []);
 
     useEffect(() => {
         if (searchOpen) searchInput.current?.focus();
     }, [searchOpen]);
+
+    useEffect(() => {
+        if (!searchOpen) return;
+
+        function handleOutsideClick(event: MouseEvent) {
+            const target = event.target;
+
+            if (target instanceof Node && !searchPanel.current?.contains(target) && !searchButton.current?.contains(target)) closeSearch(false);
+        }
+
+        document.addEventListener('click', handleOutsideClick, true);
+
+        return () => document.removeEventListener('click', handleOutsideClick, true);
+    }, [searchOpen, closeSearch]);
 
     useEffect(() => {
         const timer = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -125,9 +141,9 @@ function RestaurantSchedulePage() {
     const unplaced = reservations.filter((item) => reservationDate(item) === date && ACTIVE_RESERVATION_STATUSES.includes(item.status) &&
         item.bookingType === 'service' && (!item.tableId || !tableIds.has(item.tableId))).map((item) => ({id: item.id,
         guestName: guestDisplayName(guests.find((guest) => guest.id === item.guestId)),
-        description: item.bookingType === 'service'
-            ? `${item.guestsCount} guests · ${Number.isFinite(Date.parse(item.startsAt)) ? formatScheduleTime(Date.parse(item.startsAt), timeZone) : 'Time unavailable'}`
-            : `${item.guestsCount} guests · ${item.time}`}));
+        time: item.bookingType === 'service' && Number.isFinite(Date.parse(item.startsAt))
+            ? formatScheduleTime(Date.parse(item.startsAt), timeZone) : 'Time unavailable',
+        guestsCount: item.guestsCount}));
     const matchedIds = getGuestSearchMatches(reservations, guests, guestSearch);
     const matchedDates = new Set(reservations.filter((item) => matchedIds.has(item.id)).map(reservationDate));
     const legacy = day.filter((item) => item.bookingType !== 'service');
@@ -268,7 +284,7 @@ function RestaurantSchedulePage() {
                                         <Typography variant='h6' sx={{fontWeight: 700, flex: 1, minWidth: 0, fontSize: {xs: '1rem', sm: '1.25rem'}}}>
                                             {formatScheduleDate(date, {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})}
                                         </Typography>
-                                        <Box id='scheduler-guest-search' aria-hidden={!searchOpen} inert={!searchOpen} sx={(theme) => ({
+                                        <Box ref={searchPanel} id='scheduler-guest-search' aria-hidden={!searchOpen} inert={!searchOpen} sx={(theme) => ({
                                             width: searchOpen ? {xs: 'min(38vw, 180px)', sm: 260} : 0,
                                             opacity: searchOpen ? 1 : 0, flexShrink: 0, overflow: 'hidden',
                                             // Keep the floating label inside the animated clipping area.
@@ -342,7 +358,6 @@ function RestaurantSchedulePage() {
                                 <ScheduleReservationEditor key={editor === 'new' ? 'new' : editor.id}
                                     reservation={editor === 'new' ? undefined : editor} organizationId={active.organizationId} venueId={active.id}
                                     userId={user.uid} serviceDate={date} timeZone={timeZone}
-                                    allowFollowingDay={instantToVenueParts(new Date(windowRange.end).toISOString(), timeZone).date > date}
                                     defaultTime={venue.serviceHours ? instantToVenueParts(new Date(windowRange.start).toISOString(), timeZone).time : '08:00'}
                                     floorMap={floor.data} canSelectTable={editor === 'new' ? canCreate : permissions.can('reservations', PermissionAction.UPDATE)}
                                     restoredDraft={restoredDraft} onPickTable={pickTable}

@@ -140,9 +140,12 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
     }
 
     return (
-        <Box ref={scrollArea} onPointerDown={startPan} onPointerMove={movePan} onPointerUp={stopPan}
+        <Box ref={scrollArea} role='region' aria-label='Reservation schedule grid' tabIndex={0}
+            onPointerDown={startPan} onPointerMove={movePan} onPointerUp={stopPan}
             onPointerCancel={stopPan} onLostPointerCapture={stopPan}
             sx={{overflow: 'auto', flex: 1, minWidth: 0, border: '1px solid', borderColor: 'borderPrimary', borderRadius: 2,
+                scrollbarWidth: 'none', '&::-webkit-scrollbar': {display: 'none'},
+                '&:focus-visible': {outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '-2px'},
                 ...(panning && {cursor: 'grabbing', userSelect: 'none', '& *': {cursor: 'grabbing !important'}})}}>
             <Box sx={{display: 'grid', gridTemplateColumns: columns, gridTemplateRows: `${HEADER_HEIGHT}px ${height}px`, minWidth: 76 + tables.length * TABLE_COLUMN_WIDTH, position: 'relative'}}>
                 <Box sx={{position: 'sticky', top: 0, left: 0, zIndex: 6, bgcolor: 'backgroundSurfaceLight', display: 'grid', placeItems: 'center', borderBottom: '1px solid', borderRight: '1px solid', borderColor: 'borderPrimary'}}>

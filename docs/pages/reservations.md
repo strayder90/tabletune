@@ -60,11 +60,17 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   floor notice “Table has a different reservation assigned.” Create or Save commits the booking and table together,
   with conflict checks. The reservation's own table is not treated as a conflict.
 - The **Assign reservations** button opens a searchable list of unassigned and other-floor restaurant reservations for the selected day.
+  Each option shows the guest name, time and guest count separated by hyphens.
+  The picker shows up to three options at a time. Load more opens the next three, and Previous returns to earlier options.
+  Searching checks all options and returns to the first result page.
   The list includes entries regardless of the status filter or guest search. Select an entry to open its details. Operators with update access
   can use the table action to open the restaurant floor, choose a table and confirm with Assign. After success the
   floor stays open with a success banner and the reserved border. Cancel keeps the floor open, and errors leave the booking unchanged.
   Only tables displayed as Free can open confirmation. Reserved and Occupied tables show the notice
   “Table has a different reservation assigned.” even when their bookings do not overlap the selected reservation.
+  The assignment floor displays “Please assign the selected reservation to a free table” until assignment succeeds
+  or the instruction is dismissed. Starts and Ends close after selecting an hour or minute on desktop. Reopen to
+  change the other part. On mobile, select the hour and then the minutes on the clock.
   Today and Working date are hidden during assignment. If a restored assignment opens on another date, the
   information banner returns to the reservation date before assigning a table.
 - Select a scheduled booking to open its details. The table action for an assigned table on the active floor opens
@@ -74,19 +80,31 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   table statuses during assignment and checks the selected booking's time for conflicts. Floor reservation details
   do not offer Add reservation.
 - `/operations/reservations?mode=restaurant` → restaurant bookings in the list. Add and edit use the shared
-  service editor without an event. Select an event to return to the event list.
+  service editor without an event. Details open the assigned table on its floor with a red highlight.
+  Clicking that table or choosing Check opens a confirmation with the guest and table. Edit offers Delete
+  with confirmation when permitted. New list bookings without a table save as Waiting. Their table action opens
+  the floor to select a free table and confirm assignment. Select an event to return to the event list.
 
 - `/operations/reservations/schedule` → restaurant schedule with shared navigation, gated by reservations READ.
   The search icon beside the date smoothly expands the inline guest-name field to the left. Clear the query or close
-  the field with Escape. The animation respects reduced-motion preferences.
+  the field with Escape or by clicking outside it. The animation respects reduced-motion preferences.
   Drag empty grid space with the mouse to pan horizontally and vertically. Table columns use natural label order,
   such as T1, T2, T10. Booking cards retain their normal click, move and resize actions.
+  Grid scrollbars are hidden. The grid still supports wheel, touch and keyboard scrolling when focused.
   Matching blocks have a red border, and the day view scrolls
   to the first visible match. Search highlights matches without hiding other bookings and also identifies matches in the assignment list.
   View Floor Plan opens the restaurant floor for the selected working date, including its table statuses and bookings.
   Filters offer Free, Reserved and Occupied, with Free showing tables without active bookings on the selected day.
   Reserved includes pending, confirmed, arrived and waiting bookings; Occupied includes checked-in bookings.
-  Clear Filters resets the selection. Add Reservation opens the new booking form.
+  Clear Filters resets the selection. Add Reservation opens the new booking form and uses title case.
+  The schedule date picker and the editor's Work date display day/month/year.
+  The new schedule reservation form offers an optional Tag from the shared reservation tags and saves unassigned
+  bookings as Waiting. They appear in the Waiting card on the reservations list. Assigning a table changes them to Reserved.
+  Restaurant list add/edit forms show one Tag field alongside Reserved by. New list bookings save as Waiting,
+  and edits preserve the existing status. Floor add/edit forms offer Tag above Status and Reserved by.
+  New schedule and restaurant list forms use the Add to Wait List title and show that no table is assigned.
+  Edits preselect the saved tag and allow clearing it. Existing overnight bookings remain editable.
+  Schedule and floor edits retain the Status control and existing tag.
   Successful updates use the shared banner and dismiss after five seconds. Week and month summaries show
   reservations in purple, guests in green and seated tables in orange.
   Configure venue timezone and service hours in the venue form. Day, week and month views use service dates.

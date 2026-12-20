@@ -442,6 +442,25 @@ describe('useReservationsPage', () => {
         expect(result.current.isGeneralMode).toBe(true);
     });
 
+    test('shows an unassigned schedule booking in Waiting until it is assigned', () => {
+        const scheduled = {...mockReservation, id: 'scheduled', bookingType: 'service', bookingSource: 'schedule',
+            tableId: null, status: 'waiting', serviceDate: today, startsAt: `${today}T12:00:00Z`, endsAt: `${today}T13:00:00Z`};
+        const assigned = {...scheduled, id: 'assigned', tableId: 'table-1', status: 'confirmed'};
+        const checked = {...assigned, id: 'checked', status: 'checked_in'};
+
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
+        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [scheduled, assigned, checked]}));
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        expect(result.current.stats.waitList).toBe(1);
+        act(() => result.current.setActiveTab('waiting'));
+        expect(result.current.searchedData.map((item) => item.id)).toEqual(['scheduled']);
+        act(() => result.current.setActiveTab('upcoming'));
+        expect(result.current.searchedData.map((item) => item.id)).toEqual(['assigned']);
+        act(() => result.current.setActiveTab('checked_in'));
+        expect(result.current.searchedData.map((item) => item.id)).toEqual(['checked']);
+    });
+
     test('j. tab filtering and search over reservations', () => {
         const confirmed = {...mockReservation, id: 'r-confirmed', status: 'confirmed', guestId: 'g-1'};
         const checkedIn = {...mockReservation, id: 'r-checked', status: 'checked_in', guestId: 'g-2'};

@@ -12,15 +12,17 @@ describe('ScheduleToolbar', () => {
         const onShift = vi.fn();
         const onToday = vi.fn();
         const onCreate = vi.fn();
-        render(<MemoryRouter><LocalizationProvider dateAdapter={AdapterDayjs}>
+        const {container} = render(<MemoryRouter><LocalizationProvider dateAdapter={AdapterDayjs}>
             <ScheduleToolbar view='day' date='2026-06-10' filters={{status: 'all'}}
                 canCreate intervalMinutes={30} onInterval={vi.fn()} onView={onView} onDate={vi.fn()}
                 onShift={onShift} onToday={onToday} onFilters={vi.fn()} onCreate={onCreate} />
         </LocalizationProvider></MemoryRouter>);
+        expect(container.querySelector('input[value="10/06/2026"]')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', {name: 'Week'}));
         fireEvent.click(screen.getByRole('button', {name: 'Next period'}));
         fireEvent.click(screen.getByRole('button', {name: 'Today'}));
         fireEvent.click(screen.getByRole('button', {name: 'Add Reservation'}));
+        expect(window.getComputedStyle(screen.getByRole('button', {name: 'Add Reservation'})).textTransform).toBe('none');
         fireEvent.click(screen.getByRole('button', {name: 'Filters'}));
         expect(onView).toHaveBeenCalledWith('week');
         expect(onShift).toHaveBeenCalledWith(1);

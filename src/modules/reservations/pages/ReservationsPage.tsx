@@ -40,6 +40,9 @@ import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useDeleteReservation, useUpdateReservation} from '@/hooks/reservations.hooks';
+import {useTablesByVenue} from '@/hooks/tables.hooks';
+import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
+import CheckInReservationConfirmation from '@modules/reservations/components/CheckInReservationConfirmation';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import type {Reservation, Event} from '@/types/firestore';
@@ -137,10 +140,14 @@ function ReservationsPage(): React.JSX.Element {
     // undefined for a team member, so the dialog was created with an empty
     // organizationId.
     const {id: venueId, organizationId} = useActiveVenue();
+    const tableQuery = useTablesByVenue(isGeneralMode ? venueId : undefined);
+    const floorQuery = useActiveFloorMap(isGeneralMode ? venueId : undefined, organizationId);
     const eventId = selectedEventId ?? '';
 
     // Check In mutation
     const checkInMutation = useUpdateReservation();
+    const [checkInTarget, setCheckInTarget] = useState<{id: string; guestName: string; tableLabel: string} | null>(null);
+    const [checkInError, setCheckInError] = useState('');
 
     const handleCheckIn = (id: string) => {
         checkInMutation.mutate({reservationId: id, data: {status: 'checked_in'}});
@@ -160,6 +167,46 @@ function ReservationsPage(): React.JSX.Element {
     const canCreateReservation = can('reservations', PermissionAction.CREATE);
     const canUpdateReservation = can('reservations', PermissionAction.UPDATE);
     const canDeleteReservation = can('reservations', PermissionAction.DELETE);
+    const selectedService = isGeneralMode && selectedReservation
+        ? serviceReservations?.find((item) => item.id === selectedReservation.id) : undefined;
+    const selectedTable = selectedService?.tableId ? tableQuery.data?.find((table) => table.id === selectedService.tableId) : undefined;
+    const canAssignSelected = Boolean(selectedService && !selectedService.tableId && selectedService.status === 'waiting' &&
+        floorQuery.data && venueId && organizationId);
+
+    function assignRestaurantTable() {
+        if (!selectedService || !floorQuery.data || !venueId || !organizationId || !canUpdateReservation || !canAssignSelected) return;
+        const floorId = floorQuery.data.id;
+
+        navigate(`/operations/reservations${location.search}`, {replace: true});
+        navigate(`/operations/reservations/floor/${floorId}?date=${encodeURIComponent(selectedService.serviceDate)}`, {state: {
+            fromRestaurantList: true,
+            restaurantExistingAssignment: {reservationId: selectedService.id, organizationId, venueId, floorId,
+                date: selectedService.serviceDate, originalTableId: null},
+        }});
+    }
+
+    function viewRestaurantTable() {
+        if (!selectedService || !selectedTable?.floorMapId) return;
+        const search = new URLSearchParams({date: selectedService.serviceDate, highlight: selectedTable.id});
+
+        navigate(`/operations/reservations${location.search}`, {replace: true});
+        navigate(`/operations/reservations/floor/${selectedTable.floorMapId}?${search}`, {
+            state: {fromRestaurantList: true, restaurantCheckInReservationId: selectedService.id},
+        });
+    }
+
+    async function confirmRestaurantCheckIn() {
+        if (!checkInTarget || checkInMutation.isPending || !canUpdateReservation) return;
+        setCheckInError('');
+
+        try {
+            await checkInMutation.mutateAsync({reservationId: checkInTarget.id, data: {status: 'checked_in'}});
+            setCheckInTarget(null);
+            navigate(`/operations/reservations${location.search}`);
+        } catch (cause) {
+            setCheckInError(cause instanceof Error ? cause.message : 'Unable to check in reservation.');
+        }
+    }
 
     // Mobile-only filter sheet. The open state is UI-local: closing the sheet
     // must never clear the page's search/selection state. The success tree —
@@ -578,17 +625,20 @@ function ReservationsPage(): React.JSX.Element {
                 open={isDetailsMode}
                 reservation={selectedReservation}
                 onClose={() => navigate(`/operations/reservations${location.search}`)}
-                onCheckIn={canUpdateReservation ? handleCheckIn : undefined}
+                onCheckIn={canUpdateReservation ? isGeneralMode && selectedReservation
+                    ? (id) => { setCheckInError(''); setCheckInTarget({id, guestName: selectedReservation.guestName, tableLabel: selectedReservation.tableLabel}); }
+                    : handleCheckIn : undefined}
                 isCheckInPending={checkInMutation.isPending}
                 canUpdateReservation={canUpdateReservation}
-                onEdit={isGeneralMode && canUpdateReservation && reservationId ? () => handleEditReservation(reservationId) : undefined}
-                hideFloorPlanAction={isGeneralMode}
+                onViewTable={isGeneralMode && canUpdateReservation && selectedTable?.floorMapId ? viewRestaurantTable : undefined}
+                onAssignTable={isGeneralMode && canUpdateReservation && canAssignSelected ? assignRestaurantTable : undefined}
+                hideFloorPlanAction={isGeneralMode && !selectedTable?.floorMapId && !canAssignSelected}
                 floorMapId={selectorEvents?.find((e) => e.id === selectedReservation?.eventId)?.floorMapSnapshotId ?? undefined}
             />
 
             {/* Add / Edit Reservation dialog */}
             {isGeneralMode ? dialogOpen && (isAddMode || editingService) && (
-                <RestaurantBookingDialog key={editingService?.id ?? 'new'} reservation={editingService} onClose={handleCloseForm} />
+                <RestaurantBookingDialog key={editingService?.id ?? 'new'} reservation={editingService} canDelete={canDeleteReservation} onClose={handleCloseForm} />
             ) : <ReservationFormDialog
                 open={dialogOpen}
                 onClose={handleCloseForm}
@@ -600,6 +650,9 @@ function ReservationsPage(): React.JSX.Element {
             />}
 
             {/* Delete confirmation dialog */}
+            <CheckInReservationConfirmation open={!!checkInTarget} guestName={checkInTarget?.guestName ?? ''}
+                tableLabel={checkInTarget?.tableLabel ?? ''} pending={checkInMutation.isPending} error={checkInError}
+                onCancel={() => { setCheckInTarget(null); setCheckInError(''); }} onConfirm={() => { void confirmRestaurantCheckIn(); }} />
             <Dialog
                 open={!!deletingReservationId}
                 onClose={() => setDeletingReservationId(null)}
