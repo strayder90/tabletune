@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {alpha, Box, Typography} from '@mui/material';
 import {AccessTimeOutlined, GroupsOutlined, PersonOutlined, TableRestaurantOutlined} from '@mui/icons-material';
 
@@ -11,6 +11,7 @@ const MINUTE_MS = 60_000;
 const PIXELS_PER_MINUTE = 1.5;
 const HEADER_HEIGHT = 64;
 const TABLE_COLUMN_WIDTH = 128;
+const tableLabelCollator = new Intl.Collator('en', {numeric: true, sensitivity: 'base'});
 
 interface ScheduleGridProps {
     tables: ScheduleTable[];
@@ -36,6 +37,14 @@ interface ResizeState {
     end: number;
 }
 
+interface PanState {
+    pointerId: number;
+    x: number;
+    y: number;
+    scrollLeft: number;
+    scrollTop: number;
+}
+
 function snapMinutes(minutes: number, interval: number): number {
     return Math.round(minutes / interval) * interval;
 }
@@ -45,8 +54,18 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
     const positionedWindow = useRef<string | null>(null);
     const drag = useRef<DragState | null>(null);
     const resize = useRef<ResizeState | null>(null);
+    const pan = useRef<PanState | null>(null);
     const bookingElements = useRef(new Map<string, HTMLButtonElement>());
     const [preview, setPreview] = useState<{id: string; end: number} | null>(null);
+    const [panning, setPanning] = useState(false);
+    const sortedTables = useMemo(() => [...tables].sort((a, b) => {
+        const left = a.label.trim();
+        const right = b.label.trim();
+
+        if (!left || !right) return Number(!left) - Number(!right);
+
+        return tableLabelCollator.compare(left, right);
+    }), [tables]);
     const duration = Math.max(0, (windowEnd - windowStart) / MINUTE_MS);
     const height = duration * PIXELS_PER_MINUTE;
     const slots = Array.from({length: Math.ceil(duration / intervalMinutes)}, (_, index) => index * intervalMinutes);
@@ -89,8 +108,42 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
         onMove({id: state.booking.id, tableId, startsAt, endsAt});
     }
 
+    function startPan(event: React.PointerEvent<HTMLDivElement>) {
+        const target = event.target;
+
+        if (event.pointerType !== 'mouse' || event.button !== 0 || !(target instanceof Element) ||
+            !target.closest('[data-schedule-pan-surface]') || target.closest('button, a, input, [role="button"]')) return;
+
+        event.preventDefault();
+        pan.current = {pointerId: event.pointerId, x: event.clientX, y: event.clientY,
+            scrollLeft: event.currentTarget.scrollLeft, scrollTop: event.currentTarget.scrollTop};
+        event.currentTarget.setPointerCapture?.(event.pointerId);
+        setPanning(true);
+    }
+
+    function movePan(event: React.PointerEvent<HTMLDivElement>) {
+        const state = pan.current;
+
+        if (!state || state.pointerId !== event.pointerId) return;
+
+        event.currentTarget.scrollLeft = state.scrollLeft - (event.clientX - state.x);
+        event.currentTarget.scrollTop = state.scrollTop - (event.clientY - state.y);
+    }
+
+    function stopPan(event: React.PointerEvent<HTMLDivElement>) {
+        if (pan.current?.pointerId !== event.pointerId) return;
+
+        pan.current = null;
+        setPanning(false);
+
+        if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+
     return (
-        <Box ref={scrollArea} sx={{overflow: 'auto', flex: 1, minWidth: 0, border: '1px solid', borderColor: 'borderPrimary', borderRadius: 2}}>
+        <Box ref={scrollArea} onPointerDown={startPan} onPointerMove={movePan} onPointerUp={stopPan}
+            onPointerCancel={stopPan} onLostPointerCapture={stopPan}
+            sx={{overflow: 'auto', flex: 1, minWidth: 0, border: '1px solid', borderColor: 'borderPrimary', borderRadius: 2,
+                ...(panning && {cursor: 'grabbing', userSelect: 'none', '& *': {cursor: 'grabbing !important'}})}}>
             <Box sx={{display: 'grid', gridTemplateColumns: columns, gridTemplateRows: `${HEADER_HEIGHT}px ${height}px`, minWidth: 76 + tables.length * TABLE_COLUMN_WIDTH, position: 'relative'}}>
                 <Box sx={{position: 'sticky', top: 0, left: 0, zIndex: 6, bgcolor: 'backgroundSurfaceLight', display: 'grid', placeItems: 'center', borderBottom: '1px solid', borderRight: '1px solid', borderColor: 'borderPrimary'}}>
                     <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
@@ -98,7 +151,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                         <Typography variant='caption' color='text.secondary'>Time</Typography>
                     </Box>
                 </Box>
-                {tables.map((table) => (
+                {sortedTables.map((table) => (
                     <Box key={table.id} sx={{position: 'sticky', top: 0, zIndex: 5, bgcolor: 'backgroundSurfaceLight', borderBottom: '1px solid', borderRight: '1px solid', borderColor: 'borderPrimary', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1}}>
                         <TableRestaurantOutlined color='primary' fontSize='small' />
                         <Box>
@@ -107,22 +160,23 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                         </Box>
                     </Box>
                 ))}
-                <Box sx={{position: 'sticky', left: 0, zIndex: 2, height, bgcolor: 'backgroundSurface', borderRight: '1px solid', borderColor: 'borderPrimary'}}>
+                <Box data-schedule-pan-surface sx={{position: 'sticky', left: 0, zIndex: 2, height, cursor: 'grab', bgcolor: 'backgroundSurface', borderRight: '1px solid', borderColor: 'borderPrimary'}}>
                     {slots.map((minute) => (
                         <Typography key={minute} variant='caption' color='text.secondary' sx={{position: 'absolute', top: minute * PIXELS_PER_MINUTE + 3, width: '100%', textAlign: 'center'}}>
                             {formatScheduleTime(windowStart + minute * MINUTE_MS, timeZone)}
                         </Typography>
                     ))}
                 </Box>
-                {tables.map((table) => (
+                {sortedTables.map((table) => (
                     <Box
                         key={table.id}
                         role='group'
+                        data-schedule-pan-surface
                         aria-label={`${table.label} schedule`}
                         onDragOver={(event) => { if (drag.current) event.preventDefault(); }}
                         onDrop={(event) => handleDrop(event, table.id)}
                         sx={(theme) => ({
-                            position: 'relative', height, borderRight: '1px solid', borderColor: 'borderPrimary',
+                            position: 'relative', height, cursor: 'grab', borderRight: '1px solid', borderColor: 'borderPrimary',
                             backgroundColor: 'backgroundApp',
                             backgroundImage: `repeating-linear-gradient(to bottom, ${theme.palette.borderPrimary} 0, ${theme.palette.borderPrimary} 1px, transparent 1px, transparent ${intervalMinutes * PIXELS_PER_MINUTE}px)`,
                         })}

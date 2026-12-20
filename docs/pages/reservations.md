@@ -43,6 +43,8 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
 - `/operations/reservations/floor` → interactive restaurant floor for the active venue, gated by reservations READ.
   Select a service date and table to view bookings or create a reservation. The canvas cannot move tables.
 - `/operations/reservations/floor/:floorId` supports table add, details and service reservation edit routes.
+  In normal floor view, Previous day and Next day step the working date and reload its reservations. These controls
+  are hidden during assignment. The table-conflict banner dismisses after five seconds, while other errors remain visible.
   Details appear after booking data loads and close immediately when opening Add or Edit.
   Add and Edit show a loading indicator while editor data and account initialization resolve. The editor opens
   when ready, and a separate error dialog appears only if the required data cannot be loaded.
@@ -77,6 +79,8 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
 - `/operations/reservations/schedule` → restaurant schedule with shared navigation, gated by reservations READ.
   The search icon beside the date smoothly expands the inline guest-name field to the left. Clear the query or close
   the field with Escape. The animation respects reduced-motion preferences.
+  Drag empty grid space with the mouse to pan horizontally and vertically. Table columns use natural label order,
+  such as T1, T2, T10. Booking cards retain their normal click, move and resize actions.
   Matching blocks have a red border, and the day view scrolls
   to the first visible match. Search highlights matches without hiding other bookings and also identifies matches in the assignment list.
   View Floor Plan opens the restaurant floor for the selected working date, including its table statuses and bookings.

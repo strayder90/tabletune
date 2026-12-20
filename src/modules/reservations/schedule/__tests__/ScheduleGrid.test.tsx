@@ -11,6 +11,63 @@ const booking: ScheduleBooking = {
 const tables = [{id: 't', label: 'T1', capacity: 4}, {id: 't2', label: 'T2', capacity: 2}];
 
 describe('ScheduleGrid', () => {
+    it('sorts table columns naturally and keeps bookings with their table', () => {
+        render(<ScheduleGrid tables={[{id: 't10', label: 'T10', capacity: 4}, {id: 't42', label: 'T42', capacity: 4},
+            {id: 't2', label: 'T2', capacity: 4}, {id: 't', label: 'T1', capacity: 4}, {id: 'unnamed', label: '', capacity: 4}]}
+            bookings={[booking]} windowStart={0} windowEnd={120 * 60_000} timeZone='UTC' now={NaN} intervalMinutes={30}
+            onEdit={vi.fn()} onMove={vi.fn()} />);
+
+        expect(screen.getAllByRole('group').map((group) => group.getAttribute('aria-label')))
+            .toEqual(['T1 schedule', 'T2 schedule', 'T10 schedule', 'T42 schedule', ' schedule']);
+        expect(screen.getByRole('group', {name: 'T1 schedule'})).toContainElement(screen.getByRole('button', {name: /Ada Lee/}));
+    });
+
+    it('pans empty space with the mouse in both axes while leaving touch and booking clicks alone', () => {
+        class TestPointerEvent extends MouseEvent {
+            pointerId: number;
+            pointerType: string;
+
+            constructor(type: string, init: PointerEventInit = {}) {
+                super(type, init);
+                this.pointerId = init.pointerId ?? 1;
+                this.pointerType = init.pointerType ?? 'mouse';
+            }
+        }
+
+        vi.stubGlobal('PointerEvent', TestPointerEvent);
+        const onEdit = vi.fn();
+
+        try {
+            render(<ScheduleGrid tables={tables} bookings={[booking]} windowStart={0} windowEnd={120 * 60_000}
+                timeZone='UTC' now={NaN} intervalMinutes={30} onEdit={onEdit} onMove={vi.fn()} />);
+            const surface = screen.getByRole('group', {name: 'T1 schedule'});
+            const area = surface.parentElement!.parentElement!;
+            const card = screen.getByRole('button', {name: /Ada Lee/});
+            const capture = vi.fn();
+            const release = vi.fn();
+
+            Object.assign(area, {setPointerCapture: capture, hasPointerCapture: () => true, releasePointerCapture: release});
+            area.scrollLeft = 100;
+            area.scrollTop = 200;
+            fireEvent.pointerDown(surface, {pointerType: 'mouse', button: 0, pointerId: 1, clientX: 50, clientY: 60});
+            expect(capture).toHaveBeenCalledWith(1);
+            expect(window.getComputedStyle(area).cursor).toBe('grabbing');
+            fireEvent.pointerMove(area, {pointerId: 1, clientX: 80, clientY: 110});
+            expect([area.scrollLeft, area.scrollTop]).toEqual([70, 150]);
+            fireEvent.pointerUp(area, {pointerId: 1});
+            expect(release).toHaveBeenCalledWith(1);
+            fireEvent.pointerMove(area, {pointerId: 1, clientX: 100, clientY: 150});
+            expect([area.scrollLeft, area.scrollTop]).toEqual([70, 150]);
+            fireEvent.pointerDown(surface, {pointerType: 'touch', pointerId: 2, clientX: 0, clientY: 0});
+            fireEvent.pointerDown(card, {pointerType: 'mouse', button: 0, pointerId: 3});
+            expect(capture).toHaveBeenCalledTimes(1);
+            fireEvent.click(card);
+            expect(onEdit).toHaveBeenCalledWith('b');
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it('highlights all matching blocks and scrolls to the earliest visible match', () => {
         const scroll = vi.fn();
         const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');

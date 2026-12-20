@@ -50,9 +50,14 @@ Scheduled bookings open the details modal. Its view action opens the active floo
 table. `FloorCanvas` uses the shared `TableShape` operational pulse and the usual reserved blue border. Normal table
 clicks do not move the highlight.
 Guest-name search expands and fades in from the right beside the date, with an animated collapse and reduced-motion
-support. The closed field is inert and hidden from assistive technology. Search supports clearing or closing with Escape. Search highlights
+support. Vertical padding inside the animated wrapper keeps the focused floating label visible. The closed field is inert
+and hidden from assistive technology. Search supports clearing or closing with Escape. Search highlights
 matching blocks and period cards without hiding other bookings. The day grid scrolls
 to the first visible match. Conflict messages use the shared error banner treatment with a red left border.
+The exact table-conflict message dismisses after five seconds. Repeated conflicts restart the timer and other errors
+remain visible. Normal floor date arrows shift the working date and query; assignment mode hides date controls.
+`ScheduleGrid` sorts columns with a numeric-aware label collator and preserves input order for equal labels.
+Mouse pointer capture pans empty grid surfaces on both axes. Booking controls, touch gestures and native scrolling remain available.
 Event bookings remain in the separate legacy notice.
 During assignment, the floor displays the normal service-date statuses and checks overlapping intervals separately.
 Existing-reservation assignment accepts only tables displayed as Free. Reserved or Occupied clicks show

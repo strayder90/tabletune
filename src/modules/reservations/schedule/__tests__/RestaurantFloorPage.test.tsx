@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
     bookingsLoading: false,
     can: vi.fn(),
     update: vi.fn(),
+    query: vi.fn(),
     canvas: vi.fn(),
     highlight: vi.fn(),
 }));
@@ -33,7 +34,7 @@ vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: () => ({data: []}),
 }));
 vi.mock('@/hooks/reservations.hooks', () => ({
-    useScheduleReservations: () => ({data: mocks.bookings, isLoading: mocks.bookingsLoading}),
+    useScheduleReservations: (...args: unknown[]) => { mocks.query(...args); return {data: mocks.bookings, isLoading: mocks.bookingsLoading}; },
     useUpdateServiceReservation: () => ({mutateAsync: mocks.update}),
 }));
 vi.mock('@/hooks/permissions.hooks', () => ({
@@ -97,6 +98,7 @@ describe('RestaurantFloorPage', () => {
         mocks.canvas.mockClear();
         mocks.highlight.mockClear();
         mocks.update.mockReset();
+        mocks.query.mockClear();
     });
 
     test('keeps header and navigation visible while the floor loads', () => {
@@ -133,6 +135,16 @@ describe('RestaurantFloorPage', () => {
         fireEvent.click(screen.getByRole('gridcell', {name: '16'}));
 
         expect(screen.getByTestId('location')).toHaveTextContent('?date=2026-01-16');
+    });
+
+    test('shifts working dates and reloads the matching day of reservations', () => {
+        renderFloor('/operations/reservations/floor/floor?date=2026-01-31');
+        fireEvent.click(screen.getByRole('button', {name: 'Next day'}));
+        expect(screen.getByTestId('location')).toHaveTextContent('?date=2026-02-01');
+        expect(mocks.query).toHaveBeenLastCalledWith('org', 'venue', '2026-02-01', '2026-02-01', {refetchInterval: 30_000});
+        fireEvent.click(screen.getByRole('button', {name: 'Previous day'}));
+        expect(screen.getByTestId('location')).toHaveTextContent('?date=2026-01-31');
+        expect(mocks.query).toHaveBeenLastCalledWith('org', 'venue', '2026-01-31', '2026-01-31', {refetchInterval: 30_000});
     });
 
     test('opens a restaurant booking with the clicked free table', () => {
@@ -325,6 +337,8 @@ describe('RestaurantFloorPage', () => {
         }});
         expect(screen.queryByRole('button', {name: 'Today'})).not.toBeInTheDocument();
         expect(screen.queryByText('Working date')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Previous day'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Next day'})).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', {name: 'Back'}));
         expect(screen.getByText('Schedule destination')).toBeInTheDocument();
         expect(screen.getByTestId('location-state')).toHaveTextContent('"notes":"Window"');

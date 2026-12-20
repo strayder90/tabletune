@@ -129,6 +129,7 @@ function ScheduleReservationEditor({
     const [status, setStatus] = useState<ReservationStatus>(restoredDraft?.status ?? reservation?.status ?? 'confirmed');
     const [notes, setNotes] = useState(restoredDraft?.notes ?? reservation?.notes ?? '');
     const [error, setError] = useState('');
+    const [errorRevision, setErrorRevision] = useState(0);
     const [initialValues] = useState(() => restoredDraft?.initialValues ?? ({
         firstName, lastName, phoneNumber, email, date, count: Number(count), status, reservedBy, notes,
     }));
@@ -304,6 +305,7 @@ function ScheduleReservationEditor({
             else onClose();
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : 'Unable to save reservation.');
+            setErrorRevision((revision) => revision + 1);
         } finally {
             submitting.current = false;
         }
@@ -391,7 +393,7 @@ function ScheduleReservationEditor({
                     ) : undefined} />
                 <DialogContent sx={{px: 1.5, py: 1}}>
                     <Stack spacing={1.5} sx={{pt: 1}}>
-                        {error && <ErrorBanner message={error} onClose={() => setError('')} />}
+                        {error && <ErrorBanner message={error} onClose={() => setError('')} resetKey={errorRevision} />}
                         {floorMode && !reservation && (
                             <Stack spacing={1}>
                                 <FormControlLabel labelPlacement='start' sx={{justifyContent: 'space-between', ml: 0, mr: 0}}

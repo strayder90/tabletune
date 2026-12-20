@@ -66,6 +66,7 @@ function RestaurantSchedulePage() {
     );
     const [detailId, setDetailId] = useState<string | null>(null);
     const [detailError, setDetailError] = useState('');
+    const [detailErrorRevision, setDetailErrorRevision] = useState(0);
     const [searchOpen, setSearchOpen] = useState(false);
     const [guestSearch, setGuestSearch] = useState('');
     const searchButton = useRef<HTMLButtonElement>(null);
@@ -182,6 +183,7 @@ function RestaurantSchedulePage() {
             setMessage({severity: 'success', text: 'Reservation checked in.'});
         } catch (error) {
             setDetailError(error instanceof Error ? error.message : 'Unable to check in this reservation.');
+            setDetailErrorRevision((revision) => revision + 1);
         }
     }
 
@@ -260,7 +262,7 @@ function RestaurantSchedulePage() {
                                         intervalMinutes={intervalMinutes} onInterval={setIntervalMinutes}
                                         onView={setView} onDate={selectDate} onShift={(direction) => selectDate(shiftSchedulePeriod(date, view, direction))}
                                         onToday={() => { setSelectedDate(null); setMessage(null); }} onFilters={setFilters} onCreate={openNew} />
-                                    {message?.severity === 'error' && <ErrorBanner message={message.text} onClose={() => setMessage(null)} />}
+                                    {message?.severity === 'error' && <ErrorBanner message={message.text} onClose={() => setMessage(null)} resetKey={message} />}
                                     {message?.severity === 'info' && <Alert severity='info' onClose={() => setMessage(null)}>{message.text}</Alert>}
                                     <Stack direction='row' sx={{alignItems: 'center', minWidth: 0}}>
                                         <Typography variant='h6' sx={{fontWeight: 700, flex: 1, minWidth: 0, fontSize: {xs: '1rem', sm: '1.25rem'}}}>
@@ -269,6 +271,8 @@ function RestaurantSchedulePage() {
                                         <Box id='scheduler-guest-search' aria-hidden={!searchOpen} inert={!searchOpen} sx={(theme) => ({
                                             width: searchOpen ? {xs: 'min(38vw, 180px)', sm: 260} : 0,
                                             opacity: searchOpen ? 1 : 0, flexShrink: 0, overflow: 'hidden',
+                                            // Keep the floating label inside the animated clipping area.
+                                            py: 1.5, my: -1.5,
                                             visibility: searchOpen ? 'visible' : 'hidden',
                                             transition: `${theme.transitions.create(['width', 'opacity'], {duration: theme.transitions.duration.short, easing: theme.transitions.easing.easeInOut})}, visibility 0s ${searchOpen ? '0ms' : `${theme.transitions.duration.short}ms`}`,
                                             '@media (prefers-reduced-motion: reduce)': {transition: 'none'},
@@ -331,7 +335,8 @@ function RestaurantSchedulePage() {
                                 onAssignTable={assignedToActiveFloor ? undefined : assignExisting}
                                 onCheckIn={selectedDetail?.bookingType === 'service' && permissions.can('reservations', PermissionAction.UPDATE)
                                     ? (id) => { void checkIn(id); } : undefined}
-                                isCheckInPending={update.isPending} errorMessage={detailError} />}
+                                isCheckInPending={update.isPending} errorMessage={detailError} onErrorClose={() => setDetailError('')}
+                                errorRevision={detailErrorRevision} />}
                             {editor && (editor === 'new' ? canCreate : permissions.can('reservations', PermissionAction.UPDATE)) &&
                                 active.id && active.organizationId && user?.uid && configuredZone && windowRange && (
                                 <ScheduleReservationEditor key={editor === 'new' ? 'new' : editor.id}

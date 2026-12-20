@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useState} from 'react';
 import {Alert, Box, Button, Chip, CircularProgress, Container, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack, Tooltip, Typography} from '@mui/material';
-import {CalendarMonthOutlined} from '@mui/icons-material';
+import {CalendarMonthOutlined, ChevronLeft, ChevronRight} from '@mui/icons-material';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
 import {Link, useLocation, useNavigate, useParams} from 'react-router-dom';
@@ -20,6 +20,7 @@ import type {ReservationStatus, TableStatus} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES, bookingInterval, bookingsConflict, type TableBookingInterval} from '@/services/reservation-availability';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import SuccessBanner from '@modules/app/components/SuccessBanner';
+import ErrorBanner, {TABLE_CONFLICT_MESSAGE} from '@modules/app/components/ErrorBanner';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
@@ -62,6 +63,7 @@ function RestaurantFloorPage() {
     const onMobileNav = useMobileNavHandler({onToggleDrawer: toggleDrawer});
     const [now, setNow] = useState(Date.now);
     const [error, setError] = useState('');
+    const [errorRevision, setErrorRevision] = useState(0);
     const [selectedAssignTable, setSelectedAssignTable] = useState<{id: string; label: string} | null>(null);
     const [recentAssignment, setRecentAssignment] = useState<{id: string; tableId: string; date: string} | null>(null);
     const [notice, setNotice] = useState('');
@@ -217,6 +219,7 @@ function RestaurantFloorPage() {
         } catch (cause) {
             setSelectedAssignTable(null);
             setError(cause instanceof Error ? cause.message : 'Failed to assign table. Please try again.');
+            setErrorRevision((revision) => revision + 1);
         }
     }
 
@@ -295,6 +298,7 @@ function RestaurantFloorPage() {
             closeTable();
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : 'Unable to check in this reservation.');
+            setErrorRevision((revision) => revision + 1);
         }
     }
 
@@ -305,13 +309,17 @@ function RestaurantFloorPage() {
                 actions={!assignment && !existing && (
                     <Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', width: {xs: '100%', sm: 'auto'}}}>
                         <Button variant='outlined' sx={{flex: {xs: '1 1 auto', sm: '0 0 auto'}}} onClick={() => changeWorkingDate()}>Today</Button>
-                        <Box sx={{width: {xs: 'auto', sm: 170}, flex: {xs: '2 1 130px', sm: '0 0 auto'}, minWidth: 0, maxWidth: '100%'}}>
-                            <DatePicker label='Working date' value={dayjs(date)} format='DD/MMM/YYYY' closeOnSelect
-                                slotProps={compactPickerSlotProps({disabled: false, error: false, shrinkLabel: true})}
-                                onChange={(value) => {
-                                    if (value?.isValid() && value.format('YYYY-MM-DD') !== date) changeWorkingDate(value.format('YYYY-MM-DD'));
-                                }} />
-                        </Box>
+                        <Stack direction='row' sx={{alignItems: 'center', flex: {xs: '2 1 190px', sm: '0 0 auto'}, minWidth: 0}}>
+                            <IconButton aria-label='Previous day' onClick={() => changeWorkingDate(shiftScheduleDate(date, -1))}><ChevronLeft /></IconButton>
+                            <Box sx={{width: {xs: 'auto', sm: 170}, flex: {xs: 1, sm: '0 0 auto'}, minWidth: 0}}>
+                                <DatePicker label='Working date' value={dayjs(date)} format='DD/MMM/YYYY' closeOnSelect
+                                    slotProps={compactPickerSlotProps({disabled: false, error: false, shrinkLabel: true})}
+                                    onChange={(value) => {
+                                        if (value?.isValid() && value.format('YYYY-MM-DD') !== date) changeWorkingDate(value.format('YYYY-MM-DD'));
+                                    }} />
+                            </Box>
+                            <IconButton aria-label='Next day' onClick={() => changeWorkingDate(shiftScheduleDate(date, 1))}><ChevronRight /></IconButton>
+                        </Stack>
                         <Tooltip title='Open schedule' placement='top-end' arrow describeChild slotProps={{tooltip: {sx: {fontSize: '0.8rem'}}}}>
                             <IconButton component={Link} to='/operations/reservations/schedule' aria-label='Open schedule' sx={{color: 'common.white'}}>
                                 <CalendarMonthOutlined sx={{fontSize: 28}} />
@@ -319,7 +327,9 @@ function RestaurantFloorPage() {
                         </Tooltip>
                     </Stack>
                 )} />
-            {error && !tableId && <Alert severity='warning' onClose={() => setError('')}>{error}</Alert>}
+            {error && !tableId && (error === TABLE_CONFLICT_MESSAGE
+                ? <ErrorBanner message={error} onClose={() => setError('')} resetKey={errorRevision} />
+                : <Alert severity='warning' onClose={() => setError('')}>{error}</Alert>)}
             {notice && <Container maxWidth='lg' sx={{pt: 2.5, flexShrink: 0}}>
                 <SuccessBanner message={notice} onClose={() => setNotice('')} />
             </Container>}
@@ -360,14 +370,16 @@ function RestaurantFloorPage() {
                     onEdit={canUpdate && singleServiceBooking && tableId
                         ? () => openTable(tableId, `reservations/${singleServiceBooking.id}/edit`) : undefined}
                     onCheckIn={canUpdate ? (id) => { void checkIn(id); } : undefined}
-                    isCheckInPending={update.isPending} errorMessage={error} />
+                    isCheckInPending={update.isPending} errorMessage={error} onErrorClose={() => setError('')} errorRevision={errorRevision} />
             )}
             {action === 'details' && !loading && !failed && selectedTable && validFloor && !detail && (
             <Dialog open onClose={closeTable} fullWidth maxWidth='sm'>
                 <DialogTitle>Table {selectedTable?.label ?? ''}</DialogTitle>
                 <DialogContent>
                     <Stack spacing={1.5}>
-                        {error && <Alert severity='error'>{error}</Alert>}
+                        {error && (error === TABLE_CONFLICT_MESSAGE
+                            ? <ErrorBanner message={error} onClose={() => setError('')} resetKey={errorRevision} />
+                            : <Alert severity='error'>{error}</Alert>)}
                         {!tableBookings.length && <Typography>No active reservations for this service date.</Typography>}
                         {tableBookings.map((item) => (
                             <Box key={item.id} sx={{p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2}}>

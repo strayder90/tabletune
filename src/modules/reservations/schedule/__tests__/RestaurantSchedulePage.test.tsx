@@ -151,6 +151,8 @@ describe('RestaurantSchedulePage', () => {
 
         expect(panel?.parentElement).toBe(open.parentElement);
         expect(panel).toHaveAttribute('aria-hidden', 'false');
+        expect(window.getComputedStyle(panel!).paddingTop).toBe('12px');
+        expect(window.getComputedStyle(panel!).paddingBottom).toBe('12px');
         expect(search).toHaveFocus();
         fireEvent.change(search, {target: {value: 'Alex'}});
         fireEvent.click(screen.getByRole('button', {name: 'Clear guest search'}));
