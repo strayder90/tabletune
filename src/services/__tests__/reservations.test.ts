@@ -9,6 +9,8 @@ import {
     getServiceReservations,
     getReservationsByGuest,
     getScheduleReservations,
+    createServiceReservation,
+    updateServiceReservation,
     createReservation,
     updateReservation,
     moveReservationToWaitingList,
@@ -99,6 +101,17 @@ describe('reservations service', () => {
         updatedAt: '18/06/2026',
         createdBy: 'user-1',
     };
+
+    test('preserves the table conflict message for restaurant creates and updates', async () => {
+        const conflict = new FirestoreServiceError('reservation/table-conflict', 'This table is already reserved during that time.');
+        const input = {organizationId: 'org-1', venueId, guestId, tableId, status: 'confirmed' as const, guestsCount: 2,
+            serviceDate: '2026-06-10', startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z',
+            createdBy: 'user-1', reservedBy: 'user-1'};
+
+        atomicWrite.mockRejectedValue(conflict);
+        await expect(createServiceReservation(input)).rejects.toBe(conflict);
+        await expect(updateServiceReservation(reservationId, {status: 'confirmed'})).rejects.toBe(conflict);
+    });
 
     describe('schedule reads', () => {
         test('falls back to scoped service bookings when the service-date index is unavailable', async () => {

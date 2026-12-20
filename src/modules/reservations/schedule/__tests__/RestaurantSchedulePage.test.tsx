@@ -1,17 +1,16 @@
-import {fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {MemoryRouter, Route, Routes, useLocation, useNavigate} from 'react-router-dom';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import type {RestaurantEditorDraft} from '@modules/reservations/schedule/types';
 
-const mocks = vi.hoisted(() => ({schedule: vi.fn(), update: vi.fn(), venue: vi.fn()}));
+const mocks = vi.hoisted(() => ({schedule: vi.fn(), update: vi.fn(), venue: vi.fn(), tables: vi.fn(), guests: vi.fn()}));
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organizationId: 'o', ownerId: 'owner'})}));
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => mocks.venue()}));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => ({data: {id: 'f'}})}));
-vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: () => ({data: [{id: 't', label: 'T1', capacity: 4}]})}));
-vi.mock('@/hooks/guests.hooks', () => ({useGuestsByOrganization: () => ({data: []})}));
+vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: () => ({data: mocks.tables()})}));
+vi.mock('@/hooks/guests.hooks', () => ({useGuestsByOrganization: () => ({data: mocks.guests()})}));
 vi.mock('@/hooks/users.hooks', () => ({useUser: () => ({}), useUsersByOrganization: () => ({data: []})}));
 vi.mock('@/hooks/reservations.hooks', () => ({
     useScheduleReservations: (...args: unknown[]) => mocks.schedule(...args), useUpdateServiceReservation: () => ({mutateAsync: mocks.update}),
@@ -19,21 +18,27 @@ vi.mock('@/hooks/reservations.hooks', () => ({
 vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({can: () => true})}));
 vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'u'})}));
 vi.mock('@modules/reservations/schedule/components/ScheduleToolbar', () => ({
-    default: ({onView, onCreate}: {onView: (view: string) => void; onCreate: () => void}) => (
-        <><button onClick={() => onView('week')}>Week</button><button onClick={onCreate}>New</button></>
+    default: ({onView, onCreate, onFilters}: {onView: (view: string) => void; onCreate: () => void; onFilters: (filters: {status: string}) => void}) => (
+        <><button onClick={() => onView('week')}>Week</button><button onClick={onCreate}>New</button>
+            <button onClick={() => onFilters({status: 'free'})}>Free filter</button>
+            <button onClick={() => onFilters({status: 'reserved'})}>Reserved filter</button>
+            <button onClick={() => onFilters({status: 'occupied'})}>Occupied filter</button></>
     ),
 }));
 vi.mock('@modules/reservations/schedule/components/ScheduleGrid', () => ({
-    default: ({onMove, onEdit}: {onMove: (move: {id: string; tableId: string; startsAt: number; endsAt: number}) => void; onEdit: (id: string) => void}) => (
+    default: ({onMove, onEdit, tables, bookings, matchedIds}: {onMove: (move: {id: string; tableId: string; startsAt: number; endsAt: number}) => void; onEdit: (id: string) => void;
+        tables: {id: string}[]; bookings: {id: string}[]; matchedIds: ReadonlySet<string>}) => (
         <><button onClick={() => onMove({id: 'b', tableId: 't', startsAt: 0, endsAt: 60_000})}>Move</button>
-            <button onClick={() => onEdit('booking')}>Open booking</button></>
+            <button onClick={() => onEdit('booking')}>Open booking</button>
+            <output data-testid='grid-tables'>{tables.map((table) => table.id).join(',')}</output>
+            <output data-testid='grid-bookings'>{bookings.map((booking) => booking.id).join(',')}</output>
+            <output data-testid='grid-matches'>{[...matchedIds].join(',')}</output></>
     ),
 }));
 vi.mock('@modules/reservations/schedule/components/ScheduleReservationEditor', () => ({
-    default: ({onPickTable, restoredDraft}: {onPickTable: (draft: RestaurantEditorDraft, start: string, end: string) => void; restoredDraft?: RestaurantEditorDraft}) => (
-        <div>Editor open {restoredDraft?.notes}
-            <button onClick={() => onPickTable({date: '2026-06-10', notes: 'Window'} as RestaurantEditorDraft,
-                '2026-06-10T12:00:00Z', '2026-06-10T13:00:00Z')}>Pick table</button>
+    default: ({onSaved}: {onSaved: () => void}) => (
+        <div>Editor open
+            <button onClick={onSaved}>Save editor</button>
         </div>
     ),
 }));
@@ -61,6 +66,8 @@ describe('RestaurantSchedulePage', () => {
     beforeEach(() => {
         mocks.venue.mockReturnValue({data: {id: 'v', name: 'Venue', active: true, timeZone: 'UTC'}});
         mocks.schedule.mockReturnValue({data: []});
+        mocks.tables.mockReturnValue([{id: 't', label: 'T1', capacity: 4}]);
+        mocks.guests.mockReturnValue([]);
         mocks.update.mockReset();
     });
 
@@ -74,17 +81,90 @@ describe('RestaurantSchedulePage', () => {
         expect(screen.getAllByRole('button', {name: /Open \d{4}-\d{2}-\d{2}/})).toHaveLength(7);
     });
 
-    it('opens the existing floor and restores the draft on browser Back', () => {
-        render(<MemoryRouter initialEntries={['/operations/reservations/schedule']}><DrawerContextProvider>
-            <Routes><Route path='/operations/reservations/schedule' element={<RestaurantSchedulePage />} />
-                <Route path='/operations/reservations/floor/:floorId' element={<FloorDestination />} /></Routes>
-        </DrawerContextProvider></MemoryRouter>);
-        fireEvent.click(screen.getByText('New'));
-        fireEvent.click(screen.getByText('Pick table'));
-        expect(screen.getByText('Floor destination')).toBeInTheDocument();
-        expect(screen.getByTestId('floor-state')).toHaveTextContent('"notes":"Window"');
-        fireEvent.click(screen.getByText('Browser back'));
-        expect(screen.getByText(/Editor open Window/)).toBeInTheDocument();
+    it('shows a shared success banner after saving and dismisses it after five seconds', () => {
+        vi.useFakeTimers();
+        try {
+            render(<ScheduleTestApp />);
+            fireEvent.click(screen.getByText('New'));
+            fireEvent.click(screen.getByText('Save editor'));
+            expect(screen.getByText('Reservation created.')).toBeInTheDocument();
+            act(() => vi.advanceTimersByTime(5000));
+            expect(screen.queryByText('Reservation created.')).not.toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('filters tables and bookings by Free, Reserved and Occupied', () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.tables.mockReturnValue(['free', 'reserved', 'occupied'].map((id) => ({id, label: id, capacity: 4})));
+            const base = {bookingType: 'service', organizationId: 'o', venueId: 'v', serviceDate: '2026-06-10',
+                startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z', guestId: 'g', guestsCount: 2};
+            mocks.schedule.mockReturnValue({data: [{...base, id: 'r', tableId: 'reserved', status: 'confirmed'},
+                {...base, id: 'o', tableId: 'occupied', status: 'checked_in'}]});
+            render(<ScheduleTestApp />);
+            for (const [status, bookings] of [['Free', ''], ['Reserved', 'r'], ['Occupied', 'o']]) {
+                fireEvent.click(screen.getByRole('button', {name: `${status} filter`}));
+                expect(screen.getByTestId('grid-tables')).toHaveTextContent(status.toLowerCase());
+                expect(screen.getByTestId('grid-bookings').textContent).toBe(bookings);
+            }
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    it('highlights all guest matches without hiding bookings and lists assignments regardless of filters', () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.guests.mockReturnValue([{id: 'g', firstName: 'Alex', lastName: 'Lee'}, {id: 'h', firstName: 'Sam', lastName: 'Lee'}]);
+            const base = {bookingType: 'service', organizationId: 'o', venueId: 'v', serviceDate: '2026-06-10',
+                startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z', guestsCount: 2, status: 'confirmed'};
+            mocks.schedule.mockReturnValue({data: [{...base, id: 'a', guestId: 'g', tableId: 't'},
+                {...base, id: 'b', guestId: 'g', tableId: null}, {...base, id: 'c', guestId: 'h', tableId: 'other-floor'}]});
+            render(<ScheduleTestApp />);
+            fireEvent.click(screen.getByRole('button', {name: 'Search reservations'}));
+            fireEvent.change(screen.getByRole('textbox', {name: 'Search guest name'}), {target: {value: 'alex'}});
+            expect(screen.getByTestId('grid-bookings')).toHaveTextContent('a');
+            expect(screen.getByTestId('grid-matches')).toHaveTextContent('a,b');
+            expect(screen.getByText(/2 matching reservations/)).toHaveAttribute('role', 'status');
+            fireEvent.click(screen.getByRole('button', {name: 'Occupied filter'}));
+            fireEvent.click(screen.getByRole('button', {name: 'Assign reservations'}));
+            const search = screen.getByRole('textbox', {name: 'Search reservations'});
+            fireEvent.change(search, {target: {value: 'Sam'}});
+            expect(screen.getByRole('button', {name: /Sam Lee/})).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: /Sam Lee/}));
+            expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    it('opens search beside the date and clears or closes it without changing the schedule', () => {
+        render(<ScheduleTestApp />);
+        const open = screen.getByRole('button', {name: 'Search reservations'});
+
+        fireEvent.click(open);
+        const search = screen.getByRole('textbox', {name: 'Search guest name'});
+
+        const panel = document.getElementById('scheduler-guest-search');
+
+        expect(panel?.parentElement).toBe(open.parentElement);
+        expect(panel).toHaveAttribute('aria-hidden', 'false');
+        expect(search).toHaveFocus();
+        fireEvent.change(search, {target: {value: 'Alex'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Clear guest search'}));
+        expect(search).toHaveValue('');
+        fireEvent.change(search, {target: {value: 'Sam'}});
+        fireEvent.keyDown(search, {key: 'Escape'});
+        expect(screen.queryByRole('textbox', {name: 'Search guest name'})).not.toBeInTheDocument();
+        expect(panel).toHaveAttribute('aria-hidden', 'true');
+        expect(panel).toHaveAttribute('inert');
+        expect(screen.getByRole('button', {name: 'Search reservations'})).toHaveFocus();
+        fireEvent.click(screen.getByRole('button', {name: 'Search reservations'}));
+        expect(screen.getByRole('textbox', {name: 'Search guest name'})).toHaveValue('');
+        fireEvent.click(screen.getByRole('button', {name: 'Close guest search'}));
+        expect(screen.queryByRole('textbox', {name: 'Search guest name'})).not.toBeInTheDocument();
     });
 
     it('opens details for an unassigned booking and routes its table action to the restaurant floor', () => {
@@ -97,7 +177,10 @@ describe('RestaurantSchedulePage', () => {
                 <Routes><Route path='/operations/reservations/schedule' element={<RestaurantSchedulePage />} />
                     <Route path='/operations/reservations/floor/:floorId' element={<FloorDestination />} /></Routes>
             </DrawerContextProvider></MemoryRouter>);
-            fireEvent.click(screen.getByRole('button', {name: /Guest · 2 guests/}));
+            expect(screen.getByRole('button', {name: 'Assign reservations'})).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Assign reservations'}));
+            fireEvent.change(screen.getByRole('textbox', {name: 'Search reservations'}), {target: {value: 'Guest'}});
+            fireEvent.click(screen.getByRole('button', {name: /Guest.*2 guests/}));
             expect(screen.getByText('Reservation Details')).toBeInTheDocument();
             expect(screen.getByText('Reserved')).toBeInTheDocument();
             expect(screen.queryByRole('button', {name: 'Check'})).not.toBeInTheDocument();
@@ -107,6 +190,20 @@ describe('RestaurantSchedulePage', () => {
             expect(screen.getByText('Floor destination')).toBeInTheDocument();
             expect(screen.getByTestId('floor-state')).toHaveTextContent('"reservationId":"booking"');
             expect(screen.getByTestId('floor-state')).toHaveTextContent('"originalTableId":null');
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    it('does not show released service bookings in the schedule or assignment section', () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.schedule.mockReturnValue({data: [{id: 'released', bookingType: 'service', organizationId: 'o', venueId: 'v',
+                serviceDate: '2026-06-10', startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z',
+                guestId: 'guest', tableId: null, guestsCount: 2, status: 'completed'}]});
+            render(<MemoryRouter><DrawerContextProvider><RestaurantSchedulePage /></DrawerContextProvider></MemoryRouter>);
+            expect(screen.queryByRole('button', {name: 'Assign reservations'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /Guest · 2 guests/})).not.toBeInTheDocument();
         } finally {
             clock.mockRestore();
         }
@@ -128,6 +225,20 @@ describe('RestaurantSchedulePage', () => {
             expect(screen.getByText('Floor destination')).toBeInTheDocument();
             expect(screen.getByTestId('floor-state')).toHaveTextContent('"fromRestaurantSchedule":true');
             expect(screen.getByTestId('floor-url')).toHaveTextContent('/operations/reservations/floor/f?date=2026-06-10&highlight=t');
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    it('keeps event bookings in the separate legacy notice and out of restaurant assignment', () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.schedule.mockReturnValue({data: [{id: 'event-booking', bookingType: 'event', eventId: 'event',
+                organizationId: 'o', venueId: 'v', date: '2026-06-10', time: '12:00', guestId: 'guest',
+                tableId: 't', guestsCount: 2, status: 'confirmed', createdAt: '2026-06-01T10:00:00Z'}]});
+            render(<ScheduleTestApp />);
+            expect(screen.getByText(/Event reservations for this date have no recorded duration/)).toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Assign reservations'})).not.toBeInTheDocument();
         } finally {
             clock.mockRestore();
         }

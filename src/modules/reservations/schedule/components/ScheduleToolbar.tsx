@@ -1,22 +1,19 @@
 import {useState} from 'react';
-import {Button, ButtonGroup, IconButton, MenuItem, Popover, Stack, TextField, Tooltip} from '@mui/material';
-import {Add, CalendarViewDay, CalendarViewMonth, CalendarViewWeek, ChevronLeft, ChevronRight, FilterAltOutlined} from '@mui/icons-material';
+import {Button, ButtonGroup, IconButton, MenuItem, Popover, Stack, TextField} from '@mui/material';
+import {Add, CalendarViewDay, CalendarViewMonth, CalendarViewWeek, ChevronLeft, ChevronRight, TuneRounded} from '@mui/icons-material';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
 
-import type {ReservationStatus} from '@/types/firestore';
-import type {ScheduleTable} from '@modules/reservations/schedule/types';
+import type {TableStatus} from '@/types/firestore';
 import type {ScheduleView} from '@modules/reservations/schedule/utils/scheduleLayout';
 
 export interface ScheduleFilters {
-    status: ReservationStatus | 'all';
-    tableId: string;
+    status: TableStatus | 'all';
 }
 
 interface ScheduleToolbarProps {
     view: ScheduleView;
     date: string;
-    tables: ScheduleTable[];
     filters: ScheduleFilters;
     canCreate: boolean;
     intervalMinutes: number;
@@ -35,11 +32,13 @@ const VIEWS = [
     {value: 'month', label: 'Month', icon: CalendarViewMonth},
 ] as const;
 
-const STATUSES: ReservationStatus[] = ['pending', 'confirmed', 'arrived', 'checked_in', 'waiting', 'completed', 'cancelled', 'no_show'];
+const STATUSES: {value: TableStatus; label: string}[] = [
+    {value: 'free', label: 'Free'}, {value: 'reserved', label: 'Reserved'}, {value: 'occupied', label: 'Occupied'},
+];
 
-function ScheduleToolbar({view, date, tables, filters, canCreate, intervalMinutes, onInterval, onView, onDate, onShift, onToday, onFilters, onCreate}: ScheduleToolbarProps) {
+function ScheduleToolbar({view, date, filters, canCreate, intervalMinutes, onInterval, onView, onDate, onShift, onToday, onFilters, onCreate}: ScheduleToolbarProps) {
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-    const activeFilters = filters.status !== 'all' || Boolean(filters.tableId);
+    const activeFilters = filters.status !== 'all';
 
     return (
         <Stack direction={{xs: 'column', lg: 'row'}} spacing={1.5} sx={{justifyContent: 'space-between', alignItems: {lg: 'center'}}}>
@@ -70,7 +69,10 @@ function ScheduleToolbar({view, date, tables, filters, canCreate, intervalMinute
             </Stack>
             <Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', flexWrap: 'wrap'}}>
                 <Button variant='outlined' onClick={onToday}>Today</Button>
-                <Button variant='outlined' color={activeFilters ? 'primary' : 'inherit'} startIcon={<FilterAltOutlined />} onClick={(event) => setAnchor(event.currentTarget)}>
+                <Button variant='outlined' startIcon={<TuneRounded sx={{fontSize: 18}} />} onClick={(event) => setAnchor(event.currentTarget)}
+                    sx={(theme) => ({height: '42px', borderRadius: '14px', borderColor: activeFilters ? theme.palette.primary.main : theme.palette.borderPrimary,
+                        color: theme.palette.text.secondary, textTransform: 'none', fontWeight: 500, fontSize: '14px', padding: '0 20px',
+                        '&:hover': {borderColor: theme.palette.primary.main, backgroundColor: theme.palette.backgroundSurfaceLight}})}>
                     Filters
                 </Button>
                 {canCreate && (
@@ -78,7 +80,7 @@ function ScheduleToolbar({view, date, tables, filters, canCreate, intervalMinute
                         background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
                         color: 'common.white',
                     })}>
-                        New reservation
+                        Add Reservation
                     </Button>
                 )}
             </Stack>
@@ -89,15 +91,9 @@ function ScheduleToolbar({view, date, tables, filters, canCreate, intervalMinute
                     </TextField>
                     <TextField select size='small' label='Status' value={filters.status} onChange={(event) => onFilters({...filters, status: event.target.value as ScheduleFilters['status']})}>
                         <MenuItem value='all'>All statuses</MenuItem>
-                        {STATUSES.map((status) => <MenuItem key={status} value={status}>{status.replaceAll('_', ' ')}</MenuItem>)}
+                        {STATUSES.map(({value, label}) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
                     </TextField>
-                    <TextField select size='small' label='Table' value={filters.tableId} onChange={(event) => onFilters({...filters, tableId: event.target.value})}>
-                        <MenuItem value=''>All tables</MenuItem>
-                        {tables.map((table) => <MenuItem key={table.id} value={table.id}>{table.label}</MenuItem>)}
-                    </TextField>
-                    <Tooltip title='Clear schedule filters'>
-                        <Button onClick={() => onFilters({status: 'all', tableId: ''})}>Clear filters</Button>
-                    </Tooltip>
+                    <Button variant='outlined' onClick={() => onFilters({status: 'all'})}>Clear Filters</Button>
                 </Stack>
             </Popover>
         </Stack>

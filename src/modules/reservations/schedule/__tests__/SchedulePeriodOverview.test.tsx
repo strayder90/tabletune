@@ -3,6 +3,7 @@ import {describe, expect, it, vi} from 'vitest';
 
 import SchedulePeriodOverview from '@modules/reservations/schedule/components/SchedulePeriodOverview';
 import {schedulePeriodDates} from '@modules/reservations/schedule/utils/scheduleLayout';
+import {ThemeProvider} from '@utils/mui';
 
 describe('SchedulePeriodOverview', () => {
     it('opens the selected day from a week overview', () => {
@@ -11,5 +12,13 @@ describe('SchedulePeriodOverview', () => {
             reservations={[]} tables={[]} onSelect={onSelect} />);
         fireEvent.click(screen.getByRole('button', {name: 'Open 2026-06-10, 0 reservations'}));
         expect(onSelect).toHaveBeenCalledWith('2026-06-10');
+    });
+
+    it('uses the shared status colors for week and month totals', () => {
+        render(<ThemeProvider><SchedulePeriodOverview dates={schedulePeriodDates('2026-06-10', 'month')}
+            selectedDate='2026-06-10' reservations={[]} tables={[]} onSelect={vi.fn()} /></ThemeProvider>);
+        expect(screen.getAllByText('0 reservations')[0]).toHaveStyle({color: '#8B5CF6'});
+        expect(screen.getAllByText('0 guests')[0]).toHaveStyle({color: '#22C55E'});
+        expect(screen.getAllByText('0 seated')[0]).toHaveStyle({color: '#F59E0B'});
     });
 });

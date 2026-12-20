@@ -50,17 +50,25 @@ function validateServiceBooking(reservation: ScheduleReservation): void {
  * changes to the same table, including changes made by the event workflow.
  */
 export async function writeReservationAtomically(
-    operation: {create: CreateData} | {id: string; changes: Changes; assignScheduled?: {organizationId: string; venueId: string};
+    request: {create: CreateData} | {id: string; changes: Changes; assignScheduled?: {organizationId: string; venueId: string};
         assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}} | {id: string; remove: true}
 ): Promise<string> {
-    const ref = 'create' in operation ? doc(collection(db, 'reservations')) : doc(db, 'reservations', operation.id);
+    const ref = 'create' in request ? doc(collection(db, 'reservations')) : doc(db, 'reservations', request.id);
 
     return runTransaction(db, async (transaction) => {
+        let operation = request;
         const snapshot = 'create' in operation ? null : await transaction.get(ref);
 
         if (snapshot && !snapshot.exists()) throw new FirestoreServiceError('reservation/not-found', 'Reservation not found');
         const before = snapshot?.exists()
             ? formatDocumentDates({id: ref.id, ...snapshot.data()}) as ScheduleReservation : null;
+
+        // Completing a restaurant booking releases only its own table assignment.
+        if ('create' in operation && 'serviceDate' in operation.create && operation.create.status === 'completed') {
+            operation = {...operation, create: {...operation.create, tableId: null}};
+        } else if ('changes' in operation && before?.bookingType === 'service' && operation.changes.status === 'completed') {
+            operation = {...operation, changes: {...operation.changes, tableId: null}};
+        }
 
         if ('changes' in operation && operation.assignScheduled) {
             const scope = operation.assignScheduled;
@@ -153,7 +161,7 @@ export async function writeReservationAtomically(
 
                 if (interval) {
                     if (Object.values(lock.entries).some((other) => bookingsConflict(interval, refreshBookingInterval(other, venue!)))) {
-                        throw new FirestoreServiceError('reservation/table-conflict', 'This table is already reserved during that time');
+                        throw new FirestoreServiceError('reservation/table-conflict', 'This table is already reserved during that time.');
                     }
                     lock.entries[ref.id] = interval;
                 }

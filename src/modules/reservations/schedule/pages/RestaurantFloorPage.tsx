@@ -16,10 +16,11 @@ import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
 import {getVenueServiceDate, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
-import type {TableStatus} from '@/types/firestore';
+import type {ReservationStatus, TableStatus} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES, bookingInterval, bookingsConflict, type TableBookingInterval} from '@/services/reservation-availability';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import SuccessBanner from '@modules/app/components/SuccessBanner';
+import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import FloorPlanPageShell from '@modules/floorEditor/components/FloorPlanPageShell';
@@ -73,7 +74,7 @@ function RestaurantFloorPage() {
     useEffect(() => {
         if (!notice) return;
 
-        const timer = window.setTimeout(() => setNotice(''), 4000);
+        const timer = window.setTimeout(() => setNotice(''), 5000);
 
         return () => window.clearTimeout(timer);
     }, [notice]);
@@ -82,17 +83,19 @@ function RestaurantFloorPage() {
     const today = venue.data ? getVenueServiceDate({...venue.data, timeZone}, new Date(now)) : new Date(now).toISOString().slice(0, 10);
     const params = new URLSearchParams(location.search);
     const requestedDate = params.get('date');
-    const highlightedTableId = params.get('highlight') ?? undefined;
+    const requestedHighlight = params.get('highlight') ?? undefined;
     const date = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && !Number.isNaN(Date.parse(requestedDate)) ? requestedDate : today;
     const search = `?date=${encodeURIComponent(date)}`;
-    const viewSearch = highlightedTableId ? `${search}&highlight=${encodeURIComponent(highlightedTableId)}` : search;
+    const viewSearch = requestedHighlight ? `${search}&highlight=${encodeURIComponent(requestedHighlight)}` : search;
     const floorPath = `/operations/reservations/floor/${floor.data?.id ?? floorId ?? ''}`;
     const draftAssignmentMode = Boolean(assignment && assignment.floorId === floorId && assignment.venueId === active.id &&
-        assignment.organizationId === active.organizationId && assignment.draft.date === date &&
+        assignment.organizationId === active.organizationId &&
         Number.isFinite(Date.parse(assignment.startsAt)) && Date.parse(assignment.endsAt) > Date.parse(assignment.startsAt));
     const existingAssignmentMode = Boolean(existing && existing.floorId === floorId && existing.venueId === active.id &&
-        existing.organizationId === active.organizationId && existing.date === date);
+        existing.organizationId === active.organizationId);
     const assignmentMode = draftAssignmentMode || existingAssignmentMode;
+    const assignmentDate = assignmentMode ? existing?.date ?? assignment?.draft.date : undefined;
+    const browsingOtherDate = Boolean(assignmentDate && assignmentDate !== date);
     const bookings = useScheduleReservations(active.organizationId, active.id,
         assignmentMode ? shiftScheduleDate(date, -2) : date, assignmentMode ? shiftScheduleDate(date, 2) : date, {refetchInterval: 30_000});
     const existingBooking = existingAssignmentMode ? (bookings.data ?? []).find((item) => item.id === existing?.reservationId &&
@@ -132,6 +135,8 @@ function RestaurantFloorPage() {
     const roomHeight = floor.data?.canvasHeight ?? ROOM_HEIGHT;
     const {viewport, containerSize, fitToScreen} = useFloorMapViewport(roomWidth, roomHeight);
     const statusMap: Record<string, TableStatus> = useMemo(() => deriveTableStatusMap(dayBookings, true), [dayBookings]);
+    const highlightedTableId = requestedHighlight && (statusMap[requestedHighlight] === 'reserved' || statusMap[requestedHighlight] === 'occupied')
+        ? requestedHighlight : undefined;
     const tableBookings = dayBookings.filter((item) => item.tableId === tableId && ACTIVE_RESERVATION_STATUSES.includes(item.status));
     const canCreate = can('reservations', PermissionAction.CREATE);
     const canUpdate = can('reservations', PermissionAction.UPDATE);
@@ -163,6 +168,19 @@ function RestaurantFloorPage() {
         navigate(`${floorPath}${viewSearch}`, {replace: true, state: routeState?.fromRestaurantSchedule ? {fromRestaurantSchedule: true} : null});
     }
 
+    function finishBooking(status: ReservationStatus) {
+        setNotice(reservationId ? 'Reservation updated.' : 'Reservation created.');
+
+        if (status !== 'completed') {
+            closeTable();
+
+            return;
+        }
+
+        setError('');
+        navigate(`${floorPath}${search}`, {replace: true, state: routeState?.fromRestaurantSchedule ? {fromRestaurantSchedule: true} : null});
+    }
+
     function openTable(id: string, suffix: string) {
         setError('');
         navigate(`${floorPath}/tables/${id}/${suffix}${viewSearch}`, {state: routeState?.fromRestaurantSchedule ? {fromRestaurantSchedule: true} : null});
@@ -177,7 +195,11 @@ function RestaurantFloorPage() {
     }
 
     function returnToSchedule() {
-        navigate('/operations/reservations/schedule', {replace: true, state: {restaurantScheduleDate: date}});
+        navigate('/operations/reservations/schedule', {replace: true, state: {restaurantScheduleDate: existing?.date ?? date}});
+    }
+
+    function changeWorkingDate(next?: string) {
+        navigate(next ? `${floorPath}?date=${encodeURIComponent(next)}` : floorPath, {replace: true, state: routeState});
     }
 
     async function confirmExistingAssignment() {
@@ -208,6 +230,12 @@ function RestaurantFloorPage() {
         }
 
         if (assignmentMode) {
+            if (browsingOtherDate) {
+                setTableNotice('Return to the reservation date to assign a table.');
+
+                return;
+            }
+
             if (existing ? !canUpdate : assignment?.reservation ? !canUpdate : !canCreate) {
                 setError('You do not have permission to assign this reservation.');
 
@@ -263,6 +291,8 @@ function RestaurantFloorPage() {
 
         try {
             await update.mutateAsync({reservationId: id, data: {status: 'checked_in'}});
+            setNotice('Reservation checked in.');
+            closeTable();
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : 'Unable to check in this reservation.');
         }
@@ -272,29 +302,37 @@ function RestaurantFloorPage() {
         <FloorPlanPageShell footer={<MobileBottomNav value={null} isMenuActive={isDrawerOpen} onChange={onMobileNav} />}>
             <FloorPlanPageHeader title='Restaurant floor' description={assignmentMode ? 'Select a table for this reservation.' : 'Select a table to view or add a reservation.'}
                 onBack={() => existing || routeState?.fromRestaurantSchedule ? returnToSchedule() : assignment ? returnToEditor() : onMobileNav('overview')} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0}
-                actions={(
+                actions={!assignment && !existing && (
                     <Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', width: {xs: '100%', sm: 'auto'}}}>
-                        <Button variant='outlined' disabled={Boolean(assignment || existing)} sx={{flex: {xs: '1 1 auto', sm: '0 0 auto'}}} onClick={() => navigate(floorPath, {replace: true})}>Today</Button>
+                        <Button variant='outlined' sx={{flex: {xs: '1 1 auto', sm: '0 0 auto'}}} onClick={() => changeWorkingDate()}>Today</Button>
                         <Box sx={{width: {xs: 'auto', sm: 170}, flex: {xs: '2 1 130px', sm: '0 0 auto'}, minWidth: 0, maxWidth: '100%'}}>
-                            <DatePicker label='Working date' value={dayjs(date)} format='DD/MMM/YYYY' closeOnSelect disabled={Boolean(assignment || existing)}
-                                slotProps={compactPickerSlotProps({disabled: Boolean(assignment || existing), error: false, shrinkLabel: true})}
+                            <DatePicker label='Working date' value={dayjs(date)} format='DD/MMM/YYYY' closeOnSelect
+                                slotProps={compactPickerSlotProps({disabled: false, error: false, shrinkLabel: true})}
                                 onChange={(value) => {
-                                    if (value?.isValid()) navigate(`${floorPath}?date=${encodeURIComponent(value.format('YYYY-MM-DD'))}`, {replace: true});
+                                    if (value?.isValid() && value.format('YYYY-MM-DD') !== date) changeWorkingDate(value.format('YYYY-MM-DD'));
                                 }} />
                         </Box>
-                        {!assignment && !existing && <Tooltip title='Open schedule' placement='top-end' arrow describeChild slotProps={{tooltip: {sx: {fontSize: '0.8rem'}}}}>
+                        <Tooltip title='Open schedule' placement='top-end' arrow describeChild slotProps={{tooltip: {sx: {fontSize: '0.8rem'}}}}>
                             <IconButton component={Link} to='/operations/reservations/schedule' aria-label='Open schedule' sx={{color: 'common.white'}}>
                                 <CalendarMonthOutlined sx={{fontSize: 28}} />
                             </IconButton>
-                        </Tooltip>}
+                        </Tooltip>
                     </Stack>
                 )} />
             {error && !tableId && <Alert severity='warning' onClose={() => setError('')}>{error}</Alert>}
-            {notice && <Container maxWidth='lg' sx={{pt: 1, flexShrink: 0}}>
+            {notice && <Container maxWidth='lg' sx={{pt: 2.5, flexShrink: 0}}>
                 <SuccessBanner message={notice} onClose={() => setNotice('')} />
             </Container>}
             <FloorPlanNotice message={tableNotice} onClose={() => setTableNotice(null)} />
-            {existingAssignmentMode && !loading && !failed && !existingBooking && <Alert severity='warning'>This reservation is no longer available for assignment.</Alert>}
+            {browsingOtherDate && <Container maxWidth='lg' sx={{pt: 1, flexShrink: 0}}>
+                <PageInfoBanner>
+                    <Stack direction={{xs: 'column', sm: 'row'}} spacing={1} sx={{alignItems: {sm: 'center'}, justifyContent: 'space-between'}}>
+                        <Typography variant='body2'>Return to the reservation date to assign a table.</Typography>
+                        <Button color='inherit' onClick={() => changeWorkingDate(assignmentDate)}>Return to reservation date</Button>
+                    </Stack>
+                </PageInfoBanner>
+            </Container>}
+            {existingAssignmentMode && !browsingOtherDate && !loading && !failed && !existingBooking && <Alert severity='warning'>This reservation is no longer available for assignment.</Alert>}
             <Box sx={{flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden'}}>
                 {failed ? <Alert severity='error' action={<Button color='inherit' onClick={() => {
                     void venue.refetch(); void floor.refetch(); void tables.refetch(); void bookings.refetch();
@@ -361,7 +399,7 @@ function RestaurantFloorPage() {
             {!loading && !failed && validFloor && selectedTable && ((action === 'add' && canCreate) || (action === 'edit' && canUpdate && editing)) && (
                 <RestaurantBookingDialog key={reservationId ?? 'new'}
                     reservation={editing?.bookingType === 'service' ? editing : undefined}
-                    floorId={floor.data?.id} tableId={selectedTable.id} serviceDate={date} onClose={closeTable} />
+                    floorId={floor.data?.id} tableId={selectedTable.id} serviceDate={date} onClose={closeTable} onSaved={finishBooking} />
             )}
             {existing && <AssignTableConfirmation table={selectedAssignTable}
                 guestName={guestDisplayName(guests.data?.find((guest) => guest.id === existingBooking?.guestId))}

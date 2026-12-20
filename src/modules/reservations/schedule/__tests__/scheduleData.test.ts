@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 
 import type {GuestProfile, ServiceReservation, Venue} from '@/types/firestore';
-import {getScheduleBookings, getScheduleMetrics, getScheduleWindow, guestDisplayName, isCancelled, reservationDate} from '@modules/reservations/schedule/utils/scheduleData';
+import {getScheduleBookings, getScheduleMetrics, getScheduleWindow, guestDisplayName, isCancelled, isScheduleVisible, reservationDate} from '@modules/reservations/schedule/utils/scheduleData';
 import {formatScheduleDate, formatScheduleTime, scheduleBlockPosition, schedulePeriodDates, shiftScheduleDate, shiftSchedulePeriod} from '@modules/reservations/schedule/utils/scheduleLayout';
 
 const booking: ServiceReservation = {
@@ -56,10 +56,23 @@ describe('schedule data', () => {
         expect(getScheduleMetrics([], []).occupancy).toBe(0);
         expect(getScheduleBookings(reservations, [guest], true)).toHaveLength(3);
         expect(getScheduleBookings([booking], [guest], true)[0]).toMatchObject({guestName: 'Ada Lee', editable: true});
-        expect(getScheduleBookings([{...booking, status: 'completed'}], [], true)[0]).toMatchObject({guestName: 'Guest', editable: false});
+        expect(getScheduleBookings([{...booking, status: 'completed', tableId: null}], [], true)).toEqual([]);
         expect(getScheduleBookings([{...booking, endsAt: 'invalid'}], [], true)).toEqual([]);
         expect(guestDisplayName(undefined)).toBe('Guest');
         expect(isCancelled({...booking, status: 'no_show'})).toBe(true);
         expect(reservationDate(booking)).toBe(booking.serviceDate);
+    });
+
+    it('hides released service bookings from the schedule and metrics while retaining event history behavior', () => {
+        const released = {...booking, status: 'completed' as const, tableId: null};
+        const other = {...booking, id: 'other', status: 'confirmed' as const};
+        const event = {id: 'event-booking', organizationId: 'o', venueId: 'v', eventId: 'event', guestId: 'g', tableId: 't',
+            status: 'completed' as const, guestsCount: 2, date: '2026-06-10', time: '12:00', createdAt: '', updatedAt: '', createdBy: 'u',
+            deposit: 0, depositCurrency: '', notes: '', tag: null, reservedBy: 'u'};
+
+        expect(isScheduleVisible(released)).toBe(false);
+        expect(isScheduleVisible(event)).toBe(true);
+        expect(getScheduleBookings([released, other], [guest], true).map((item) => item.id)).toEqual(['other']);
+        expect(getScheduleMetrics([released, other], tables)).toEqual({reservations: 1, guests: 2, seatedTables: 0, totalTables: 2, occupancy: 0});
     });
 });

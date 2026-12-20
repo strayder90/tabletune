@@ -60,7 +60,8 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
     },
 }));
 vi.mock('@modules/reservations/schedule/components/RestaurantBookingDialog', () => ({
-    default: ({tableId}: {tableId: string}) => <div>Booking for {tableId}</div>,
+    default: ({tableId, reservation, onSaved}: {tableId: string; reservation?: unknown; onSaved: (status: string) => void}) =>
+        <div>Booking for {tableId}{reservation && <button onClick={() => onSaved('completed')}>Save as Free</button>}</div>,
 }));
 
 import RestaurantFloorPage from '@modules/reservations/schedule/pages/RestaurantFloorPage';
@@ -253,6 +254,22 @@ describe('RestaurantFloorPage', () => {
         expect(screen.getByText('Reservation Details')).toBeInTheDocument();
     });
 
+    test('does not pulse a free table from a stale highlight link', () => {
+        renderFloor('/operations/reservations/floor/floor?date=2026-01-15&highlight=table');
+        expect(mocks.highlight).toHaveBeenLastCalledWith(undefined, false);
+    });
+
+    test('clears the highlight from the return URL after releasing a booking', () => {
+        mocks.bookings = [{id: 'booking', bookingType: 'service', tableId: 'table', guestId: 'guest',
+            status: 'checked_in', guestsCount: 2, serviceDate: '2026-01-15',
+            startsAt: '2026-01-15T12:00:00Z', endsAt: '2026-01-15T13:00:00Z'}];
+        renderFloor('/operations/reservations/floor/floor/tables/table/reservations/booking/edit?date=2026-01-15&highlight=table');
+        fireEvent.click(screen.getByRole('button', {name: 'Save as Free'}));
+        expect(screen.getByTestId('location')).toHaveTextContent('/operations/reservations/floor/floor?date=2026-01-15');
+        expect(screen.getByTestId('location')).not.toHaveTextContent('highlight=');
+        expect(mocks.highlight).toHaveBeenLastCalledWith(undefined, false);
+    });
+
     test('does not confirm an existing assignment without update access or for a conflicting table', () => {
         mocks.bookings = [{id: 'booking', bookingType: 'service', organizationId: 'org', venueId: 'venue', tableId: null,
             serviceDate: '2026-01-15', status: 'waiting', guestsCount: 2,
@@ -300,16 +317,41 @@ describe('RestaurantFloorPage', () => {
         expect(screen.queryByText('Assign Table')).not.toBeInTheDocument();
     });
 
-    test('keeps the working date fixed and restores the draft with Back', () => {
+    test('restores the draft with Back', () => {
         renderFloor({pathname: '/operations/reservations/floor/floor', search: '?date=2026-01-15', state: {
             restaurantAssignment: {floorId: 'floor', venueId: 'venue', organizationId: 'org',
                 startsAt: '2026-01-15T12:00:00Z', endsAt: '2026-01-15T13:00:00Z',
                 draft: {date: '2026-01-15', count: '2', status: 'confirmed', notes: 'Window'}},
         }});
-        expect(screen.getByRole('button', {name: 'Today'})).toBeDisabled();
+        expect(screen.queryByRole('button', {name: 'Today'})).not.toBeInTheDocument();
+        expect(screen.queryByText('Working date')).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', {name: 'Back'}));
         expect(screen.getByText('Schedule destination')).toBeInTheDocument();
         expect(screen.getByTestId('location-state')).toHaveTextContent('"notes":"Window"');
+    });
+
+    test.each(['draft', 'existing'])('restores a %s assignment from another date without exposing date controls', (mode) => {
+        const state = mode === 'draft' ? {restaurantAssignment: {floorId: 'floor', venueId: 'venue', organizationId: 'org',
+            startsAt: '2026-01-15T12:00:00Z', endsAt: '2026-01-15T13:00:00Z',
+            draft: {date: '2026-01-15', count: '2', notes: 'Window'}}} : {restaurantExistingAssignment: {
+            floorId: 'floor', venueId: 'venue', organizationId: 'org', reservationId: 'booking', originalTableId: null, date: '2026-01-15'}};
+        mocks.bookings = [{id: 'booking', bookingType: 'service', organizationId: 'org', venueId: 'venue', tableId: null,
+            serviceDate: '2026-01-15', status: 'waiting', guestsCount: 2, startsAt: '2026-01-15T12:00:00Z', endsAt: '2026-01-15T13:00:00Z'}];
+        renderFloor({pathname: '/operations/reservations/floor/floor', search: '?date=2026-01-16', state});
+        expect(screen.getByTestId('location')).toHaveTextContent('?date=2026-01-16');
+        expect(screen.getByTestId('location-state')).toHaveTextContent('2026-01-15');
+        expect(screen.queryByRole('button', {name: 'Today'})).not.toBeInTheDocument();
+        expect(screen.queryByText('Working date')).not.toBeInTheDocument();
+        expect(screen.getByRole('alert')).toHaveTextContent('Return to the reservation date to assign a table.');
+        fireEvent.click(screen.getByText('Select table'));
+        expect(screen.queryByText('Assign Table')).not.toBeInTheDocument();
+        expect(screen.queryByText('Schedule destination')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Return to reservation date'}));
+        expect(screen.getByTestId('location')).toHaveTextContent('?date=2026-01-15');
+        fireEvent.click(screen.getByText('Select table'));
+        if (mode === 'existing') expect(screen.getByText('Assign Table')).toBeInTheDocument();
+        else expect(screen.getByText('Schedule destination')).toBeInTheDocument();
     });
 
     test('browser Back returns to the saved schedule draft', () => {

@@ -244,6 +244,12 @@ describe('ScheduleReservationEditor', () => {
         expect(close).not.toHaveBeenCalled();
     });
 
+    it('does not allow a new reservation to be created as Free', () => {
+        render(<ScheduleReservationEditor {...props} onClose={vi.fn()} />);
+        fireEvent.mouseDown(screen.getByRole('combobox', {name: 'Status'}));
+        expect(screen.getByRole('option', {name: 'Free'})).toHaveAttribute('aria-disabled', 'true');
+    });
+
     it.each([['Free', 'completed', 'confirmed'], ['Occupied', 'checked_in', 'confirmed'], ['Reserved', 'confirmed', 'checked_in']] as const)(
         'saves %s using the existing reservation lifecycle', async (label, status, initialStatus) => {
             render(<ScheduleReservationEditor {...props} reservation={{...existing, tableId: 't', status: initialStatus}} onClose={vi.fn()} />);
@@ -251,7 +257,7 @@ describe('ScheduleReservationEditor', () => {
             fireEvent.click(screen.getByRole('option', {name: label}));
             fireEvent.click(screen.getByRole('button', {name: 'Save'}));
             await waitFor(() => expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({
-                reservationId: existing.id, data: expect.objectContaining({status}),
+                reservationId: existing.id, data: expect.objectContaining({status, tableId: label === 'Free' ? null : 't'}),
             })));
         }
     );
@@ -267,21 +273,13 @@ describe('ScheduleReservationEditor', () => {
         expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
     });
 
-    it('keeps the draft while choosing a table and saves it with the booking', async () => {
-        const close = vi.fn();
+    it('hides the floor map action for new reservations', () => {
         const pick = vi.fn();
         const common = {...props, canSelectTable: true, floorMap: {id: 'floor'} as never, onPickTable: pick,
-            tables: [...props.tables, {id: 't2', label: 'T2', capacity: 4}], onClose: close};
-        const view = render(<ScheduleReservationEditor {...common} />);
-        enterGuest();
-        fireEvent.change(screen.getByLabelText('Notes'), {target: {value: 'Window'}});
-        fireEvent.click(screen.getByRole('button', {name: 'Assign table'}));
-        const draft = pick.mock.calls[0]![0] as RestaurantEditorDraft;
-        view.rerender(<ScheduleReservationEditor {...common} key='returned' restoredDraft={{...draft, tableId: 't2'}} />);
-        expect(screen.getByLabelText('Notes')).toHaveValue('Window');
-        expect(screen.getByText('T2')).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', {name: 'Create'}));
-        await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({tableId: 't2', notes: 'Window'})));
+            onClose: vi.fn()};
+        render(<ScheduleReservationEditor {...common} />);
+        expect(screen.queryByRole('button', {name: 'Assign table'})).not.toBeInTheDocument();
+        expect(pick).not.toHaveBeenCalled();
     });
 
     it('tracks table changes in edit mode and preserves the draft on cancel', async () => {
@@ -307,7 +305,7 @@ describe('ScheduleReservationEditor', () => {
     it('hides table selection without permission and disables it without a floor', () => {
         const view = render(<ScheduleReservationEditor {...props} floorMap={{id: 'floor'} as never} onPickTable={vi.fn()} onClose={vi.fn()} />);
         expect(screen.queryByRole('button', {name: 'Assign table'})).not.toBeInTheDocument();
-        view.rerender(<ScheduleReservationEditor {...props} canSelectTable onPickTable={vi.fn()} onClose={vi.fn()} />);
+        view.rerender(<ScheduleReservationEditor {...props} reservation={existing} canSelectTable onPickTable={vi.fn()} onClose={vi.fn()} />);
         expect(screen.getByRole('button', {name: 'Assign table'})).toBeDisabled();
     });
 
@@ -382,5 +380,18 @@ describe('ScheduleReservationEditor', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
         expect(await screen.findByText('Table already reserved')).toBeInTheDocument();
         expect(close).not.toHaveBeenCalled();
+    });
+
+    it('shows table conflicts in a dismissible error banner', async () => {
+        mocks.update.mockRejectedValue(new Error('This table is already reserved during that time.'));
+        render(<ScheduleReservationEditor {...props} reservation={{...existing, tableId: 't'}} onClose={vi.fn()} />);
+        fireEvent.change(screen.getByLabelText('Notes'), {target: {value: 'Changed'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+        const banner = await screen.findByRole('alert');
+
+        expect(banner).toHaveTextContent('This table is already reserved during that time.');
+        expect(window.getComputedStyle(banner).borderLeftWidth).toBe('4px');
+        fireEvent.click(screen.getByRole('button', {name: 'Close'}));
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 });

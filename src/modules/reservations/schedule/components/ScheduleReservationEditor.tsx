@@ -1,11 +1,12 @@
 import {useMemo, useRef, useState} from 'react';
-import {Alert, Autocomplete, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, FormControlLabel, Grid, MenuItem, Stack, Switch, TextField, Tooltip, Typography} from '@mui/material';
+import {Autocomplete, Box, Button, Checkbox, Dialog, DialogActions, DialogContent, FormControlLabel, Grid, MenuItem, Stack, Switch, TextField, Tooltip, Typography} from '@mui/material';
 import {TableRestaurantOutlined} from '@mui/icons-material';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
 import {z} from 'zod';
 
 import FormDialogTitle from '@modules/app/components/FormDialogTitle';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 import FormTimePicker from '@modules/app/components/FormTimePicker';
 import {dialogSlotProps} from '@constants';
 import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
@@ -37,6 +38,7 @@ interface ScheduleReservationEditorProps {
     guests: GuestProfile[];
     operators: {id: string; label: string}[];
     onClose: () => void;
+    onSaved?: (status: ReservationStatus) => void;
 }
 
 const TABLE_RESERVATION_STATUS: Record<TableStatus, ReservationStatus> = {
@@ -94,7 +96,7 @@ function sameBookingInstant(input: string, timeZone: string, known: string | nul
 }
 
 function ScheduleReservationEditor({
-    reservation, organizationId, venueId, userId, serviceDate, timeZone, defaultTime, initialTableId, bookingSource = 'schedule', allowFollowingDay, floorMap, canSelectTable, restoredDraft, onPickTable, tables, guests, operators, onClose,
+    reservation, organizationId, venueId, userId, serviceDate, timeZone, defaultTime, initialTableId, bookingSource = 'schedule', allowFollowingDay, floorMap, canSelectTable, restoredDraft, onPickTable, tables, guests, operators, onClose, onSaved,
 }: ScheduleReservationEditorProps) {
     const create = useCreateServiceReservation();
     const update = useUpdateServiceReservation();
@@ -159,7 +161,9 @@ function ScheduleReservationEditor({
         !sameBookingInstant(end, timeZone, knownInstants.end, initialInstants.end),
     [reservation, firstName, lastName, phoneNumber, email, date, guestsCount, status, tableId, originalTableId, reservedBy, notes, initialValues,
         start, end, timeZone, knownInstants, initialInstants]);
-    const canSubmit = guestValid && timesValid && Number.isInteger(guestsCount) && guestsCount > 0 && Boolean(userId) && hasChanges && !pending;
+    const canRelease = Boolean(reservation || (useScheduled && scheduled));
+    const canSubmit = guestValid && timesValid && Number.isInteger(guestsCount) && guestsCount > 0 && Boolean(userId) &&
+        (status !== 'completed' || canRelease) && hasChanges && !pending;
 
     function changeTableStatus(next: TableStatus) {
         // Restore the original legacy status when the displayed choice is reverted.
@@ -238,7 +242,7 @@ function ScheduleReservationEditor({
             if (!Number.isInteger(guestsCount) || guestsCount < 1) throw new Error('Enter a valid guest count.');
             const table = tables.find((item) => item.id === tableId);
 
-            if (tableId && (!table || guestsCount > table.capacity)) throw new Error('The selected table cannot accommodate this party.');
+            if (status !== 'completed' && tableId && (!table || guestsCount > table.capacity)) throw new Error('The selected table cannot accommodate this party.');
 
             if (status === 'checked_in' && !tableId) throw new Error('Assign a table before checking in.');
             const [startDate] = start.split('T');
@@ -250,7 +254,7 @@ function ScheduleReservationEditor({
             if (startDate !== date && startDate !== shiftScheduleDate(date, 1)) {
                 throw new Error('The booking must start on the service date or the following day.');
             }
-            const data = {serviceDate: date, startsAt, endsAt, tableId: tableId || null, guestsCount, status, notes, reservedBy};
+            const data = {serviceDate: date, startsAt, endsAt, tableId: status === 'completed' ? null : tableId || null, guestsCount, status, notes, reservedBy};
 
             if (useScheduled && !scheduledSelectionValid) {
                 throw new Error('Select an available scheduled reservation.');
@@ -295,7 +299,9 @@ function ScheduleReservationEditor({
                     bookingSource: floorMode ? 'floor' : bookingSource,
                 });
             }
-            onClose();
+
+            if (onSaved) onSaved(status);
+            else onClose();
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : 'Unable to save reservation.');
         } finally {
@@ -385,7 +391,7 @@ function ScheduleReservationEditor({
                     ) : undefined} />
                 <DialogContent sx={{px: 1.5, py: 1}}>
                     <Stack spacing={1.5} sx={{pt: 1}}>
-                        {error && <Alert severity='error'>{error}</Alert>}
+                        {error && <ErrorBanner message={error} onClose={() => setError('')} />}
                         {floorMode && !reservation && (
                             <Stack spacing={1}>
                                 <FormControlLabel labelPlacement='start' sx={{justifyContent: 'space-between', ml: 0, mr: 0}}
@@ -441,7 +447,7 @@ function ScheduleReservationEditor({
                             <Grid size={{xs: 12, sm: 6}}>
                                 <TextField select size='small' label='Status' value={tableStatusForReservation(status)}
                                     onChange={(event) => changeTableStatus(event.target.value as TableStatus)} fullWidth>
-                                    <MenuItem value='free'>Free</MenuItem>
+                                    <MenuItem value='free' disabled={!canRelease}>Free</MenuItem>
                                     <MenuItem value='reserved'>Reserved</MenuItem>
                                     <MenuItem value='occupied' disabled={!tableId}>Occupied</MenuItem>
                                 </TextField>
@@ -457,7 +463,7 @@ function ScheduleReservationEditor({
                     </Stack>
                 </DialogContent>
                 <DialogActions sx={{px: 1.5, pb: 2, pt: 1.5, borderTop: '1px solid', borderColor: 'rgba(255, 255, 255, 0.22)'}}>
-                    {bookingSource === 'schedule' && canSelectTable && onPickTable && (
+                    {bookingSource === 'schedule' && reservation && canSelectTable && onPickTable && (
                         <Tooltip title='Assign reservation to a table' arrow placement='top-end'>
                             <span style={{marginRight: 'auto'}}>
                                 <Button variant='outlined' aria-label='Assign table' disabled={pending || !floorMap || !timesValid || !Number.isInteger(guestsCount) || guestsCount < 1}

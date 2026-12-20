@@ -28,14 +28,19 @@ table conflict transactions as the schedule. The reservations list also supports
 including date and table columns, and can switch between service and event bookings.
 The compact editor pairs Work date with Guests at equal widths directly above Starts and Ends, and pairs Status
 with Reserved by. Status offers Free, Reserved and Occupied, saving completed, confirmed and checked-in respectively.
-Free releases the table and completes the booking, making it non-editable on the schedule. An unchanged displayed choice
+Free clears the service booking's `tableId` and completes it. The transaction removes only that booking's lock entry,
+and the schedule excludes completed service bookings from blocks, assignment lists and totals. The floor clears the
+highlight after release and ignores stale highlights on free tables. New bookings cannot be created as Free.
+An unchanged displayed choice
 preserves its original legacy status. Occupied requires an assigned table. The floor's scheduled-booking switch appears above the contact fields and hides first and last
 name while requiring a booking selection. Phone and email remain visible. Changing Starts sets Ends one hour later
 in the venue timezone, including overnight rollover. Ends remains editable. Create and Save require valid names or
 a scheduled selection, a work date, a positive guest count and valid times. Notes follow these fields. The schedule
-opens the existing restaurant floor from the Table action. Selecting a table returns to the draft, and Back
-leaves the draft unchanged. The floor shows availability for the draft's time interval and checks table capacity.
-Unassigned or other-floor schedule entries open `ReservationDetailModal`. Its assignment action opens the same floor
+opens the existing restaurant floor from the Table action in edit mode. New reservations hide that action. Selecting a table returns to the draft, and Back
+leaves the draft unchanged. The floor displays daily statuses and checks interval conflicts and table capacity.
+The “Assign reservations” button opens a searchable picker of unassigned or other-floor service entries for the selected day,
+independent of status filters and guest search. Selecting an entry opens
+`ReservationDetailModal`. Its assignment action opens the same floor
 for the existing booking. `AssignTableConfirmation` is shared with the event assignment page. Confirming writes the
 table and confirmed status atomically, checking the original table and venue scope before the write. A successful
 assignment stays on the floor with a success banner and no pulse; cancellation and errors leave the operator on the floor.
@@ -44,11 +49,23 @@ and pending progress indicator.
 Scheduled bookings open the details modal. Its view action opens the active floor with `?highlight=` for the assigned
 table. `FloorCanvas` uses the shared `TableShape` operational pulse and the usual reserved blue border. Normal table
 clicks do not move the highlight.
+Guest-name search expands and fades in from the right beside the date, with an animated collapse and reduced-motion
+support. The closed field is inert and hidden from assistive technology. Search supports clearing or closing with Escape. Search highlights
+matching blocks and period cards without hiding other bookings. The day grid scrolls
+to the first visible match. Conflict messages use the shared error banner treatment with a red left border.
+Event bookings remain in the separate legacy notice.
 During assignment, the floor displays the normal service-date statuses and checks overlapping intervals separately.
 Existing-reservation assignment accepts only tables displayed as Free. Reserved or Occupied clicks show
 `FloorPlanNotice` with “Table has a different reservation assigned.” regardless of interval overlap. Draft assignment
 continues checking overlapping intervals and excludes the current reservation. Event assignment distinguishes its
 own table from another booking.
+ScheduleSummary opens `RestaurantFloorPage` for the selected date and active floor. Assignment hides Today and
+Working date. A restored assignment on another date shows `PageInfoBanner` with an action to return to the original
+reservation or draft date before assigning.
+`ScheduleToolbar` filters by Free, Reserved or Occupied. Free shows tables without active bookings on the selected
+day; Reserved and Occupied filter booking status. `ScheduleGrid` keeps the current-time line below sticky headers.
+`SchedulePeriodOverview` colors reservation, guest and seated counts purple, green and orange. Successful changes
+use `SuccessBanner` and dismiss after five seconds. Table conflicts show the shared service error message directly.
 Schedule details offer Check for assigned reserved bookings with update access. Unassigned bookings hide Check.
 Schedule blocks use the shared floor
 status colors, blue for reserved and orange for occupied. Floor reservation details omit Add reservation.

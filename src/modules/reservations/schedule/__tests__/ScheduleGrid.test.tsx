@@ -11,6 +11,30 @@ const booking: ScheduleBooking = {
 const tables = [{id: 't', label: 'T1', capacity: 4}, {id: 't2', label: 'T2', capacity: 2}];
 
 describe('ScheduleGrid', () => {
+    it('highlights all matching blocks and scrolls to the earliest visible match', () => {
+        const scroll = vi.fn();
+        const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
+
+        Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {configurable: true, value: scroll});
+
+        try {
+            const props = {tables, bookings: [booking, {...booking, id: 'later', guestName: 'Ben', tableId: 't2', startsAt: 30 * 60_000}],
+                windowStart: 0, windowEnd: 120 * 60_000, timeZone: 'UTC', now: NaN, intervalMinutes: 30,
+                onEdit: vi.fn(), onMove: vi.fn()};
+            const {rerender} = render(<ScheduleGrid {...props} matchedIds={new Set(['b', 'later'])} />);
+
+            expect(scroll).toHaveBeenCalledTimes(1);
+            expect(scroll.mock.instances[0]).toBe(screen.getByRole('button', {name: /Ada Lee/}));
+            expect(window.getComputedStyle(screen.getByRole('button', {name: /Ada Lee/})).borderWidth).toBe('2px');
+            expect(window.getComputedStyle(screen.getByRole('button', {name: /Ben/})).borderWidth).toBe('2px');
+            rerender(<ScheduleGrid {...props} matchedIds={new Set()} />);
+            expect(window.getComputedStyle(screen.getByRole('button', {name: /Ada Lee/})).borderWidth).toBe('1px');
+        } finally {
+            if (original) Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', original);
+            else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+        }
+    });
+
     it('uses the floor status colors regardless of tags or party size', () => {
         render(<ScheduleGrid tables={tables} bookings={[
             {...booking, tag: 'VIP', guestsCount: 8},
@@ -31,6 +55,15 @@ describe('ScheduleGrid', () => {
         expect(screen.getAllByText('00:30')).toHaveLength(2);
         fireEvent.click(screen.getByRole('button', {name: /Ada Lee/}));
         expect(onEdit).toHaveBeenCalledWith('b');
+    });
+
+    it('layers sticky table headers above the current-time line', () => {
+        render(<ScheduleGrid tables={tables} bookings={[]} windowStart={0} windowEnd={120 * 60_000}
+            timeZone='UTC' now={30 * 60_000} intervalMinutes={30} onEdit={vi.fn()} onMove={vi.fn()} />);
+        const header = screen.getByText('T1').parentElement!.parentElement!;
+        const timeLine = screen.getAllByText('00:30')[1]!.parentElement!.parentElement!;
+
+        expect(Number(window.getComputedStyle(header).zIndex)).toBeGreaterThan(Number(window.getComputedStyle(timeLine).zIndex));
     });
 
     it('does not make read-only bookings draggable or show an out-of-range indicator', () => {

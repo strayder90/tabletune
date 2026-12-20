@@ -9,7 +9,7 @@ import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useAppSelector} from '@redux/hooks';
 import {selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
 import {getServiceDayWindow, getVenueServiceDate, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
-import type {ServiceReservation} from '@/types/firestore';
+import type {ReservationStatus, ServiceReservation} from '@/types/firestore';
 
 import ScheduleReservationEditor from './ScheduleReservationEditor';
 
@@ -19,10 +19,11 @@ interface RestaurantBookingDialogProps {
     floorId?: string;
     serviceDate?: string;
     onClose: () => void;
+    onSaved?: (status: ReservationStatus) => void;
 }
 
 /** Shared entry point for restaurant bookings from the floor and reservation list. */
-function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, onClose}: RestaurantBookingDialogProps) {
+function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, onClose, onSaved}: RestaurantBookingDialogProps) {
     const active = useActiveVenue();
     const venue = useVenue(active.id);
     const floor = useActiveFloorMap(active.id, active.organizationId);
@@ -88,7 +89,7 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
             organizationId={active.organizationId} venueId={active.id} userId={user.uid}
             serviceDate={date} timeZone={zone} defaultTime={defaultTime}
             allowFollowingDay={Boolean(serviceWindow && instantToVenueParts(serviceWindow.end, zone).date > date)}
-            tables={availableTables} guests={guests.data ?? []} operators={operators} onClose={onClose} />
+            tables={availableTables} guests={guests.data ?? []} operators={operators} onClose={onClose} onSaved={onSaved} />
     );
 }
 

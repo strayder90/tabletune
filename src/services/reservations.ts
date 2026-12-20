@@ -355,6 +355,8 @@ export async function createServiceReservation(data: CreateServiceReservationInp
     try {
         return await writeReservationAtomically({create: data});
     } catch (error) {
+        if (error instanceof FirestoreServiceError && error.code === 'reservation/table-conflict') throw error;
+
         throw mapToFirestoreServiceError(error, 'Failed to create service reservation');
     }
 }
@@ -366,6 +368,8 @@ export async function updateServiceReservation(
     try {
         await writeReservationAtomically({id, changes: data, ...(assignScheduled ? {assignScheduled} : {}), ...(assignExisting ? {assignExisting} : {})});
     } catch (error) {
+        if (error instanceof FirestoreServiceError && error.code === 'reservation/table-conflict') throw error;
+
         throw mapToFirestoreServiceError(error, 'Failed to update service reservation');
     }
 }

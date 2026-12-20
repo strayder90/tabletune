@@ -100,6 +100,31 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
         expect((await getDoc(doc(holder.db!, 'reservationTableLocks', 'other'))).exists()).toBe(true);
     });
 
+    it('releases only the completed restaurant booking and retains other table locks and history', async () => {
+        const id = await writeReservationAtomically({create: input});
+        const other = await writeReservationAtomically({create: {...input, startsAt: input.endsAt, endsAt: '2026-06-10T14:00:00Z'}});
+
+        await writeReservationAtomically({id, changes: {status: 'completed'}});
+        expect((await getDoc(doc(holder.db!, 'reservations', id))).data()).toMatchObject({status: 'completed', tableId: null});
+        const lock = (await getDoc(doc(holder.db!, 'reservationTableLocks', 'table'))).data();
+
+        expect(Object.keys(lock?.entries ?? {})).toEqual([other]);
+        expect((await getDoc(doc(holder.db!, 'reservations', other))).data()).toMatchObject({status: 'confirmed', tableId: 'table'});
+        await expect(writeReservationAtomically({create: input})).resolves.toBeTruthy();
+        await expect(writeReservationAtomically({create: {...input, startsAt: input.endsAt, endsAt: '2026-06-10T14:00:00Z'}}))
+            .rejects.toMatchObject({code: 'reservation/table-conflict'});
+    });
+
+    it('preserves the event booking table reference on completion', async () => {
+        const id = await writeReservationAtomically({create: {
+            organizationId: 'org', venueId: 'venue', guestId: 'guest', tableId: 'table', status: 'confirmed',
+            guestsCount: 2, createdBy: 'owner', eventId: 'event', date: input.serviceDate, time: '12:00',
+        }});
+
+        await writeReservationAtomically({id, changes: {status: 'completed'}});
+        expect((await getDoc(doc(holder.db!, 'reservations', id))).data()).toMatchObject({status: 'completed', tableId: 'table'});
+    });
+
     it('blocks shared event conflicts and direct writes without a lock', async () => {
         await writeReservationAtomically({create: {
             organizationId: 'org', venueId: 'venue', guestId: 'guest', tableId: 'table', status: 'confirmed',
