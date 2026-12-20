@@ -25,6 +25,7 @@ import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
 import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
+import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 
 function AssignTablePage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -81,7 +82,18 @@ function AssignTablePage(): React.JSX.Element {
             const tableLabel = tables?.find(t => t.id === tableId)?.label ?? tableId;
             const status = tableStatusOverride[tableId];
 
+            setSnackbarMessage(null);
+
             if (status) {
+                const isOwnTable = existingReservations?.some((item) => item.id === reservationId && item.tableId === tableId);
+                const hasOtherBooking = existingReservations?.some((item) => item.id !== reservationId && item.tableId === tableId &&
+                    ACTIVE_RESERVATION_STATUSES.includes(item.status));
+
+                if (isOwnTable && !hasOtherBooking) {
+                    setSnackbarMessage('Table already has this reservation assigned.');
+
+                    return;
+                }
                 // Reserved or occupied — show snackbar
                 const statusLabel = status === 'reserved' ? 'reserved' : 'occupied';
                 setSnackbarMessage(`Table ${tableLabel} is currently ${statusLabel}`);
@@ -90,7 +102,7 @@ function AssignTablePage(): React.JSX.Element {
                 setSelectedAssignTable({id: tableId, label: tableLabel});
             }
         },
-        [tables, tableStatusOverride]
+        [tables, tableStatusOverride, existingReservations, reservationId]
     );
 
     const handleConfirmAssign = useCallback(async () => {

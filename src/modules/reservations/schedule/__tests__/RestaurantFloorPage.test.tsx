@@ -224,10 +224,11 @@ describe('RestaurantFloorPage', () => {
         expect(screen.getByRole('button', {name: 'Today'})).toBeEnabled();
     });
 
-    test('shows daily table statuses during assignment while allowing a non-overlapping booking', () => {
+    test.each([['confirmed', 'reserved'], ['checked_in', 'occupied']])(
+        'blocks an existing assignment to a displayed %s table even without a time overlap', (status, tableStatus) => {
         mocks.bookings = [{id: 'booking', bookingType: 'service', organizationId: 'org', venueId: 'venue', tableId: null,
             serviceDate: '2026-01-15', status: 'waiting', guestsCount: 2, startsAt: '2026-01-15T12:00:00Z', endsAt: '2026-01-15T13:00:00Z'},
-        {id: 'later', bookingType: 'service', tableId: 'table', serviceDate: '2026-01-15', status: 'checked_in',
+        {id: 'later', bookingType: 'service', tableId: 'table', serviceDate: '2026-01-15', status,
             startsAt: '2026-01-15T15:00:00Z', endsAt: '2026-01-15T16:00:00Z'},
         {id: 'reserved', bookingType: 'service', tableId: 'other', serviceDate: '2026-01-15', status: 'confirmed',
             startsAt: '2026-01-15T15:00:00Z', endsAt: '2026-01-15T16:00:00Z'}];
@@ -235,9 +236,11 @@ describe('RestaurantFloorPage', () => {
             restaurantExistingAssignment: {floorId: 'floor', venueId: 'venue', organizationId: 'org',
                 reservationId: 'booking', originalTableId: null, date: '2026-01-15'},
         }});
-        expect(mocks.canvas).toHaveBeenLastCalledWith({table: 'occupied', other: 'reserved'});
+        expect(mocks.canvas).toHaveBeenLastCalledWith({table: tableStatus, other: 'reserved'});
         fireEvent.click(screen.getByText('Select table'));
-        expect(screen.getByText('Assign Table')).toBeInTheDocument();
+        expect(screen.getByRole('alert')).toHaveTextContent('Table has a different reservation assigned.');
+        expect(screen.queryByText('Assign Table')).not.toBeInTheDocument();
+        expect(mocks.update).not.toHaveBeenCalled();
     });
 
     test('highlights only the requested table while preserving its reservation status in view mode', () => {
@@ -260,7 +263,7 @@ describe('RestaurantFloorPage', () => {
             reservationId: 'booking', originalTableId: null, date: '2026-01-15'}};
         const view = renderFloor({pathname: '/operations/reservations/floor/floor', search: '?date=2026-01-15', state});
         fireEvent.click(screen.getByText('Select table'));
-        expect(screen.getByText('This table is already reserved during the selected time.')).toBeInTheDocument();
+        expect(screen.getByRole('alert')).toHaveTextContent('Table has a different reservation assigned.');
         view.unmount();
         mocks.can.mockReturnValue(false);
         renderFloor({pathname: '/operations/reservations/floor/floor', search: '?date=2026-01-15', state});
@@ -270,8 +273,8 @@ describe('RestaurantFloorPage', () => {
         expect(mocks.update).not.toHaveBeenCalled();
     });
 
-    test('rejects a conflicting table and preserves the assignment draft', () => {
-        mocks.bookings = [{id: 'other', bookingType: 'service', tableId: 'table', status: 'confirmed', serviceDate: '2026-01-15',
+    test.each([['confirmed', 'reserved'], ['checked_in', 'occupied']])('shows a notice for a %s table and preserves the assignment draft', (status, tableStatus) => {
+        mocks.bookings = [{id: 'other', bookingType: 'service', tableId: 'table', status, serviceDate: '2026-01-15',
             startsAt: '2026-01-15T12:30:00Z', endsAt: '2026-01-15T13:30:00Z'}];
         renderFloor({pathname: '/operations/reservations/floor/floor', search: '?date=2026-01-15', state: {
             restaurantAssignment: {floorId: 'floor', venueId: 'venue', organizationId: 'org',
@@ -279,9 +282,22 @@ describe('RestaurantFloorPage', () => {
                 draft: {date: '2026-01-15', count: '2', status: 'confirmed'}},
         }});
         fireEvent.click(screen.getByText('Select table'));
-        expect(screen.getByText('This table is already reserved during the selected time.')).toBeInTheDocument();
-        expect(mocks.canvas).toHaveBeenLastCalledWith({table: 'reserved'});
+        expect(screen.getByRole('alert')).toHaveTextContent('Table has a different reservation assigned.');
+        expect(mocks.canvas).toHaveBeenLastCalledWith({table: tableStatus});
         expect(screen.queryByText('Schedule destination')).not.toBeInTheDocument();
+    });
+
+    test('blocks a displayed reserved table even when it belongs to the existing reservation', () => {
+        mocks.bookings = [{id: 'booking', bookingType: 'service', organizationId: 'org', venueId: 'venue', tableId: 'table',
+            serviceDate: '2026-01-15', status: 'confirmed', guestsCount: 2,
+            startsAt: '2026-01-15T12:00:00Z', endsAt: '2026-01-15T13:00:00Z'}];
+        renderFloor({pathname: '/operations/reservations/floor/floor', search: '?date=2026-01-15', state: {
+            restaurantExistingAssignment: {floorId: 'floor', venueId: 'venue', organizationId: 'org',
+                reservationId: 'booking', originalTableId: 'table', date: '2026-01-15'},
+        }});
+        fireEvent.click(screen.getByText('Select table'));
+        expect(screen.getByRole('alert')).toHaveTextContent('Table has a different reservation assigned.');
+        expect(screen.queryByText('Assign Table')).not.toBeInTheDocument();
     });
 
     test('keeps the working date fixed and restores the draft with Back', () => {

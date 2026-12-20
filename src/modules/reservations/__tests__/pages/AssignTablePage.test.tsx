@@ -508,6 +508,29 @@ describe('AssignTablePage', () => {
         expect(screen.queryByText('Assign Table')).not.toBeInTheDocument();
     });
 
+    test('distinguishes the reservation’s own table from another booking', () => {
+        mockUseTableStatusMap.mockReturnValue({'table-1': 'reserved'});
+        mockUseReservationsByEvent.mockReturnValue({data: [{...mockReservation, tableId: 'table-1'}], isLoading: false});
+
+        renderPage();
+        act(() => { MockFloorCanvas.mock.calls[0][0].onTableClick('table-1'); });
+        expect(screen.getByText('Table already has this reservation assigned.')).toBeInTheDocument();
+        expect(screen.queryByText('Assign Table')).not.toBeInTheDocument();
+    });
+
+    test('reports another booking even when the reservation also uses the table', () => {
+        mockUseTableStatusMap.mockReturnValue({'table-1': 'occupied'});
+        mockUseReservationsByEvent.mockReturnValue({data: [
+            {...mockReservation, tableId: 'table-1'},
+            {...mockReservation, id: 'other', tableId: 'table-1', status: 'checked_in'},
+        ], isLoading: false});
+
+        renderPage();
+        act(() => { MockFloorCanvas.mock.calls[0][0].onTableClick('table-1'); });
+        expect(screen.getByText('Table T-01 is currently occupied')).toBeInTheDocument();
+        expect(screen.queryByText('Assign Table')).not.toBeInTheDocument();
+    });
+
     test('canvas click clears the snackbar', () => {
         mockUseTableStatusMap.mockReturnValue({'table-1': 'reserved'});
 

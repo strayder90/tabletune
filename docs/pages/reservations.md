@@ -50,11 +50,15 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   reservations respectively. Free releases the table and completes the booking, which cannot be edited on the schedule.
   Existing legacy statuses are preserved when the displayed choice is unchanged.
 - The schedule editor's Table action opens the existing restaurant floor for the draft's working date.
-  Select a table to return to the draft, or use Back to return unchanged. The floor shows availability for the
-  draft's time interval and checks capacity. Create or Save commits the booking and table together, with conflict checks.
+  Select a table to return to the draft, or use Back to return unchanged. The floor displays the day's table statuses
+  and checks the draft's time interval and capacity. Selecting a conflicting reserved or occupied table shows the
+  floor notice “Table has a different reservation assigned.” Create or Save commits the booking and table together,
+  with conflict checks. The reservation's own table is not treated as a conflict.
 - Select an entry under **Unassigned or other floor** to open its reservation details. Operators with update access
   can use the table action to open the restaurant floor, choose a table and confirm with Assign. After success the
   floor stays open with a success banner and the reserved border. Cancel keeps the floor open, and errors leave the booking unchanged.
+  Only tables displayed as Free can open confirmation. Reserved and Occupied tables show the notice
+  “Table has a different reservation assigned.” even when their bookings do not overlap the selected reservation.
 - Select a scheduled booking to open its details. The table action for an assigned table on the active floor opens
   that floor in view mode, with a red pulsing highlight around the table. Reserved tables retain their blue border.
   Details show Reserved for pending or confirmed bookings. Operators with update access can check in an assigned

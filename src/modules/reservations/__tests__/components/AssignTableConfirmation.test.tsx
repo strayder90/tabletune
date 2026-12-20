@@ -13,6 +13,8 @@ describe('AssignTableConfirmation', () => {
         expect(screen.getByText('Assign Table')).toBeInTheDocument();
         expect(screen.getByText('Alex Smith')).toBeInTheDocument();
         expect(screen.getByText('T1')).toBeInTheDocument();
+        expect(screen.getByRole('separator')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Assign'})).toHaveClass('MuiButton-outlined', 'MuiButton-colorSuccess');
         fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
         fireEvent.click(screen.getByRole('button', {name: 'Assign'}));
         expect(onCancel).toHaveBeenCalledOnce();
@@ -21,6 +23,7 @@ describe('AssignTableConfirmation', () => {
         expect(screen.getByRole('button', {name: 'Assigning...'})).toBeDisabled();
         expect(screen.getByRole('button', {name: 'Cancel'})).toBeDisabled();
         expect(screen.getByRole('button', {name: 'Close'})).toBeDisabled();
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
         view.rerender(<AssignTableConfirmation {...props} table={null} />);
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });

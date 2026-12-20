@@ -39,10 +39,16 @@ Unassigned or other-floor schedule entries open `ReservationDetailModal`. Its as
 for the existing booking. `AssignTableConfirmation` is shared with the event assignment page. Confirming writes the
 table and confirmed status atomically, checking the original table and venue scope before the write. A successful
 assignment stays on the floor with a success banner and no pulse; cancellation and errors leave the operator on the floor.
+The confirmation follows the floor check-in dialog styling, including its divider, body spacing, outlined actions
+and pending progress indicator.
 Scheduled bookings open the details modal. Its view action opens the active floor with `?highlight=` for the assigned
 table. `FloorCanvas` uses the shared `TableShape` operational pulse and the usual reserved blue border. Normal table
 clicks do not move the highlight.
 During assignment, the floor displays the normal service-date statuses and checks overlapping intervals separately.
+Existing-reservation assignment accepts only tables displayed as Free. Reserved or Occupied clicks show
+`FloorPlanNotice` with “Table has a different reservation assigned.” regardless of interval overlap. Draft assignment
+continues checking overlapping intervals and excludes the current reservation. Event assignment distinguishes its
+own table from another booking.
 Schedule details offer Check for assigned reserved bookings with update access. Unassigned bookings hide Check.
 Schedule blocks use the shared floor
 status colors, blue for reserved and orange for occupied. Floor reservation details omit Add reservation.

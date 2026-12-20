@@ -24,6 +24,7 @@ import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler'
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import FloorPlanPageShell from '@modules/floorEditor/components/FloorPlanPageShell';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
+import FloorPlanNotice from '@modules/floorEditor/components/FloorPlanNotice';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
 import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
@@ -63,6 +64,7 @@ function RestaurantFloorPage() {
     const [selectedAssignTable, setSelectedAssignTable] = useState<{id: string; label: string} | null>(null);
     const [recentAssignment, setRecentAssignment] = useState<{id: string; tableId: string; date: string} | null>(null);
     const [notice, setNotice] = useState('');
+    const [tableNotice, setTableNotice] = useState<string | null>(null);
     useEffect(() => {
         const timer = window.setInterval(() => setNow(Date.now()), 30_000);
 
@@ -221,6 +223,18 @@ function RestaurantFloorPage() {
 
                 return;
             }
+
+            const displayedStatus = statusMap[id];
+            const conflict = (Boolean(existing) && (displayedStatus === 'reserved' || displayedStatus === 'occupied')) ||
+                conflictingBookings.some((booking) => booking.tableId === id);
+
+            if (conflict) {
+                setError('');
+                setTableNotice('Table has a different reservation assigned.');
+
+                return;
+            }
+
             const count = existing ? existingBooking?.guestsCount ?? 0 : Number(assignment?.draft.count);
 
             if (!table || !Number.isInteger(count) || count < 1 || table.capacity < count) {
@@ -229,13 +243,7 @@ function RestaurantFloorPage() {
                 return;
             }
 
-            const conflict = conflictingBookings.some((booking) => booking.tableId === id);
-
-            if (conflict) {
-                setError('This table is already reserved during the selected time.');
-
-                return;
-            }
+            setTableNotice(null);
 
             if (existing) {
                 setSelectedAssignTable({id, label: table.label});
@@ -285,6 +293,7 @@ function RestaurantFloorPage() {
             {notice && <Container maxWidth='lg' sx={{pt: 1, flexShrink: 0}}>
                 <SuccessBanner message={notice} onClose={() => setNotice('')} />
             </Container>}
+            <FloorPlanNotice message={tableNotice} onClose={() => setTableNotice(null)} />
             {existingAssignmentMode && !loading && !failed && !existingBooking && <Alert severity='warning'>This reservation is no longer available for assignment.</Alert>}
             <Box sx={{flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden'}}>
                 {failed ? <Alert severity='error' action={<Button color='inherit' onClick={() => {
