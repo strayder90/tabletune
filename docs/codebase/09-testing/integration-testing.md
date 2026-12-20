@@ -14,7 +14,7 @@ Integration coverage includes four Firestore-emulator rule suites, reservation t
 | Resource permissions | `scripts/rules-tests/resource-permissions-rules.test.mjs` | CRUD bit checks |
 
 ## Architecture
-`npm run test:rules` also runs `src/services/__tests__/reservation-transactions.emulator.test.ts` using `vitest.emulator.config.ts` to verify conflicts, moves and protected writes against the emulator.
+`npm run test:rules` also runs `src/services/__tests__/reservation-transactions.emulator.test.ts` using `vitest.emulator.config.ts` to verify conflicts, moves, scheduled assignments and service bookings for the default manager, hostess and staff reservation permissions against the emulator.
 `npm run test:rules` starts the Firestore emulator for project `demo-tabletune` via `firebase emulators:exec` and runs all four suites with `@firebase/rules-unit-testing`. These suites validate the deny-all root, tenant scoping, role ownership checks, and bitmask-based CRUD gates in `.config/firebase/firestore.rules`. Component-level integration uses `src/testing/setup.ts` and `src/testing/permissionGate.ts` to render guarded UI with auth and query state supplied.
 
 ## Implementation Details
@@ -31,7 +31,7 @@ The rule suites cover the helpers and collection rules documented in [Firestore 
 Integration tests depend on rule configuration in `.config/firebase/firestore.rules` and on the emulator tooling described in [Test Commands](test-commands.md). Guarded component behavior is defined in [Routing](../03-frontend/routing.md). Adjacent hub: [API and Integrations Overview](../08-api-and-integrations/api-overview.md).
 
 ## Important Considerations
-Rules passing in the emulator does not mean they are deployed to the live project; CI has no rules or index deploy step. Component integration tests use mocks, so they do not validate live Firebase behavior. No dedicated integration-test config exists beyond the shared Vitest setup and the rule script.
+Rules passing in the emulator does not mean they are deployed to the live project. CI deploys indexes and Hosting, while rules require a separate operator deployment. Component integration tests use mocks, so they do not validate live Firebase behavior.
 
 ## Related Documentation
 - [Section hub](testing-overview.md) and [Test Architecture](test-architecture.md).

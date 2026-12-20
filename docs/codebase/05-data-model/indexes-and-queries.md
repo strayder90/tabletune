@@ -25,7 +25,7 @@ Query key factories root at the collection name and expose `byVenue`, `byEvent`,
 Representative indexes:
 
 - `reservations(organizationId, venueId, serviceDate)` and `reservations(organizationId, venueId, date)` support date-range schedule reads for service and legacy event bookings.
-- If Firestore reports a failed precondition for a schedule range query, the client falls back to a tenant-scoped read and filters the venue and dates locally. Deploy the indexes to keep reads bounded by date.
+- If Firestore reports a failed precondition for a schedule or service range query, the client falls back to a tenant-scoped read and filters the venue and dates locally. This also supports the floor's scheduled-booking selector. Deploy the indexes to keep reads bounded by date.
 
 - `events(venueId ASC, dateIso DESC)` and `events(venueId, status, dateIso DESC)`
 - `tables(venueId, status)`

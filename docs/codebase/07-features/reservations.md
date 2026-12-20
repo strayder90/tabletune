@@ -26,10 +26,19 @@ opens the restaurant editor with that table selected. Selecting a booked table s
 with edit and check-in actions when permitted. The editor uses the same service reservation writes and
 table conflict transactions as the schedule. The reservations list also supports Restaurant service,
 including date and table columns, and can switch between service and event bookings.
-The compact editor pairs Guest name with Guests, Work date with Table, Starts with Ends, and Status
-with Reserved by on wider screens. Notes follow these fields. Create and Save submit new and existing
-bookings respectively. Overnight service can start the following day. The restaurant floor omits
-the event floor's pulsing selection overlay. Successful writes invalidate schedule queries.
+The compact editor pairs Work date with Guests at equal widths directly above Starts and Ends, and pairs Status
+with Reserved by. The floor's scheduled-booking switch appears above the contact fields and hides first and last
+name while requiring a booking selection. Phone and email remain visible. Changing Starts sets Ends one hour later
+in the venue timezone, including overnight rollover. Ends remains editable. Create and Save require valid names or
+a scheduled selection, a work date, a positive guest count and valid times. Notes follow these fields. The schedule
+preserves an existing table while hiding its selector. The floor fixes the selected table and offers
+a searchable Guest name selector for assigning unassigned scheduled bookings. Assignment updates
+the existing booking atomically and rejects bookings already assigned elsewhere. Legacy unassigned
+service bookings remain eligible. Create and Save submit new and existing bookings respectively.
+The selected booking must remain eligible for the venue and work date. Save requires a change from
+the initial values and is disabled again when changes are reverted, including times and contact details.
+Overnight service can start the following day. The restaurant floor omits the event floor's pulsing
+selection overlay. Successful writes invalidate schedule queries.
 
 Table actions use `/tables/:tableId/add` and `/tables/:tableId/details` beneath the floor route.
 Editing uses `/tables/:tableId/reservations/:reservationId/edit`. The service date is retained in the URL.

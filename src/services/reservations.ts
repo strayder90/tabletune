@@ -268,6 +268,22 @@ export async function deleteReservation(reservationId: string): Promise<void> {
 export async function getServiceReservations(
     organizationId: string, venueId: string, fromServiceDate: string, throughServiceDate: string
 ): Promise<ServiceReservation[]> {
+    try {
+        return await getServiceReservationsIndexed(organizationId, venueId, fromServiceDate, throughServiceDate);
+    } catch (error) {
+        if (!(error instanceof FirestoreServiceError) || !['failed-precondition', 'firestore/failed-precondition'].includes(error.code)) {
+            throw error;
+        }
+
+        const records = await getScheduleReservationsWithoutDateIndex(organizationId, venueId, fromServiceDate, throughServiceDate);
+
+        return records.filter((record): record is ServiceReservation => record.bookingType === 'service');
+    }
+}
+
+async function getServiceReservationsIndexed(
+    organizationId: string, venueId: string, fromServiceDate: string, throughServiceDate: string
+): Promise<ServiceReservation[]> {
     const records = await readFormattedDocuments<ServiceReservation>(() => query(
         collection(db, COLLECTION_NAME),
         where('organizationId', '==', organizationId),
@@ -285,7 +301,7 @@ export async function getScheduleReservations(
 ): Promise<ScheduleReservation[]> {
     try {
         const [service, events] = await Promise.all([
-            getServiceReservations(organizationId, venueId, fromServiceDate, throughServiceDate),
+            getServiceReservationsIndexed(organizationId, venueId, fromServiceDate, throughServiceDate),
             readFormattedDocuments<ScheduleReservation>(() => query(
                 collection(db, COLLECTION_NAME),
                 where('organizationId', '==', organizationId),
@@ -343,9 +359,11 @@ export async function createServiceReservation(data: CreateServiceReservationInp
     }
 }
 
-export async function updateServiceReservation(id: string, data: UpdateServiceReservationInput): Promise<void> {
+export async function updateServiceReservation(
+    id: string, data: UpdateServiceReservationInput, assignScheduled?: {organizationId: string; venueId: string}
+): Promise<void> {
     try {
-        await writeReservationAtomically({id, changes: data});
+        await writeReservationAtomically({id, changes: data, ...(assignScheduled ? {assignScheduled} : {})});
     } catch (error) {
         throw mapToFirestoreServiceError(error, 'Failed to update service reservation');
     }

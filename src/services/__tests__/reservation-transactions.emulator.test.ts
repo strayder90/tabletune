@@ -48,6 +48,34 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
         }})).resolves.toBeTruthy();
     });
 
+    it('assigns a scheduled booking only once when two tables compete', async () => {
+        const id = await writeReservationAtomically({create: {...input, tableId: null, bookingSource: 'schedule'}});
+        const assignScheduled = {organizationId: input.organizationId, venueId: input.venueId};
+        const results = await Promise.allSettled([
+            writeReservationAtomically({id, changes: {tableId: 'table'}, assignScheduled}),
+            writeReservationAtomically({id, changes: {tableId: 'other'}, assignScheduled}),
+        ]);
+
+        expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+        expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
+        expect(['table', 'other']).toContain((await getDoc(doc(holder.db!, 'reservations', id))).data()?.tableId);
+    });
+
+    it.each(['manager', 'hostess', 'staff'])('creates and assigns a service booking with the default %s reservation permissions', async (role) => {
+        await env.withSecurityRulesDisabled(async (context) => {
+            const db = context.firestore();
+
+            await setDoc(doc(db, 'users', role), {role, roleId: `org:${role}`, organizationId: 'org'});
+            await setDoc(doc(db, 'roles', `org:${role}`), {organizationId: 'org', permissions: {reservations: 7}});
+        });
+        holder.db = env.authenticatedContext(role).firestore() as unknown as Firestore;
+        const id = await writeReservationAtomically({create: {...input, createdBy: role, reservedBy: role, tableId: null, bookingSource: 'schedule'}});
+
+        await expect(writeReservationAtomically({id, changes: {tableId: 'table'},
+            assignScheduled: {organizationId: 'org', venueId: 'venue'}})).resolves.toBe(id);
+        expect((await getDoc(doc(holder.db!, 'reservations', id))).data()?.tableId).toBe('table');
+    });
+
     it('releases and moves table locks on updates and deletion', async () => {
         const id = await writeReservationAtomically({create: input});
         await writeReservationAtomically({id, changes: {tableId: 'other'}});

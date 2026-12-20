@@ -15,7 +15,7 @@ function FormTimePicker({label, value, onChange, options}: FormTimePickerProps) 
         <TimePicker
             label={label}
             value={value ? dayjs(value, 'HH:mm') : null}
-            onChange={(time) => onChange(time ? time.format('HH:mm') : '')}
+            onChange={(time) => onChange(time?.isValid() ? time.format('HH:mm') : '')}
             ampm={false}
             closeOnSelect
             slotProps={compactPickerSlotProps(options)}

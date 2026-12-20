@@ -32,11 +32,12 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
     const owner = useUser(active.ownerId);
     const user = useAppSelector(selectUser);
     const operator = useUser(user?.uid);
-    const failed = venue.isError || (!floorId && floor.isError) || tables.isError;
-    const loading = venue.isLoading || (!floorId && floor.isLoading) || tables.isLoading;
+    const failed = venue.isError || (!floorId && floor.isError) || tables.isError || guests.isError;
+    const loading = venue.isLoading || (!floorId && floor.isLoading) || tables.isLoading || guests.isLoading;
 
     if (failed || loading || !active.id || !active.organizationId || !user?.uid || !venue.data) {
         const reason = venue.isError ? 'The venue could not be loaded.'
+            : guests.isError ? 'Guest details could not be loaded.'
             : tables.isError || (!floorId && floor.isError) ? 'The floor tables could not be loaded.'
                 : !user?.uid ? 'Sign in to create a reservation.' : 'Select an available venue first.';
 
@@ -53,7 +54,7 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
         );
     }
 
-    const {timeZone: zone, isFallback} = resolveVenueTimeZone(venue.data.timeZone);
+    const {timeZone: zone} = resolveVenueTimeZone(venue.data.timeZone);
     const date = reservation?.serviceDate ?? serviceDate ?? getVenueServiceDate({...venue.data, timeZone: zone}, new Date());
     let serviceWindow: ReturnType<typeof getServiceDayWindow> = null;
 
@@ -70,10 +71,10 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
 
     return (
         <ScheduleReservationEditor reservation={reservation} initialTableId={tableId}
+            bookingSource={tableId ? 'floor' : 'list'}
             organizationId={active.organizationId} venueId={active.id} userId={user.uid}
             serviceDate={date} timeZone={zone} defaultTime={defaultTime}
             allowFollowingDay={Boolean(serviceWindow && instantToVenueParts(serviceWindow.end, zone).date > date)}
-            notice={isFallback ? `Venue timezone is not configured. Using ${zone} from this device. Set the venue timezone to keep times consistent across devices.` : undefined}
             tables={availableTables} guests={guests.data ?? []} operators={operators} onClose={onClose} />
     );
 }

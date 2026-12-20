@@ -3,7 +3,7 @@ import {collection, doc, getDocs, query, runTransaction, serverTimestamp, Timest
 import {db} from '@/firebase/firebase';
 import type {CreateReservationInput, CreateServiceReservationInput, ScheduleReservation, UpdateReservationInput, UpdateServiceReservationInput, Venue} from '@/types/firestore';
 import {formatDocumentDates} from '@/utils/date-utils';
-import {bookingInterval, bookingsConflict, refreshBookingInterval, type TableBookingInterval} from '@/services/reservation-availability';
+import {ACTIVE_RESERVATION_STATUSES, bookingInterval, bookingsConflict, refreshBookingInterval, type TableBookingInterval} from '@/services/reservation-availability';
 import {FirestoreServiceError} from '@/services/errors';
 
 type Changes = UpdateReservationInput | UpdateServiceReservationInput;
@@ -50,7 +50,7 @@ function validateServiceBooking(reservation: ScheduleReservation): void {
  * changes to the same table, including changes made by the event workflow.
  */
 export async function writeReservationAtomically(
-    operation: {create: CreateData} | {id: string; changes: Changes} | {id: string; remove: true}
+    operation: {create: CreateData} | {id: string; changes: Changes; assignScheduled?: {organizationId: string; venueId: string}} | {id: string; remove: true}
 ): Promise<string> {
     const ref = 'create' in operation ? doc(collection(db, 'reservations')) : doc(db, 'reservations', operation.id);
 
@@ -60,6 +60,17 @@ export async function writeReservationAtomically(
         if (snapshot && !snapshot.exists()) throw new FirestoreServiceError('reservation/not-found', 'Reservation not found');
         const before = snapshot?.exists()
             ? formatDocumentDates({id: ref.id, ...snapshot.data()}) as ScheduleReservation : null;
+
+        if ('changes' in operation && operation.assignScheduled) {
+            const scope = operation.assignScheduled;
+
+            if (!before || before.bookingType !== 'service' || before.organizationId !== scope.organizationId ||
+                before.venueId !== scope.venueId || before.tableId || (before.bookingSource && before.bookingSource !== 'schedule') ||
+                !ACTIVE_RESERVATION_STATUSES.includes(before.status)) {
+                throw new FirestoreServiceError('reservation/not-available', 'This scheduled reservation is no longer available for assignment.');
+            }
+        }
+
         const after = 'remove' in operation ? null : {
             ...before,
             ...('create' in operation ? {status: 'pending'} : {}),

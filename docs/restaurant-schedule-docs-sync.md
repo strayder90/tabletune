@@ -2,9 +2,19 @@
 
 ## Restaurant booking editor
 
-The floor, schedule and reservation list share a compact editor. Guest name and party size,
-Work date and Table, Starts and Ends, and Status and Reserved by are paired on wider screens.
-The editor uses the shared date and time pickers. A following-day start can be selected for
+The floor, schedule and reservation list share a compact editor. The floor's scheduled-booking switch
+appears above the contact fields. Selecting it hides first and last name and requires a scheduled
+booking selection. Phone and email remain visible. Work date and Guests have equal widths directly
+above Starts and Ends. Changing Starts sets Ends one hour later in the venue timezone, including
+overnight rollover. Ends can still be edited. Create and Save require valid names or a scheduled
+selection, a work date, a positive guest count and valid times. Scheduled selection must remain eligible
+for the venue and work date. Save also requires a change from the original values and becomes disabled
+again when changes are reverted. Status and Reserved by are also paired.
+The floor fixes the selected table and can assign an unassigned scheduled
+booking using the searchable Guest name selector. Assignment updates the existing document
+atomically and rejects bookings already assigned elsewhere. Legacy unassigned service bookings
+remain eligible. The schedule preserves any assigned table when editing. The editor uses the shared
+date and time pickers. A following-day start can be selected for
 overnight service, and an end time at or before the start time rolls into the next day.
 New bookings use Create and existing bookings use Save. The restaurant floor does not show
 the pulsing red selection overlay used by the event floor.

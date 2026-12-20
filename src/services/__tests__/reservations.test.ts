@@ -6,6 +6,7 @@ import {
     getReservationsByEventWithStatus,
     getReservationsByVenue,
     getServiceReservationsByVenue,
+    getServiceReservations,
     getReservationsByGuest,
     getScheduleReservations,
     createReservation,
@@ -100,6 +101,33 @@ describe('reservations service', () => {
     };
 
     describe('schedule reads', () => {
+        test('falls back to scoped service bookings when the service-date index is unavailable', async () => {
+            const records = [
+                {id: 'service', organizationId: 'org-1', venueId, bookingType: 'service', serviceDate: '2026-06-10'},
+                {id: 'event', organizationId: 'org-1', venueId, date: '2026-06-10'},
+                {id: 'other-venue', organizationId: 'org-1', venueId: 'other', bookingType: 'service', serviceDate: '2026-06-10'},
+                {id: 'other-org', organizationId: 'other', venueId, bookingType: 'service', serviceDate: '2026-06-10'},
+                {id: 'other-date', organizationId: 'org-1', venueId, bookingType: 'service', serviceDate: '2026-06-11'},
+            ];
+
+            firestoreModuleMocks.getDocsMock
+                .mockRejectedValueOnce({code: 'failed-precondition', message: 'Index required'})
+                .mockResolvedValueOnce({docs: records.map((record) => ({id: record.id, data: () => record}))});
+
+            const result = await getServiceReservations('org-1', venueId, '2026-06-10', '2026-06-10');
+
+            expect(result.map((record) => record.id)).toEqual(['service']);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', 'org-1');
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('venueId', '==', venueId);
+        });
+
+        test('propagates service query errors other than a missing index', async () => {
+            firestoreModuleMocks.getDocsMock.mockRejectedValue({code: 'permission-denied', message: 'Denied'});
+            await expect(getServiceReservations('org-1', venueId, '2026-06-10', '2026-06-10'))
+                .rejects.toMatchObject({code: 'permission-denied'});
+            expect(firestoreModuleMocks.getDocsMock).toHaveBeenCalledTimes(1);
+        });
+
         test('falls back to a tenant-scoped read when the date index is unavailable', async () => {
             const records = [
                 {id: 'service', organizationId: 'org-1', venueId, bookingType: 'service', serviceDate: '2026-06-10'},

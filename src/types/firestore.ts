@@ -478,6 +478,7 @@ export interface Reservation {
 /** Restaurant bookings share the reservations collection with event bookings. */
 export interface ServiceReservation extends Omit<Reservation, 'eventId' | 'bookingType' | 'date' | 'time'> {
     bookingType: 'service';
+    bookingSource?: 'schedule' | 'floor' | 'list';
     eventId?: null;
     /** Local operating date in the venue's timezone, independent of midnight. */
     serviceDate: string;
@@ -579,6 +580,7 @@ export interface CreateReservationInput {
 }
 
 export interface CreateServiceReservationInput {
+    bookingSource?: 'schedule' | 'floor' | 'list';
     organizationId: string;
     venueId: string;
     guestId: string;
