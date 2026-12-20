@@ -5,6 +5,8 @@ import {resolve} from 'path';
 
 // https://vitejs.dev/config/
 export default defineConfig({
+    // The local emulator stack must never load the normal Firebase .env files.
+    ...(process.env.VITE_USE_FIREBASE_EMULATORS === 'true' ? {envDir: false} : {}),
     plugins: [
         react(),
         VitePWA({

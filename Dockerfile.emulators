@@ -1,0 +1,14 @@
+FROM eclipse-temurin:25-jre AS java
+FROM node:24
+COPY --from=java /opt/java/openjdk /opt/java/openjdk
+ENV JAVA_HOME=/opt/java/openjdk
+ENV PATH="/opt/java/openjdk/bin:${PATH}"
+ENV CI=true
+WORKDIR /usr/src/app
+COPY package.json package-lock.json .npmrc ./
+RUN npm ci --no-audit --no-fund
+COPY firebase.emulators.json ./
+COPY .config/firebase/ .config/firebase/
+COPY scripts/seed-local-emulators.mjs scripts/seed-local-emulators.mjs
+COPY scripts/start-local-emulators.sh scripts/start-local-emulators.sh
+CMD ["sh", "scripts/start-local-emulators.sh"]

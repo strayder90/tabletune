@@ -166,14 +166,16 @@ function RestaurantFloorPage() {
                                 roomWidth={roomWidth} roomHeight={roomHeight} onTableClick={selectTable} tableStatusOverride={statusMap} />
                         )}
             </Box>
-            <ReservationDetailModal open={action === 'details' && Boolean(selectedTable) && validFloor && Boolean(detail)}
-                reservation={detail} onClose={closeTable} hideFloorPlanAction canUpdateReservation={canUpdate}
-                onEdit={canUpdate && singleServiceBooking && tableId
-                    ? () => openTable(tableId, `reservations/${singleServiceBooking.id}/edit`) : undefined}
-                onCheckIn={canUpdate ? (id) => { void checkIn(id); } : undefined}
-                onAddForTable={canCreate && tableId ? () => openTable(tableId, 'add') : undefined}
-                isCheckInPending={update.isPending} errorMessage={error} />
-            <Dialog open={action === 'details' && Boolean(selectedTable) && validFloor && !detail} onClose={closeTable} fullWidth maxWidth='sm'>
+            {action === 'details' && !loading && !failed && selectedTable && validFloor && detail && (
+                <ReservationDetailModal open reservation={detail} onClose={closeTable} hideFloorPlanAction canUpdateReservation={canUpdate}
+                    onEdit={canUpdate && singleServiceBooking && tableId
+                        ? () => openTable(tableId, `reservations/${singleServiceBooking.id}/edit`) : undefined}
+                    onCheckIn={canUpdate ? (id) => { void checkIn(id); } : undefined}
+                    onAddForTable={canCreate && tableId ? () => openTable(tableId, 'add') : undefined}
+                    isCheckInPending={update.isPending} errorMessage={error} />
+            )}
+            {action === 'details' && !loading && !failed && selectedTable && validFloor && !detail && (
+            <Dialog open onClose={closeTable} fullWidth maxWidth='sm'>
                 <DialogTitle>Table {selectedTable?.label ?? ''}</DialogTitle>
                 <DialogContent>
                     <Stack spacing={1.5}>
@@ -206,7 +208,8 @@ function RestaurantFloorPage() {
                     {canCreate && <Button variant='contained' onClick={() => openTable(tableId!, 'add')}>Add reservation</Button>}
                 </DialogActions>
             </Dialog>
-            {validFloor && selectedTable && ((action === 'add' && canCreate) || (action === 'edit' && canUpdate && editing)) && (
+            )}
+            {!loading && !failed && validFloor && selectedTable && ((action === 'add' && canCreate) || (action === 'edit' && canUpdate && editing)) && (
                 <RestaurantBookingDialog key={reservationId ?? 'new'}
                     reservation={editing?.bookingType === 'service' ? editing : undefined}
                     floorId={floor.data?.id} tableId={selectedTable.id} serviceDate={date} onClose={closeTable} />

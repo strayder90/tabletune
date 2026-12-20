@@ -3,6 +3,7 @@ import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/
 
 import {db} from '@/firebase/firebase';
 import {firebaseConfig} from '@/firebase/config';
+import {useFirebaseEmulators} from '@/firebase/emulator-config';
 import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
 import type {AppUser, CreateAppUserInput, UpdateAppUserInput} from '@/types/firestore';
@@ -177,7 +178,11 @@ function mapIdentityToolkitError(error: unknown, context: string): FirestoreServ
 }
 
 function identityToolkitEndpoint(action: 'accounts:signUp' | 'accounts:delete'): string {
-    return `${IDENTITY_TOOLKIT_URL}/${action}?key=${firebaseConfig.apiKey}`;
+    const base = useFirebaseEmulators
+        ? 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1'
+        : IDENTITY_TOOLKIT_URL;
+
+    return `${base}/${action}?key=${firebaseConfig.apiKey}`;
 }
 
 /**

@@ -1,0 +1,51 @@
+name: tabletune-local
+services:
+  emulators:
+    image: tabletune-local-emulators
+    build:
+      context: .
+      dockerfile: Dockerfile.emulators
+    ports:
+      - '127.0.0.1:8080:8080'
+      - '127.0.0.1:9099:9099'
+    volumes:
+      - emulator_data:/data
+      - emulator_cache:/root/.cache/firebase/emulators
+    stop_signal: SIGINT
+    stop_grace_period: 60s
+    healthcheck:
+      test: ['CMD', 'node', '-e', "Promise.all([8080,9099].map(p=>fetch('http://127.0.0.1:'+p).then(()=>true))).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
+  seed:
+    image: tabletune-local-emulators
+    pull_policy: never
+    command: ['node', 'scripts/seed-local-emulators.mjs']
+    environment:
+      GCLOUD_PROJECT: demo-tabletune
+      FIRESTORE_EMULATOR_HOST: emulators:8080
+      FIREBASE_AUTH_EMULATOR_HOST: emulators:9099
+    depends_on:
+      emulators:
+        condition: service_healthy
+  app:
+    build:
+      context: .
+      target: development
+    command: ['npm', 'run', 'start', '--', '--host', '0.0.0.0']
+    environment:
+      VITE_USE_FIREBASE_EMULATORS: 'true'
+    ports:
+      - '127.0.0.1:5174:5173'
+    volumes:
+      - .:/usr/src/app
+      - app_node_modules:/usr/src/app/node_modules
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+volumes:
+  app_node_modules:
+  emulator_data:
+  emulator_cache:

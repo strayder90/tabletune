@@ -43,6 +43,7 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
 - `/operations/reservations/floor` → interactive restaurant floor for the active venue, gated by reservations READ.
   Select a service date and table to view bookings or create a reservation. The canvas cannot move tables.
 - `/operations/reservations/floor/:floorId` supports table add, details and service reservation edit routes.
+  Details appear after booking data loads and close immediately when opening Add or Edit.
 - `/operations/reservations?mode=restaurant` → restaurant bookings in the list. Add and edit use the shared
   service editor without an event. Select an event to return to the event list.
 

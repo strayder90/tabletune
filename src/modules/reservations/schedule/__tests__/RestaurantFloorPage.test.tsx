@@ -130,6 +130,26 @@ describe('RestaurantFloorPage', () => {
         renderFloor();
         fireEvent.click(screen.getByText('Select table'));
         expect(screen.getByText('Booking for table')).toBeTruthy();
+        expect(screen.getByTestId('location')).toHaveTextContent('/tables/table/add');
+        expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
+    });
+
+    test('removes reservation details immediately when adding another booking', () => {
+        mocks.bookings = [{id: 'booking', bookingType: 'service', tableId: 'table', guestId: 'guest',
+            status: 'confirmed', guestsCount: 2, startsAt: '2026-01-01T12:00:00Z', endsAt: '2026-01-01T13:00:00Z'}];
+        renderFloor();
+        fireEvent.click(screen.getByText('Select table'));
+        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Add reservation'}));
+        expect(screen.getByText('Booking for table')).toBeInTheDocument();
+        expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
+    });
+
+    test('does not show table details while bookings are loading', () => {
+        mocks.bookingsLoading = true;
+        renderFloor('/operations/reservations/floor/floor/tables/table/details?date=2026-01-15');
+        expect(screen.getByRole('progressbar', {name: 'Loading restaurant floor'})).toBeInTheDocument();
+        expect(screen.queryByText('No active reservations for this service date.')).not.toBeInTheDocument();
     });
 
     test('shows existing bookings and marks checked-in tables occupied', () => {
