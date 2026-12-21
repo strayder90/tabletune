@@ -864,6 +864,14 @@ describe('ReservationsPage — URL-derived modal state', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/add');
     });
 
+    test('opens the event form with the active event for a legacy restaurant add URL', () => {
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, selectedEventId: 'active-event', isGeneralMode: false, searchedData: [], allDisplayData: [], reservations: []});
+        mockUseLocation.mockReturnValue({pathname: '/operations/reservations/add', search: '?mode=restaurant', hash: '', state: null, key: 'add'});
+        renderReservationsPage();
+        expect(screen.getByTestId('mock-form-dialog')).toHaveAttribute('data-event-id', 'active-event');
+        expect(screen.queryByTestId('restaurant-booking-dialog')).not.toBeInTheDocument();
+    });
+
     test('keeps the selected event when opening and closing Add', () => {
         mockUseReservationsPage.mockReturnValue({
             ...defaultMockData, selectedEventId: 'other-event', reservations: [], searchedData: [], allDisplayData: [],
@@ -1076,7 +1084,7 @@ describe('ReservationsPage — interactions', () => {
 
         fireEvent.click(screen.getByLabelText('Go back'));
 
-        expect(mockNavigate).toHaveBeenCalledWith(-1);
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
     });
 
     test('back button navigates back during loading state', () => {
@@ -1089,7 +1097,7 @@ describe('ReservationsPage — interactions', () => {
 
         fireEvent.click(screen.getByLabelText('Go back'));
 
-        expect(mockNavigate).toHaveBeenCalledWith(-1);
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
     });
 
     test('clicking a desktop table row navigates to details', () => {

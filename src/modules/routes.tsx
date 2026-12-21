@@ -28,6 +28,7 @@ import EventAllTablesPage from '@modules/tables/pages/EventAllTablesPage';
 import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import RestaurantFloorPage from '@modules/reservations/schedule/pages/RestaurantFloorPage';
+import ReservationScheduleGuard from '@modules/authorization/components/ReservationScheduleGuard';
 import ReservationFloorPlanPage from '@modules/reservations/pages/ReservationFloorPlanPage';
 import AssignTablePage from '@modules/reservations/pages/AssignTablePage';
 import EventVisibilityGuard from '@modules/authorization/components/EventVisibilityGuard';
@@ -234,12 +235,17 @@ export const RoutesConfig: RouteObject[] = [
                             {
                                 element: <PermissionGuard resource='reservations' action={READ}/>,
                                 children: [
-                                    {path: 'operations/reservations/schedule', element: <RestaurantSchedulePage />},
-                                    {path: 'operations/reservations/floor', element: <RestaurantFloorPage />},
-                                    {path: 'operations/reservations/floor/:floorId', element: <RestaurantFloorPage />},
-                                    {path: 'operations/reservations/floor/:floorId/tables/:tableId/add', element: <RestaurantFloorPage />},
-                                    {path: 'operations/reservations/floor/:floorId/tables/:tableId/details', element: <RestaurantFloorPage />},
-                                    {path: 'operations/reservations/floor/:floorId/tables/:tableId/reservations/:reservationId/edit', element: <RestaurantFloorPage />},
+                                    {
+                                        element: <ReservationScheduleGuard />,
+                                        children: [
+                                            {path: 'operations/reservations/schedule', element: <RestaurantSchedulePage />},
+                                            {path: 'operations/reservations/floor', element: <RestaurantFloorPage />},
+                                            {path: 'operations/reservations/floor/:floorId', element: <RestaurantFloorPage />},
+                                            {path: 'operations/reservations/floor/:floorId/tables/:tableId/add', element: <RestaurantFloorPage />},
+                                            {path: 'operations/reservations/floor/:floorId/tables/:tableId/details', element: <RestaurantFloorPage />},
+                                            {path: 'operations/reservations/floor/:floorId/tables/:tableId/reservations/:reservationId/edit', element: <RestaurantFloorPage />},
+                                        ],
+                                    },
                                     // ONE shared pathless guard around the list and
                                     // the details modal keeps `ReservationsPage` at
                                     // the same element position for both routes, so

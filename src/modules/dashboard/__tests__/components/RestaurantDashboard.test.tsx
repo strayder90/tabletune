@@ -4,6 +4,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import RestaurantDashboard from '@modules/dashboard/components/RestaurantDashboard';
 
+const today = new Date().toISOString().slice(0, 10);
 const mocks = vi.hoisted(() => ({reservations: vi.fn(), operatingStatus: vi.fn(), preview: false}));
 vi.mock('@/utils/venue-time', async (importOriginal) => ({
     ...await importOriginal<typeof import('@/utils/venue-time')>(),
@@ -29,9 +30,9 @@ describe('RestaurantDashboard', () => {
         mocks.preview = false;
         mocks.operatingStatus.mockReturnValue('unknown');
         mocks.reservations.mockReturnValue({data: [
-            {bookingType: 'service', tableId: 't', status: 'checked_in', guestsCount: 2},
-            {bookingType: 'service', tableId: 't2', status: 'confirmed', guestsCount: 3},
-            {bookingType: 'service', tableId: null, status: 'cancelled', guestsCount: 4},
+            {bookingType: 'service', serviceDate: today, tableId: 't', status: 'checked_in', guestsCount: 2},
+            {bookingType: 'service', serviceDate: today, tableId: 't2', status: 'confirmed', guestsCount: 3},
+            {bookingType: 'service', serviceDate: today, tableId: null, status: 'cancelled', guestsCount: 4},
         ]});
     });
 
@@ -82,13 +83,13 @@ describe('RestaurantDashboard', () => {
         expect(screen.getByText('Schedule destination')).toBeInTheDocument();
     });
 
-    it('includes seated event bookings in the shared floor occupancy', () => {
+    it('excludes event bookings from day-to-day floor occupancy', () => {
         mocks.reservations.mockReturnValue({data: [
-            {bookingType: 'service', tableId: 't', status: 'confirmed', guestsCount: 2},
+            {bookingType: 'service', serviceDate: today, tableId: 't', status: 'confirmed', guestsCount: 2},
             {eventId: 'event', tableId: 't2', status: 'checked_in', guestsCount: 3},
         ]});
         render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
-        expect(screen.getByText('Table Occupancy 50%')).toBeInTheDocument();
+        expect(screen.getByText('Table Occupancy 0%')).toBeInTheDocument();
         expect(screen.getByText('Expected Guests 2')).toBeInTheDocument();
     });
 });

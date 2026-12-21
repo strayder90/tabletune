@@ -1,8 +1,9 @@
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useNavigate, useSearchParams} from 'react-router-dom';
 import {useMediaQuery, useTheme} from '@mui/material';
 
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import {selectActiveEvent} from '@modules/dashboard/utils/dashboardOverview';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
@@ -32,6 +33,7 @@ export function useReservationsPage() {
         venuesError,
         venuesResolved,
         refetchVenues,
+        dayToDayBusiness,
     } = useActiveVenue();
 
     // ORG SCOPE — the organization is the ACTIVE VENUE's owner uid, and for an
@@ -104,8 +106,7 @@ export function useReservationsPage() {
             if (id) next.set('eventId', id);
             else next.delete('eventId');
 
-            if (id) next.delete('mode');
-            else next.set('mode', 'restaurant');
+            next.delete('mode');
 
             return next;
         }, {replace: true});
@@ -113,11 +114,27 @@ export function useReservationsPage() {
 
     // Keep active-event metadata available for the selector and past-event banner.
     const activeEvent = useMemo(
-        () => events?.find((e) => e.isActive === true) ?? null,
+        () => selectActiveEvent(events),
         [events]
     );
 
-    const selectedEventId = requestedEventId ?? (searchParams.get('mode') === 'restaurant' ? null : activeEvent?.id ?? null);
+    const previousActiveEventId = useRef<string | null | undefined>(undefined);
+    const activeEventId = activeEvent?.id ?? null;
+    const activeEventChanged = previousActiveEventId.current !== undefined && previousActiveEventId.current !== activeEventId;
+    const hasExplicitEvent = searchParams.get('mode') !== 'restaurant' &&
+        Boolean(requestedEventId && events?.some((event) => event.id === requestedEventId));
+    const isGeneralMode = dayToDayBusiness === true && events !== undefined && !activeEvent &&
+        (!hasExplicitEvent || activeEventChanged);
+    const selectedEventId = isGeneralMode || events === undefined ? null
+        : activeEventChanged || (searchParams.get('mode') === 'restaurant' && activeEventId) ? activeEventId
+        : events.some((event) => event.id === requestedEventId) ? requestedEventId : activeEventId;
+
+    useEffect(() => {
+        if (events === undefined) return;
+
+        if (activeEventChanged && requestedEventId) setSelectedEventId(null);
+        previousActiveEventId.current = activeEventId;
+    }, [events, activeEventChanged, activeEventId, requestedEventId, setSelectedEventId]);
 
     // Reset selection when the chosen event no longer exists (e.g. it was
     // deleted/deactivated elsewhere mid-session). Check ALL events — a past
@@ -131,9 +148,9 @@ export function useReservationsPage() {
     }, [requestedEventId, events, setSelectedEventId]);
 
     // Whether the "Select event" dropdown should be shown at all
-    const hasActiveEvent = events?.some((e) => e.isActive === true) ?? false;
+    const hasActiveEvent = Boolean(activeEvent);
     const hasUpcomingEvents = (activeEvents?.length ?? 0) > 0;
-    const showEventFilter = hasActiveEvent || hasUpcomingEvents;
+    const showEventFilter = !isGeneralMode && (hasActiveEvent || hasUpcomingEvents);
 
     // True when an active event EXISTS but its startDate is before today (i.e.
     // it did not survive the activeEvents >= today filter). activeEvents null
@@ -161,9 +178,8 @@ export function useReservationsPage() {
         isError: isVenueReservationsError,
         error: venueReservationsError,
         refetch: refetchVenueReservations,
-    } = useServiceReservationsByVenue(!selectedEventId ? venueId : null, orgId);
+    } = useServiceReservationsByVenue(isGeneralMode ? venueId : null, orgId);
 
-    const isGeneralMode = !selectedEventId;
     const reservations = isGeneralMode ? undefined : eventReservations;
     const {data: venue} = useVenue(venueId);
     const {timeZone} = resolveVenueTimeZone(venue?.timeZone);
@@ -328,7 +344,7 @@ export function useReservationsPage() {
     // state. `venuesError` short-circuits it: a FAILED read is settled too and
     // must reach the page as a retryable state, not a loader.
     const isLoading =
-        isVenueLoading || isOrgPending || isLoadingEvents || isLoadingReservations;
+        isVenueLoading || (!venuesResolved && !venuesError) || isOrgPending || isLoadingEvents || (Boolean(venueId && orgId) && events === undefined && !isEventsError) || isLoadingReservations;
     const isError = isEventsError || isReservationsError;
     const errorMessage =
         eventsError?.message ||

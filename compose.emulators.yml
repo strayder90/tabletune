@@ -9,8 +9,11 @@ services:
       - '127.0.0.1:8080:8080'
       - '127.0.0.1:9099:9099'
     volumes:
+      - ./.config/firebase:/usr/src/app/.config/firebase:ro
       - emulator_data:/data
       - emulator_cache:/root/.cache/firebase/emulators
+    environment:
+      CHOKIDAR_USEPOLLING: 'true'
     stop_signal: SIGINT
     stop_grace_period: 60s
     healthcheck:

@@ -1,0 +1,67 @@
+import {fireEvent, render, screen} from '@testing-library/react';
+import {MemoryRouter, Route, Routes} from 'react-router-dom';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
+
+import ReservationScheduleGuard from '@modules/authorization/components/ReservationScheduleGuard';
+
+const mocks = vi.hoisted(() => ({venue: vi.fn(), events: vi.fn(), retry: vi.fn()}));
+vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => mocks.venue()}));
+vi.mock('@/hooks/events.hooks', () => ({useEventsByVenue: () => mocks.events()}));
+
+function TestRoutes({path = '/schedule'}: {path?: string}) {
+    return <MemoryRouter initialEntries={[path]}><Routes>
+        <Route element={<ReservationScheduleGuard />}><Route path='/schedule' element={<div>Schedule</div>} />
+            <Route path='/operations/reservations/schedule' element={<div>Event schedule</div>} />
+            <Route path='/operations/reservations/floor/:id' element={<div>Restaurant floor</div>} /></Route>
+        <Route path='/operations/reservations' element={<div>Reservations</div>} />
+    </Routes></MemoryRouter>;
+}
+
+describe('ReservationScheduleGuard', () => {
+    beforeEach(() => {
+        mocks.venue.mockReturnValue({id: 'venue', organizationId: 'org', venuesResolved: true, dayToDayBusiness: false, refetchVenues: mocks.retry});
+        mocks.events.mockReturnValue({data: [], refetch: mocks.retry});
+        mocks.retry.mockReset();
+    });
+
+    it('allows the schedule for an active event even when day-to-day operations are off', () => {
+        mocks.events.mockReturnValue({data: [{id: 'event', isActive: true, status: 'confirmed'}]});
+        render(<TestRoutes />);
+        expect(screen.getByText('Schedule')).toBeInTheDocument();
+    });
+
+    it('redirects a restaurant floor link to the schedule while an event is active', () => {
+        mocks.events.mockReturnValue({data: [{id: 'event', isActive: true, status: 'confirmed'}]});
+        render(<TestRoutes path='/operations/reservations/floor/floor' />);
+        expect(screen.getByText('Event schedule')).toBeInTheDocument();
+        expect(screen.queryByText('Restaurant floor')).not.toBeInTheDocument();
+    });
+
+    it('allows day-to-day scheduling only when enabled if there is no active event', () => {
+        mocks.venue.mockReturnValue({id: 'venue', organizationId: 'org', venuesResolved: true, dayToDayBusiness: true});
+        render(<TestRoutes />);
+        expect(screen.getByText('Schedule')).toBeInTheDocument();
+    });
+
+    it('redirects legacy venues with no active event to event reservations', () => {
+        mocks.venue.mockReturnValue({id: 'venue', organizationId: 'org', venuesResolved: true});
+        render(<TestRoutes />);
+        expect(screen.getByText('Reservations')).toBeInTheDocument();
+    });
+
+    it('waits for venue and event resolution before deciding', () => {
+        mocks.venue.mockReturnValue({id: 'venue', venuesResolved: false, dayToDayBusiness: true});
+        mocks.events.mockReturnValue({data: undefined});
+        render(<TestRoutes />);
+        expect(screen.queryByText('Schedule')).not.toBeInTheDocument();
+        expect(screen.queryByText('Reservations')).not.toBeInTheDocument();
+    });
+
+    it('offers retry on a failed event lookup without showing either context', () => {
+        mocks.events.mockReturnValue({isError: true, refetch: mocks.retry});
+        render(<TestRoutes />);
+        fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+        expect(mocks.retry).toHaveBeenCalledOnce();
+        expect(screen.queryByText('Schedule')).not.toBeInTheDocument();
+    });
+});

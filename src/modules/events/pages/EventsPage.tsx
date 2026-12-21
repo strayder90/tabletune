@@ -330,7 +330,7 @@ function EventsPage(): React.JSX.Element {
                 <PageHeader
                     title='Events'
                     helper='Manage all events and floors.'
-                    onBack={() => navigate(-1)}
+                    onBack={() => navigate('/dashboard')}
                     onToggleDrawer={toggleDrawer}
                 />
                 <LoadingSpinner />
@@ -343,7 +343,7 @@ function EventsPage(): React.JSX.Element {
             <PageHeader
                 title='Events'
                 helper='Manage all events and floors.'
-                onBack={() => navigate(-1)}
+                onBack={() => navigate('/dashboard')}
                 onToggleDrawer={toggleDrawer}
                 tools={(
                     <>

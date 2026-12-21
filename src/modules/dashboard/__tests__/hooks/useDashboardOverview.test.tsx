@@ -152,7 +152,7 @@ function makeGuest(overrides: Partial<GuestProfile> & {id: string}): GuestProfil
 describe('useDashboardOverview', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mockUseActiveVenue.mockReturnValue({id: 'venue-1', organizationId: 'org-1', isLoading: false});
+        mockUseActiveVenue.mockReturnValue({id: 'venue-1', organizationId: 'org-1', isLoading: false, venuesResolved: true});
         mockUseEventsByVenue.mockReturnValue(query<Event[]>([]));
         mockUseFloorMap.mockReturnValue(query<FloorMap | null>(null));
         mockUseEventFloorMap.mockReturnValue(query<{originalFloorMapId: string} | null>(null));

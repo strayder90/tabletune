@@ -16,7 +16,7 @@ The venue type dropdown offers Nightclub, Restaurant, Catering, Bar, and Lounge.
 
 In the add and edit dialog, search the **Venue timezone** dropdown by city, IANA timezone, or supported country keywords. The dropdown excludes Asia, India, Pacific, Atlantic, Australia, Africa, Antarctica, and Arctic. An existing timezone from an excluded region remains saved until you choose another. Choose the venue's location so daylight saving changes follow its timezone. Select **Configure** beside **Configure working hours** to expand the weekly editor. Each day can be opened or closed and can contain multiple time periods. Closing the editor keeps changes in the form.
 
-**Day to day business** appears below Active and defaults to off for new and existing venues. Its info icon explains the recommendation for restaurants, lounges and bars. Turn it on to show Configure working hours. Switching it off preserves saved hours and unsaved hours edits. Save the venue to retain the setting.
+**Day to day operations** appears below Active and defaults to off for new and existing venues. Its info icon explains the recommendation for restaurants, lounges and bars. Turn it on to show Configure working hours. Switching it off preserves saved hours and unsaved hours edits. Save the venue to retain the setting.
 The form content scrolls without a visible scrollbar. Keyboard, touch and mouse scrolling remain available.
 
 ## Route
@@ -251,3 +251,5 @@ Login (/)
 
 The onboarding wizard components (`VenuesOnboarding`, `VenuesOnboardingStep`) are documented in
 [Onboarding](onboarding.md) — they render on `/onboarding`, not here.
+
+An active event takes precedence for reservations and the schedule. Without an active event, enable Day to day operations to use restaurant bookings and the restaurant schedule. When disabled or missing on an older venue, reservations remain event-based.

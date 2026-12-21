@@ -543,3 +543,5 @@ All venue staff who need to monitor and manage table and event operations for th
 | Redux      | `authenticationSelectors.ts`                      | `selectUser` for display name                                    |
 | Redux      | `authenticationActions.ts`                        | `logoutThunk` (via `useDashboardActions`)                        |
 | Package    | `@mui/icons-material`                             | `EventBusyOutlined` (empty state), `InfoOutlined` (banner), `MapOutlined` (preview notice), `EventNoteOutlined` / `PeopleOutlined` / `TableRestaurantOutlined` / `WorkspacePremiumOutlined` (DashboardStatCard tone icons), MobileBottomNav tab icons |
+
+The dashboard shows active-event operations first. With no active event, a venue with Day to day operations enabled shows the restaurant dashboard. Older venues default to event mode until enabled in venue settings.

@@ -122,6 +122,7 @@ function renderPage(initialEntries: string[] = ['/admin/roles']) {
                     <Routes>
                         <Route path='admin/roles/:roleId/edit' element={<PermissionsPage />} />
                         <Route path='admin/roles' element={<PermissionsPage />} />
+                        <Route path='admin/settings' element={<div>settings-target</div>} />
                         <Route path='dashboard' element={<div>dashboard-target</div>} />
                         <Route path='operations/events' element={<div>events-target</div>} />
                         <Route path='operations/reservations' element={<div>reservations-target</div>} />
@@ -230,7 +231,7 @@ describe('PermissionsPage', () => {
 
         // The loading header still exposes the back navigation affordance.
         fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
-        expect(screen.getByText('Roles & Permissions')).toBeInTheDocument();
+        expect(screen.getByText('settings-target')).toBeInTheDocument();
     });
 
     test('shows an error message when the roles query fails', () => {
@@ -454,7 +455,7 @@ describe('PermissionsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
 
-        expect(screen.getByTestId('role-name-org-1:manager')).toBeInTheDocument();
+        expect(screen.getByText('settings-target')).toBeInTheDocument();
     });
 
     test.each([

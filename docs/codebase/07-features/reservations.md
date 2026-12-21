@@ -17,8 +17,7 @@ opening date. Missing hours default to 08:00–23:00 daily. An unset timezone us
 until configured in the venue form.
 
 Event reservations remain in the same `reservations` collection. The schedule displays their stored local arrival
-date and time using a short visual marker. No end time is written. Entries without a usable time or visible table
-remain in a separate notice. The event workflow remains available for editing those bookings.
+date and time using a short visual marker. No end time is written. Unassigned active bookings appear in the Assign reservations picker. Assigned entries without a usable time or visible table remain in a separate notice. The event workflow remains available for editing those bookings.
 When an event is active, the schedule shows only that event's reservations and original floor. Without an active
 event it shows only restaurant service reservations and the active restaurant floor. Switching contexts leaves both
 sets of records unchanged. Event blocks open details and can be dragged to change the stored local date, time and table.
@@ -31,14 +30,15 @@ shared read-only floor canvas and displays bookings for the selected service dat
 opens the restaurant editor with that table selected. Selecting a booked table shows its active bookings,
 with edit and check-in actions when permitted. The editor uses the same service reservation writes and
 table conflict transactions as the schedule. The reservations list also supports Restaurant service,
-including date and table columns, and can switch between service and event bookings.
-The bare reservations route opens the active event if one exists, otherwise restaurant service. Explicit `eventId`
-and `mode=restaurant` select their respective views. A new floor booking saves as pending, appears in the list's Pending card and uses the same
+including date and table columns, and uses the venue setting and active event to select the booking context.
+The reservations route opens the active event when one exists. Without an active event, the venue setting
+`dayToDayBusiness` enables restaurant service. Missing or false settings remain event-based. An explicit `eventId`
+selects a valid event explicitly, even without an active event. Legacy `mode=restaurant` links cannot override the venue setting. A new floor booking saves as pending, appears in the list's Pending card and uses the same
 service document for the scheduler and floor status. Existing confirmed bookings also appear in Pending.
 The restaurant list filters by `serviceDate` before calculating status counts and search results. Work date defaults
 to the venue's current local date and can be changed with the date picker or day arrows. Event queries remain unfiltered by work date.
 The page hides the event selector in restaurant mode and retains it in explicit event mode.
-The selector offers event IDs only. Use `mode=restaurant` to open the restaurant view explicitly.
+The selector offers event IDs only. The schedule guard allows an active event or an enabled day-to-day venue.
 The compact editor pairs Work date with Guests at equal widths directly above Starts and Ends. Floor and schedule
 edits pair Status with Reserved by. Floor status offers Free, Reserved and Occupied, saving completed, confirmed and checked-in respectively.
 The new schedule reservation form instead displays an optional Tag using the shared reservation tag options. New
@@ -227,3 +227,5 @@ Reservations drive derived [Tables](../07-features/tables.md) status and the [Fl
 > **Scope covered:** Event and service-day reservation CRUD, assignment, statuses, schedule and duplicate guards.
 > **Verified against:** `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`), `src/modules/reservations/hooks/useReservationsPage.ts` (`useReservationsPage`), `src/modules/reservations/pages/ReservationsPage.tsx` (`ReservationsPage`), `src/modules/floorEditor/components/ReservationFormDialog.tsx` (`ReservationFormDialog`), `src/modules/floorEditor/utils/eventSelection.ts` (`selectDefaultEventId`, `formatEventStartDate`, `formatEventOptionLabel`), `src/modules/reservations/components/EventSelector.tsx` (`EventSelector`), `src/modules/reservations/components/ReservationSearch.tsx` (`ReservationSearch`), `src/modules/reservations/types.ts` (`EventSelectorProps`, `ReservationSearchProps`)
 > **Not covered / gaps:** Existing duplicate assignments are not automatically reconciled. Event bookings retain their stored arrival time.
+
+The schedule assignment picker includes unassigned active-event bookings as well as unplaced service bookings. Event selections navigate to the existing event assignment page. Assigned event records that cannot be placed remain in the notice.

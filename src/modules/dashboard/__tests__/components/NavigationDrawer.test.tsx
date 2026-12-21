@@ -14,6 +14,7 @@ const mockUseDashboardActions = vi.hoisted(() => vi.fn());
 const mockUseDashboardView = vi.hoisted(() => vi.fn());
 const mockUseBuildInfo = vi.hoisted(() => vi.fn());
 const mockUsePermissionGate = vi.hoisted(() => vi.fn());
+const mockUseReservationMode = vi.hoisted(() => vi.fn());
 
 vi.mock('@redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
@@ -35,6 +36,8 @@ vi.mock('@modules/dashboard/hooks/useDashboardView', () => ({
 vi.mock('@modules/app/hooks/useBuildInfo', () => ({
     useBuildInfo: mockUseBuildInfo,
 }));
+
+vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: mockUseReservationMode}));
 
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: mockUsePermissionGate,
@@ -76,6 +79,14 @@ describe('NavigationDrawer', () => {
         // Default: a fully permitted role, so existing assertions about the full
         // menu keep their meaning. Suites that assert hiding override this.
         mockUsePermissionGate.mockReturnValue(createPermissionGate());
+        mockUseReservationMode.mockReturnValue({canOpenSchedule: true});
+    });
+
+    test('hides the schedule when neither an active event nor day-to-day operations are available', () => {
+        mockUseReservationMode.mockReturnValue({canOpenSchedule: false});
+        renderDrawer();
+        expect(screen.queryByText('Restaurant Schedule')).not.toBeInTheDocument();
+        expect(screen.getByText('Reservations')).toBeInTheDocument();
     });
 
     test('renders when open', () => {

@@ -159,6 +159,7 @@ const mockUseSearchParams = vi.fn();
 const mockUseLocation = vi.fn();
 
 vi.mock('react-router-dom', () => ({
+    useInRouterContext: () => false,
     useParams: (...args: unknown[]) => mockUseParams(...args),
     useNavigate: () => mockNavigate,
     useSearchParams: (...args: unknown[]) => mockUseSearchParams(...args),
@@ -442,7 +443,7 @@ describe('EventFloorPage', () => {
 
         fireEvent.click(screen.getByTestId('ArrowBackRoundedIcon').closest('button')!);
 
-        expect(mockNavigate).toHaveBeenCalledWith(-1);
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
     });
 
     test('passes correct props to FloorCanvas', () => {

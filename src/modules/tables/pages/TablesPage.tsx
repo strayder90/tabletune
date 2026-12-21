@@ -182,7 +182,7 @@ function TablesPage(): React.JSX.Element {
                 <PageHeader
                     title='Tables'
                     helper={"Pick an event to manage it's tables."}
-                    onBack={() => navigate(-1)}
+                    onBack={() => navigate('/dashboard')}
                     onToggleDrawer={toggleDrawer}
                 />
                 <LoadingSpinner />
@@ -195,7 +195,7 @@ function TablesPage(): React.JSX.Element {
             <PageHeader
                 title='Tables'
                 helper={"Pick an event to manage it's tables."}
-                onBack={() => navigate(-1)}
+                onBack={() => navigate('/dashboard')}
                 onToggleDrawer={toggleDrawer}
                 tools={(
                     <>

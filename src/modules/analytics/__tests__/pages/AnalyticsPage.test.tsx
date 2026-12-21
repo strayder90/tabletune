@@ -452,7 +452,7 @@ describe('AnalyticsPage', () => {
 
         // THEN navigation returns to the previous page exactly once
         expect(page.navigate).toHaveBeenCalledTimes(1);
-        expect(page.navigate).toHaveBeenCalledWith(-1);
+        expect(page.navigate).toHaveBeenCalledWith('/dashboard');
     });
 
     test('given a mobile viewport, when rendered, then exactly one MobileBottomNav is shown', () => {

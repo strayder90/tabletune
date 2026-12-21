@@ -41,6 +41,7 @@ import {useBuildInfo} from '@modules/app/hooks/useBuildInfo';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import type {NavItem, NavSection, NavigationDrawerProps} from '@modules/dashboard/types';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {useReservationMode} from '@/hooks/useReservationMode';
 import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 
 const NAV_SECTIONS: NavSection[] = [
@@ -128,6 +129,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const {info: buildInfo, error: buildError} = useBuildInfo();
     const [buildErrorDismissed, setBuildErrorDismissed] = useState(false);
     const permissions = usePermissionGate();
+    const {canOpenSchedule} = useReservationMode();
 
     // Permission-filtered navigation. A section whose items are ALL filtered
     // out is dropped entirely — an orphaned section title with nothing under
@@ -136,10 +138,11 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
         () => NAV_SECTIONS
             .map((section) => ({
                 ...section,
-                items: section.items.filter((item) => isNavItemVisible(item, permissions)),
+                items: section.items.filter((item) =>
+                    (item.path !== '/operations/reservations/schedule' || canOpenSchedule) && isNavItemVisible(item, permissions)),
             }))
             .filter((section) => section.items.length > 0),
-        [permissions]
+        [permissions, canOpenSchedule]
     );
 
     const displayName = (user?.name?.trim() || user?.email?.split('@')[0] || 'Operator')

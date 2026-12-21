@@ -38,7 +38,7 @@ try {
     const documents = [
         ['organizations', organizationId, {name: 'Demo Restaurant Group', slug: 'demo-restaurant', type: 'restaurant', status: 'active', ownerId, createdBy: ownerId, createdAt: now, updatedAt: now, trialEndsAt: null}],
         ['users', ownerId, {uid: ownerId, organizationId, firstName: 'Demo', lastName: 'Owner', email: 'owner@tabletune.test', phoneNumber: null, role: 'venue_owner', venueIds: [venueId], isActive: true, createdBy: null, updatedBy: null, createdAt: now, updatedAt: now}],
-        ['venues', venueId, {organizationId, name: 'Demo Restaurant', type: 'restaurant', address: '1 Demo Street', ownerId, active: true, timeZone: 'UTC', serviceHours: hours, createdAt: now, updatedAt: now}],
+        ['venues', venueId, {organizationId, name: 'Demo Restaurant', type: 'restaurant', address: '1 Demo Street', ownerId, active: true, dayToDayBusiness: true, timeZone: 'UTC', serviceHours: hours, createdAt: now, updatedAt: now}],
         ['floorMaps', floorMapId, {organizationId, venueId, name: 'Dining Room', activeMap: true, canvasWidth: 1000, canvasHeight: 700, gridStep: 20, backgroundColor: '#ffffff', createdBy: ownerId, createdAt: now, updatedAt: now}],
         ...[1, 2, 3, 4].map(n => ['tables', `demo-table-${n}`, {venueId, floorMapId, label: `T${n}`, capacity: n === 4 ? 6 : 4, shape: n % 2 ? 'round' : 'square', positionX: 100 + ((n - 1) % 2) * 260, positionY: 100 + Math.floor((n - 1) / 2) * 220, width: 100, height: 100, rotation: 0, createdAt: now, updatedAt: now}]),
         ['guestProfiles', 'demo-guest', {organizationId, firstName: 'Alex', lastName: 'Example', email: 'alex@example.test', phoneNumber: null, notes: '', tags: [], createdAt: now, updatedAt: now}],

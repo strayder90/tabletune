@@ -1125,7 +1125,7 @@ describe('EventsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
 
-        expect(mockNavigate).toHaveBeenCalledWith(-1);
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
         expect(screen.getByRole('heading', {name: 'Events'})).toBeInTheDocument();
     });
 
@@ -1135,7 +1135,7 @@ describe('EventsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
 
-        expect(mockNavigate).toHaveBeenCalledWith(-1);
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
         expect(screen.getByRole('heading', {name: 'Events'})).toBeInTheDocument();
     });
 

@@ -502,7 +502,7 @@ function EventFloorPage(): React.JSX.Element {
                 <FloorPlanPageHeader
                     title={eventForFloor?.name || ''}
                     description='View, manage and organize all your tables.'
-                    onBack={() => navigate(-1)}
+                    onBack={() => navigate('/operations/events')}
                     onRecenter={fitToScreen}
                     onOpenMenu={toggleDrawer}
                     dividerSpacing={2}

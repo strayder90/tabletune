@@ -16,7 +16,12 @@ The stack binds ports 5174, 8080 and 9099 to the local machine. Stop it with
 docker compose -f compose.emulators.yml down
 ```
 
-On a clean stop, Auth and Firestore export their data to the `emulator_data` Docker volume. The next start imports it and seeds any missing demo documents. The synthetic scheduled reservation starts in Waiting when first seeded. Existing demo documents are preserved. An abrupt shutdown can lose changes since the last export. The seed can be inspected with `docker compose -f compose.emulators.yml logs seed`. If a port is already in use, stop the process using it before starting this stack. The first build and emulator startup may download dependencies and the Firestore emulator.
+The emulator mounts `.config/firebase` read-only and reloads the local Firestore rules when they change.
+After updating Compose from an older setup, recreate the emulator with the startup command above so it uses
+the mount. A clean restart preserves the exported demo data. Check `docker compose -f compose.emulators.yml logs emulators`
+for the rules reload message if an edit is still denied.
+
+On a clean stop, Auth and Firestore export their data to the `emulator_data` Docker volume. The next start imports it and seeds any missing demo documents. A newly seeded demo venue has Day to day operations enabled and the synthetic scheduled reservation starts in Waiting. For an existing demo venue, enable Day to day operations in Venues > Edit to use the restaurant schedule when no event is active. The seed does not overwrite existing venue settings. Existing demo documents are preserved. An abrupt shutdown can lose changes since the last export. The seed can be inspected with `docker compose -f compose.emulators.yml logs seed`. If a port is already in use, stop the process using it before starting this stack. The first build and emulator startup may download dependencies and the Firestore emulator.
 
 To reset the demo, stop the stack with `docker compose -f compose.emulators.yml down -v`. This removes this stack's named volumes, including local demo data and its dependency and emulator caches.
 

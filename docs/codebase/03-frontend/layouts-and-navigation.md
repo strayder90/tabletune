@@ -17,6 +17,14 @@ Two layouts cover the application: `AuthorizationLayout` wraps sign-in, and `Das
 ## Architecture
 `DashboardLayout` provides the persistent chrome for events, tables, reservations, staff, roles, and settings pages. Navigation items are described by a shared gate vocabulary and filtered through `isNavItemVisible`, `isNavGateSatisfied`, and `anyGate` so that the drawer, bottom bar, and routes cannot drift. Settings cards apply their own gates through `isSettingsGateSatisfied`. Page primitives from the app module keep headers and scroll containers consistent across modules.
 
+Both PageHeader and FloorPlanPageHeader use HeaderBackButton. In-app navigation returns to the previous
+history entry, including its query, hash and route state. A direct entry without an in-app history entry uses
+the page's fallback callback. Close, cancel and other explicit navigation actions retain their own behavior.
+
+Opening an event reservation's table from the reservations list replaces the details entry with
+the event floor. Back returns to the original list, including its filters and navigation state. A
+directly opened details route first replaces itself with the list before opening the floor.
+
 ## Implementation Details
 
 The schedule uses `PageHeader` with `showDrawerOnMobile` to expose the navigation button at every breakpoint. Other pages retain the default desktop-only header button.

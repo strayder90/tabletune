@@ -121,7 +121,7 @@ function PermissionsPage(): React.JSX.Element {
                 <PageHeader
                     title='Roles & Permissions'
                     helper='Manage user roles and permissions.'
-                    onBack={() => navigate(-1)}
+                    onBack={() => navigate('/admin/settings', {replace: true})}
                     onToggleDrawer={toggleDrawer}
                 />
                 <LoadingSpinner />
@@ -134,7 +134,7 @@ function PermissionsPage(): React.JSX.Element {
             <PageHeader
                 title='Roles & Permissions'
                 helper='Manage user roles and permissions.'
-                onBack={() => navigate(-1)}
+                onBack={() => navigate('/admin/settings', {replace: true})}
                 onToggleDrawer={toggleDrawer}
                 tools={<PermissionsStatCards stats={stats} isLoading={isLoading} />}
             />

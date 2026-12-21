@@ -1,6 +1,8 @@
 import {Box, Container, Divider, IconButton, Typography} from '@mui/material';
-import {ArrowBackRounded, MenuOutlined} from '@mui/icons-material';
+import {MenuOutlined} from '@mui/icons-material';
 import type {ReactNode} from 'react';
+
+import HeaderBackButton from '@modules/app/components/HeaderBackButton';
 
 interface PageHeaderProps {
     title: string;
@@ -20,9 +22,7 @@ function PageHeader({title, helper, onBack, onToggleDrawer, showDrawerOnMobile =
             <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pb: 1}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
                 <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
                     {onBack && (
-                        <IconButton onClick={onBack} sx={{color: 'text.secondary'}} aria-label={backAriaLabel}>
-                            <ArrowBackRounded />
-                        </IconButton>
+                        <HeaderBackButton onFallback={onBack} ariaLabel={backAriaLabel} />
                     )}
                     <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
                         {title}

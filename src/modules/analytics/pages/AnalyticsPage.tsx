@@ -126,7 +126,7 @@ function AnalyticsPage(): React.JSX.Element {
                 <PageHeader
                     title='Analytics & Reports'
                     helper="Monitor reservation activity and understand your team's performance."
-                    onBack={() => navigate(-1)}
+                    onBack={() => navigate('/dashboard')}
                     onToggleDrawer={toggleDrawer}
                     tools={isMobile ? undefined : filterBarDesktop}
                 />

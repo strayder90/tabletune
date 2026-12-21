@@ -18,8 +18,7 @@ Venue forms support a timezone and weekly service hours, including overnight per
 ## Architecture
 
 The shared venue form saves `dayToDayBusiness` on create and update. The optional venue field defaults to false
-when reading older records. It controls visibility of the working-hours editor and preserves hours when disabled.
-The setting does not currently change routing.
+when reading older records. The Day to day operations setting controls the working-hours editor and the fallback reservation mode. An active event takes precedence for reservations and the schedule. Without an active event, enabled venues use service bookings and the restaurant schedule. Disabled or legacy venues remain event-based. Existing hours are preserved when disabled.
 The venue dialog's form content is keyboard-focusable and scrolls independently with its scrollbar hidden.
 
 Onboarding is manual: no automatic `organizations/` document is created. `useVenuesByOwner` reads venues, `createVenueSchema` validates input, and `useEnsureOwnerUserDoc` (reached from both pages and from venue-create success) returns `'present'` for an existing `users/{uid}`, `'unresolved'` for a read that did not settle, or `'create-attempted'` after dispatching the atomic `createUserIfAbsent` transaction. The transaction re-reads the doc and writes only when it is absent; only `created === true` triggers default role seeding and `roleKeys.all` invalidation. `useEnsureOwnerDoc` locks only on resolved statuses, so unresolved reads retry and a uid switch re-arms it. Names overwritten by earlier bootstrap runs must be re-entered once on [Account](../../pages/settings-account.md). `setHasVenues(true)` auto-completes steps 1-4 for legacy owners.

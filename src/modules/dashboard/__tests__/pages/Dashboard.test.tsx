@@ -121,6 +121,7 @@ function makeMetric(overrides: Partial<DashboardMetricCard> & {id: string}): Das
 
 const emptyOverview: UseDashboardOverviewResult = {
     venueId: 'venue-1',
+    dayToDayBusiness: true,
     activeEvent: null,
     metrics: [
         makeMetric({id: 'metric-reservations', label: 'Reservations', value: '0'}),
@@ -323,6 +324,12 @@ describe('Dashboard', () => {
         expect(rawCss).toContain(`@media (min-width:600px){.${cls}{top:calc(8px + env(safe-area-inset-top));`);
         expect(getMediaRuleStyle(header, 'top', 600)).toBe('calc(8px + env(safe-area-inset-top))');
         expect(getMediaRuleStyle(header, 'top', 900)).toBe('12px');
+    });
+
+    test('shows event empty state when day-to-day operations are disabled', () => {
+        mockUseDashboardOverview.mockReturnValue({...emptyOverview, dayToDayBusiness: false});
+        renderDashboard();
+        expect(screen.queryByText('Restaurant service')).not.toBeInTheDocument();
     });
 
     test('renders restaurant service when there are no active events', () => {

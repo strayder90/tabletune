@@ -24,7 +24,7 @@ import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {PermissionAction} from '@/utils/permission';
 import {selectActiveEvent} from '@modules/dashboard/utils/dashboardOverview';
 import {getVenueOperatingStatus, getVenueServiceDate, getVenueToday, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
-import type {ServiceReservation} from '@/types/firestore';
+import type {ScheduleReservation, ServiceReservation} from '@/types/firestore';
 import ScheduleToolbar from '@modules/reservations/schedule/components/ScheduleToolbar';
 import type {ScheduleFilters} from '@modules/reservations/schedule/components/ScheduleToolbar';
 import ScheduleGrid from '@modules/reservations/schedule/components/ScheduleGrid';
@@ -154,14 +154,19 @@ function RestaurantSchedulePage() {
     const visibleTables = filters.status === 'free' ? tables.filter((table) => !bookedTableIds.has(table.id))
         : filters.status === 'all' ? tables : tables.filter((table) => day.some((item) => item.tableId === table.id));
     const tableIds = new Set(tables.map((table) => table.id));
-    const unplacedEvents = day.filter((item) => item.bookingType !== 'service' &&
+    const isUnassignedEvent = (item: ScheduleReservation) => item.bookingType !== 'service' &&
+        !item.tableId && ACTIVE_RESERVATION_STATUSES.includes(item.status);
+    const unplacedEvents = day.filter((item) => item.bookingType !== 'service' && !isUnassignedEvent(item) &&
         (!item.tableId || !tableIds.has(item.tableId) || !bookings.some((booking) => booking.id === item.id)));
     const unplaced = reservations.filter((item) => reservationDate(item) === date && ACTIVE_RESERVATION_STATUSES.includes(item.status) &&
-        item.bookingType === 'service' && (!item.tableId || !tableIds.has(item.tableId))).map((item) => ({id: item.id,
-        guestName: guestDisplayName(guests.find((guest) => guest.id === item.guestId)),
-        time: item.bookingType === 'service' && Number.isFinite(Date.parse(item.startsAt))
-            ? formatScheduleTime(Date.parse(item.startsAt), timeZone) : 'Time unavailable',
-        guestsCount: item.guestsCount}));
+        (item.bookingType === 'service' ? !item.tableId || !tableIds.has(item.tableId) : isUnassignedEvent(item))).map((item) => ({
+            id: item.id,
+            guestName: guestDisplayName(guests.find((guest) => guest.id === item.guestId)),
+            time: item.bookingType === 'service'
+                ? Number.isFinite(Date.parse(item.startsAt)) ? formatScheduleTime(Date.parse(item.startsAt), timeZone) : 'Time unavailable'
+                : item.time || 'Time unavailable',
+            guestsCount: item.guestsCount,
+        }));
     const matchedIds = getGuestSearchMatches(reservations, guests, guestSearch);
     const matchedDates = new Set(reservations.filter((item) => matchedIds.has(item.id)).map(reservationDate));
     const windowRange = venue ? getScheduleWindow({...venue, timeZone}, date, day, timeZone) : null;
@@ -217,7 +222,11 @@ function RestaurantSchedulePage() {
         setDetailError('');
 
         try {
-            await update.mutateAsync({reservationId: id, data: {status: 'checked_in'}});
+            if (selectedDetail.bookingType === 'service') {
+                await update.mutateAsync({reservationId: id, data: {status: 'checked_in'}});
+            } else {
+                await updateEvent.mutateAsync({reservationId: id, data: {status: 'checked_in'}});
+            }
             setDetailId(null);
             setMessage({severity: 'success', text: 'Reservation checked in.'});
         } catch (error) {
@@ -402,7 +411,7 @@ function RestaurantSchedulePage() {
                                     : selectedDetail?.bookingType === 'service' && !assignedToActiveFloor ? assignExisting : undefined}
                                 onCheckIn={selectedDetail?.tableId && permissions.can('reservations', PermissionAction.UPDATE)
                                     ? (id) => { void checkIn(id); } : undefined}
-                                isCheckInPending={update.isPending} errorMessage={detailError} onErrorClose={() => setDetailError('')}
+                                isCheckInPending={update.isPending || updateEvent.isPending} errorMessage={detailError} onErrorClose={() => setDetailError('')}
                                 errorRevision={detailErrorRevision} />}
                             {activeEvent && eventCreateId === activeEvent.id && canCreate && active.id && active.organizationId && (
                                 <ReservationFormDialog key={eventCreateId} open eventId={activeEvent.id} venueId={active.id}

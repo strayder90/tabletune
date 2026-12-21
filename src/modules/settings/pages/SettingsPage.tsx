@@ -69,7 +69,7 @@ function SettingsPage(): React.JSX.Element {
         <PageHeader
             title='Settings'
             helper='Manage your TableTune workspace and venue.'
-            onBack={() => navigate(-1)}
+            onBack={() => navigate('/dashboard')}
             onToggleDrawer={toggleDrawer}
         />
     );

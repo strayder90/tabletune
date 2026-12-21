@@ -88,6 +88,7 @@ export interface RecentActivityCardProps {
 }
 
 export interface UseDashboardOverviewResult {
+    dayToDayBusiness?: boolean;
     venueId: string | undefined;
     activeEvent: Event | null;
     metrics: DashboardMetricCard[];

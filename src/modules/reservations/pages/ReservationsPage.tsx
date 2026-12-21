@@ -56,6 +56,7 @@ import StatCards from '@modules/reservations/components/StatCards';
 import ReservationCard from '@modules/reservations/components/ReservationCard';
 import ReservationTable from '@modules/reservations/components/ReservationTable';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
+import {openEventReservationFloor} from '@modules/reservations/utils/openEventReservationFloor';
 import RestaurantBookingDialog from '@modules/reservations/schedule/components/RestaurantBookingDialog';
 
 const PAGE_SIZE = 10;
@@ -186,6 +187,28 @@ function ReservationsPage(): React.JSX.Element {
             restaurantExistingAssignment: {reservationId: selectedService.id, organizationId, venueId, floorId,
                 date: selectedService.serviceDate, originalTableId: null},
         }});
+    }
+
+    function openReservationDetails(id: string) {
+        const details = `/operations/reservations/${id}/details${bookingSearch}`;
+
+        if (location.pathname !== '/operations/reservations') {
+            navigate(details);
+
+            return;
+        }
+
+        navigate(details, {state: {reservationListLocation: {
+            pathname: location.pathname, search: location.search, hash: location.hash, state: location.state,
+        }}});
+    }
+
+    function viewEventTable() {
+        const floorMapId = selectorEvents.find((event) => event.id === selectedReservation?.eventId)?.floorMapSnapshotId;
+
+        if (!canUpdateReservation || !selectedReservation?.eventId || !selectedReservation.tableId || !floorMapId) return;
+
+        openEventReservationFloor(navigate, location, selectedReservation.eventId, floorMapId, selectedReservation.tableId);
     }
 
     function viewRestaurantTable() {
@@ -327,7 +350,7 @@ function ReservationsPage(): React.JSX.Element {
                 <PageHeader
                     title='Reservations'
                     helper='Manage restaurant and event reservations.'
-                    onBack={() => navigate(-1)}
+                    onBack={() => navigate('/dashboard')}
                     onToggleDrawer={toggleDrawer}
                 />
                 <LoadingSpinner />
@@ -388,7 +411,7 @@ function ReservationsPage(): React.JSX.Element {
             <PageHeader
                 title='Reservations'
                 helper='Manage restaurant and event reservations.'
-                onBack={() => navigate(-1)}
+                onBack={() => navigate('/dashboard')}
                 onToggleDrawer={toggleDrawer}
                 tools={(
                     <>
@@ -581,9 +604,7 @@ function ReservationsPage(): React.JSX.Element {
                                     <ReservationCard
                                         key={r.id}
                                         reservation={r}
-                                        onClick={() =>
-                                            navigate(`/operations/reservations/${r.id}/details${bookingSearch}`)
-                                        }
+                                        onClick={() => openReservationDetails(r.id)}
                                         onEdit={canUpdateReservation ? handleEditReservation : undefined}
                                         onDelete={canDeleteReservation ? handleDelete : undefined}
                                     />
@@ -593,7 +614,7 @@ function ReservationsPage(): React.JSX.Element {
                             <ReservationTable
                                 reservations={pagedReservations}
                                 showServiceDetails={isGeneralMode}
-                                onSelect={(id) => navigate(`/operations/reservations/${id}/details${bookingSearch}`)}
+                                onSelect={openReservationDetails}
                                 onEdit={canUpdateReservation ? handleEditReservation : undefined}
                                 onDelete={canDeleteReservation ? handleDelete : undefined}
                             />
@@ -638,7 +659,11 @@ function ReservationsPage(): React.JSX.Element {
                     : handleCheckIn : undefined}
                 isCheckInPending={checkInMutation.isPending}
                 canUpdateReservation={canUpdateReservation}
-                onViewTable={isGeneralMode && canUpdateReservation && selectedTable?.floorMapId ? viewRestaurantTable : undefined}
+                onViewTable={isGeneralMode
+                    ? canUpdateReservation && selectedTable?.floorMapId ? viewRestaurantTable : undefined
+                    : canUpdateReservation && selectedReservation?.tableId &&
+                        selectorEvents.some((event) => event.id === selectedReservation.eventId && event.floorMapSnapshotId)
+                        ? viewEventTable : undefined}
                 onAssignTable={isGeneralMode && canUpdateReservation && canAssignSelected ? assignRestaurantTable : undefined}
                 hideFloorPlanAction={isGeneralMode && !selectedTable?.floorMapId && !canAssignSelected}
                 floorMapId={selectorEvents?.find((e) => e.id === selectedReservation?.eventId)?.floorMapSnapshotId ?? undefined}

@@ -334,7 +334,7 @@ function ReservationDetailModal({
                         <Button
                             variant='outlined'
                             onClick={handleViewFloorPlan}
-                            {...(onViewTable ? {'aria-label': 'View table on floor'} : onAssignTable ? {'aria-label': 'Assign table'} : {})}
+                            {...(onViewTable ? {'aria-label': reservation.bookingType === 'service' ? 'View table on floor' : 'View table on a floor'} : onAssignTable ? {'aria-label': 'Assign table'} : {})}
                             disabled={isCheckInPending}
                             size='small'
                             sx={{

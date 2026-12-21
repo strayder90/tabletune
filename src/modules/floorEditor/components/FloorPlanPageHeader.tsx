@@ -1,6 +1,8 @@
 import {Box, Container, Divider, IconButton, Typography} from '@mui/material';
-import {ArrowBackRounded, CenterFocusStrong, MenuOutlined} from '@mui/icons-material';
+import {CenterFocusStrong, MenuOutlined} from '@mui/icons-material';
 import type {ReactNode} from 'react';
+
+import HeaderBackButton from '@modules/app/components/HeaderBackButton';
 
 interface FloorPlanPageHeaderProps {
     title: string;
@@ -19,9 +21,7 @@ function FloorPlanPageHeader({
         <Box sx={{flexShrink: 0}}>
             <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
                 <Box sx={{display: 'flex', alignItems: 'center', mb: '5px', gap: 1}}>
-                    <IconButton onClick={onBack} aria-label='Back' sx={{color: 'text.secondary'}}>
-                        <ArrowBackRounded />
-                    </IconButton>
+                    <HeaderBackButton onFallback={onBack} ariaLabel='Back' />
                     <Typography variant='h4' sx={{fontWeight: 700, fontSize: {xs: '1.35rem', md: '1.75rem'}, flex: 1}}>
                         {title}
                     </Typography>

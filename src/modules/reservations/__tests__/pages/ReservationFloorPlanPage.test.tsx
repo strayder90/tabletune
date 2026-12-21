@@ -97,6 +97,7 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
 }));
 
 vi.mock('react-router-dom', () => ({
+    useInRouterContext: () => false,
     useNavigate: () => mockNavigate,
     useParams: (...args: unknown[]) => mockUseParams(...args),
 }));

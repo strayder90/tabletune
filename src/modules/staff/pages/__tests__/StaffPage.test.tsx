@@ -478,7 +478,7 @@ describe('StaffPage', () => {
 
         const backBtn = screen.getByTestId('ArrowBackRoundedIcon').closest('button')!;
         fireEvent.click(backBtn);
-        expect(mockNavigate).toHaveBeenCalledWith(-1);
+        expect(mockNavigate).toHaveBeenCalledWith('/admin/settings');
     });
 
     test('shows loading state', () => {
@@ -1375,7 +1375,7 @@ describe('StaffPage', () => {
 
         const backBtn = screen.getByTestId('ArrowBackRoundedIcon').closest('button')!;
         fireEvent.click(backBtn);
-        expect(mockNavigate).toHaveBeenCalledWith(-1);
+        expect(mockNavigate).toHaveBeenCalledWith('/admin/settings');
     });
 
     // ── Edge cases for uncovered paths ──

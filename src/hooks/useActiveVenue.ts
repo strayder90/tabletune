@@ -14,6 +14,8 @@ export interface ActiveVenue {
     organizationId: string | undefined;
     /** UID of the active venue's owner, used to include owners in the analytics roster. */
     ownerId?: string;
+    /** Missing legacy settings use event-based reservations. Undefined means no venue resolved. */
+    dayToDayBusiness?: boolean;
     isLoading: boolean;
     /**
      * True when the ACTIVE venue list read failed (denied / transport error).
@@ -62,7 +64,7 @@ export function useActiveVenue(): ActiveVenue {
         [isStaff, assigned, owned]
     );
     const isLoading = isStaff ? assignedLoading : ownedLoading;
-    const venuesError = isStaff ? assignedError : ownedError;
+    const venuesError = Boolean(profileQuery.isError || (isStaff ? assignedError : ownedError));
 
     // The venue LIST is not resolvable until the profile read settles: a staff
     // member's `venueIds` live on the profile, and `useVenuesByIds` is DISABLED
@@ -101,10 +103,15 @@ export function useActiveVenue(): ActiveVenue {
     // inactive one is disabled, so refetching it would issue a query the caller
     // never asked for.
     const refetchVenues = useCallback(() => {
+        if (profileQuery.isError) {
+            void profileQuery.refetch();
+
+            return;
+        }
         const activeQuery = isStaff ? assignedQuery : ownedQuery;
 
         void activeQuery.refetch();
-    }, [isStaff, assignedQuery, ownedQuery]);
+    }, [isStaff, profileQuery, assignedQuery, ownedQuery]);
 
     // The single resolved venue every field is read from. `undefined` means "no
     // venue this actor can use" — never a mixed pair.
@@ -132,6 +139,7 @@ export function useActiveVenue(): ActiveVenue {
         name: activeVenue?.name,
         organizationId: activeVenue?.organizationId,
         ownerId: activeVenue?.ownerId,
+        dayToDayBusiness: activeVenue ? activeVenue.dayToDayBusiness === true : undefined,
         isLoading,
         venuesError,
         venuesResolved,

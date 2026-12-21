@@ -147,7 +147,7 @@ describe('SettingsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
 
-        expect(mockNavigate).toHaveBeenCalledWith(-1);
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
     });
 
     test('drawer toggle flips the real drawer context state', () => {

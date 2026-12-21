@@ -104,7 +104,7 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   Restaurant list add/edit forms show one Tag field alongside Reserved by. New list bookings save as Waiting,
   and edits preserve the existing status. Floor add/edit forms offer Tag above Status and Reserved by.
   A new booking on a table saves as Pending and appears in the Pending card on the reservations list.
-  The list opens the active event when one exists. Open `?mode=restaurant` for day-to-day bookings.
+  The list opens the active event when one exists. Without one, Day to day operations on the venue enables restaurant bookings.
   Work date defaults to today in the venue timezone. Use the date picker or day arrows beside Search to filter
   restaurant rows and status counts. Search stays within the selected work date. Event views retain their event dates.
   Restaurant mode hides the event selector. Event views show it when events are available and hide Work date.
@@ -116,7 +116,7 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   Configure venue timezone and service hours in the venue form. Day, week and month views use service dates.
   Assigned service bookings can be moved or resized when the operator has UPDATE permission. Arrival-only bookings,
   including events, use a short visual marker without storing an end. Event entries without a usable time or visible
-  table appear in a separate notice. With an active event, the schedule shows only that event and its original floor.
+  table appear in a separate notice. Unassigned active-event bookings appear in Assign reservations. With an active event, the schedule shows only that event and its original floor.
   Otherwise it shows only restaurant service. Switching does not move or change reservations.
   Add Reservation opens the event form in place for the active event. Event bookings can be dragged to a free table
   and time. A table already assigned in that event is unavailable regardless of arrival time.
@@ -797,3 +797,7 @@ without duplicating the event-filtering logic in the page.
 | Types      | `src/types/firestore.ts`                              | `Reservation`, `ReservationStatus`, input types                                                     |
 | Query keys | `src/hooks/queryKeys.ts`                              | `reservationKeys` factory                                                                           |
 | Table sync | `src/services/tables.ts`                              | Referenced for table updates in batch writes                                                        |
+
+The schedule and restaurant floor routes are available with an active event or with Day to day operations enabled. The schedule uses the active event floor and bookings when an event is active, and returns to restaurant bookings after deactivation if the setting is enabled. No bookings are moved between contexts.
+
+The Assign reservations picker includes unassigned bookings for the active event. Selecting one opens its details and the event table assignment flow. Event bookings with an assigned table outside the visible floor or an unusable arrival time remain in the notice.

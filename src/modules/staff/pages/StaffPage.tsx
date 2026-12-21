@@ -414,7 +414,7 @@ function StaffPage(): React.JSX.Element {
                 <PageHeader
                     title='Users'
                     helper='Manage users.'
-                    onBack={() => navigate(-1)}
+                    onBack={() => navigate('/admin/settings')}
                     onToggleDrawer={toggleDrawer}
                 />
                 <LoadingSpinner />
@@ -427,7 +427,7 @@ function StaffPage(): React.JSX.Element {
             <PageHeader
                 title='Users'
                 helper={usersError ? 'Failed to load users.' : `Manage users - ${staffMembers.length} ${staffMembers.length === 1 ? 'user' : 'users'}`}
-                onBack={() => navigate(-1)}
+                onBack={() => navigate('/admin/settings')}
                 onToggleDrawer={toggleDrawer}
                 tools={isMobile ? (
                     <Stack

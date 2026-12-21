@@ -189,7 +189,7 @@ describe('GeneralSettingsPage', () => {
     test('given the header back button, when clicked, then it returns to the settings hub', () => {
         renderPage();
 
-        fireEvent.click(screen.getByRole('button', {name: 'Back to settings'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
 
         expect(mockNavigate).toHaveBeenCalledWith('/admin/settings');
     });

@@ -35,11 +35,11 @@ function RestaurantDashboard() {
     const {timeZone} = resolveVenueTimeZone(venue.data?.timeZone);
     const date = venue.data ? getVenueServiceDate({...venue.data, timeZone}, new Date(now)) : new Date(now).toISOString().slice(0, 10);
 
-    const reservations = useScheduleReservations(organizationId, id, date, date, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    const reservations = useScheduleReservations(organizationId, id, date, date, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS, context: {kind: 'service'}});
     const data = (reservations.data ?? []).filter((item) => item.bookingType === 'service');
     const active = data.filter((item) => ACTIVE_RESERVATION_STATUSES.includes(item.status));
     const statusMap: Record<string, TableStatus> = useMemo(
-        () => deriveTableStatusMap(reservations.data ?? [], true), [reservations.data]
+        () => deriveTableStatusMap((reservations.data ?? []).filter((item) => item.bookingType === 'service' && item.serviceDate === date), true), [reservations.data, date]
     );
     const floorTables = tables.data ?? [];
     const seated = floorTables.filter((table) => statusMap[table.id] === 'occupied').length;

@@ -30,7 +30,7 @@ import {
  * guaranteed-miss snapshot (legacy path), so it is never polled.
  */
 export function useDashboardOverview(): UseDashboardOverviewResult {
-    const {id: venueId, organizationId, isLoading: venueLoading} = useActiveVenue();
+    const {id: venueId, organizationId, isLoading: venueLoading, venuesResolved, venuesError, dayToDayBusiness} = useActiveVenue();
 
     const eventsQuery = useEventsByVenue(venueId, organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const activeEvent = useMemo(() => selectActiveEvent(eventsQuery.data), [eventsQuery.data]);
@@ -66,7 +66,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     // feed never needs the guest collection (planned denormalization).
     const guestsQuery = useGuestsByOrganization(activeEvent?.organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
 
-    const isLoading = venueLoading
+    const isLoading = venueLoading || (!venuesResolved && !venuesError) || (Boolean(venueId && organizationId) && eventsQuery.data === undefined && !eventsQuery.isError)
         || eventsQuery.isLoading
         || directFloorMapQuery.isLoading
         || snapshotQuery.isLoading
@@ -78,7 +78,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     // one guaranteed-miss query, so a permission failure on the legacy
     // eventFloorMaps collection must not surface a permanent error when the
     // direct snapshot path renders fine.
-    const isError = eventsQuery.isError
+    const isError = venuesError || eventsQuery.isError
         || directFloorMapQuery.isError
         || tablesQuery.isError
         || reservationsQuery.isError;
@@ -107,6 +107,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
 
     return {
         venueId,
+        dayToDayBusiness,
         activeEvent,
         metrics,
         feedItems,

@@ -33,7 +33,6 @@ function SettingsPageLayout({title, helper, isLoading, hasError, onRetry, childr
             title={title}
             helper={helper}
             onBack={() => navigate('/admin/settings')}
-            backAriaLabel='Back to settings'
             onToggleDrawer={toggleDrawer}
         />
     );

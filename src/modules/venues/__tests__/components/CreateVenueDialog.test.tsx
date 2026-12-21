@@ -79,7 +79,7 @@ describe('CreateVenueDialog', () => {
         const onSubmit = vi.fn();
         renderDialog({venue: {...editVenue, timeZone: 'Europe/Belgrade', serviceHours: defaultServiceHours()}, onSubmit});
         const active = screen.getByRole('switch', {name: 'Venue active'});
-        const business = screen.getByRole('switch', {name: 'Day to day business'});
+        const business = screen.getByRole('switch', {name: 'Day to day operations'});
         expect(business).not.toBeChecked();
         expect(screen.queryByText('Configure working hours')).not.toBeInTheDocument();
         fireEvent.click(business);
@@ -91,7 +91,7 @@ describe('CreateVenueDialog', () => {
 
     test('preselects the saved day to day business setting', () => {
         renderDialog({venue: {...editVenue, dayToDayBusiness: true}});
-        expect(screen.getByRole('switch', {name: 'Day to day business'})).toBeChecked();
+        expect(screen.getByRole('switch', {name: 'Day to day operations'})).toBeChecked();
     });
 
     test('preserves an existing timezone alias and saves a searched IANA zone', async () => {
@@ -344,9 +344,9 @@ describe('CreateVenueDialog', () => {
         fireEvent.click(configure);
         expect(within(screen.getByRole('group', {name: 'Monday period 1'})).getByLabelText('Closes')).toHaveValue('22:00');
         fireEvent.click(configure);
-        fireEvent.click(screen.getByRole('switch', {name: 'Day to day business'}));
+        fireEvent.click(screen.getByRole('switch', {name: 'Day to day operations'}));
         expect(screen.queryByText('Configure working hours')).not.toBeInTheDocument();
-        fireEvent.click(screen.getByRole('switch', {name: 'Day to day business'}));
+        fireEvent.click(screen.getByRole('switch', {name: 'Day to day operations'}));
         fireEvent.click(screen.getByRole('button', {name: 'Configure'}));
         expect(within(screen.getByRole('group', {name: 'Monday period 1'})).getByLabelText('Closes')).toHaveValue('22:00');
         fireEvent.click(screen.getByRole('button', {name: 'Configure'}));

@@ -73,6 +73,20 @@ describe('useActiveVenue', () => {
         expect(result.current.venues[1].name).toBe('Venue Two');
     });
 
+    test('reads the day-to-day setting from the selected venue and defaults legacy venues to false', () => {
+        mockSelectUser.mockReturnValue({uid: 'user-123'});
+        mockSelectSelectedVenueId.mockReturnValue('venue-2');
+        mockUseVenuesByOwner.mockReturnValue({data: [
+            {id: 'venue-1', name: 'Legacy'},
+            {id: 'venue-2', name: 'Restaurant', dayToDayBusiness: true},
+        ], isLoading: false});
+        const {result, rerender} = renderHook(() => useActiveVenue());
+        expect(result.current.dayToDayBusiness).toBe(true);
+        mockSelectSelectedVenueId.mockReturnValue('venue-1');
+        rerender();
+        expect(result.current.dayToDayBusiness).toBe(false);
+    });
+
     test('auto-selects first venue when none selected', () => {
         mockSelectUser.mockReturnValue({uid: 'user-123'});
         mockSelectSelectedVenueId.mockReturnValue(null);
@@ -643,6 +657,18 @@ describe('useActiveVenue', () => {
         });
 
         // A FAILED read is settled, but it is not proof the actor has no venues —
+        test('surfaces and retries a failed profile read', () => {
+            const refetch = vi.fn();
+            mockSelectUser.mockReturnValue({uid: 'staff-123'});
+            mockUseUser.mockReturnValue({data: undefined, isError: true, refetch});
+            mockUseVenuesByOwner.mockReturnValue({data: undefined, isLoading: false, isError: false});
+            const {result} = renderHook(() => useActiveVenue());
+            expect(result.current.venuesError).toBe(true);
+            expect(result.current.venuesResolved).toBe(false);
+            act(() => result.current.refetchVenues());
+            expect(refetch).toHaveBeenCalledOnce();
+        });
+
         // the caller gets `venuesError` and renders a retry — so the persisted id
         // is left alone instead of being cleared on a transient failure.
         test.each([

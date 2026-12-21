@@ -231,13 +231,13 @@ function CreateVenueDialog({
                                         onChange={(e) => setValue('active', e.target.checked, {shouldDirty: true})} />} />
                                 <Stack direction='row' sx={{alignItems: 'center', justifyContent: 'space-between'}}>
                                     <Stack direction='row' sx={{alignItems: 'center', gap: 0.5}}>
-                                        <Typography variant='body2'>Day to day business</Typography>
+                                        <Typography variant='body2'>Day to day operations</Typography>
                                         <Tooltip title='Recommended for Restaurants, Lounges, Bars etc...' placement='top-end' arrow>
-                                            <IconButton size='small' aria-label='About day to day business'><InfoOutlined fontSize='small' /></IconButton>
+                                        <IconButton size='small' aria-label='About day to day operations'><InfoOutlined fontSize='small' /></IconButton>
                                         </Tooltip>
                                     </Stack>
                                     <Switch checked={watch('dayToDayBusiness') ?? false} disabled={isSubmitting}
-                                        slotProps={{input: {'aria-label': 'Day to day business'}}}
+                                        slotProps={{input: {'aria-label': 'Day to day operations'}}}
                                         onChange={(e) => {
                                             setValue('dayToDayBusiness', e.target.checked, {shouldDirty: true});
 

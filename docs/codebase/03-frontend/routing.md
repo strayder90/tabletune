@@ -21,7 +21,7 @@ Routing is declared centrally in `src/modules/routes.tsx` and rendered by `src/T
 
 `/operations/reservations/floor/:floorId` and its table action routes use the same guards and open the
 selected venue's operational floor. The floor route without an ID remains available for the active floor.
-Restaurant list mode is retained with `mode=restaurant` across add, edit and details routes.
+The reservation schedule and restaurant floor routes use `ReservationScheduleGuard`. It waits for the selected venue and active event, then allows the schedule when an event is active or Day to day operations is enabled. Restaurant floor links redirect to the schedule while an event is active. The reservation list resolves its mode from the same venue setting and event context.
 `RoutesConfig` composes guarded route objects. `AuthorizationGuard` renders nothing until `authInitialized`, then redirects unauthenticated users with `state.from`. `OnboardingGuard` and `DashboardGuard` apply onboarding completion and selected-venue requirements, with staff roles bypassing onboarding. `PermissionGuard` evaluates route-level `any` expressions, `resource` plus `action`, or `capability` plus an optional role allow-list; denials render an inline "No access" state (primary action "Go to dashboard", navigate to `/dashboard` with replace) and never auto-redirect. `Can` is the control-level equivalent used inside pages.
 
 ## Implementation Details
@@ -45,6 +45,8 @@ events/tables/floor-plan routes still use the blocking full-page spinner pattern
 - `src/modules/routes.tsx` (`RoutesConfig`) — full route table and guard composition.
 - `src/TabletuneRouter.tsx` — `useRoutes` renderer.
 - `src/modules/authorization/components/AuthorizationGuard.tsx` (`AuthorizationGuard`) — auth gate.
+- `src/modules/authorization/components/ReservationScheduleGuard.tsx` (`ReservationScheduleGuard`) — schedule context gate.
+- `src/hooks/useReservationMode.ts` (`useReservationMode`) — venue and active-event resolution.
 - `src/modules/authorization/components/PermissionGuard.tsx` (`PermissionGuard`) — permission gate.
 - `src/modules/dashboard/utils/navGating.ts` (`isNavItemVisible`) — navigation gating.
 

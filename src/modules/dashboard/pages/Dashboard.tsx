@@ -32,6 +32,7 @@ function Dashboard(): React.JSX.Element {
     const {hasCapability} = usePermissionGate();
     const {
         venueId,
+        dayToDayBusiness,
         activeEvent,
         metrics,
         feedItems,
@@ -293,7 +294,7 @@ function Dashboard(): React.JSX.Element {
                                         </Box>
                                     ) : null}
                                 </Box>
-                            ) : venueId ? <RestaurantDashboard /> : (
+                            ) : venueId && dayToDayBusiness ? <RestaurantDashboard /> : (
                                 <Box
                                     sx={{
                                         display: 'flex',

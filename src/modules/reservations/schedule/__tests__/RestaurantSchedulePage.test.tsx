@@ -5,8 +5,8 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 
-const mocks = vi.hoisted(() => ({schedule: vi.fn(), update: vi.fn(), updateEvent: vi.fn(), venue: vi.fn(), tables: vi.fn(), guests: vi.fn(), events: vi.fn(), eventFloor: vi.fn()}));
-vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organizationId: 'o', ownerId: 'owner'})}));
+const mocks = vi.hoisted(() => ({schedule: vi.fn(), update: vi.fn(), updateEvent: vi.fn(), venue: vi.fn(), tables: vi.fn(), guests: vi.fn(), events: vi.fn(), eventFloor: vi.fn(), dayToDay: vi.fn()}));
+vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organizationId: 'o', ownerId: 'owner', dayToDayBusiness: mocks.dayToDay()})}));
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => mocks.venue()}));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => ({data: {id: 'f'}})}));
 vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: (_venue: string, floor: string | null) => ({data: mocks.tables(floor)})}));
@@ -82,6 +82,7 @@ describe('RestaurantSchedulePage', () => {
         mocks.schedule.mockReturnValue({data: []});
         mocks.tables.mockReturnValue([{id: 't', label: 'T1', capacity: 4}]);
         mocks.events.mockReturnValue({data: []});
+        mocks.dayToDay.mockReturnValue(true);
         mocks.eventFloor.mockReturnValue({data: null});
         mocks.guests.mockReturnValue([]);
         mocks.update.mockReset();
@@ -147,6 +148,7 @@ describe('RestaurantSchedulePage', () => {
     });
 
     it('opens the event form in place and preserves the existing event floor link', () => {
+        mocks.dayToDay.mockReturnValue(false);
         mocks.events.mockReturnValue({data: [{id: 'event', isActive: true, status: 'confirmed', floorMapSnapshotId: 'snapshot'}]});
         mocks.eventFloor.mockReturnValue({data: {originalFloorMapId: 'original-floor'}});
         render(<ScheduleTestApp />);
@@ -161,6 +163,7 @@ describe('RestaurantSchedulePage', () => {
     });
 
     it('persists event drags as local date, time and table and displays transaction conflicts', async () => {
+        mocks.dayToDay.mockReturnValue(false);
         const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
         try {
             mocks.events.mockReturnValue({data: [{id: 'event', isActive: true, status: 'confirmed', floorMapSnapshotId: 'snapshot'}]});
@@ -363,6 +366,33 @@ describe('RestaurantSchedulePage', () => {
         }
     });
 
+    it('offers unassigned active-event bookings in the picker and opens the event assignment flow', () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.events.mockReturnValue({data: [{id: 'event', isActive: true, status: 'confirmed', floorMapSnapshotId: 'snapshot'}]});
+            mocks.schedule.mockReturnValue({data: [
+                {id: 'waiting-event', bookingType: 'event', eventId: 'event', organizationId: 'o', venueId: 'v',
+                    date: '2026-06-10', time: '12:30', guestId: 'guest', tableId: null, guestsCount: 2, status: 'waiting'},
+                {id: 'other-event', bookingType: 'event', eventId: 'other', date: '2026-06-10',
+                    time: '13:00', guestId: 'other', tableId: null, guestsCount: 4, status: 'waiting'},
+            ]});
+            render(<MemoryRouter initialEntries={['/operations/reservations/schedule']}><DrawerContextProvider>
+                <Routes><Route path='/operations/reservations/schedule' element={<RestaurantSchedulePage />} />
+                    <Route path='/operations/reservations/assign/:id' element={<FloorDestination />} /></Routes>
+            </DrawerContextProvider></MemoryRouter>);
+            expect(screen.queryByText(/Event reservations without a visible table or arrival time/)).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Assign reservations'}));
+            expect(screen.getAllByRole('button', {name: /2 guests/})).toHaveLength(1);
+            expect(screen.queryByRole('button', {name: /4 guests/})).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: /2 guests/}));
+            expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Assign table'}));
+            expect(screen.getByTestId('floor-url')).toHaveTextContent('/operations/reservations/assign/waiting-event');
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
     it('keeps event bookings without a usable time in a notice and out of restaurant assignment', () => {
         const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
         try {
@@ -373,6 +403,23 @@ describe('RestaurantSchedulePage', () => {
             render(<ScheduleTestApp />);
             expect(screen.getByText(/Event reservations without a visible table or arrival time/)).toBeInTheDocument();
             expect(screen.queryByRole('button', {name: 'Assign reservations'})).not.toBeInTheDocument();
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    it('checks in an assigned event booking through the event mutation', async () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.events.mockReturnValue({data: [{id: 'event', isActive: true, status: 'confirmed', floorMapSnapshotId: 'f'}]});
+            mocks.schedule.mockReturnValue({data: [{id: 'booking', bookingType: 'event', eventId: 'event',
+                date: '2026-06-10', time: '12:00', guestId: 'guest', tableId: 't', guestsCount: 2, status: 'confirmed'}]});
+            mocks.updateEvent.mockResolvedValue(undefined);
+            render(<ScheduleTestApp />);
+            fireEvent.click(screen.getByText('Open booking'));
+            fireEvent.click(screen.getByRole('button', {name: 'Check'}));
+            await waitFor(() => expect(mocks.updateEvent).toHaveBeenCalledWith({reservationId: 'booking', data: {status: 'checked_in'}}));
+            expect(mocks.update).not.toHaveBeenCalled();
         } finally {
             clock.mockRestore();
         }
