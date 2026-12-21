@@ -15,7 +15,7 @@ A GitHub Actions workflow at `.github/workflows/firebase-hosting-merge.yml` hand
 
 1. Validate the branch and target, then run package consistency, build, lint, Docker build, full tests, migration and emulator tests, and duplication checks.
 2. Select the corresponding GitHub environment and build with the target's `VITE_FIREBASE_*` configuration.
-3. Use the locked Firebase CLI to deploy Firestore indexes to `tabletuneio`, then deploy the selected Hosting target. Temporary credentials are removed when the step exits.
+3. Use the locked Firebase CLI to deploy Firestore indexes to `tabletuneio`. Production dispatch also deploys the reviewed rules in the same step. Deploy the selected Hosting target afterward. Temporary credentials are removed when the step exits.
 4. Record the deployed commit SHA in the workflow summary. The workflow does not push a release tag.
 
 ### Firebase Hosting Configuration
@@ -29,7 +29,7 @@ A GitHub Actions workflow at `.github/workflows/firebase-hosting-merge.yml` hand
 
 Both targets use SPA rewrites — all routes serve `index.html`.
 
-The workflow uses the same Firestore project for both Hosting targets. Firestore rules remain a separate operator deployment. Review changes before deploying rules to the shared project.
+The workflow uses the same Firestore project for both Hosting targets. Staging does not deploy rules because doing so would also affect production. Changes requiring new rules need a reviewed production dispatch from `main` before the corresponding client can work against the shared project. The workflow deploys rules and indexes before production Hosting.
 
 ### Required Secrets
 

@@ -19,13 +19,11 @@ function EventSelector({
     onChange,
     disabled = false,
     native = false,
-    includeRestaurant = false,
 }: EventSelectorProps): React.JSX.Element {
     const theme = useTheme();
 
     const handleChange = (e: SelectChangeEvent<string>) => {
-        const value = e.target.value;
-        onChange(value === '' ? null : value);
+        if (e.target.value) onChange(e.target.value);
     };
 
     if (native) {
@@ -36,16 +34,16 @@ function EventSelector({
                 id='reservations-event-filter'
                 label='Event'
                 value={selectedEventId ?? ''}
-                onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}
-                disabled={disabled || (!includeRestaurant && events.length === 0)}
+                onChange={(e) => { if (e.target.value) onChange(e.target.value); }}
+                disabled={disabled || events.length === 0}
                 slotProps={{
                     select: {native: true, inputProps: {'data-testid': 'reservations-event-filter'}},
                     inputLabel: {shrink: true},
                 }}
                 sx={sheetNativeSelectStyles(theme)}
             >
-                <option value='' disabled={!includeRestaurant}>
-                    {includeRestaurant ? 'Restaurant service' : 'Select event'}
+                <option value='' disabled>
+                    Select event
                 </option>
                 {events.map((event) => (
                     <option key={event.id} value={event.id}>
@@ -67,13 +65,13 @@ function EventSelector({
             <Select
                 value={selectedEventId ?? ''}
                 onChange={handleChange}
-                disabled={disabled || (!includeRestaurant && events.length === 0)}
+                disabled={disabled || events.length === 0}
                 displayEmpty
                 renderValue={(value) => {
                     if (!value) {
                         return (
                             <Typography variant='body2' sx={{color: 'text.secondary', fontWeight: 500}}>
-                                {includeRestaurant ? 'Restaurant service' : 'Select event'}
+                                Select event
                             </Typography>
                         );
                     }
@@ -122,9 +120,9 @@ function EventSelector({
                     },
                 }}
             >
-                <MenuItem value='' disabled={!includeRestaurant}>
+                <MenuItem value='' disabled>
                     <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                        {includeRestaurant ? 'Restaurant service' : 'Select an event'}
+                        Select an event
                     </Typography>
                 </MenuItem>
                 {events.map((event) => {

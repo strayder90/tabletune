@@ -80,15 +80,9 @@ function TablesPage(): React.JSX.Element {
 
     // Role-aware venue name lookup — the owner-scoped query returned nothing
     // for an org-assigned team member, leaving every row's venue as "—".
-    const venueNameMap = useMemo<Record<string, string>>(() => {
-        const map: Record<string, string> = {};
-
-        for (const v of activeVenues) {
-            map[v.id] = v.name;
-        }
-
-        return map;
-    }, [activeVenues]);
+    const venueNameMap = useMemo<Record<string, string>>(
+        () => Object.fromEntries(activeVenues.map(({id, name}) => [id, name])), [activeVenues]
+    );
 
     const {data: floorMapsData} = useFloorMapsByVenue(venueId, activeOrgId);
 

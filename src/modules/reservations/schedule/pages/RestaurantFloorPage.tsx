@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useState} from 'react';
-import {Alert, Box, Button, Chip, CircularProgress, Container, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Stack, Tooltip, Typography} from '@mui/material';
-import {CalendarMonthOutlined, ChevronLeft, ChevronRight} from '@mui/icons-material';
+import {Alert, Box, Button, Chip, CircularProgress, Container, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Stack, Tooltip, Typography} from '@mui/material';
+import type {Theme} from '@mui/material/styles';
+import {CalendarMonthOutlined, ChevronLeft, ChevronRight, Close} from '@mui/icons-material';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
 import {Link, useLocation, useNavigate, useParams} from 'react-router-dom';
@@ -14,6 +15,7 @@ import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
+import {dialogPaperSx, dialogSlotProps} from '@constants';
 import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
 import {getVenueServiceDate, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {ReservationStatus, TableStatus} from '@/types/firestore';
@@ -95,7 +97,7 @@ function RestaurantFloorPage() {
     const floorPath = `/operations/reservations/floor/${floor.data?.id ?? floorId ?? ''}`;
     const draftAssignmentMode = Boolean(assignment && assignment.floorId === floorId && assignment.venueId === active.id &&
         assignment.organizationId === active.organizationId &&
-        Number.isFinite(Date.parse(assignment.startsAt)) && Date.parse(assignment.endsAt) > Date.parse(assignment.startsAt));
+        Number.isFinite(Date.parse(assignment.startsAt)) && (!assignment.endsAt || Date.parse(assignment.endsAt) > Date.parse(assignment.startsAt)));
     const existingAssignmentMode = Boolean(existing && existing.floorId === floorId && existing.venueId === active.id &&
         existing.organizationId === active.organizationId);
     const assignmentMode = draftAssignmentMode || existingAssignmentMode;
@@ -104,17 +106,17 @@ function RestaurantFloorPage() {
     const assignmentDate = assignmentMode ? existing?.date ?? assignment?.draft.date : undefined;
     const browsingOtherDate = Boolean(assignmentDate && assignmentDate !== date);
     const bookings = useScheduleReservations(active.organizationId, active.id,
-        assignmentMode ? shiftScheduleDate(date, -2) : date, assignmentMode ? shiftScheduleDate(date, 2) : date, {refetchInterval: 30_000});
+        assignmentMode ? shiftScheduleDate(date, -2) : date, assignmentMode ? shiftScheduleDate(date, 2) : date,
+        {refetchInterval: 30_000, context: {kind: 'service'}});
     const existingBooking = existingAssignmentMode ? (bookings.data ?? []).find((item) => item.id === existing?.reservationId &&
         item.bookingType === 'service' && item.organizationId === active.organizationId && item.venueId === active.id &&
         item.serviceDate === date && (item.tableId ?? null) === existing?.originalTableId && ACTIVE_RESERVATION_STATUSES.includes(item.status)) : undefined;
     const dayBookings = useMemo(() => {
-        const items = assignmentMode ? (bookings.data ?? []).filter((item) =>
-            (item.bookingType === 'service' ? item.serviceDate : item.date?.slice(0, 10)) === date) : bookings.data ?? [];
+        const items = (bookings.data ?? []).filter((item) => item.bookingType === 'service' && item.serviceDate === date);
 
         return recentAssignment?.date === date ? items.map((item) => item.id === recentAssignment.id
             ? {...item, tableId: recentAssignment.tableId, status: 'confirmed' as const} : item) : items;
-    }, [assignmentMode, bookings.data, date, recentAssignment]);
+    }, [bookings.data, date, recentAssignment]);
     useEffect(() => {
         if (!assignmentMode && recentAssignment && (bookings.data ?? []).some((item) => item.id === recentAssignment.id &&
             item.tableId === recentAssignment.tableId && item.status === 'confirmed')) setRecentAssignment(null);
@@ -122,12 +124,13 @@ function RestaurantFloorPage() {
     const conflictingBookings = useMemo(() => {
         if (!assignmentMode || (existingAssignmentMode && !existingBooking) || (!existingAssignmentMode && !assignment)) return [];
 
-        const proposed: TableBookingInterval = {kind: 'service', eventId: null,
+        const proposed: TableBookingInterval = {kind: 'service', eventId: null, serviceDate: assignment?.draft.date ?? existing?.date,
             start: Date.parse(existingBooking?.bookingType === 'service' ? existingBooking.startsAt : assignment!.startsAt),
-            end: Date.parse(existingBooking?.bookingType === 'service' ? existingBooking.endsAt : assignment!.endsAt)};
+            end: Date.parse((existingBooking?.bookingType === 'service' ? existingBooking.endsAt : assignment!.endsAt) || '')};
 
         return (bookings.data ?? []).filter((booking) => {
-            if (!booking.tableId || booking.id === (existing?.reservationId ?? assignment?.reservation?.id)) return false;
+            if (booking.bookingType !== 'service' || booking.serviceDate !== (assignment?.draft.date ?? existing?.date) ||
+                !booking.tableId || booking.id === (existing?.reservationId ?? assignment?.reservation?.id)) return false;
 
             try {
                 const interval = bookingInterval(booking, {timeZone});
@@ -150,7 +153,7 @@ function RestaurantFloorPage() {
     const failed = venue.isError || floor.isError || tables.isError || bookings.isError;
     const loading = venue.isLoading || floor.isLoading || (Boolean(floor.data) && tables.isLoading) || bookings.isLoading;
     const selectedTable = tables.data?.find((table) => table.id === tableId);
-    const editing = (bookings.data ?? []).find((item) => item.id === reservationId && item.tableId === tableId && item.bookingType === 'service');
+    const editing = dayBookings.find((item) => item.id === reservationId && item.tableId === tableId && item.bookingType === 'service');
     const validFloor = !floor.data || (floor.data.venueId === active.id && floor.data.organizationId === active.organizationId);
     const singleServiceBooking = tableBookings.length === 1 && tableBookings[0]?.bookingType === 'service' ? tableBookings[0] : null;
     const detail = singleServiceBooking ? buildReservationDisplayData(
@@ -255,8 +258,8 @@ function RestaurantFloorPage() {
             const table = tables.data?.find((item) => item.id === id);
 
             if (existing && (!existingBooking || existingBooking.bookingType !== 'service' ||
-                !Number.isFinite(Date.parse(existingBooking.startsAt)) || !Number.isFinite(Date.parse(existingBooking.endsAt)) ||
-                Date.parse(existingBooking.endsAt) <= Date.parse(existingBooking.startsAt))) {
+                !Number.isFinite(Date.parse(existingBooking.startsAt)) || (existingBooking.endsAt &&
+                (!Number.isFinite(Date.parse(existingBooking.endsAt)) || Date.parse(existingBooking.endsAt) <= Date.parse(existingBooking.startsAt))))) {
                 setError('This reservation is no longer available for assignment.');
 
                 return;
@@ -303,7 +306,7 @@ function RestaurantFloorPage() {
             return;
         }
 
-        const hasBookings = (bookings.data ?? []).some((item) => item.tableId === id && ACTIVE_RESERVATION_STATUSES.includes(item.status));
+        const hasBookings = dayBookings.some((item) => item.tableId === id && ACTIVE_RESERVATION_STATUSES.includes(item.status));
         openTable(id, !hasBookings && canCreate ? 'add' : 'details');
     }
 
@@ -399,8 +402,16 @@ function RestaurantFloorPage() {
                     isCheckInPending={update.isPending} errorMessage={error} onErrorClose={() => setError('')} errorRevision={errorRevision} />
             )}
             {action === 'details' && !loading && !failed && selectedTable && validFloor && !detail && (
-            <Dialog open onClose={closeTable} fullWidth maxWidth='sm'>
-                <DialogTitle>Table {selectedTable?.label ?? ''}</DialogTitle>
+            <Dialog open onClose={closeTable} fullWidth maxWidth='xs' slotProps={{...dialogSlotProps, paper: {sx: (theme: Theme) => ({
+                ...dialogPaperSx(theme), borderRadius: 2, bgcolor: 'background.paper', maxHeight: {xs: '75dvh', sm: 'none'}, m: {xs: 1, sm: 2},
+            })}}}>
+                <DialogTitle>
+                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                        <Typography variant='h6' sx={{fontWeight: 400}}>Table {selectedTable?.label ?? ''}</Typography>
+                        <IconButton onClick={closeTable} size='small' aria-label='Close' sx={{color: 'text.secondary'}}><Close fontSize='small' /></IconButton>
+                    </Box>
+                </DialogTitle>
+                <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
                 <DialogContent>
                     <Stack spacing={1.5}>
                         {error && (error === TABLE_CONFLICT_MESSAGE
@@ -411,17 +422,17 @@ function RestaurantFloorPage() {
                             <Box key={item.id} sx={{p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2}}>
                                 <Typography sx={{fontWeight: 600}}>{guestDisplayName(guests.data?.find((guest) => guest.id === item.guestId))}</Typography>
                                 <Typography variant='body2'>{item.bookingType === 'service'
-                                    ? `${instantToVenueParts(item.startsAt, venue.data?.timeZone || 'UTC').time} – ${instantToVenueParts(item.endsAt, venue.data?.timeZone || 'UTC').time}`
+                                    ? `${instantToVenueParts(item.startsAt, venue.data?.timeZone || 'UTC').time}${item.endsAt ? ` – ${instantToVenueParts(item.endsAt, venue.data?.timeZone || 'UTC').time}` : ''}`
                                     : item.time} · {item.guestsCount} guests</Typography>
                                 <Chip size='small' label={item.status.replace('_', ' ')} sx={{mt: 1}} />
                                 {item.bookingType === 'service' && canUpdate && (
                                     <Stack direction='row' spacing={1} sx={{mt: 1}}>
-                                        <Button onClick={() => openTable(tableId!, `reservations/${item.id}/edit`)}>Edit</Button>
-                                        {item.status !== 'checked_in' && <Button disabled={update.isPending} onClick={() => { void checkIn(item.id); }}>Check in</Button>}
+                                        <Button variant='outlined' size='small' sx={{textTransform: 'none'}} onClick={() => openTable(tableId!, `reservations/${item.id}/edit`)}>Edit</Button>
+                                        {item.status !== 'checked_in' && <Button variant='outlined' color='success' size='small' sx={{textTransform: 'none'}} disabled={update.isPending} onClick={() => { void checkIn(item.id); }}>Check in</Button>}
                                     </Stack>
                                 )}
                                 {item.bookingType !== 'service' && (
-                                    <Button component={Link} to={`/operations/reservations/${item.id}/details?eventId=${encodeURIComponent(item.eventId)}`}>
+                                    <Button variant='outlined' size='small' sx={{textTransform: 'none'}} component={Link} to={`/operations/reservations/${item.id}/details?eventId=${encodeURIComponent(item.eventId)}`}>
                                         View event reservation
                                     </Button>
                                 )}
@@ -429,8 +440,9 @@ function RestaurantFloorPage() {
                         ))}
                     </Stack>
                 </DialogContent>
-                <DialogActions>
-                    <Button onClick={closeTable}>Close</Button>
+                <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                <DialogActions sx={{px: 3, pb: 2, pt: 1.5, borderTop: '1px solid', borderColor: 'rgba(255, 255, 255, 0.22)'}}>
+                    <Button onClick={closeTable} variant='outlined' size='small' sx={{textTransform: 'none', fontWeight: 600}}>Close</Button>
                 </DialogActions>
             </Dialog>
             )}

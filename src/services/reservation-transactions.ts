@@ -21,6 +21,10 @@ function storedFields(data: CreateData | Changes): Record<string, unknown> {
 
     for (const key of ['startsAt', 'endsAt'] as const) {
         if (key in result) {
+            if (key === 'endsAt' && (result[key] === null || result[key] === undefined)) {
+                result[key] = null;
+                continue;
+            }
             const date = new Date(String(result[key]));
 
             if (!Number.isFinite(date.getTime())) throw new FirestoreServiceError('reservation/invalid-time', 'Invalid booking time');
@@ -34,9 +38,9 @@ function storedFields(data: CreateData | Changes): Record<string, unknown> {
 function validateServiceBooking(reservation: ScheduleReservation): void {
     if (reservation.bookingType !== 'service') return;
     const start = Date.parse(reservation.startsAt);
-    const end = Date.parse(reservation.endsAt);
+    const end = reservation.endsAt ? Date.parse(reservation.endsAt) : null;
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(reservation.serviceDate) || !Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(reservation.serviceDate) || !Number.isFinite(start) || (end !== null && (!Number.isFinite(end) || end <= start))) {
         throw new FirestoreServiceError('reservation/invalid-time', 'A valid service date and booking interval are required');
     }
 
@@ -104,6 +108,7 @@ export async function writeReservationAtomically(
         if (!scope?.organizationId || !scope.venueId) throw new FirestoreServiceError('reservation/invalid-scope', 'Venue and organization are required');
         const tableIds = [...new Set([before?.tableId, after?.tableId].filter((id): id is string => !!id))];
         const locks = new Map<string, TableLock>();
+        const comparisons = new Map<string, Record<string, TableBookingInterval>>();
         let venue: Venue | null = null;
 
         if (tableIds.length) {
@@ -133,6 +138,22 @@ export async function writeReservationAtomically(
                 if (lock.organizationId !== scope.organizationId || lock.venueId !== scope.venueId) {
                     throw new FirestoreServiceError('reservation/invalid-scope', 'Table lock scope mismatch');
                 }
+                // Older locks lack service dates and status. Rebuild entries from their
+                // authoritative documents so release and occupancy remain accurate.
+                const entries: Record<string, TableBookingInterval> = {};
+
+                for (const id of Object.keys(lock.entries)) {
+                    const bookingSnapshot = await transaction.get(doc(db, 'reservations', id));
+
+                    if (!bookingSnapshot.exists()) continue;
+                    const booking = formatDocumentDates({id, ...bookingSnapshot.data()}) as ScheduleReservation;
+
+                    if (booking.tableId !== tableId) continue;
+                    const interval = bookingInterval(booking, venue!);
+
+                    if (interval) entries[id] = interval;
+                }
+                comparisons.set(tableId, entries);
                 locks.set(tableId, {...lock, entries: {...lock.entries}});
             } else {
                 // Seed once from legacy records. A concurrent new writer also reads
@@ -150,6 +171,7 @@ export async function writeReservationAtomically(
                     if (interval) entries[item.id] = interval;
                 }
                 locks.set(tableId, {organizationId: scope.organizationId, venueId: scope.venueId, revision: 0, lastReservationId: ref.id, entries});
+                comparisons.set(tableId, {...entries});
             }
         }
 
@@ -160,9 +182,14 @@ export async function writeReservationAtomically(
                 const interval = bookingInterval(after, venue!);
 
                 if (interval) {
-                    if (Object.values(lock.entries).some((other) => bookingsConflict(interval, refreshBookingInterval(other, venue!)))) {
+                    const others = comparisons.get(tableId) ?? {};
+
+                    delete others[ref.id];
+
+                    if (Object.values(others).some((other) => bookingsConflict(interval, refreshBookingInterval(other, venue!)))) {
                         throw new FirestoreServiceError('reservation/table-conflict', 'This table is already reserved during that time.');
                     }
+
                     lock.entries[ref.id] = interval;
                 }
             }

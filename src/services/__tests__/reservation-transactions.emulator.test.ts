@@ -1,7 +1,7 @@
 import {readFile} from 'node:fs/promises';
 import {afterAll, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {initializeTestEnvironment, assertFails, type RulesTestEnvironment} from '@firebase/rules-unit-testing';
-import {doc, getDoc, setDoc, type Firestore} from 'firebase/firestore';
+import {doc, getDoc, setDoc, Timestamp, updateDoc, type Firestore} from 'firebase/firestore';
 
 const holder = vi.hoisted(() => ({db: undefined as Firestore | undefined}));
 vi.mock('@/firebase/firebase', () => ({get db() { return holder.db; }}));
@@ -59,15 +59,18 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
         expect((await getDoc(doc(holder.db!, 'reservations', id))).data()).toMatchObject({status: 'confirmed', tableId: 'table'});
     });
 
-    it('serializes competing bookings and permits adjacent intervals', async () => {
+    it('serializes competing bookings and blocks different arrival times on the same date', async () => {
         const results = await Promise.allSettled([
-            writeReservationAtomically({create: input}), writeReservationAtomically({create: input}),
+            writeReservationAtomically({create: input}), writeReservationAtomically({create: {
+                ...input, startsAt: '2026-06-10T18:00:00Z', endsAt: null,
+            }}),
         ]);
         expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
         expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1);
-        await expect(writeReservationAtomically({create: {
-            ...input, startsAt: input.endsAt, endsAt: '2026-06-10T14:00:00Z',
-        }})).resolves.toBeTruthy();
+        const next = await writeReservationAtomically({create: {
+            ...input, serviceDate: '2026-06-11', startsAt: '2026-06-11T12:00:00Z', endsAt: null,
+        }});
+        expect((await getDoc(doc(holder.db!, 'reservations', next))).data()).toMatchObject({endsAt: null, serviceDate: '2026-06-11'});
     });
 
     it('assigns a scheduled booking only once when two tables compete', async () => {
@@ -113,6 +116,83 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
         expect((await getDoc(doc(holder.db!, 'reservations', id))).data()?.tableId).toBe('table');
     });
 
+    it.each(['venue_owner', 'manager', 'hostess', 'staff'])('updates a floor booking with the %s reservation permissions', async (role) => {
+        await env.withSecurityRulesDisabled(async (context) => {
+            const db = context.firestore();
+
+            await setDoc(doc(db, 'users', role), {role, roleId: `org:${role}`, organizationId: 'org'});
+            await setDoc(doc(db, 'roles', `org:${role}`), {organizationId: 'org', permissions: {reservations: 7}});
+        });
+        holder.db = env.authenticatedContext(role).firestore() as unknown as Firestore;
+        const id = await writeReservationAtomically({create: {...input, bookingSource: 'floor', createdBy: role}});
+        const changes = {serviceDate: input.serviceDate, startsAt: '2026-06-10T12:30:00Z', endsAt: null,
+            tableId: 'table', guestsCount: 3, status: 'confirmed' as const, notes: 'Window', reservedBy: role, tag: null};
+
+        await expect(writeReservationAtomically({id, changes})).resolves.toBe(id);
+        expect((await getDoc(doc(holder.db!, 'reservations', id))).data()).toMatchObject({
+            serviceDate: input.serviceDate, tableId: 'table', guestsCount: 3, status: 'confirmed', notes: 'Window', tag: null,
+        });
+        await expect(writeReservationAtomically({id, changes: {...changes, tableId: 'other'}})).resolves.toBe(id);
+        expect((await getDoc(doc(holder.db!, 'reservations', id))).data()?.tableId).toBe('other');
+    });
+
+    it('denies unlocked changes and edits from another organization or read-only role', async () => {
+        const id = await writeReservationAtomically({create: input});
+
+        await assertFails(updateDoc(doc(holder.db!, 'reservations', id), {notes: 'No lock'}));
+        await env.withSecurityRulesDisabled(async (context) => {
+            const db = context.firestore();
+
+            await setDoc(doc(db, 'users', 'outsider'), {role: 'venue_owner', organizationId: 'other-org'});
+            await setDoc(doc(db, 'users', 'reader'), {role: 'staff', roleId: 'read-role', organizationId: 'org'});
+            await setDoc(doc(db, 'roles', 'read-role'), {organizationId: 'org', permissions: {reservations: 1}});
+        });
+        for (const uid of ['outsider', 'reader']) {
+            const db = env.authenticatedContext(uid).firestore();
+            const original = holder.db;
+
+            await assertFails(updateDoc(doc(db, 'reservations', id), {notes: 'Unauthorized'}));
+            holder.db = db as unknown as Firestore;
+            try {
+                await expect(writeReservationAtomically({id, changes: {notes: 'Unauthorized'}}))
+                    .rejects.toMatchObject({code: 'permission-denied'});
+            } finally {
+                holder.db = original;
+            }
+        }
+        expect((await getDoc(doc(holder.db!, 'reservations', id))).data()?.notes).not.toBe('Unauthorized');
+    });
+
+    it('edits an arrival-only legacy booking and moves it with a legacy table lock', async () => {
+        await env.withSecurityRulesDisabled(async (context) => {
+            const db = context.firestore();
+            const start = Timestamp.fromDate(new Date(input.startsAt));
+
+            await setDoc(doc(db, 'users', 'staff'), {role: 'staff', roleId: 'staff-role', organizationId: 'org'});
+            await setDoc(doc(db, 'roles', 'staff-role'), {organizationId: 'org', permissions: {reservations: 7}});
+            const legacy = {...input, bookingType: 'service', startsAt: start};
+
+            delete (legacy as Partial<typeof legacy>).endsAt;
+            await setDoc(doc(db, 'reservations', 'legacy'), legacy);
+            await setDoc(doc(db, 'reservations', 'other-day'), {...legacy, serviceDate: '2026-06-11',
+                startsAt: Timestamp.fromDate(new Date('2026-06-11T12:00:00Z'))});
+            const interval = {kind: 'service', eventId: null, start: start.toMillis(), end: null};
+
+            await setDoc(doc(db, 'reservationTableLocks', 'table'), {organizationId: 'org', venueId: 'venue',
+                revision: 4, lastReservationId: 'other-day', entries: {legacy: interval, 'other-day': interval}});
+        });
+        holder.db = env.authenticatedContext('staff').firestore() as unknown as Firestore;
+        const changes = {serviceDate: input.serviceDate, startsAt: input.startsAt, endsAt: null, tableId: 'table',
+            guestsCount: 3, status: 'confirmed' as const, notes: 'Updated', reservedBy: 'staff', tag: null};
+
+        await expect(writeReservationAtomically({id: 'legacy', changes})).resolves.toBe('legacy');
+        await expect(writeReservationAtomically({id: 'legacy', changes: {...changes, tableId: 'other'}})).resolves.toBe('legacy');
+        expect((await getDoc(doc(holder.db!, 'reservations', 'legacy'))).data()).toMatchObject({
+            tableId: 'other', endsAt: null, notes: 'Updated',
+        });
+        expect(Object.keys((await getDoc(doc(holder.db!, 'reservationTableLocks', 'table'))).data()?.entries ?? {})).toEqual(['other-day']);
+    });
+
     it('releases and moves table locks on updates and deletion', async () => {
         const id = await writeReservationAtomically({create: input});
         await writeReservationAtomically({id, changes: {tableId: 'other'}});
@@ -124,7 +204,8 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
 
     it('releases only the completed restaurant booking and retains other table locks and history', async () => {
         const id = await writeReservationAtomically({create: input});
-        const other = await writeReservationAtomically({create: {...input, startsAt: input.endsAt, endsAt: '2026-06-10T14:00:00Z'}});
+        const nextDay = {...input, serviceDate: '2026-06-11', startsAt: '2026-06-11T12:00:00Z', endsAt: null};
+        const other = await writeReservationAtomically({create: nextDay});
 
         await writeReservationAtomically({id, changes: {status: 'completed'}});
         expect((await getDoc(doc(holder.db!, 'reservations', id))).data()).toMatchObject({status: 'completed', tableId: null});
@@ -133,8 +214,18 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
         expect(Object.keys(lock?.entries ?? {})).toEqual([other]);
         expect((await getDoc(doc(holder.db!, 'reservations', other))).data()).toMatchObject({status: 'confirmed', tableId: 'table'});
         await expect(writeReservationAtomically({create: input})).resolves.toBeTruthy();
-        await expect(writeReservationAtomically({create: {...input, startsAt: input.endsAt, endsAt: '2026-06-10T14:00:00Z'}}))
+        await expect(writeReservationAtomically({create: nextDay}))
             .rejects.toMatchObject({code: 'reservation/table-conflict'});
+    });
+
+    it('keeps checked-in tables occupied on their work date until checkout releases them', async () => {
+        const id = await writeReservationAtomically({create: {...input, status: 'checked_in'}});
+        const nextDay = {...input, serviceDate: '2026-06-11', startsAt: '2026-06-11T12:00:00Z', endsAt: null};
+
+        await expect(writeReservationAtomically({create: input})).rejects.toMatchObject({code: 'reservation/table-conflict'});
+        await expect(writeReservationAtomically({create: nextDay})).resolves.toBeTruthy();
+        await writeReservationAtomically({id, changes: {status: 'completed'}});
+        await expect(writeReservationAtomically({create: input})).resolves.toBeTruthy();
     });
 
     it('preserves the event booking table reference on completion', async () => {
@@ -147,14 +238,56 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
         expect((await getDoc(doc(holder.db!, 'reservations', id))).data()).toMatchObject({status: 'completed', tableId: 'table'});
     });
 
-    it('blocks shared event conflicts and direct writes without a lock', async () => {
+    it('keeps checked-in event tables occupied until checkout without losing event history', async () => {
+        const event = {
+            organizationId: 'org', venueId: 'venue', guestId: 'guest', tableId: 'table', status: 'confirmed',
+            guestsCount: 2, createdBy: 'owner', eventId: 'event', date: input.serviceDate, time: '12:00',
+        } as const;
+        const id = await writeReservationAtomically({create: event});
+        await writeReservationAtomically({id, changes: {status: 'checked_in'}});
+        const nextDay = {...event, date: '2026-06-11'};
+
+        await expect(writeReservationAtomically({create: nextDay})).rejects.toMatchObject({code: 'reservation/table-conflict'});
+        await expect(writeReservationAtomically({create: input})).resolves.toBeTruthy();
+        await writeReservationAtomically({id, changes: {status: 'completed'}});
+        expect((await getDoc(doc(holder.db!, 'reservations', id))).data()).toMatchObject({status: 'completed', tableId: 'table'});
+        await expect(writeReservationAtomically({create: nextDay})).resolves.toBeTruthy();
+    });
+
+    it('keeps event and service assignments separate and rejects direct writes without a lock', async () => {
         await writeReservationAtomically({create: {
             organizationId: 'org', venueId: 'venue', guestId: 'guest', tableId: 'table', status: 'confirmed',
             guestsCount: 2, createdBy: 'owner', eventId: 'event', date: input.serviceDate, time: '12:00',
         }});
-        await expect(writeReservationAtomically({create: input})).rejects.toMatchObject({code: 'reservation/table-conflict'});
+        await expect(writeReservationAtomically({create: input})).resolves.toBeTruthy();
         await assertFails(setDoc(doc(holder.db!, 'reservations', 'bypass'), {
             ...input, bookingType: 'service',
         }));
+    });
+
+    it('allows different event and service contexts on the same table and date', async () => {
+        const event = {organizationId: 'org', venueId: 'venue', guestId: 'guest', tableId: 'table', status: 'confirmed' as const,
+            guestsCount: 2, createdBy: 'owner', eventId: 'event', date: input.serviceDate, time: '12:00'};
+
+        await writeReservationAtomically({create: event});
+        await expect(writeReservationAtomically({create: {...event, eventId: 'other-event', time: '20:00'}})).resolves.toBeTruthy();
+        await expect(writeReservationAtomically({create: {...input, startsAt: '2026-06-10T20:00:00Z', endsAt: null}})).resolves.toBeTruthy();
+        await expect(writeReservationAtomically({create: {...event, time: '20:00'}}))
+            .rejects.toMatchObject({code: 'reservation/table-conflict'});
+    });
+
+    it('moves an event booking to a free table and rejects an assigned table at any time', async () => {
+        const event = {organizationId: 'org', venueId: 'venue', guestId: 'guest', tableId: 'table', status: 'confirmed' as const,
+            guestsCount: 2, createdBy: 'owner', eventId: 'event', date: input.serviceDate, time: '12:00'};
+        const id = await writeReservationAtomically({create: event});
+
+        await writeReservationAtomically({id, changes: {tableId: 'other', date: '2026-06-11', time: '18:30'}});
+        expect((await getDoc(doc(holder.db!, 'reservations', id))).data()).toMatchObject({
+            eventId: 'event', tableId: 'other', date: '2026-06-11', time: '18:30',
+        });
+        const second = await writeReservationAtomically({create: {...event, time: '20:00'}});
+        await expect(writeReservationAtomically({id: second, changes: {tableId: 'other', date: '2026-06-12', time: '22:00'}}))
+            .rejects.toMatchObject({code: 'reservation/table-conflict'});
+        expect((await getDoc(doc(holder.db!, 'reservations', second))).data()).toMatchObject({tableId: 'table', time: '20:00'});
     });
 });

@@ -105,7 +105,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
         drag.current = null;
 
         if (startsAt < windowStart || endsAt > windowEnd) return;
-        onMove({id: state.booking.id, tableId, startsAt, endsAt});
+        onMove({id: state.booking.id, tableId, startsAt, endsAt, ...(state.booking.arrivalOnly ? {arrivalOnly: true} : {})});
     }
 
     function startPan(event: React.PointerEvent<HTMLDivElement>) {
@@ -232,7 +232,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                                         <PersonOutlined sx={{fontSize: 15}} />
                                         <Typography variant='caption'>{booking.guestsCount} guests</Typography>
                                     </Box>
-                                    {booking.editable && (
+                                    {booking.editable && !booking.arrivalOnly && (
                                         <Box
                                             component='span'
                                             aria-hidden

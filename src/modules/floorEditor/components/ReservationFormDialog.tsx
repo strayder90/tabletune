@@ -115,6 +115,9 @@ function ReservationFormDialog({
     existingReservation,
     readOnly = false,
     enableEventSelection = false,
+    initialDate,
+    initialTime,
+    onSaved,
 }: ReservationFormDialogProps): React.JSX.Element {
     const isRO = !!readOnly;
     // Cache last valid existingReservation so form doesn't flash "add" during close animation.
@@ -276,12 +279,12 @@ function ReservationFormDialog({
             reset({
                 ...CREATE_DEFAULTS,
                 reservedBy: venueUsers.some((u) => u.id === userId) ? userId : '',
-                date: dayjs().format('YYYY-MM-DD'),
-                time: '00:00',
+                date: initialDate ?? dayjs().format('YYYY-MM-DD'),
+                time: initialTime ?? '00:00',
             });
         }
         prevOpenRef.current = open;
-    }, [open, effectiveReservation, reset, userId, venueUsers]);
+    }, [open, effectiveReservation, reset, userId, venueUsers, initialDate, initialTime]);
 
     // The profile and venue can arrive after the dialog opens. Preserve any
     // choice already made while those queries were loading.
@@ -464,6 +467,7 @@ function ReservationFormDialog({
                 await createReservationWithTableAssignment.mutateAsync(createData);
             }
 
+            onSaved?.();
             onClose();
         } catch (err) {
             setSubmitError(err instanceof Error ? err.message : 'An unexpected error occurred');
@@ -488,6 +492,7 @@ function ReservationFormDialog({
         isRO,
         open,
         onClose,
+        onSaved,
     ]);
 
     const handleDelete = useCallback(() => {

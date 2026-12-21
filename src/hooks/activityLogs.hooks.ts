@@ -10,6 +10,19 @@ import {useEventVisibilityRole} from '@/hooks/useEventVisibility';
 import {isDraftHiddenRole} from '@/utils/eventVisibility';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 
+function selectVisibleLogs(
+    logs: ActivityLog[], role: ReturnType<typeof useEventVisibilityRole>['role'],
+    events: {isSuccess: boolean; data?: readonly {id: string}[]}
+): ActivityLog[] {
+    if (!isDraftHiddenRole(role)) return logs;
+
+    if (!events.isSuccess) return [];
+
+    const visibleEventIds = new Set((events.data ?? []).map((event) => event.id));
+
+    return logs.filter((log) => log.entityType !== 'event' || visibleEventIds.has(log.entityId));
+}
+
 /**
  * Fetches a single activity log entry by ID.
  *
@@ -50,21 +63,12 @@ export function useActivityLogsByVenue(venueId: string | undefined | null): UseQ
     const {role} = useEventVisibilityRole();
     const {organizationId} = useActiveVenue();
     const eventsQuery = useEventsByVenue(venueId, organizationId);
-    const visibleEventIds = new Set((eventsQuery.data ?? []).map((event) => event.id));
 
     return useQuery<ActivityLog[], FirestoreServiceError>({
         queryKey: activityLogKeys.byVenue(venueId!),
         queryFn: () => activityLogService.getActivityLogsByVenue(venueId!),
         enabled: !!venueId,
-        select: (logs) => {
-            if (!isDraftHiddenRole(role)) return logs;
-
-            if (!eventsQuery.isSuccess) return [];
-
-            return logs.filter((log) =>
-                log.entityType !== 'event' || visibleEventIds.has(log.entityId)
-            );
-        },
+        select: (logs) => selectVisibleLogs(logs, role, eventsQuery),
     });
 }
 
@@ -79,21 +83,12 @@ export function useActivityLogsByVenue(venueId: string | undefined | null): UseQ
 export function useActivityLogsByOrganization(orgId: string | undefined | null): UseQueryResult<ActivityLog[], FirestoreServiceError> {
     const {role} = useEventVisibilityRole();
     const eventsQuery = useEventsByOrganization(orgId);
-    const visibleEventIds = new Set((eventsQuery.data ?? []).map((event) => event.id));
 
     return useQuery<ActivityLog[], FirestoreServiceError>({
         queryKey: activityLogKeys.byOrganization(orgId!),
         queryFn: () => activityLogService.getActivityLogsByOrganization(orgId!),
         enabled: !!orgId,
-        select: (logs) => {
-            if (!isDraftHiddenRole(role)) return logs;
-
-            if (!eventsQuery.isSuccess) return [];
-
-            return logs.filter((log) =>
-                log.entityType !== 'event' || visibleEventIds.has(log.entityId)
-            );
-        },
+        select: (logs) => selectVisibleLogs(logs, role, eventsQuery),
     });
 }
 

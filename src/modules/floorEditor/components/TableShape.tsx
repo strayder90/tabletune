@@ -107,6 +107,7 @@ function TableShape({
     const dims = shape === 'round'
         ? getCircleDimensions(capacity)
         : getTableDimensions(shape, capacity, width, height);
+    const {width: tableWidth, height: tableHeight} = dims;
 
     const shapeEl: React.JSX.Element = shape === 'round'
         ? (
@@ -220,25 +221,13 @@ function TableShape({
             const snappedX = snapToGrid(rawX, gridStep);
             const snappedY = snapToGrid(rawY, gridStep);
 
-            let effectiveWidth: number;
-            let effectiveHeight: number;
             const isRound = shape === 'round';
-
-            if (isRound) {
-                const circleDims = getCircleDimensions(capacity);
-                effectiveWidth = circleDims.radius * 2;
-                effectiveHeight = circleDims.radius * 2;
-            } else {
-                const rectDims = getTableDimensions(shape, capacity, width, height);
-                effectiveWidth = rectDims.width;
-                effectiveHeight = rectDims.height;
-            }
 
             const clamped = clampToRoomBounds({
                 x: snappedX,
                 y: snappedY,
-                width: effectiveWidth,
-                height: effectiveHeight,
+                width: tableWidth,
+                height: tableHeight,
                 isCenterAnchored: isRound,
                 roomWidth: panBoundsConfig.roomWidth,
                 roomHeight: panBoundsConfig.roomHeight,
@@ -248,7 +237,7 @@ function TableShape({
 
             onDragEnd?.(table.id, clamped.x, clamped.y);
         },
-        [gridStep, onDragEnd, table.id, shape, capacity, width, height, panBoundsConfig]
+        [gridStep, onDragEnd, table.id, shape, tableWidth, tableHeight, panBoundsConfig]
     );
 
     const handleDragMove = useCallback(
@@ -256,25 +245,13 @@ function TableShape({
             const rawX = e.target.x();
             const rawY = e.target.y();
 
-            let effectiveWidth: number;
-            let effectiveHeight: number;
             const isRound = shape === 'round';
-
-            if (isRound) {
-                const circleDims = getCircleDimensions(capacity);
-                effectiveWidth = circleDims.radius * 2;
-                effectiveHeight = circleDims.radius * 2;
-            } else {
-                const rectDims = getTableDimensions(shape, capacity, width, height);
-                effectiveWidth = rectDims.width;
-                effectiveHeight = rectDims.height;
-            }
 
             const clamped = clampToRoomBounds({
                 x: rawX,
                 y: rawY,
-                width: effectiveWidth,
-                height: effectiveHeight,
+                width: tableWidth,
+                height: tableHeight,
                 isCenterAnchored: isRound,
                 roomWidth: panBoundsConfig.roomWidth,
                 roomHeight: panBoundsConfig.roomHeight,
@@ -282,7 +259,7 @@ function TableShape({
 
             e.target.position({x: clamped.x, y: clamped.y});
         },
-        [shape, capacity, width, height, panBoundsConfig]
+        [shape, tableWidth, tableHeight, panBoundsConfig]
     );
 
     return (

@@ -48,6 +48,7 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   Details appear after booking data loads and close immediately when opening Add or Edit.
   Add and Edit show a loading indicator while editor data and account initialization resolve. The editor opens
   when ready, and a separate error dialog appears only if the required data cannot be loaded.
+  Table details use the shared dialog surface, dividers and outlined actions.
   The shared restaurant editor offers Free, Reserved and Occupied. These save as completed, confirmed and checked-in
   reservations respectively. Free clears the booking's table assignment and completes it. The historical record
   remains stored, but is absent from the schedule, assignment section and schedule totals. A new booking cannot
@@ -56,7 +57,7 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
 - The schedule editor's Table action is available when editing an existing reservation and opens the restaurant floor
   for the draft's working date. The new reservation form hides this action.
   Select a table to return to the draft, or use Back to return unchanged. The floor displays the day's table statuses
-  and checks the draft's time interval and capacity. Selecting a conflicting reserved or occupied table shows the
+  and checks the draft's work date and capacity. Selecting a conflicting reserved or occupied table shows the
   floor notice “Table has a different reservation assigned.” Create or Save commits the booking and table together,
   with conflict checks. The reservation's own table is not treated as a conflict.
 - The **Assign reservations** button opens a searchable list of unassigned and other-floor restaurant reservations for the selected day.
@@ -103,15 +104,25 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   Restaurant list add/edit forms show one Tag field alongside Reserved by. New list bookings save as Waiting,
   and edits preserve the existing status. Floor add/edit forms offer Tag above Status and Reserved by.
   A new booking on a table saves as Pending and appears in the Pending card on the reservations list.
-  The list opens in restaurant mode even when an event is active. Select an event to view its bookings.
+  The list opens the active event when one exists. Open `?mode=restaurant` for day-to-day bookings.
+  Work date defaults to today in the venue timezone. Use the date picker or day arrows beside Search to filter
+  restaurant rows and status counts. Search stays within the selected work date. Event views retain their event dates.
+  Restaurant mode hides the event selector. Event views show it when events are available and hide Work date.
   New schedule and restaurant list forms use the Add to Wait List title and show that no table is assigned.
   Edits preselect the saved tag and allow clearing it. Existing overnight bookings remain editable.
   Schedule and floor edits retain the Status control and existing tag.
   Successful updates use the shared banner and dismiss after five seconds. Week and month summaries show
   reservations in purple, guests in green and seated tables in orange.
   Configure venue timezone and service hours in the venue form. Day, week and month views use service dates.
-  Assigned bookings can be moved or resized when the operator has UPDATE permission. Event bookings without
-  recorded durations are listed separately. The back arrow returns to the reservations page.
+  Assigned service bookings can be moved or resized when the operator has UPDATE permission. Arrival-only bookings,
+  including events, use a short visual marker without storing an end. Event entries without a usable time or visible
+  table appear in a separate notice. With an active event, the schedule shows only that event and its original floor.
+  Otherwise it shows only restaurant service. Switching does not move or change reservations.
+  Add Reservation opens the event form in place for the active event. Event bookings can be dragged to a free table
+  and time. A table already assigned in that event is unavailable regardless of arrival time.
+  Restaurant floor and schedule statuses use the selected work date only. Checked-in bookings remain on their
+  original date when navigating between days.
+  The back arrow returns to the reservations page.
 
 - `/operations/reservations` → ReservationsPage
 - `/operations/reservations/add` → ReservationsPage (create dialog)
@@ -472,9 +483,10 @@ The floor-plan page has its own inline check-in confirmation dialog. It follows 
 
 ### Restaurant and event selection
 
-The bare route opens restaurant service and displays venue service bookings. An explicit `eventId` selects
-event-scoped bookings. Active events remain available in the selector, including past active events.
-Returning to Restaurant service clears the event selection.
+The bare route selects the active event when one exists. Without an active event it opens restaurant service.
+An explicit `eventId` selects event-scoped bookings, and `mode=restaurant` opens day-to-day bookings.
+Active events remain available in the selector, including past active events.
+The event selector lists events only. The explicit `mode=restaurant` route opens day-to-day bookings.
 
 ### Status-Card Filtering
 
@@ -756,7 +768,7 @@ Creates Reservation document with auto-ID. No table doc mutation.
 
 ### Event Filter ("Select event") Visibility
 
-The dropdown is shown or hidden based on the venue's event state:
+The dropdown is hidden in restaurant mode. In event mode its visibility follows the venue's event state:
 
 - **Hidden** when there is neither an active event nor any upcoming event (i.e. empty events, or only past
   inactive events). In that case the sm+ tools row shows only Search + Add Reservation; the mobile sheet omits the

@@ -151,15 +151,9 @@ function EventsPage(): React.JSX.Element {
     // Build venue name lookup from the ROLE-AWARE active venue list. The
     // owner-scoped query returned nothing for an org-assigned team member, so
     // every event card rendered an empty venue name for them.
-    const venueNameMap = useMemo<Record<string, string>>(() => {
-        const map: Record<string, string> = {};
-
-        for (const v of activeVenues) {
-            map[v.id] = v.name;
-        }
-
-        return map;
-    }, [activeVenues]);
+    const venueNameMap = useMemo<Record<string, string>>(
+        () => Object.fromEntries(activeVenues.map(({id, name}) => [id, name])), [activeVenues]
+    );
 
     // Compute guest counts per event from reservations
     const guestCountMap = useMemo<Record<string, {confirmed: number; total: number}>>(() => {

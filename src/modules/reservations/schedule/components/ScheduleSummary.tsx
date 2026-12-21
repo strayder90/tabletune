@@ -9,13 +9,15 @@ interface ScheduleSummaryProps {
     metrics: ReturnType<typeof getScheduleMetrics>;
     operatingStatus: ReturnType<typeof getVenueOperatingStatus>;
     floorId?: string;
+    eventFloorPath?: string;
+    floorUnavailable?: boolean;
     date: string;
 }
 
 const STATUS_LABELS = {open: 'Open', closing_soon: 'Closing soon', closed: 'Closed', unknown: 'Hours not set'};
 
-function ScheduleSummary({metrics, operatingStatus, floorId, date}: ScheduleSummaryProps) {
-    const floorPath = `/operations/reservations/floor${floorId ? `/${encodeURIComponent(floorId)}` : ''}?date=${encodeURIComponent(date)}`;
+function ScheduleSummary({metrics, operatingStatus, floorId, eventFloorPath, floorUnavailable, date}: ScheduleSummaryProps) {
+    const floorPath = eventFloorPath ?? `/operations/reservations/floor${floorId ? `/${encodeURIComponent(floorId)}` : ''}?date=${encodeURIComponent(date)}`;
     const cards = [
         {label: 'Total Guests', value: metrics.guests, icon: <GroupsOutlined />, color: 'primary.main'},
         {label: 'Reservations', value: metrics.reservations, icon: <RestaurantOutlined />, color: 'secondary.main'},
@@ -42,7 +44,7 @@ function ScheduleSummary({metrics, operatingStatus, floorId, date}: ScheduleSumm
                     </Box>
                 </Stack>
             ))}
-            <Button component={Link} to={floorPath} state={{fromRestaurantSchedule: true}} variant='outlined' endIcon={<ArrowForward />} sx={{borderRadius: 2, minHeight: 64, bgcolor: 'backgroundSurfaceLight', justifyContent: 'space-between', textTransform: 'none'}}>
+            <Button component={Link} to={floorPath} disabled={floorUnavailable} state={{fromRestaurantSchedule: true}} variant='outlined' endIcon={<ArrowForward />} sx={{borderRadius: 2, minHeight: 64, bgcolor: 'backgroundSurfaceLight', justifyContent: 'space-between', textTransform: 'none'}}>
                 <Stack direction='row' spacing={1} sx={{alignItems: 'center'}}>
                     <Box aria-hidden sx={{display: 'grid', gridTemplateColumns: 'repeat(2, 9px)', gap: '3px'}}>
                         {[0, 1, 2, 3].map((item) => <Box key={item} sx={{width: 9, height: 9, border: '1px solid', borderColor: 'primary.main', borderRadius: 0.5}} />)}

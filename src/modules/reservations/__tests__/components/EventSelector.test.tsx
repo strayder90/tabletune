@@ -147,7 +147,7 @@ describe('EventSelector — native sheet branch', () => {
         expect(options[0]).toBeDisabled();
     });
 
-    test('given a native picker, when an option changes, then onChange receives the id and empty maps to null', () => {
+    test('given a native picker, when an event changes, then onChange receives the id', () => {
         const onChange = vi.fn();
         renderSelector({native: true, onChange, selectedEventId: 'event-1'});
         const select = screen.getByTestId('reservations-event-filter');
@@ -156,7 +156,7 @@ describe('EventSelector — native sheet branch', () => {
         expect(onChange).toHaveBeenLastCalledWith('event-2');
 
         fireEvent.change(select, {target: {value: ''}});
-        expect(onChange).toHaveBeenLastCalledWith(null);
+        expect(onChange).toHaveBeenCalledTimes(1);
     });
 
     test('given disabled prop or zero events, when rendered natively, then the real select is disabled', () => {

@@ -27,8 +27,10 @@ Per-collection enforcement highlights:
 - `organizations`: owner create, owner+org update, super-admin delete.
 - `venues`, `tables`, `events`, `reservations`: org/venue reads and CRUD-bit writes with tenant cross-checks.
 - Assigned reservation writes must update the table's `reservationTableLocks` document in the same commit.
-  Rules verify scope, revision and the reservation entry's presence. The client transaction checks interval
-  overlap. Rules do not independently evaluate every interval in the lock map.
+  Rules verify scope, revision and the reservation entry's presence. The client transaction checks availability
+  by work date or event. Rules do not independently evaluate every entry in the lock map.
+- Service reservations require a timestamp for `startsAt`. `endsAt` may be absent or null, or a later timestamp.
+  Older rules requiring an end timestamp reject edits to arrival-only reservations.
 - `eventFloorMaps`: org-scoped reads, owner/manager create, immutable update, super-admin delete.
 - `floorMaps`: production maps gated by `can('floors', ...)`; legacy maps gated by `ownerId`.
 - `guestProfiles`: org-scoped reads, role-based create/update/delete.
@@ -52,6 +54,10 @@ Rules enforce the model in [Database Schema](../05-data-model/database-schema.md
 ## Important Considerations
 
 - `npm run test:rules` runs the rules suites and transaction integration tests against `demo-tabletune`. Deploy rules and indexes with the matching client.
+- The Hosting workflow deploys rules and indexes on production dispatch before Hosting. Staging deploys only
+  indexes and Hosting because both targets share `tabletuneio`. A reviewed production dispatch from `main`, or an
+  authorized coordinated operator deployment of `./node_modules/.bin/firebase deploy --only firestore:rules --project tabletuneio`,
+  is needed before a client relying on updated rules can work against that project.
 - `.config/firebase/firestore.rules.backup` and `.backup.2` are historical (8 and 259 lines) and must not be deployed.
 - `roleMask()` returns 0 on any failure — a dangling or cross-org role denies writes.
 - `PermissionGuard` misuse branches in the frontend are unrelated to rules and render `null` without recovery.

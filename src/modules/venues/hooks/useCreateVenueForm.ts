@@ -14,6 +14,7 @@ export function useCreateVenueForm() {
             type: 'nightclub' as CreateVenueFormValues['type'],
             address: '',
             active: true,
+            dayToDayBusiness: false,
             timeZone: getDefaultVenueTimeZone(),
             serviceHours: defaultServiceHours(),
         },

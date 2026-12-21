@@ -471,6 +471,7 @@ describe('ScheduleReservationEditor', () => {
     it('sets Ends one hour after Starts across midnight and preserves a manual override', async () => {
         render(<ScheduleReservationEditor {...props} onClose={vi.fn()} />);
         enterGuest();
+        fireEvent.change(screen.getByLabelText('Ends'), {target: {value: '13:00'}});
         fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '23:30'}});
         expect(screen.getByLabelText('Ends')).toHaveValue('00:30');
         fireEvent.change(screen.getByLabelText('Ends'), {target: {value: '01:15'}});
@@ -483,6 +484,7 @@ describe('ScheduleReservationEditor', () => {
     it('keeps the automatic end instant through a daylight-saving overlap', async () => {
         render(<ScheduleReservationEditor {...props} serviceDate='2026-11-01' timeZone='America/New_York' onClose={vi.fn()} />);
         enterGuest();
+        fireEvent.change(screen.getByLabelText('Ends'), {target: {value: '13:00'}});
         fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '00:30'}});
         expect(screen.getByLabelText('Ends')).toHaveValue('01:30');
         expect(screen.getByRole('button', {name: 'Create'})).toBeEnabled();
@@ -492,7 +494,7 @@ describe('ScheduleReservationEditor', () => {
         })));
     });
 
-    it('disables submission when the date, times or guest count are cleared or invalid', () => {
+    it('allows an arrival without a planned end and requires date, start and positive guest count', () => {
         render(<ScheduleReservationEditor {...props} onClose={vi.fn()} />);
         enterGuest();
         const submit = screen.getByRole('button', {name: 'Create'});
@@ -505,10 +507,10 @@ describe('ScheduleReservationEditor', () => {
         fireEvent.change(screen.getByLabelText('Starts'), {target: {value: ''}});
         expect(submit).toBeDisabled();
         fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '18:00'}});
-        expect(screen.getByLabelText('Ends')).toHaveValue('19:00');
+        expect(screen.getByLabelText('Ends')).toHaveValue('');
         expect(submit).toBeEnabled();
         fireEvent.change(screen.getByLabelText('Ends'), {target: {value: ''}});
-        expect(submit).toBeDisabled();
+        expect(submit).toBeEnabled();
         fireEvent.change(screen.getByLabelText('Ends'), {target: {value: '19:30'}});
         fireEvent.change(screen.getByLabelText('Guests'), {target: {value: '0'}});
         expect(submit).toBeDisabled();

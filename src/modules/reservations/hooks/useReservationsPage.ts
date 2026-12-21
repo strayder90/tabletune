@@ -8,7 +8,7 @@ import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useServiceReservationsByVenue} from '@/hooks/reservations.hooks';
 import {useVenue} from '@/hooks/venues.hooks';
-import {resolveVenueTimeZone} from '@/utils/venue-time';
+import {getVenueToday, resolveVenueTimeZone} from '@/utils/venue-time';
 import {useTablesByVenue} from '@/hooks/tables.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
@@ -117,7 +117,7 @@ export function useReservationsPage() {
         [events]
     );
 
-    const selectedEventId = searchParams.get('mode') === 'restaurant' ? null : requestedEventId;
+    const selectedEventId = requestedEventId ?? (searchParams.get('mode') === 'restaurant' ? null : activeEvent?.id ?? null);
 
     // Reset selection when the chosen event no longer exists (e.g. it was
     // deleted/deactivated elsewhere mid-session). Check ALL events — a past
@@ -167,6 +167,18 @@ export function useReservationsPage() {
     const reservations = isGeneralMode ? undefined : eventReservations;
     const {data: venue} = useVenue(venueId);
     const {timeZone} = resolveVenueTimeZone(venue?.timeZone);
+    const requestedWorkDate = searchParams.get('workDate');
+    const workDate = requestedWorkDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedWorkDate) &&
+        Number.isFinite(Date.parse(requestedWorkDate)) && new Date(requestedWorkDate).toISOString().slice(0, 10) === requestedWorkDate
+        ? requestedWorkDate : getVenueToday(timeZone);
+    const setWorkDate = useCallback((date: string) => {
+        setSearchParams((previous) => {
+            const next = new URLSearchParams(previous);
+            next.set('workDate', date);
+
+            return next;
+        }, {replace: true});
+    }, [setSearchParams]);
     const isLoadingReservations = isGeneralMode
         ? isLoadingVenueReservations
         : isLoadingEventReservations;
@@ -245,8 +257,10 @@ export function useReservationsPage() {
     const allDisplayData = useMemo<ReservationDisplayData[]>(() => {
         const items = isGeneralMode ? venueReservations : eventReservations;
 
-        return (items ?? []).map((r) => buildReservationDisplayData(r, guestLookup, userLookup, tableLookup, timeZone));
-    }, [isGeneralMode, venueReservations, eventReservations, guestLookup, userLookup, tableLookup, timeZone]);
+        return (items ?? []).filter((r) => !isGeneralMode ||
+            (r.bookingType === 'service' ? r.serviceDate : r.date?.slice(0, 10)) === workDate
+        ).map((r) => buildReservationDisplayData(r, guestLookup, userLookup, tableLookup, timeZone));
+    }, [isGeneralMode, venueReservations, eventReservations, guestLookup, userLookup, tableLookup, timeZone, workDate]);
 
     // Filter by tab
     const tabFiltered = useMemo<ReservationDisplayData[]>(() => {
@@ -350,6 +364,8 @@ export function useReservationsPage() {
         selectedEventId,
         setSelectedEventId,
         isGeneralMode,
+        workDate,
+        setWorkDate,
         hasActiveEvent,
         showEventFilter,
         isActiveEventPast,

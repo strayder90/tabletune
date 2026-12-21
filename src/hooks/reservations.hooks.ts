@@ -49,16 +49,31 @@ export function useServiceReservations(
 /** Service bookings plus event bookings visible to the current operator. */
 export function useScheduleReservations(
     organizationId: string | null | undefined, venueId: string | null | undefined,
-    fromServiceDate: string, throughServiceDate: string, options?: {refetchInterval?: number}
+    fromServiceDate: string, throughServiceDate: string, options?: {refetchInterval?: number; enabled?: boolean;
+        context?: {kind: 'service'} | {kind: 'event'; eventId: string}}
 ): UseQueryResult<ScheduleReservation[], FirestoreServiceError> {
     const {role} = useEventVisibilityRole();
     const events = useEventsByVenue(venueId, organizationId);
     const visibleIds = new Set((events.data ?? []).map((event) => event.id));
 
     return useQuery({
-        queryKey: reservationKeys.schedule(organizationId!, venueId!, fromServiceDate, throughServiceDate),
-        queryFn: () => reservationService.getScheduleReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate),
-        enabled: !!organizationId && !!venueId && !!fromServiceDate && !!throughServiceDate,
+        queryKey: [...reservationKeys.schedule(organizationId!, venueId!, fromServiceDate, throughServiceDate),
+            options?.context?.kind ?? 'all', options?.context?.kind === 'event' ? options.context.eventId : null],
+        queryFn: async () => {
+            if (options?.context?.kind === 'event') {
+                const events = await reservationService.getReservationsByEvent(options.context.eventId, organizationId!);
+
+                return events.filter((item) => item.venueId === venueId &&
+                    item.date.slice(0, 10) >= fromServiceDate && item.date.slice(0, 10) <= throughServiceDate);
+            }
+
+            if (options?.context?.kind === 'service') {
+                return reservationService.getServiceReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate);
+            }
+
+            return reservationService.getScheduleReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate);
+        },
+        enabled: !!organizationId && !!venueId && !!fromServiceDate && !!throughServiceDate && options?.enabled !== false,
         refetchInterval: options?.refetchInterval,
         select: (bookings) => !isDraftHiddenRole(role) ? bookings : bookings.filter(
             (booking) => booking.bookingType === 'service' || (events.isSuccess && visibleIds.has(booking.eventId))

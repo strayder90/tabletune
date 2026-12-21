@@ -12,14 +12,17 @@ import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useVenue} from '@/hooks/venues.hooks';
 import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
+import {useEventsByVenue} from '@/hooks/events.hooks';
+import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
-import {useScheduleReservations, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
+import {useScheduleReservations, useUpdateReservation, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {PermissionAction} from '@/utils/permission';
+import {selectActiveEvent} from '@modules/dashboard/utils/dashboardOverview';
 import {getVenueOperatingStatus, getVenueServiceDate, getVenueToday, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {ServiceReservation} from '@/types/firestore';
 import ScheduleToolbar from '@modules/reservations/schedule/components/ScheduleToolbar';
@@ -29,6 +32,7 @@ import ScheduleAssignmentPicker from '@modules/reservations/schedule/components/
 import ScheduleSummary from '@modules/reservations/schedule/components/ScheduleSummary';
 import SchedulePeriodOverview from '@modules/reservations/schedule/components/SchedulePeriodOverview';
 import ScheduleReservationEditor from '@modules/reservations/schedule/components/ScheduleReservationEditor';
+import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 import {buildReservationDisplayData} from '@modules/reservations/types';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
@@ -47,13 +51,18 @@ function RestaurantSchedulePage() {
     const venueQuery = useVenue(active.id);
     const venue = venueQuery.data;
     const floor = useActiveFloorMap(active.id, active.organizationId);
-    const tableQuery = useTablesByFloorMap(active.id, floor.data?.id);
+    const events = useEventsByVenue(active.id, active.organizationId);
+    const activeEvent = selectActiveEvent(events.data);
+    const eventFloor = useEventFloorMap(activeEvent?.floorMapSnapshotId);
+    const eventFloorId = eventFloor.isLoading ? null : eventFloor.data?.originalFloorMapId ?? activeEvent?.floorMapSnapshotId;
+    const tableQuery = useTablesByFloorMap(active.id, activeEvent ? eventFloorId : floor.data?.id);
     const guestQuery = useGuestsByOrganization(active.organizationId);
     const users = useUsersByOrganization(active.organizationId);
     const owner = useUser(active.ownerId);
     const permissions = usePermissionGate();
     const user = useAppSelector(selectUser);
     const update = useUpdateServiceReservation();
+    const updateEvent = useUpdateReservation();
     const [now, setNow] = useState(Date.now);
     const [selectedDate, setSelectedDate] = useState<string | null>(() => returning?.draft.date ?? routeState?.restaurantScheduleDate ?? null);
     const [view, setView] = useState<ScheduleView>('day');
@@ -61,6 +70,7 @@ function RestaurantSchedulePage() {
     const [filters, setFilters] = useState<ScheduleFilters>({status: 'all'});
     const [editor, setEditor] = useState<ServiceReservation | 'new' | null>(() => returning ? returning.reservation ?? 'new' : null);
     const [restoredDraft, setRestoredDraft] = useState(() => returning?.draft);
+    const [eventCreateId, setEventCreateId] = useState<string | null>(null);
     const [message, setMessage] = useState<{severity: 'success' | 'error' | 'info'; text: string} | null>(
         () => routeState?.assignmentSuccess ? {severity: 'success', text: 'Table assigned.'} : null
     );
@@ -121,9 +131,13 @@ function RestaurantSchedulePage() {
     );
     const date = selectedDate ?? serviceToday;
     const dates = useMemo(() => schedulePeriodDates(date, view), [date, view]);
-    const reservationsQuery = useScheduleReservations(active.organizationId, active.id, dates[0]!, dates[dates.length - 1]!, {refetchInterval: 30_000});
-    const reservations = (reservationsQuery.data ?? []).filter(isScheduleVisible);
+    const reservationsQuery = useScheduleReservations(active.organizationId, active.id, dates[0]!, dates[dates.length - 1]!,
+        {refetchInterval: 30_000, enabled: events.isSuccess !== false && !events.isError,
+            context: activeEvent ? {kind: 'event', eventId: activeEvent.id} : {kind: 'service'}});
+    const reservations = (reservationsQuery.data ?? []).filter((item) => isScheduleVisible(item) &&
+        (activeEvent ? item.bookingType !== 'service' && item.eventId === activeEvent.id : item.bookingType === 'service'));
     const tables = tableQuery.data ?? [];
+    const activeTables = activeEvent ? [] : tables;
     const guests = guestQuery.data ?? [];
     const filtered = reservations.filter((item) => {
         if (filters.status === 'all') return true;
@@ -132,12 +146,16 @@ function RestaurantSchedulePage() {
         return status === filters.status;
     });
     const day = filtered.filter((item) => reservationDate(item) === date);
-    const bookings = getScheduleBookings(day, guests, configuredZone && permissions.can('reservations', PermissionAction.UPDATE));
-    const bookedTableIds = new Set(reservations.filter((item) => reservationDate(item) === date && ACTIVE_RESERVATION_STATUSES.includes(item.status))
+    const bookings = getScheduleBookings(day, guests, configuredZone && permissions.can('reservations', PermissionAction.UPDATE), timeZone)
+        .map((booking) => ({...booking, editable: booking.editable && tables.some((table) => table.id === booking.tableId)}));
+    const bookedTableIds = new Set(reservations.filter((item) => reservationDate(item) === date &&
+        ACTIVE_RESERVATION_STATUSES.includes(item.status))
         .map((item) => item.tableId));
     const visibleTables = filters.status === 'free' ? tables.filter((table) => !bookedTableIds.has(table.id))
         : filters.status === 'all' ? tables : tables.filter((table) => day.some((item) => item.tableId === table.id));
     const tableIds = new Set(tables.map((table) => table.id));
+    const unplacedEvents = day.filter((item) => item.bookingType !== 'service' &&
+        (!item.tableId || !tableIds.has(item.tableId) || !bookings.some((booking) => booking.id === item.id)));
     const unplaced = reservations.filter((item) => reservationDate(item) === date && ACTIVE_RESERVATION_STATUSES.includes(item.status) &&
         item.bookingType === 'service' && (!item.tableId || !tableIds.has(item.tableId))).map((item) => ({id: item.id,
         guestName: guestDisplayName(guests.find((guest) => guest.id === item.guestId)),
@@ -146,7 +164,6 @@ function RestaurantSchedulePage() {
         guestsCount: item.guestsCount}));
     const matchedIds = getGuestSearchMatches(reservations, guests, guestSearch);
     const matchedDates = new Set(reservations.filter((item) => matchedIds.has(item.id)).map(reservationDate));
-    const legacy = day.filter((item) => item.bookingType !== 'service');
     const windowRange = venue ? getScheduleWindow({...venue, timeZone}, date, day, timeZone) : null;
     const metrics = getScheduleMetrics(reservations.filter((item) => reservationDate(item) === date), tables);
     const canCreate = configuredZone && Boolean(active.id && active.organizationId && user?.uid) &&
@@ -154,9 +171,9 @@ function RestaurantSchedulePage() {
     const operators = [...new Map([...(users.data ?? []), ...(owner.data ? [owner.data] : [])]
         .filter((person) => person.id === active.ownerId || person.id === user?.uid || person.venueIds?.includes(active.id ?? ''))
         .map((person) => [person.id, {id: person.id, label: `${person.firstName} ${person.lastName}`.trim() || person.email}])).values()];
-    const selectedDetail = reservations.find((item) => item.id === detailId);
+    const selectedDetail = reservations.find((item) => item.id === detailId && reservationDate(item) === date);
     const assignedToActiveFloor = Boolean(selectedDetail?.bookingType === 'service' && selectedDetail.tableId &&
-        tables.some((table) => table.id === selectedDetail.tableId));
+        activeTables.some((table) => table.id === selectedDetail.tableId));
     const detail = selectedDetail ? buildReservationDisplayData(selectedDetail, new Map(guests.map((guest) => [guest.id, guest])),
         new Map(operators.map((operator) => [operator.id, operator.label])), new Map(tables.map((table) => [table.id, table.label])), timeZone) : null;
 
@@ -174,6 +191,12 @@ function RestaurantSchedulePage() {
     }
 
     function viewAssignedTable() {
+        if (activeEvent?.floorMapSnapshotId && selectedDetail?.tableId) {
+            navigate(`/operations/events/${activeEvent.id}/floors/${activeEvent.floorMapSnapshotId}?highlight=${encodeURIComponent(selectedDetail.tableId)}`);
+
+            return;
+        }
+
         if (!floor.data || !assignedToActiveFloor || !selectedDetail?.tableId) return;
 
         navigate(location.pathname + location.search, {replace: true, state: {restaurantScheduleDate: date}});
@@ -204,6 +227,11 @@ function RestaurantSchedulePage() {
     }
 
     function openNew() {
+        if (activeEvent) {
+            setEventCreateId(activeEvent.id);
+
+            return;
+        }
         setRestoredDraft(undefined);
         setEditor('new');
     }
@@ -231,20 +259,37 @@ function RestaurantSchedulePage() {
     async function moveBooking(move: ScheduleMove) {
         setMessage(null);
 
+        if (!permissions.can('reservations', PermissionAction.UPDATE)) return;
+
+        const source = reservations.find((item) => item.id === move.id);
+
+        if (!source || !tables.some((table) => table.id === move.tableId)) {
+            setMessage({severity: 'error', text: 'Select a table on the active floor.'});
+
+            return;
+        }
+
         try {
-            await update.mutateAsync({
-                reservationId: move.id,
-                data: {tableId: move.tableId, startsAt: new Date(move.startsAt).toISOString(), endsAt: new Date(move.endsAt).toISOString()},
-            });
+            if (activeEvent && source.bookingType !== 'service' && source.eventId === activeEvent.id) {
+                const {date: eventDate, time} = instantToVenueParts(new Date(move.startsAt).toISOString(), timeZone);
+
+                await updateEvent.mutateAsync({reservationId: move.id, data: {tableId: move.tableId, date: eventDate, time}});
+            } else if (!activeEvent && source.bookingType === 'service') {
+                await update.mutateAsync({
+                    reservationId: move.id,
+                    data: {tableId: move.tableId, startsAt: new Date(move.startsAt).toISOString(),
+                        ...(move.arrivalOnly ? {} : {endsAt: new Date(move.endsAt).toISOString()})},
+                });
+            } else return;
             setMessage({severity: 'success', text: 'Reservation updated.'});
         } catch (error) {
             setMessage({severity: 'error', text: error instanceof Error ? error.message : 'Unable to move reservation.'});
         }
     }
 
-    const loading = active.isLoading || (Boolean(active.id) && (venueQuery.isLoading || floor.isLoading ||
-        (Boolean(floor.data) && tableQuery.isLoading) || reservationsQuery.isLoading || guestQuery.isLoading));
-    const failed = active.venuesError || venueQuery.isError || floor.isError || tableQuery.isError ||
+    const loading = active.isLoading || (Boolean(active.id) && (events.isLoading || events.isPending || (activeEvent && eventFloor.isLoading) ||
+        venueQuery.isLoading || (!activeEvent && floor.isLoading) || tableQuery.isLoading || reservationsQuery.isLoading || guestQuery.isLoading));
+    const failed = active.venuesError || events.isError || venueQuery.isError || (!activeEvent && floor.isError) || tableQuery.isError ||
         reservationsQuery.isError || guestQuery.isError;
 
     return (
@@ -260,6 +305,7 @@ function RestaurantSchedulePage() {
                         <Alert severity='error' action={<Button color='inherit' onClick={() => {
                             active.refetchVenues();
                             void venueQuery.refetch();
+                            void events.refetch();
                             void floor.refetch();
                             void tableQuery.refetch();
                             void guestQuery.refetch();
@@ -317,7 +363,7 @@ function RestaurantSchedulePage() {
                                     </Box>}
                                     {view === 'day' ? (
                                         <>
-                                            {!floor.data && <Alert severity='info' action={<Button component={Link} to='/floor-maps' color='inherit'>Floor maps</Button>}>
+                                            {!(activeEvent ? eventFloorId : floor.data) && <Alert severity='info' action={<Button component={Link} to='/floor-maps' color='inherit'>Floor maps</Button>}>
                                                 Activate a floor map to display table columns.
                                             </Alert>}
                                             {windowRange && visibleTables.length > 0 && (
@@ -330,11 +376,11 @@ function RestaurantSchedulePage() {
                                                 </Box>
                                             )}
                                             {unplaced.length > 0 && <ScheduleAssignmentPicker bookings={unplaced} matchedIds={matchedIds} onSelect={setDetailId} />}
-                                            {legacy.length > 0 && <Alert severity='info'>
-                                                Event reservations for this date have no recorded duration and cannot be placed on the timeline.
-                                                {legacy.map((item) => <Typography key={item.id} variant='body2' sx={{borderLeft: matchedIds.has(item.id) ? '3px solid' : 'none', borderColor: 'error.main', pl: 1}}>
-                                                    {guestDisplayName(guests.find((guest) => guest.id === item.guestId))} · {item.time} · {tables.find((table) => table.id === item.tableId)?.label ?? 'Other or unassigned table'}
-                                                </Typography>)}
+                                            {unplacedEvents.length > 0 && <Alert severity='info'>
+                                                Event reservations without a visible table or arrival time
+                                                {unplacedEvents.map((item) => <Button key={item.id} onClick={() => setDetailId(item.id)}>
+                                                    {guestDisplayName(guests.find((guest) => guest.id === item.guestId))} · {item.bookingType !== 'service' ? item.time || 'Time unavailable' : 'Time unavailable'}
+                                                </Button>)}
                                             </Alert>}
                                         </>
                                     ) : <SchedulePeriodOverview dates={dates} selectedDate={date} reservations={filtered} tables={tables} matchedDates={matchedDates}
@@ -342,18 +388,30 @@ function RestaurantSchedulePage() {
                                 </Stack>
                             </Box>
                             <ScheduleSummary metrics={metrics} operatingStatus={getVenueOperatingStatus({...venue, timeZone}, new Date(now))}
-                                floorId={floor.data?.id} date={date} />
+                                floorId={floor.data?.id} date={date}
+                                eventFloorPath={activeEvent?.floorMapSnapshotId ? `/operations/events/${activeEvent.id}/floors/${activeEvent.floorMapSnapshotId}` : undefined}
+                                floorUnavailable={Boolean(activeEvent && !activeEvent.floorMapSnapshotId)} />
                             {detail && <ReservationDetailModal open reservation={detail} onClose={() => { setDetailId(null); setDetailError(''); }}
                                 canUpdateReservation={permissions.can('reservations', PermissionAction.UPDATE)}
-                                hideFloorPlanAction={!selectedDetail || (selectedDetail.bookingType === 'service' && !floor.data) ||
+                                hideFloorPlanAction={!selectedDetail || (activeEvent ? !activeEvent.floorMapSnapshotId : !floor.data) ||
                                     !ACTIVE_RESERVATION_STATUSES.includes(selectedDetail.status)}
-                                onViewTable={assignedToActiveFloor ? viewAssignedTable : undefined}
-                                onAssignTable={assignedToActiveFloor ? undefined : assignExisting}
-                                onCheckIn={selectedDetail?.bookingType === 'service' && permissions.can('reservations', PermissionAction.UPDATE)
+                                onViewTable={(activeEvent && selectedDetail?.tableId && tables.some((table) => table.id === selectedDetail.tableId)) || assignedToActiveFloor
+                                    ? viewAssignedTable : undefined}
+                                onAssignTable={activeEvent && selectedDetail && !tables.some((table) => table.id === selectedDetail.tableId)
+                                    ? () => navigate(`/operations/reservations/assign/${selectedDetail.id}`)
+                                    : selectedDetail?.bookingType === 'service' && !assignedToActiveFloor ? assignExisting : undefined}
+                                onCheckIn={selectedDetail?.tableId && permissions.can('reservations', PermissionAction.UPDATE)
                                     ? (id) => { void checkIn(id); } : undefined}
                                 isCheckInPending={update.isPending} errorMessage={detailError} onErrorClose={() => setDetailError('')}
                                 errorRevision={detailErrorRevision} />}
-                            {editor && (editor === 'new' ? canCreate : permissions.can('reservations', PermissionAction.UPDATE)) &&
+                            {activeEvent && eventCreateId === activeEvent.id && canCreate && active.id && active.organizationId && (
+                                <ReservationFormDialog key={eventCreateId} open eventId={activeEvent.id} venueId={active.id}
+                                    organizationId={active.organizationId} initialDate={date}
+                                    initialTime={windowRange ? formatScheduleTime(windowRange.start, timeZone) : '00:00'}
+                                    onClose={() => setEventCreateId(null)}
+                                    onSaved={() => setMessage({severity: 'success', text: 'Reservation created.'})} />
+                            )}
+                            {!activeEvent && editor && (editor === 'new' ? canCreate : permissions.can('reservations', PermissionAction.UPDATE)) &&
                                 active.id && active.organizationId && user?.uid && configuredZone && windowRange && (
                                 <ScheduleReservationEditor key={editor === 'new' ? 'new' : editor.id}
                                     reservation={editor === 'new' ? undefined : editor} organizationId={active.organizationId} venueId={active.id}
@@ -361,7 +419,7 @@ function RestaurantSchedulePage() {
                                     defaultTime={venue.serviceHours ? instantToVenueParts(new Date(windowRange.start).toISOString(), timeZone).time : '08:00'}
                                     floorMap={floor.data} canSelectTable={editor === 'new' ? canCreate : permissions.can('reservations', PermissionAction.UPDATE)}
                                     restoredDraft={restoredDraft} onPickTable={pickTable}
-                                    tables={tables} guests={guests} operators={operators} onClose={closeEditor}
+                                    tables={activeTables} guests={guests} operators={operators} onClose={closeEditor}
                                     onSaved={() => { closeEditor(); setMessage({severity: 'success', text: editor === 'new' ? 'Reservation created.' : 'Reservation updated.'}); }} />
                             )}
                         </>

@@ -9,6 +9,18 @@ import type {UseVenueCrudDialogsReturn} from '@modules/venues/types';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
 import type {CreateVenueInput, UpdateVenueInput, Venue, VenueType} from '@/types/firestore';
 
+function venueDetails(values: CreateVenueFormValues): Omit<CreateVenueInput, 'ownerId' | 'organizationId'> {
+    return {
+        name: values.name,
+        type: values.type as VenueType,
+        address: values.address,
+        active: values.active,
+        dayToDayBusiness: values.dayToDayBusiness,
+        ...(values.timeZone ? {timeZone: values.timeZone} : {}),
+        ...(values.serviceHours ? {serviceHours: values.serviceHours} : {}),
+    };
+}
+
 /**
  * Owns the create/edit venue dialog state and its CRUD mutations.
  * Extracted verbatim from VenuesPage so both /venues and /onboarding
@@ -60,12 +72,7 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
             const input: CreateVenueInput = {
                 ownerId: user.uid,
                 organizationId: user.uid,
-                name: values.name,
-                type: values.type as VenueType,
-                address: values.address,
-                active: values.active,
-                ...(values.timeZone ? {timeZone: values.timeZone} : {}),
-                ...(values.serviceHours ? {serviceHours: values.serviceHours} : {}),
+                ...venueDetails(values),
             };
 
             createVenue.mutate(input, {
@@ -90,12 +97,7 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
             if (!editingVenue) return;
 
             const input: UpdateVenueInput = {
-                name: values.name,
-                type: values.type as VenueType,
-                address: values.address,
-                active: values.active,
-                ...(values.timeZone ? {timeZone: values.timeZone} : {}),
-                ...(values.serviceHours ? {serviceHours: values.serviceHours} : {}),
+                ...venueDetails(values),
             };
 
             updateVenue.mutate(

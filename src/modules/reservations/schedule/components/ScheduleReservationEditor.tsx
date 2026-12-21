@@ -73,11 +73,13 @@ function resolveInputInstant(input: string, timeZone: string, known: string | nu
 
 function validBookingTimes(date: string, start: string, end: string, timeZone: string, known: KnownInstants): boolean {
     try {
-        if (!date || !start || !end) return false;
+        if (!date || !start) return false;
         const [startDate] = start.split('T');
 
         if (startDate !== date && startDate !== shiftScheduleDate(date, 1)) return false;
         const from = resolveInputInstant(start, timeZone, known.start);
+
+        if (!end) return Number.isFinite(Date.parse(from));
         const through = resolveInputInstant(end, timeZone, known.end);
 
         return Date.parse(through) > Date.parse(from);
@@ -125,10 +127,10 @@ function ScheduleReservationEditor({
 
         const start = reservation?.startsAt ?? venueLocalToInstant(serviceDate, defaultTime, timeZone);
 
-        return {start, end: reservation?.endsAt ?? new Date(Date.parse(start) + 60 * 60_000).toISOString()};
+        return {start, end: reservation?.endsAt ?? ''};
     });
     const [start, setStart] = useState(() => restoredDraft?.start ?? localInput(initialInstants.start, timeZone));
-    const [end, setEnd] = useState(() => restoredDraft?.end ?? localInput(initialInstants.end, timeZone));
+    const [end, setEnd] = useState(() => restoredDraft?.end ?? (initialInstants.end ? localInput(initialInstants.end, timeZone) : ''));
     const [knownInstants, setKnownInstants] = useState<KnownInstants>(restoredDraft?.knownInstants ?? initialInstants);
     const originalTableId = reservation?.tableId ?? initialTableId ?? '';
     const tableId = restoredDraft?.tableId ?? originalTableId;
@@ -167,7 +169,7 @@ function ScheduleReservationEditor({
         date !== initialValues.date || guestsCount !== initialValues.count || status !== initialValues.status || tag !== (initialValues.tag ?? null) || tableId !== originalTableId ||
         reservedBy !== initialValues.reservedBy || notes !== initialValues.notes ||
         !sameBookingInstant(start, timeZone, knownInstants.start, initialInstants.start) ||
-        !sameBookingInstant(end, timeZone, knownInstants.end, initialInstants.end),
+        (end || initialInstants.end ? !sameBookingInstant(end, timeZone, knownInstants.end, initialInstants.end) : false),
     [reservation, firstName, lastName, phoneNumber, email, date, guestsCount, status, tag, tableId, originalTableId, reservedBy, notes, initialValues,
         start, end, timeZone, knownInstants, initialInstants]);
     const canRelease = Boolean(reservation || (useScheduled && scheduled));
@@ -190,7 +192,7 @@ function ScheduleReservationEditor({
 
         onPickTable({firstName, lastName, phoneNumber, email, date, start, end, count, status, tag, reservedBy, notes, tableId,
             knownInstants, initialInstants, initialValues},
-        resolveInputInstant(start, timeZone, knownInstants.start), resolveInputInstant(end, timeZone, knownInstants.end));
+        resolveInputInstant(start, timeZone, knownInstants.start), end ? resolveInputInstant(end, timeZone, knownInstants.end) : '');
     }
 
     function selectScheduled(next: ServiceReservation | null) {
@@ -226,8 +228,8 @@ function ScheduleReservationEditor({
             setDate(next.serviceDate);
             lastValidDate.current = next.serviceDate;
             setStart(localInput(next.startsAt, timeZone));
-            setEnd(localInput(next.endsAt, timeZone));
-            setKnownInstants({start: next.startsAt, end: next.endsAt});
+            setEnd(next.endsAt ? localInput(next.endsAt, timeZone) : '');
+            setKnownInstants({start: next.startsAt, end: next.endsAt ?? null});
             setCount(String(next.guestsCount));
             setStatus(next.status === 'waiting' ? 'confirmed' : next.status);
             setTag(next.tag ?? null);
@@ -251,7 +253,7 @@ function ScheduleReservationEditor({
         setError('');
 
         try {
-            if (!date || !start || !end || !userId) throw new Error('Date, time and signed-in user are required.');
+            if (!date || !start || !userId) throw new Error('Date, arrival time and signed-in user are required.');
             const guestsCount = Number(count);
 
             if (!Number.isInteger(guestsCount) || guestsCount < 1) throw new Error('Enter a valid guest count.');
@@ -262,9 +264,9 @@ function ScheduleReservationEditor({
             if (status === 'checked_in' && !tableId) throw new Error('Assign a table before checking in.');
             const [startDate] = start.split('T');
             const startsAt = resolveInputInstant(start, timeZone, knownInstants.start);
-            const endsAt = resolveInputInstant(end, timeZone, knownInstants.end);
+            const endsAt = end ? resolveInputInstant(end, timeZone, knownInstants.end) : null;
 
-            if (new Date(endsAt) <= new Date(startsAt)) throw new Error('End time must be after start time.');
+            if (endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) throw new Error('End time must be after start time.');
 
             if (startDate !== date && startDate !== shiftScheduleDate(date, 1)) {
                 throw new Error('The booking must start on the service date or the following day.');
@@ -355,6 +357,12 @@ function ScheduleReservationEditor({
 
         try {
             const instant = venueLocalToInstant(startDate, time, timeZone);
+
+            if (!end) {
+                setKnownInstants({start: instant, end: null});
+
+                return;
+            }
             const endInstant = new Date(Date.parse(instant) + 60 * 60_000).toISOString();
 
             setEnd(localInput(endInstant, timeZone));

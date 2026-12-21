@@ -166,6 +166,24 @@ describe('ScheduleGrid', () => {
         vi.unstubAllGlobals();
     });
 
+    it('drags arrival-only event markers without treating their visual size as a duration', () => {
+        vi.stubGlobal('DragEvent', MouseEvent);
+        const onMove = vi.fn();
+        try {
+            render(<ScheduleGrid tables={tables} bookings={[{...booking, arrivalOnly: true}]} windowStart={0} windowEnd={180 * 60_000}
+                timeZone='UTC' now={NaN} intervalMinutes={30} onEdit={vi.fn()} onMove={onMove} />);
+
+            const card = screen.getByRole('button', {name: /Ada Lee/});
+            expect(card).toHaveAttribute('draggable', 'true');
+            expect(card.querySelector('span[aria-hidden="true"]')).toBeNull();
+            fireEvent.dragStart(card, {clientY: 0, dataTransfer: {setData: vi.fn(), effectAllowed: 'move'}});
+            fireEvent.drop(screen.getByRole('group', {name: 'T2 schedule'}), {clientY: 45});
+            expect(onMove).toHaveBeenCalledWith({id: 'b', tableId: 't2', startsAt: 30 * 60_000, endsAt: 120 * 60_000, arrivalOnly: true});
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it('resizes a booking using the snapped bottom edge', () => {
         vi.stubGlobal('PointerEvent', MouseEvent);
         const onMove = vi.fn();

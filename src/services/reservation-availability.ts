@@ -9,12 +9,14 @@ export interface TableBookingInterval {
     start: number | null;
     end: number | null;
     eventDate?: string;
+    serviceDate?: string;
+    status?: ReservationStatus;
 }
 
 export function refreshBookingInterval(interval: TableBookingInterval, venue: Pick<Venue, 'timeZone'>): TableBookingInterval {
     if (interval.kind !== 'event' || !interval.eventDate) return interval;
 
-    return legacyInterval(interval.eventId, interval.eventDate, venue);
+    return {...legacyInterval(interval.eventId, interval.eventDate, venue), status: interval.status};
 }
 
 function legacyInterval(eventId: string | null, date: string | undefined, venue: Pick<Venue, 'timeZone'>): TableBookingInterval {
@@ -37,7 +39,7 @@ function legacyInterval(eventId: string | null, date: string | undefined, venue:
     }
 }
 
-/** Legacy bookings have no end time. Reserve their whole local date conservatively. */
+/** Bookings reserve their table for the service date or event, regardless of arrival time. */
 export function bookingInterval(
     reservation: ScheduleReservation,
     venue: Pick<Venue, 'timeZone'>
@@ -46,21 +48,26 @@ export function bookingInterval(
 
     if (reservation.bookingType === 'service') {
         const start = Date.parse(reservation.startsAt);
-        const end = Date.parse(reservation.endsAt);
+        const end = reservation.endsAt ? Date.parse(reservation.endsAt) : null;
 
-        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) throw new RangeError('Invalid booking interval');
+        if (!Number.isFinite(start) || (end !== null && (!Number.isFinite(end) || end <= start))) throw new RangeError('Invalid booking interval');
 
-        return {kind: 'service', eventId: null, start, end};
+        return {kind: 'service', eventId: null, start, end, serviceDate: reservation.serviceDate, status: reservation.status ?? 'pending'};
     }
 
-    return legacyInterval(reservation.eventId || null, reservation.date?.slice(0, 10), venue);
+    return {...legacyInterval(reservation.eventId || null, reservation.date?.slice(0, 10), venue), status: reservation.status ?? 'pending'};
 }
 
 export function bookingsConflict(a: TableBookingInterval, b: TableBookingInterval): boolean {
-    // Preserve the established one-table-per-event rule for event bookings.
+    // Restaurant service and each event have independent reservation lists.
+    if (a.kind !== b.kind) return false;
+
+    if (a.kind === 'event' && a.eventId && b.eventId && a.eventId !== b.eventId) return false;
+
     if (a.kind === 'event' && b.kind === 'event' && a.eventId && a.eventId === b.eventId) return true;
 
-    if (a.start === null || a.end === null || b.start === null || b.end === null) return true;
+    const dateA = a.kind === 'service' ? a.serviceDate : a.eventDate;
+    const dateB = b.kind === 'service' ? b.serviceDate : b.eventDate;
 
-    return a.start < b.end && b.start < a.end;
+    return !dateA || !dateB || dateA === dateB;
 }

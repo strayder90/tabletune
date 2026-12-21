@@ -28,6 +28,7 @@ export const createVenueSchema = z.object({
     type: z.enum(venueTypeLiterals),
     address: z.string().trim().min(1, 'Address is required'),
     active: z.boolean(),
+    dayToDayBusiness: z.boolean(),
     timeZone: z.string().refine((value) => !value || isTimeZone(value), 'Enter a valid IANA timezone').optional(),
     serviceHours: serviceHours.optional(),
 }).superRefine((value, context) => {

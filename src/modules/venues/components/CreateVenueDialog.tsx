@@ -10,6 +10,7 @@ import {
     DialogTitle, Divider,
     FormControl,
     FormHelperText,
+    FormControlLabel,
     IconButton,
     InputLabel,
     LinearProgress,
@@ -18,9 +19,10 @@ import {
     Stack,
     Switch,
     TextField,
+    Tooltip,
     Typography,
 } from '@mui/material';
-import {Close as CloseIcon, ExpandMore as ExpandMoreIcon} from '@mui/icons-material';
+import {Close as CloseIcon, ExpandMore as ExpandMoreIcon, InfoOutlined} from '@mui/icons-material';
 
 import EntityFormActions from '@modules/app/components/EntityFormActions';
 import FormDialogTitle from '@modules/app/components/FormDialogTitle';
@@ -90,6 +92,7 @@ function CreateVenueDialog({
                     type: venue.type,
                     address: venue.address,
                     active: venue.active,
+                    dayToDayBusiness: venue.dayToDayBusiness ?? false,
                     timeZone: zone.isFallback ? getDefaultVenueTimeZone() : zone.timeZone,
                     serviceHours: venue.serviceHours ?? defaultServiceHours(),
                 });
@@ -141,7 +144,8 @@ function CreateVenueDialog({
             />
             <Box component='form' onSubmit={handleSubmit(handleFormSubmit)} noValidate
                 sx={{display: 'flex', flexDirection: 'column', minHeight: 0, overflow: 'hidden'}}>
-                <DialogContent sx={{px: 1.5, py: 1, overflowY: 'auto'}}>
+                <DialogContent role='region' aria-label='Venue form fields' tabIndex={0}
+                    sx={{px: 1.5, py: 1, overflowY: 'auto', scrollbarWidth: 'none', '&::-webkit-scrollbar': {display: 'none'}}}>
                     {/* Submit error — compact */}
                     {submitError ? (
                         <Typography variant='body2' color='error' sx={{mb: 1.5, fontWeight: 600}}>
@@ -220,6 +224,27 @@ function CreateVenueDialog({
                                             helperText={errors.timeZone?.message ?? 'Timezone for working days'} />
                                     )}
                                 />
+                                <FormControlLabel label='Active' labelPlacement='start'
+                                    sx={{justifyContent: 'space-between', ml: 0, mr: 0}}
+                                    control={<Switch checked={watch('active')} disabled={isSubmitting}
+                                        slotProps={{input: {'aria-label': 'Venue active'}}}
+                                        onChange={(e) => setValue('active', e.target.checked, {shouldDirty: true})} />} />
+                                <Stack direction='row' sx={{alignItems: 'center', justifyContent: 'space-between'}}>
+                                    <Stack direction='row' sx={{alignItems: 'center', gap: 0.5}}>
+                                        <Typography variant='body2'>Day to day business</Typography>
+                                        <Tooltip title='Recommended for Restaurants, Lounges, Bars etc...' placement='top-end' arrow>
+                                            <IconButton size='small' aria-label='About day to day business'><InfoOutlined fontSize='small' /></IconButton>
+                                        </Tooltip>
+                                    </Stack>
+                                    <Switch checked={watch('dayToDayBusiness') ?? false} disabled={isSubmitting}
+                                        slotProps={{input: {'aria-label': 'Day to day business'}}}
+                                        onChange={(e) => {
+                                            setValue('dayToDayBusiness', e.target.checked, {shouldDirty: true});
+
+                                            if (!e.target.checked) setHoursExpanded(false);
+                                        }} />
+                                </Stack>
+                                {watch('dayToDayBusiness') && <>
                                 <Stack direction='row' sx={{alignItems: 'center', justifyContent: 'space-between'}}>
                                     <Typography variant='body2'>Configure working hours</Typography>
                                     <Button type='button' size='small' variant='outlined' disabled={isSubmitting}
@@ -237,18 +262,9 @@ function CreateVenueDialog({
                                             })} />
                                     </Box>
                                 </Collapse>
+                                </>}
                             </Stack>
 
-                        {/* Active */}
-                        <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
-                            <Typography variant='body2'>Active</Typography>
-                            <Switch
-                                checked={watch('active')}
-                                slotProps={{input: {'aria-label': 'Venue active'}}}
-                                onChange={(e) => setValue('active', e.target.checked, {shouldDirty: true})}
-                                disabled={isSubmitting}
-                            />
-                        </Box>
                     </Stack>
                 </DialogContent>
                 <EntityFormActions

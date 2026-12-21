@@ -51,6 +51,7 @@ import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import EventSelector from '@modules/reservations/components/EventSelector';
 import ReservationSearch from '@modules/reservations/components/ReservationSearch';
+import ReservationWorkDate from '@modules/reservations/components/ReservationWorkDate';
 import StatCards from '@modules/reservations/components/StatCards';
 import ReservationCard from '@modules/reservations/components/ReservationCard';
 import ReservationTable from '@modules/reservations/components/ReservationTable';
@@ -69,6 +70,8 @@ function ReservationsPage(): React.JSX.Element {
         events,
         activeEvent,
         isGeneralMode,
+        workDate,
+        setWorkDate,
         showEventFilter,
         showPassedEventBanner,
         selectedEventId,
@@ -234,6 +237,11 @@ function ReservationsPage(): React.JSX.Element {
         setSelectedEventId(id);
         setPage(1);
     }, [setSelectedEventId]);
+
+    const handleWorkDateChange = useCallback((date: string) => {
+        setWorkDate(date);
+        setPage(1);
+    }, [setWorkDate]);
 
     useEffect(() => {
         if (!isMobile || !filtersAvailable) setFiltersSheetOpen(false);
@@ -415,6 +423,7 @@ function ReservationsPage(): React.JSX.Element {
                                             width: {xs: '100%', md: '300px'},
                                         }}
                                     />
+                                    {isGeneralMode && <ReservationWorkDate date={workDate} onChange={handleWorkDateChange} />}
 
                                     {/* EventSelector + Add button row on mobile */}
                                     <Box
@@ -427,10 +436,9 @@ function ReservationsPage(): React.JSX.Element {
                                             flex: {sm: 1},
                                         }}
                                     >
-                                        {showEventFilter && (
+                                        {showEventFilter && !isGeneralMode && (
                                             <Box sx={{flex: {xs: 1, sm: 'none'}}}>
                                                 <EventSelector
-                                                    includeRestaurant
                                                     events={selectorEvents}
                                                     selectedEventId={selectedEventId}
                                                     onChange={handleEventChange}
@@ -522,13 +530,13 @@ function ReservationsPage(): React.JSX.Element {
                             fullWidth
                             sheetMode
                         />
-                        {showEventFilter && (
+                        {isGeneralMode && <ReservationWorkDate date={workDate} onChange={handleWorkDateChange} />}
+                        {showEventFilter && !isGeneralMode && (
                             <Box
                                 data-testid='reservations-filter-row'
                                 sx={{display: 'flex', flexDirection: 'row', gap: 1.5, width: '100%', minWidth: 0}}
                             >
                                 <EventSelector
-                                    includeRestaurant
                                     events={selectorEvents}
                                     selectedEventId={selectedEventId}
                                     onChange={handleEventChange}

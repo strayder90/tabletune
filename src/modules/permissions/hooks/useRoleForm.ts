@@ -120,12 +120,12 @@ export function useRoleForm({open, role}: UseRoleFormParams) {
         [permissions, capabilities]
     );
 
-    const isGroupPartial = useCallback(
+    const groupCounts = useCallback(
         (
             crudRows: CrudRowDef[],
             capRows: CapRowDef[],
             visibleActions: readonly PermissionActionValue[] = CRUD_ACTION_BITS
-        ): boolean => {
+        ): {selected: number; total: number} => {
             const visibleMask = visibleActions.reduce<number>((acc, bit) => acc | bit, 0);
             let selected = 0;
             let total = 0;
@@ -143,9 +143,18 @@ export function useRoleForm({open, role}: UseRoleFormParams) {
                 total += 1;
             }
 
-            return selected > 0 && selected < total;
+            return {selected, total};
         },
         [permissions, capabilities]
+    );
+
+    const isGroupPartial = useCallback(
+        (crudRows: CrudRowDef[], capRows: CapRowDef[], visibleActions: readonly PermissionActionValue[] = CRUD_ACTION_BITS): boolean => {
+            const {selected, total} = groupCounts(crudRows, capRows, visibleActions);
+
+            return selected > 0 && selected < total;
+        },
+        [groupCounts]
     );
 
     const toggleGroup = useCallback(
@@ -180,34 +189,6 @@ export function useRoleForm({open, role}: UseRoleFormParams) {
             );
         },
         [isGroupChecked, permissions, capabilities, setValue]
-    );
-
-    const groupCounts = useCallback(
-        (
-            crudRows: CrudRowDef[],
-            capRows: CapRowDef[],
-            visibleActions: readonly PermissionActionValue[] = CRUD_ACTION_BITS
-        ): {selected: number; total: number} => {
-            const visibleMask = visibleActions.reduce<number>((acc, bit) => acc | bit, 0);
-            let selected = 0;
-            let total = 0;
-
-            for (const row of crudRows) {
-                selected += actionCount((permissions[row.key] ?? 0) & visibleMask);
-                total += visibleActions.length;
-            }
-
-            for (const row of capRows) {
-                if (capabilities[row.key] === true) {
-                    selected += 1;
-                }
-
-                total += 1;
-            }
-
-            return {selected, total};
-        },
-        [permissions, capabilities]
     );
 
     /**

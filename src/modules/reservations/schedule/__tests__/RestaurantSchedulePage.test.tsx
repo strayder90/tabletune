@@ -5,21 +5,32 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 
-const mocks = vi.hoisted(() => ({schedule: vi.fn(), update: vi.fn(), venue: vi.fn(), tables: vi.fn(), guests: vi.fn()}));
+const mocks = vi.hoisted(() => ({schedule: vi.fn(), update: vi.fn(), updateEvent: vi.fn(), venue: vi.fn(), tables: vi.fn(), guests: vi.fn(), events: vi.fn(), eventFloor: vi.fn()}));
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organizationId: 'o', ownerId: 'owner'})}));
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => mocks.venue()}));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => ({data: {id: 'f'}})}));
-vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: () => ({data: mocks.tables()})}));
+vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: (_venue: string, floor: string | null) => ({data: mocks.tables(floor)})}));
+vi.mock('@/hooks/events.hooks', () => ({useEventsByVenue: () => mocks.events()}));
+vi.mock('@/hooks/eventFloorMaps.hooks', () => ({useEventFloorMap: () => mocks.eventFloor()}));
 vi.mock('@/hooks/guests.hooks', () => ({useGuestsByOrganization: () => ({data: mocks.guests()})}));
 vi.mock('@/hooks/users.hooks', () => ({useUser: () => ({}), useUsersByOrganization: () => ({data: []})}));
 vi.mock('@/hooks/reservations.hooks', () => ({
     useScheduleReservations: (...args: unknown[]) => mocks.schedule(...args), useUpdateServiceReservation: () => ({mutateAsync: mocks.update}),
+    useUpdateReservation: () => ({mutateAsync: mocks.updateEvent}),
+}));
+vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
+    default: ({eventId, initialDate, onClose, onSaved}: {eventId: string; initialDate: string; onClose: () => void; onSaved: () => void}) => (
+        <div role='dialog' aria-label='Event reservation form'>Event {eventId} on {initialDate}
+            <button onClick={onClose}>Cancel event form</button><button onClick={() => { onSaved(); onClose(); }}>Save event form</button>
+        </div>
+    ),
 }));
 vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({can: () => true})}));
 vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'u'})}));
 vi.mock('@modules/reservations/schedule/components/ScheduleToolbar', () => ({
-    default: ({onView, onCreate, onFilters}: {onView: (view: string) => void; onCreate: () => void; onFilters: (filters: {status: string}) => void}) => (
+    default: ({onView, onCreate, onFilters, onShift}: {onView: (view: string) => void; onCreate: () => void; onShift: (direction: number) => void; onFilters: (filters: {status: string}) => void}) => (
         <><button onClick={() => onView('week')}>Week</button><button onClick={onCreate}>New</button>
+            <button onClick={() => onShift(-1)}>Previous date</button><button onClick={() => onShift(1)}>Next date</button>
             <button onClick={() => onFilters({status: 'free'})}>Free filter</button>
             <button onClick={() => onFilters({status: 'reserved'})}>Reserved filter</button>
             <button onClick={() => onFilters({status: 'occupied'})}>Occupied filter</button></>
@@ -29,6 +40,7 @@ vi.mock('@modules/reservations/schedule/components/ScheduleGrid', () => ({
     default: ({onMove, onEdit, tables, bookings, matchedIds}: {onMove: (move: {id: string; tableId: string; startsAt: number; endsAt: number}) => void; onEdit: (id: string) => void;
         tables: {id: string}[]; bookings: {id: string}[]; matchedIds: ReadonlySet<string>}) => (
         <><button onClick={() => onMove({id: 'b', tableId: 't', startsAt: 0, endsAt: 60_000})}>Move</button>
+            <button onClick={() => onMove({id: 'b', tableId: 't2', startsAt: Date.parse('2026-06-10T18:30:00Z'), endsAt: Date.parse('2026-06-10T19:00:00Z'), arrivalOnly: true})}>Move event</button>
             <button onClick={() => onEdit('booking')}>Open booking</button>
             <output data-testid='grid-tables'>{tables.map((table) => table.id).join(',')}</output>
             <output data-testid='grid-bookings'>{bookings.map((booking) => booking.id).join(',')}</output>
@@ -54,8 +66,10 @@ function FloorDestination() {
 
 function ScheduleWithDrawerState() {
     const {isDrawerOpen} = useDrawer();
+    const location = useLocation();
 
-    return <><RestaurantSchedulePage /><output data-testid='drawer-state'>{String(isDrawerOpen)}</output></>;
+    return <><RestaurantSchedulePage /><output data-testid='drawer-state'>{String(isDrawerOpen)}</output>
+        <output data-testid='schedule-location'>{location.pathname}</output></>;
 }
 
 function ScheduleTestApp() {
@@ -67,8 +81,105 @@ describe('RestaurantSchedulePage', () => {
         mocks.venue.mockReturnValue({data: {id: 'v', name: 'Venue', active: true, timeZone: 'UTC'}});
         mocks.schedule.mockReturnValue({data: []});
         mocks.tables.mockReturnValue([{id: 't', label: 'T1', capacity: 4}]);
+        mocks.events.mockReturnValue({data: []});
+        mocks.eventFloor.mockReturnValue({data: null});
         mocks.guests.mockReturnValue([]);
         mocks.update.mockReset();
+        mocks.updateEvent.mockReset();
+    });
+
+    it('never carries checked-in bookings or table status across work dates', () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.schedule.mockReturnValue({data: ['2026-06-09', '2026-06-11'].map((serviceDate) => ({
+                id: serviceDate, bookingType: 'service', serviceDate, startsAt: `${serviceDate}T12:00:00Z`,
+                tableId: 't', guestId: 'g', guestsCount: 2, status: 'checked_in',
+            }))});
+            render(<ScheduleTestApp />);
+            expect(screen.getByTestId('grid-bookings').textContent).toBe('');
+            expect(screen.queryByText(/Tables still occupied from another work date/)).not.toBeInTheDocument();
+            fireEvent.click(screen.getByText('Free filter'));
+            expect(screen.getByTestId('grid-tables').textContent).toBe('t');
+            fireEvent.click(screen.getByText('Next date'));
+            expect(screen.queryByTestId('grid-tables')).not.toBeInTheDocument();
+            fireEvent.click(screen.getByText('Occupied filter'));
+            expect(screen.getByTestId('grid-bookings').textContent).toBe('2026-06-11');
+            fireEvent.click(screen.getByText('Previous date'));
+            expect(screen.queryByTestId('grid-bookings')).not.toBeInTheDocument();
+            fireEvent.click(screen.getByText('Previous date'));
+            expect(screen.getByTestId('grid-bookings').textContent).toBe('2026-06-09');
+            expect(mocks.update).not.toHaveBeenCalled();
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    it('switches between only active-event and only restaurant bookings without transferring records', () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.events.mockReturnValue({data: [{id: 'event', isActive: true, status: 'confirmed', floorMapSnapshotId: 'snapshot'}]});
+            mocks.eventFloor.mockReturnValue({data: {originalFloorMapId: 'event-floor'}});
+            mocks.tables.mockImplementation((floor: string) => floor === 'event-floor' ? [{id: 'event-table', label: 'T9', capacity: 4}] : [{id: 't', label: 'T1', capacity: 4}]);
+            const records = [{id: 'event-booking', bookingType: 'event', eventId: 'event', date: '2026-06-10', time: '12:00',
+                tableId: 'event-table', guestId: 'g', guestsCount: 2, status: 'confirmed'},
+            {id: 'other-event', bookingType: 'event', eventId: 'other', date: '2026-06-10', time: '12:00',
+                tableId: 'event-table', guestId: 'g', guestsCount: 2, status: 'confirmed'},
+            {id: 'service-booking', bookingType: 'service', serviceDate: '2026-06-10', startsAt: '2026-06-10T12:00:00Z',
+                tableId: 't', guestId: 'g', guestsCount: 2, status: 'confirmed'}];
+            mocks.schedule.mockReturnValue({data: records});
+            const app = render(<ScheduleTestApp />);
+            expect(screen.getByTestId('grid-tables')).toHaveTextContent('event-table');
+            expect(screen.getByTestId('grid-bookings').textContent).toBe('event-booking');
+            expect(mocks.schedule).toHaveBeenLastCalledWith('o', 'v', '2026-06-10', '2026-06-10',
+                expect.objectContaining({context: {kind: 'event', eventId: 'event'}}));
+            expect(screen.queryByText('Event reservations without a visible table or arrival time')).not.toBeInTheDocument();
+            mocks.events.mockReturnValue({data: []});
+            app.rerender(<ScheduleTestApp />);
+            expect(screen.getByTestId('grid-tables').textContent).toBe('t');
+            expect(screen.getByTestId('grid-bookings').textContent).toBe('service-booking');
+            expect(mocks.schedule).toHaveBeenLastCalledWith('o', 'v', '2026-06-10', '2026-06-10',
+                expect.objectContaining({context: {kind: 'service'}}));
+            expect(mocks.update).not.toHaveBeenCalled();
+        } finally {
+            clock.mockRestore();
+            mocks.tables.mockReset();
+        }
+    });
+
+    it('opens the event form in place and preserves the existing event floor link', () => {
+        mocks.events.mockReturnValue({data: [{id: 'event', isActive: true, status: 'confirmed', floorMapSnapshotId: 'snapshot'}]});
+        mocks.eventFloor.mockReturnValue({data: {originalFloorMapId: 'original-floor'}});
+        render(<ScheduleTestApp />);
+
+        expect(screen.getByRole('link', {name: /View Floor Plan/})).toHaveAttribute('href', '/operations/events/event/floors/snapshot');
+        fireEvent.click(screen.getByText('New'));
+        expect(screen.getByRole('dialog', {name: 'Event reservation form'})).toHaveTextContent('Event event');
+        expect(screen.getByTestId('schedule-location')).toHaveTextContent('/');
+        fireEvent.click(screen.getByText('Save event form'));
+        expect(screen.getByText('Reservation created.')).toBeInTheDocument();
+        expect(screen.queryByRole('dialog', {name: 'Event reservation form'})).not.toBeInTheDocument();
+    });
+
+    it('persists event drags as local date, time and table and displays transaction conflicts', async () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.events.mockReturnValue({data: [{id: 'event', isActive: true, status: 'confirmed', floorMapSnapshotId: 'snapshot'}]});
+            mocks.eventFloor.mockReturnValue({data: {originalFloorMapId: 'original-floor'}});
+            mocks.tables.mockReturnValue([{id: 't', label: 'T1', capacity: 4}, {id: 't2', label: 'T2', capacity: 4}]);
+            mocks.schedule.mockReturnValue({data: [{id: 'b', bookingType: 'event', eventId: 'event', date: '2026-06-10', time: '12:00',
+                tableId: 't', guestId: 'g', guestsCount: 2, status: 'confirmed'}]});
+            mocks.updateEvent.mockResolvedValue(undefined);
+            render(<ScheduleTestApp />);
+            fireEvent.click(screen.getByText('Move event'));
+            await waitFor(() => expect(mocks.updateEvent).toHaveBeenCalledWith({reservationId: 'b',
+                data: {tableId: 't2', date: '2026-06-10', time: '18:30'}}));
+            expect(mocks.update).not.toHaveBeenCalled();
+            mocks.updateEvent.mockRejectedValueOnce(new Error('This table is already reserved during that time.'));
+            fireEvent.click(screen.getByText('Move event'));
+            expect(await screen.findByText('This table is already reserved during that time.')).toBeInTheDocument();
+        } finally {
+            clock.mockRestore();
+        }
     });
 
     it('opens the editor and changes calendar views', () => {
@@ -252,14 +363,15 @@ describe('RestaurantSchedulePage', () => {
         }
     });
 
-    it('keeps event bookings in the separate legacy notice and out of restaurant assignment', () => {
+    it('keeps event bookings without a usable time in a notice and out of restaurant assignment', () => {
         const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
         try {
+            mocks.events.mockReturnValue({data: [{id: 'event', isActive: true, status: 'confirmed', floorMapSnapshotId: 'f'}]});
             mocks.schedule.mockReturnValue({data: [{id: 'event-booking', bookingType: 'event', eventId: 'event',
-                organizationId: 'o', venueId: 'v', date: '2026-06-10', time: '12:00', guestId: 'guest',
+                organizationId: 'o', venueId: 'v', date: '2026-06-10', time: 'invalid', guestId: 'guest',
                 tableId: 't', guestsCount: 2, status: 'confirmed', createdAt: '2026-06-01T10:00:00Z'}]});
             render(<ScheduleTestApp />);
-            expect(screen.getByText(/Event reservations for this date have no recorded duration/)).toBeInTheDocument();
+            expect(screen.getByText(/Event reservations without a visible table or arrival time/)).toBeInTheDocument();
             expect(screen.queryByRole('button', {name: 'Assign reservations'})).not.toBeInTheDocument();
         } finally {
             clock.mockRestore();
@@ -302,13 +414,16 @@ describe('RestaurantSchedulePage', () => {
             mocks.venue.mockReturnValue({data: {id: 'v', active: true, timeZone: 'UTC',
                 serviceHours: {wednesday: [{opens: '18:00', closes: '02:00'}]}}});
             render(<ScheduleTestApp />);
-            expect(mocks.schedule).toHaveBeenCalledWith('o', 'v', '2026-06-10', '2026-06-10', {refetchInterval: 30_000});
+            expect(mocks.schedule).toHaveBeenCalledWith('o', 'v', '2026-06-10', '2026-06-10',
+                {refetchInterval: 30_000, enabled: true, context: {kind: 'service'}});
         } finally {
             clock.mockRestore();
         }
     });
 
     it('reports failed moves and allows bookings with a device timezone warning', async () => {
+        mocks.schedule.mockReturnValue({data: [{id: 'b', bookingType: 'service', serviceDate: '1970-01-01',
+            startsAt: '1970-01-01T00:00:00Z', tableId: 't', status: 'confirmed', guestsCount: 2}]});
         mocks.update.mockRejectedValue(new Error('Table already reserved'));
         const {rerender} = render(<ScheduleTestApp />);
         fireEvent.click(screen.getByText('Move'));

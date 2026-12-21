@@ -140,7 +140,7 @@ export async function getReservationsByEventWithStatus(
  *
  * Returns an empty array when no reservations are found.
  */
-async function getVenueBookings(venueId: string, organizationId: string): Promise<ScheduleReservation[]> {
+export async function getVenueBookings(venueId: string, organizationId: string): Promise<ScheduleReservation[]> {
     return readFormattedDocuments<ScheduleReservation>(
         () => query(
             collection(db, COLLECTION_NAME),
@@ -211,6 +211,8 @@ export async function updateReservation(
     try {
         await writeReservationAtomically({id: reservationId, changes: data});
     } catch (error: unknown) {
+        if (error instanceof FirestoreServiceError && error.code === 'reservation/table-conflict') throw error;
+
         throw mapToFirestoreServiceError(
             error,
             `Failed to update reservation ${reservationId}`

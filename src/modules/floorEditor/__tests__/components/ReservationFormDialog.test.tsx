@@ -132,6 +132,9 @@ interface DialogProps {
     tableId?: string;
     existingReservation?: Reservation;
     readOnly?: boolean;
+    initialDate?: string;
+    initialTime?: string;
+    onSaved?: () => void;
 }
 
 function renderDialogJsx(props: DialogProps = {}): React.ReactElement {
@@ -148,6 +151,9 @@ function renderDialogJsx(props: DialogProps = {}): React.ReactElement {
                     organizationId='org-001'
                     existingReservation={'existingReservation' in props ? props.existingReservation : existingReservation}
                     readOnly={props.readOnly ?? false}
+                    initialDate={props.initialDate}
+                    initialTime={props.initialTime}
+                    onSaved={props.onSaved}
                 />
             </LocalizationProvider>
         </ThemeProvider>
@@ -764,6 +770,20 @@ describe('ReservationFormDialog', () => {
     });
 
     // ── Wait-list mode ──
+
+    test('creates an event reservation with the supplied schedule date and time', async () => {
+        const onSaved = vi.fn();
+        renderDialog({tableId: undefined, existingReservation: undefined, initialDate: '2026-06-10', initialTime: '18:30', onSaved});
+
+        fireEvent.change(screen.getByLabelText(/First Name/), {target: {value: 'Ada'}});
+        fireEvent.change(screen.getByLabelText(/Last Name/), {target: {value: 'Lovelace'}});
+        await selectOption(/Reserved by/, 'Staff User');
+        await clickCreate();
+        await waitFor(() => expect(mockCreateReservationMutateAsync).toHaveBeenCalledWith(expect.objectContaining({
+            eventId: 'event-001', date: '2026-06-10', time: '18:30', status: 'waiting',
+        })));
+        expect(onSaved).toHaveBeenCalledOnce();
+    });
 
     test('wait-list create submits a waiting reservation', async () => {
         renderDialog({tableId: undefined, tableLabel: undefined, existingReservation: undefined});

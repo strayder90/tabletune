@@ -54,6 +54,7 @@ export interface ScheduleBooking {
     status: ReservationStatus;
     tag?: ReservationTag | null;
     editable: boolean;
+    arrivalOnly?: boolean;
 }
 
 export interface ScheduleMove {
@@ -61,4 +62,5 @@ export interface ScheduleMove {
     tableId: string;
     startsAt: number;
     endsAt: number;
+    arrivalOnly?: boolean;
 }

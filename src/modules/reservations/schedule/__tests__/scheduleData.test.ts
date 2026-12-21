@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 
-import type {GuestProfile, ServiceReservation, Venue} from '@/types/firestore';
+import type {GuestProfile, Reservation, ServiceReservation, Venue} from '@/types/firestore';
 import {getScheduleBookings, getScheduleMetrics, getScheduleWindow, guestDisplayName, isCancelled, isScheduleVisible, reservationDate} from '@modules/reservations/schedule/utils/scheduleData';
 import {formatScheduleDate, formatScheduleTime, scheduleBlockPosition, schedulePeriodDates, shiftScheduleDate, shiftSchedulePeriod} from '@modules/reservations/schedule/utils/scheduleLayout';
 
@@ -40,6 +40,22 @@ describe('schedule calendar', () => {
 });
 
 describe('schedule data', () => {
+    it('renders arrival-only service and event bookings in venue time without changing their records', () => {
+        const service = {...booking, endsAt: null, status: 'confirmed' as const};
+        const event: Reservation = {
+            id: 'event-booking', organizationId: 'o', venueId: 'v', eventId: 'event', guestId: 'g', tableId: 't2',
+            status: 'confirmed', guestsCount: 3, date: '2026-06-10', time: '12:00', createdAt: '', updatedAt: '', createdBy: 'u',
+            deposit: 0, depositCurrency: '', notes: '', tag: null, reservedBy: 'u',
+        };
+        const blocks = getScheduleBookings([service, event], [guest], true, 'Europe/Belgrade');
+
+        expect(blocks).toHaveLength(2);
+        expect(blocks[0]).toMatchObject({id: 'b', arrivalOnly: true, editable: true, startsAt: Date.parse(booking.startsAt)});
+        expect(blocks[1]).toMatchObject({id: event.id, arrivalOnly: true, editable: true, startsAt: Date.parse('2026-06-10T10:00:00Z')});
+        expect(service.endsAt).toBeNull();
+        expect(event).not.toHaveProperty('endsAt');
+        expect(getScheduleBookings([{...event, time: 'invalid'}], [], true, 'UTC')).toEqual([]);
+    });
     it('expands service hours for bookings outside opening hours', () => {
         expect(getScheduleWindow(venue, booking.serviceDate, [booking], 'UTC')).toEqual({
             start: Date.parse(booking.startsAt), end: Date.parse('2026-06-10T22:00:00Z'),

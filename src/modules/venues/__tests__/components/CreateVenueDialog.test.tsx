@@ -70,6 +70,28 @@ describe('CreateVenueDialog', () => {
         renderDialog({venue: editVenue});
 
         expect(screen.getByText('Update details for Main.')).toBeInTheDocument();
+        const fields = screen.getByRole('region', {name: 'Venue form fields'});
+        expect(fields).toHaveAttribute('tabindex', '0');
+        expect(fields).toContainElement(screen.getByRole('textbox', {name: /address/i}));
+    });
+
+    test('defaults day to day business off for legacy venues and saves the switch', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({venue: {...editVenue, timeZone: 'Europe/Belgrade', serviceHours: defaultServiceHours()}, onSubmit});
+        const active = screen.getByRole('switch', {name: 'Venue active'});
+        const business = screen.getByRole('switch', {name: 'Day to day business'});
+        expect(business).not.toBeChecked();
+        expect(screen.queryByText('Configure working hours')).not.toBeInTheDocument();
+        fireEvent.click(business);
+        expect(active.compareDocumentPosition(business) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(business.compareDocumentPosition(screen.getByText('Configure working hours')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', {name: /^save$/i}));
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({dayToDayBusiness: true})));
+    });
+
+    test('preselects the saved day to day business setting', () => {
+        renderDialog({venue: {...editVenue, dayToDayBusiness: true}});
+        expect(screen.getByRole('switch', {name: 'Day to day business'})).toBeChecked();
     });
 
     test('preserves an existing timezone alias and saves a searched IANA zone', async () => {
@@ -296,7 +318,7 @@ describe('CreateVenueDialog', () => {
 
     test('expands working hours without modifying the venue and retains edits when collapsed', async () => {
         const onSubmit = vi.fn();
-        const venue = {...editVenue, timeZone: 'Europe/Berlin', serviceHours: {
+        const venue = {...editVenue, dayToDayBusiness: true, timeZone: 'Europe/Berlin', serviceHours: {
             ...defaultServiceHours(), sunday: [], closed: false, dateOverrides: {'2026-12-24': []},
         }};
         renderDialog({venue, onSubmit});
@@ -322,6 +344,12 @@ describe('CreateVenueDialog', () => {
         fireEvent.click(configure);
         expect(within(screen.getByRole('group', {name: 'Monday period 1'})).getByLabelText('Closes')).toHaveValue('22:00');
         fireEvent.click(configure);
+        fireEvent.click(screen.getByRole('switch', {name: 'Day to day business'}));
+        expect(screen.queryByText('Configure working hours')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('switch', {name: 'Day to day business'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Configure'}));
+        expect(within(screen.getByRole('group', {name: 'Monday period 1'})).getByLabelText('Closes')).toHaveValue('22:00');
+        fireEvent.click(screen.getByRole('button', {name: 'Configure'}));
         fireEvent.click(save);
         await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
             serviceHours: expect.objectContaining({
@@ -333,7 +361,7 @@ describe('CreateVenueDialog', () => {
 
     test('opens and closes weekdays and preserves the temporary closure setting', async () => {
         const onSubmit = vi.fn();
-        const venue = {...editVenue, timeZone: 'Europe/Berlin', serviceHours: {...defaultServiceHours(), sunday: []}};
+        const venue = {...editVenue, dayToDayBusiness: true, timeZone: 'Europe/Berlin', serviceHours: {...defaultServiceHours(), sunday: []}};
         renderDialog({venue, onSubmit});
         fireEvent.click(screen.getByRole('button', {name: 'Configure'}));
         fireEvent.click(screen.getByRole('switch', {name: 'Sunday open'}));

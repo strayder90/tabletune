@@ -568,8 +568,9 @@ service cloud.firestore {
         || (data.get('eventId', null) == null
             && data.serviceDate is string
             && data.serviceDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-            && data.startsAt is timestamp && data.endsAt is timestamp
-            && data.endsAt > data.startsAt
+            && data.startsAt is timestamp
+            && (data.get('endsAt', null) == null
+                || (data.endsAt is timestamp && data.endsAt > data.startsAt))
             && data.guestsCount is int && data.guestsCount > 0);
     }
 

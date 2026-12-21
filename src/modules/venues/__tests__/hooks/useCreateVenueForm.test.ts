@@ -14,6 +14,7 @@ describe('useCreateVenueForm', () => {
             type: 'nightclub',
             address: '',
             active: true,
+            dayToDayBusiness: false,
             timeZone: getDefaultVenueTimeZone(),
             serviceHours: defaultServiceHours(),
         });

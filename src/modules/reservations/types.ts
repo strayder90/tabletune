@@ -39,11 +39,10 @@ export interface StatsData {
 export interface EventSelectorProps {
     events: Event[];
     selectedEventId: string | null;
-    onChange: (eventId: string | null) => void;
+    onChange: (eventId: string) => void;
     disabled?: boolean;
     /** Renders a native OS picker for mobile touch surfaces instead of the MUI menu. */
     native?: boolean;
-    includeRestaurant?: boolean;
 }
 
 export interface ReservationSearchProps {

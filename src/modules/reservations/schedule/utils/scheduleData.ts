@@ -1,4 +1,4 @@
-import type {GuestProfile, ScheduleReservation, ServiceReservation, Venue} from '@/types/firestore';
+import type {GuestProfile, ScheduleReservation, Venue} from '@/types/firestore';
 import {addLocalDays, getServiceDayWindow, venueLocalToInstant} from '@/utils/venue-time';
 import type {ScheduleBooking, ScheduleTable} from '@modules/reservations/schedule/types';
 
@@ -25,10 +25,9 @@ export function getScheduleWindow(venue: Venue, date: string, reservations: Sche
     let start = Date.parse(hours?.start ?? venueLocalToInstant(date, '00:00', timeZone, 'earlier'));
     let end = Date.parse(hours?.end ?? venueLocalToInstant(addLocalDays(date, 1), '00:00', timeZone, 'later'));
 
-    for (const reservation of reservations) {
-        if (reservation.bookingType !== 'service' || reservation.serviceDate !== date || !isScheduleVisible(reservation)) continue;
-        const from = Date.parse(reservation.startsAt);
-        const through = Date.parse(reservation.endsAt);
+    for (const booking of getScheduleBookings(reservations.filter((item) => reservationDate(item) === date), [], false, timeZone)) {
+        const from = booking.startsAt;
+        const through = booking.endsAt;
 
         if (Number.isFinite(from) && Number.isFinite(through) && through > from) {
             start = Math.min(start, from);
@@ -54,23 +53,37 @@ export function getGuestSearchMatches(reservations: ScheduleReservation[], guest
 }
 
 export function getScheduleBookings(
-    reservations: ScheduleReservation[], guests: GuestProfile[], editable: boolean
+    reservations: ScheduleReservation[], guests: GuestProfile[], editable: boolean, timeZone: string = 'UTC'
 ): ScheduleBooking[] {
     const names = new Map(guests.map((guest) => [guest.id, guestDisplayName(guest)]));
 
-    return reservations.filter((reservation): reservation is ServiceReservation => reservation.bookingType === 'service')
-        .filter(isScheduleVisible)
-        .map((reservation) => ({
+    return reservations.filter(isScheduleVisible).flatMap((reservation) => {
+        let start: number;
+
+        try {
+            start = reservation.bookingType === 'service' ? Date.parse(reservation.startsAt)
+                : Date.parse(venueLocalToInstant(reservation.date.slice(0, 10), reservation.time, timeZone));
+        } catch {
+            return [];
+        }
+
+        const end = reservation.bookingType === 'service' && reservation.endsAt ? Date.parse(reservation.endsAt) : null;
+        const arrivalOnly = end === null;
+
+        return [{
             id: reservation.id,
             guestName: names.get(reservation.guestId) ?? 'Guest',
             guestsCount: reservation.guestsCount,
             tableId: reservation.tableId,
-            startsAt: Date.parse(reservation.startsAt),
-            endsAt: Date.parse(reservation.endsAt),
+            startsAt: start,
+            // A visual marker gives arrival-only bookings a clickable size without storing an end.
+            endsAt: end ?? start + 30 * 60_000,
+            arrivalOnly,
             status: reservation.status,
             tag: reservation.tag,
             editable: editable && reservation.status !== 'completed',
-        }))
+        }];
+    })
         .filter((booking) => Number.isFinite(booking.startsAt) && booking.endsAt > booking.startsAt);
 }
 

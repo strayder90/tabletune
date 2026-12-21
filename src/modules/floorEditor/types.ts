@@ -373,4 +373,7 @@ export interface ReservationFormDialogProps {
     readOnly?: boolean;
     /** Enables the required Event select on wait-list create. Default `false`. */
     enableEventSelection?: boolean;
+    initialDate?: string;
+    initialTime?: string;
+    onSaved?: () => void;
 }

@@ -1,6 +1,8 @@
 import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
-import {act, render, screen, fireEvent, waitFor, within} from '@testing-library/react';
+import {act, render as renderComponent, screen, fireEvent, waitFor, within} from '@testing-library/react';
+import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
+import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {MemoryRouter} from 'react-router-dom';
 import {Provider} from 'react-redux';
 import {configureStore} from '@reduxjs/toolkit';
@@ -12,6 +14,10 @@ import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import venueReducer from '@/redux/venue/VenueSlice';
 import type {ReservationDisplayData, StatsData} from '@modules/reservations/types';
 import type {Event, Reservation} from '@/types/firestore';
+
+function render(element: React.ReactElement) {
+    return renderComponent(element, {wrapper: ({children}) => <LocalizationProvider dateAdapter={AdapterDayjs}>{children}</LocalizationProvider>});
+}
 
 // ── Mocks ──
 const mockNavigate = vi.fn();
@@ -385,7 +391,7 @@ describe('ReservationsPage', () => {
     test('renders event selector and stat cards when not loading', () => {
         renderReservationsPage();
 
-        expect(screen.getByText('Restaurant service')).toBeInTheDocument();
+        expect(screen.getByText('Select event')).toBeInTheDocument();
         expect(screen.getByText("Total")).toBeInTheDocument();
         expect(screen.getAllByText('CHECKED').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Pending').length).toBeGreaterThanOrEqual(1);
@@ -663,18 +669,29 @@ describe('ReservationsPage', () => {
         expect(screen.queryByText('The current event has already passed.')).not.toBeInTheDocument();
     });
 
-    test('shows EventSelector when upcoming events exist but none active', () => {
+    test('shows EventSelector for an explicitly selected upcoming event', () => {
         mockUseReservationsPage.mockReturnValue({
             ...defaultMockData,
             hasActiveEvent: false,
             showEventFilter: true,
+            selectedEventId: 'e2',
+            searchedData: [], allDisplayData: [],
             events: [{id: 'e2', name: 'Upcoming', isActive: false}] as Event[],
         });
 
         renderReservationsPage();
 
-        expect(screen.getByText('Restaurant service')).toBeInTheDocument();
+        expect(screen.getByText('Upcoming')).toBeInTheDocument();
         expect(screen.queryByText('No Active Event')).not.toBeInTheDocument();
+    });
+
+    test('hides event selection in restaurant mode while keeping work date and search', () => {
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, isGeneralMode: true, showEventFilter: true,
+            workDate: '2026-06-10', setWorkDate: vi.fn(), searchedData: [], allDisplayData: []});
+        renderReservationsPage();
+        expect(screen.queryByText('Restaurant service')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Next work day'})).toBeInTheDocument();
+        expect(screen.getAllByPlaceholderText('Search reservations...').length).toBeGreaterThan(0);
     });
 });
 
@@ -1732,7 +1749,7 @@ describe('ReservationsPage — mobile filters sheet', () => {
         expect(setSelectedEventId).toHaveBeenCalledWith('event-9');
 
         fireEvent.change(select, {target: {value: ''}});
-        expect(setSelectedEventId).toHaveBeenLastCalledWith(null);
+        expect(setSelectedEventId).toHaveBeenCalledTimes(1);
         expect(within(sheet).queryByRole('button', {name: /apply|reset/i})).not.toBeInTheDocument();
     });
 
@@ -1759,7 +1776,7 @@ describe('ReservationsPage — mobile filters sheet', () => {
         const options = within(within(sheet).getByTestId('reservations-event-filter')).getAllByRole('option');
 
         expect(options.map((option) => option.textContent)).toEqual([
-            'Restaurant service',
+            'Select event',
             'Past Active — Today',
         ]);
         expect(options[1]).toHaveValue('past-1');

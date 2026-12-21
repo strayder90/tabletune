@@ -42,6 +42,7 @@ export interface Venue {
     address: string;
     ownerId: string;
     active: boolean;
+    dayToDayBusiness?: boolean;
     timeZone?: string;
     serviceHours?: VenueServiceHours;
     createdAt: string;
@@ -103,6 +104,7 @@ export interface CreateVenueInput {
     address: string;
     ownerId: string;
     active: boolean;
+    dayToDayBusiness?: boolean;
     timeZone?: string;
     serviceHours?: VenueServiceHours;
 }
@@ -112,6 +114,7 @@ export interface UpdateVenueInput {
     type?: VenueType;
     address?: string;
     active?: boolean;
+    dayToDayBusiness?: boolean;
     timeZone?: string;
     serviceHours?: VenueServiceHours;
 }
@@ -484,7 +487,7 @@ export interface ServiceReservation extends Omit<Reservation, 'eventId' | 'booki
     serviceDate: string;
     /** UTC ISO instants at the application boundary. */
     startsAt: string;
-    endsAt: string;
+    endsAt?: string | null;
 }
 
 export type ScheduleReservation = Reservation | ServiceReservation;
@@ -589,7 +592,7 @@ export interface CreateServiceReservationInput {
     guestsCount: number;
     serviceDate: string;
     startsAt: string;
-    endsAt: string;
+    endsAt?: string | null;
     createdBy: string;
     reservedBy: string;
     notes?: string;
