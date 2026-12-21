@@ -24,6 +24,7 @@ import {
 } from '@mui/icons-material';
 import {useParams, useLocation} from 'react-router-dom';
 
+import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import {useFilterSheetSlotProps} from '@modules/app/hooks/useFilterSheetSlotProps';
@@ -56,7 +57,7 @@ import StatCards from '@modules/reservations/components/StatCards';
 import ReservationCard from '@modules/reservations/components/ReservationCard';
 import ReservationTable from '@modules/reservations/components/ReservationTable';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
-import {openEventReservationFloor} from '@modules/reservations/utils/openEventReservationFloor';
+import {openEventReservationFloor, openReservationFloorFromDetails} from '@modules/reservations/utils/openEventReservationFloor';
 import RestaurantBookingDialog from '@modules/reservations/schedule/components/RestaurantBookingDialog';
 
 const PAGE_SIZE = 10;
@@ -111,6 +112,7 @@ function ReservationsPage(): React.JSX.Element {
     // URL-derived modal state
     const {reservationId} = useParams<{reservationId?: string}>();
     const location = useLocation();
+    const closeRouteDialog = useCloseRouteDialog(`/operations/reservations${location.search}`);
     const isAddMode = location.pathname.endsWith('/add');
     const isDetailsMode = location.pathname.endsWith('/details');
     const isEditMode = Boolean(reservationId) && !isAddMode && !isDetailsMode;
@@ -181,12 +183,12 @@ function ReservationsPage(): React.JSX.Element {
         if (!selectedService || !floorQuery.data || !venueId || !organizationId || !canUpdateReservation || !canAssignSelected) return;
         const floorId = floorQuery.data.id;
 
-        navigate(`/operations/reservations${location.search}`, {replace: true});
-        navigate(`/operations/reservations/floor/${floorId}?date=${encodeURIComponent(selectedService.serviceDate)}`, {state: {
-            fromRestaurantList: true,
-            restaurantExistingAssignment: {reservationId: selectedService.id, organizationId, venueId, floorId,
-                date: selectedService.serviceDate, originalTableId: null},
-        }});
+        openReservationFloorFromDetails(navigate, location,
+            `/operations/reservations/floor/${floorId}?date=${encodeURIComponent(selectedService.serviceDate)}`, {
+                fromRestaurantList: true,
+                restaurantExistingAssignment: {reservationId: selectedService.id, organizationId, venueId, floorId,
+                    date: selectedService.serviceDate, originalTableId: null},
+            });
     }
 
     function openReservationDetails(id: string) {
@@ -215,10 +217,9 @@ function ReservationsPage(): React.JSX.Element {
         if (!selectedService || !selectedTable?.floorMapId) return;
         const search = new URLSearchParams({date: selectedService.serviceDate, highlight: selectedTable.id});
 
-        navigate(`/operations/reservations${location.search}`, {replace: true});
-        navigate(`/operations/reservations/floor/${selectedTable.floorMapId}?${search}`, {
-            state: {fromRestaurantList: true, restaurantCheckInReservationId: selectedService.id},
-        });
+        openReservationFloorFromDetails(navigate, location,
+            `/operations/reservations/floor/${selectedTable.floorMapId}?${search}`,
+            {fromRestaurantList: true, restaurantCheckInReservationId: selectedService.id});
     }
 
     async function confirmRestaurantCheckIn() {
@@ -288,9 +289,7 @@ function ReservationsPage(): React.JSX.Element {
         navigate(`/operations/reservations/add${search ? `?${search}` : ''}`);
     }, [navigate, location.search, selectedEventId, isGeneralMode]);
 
-    const handleCloseForm = useCallback(() => {
-        navigate(`/operations/reservations${location.search}`);
-    }, [navigate, location.search]);
+    const handleCloseForm = closeRouteDialog;
 
     const handleDelete = (id: string) => {
         setDeletingReservationId(id);
@@ -653,7 +652,7 @@ function ReservationsPage(): React.JSX.Element {
             <ReservationDetailModal
                 open={isDetailsMode}
                 reservation={selectedReservation}
-                onClose={() => navigate(`/operations/reservations${location.search}`)}
+                onClose={closeRouteDialog}
                 onCheckIn={canUpdateReservation ? isGeneralMode && selectedReservation
                     ? (id) => { setCheckInError(''); setCheckInTarget({id, guestName: selectedReservation.guestName, tableLabel: selectedReservation.tableLabel}); }
                     : handleCheckIn : undefined}

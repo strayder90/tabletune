@@ -4,6 +4,7 @@ import {Box, Button, CircularProgress, Typography} from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 
+import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import {useEvent} from '@/hooks/events.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
@@ -193,6 +194,8 @@ function EventFloorPage(): React.JSX.Element {
         return h ? `${base}?highlight=${h}` : base;
     }, [eventId, floorId, searchParams]);
 
+    const closeRouteDialog = useCloseRouteDialog(plainFloorPath);
+
     // A deep link into `…/tables/:id/add` (or `/edit`) bypasses the table click
     // that normally picks a permitted suffix, so the route itself can land a
     // read-only viewer on a URL that renders no form. Bounce to the plain floor
@@ -288,13 +291,9 @@ function EventFloorPage(): React.JSX.Element {
         ]
     );
 
-    const handleReservationDialogClose = useCallback(() => {
-        navigate(plainFloorPath);
-    }, [navigate, plainFloorPath]);
+    const handleReservationDialogClose = closeRouteDialog;
 
-    const handleDetailModalClose = useCallback(() => {
-        navigate(plainFloorPath);
-    }, [navigate, plainFloorPath]);
+    const handleDetailModalClose = closeRouteDialog;
 
     const handleCheckIn = useCallback(
         (_id: string) => {
@@ -307,10 +306,10 @@ function EventFloorPage(): React.JSX.Element {
                     reservationId: activeReservation.id,
                     data: {status: 'checked_in'},
                 },
-                {onSuccess: () => navigate(plainFloorPath)}
+                {onSuccess: closeRouteDialog}
             );
         },
-        [checkInMutation, activeReservation, navigate, plainFloorPath]
+        [checkInMutation, activeReservation, closeRouteDialog]
     );
 
     // ── Mobile bottom nav ──

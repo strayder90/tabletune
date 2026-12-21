@@ -291,7 +291,7 @@ describe('ReservationsPage', () => {
         expect(screen.queryByRole('button', {name: 'Edit reservation'})).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', {name: 'View table on floor'}));
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/floor/floor-1?date=2026-08-26&highlight=table-1',
-            {state: {fromRestaurantList: true, restaurantCheckInReservationId: 'res-1'}});
+            {state: {fromRestaurantList: true, restaurantCheckInReservationId: 'res-1', replacedPreviousPage: true}});
         fireEvent.click(screen.getByRole('button', {name: 'Check'}));
         expect(screen.getByText('Check in Reservation')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', {name: 'Check'}));
@@ -310,7 +310,7 @@ describe('ReservationsPage', () => {
         expect(screen.queryByRole('button', {name: 'Check'})).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', {name: 'Assign table'}));
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations/floor/floor-1?date=2026-08-26', {state: {
-            fromRestaurantList: true, restaurantExistingAssignment: {reservationId: 'res-1', organizationId: 'org-1',
+            replacedPreviousPage: true, fromRestaurantList: true, restaurantExistingAssignment: {reservationId: 'res-1', organizationId: 'org-1',
                 venueId: 'venue-1', floorId: 'floor-1', date: '2026-08-26', originalTableId: null},
         }});
     });

@@ -7,6 +7,7 @@ import {PersistGate} from 'redux-persist/integration/react';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 
+import {RouteHistoryProvider} from '@modules/app/components/RouteHistoryProvider';
 import AuthStateBootstrap from '@modules/authorization/components/AuthStateBootstrap';
 import RoleSeedBootstrap from '@modules/permissions/components/RoleSeedBootstrap';
 import {QueryProvider} from '@utils/react-query/QueryProvider';
@@ -47,13 +48,15 @@ root.render(
             <QueryProvider>
                 <ThemeProvider>
                     <BrowserRouter>
-                        <AuthStateBootstrap/>
-                        <RoleSeedBootstrap/>
-                        <PersistGate loading={null} persistor={persistor}>
-                            <LocalizationProvider dateAdapter={AdapterDayjs}>
-                                <App/>
-                            </LocalizationProvider>
-                        </PersistGate>
+                        <RouteHistoryProvider>
+                            <AuthStateBootstrap/>
+                            <RoleSeedBootstrap/>
+                            <PersistGate loading={null} persistor={persistor}>
+                                <LocalizationProvider dateAdapter={AdapterDayjs}>
+                                    <App/>
+                                </LocalizationProvider>
+                            </PersistGate>
+                        </RouteHistoryProvider>
                     </BrowserRouter>
                 </ThemeProvider>
             </QueryProvider>

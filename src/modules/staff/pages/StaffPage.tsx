@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import {Add, CloseRounded, PeopleOutlined, SearchOffOutlined} from '@mui/icons-material';
 
+import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import {useFilterSheetSlotProps} from '@modules/app/hooks/useFilterSheetSlotProps';
 import MobileFilterButton from '@modules/app/components/MobileFilterButton';
@@ -51,6 +52,7 @@ function noopSheetOpen(): void {}
 const PAGE_SIZE = 10;
 
 function StaffPage(): React.JSX.Element {
+    const closeRouteDialog = useCloseRouteDialog('/admin/staff');
     const navigate = useNavigate();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -276,10 +278,10 @@ function StaffPage(): React.JSX.Element {
     const sheetSlotProps = useFilterSheetSlotProps('staff-filters-sheet', 'staff-filters-title');
 
     const handleCloseDialog = useCallback(() => {
-        navigate('/admin/staff');
+        closeRouteDialog();
         // Navigate away — dialog closes via route change. The MUI Dialog
         // exit animation plays with stale form data (same as before).
-    }, [navigate]);
+    }, [closeRouteDialog]);
 
     const handleEditStaff = useCallback((member: StaffMember) => {
         navigate(`/admin/staff/${member.id}/edit`);
@@ -325,7 +327,7 @@ function StaffPage(): React.JSX.Element {
                     {userId: editingStaff.id, data: input},
                     {
                         onSuccess: () => {
-                            navigate('/admin/staff');
+                            closeRouteDialog();
                         },
                         onError: (err) => {
                                 setErrorDialog({message: getErrorMessage(err)});
@@ -354,7 +356,7 @@ function StaffPage(): React.JSX.Element {
                 {data: input, password: data.password},
                 {
                     onSuccess: () => {
-                        navigate('/admin/staff');
+                        closeRouteDialog();
                     },
                     onError: (err) => {
                             setErrorDialog({message: getErrorMessage(err)});
@@ -362,7 +364,7 @@ function StaffPage(): React.JSX.Element {
                 }
             );
         },
-        [user, activeOrganizationId, createUser, editingStaff, updateUser, navigate, orgRoles]
+        [user, activeOrganizationId, createUser, editingStaff, updateUser, closeRouteDialog, orgRoles]
     );
 
     const handleDeleteStaff = useCallback(() => {
@@ -370,13 +372,13 @@ function StaffPage(): React.JSX.Element {
 
         deleteUser.mutate(editingStaff.id, {
             onSuccess: () => {
-                navigate('/admin/staff');
+                closeRouteDialog();
             },
             onError: (err) => {
                     setErrorDialog({message: getErrorMessage(err)});
             },
         });
-    }, [editingStaff, deleteUser, navigate]);
+    }, [editingStaff, deleteUser, closeRouteDialog]);
 
     const isSubmitting = createUser.isPending || updateUser.isPending;
     const isDeleting = deleteUser.isPending;
@@ -616,7 +618,7 @@ function StaffPage(): React.JSX.Element {
             {/* Staff Details Modal */}
             <StaffDetailsModal
                 open={Boolean(detailsStaff)}
-                onClose={() => navigate('/admin/staff')}
+                onClose={closeRouteDialog}
                 staff={detailsStaff ?? null}
             />
 

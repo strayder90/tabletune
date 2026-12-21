@@ -2,6 +2,7 @@ import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {BrowserRouter, Link, Route, Routes, useLocation, useNavigate} from 'react-router-dom';
 import {describe, expect, it, vi} from 'vitest';
 
+import {RouteHistoryProvider} from '@modules/app/components/RouteHistoryProvider';
 import PageHeader from '@modules/app/components/PageHeader';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 
@@ -23,11 +24,11 @@ function Destination({floor}: {floor: boolean}) {
 }
 
 function TestApp({floor}: {floor: boolean}) {
-    return <BrowserRouter><Routes>
+    return <BrowserRouter><RouteHistoryProvider><Routes>
         <Route path='/origin' element={<><Link to='/destination?mode=restaurant' state={{from: 'schedule'}}>Open destination</Link><LocationProbe /></>} />
         <Route path='/destination' element={<Destination floor={floor} />} />
         <Route path='/fallback' element={<div>Fallback page</div>} />
-    </Routes></BrowserRouter>;
+    </Routes></RouteHistoryProvider></BrowserRouter>;
 }
 
 describe('header back navigation', () => {

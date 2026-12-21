@@ -2,6 +2,7 @@ import {useCallback, useEffect, useMemo, useRef} from 'react';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {Box, CircularProgress, Grid} from '@mui/material';
 
+import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
@@ -22,6 +23,7 @@ import {PermissionAction} from '@/utils/permission';
 import type {Venue} from '@/types/firestore';
 
 function VenuesPage() {
+    const closeRouteDialog = useCloseRouteDialog('/venues');
     const {venues, isLoading, isFetching, error, refetch} = useVenuesQuery();
     const selectVenue = useSelectVenue();
 
@@ -104,11 +106,11 @@ function VenuesPage() {
         const isBusy = isSubmittingVenue || isDeletingVenue;
 
         if (wasBusyRef.current && !isBusy && !submitError) {
-            navigate('/venues', {replace: true});
+            closeRouteDialog();
         }
 
         wasBusyRef.current = isBusy;
-    }, [isSubmittingVenue, isDeletingVenue, submitError, navigate]);
+    }, [isSubmittingVenue, isDeletingVenue, submitError, closeRouteDialog]);
 
     useEnsureOwnerDoc(sortedVenues);
 
@@ -121,9 +123,7 @@ function VenuesPage() {
         navigate(`/venues/${venue.id}/edit`);
     }, [navigate]);
 
-    const handleCloseDialog = useCallback(() => {
-        navigate('/venues');
-    }, [navigate]);
+    const handleCloseDialog = closeRouteDialog;
 
     const handleRetry = useCallback(() => {
         refetch();

@@ -19,7 +19,10 @@ Two layouts cover the application: `AuthorizationLayout` wraps sign-in, and `Das
 
 Both PageHeader and FloorPlanPageHeader use HeaderBackButton. In-app navigation returns to the previous
 history entry, including its query, hash and route state. A direct entry without an in-app history entry uses
-the page's fallback callback. Close, cancel and other explicit navigation actions retain their own behavior.
+the page's fallback callback. RouteHistoryProvider records in-app history entries and skips
+route-backed dialogs and duplicate page entries for header back navigation. Dialog close returns
+to the recorded parent entry, preserving its query, hash and state. Direct dialog links replace
+themselves with the parent fallback. Standalone pages remain valid history destinations.
 
 Opening an event reservation's table from the reservations list replaces the details entry with
 the event floor. Back returns to the original list, including its filters and navigation state. A

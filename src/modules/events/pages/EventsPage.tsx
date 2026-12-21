@@ -18,6 +18,7 @@ import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import {BoltOutlined, EventOutlined, HistoryOutlined, StarBorder} from '@mui/icons-material';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 
+import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import {searchFieldStyles} from '@utils/mui/searchFieldStyles';
@@ -59,6 +60,7 @@ import {selectEventTab} from '@redux/events/eventsSelectors';
 const EVENTS_PER_PAGE = 10;
 
 function EventsPage(): React.JSX.Element {
+    const closeRouteDialog = useCloseRouteDialog('/operations/events');
     const navigate = useNavigate();
     const handleMobileNavChange = useMobileNavHandler({stayOnCurrent: 'events'});
     const {eventId} = useParams<{eventId?: string}>();
@@ -517,11 +519,11 @@ function EventsPage(): React.JSX.Element {
                 event={editingEvent}
                 isSubmitting={isSubmitting}
                 onSubmit={(values) => handleSubmit(values, editingEvent, () => {
-                    if (isAddMode || isEditMode) navigate('/operations/events');
+                    if (isAddMode || isEditMode) closeRouteDialog();
                     else closeForm();
                 })}
                 onClose={() => {
-                    if (isAddMode || isEditMode) navigate('/operations/events');
+                    if (isAddMode || isEditMode) closeRouteDialog();
                     else closeForm();
                 }}
                 isDeleting={isDeleting}

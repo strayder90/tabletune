@@ -11,6 +11,7 @@ import {
 } from '@mui/material';
 import {ShieldOutlined} from '@mui/icons-material';
 
+import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
@@ -35,6 +36,7 @@ import PermissionCatalogTab from '@/modules/permissions/components/PermissionCat
 import RoleFormDialog from '@/modules/permissions/components/RoleFormDialog';
 
 function PermissionsPage(): React.JSX.Element {
+    const closeRouteDialog = useCloseRouteDialog('/admin/roles', true);
     const navigate = useNavigate();
     const {roleId} = useParams<{roleId?: string}>();
     const isEditMode = Boolean(roleId);
@@ -85,8 +87,8 @@ function PermissionsPage(): React.JSX.Element {
     const dialogOpen = isEditMode && !rolesLoading && Boolean(editRole);
 
     const handleEditRole = useCallback((role: Role) => navigate(`/admin/roles/${role.id}/edit`), [navigate]);
-    const handleCloseDialog = useCallback(() => navigate('/admin/roles', {replace: true}), [navigate]);
-    const navigateToBase = useCallback(() => navigate('/admin/roles', {replace: true}), [navigate]);
+    const handleCloseDialog = closeRouteDialog;
+    const navigateToBase = closeRouteDialog;
 
     // URL-driven dialog sync: the active route decides whether the role form
     // is open and which role it edits. Close/success paths navigate back to

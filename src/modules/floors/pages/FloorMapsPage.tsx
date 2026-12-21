@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import {Add, MapOutlined} from '@mui/icons-material';
 
+import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -35,6 +36,7 @@ import type {FloorMap} from '@/types/firestore';
 import type {CreateFloorMapFormValues} from '@modules/floors/types';
 
 function FloorMapsPage(): React.JSX.Element {
+    const closeRouteDialog = useCloseRouteDialog('/floor-maps');
     const navigate = useNavigate();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -100,17 +102,17 @@ function FloorMapsPage(): React.JSX.Element {
     // ── URL-based navigation callbacks ──
     const handleOpenCreate = useCallback(() => navigate('/floor-maps/add'), [navigate]);
     const handleEditFloorMap = useCallback((m: FloorMap) => navigate(`/floor-maps/${m.id}/edit`), [navigate]);
-    const handleClose = useCallback(() => navigate('/floor-maps'), [navigate]);
+    const handleClose = closeRouteDialog;
 
     const handleCreateSubmit = useCallback((data: CreateFloorMapFormValues) => {
-        handleCreate(data, () => navigate('/floor-maps'));
-    }, [handleCreate, navigate]);
+        handleCreate(data, closeRouteDialog);
+    }, [handleCreate, closeRouteDialog]);
 
     const handleEditSubmit = useCallback((data: CreateFloorMapFormValues) => {
         if (editingFloorMap) {
-            handleUpdate(editingFloorMap.id, data, () => navigate('/floor-maps'));
+            handleUpdate(editingFloorMap.id, data, closeRouteDialog);
         }
-    }, [handleUpdate, editingFloorMap, navigate]);
+    }, [handleUpdate, editingFloorMap, closeRouteDialog]);
 
     // ── Error state ──
     //
