@@ -1,7 +1,7 @@
 import type React from 'react';
 import type Konva from 'konva';
 
-import type {Reservation, TableShape} from '@/types/firestore';
+import type {Reservation, TableShape, UpdateFloorMapInput, UpdateTableInput} from '@/types/firestore';
 
 export interface CanvasPosition {
     x: number;
@@ -65,6 +65,7 @@ export interface LibraryTableTemplate {
 }
 
 export interface LibrarySidebarProps {
+    onCollapse?: () => void;
     floorMapId: string | undefined;
 
     onPlaceTable: (params: PlaceTableParams) => void;
@@ -93,6 +94,15 @@ export interface PresetColor {
 }
 
 export interface FloorEditorTopBarProps {
+    onExit?: () => void;
+    onImport?: (file: File) => void;
+    onExport?: () => void;
+    onUndo?: () => void;
+    onRedo?: () => void;
+    panMode?: boolean;
+    onPanMode?: (enabled: boolean) => void;
+    onLibraryToggle?: () => void;
+    onInspectorToggle?: () => void;
     floorMapId: string | undefined;
     floorName: string;
     isGridVisible: boolean;
@@ -114,10 +124,13 @@ export interface FloorEditorTopBarProps {
     onZoomIn: () => void;
     onZoomOut: () => void;
     onFitToScreen: () => void;
-    onSave: () => void;
 }
 
 export interface StatusBarProps {
+    tableCount?: number;
+    floorName?: string;
+    snap?: boolean;
+    onSnapChange?: (snap: boolean) => void;
     cursorPosition: CursorPosition | null;
     zoomPercent: number;
 }
@@ -143,6 +156,10 @@ export interface KonvaDragEvent {
 
 // ── Component Props ──
 export interface FloorCanvasProps {
+    snapStep?: number;
+    editor?: boolean;
+    panMode?: boolean;
+    onEditTable?: (id: string, changes: UpdateTableInput) => void;
     eventId?: string;
     floorMapId?: string | null;
     /** Venue owning the floor map — MANDATORY: table queries must constrain
@@ -232,6 +249,9 @@ export interface GridLayerProps {
 }
 
 export interface TableLayerProps {
+    editor?: boolean;
+    panMode?: boolean;
+    onEditTable?: (id: string, changes: UpdateTableInput) => void;
     floorMapId: string;
     /** Venue owning the floor map — MANDATORY: tables queries must constrain
      *  venueId (security rules gate tables on venue → org lookup). */
@@ -270,9 +290,12 @@ export interface TableLayerProps {
 }
 
 export interface TableShapeProps {
+    editor?: boolean;
+    panMode?: boolean;
+    onEditTable?: (id: string, changes: UpdateTableInput) => void;
     table: Pick<
         import('@/types/firestore').Table,
-        'id' | 'label' | 'shape' | 'positionX' | 'positionY' | 'width' | 'height' | 'rotation' | 'capacity'
+        'id' | 'diameter' | 'label' | 'shape' | 'positionX' | 'positionY' | 'width' | 'height' | 'rotation' | 'capacity'
     >;
     gridStep: number;
     isSelected?: boolean;
@@ -298,6 +321,15 @@ export interface TableShapeProps {
 }
 
 export interface PropertiesPanelProps {
+    onUpdateTable?: (id: string, data: UpdateTableInput) => void;
+    onUpdateFloor?: (data: UpdateFloorMapInput) => void;
+    onDeleteTable?: (id: string) => void;
+    onDuplicate?: () => void;
+    history?: string[];
+    canDuplicate?: boolean;
+    busy?: boolean;
+    onUndo?: () => void;
+    onRedo?: () => void;
     tableId?: string;
     floorMapId: string;
     gridStep: number;

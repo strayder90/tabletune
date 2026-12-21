@@ -107,9 +107,9 @@ describe('PropertiesPanel', () => {
         expect(screen.getByText('Floor Settings')).toBeInTheDocument();
         // Should NOT show Identity/Transform/Status/Actions
         expect(screen.queryByText('Identity')).not.toBeInTheDocument();
-        expect(screen.queryByText('Transform')).not.toBeInTheDocument();
+        expect(screen.queryByText('Position & size')).not.toBeInTheDocument();
         expect(screen.queryByText('Status')).not.toBeInTheDocument();
-        expect(screen.queryByText('Delete Table')).not.toBeInTheDocument();
+        expect(screen.queryByText('Delete')).not.toBeInTheDocument();
     });
 
     // ── Floor Settings ──
@@ -334,9 +334,9 @@ describe('PropertiesPanel', () => {
         render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' />);
 
         expect(screen.getByText('Floor Settings')).toBeInTheDocument();
-        expect(screen.getByText('Identity')).toBeInTheDocument();
-        expect(screen.getByText('Transform')).toBeInTheDocument();
-        expect(screen.getByText('Delete Table')).toBeInTheDocument();
+        expect(screen.getByLabelText('Seats')).toBeInTheDocument();
+        expect(screen.getByText('Position & size')).toBeInTheDocument();
+        expect(screen.getByText('Delete')).toBeInTheDocument();
     });
 
     test('renders table identity sections with correct label', () => {
@@ -372,7 +372,7 @@ describe('PropertiesPanel', () => {
     test('capacity field updates table via useUpdateTable on blur', () => {
         render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' />);
 
-        const capacityInput = screen.getByLabelText('Capacity');
+        const capacityInput = screen.getByLabelText('Seats');
 
         fireEvent.change(capacityInput, {target: {value: '8'}});
         fireEvent.blur(capacityInput);
@@ -386,7 +386,7 @@ describe('PropertiesPanel', () => {
     test('capacity field clamps to minimum of 1 on blur', () => {
         render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' />);
 
-        const capacityInput = screen.getByLabelText('Capacity');
+        const capacityInput = screen.getByLabelText('Seats');
 
         fireEvent.change(capacityInput, {target: {value: '0'}});
         fireEvent.blur(capacityInput);
@@ -400,7 +400,7 @@ describe('PropertiesPanel', () => {
     test('capacity field does not mutate on blur when value unchanged', () => {
         render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' />);
 
-        const capacityInput = screen.getByLabelText('Capacity');
+        const capacityInput = screen.getByLabelText('Seats');
 
         // Initial capacity is 4 — blur without change should not mutate
         fireEvent.blur(capacityInput);
@@ -411,7 +411,7 @@ describe('PropertiesPanel', () => {
     test('capacity field clamps to maximum of 20 on blur', () => {
         render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' />);
 
-        const capacityInput = screen.getByLabelText('Capacity');
+        const capacityInput = screen.getByLabelText('Seats');
 
         fireEvent.change(capacityInput, {target: {value: '25'}});
         fireEvent.blur(capacityInput);
@@ -425,7 +425,7 @@ describe('PropertiesPanel', () => {
     test('capacity field defaults to 1 for NaN input on blur', () => {
         render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' />);
 
-        const capacityInput = screen.getByLabelText('Capacity');
+        const capacityInput = screen.getByLabelText('Seats');
 
         fireEvent.change(capacityInput, {target: {value: 'abc'}});
         fireEvent.blur(capacityInput);
@@ -782,7 +782,7 @@ describe('PropertiesPanel — read-only (Phase 2 RBAC)', () => {
         render(<PropertiesPanel {...READ_ONLY_PROPS} tableId='table-1' />);
 
         expect(screen.queryByLabelText('Label')).not.toBeInTheDocument();
-        expect(screen.queryByLabelText('Capacity')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Seats')).not.toBeInTheDocument();
         expect(screen.queryByLabelText('X')).not.toBeInTheDocument();
         expect(screen.queryByLabelText('Y')).not.toBeInTheDocument();
 
@@ -829,5 +829,41 @@ describe('PropertiesPanel — read-only (Phase 2 RBAC)', () => {
         expect(screen.getByLabelText('Width')).toBeInTheDocument();
         expect(screen.getByLabelText('Background')).toBeInTheDocument();
         expect(screen.queryByText('900 × 1305')).not.toBeInTheDocument();
+    });
+});
+
+describe('PropertiesPanel editor actions', () => {
+    beforeEach(() => {
+        mockUseTable.mockReturnValue({data: createTableData({diameter: 80}), isLoading: false, isError: false});
+        mockUseUpdateTable.mockReturnValue({mutate: vi.fn()});
+        mockUseDeleteTable.mockReturnValue({mutate: vi.fn()});
+        mockUseUpdateFloorMap.mockReturnValue({mutate: vi.fn()});
+    });
+
+    test('routes rotation and diameter edits through the editor history callbacks', () => {
+        const onUpdateTable = vi.fn();
+        render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' onUpdateTable={onUpdateTable} />);
+        fireEvent.change(screen.getByLabelText('Rotation'), {target: {value: '-45'}});
+        fireEvent.blur(screen.getByLabelText('Rotation'));
+        expect(onUpdateTable).toHaveBeenCalledWith('table-1', {rotation: 315});
+        fireEvent.change(screen.getByLabelText('Diameter'), {target: {value: '100'}});
+        fireEvent.blur(screen.getByLabelText('Diameter'));
+        expect(onUpdateTable).toHaveBeenCalledWith('table-1', {diameter: 100});
+    });
+
+    test('exposes history and duplicate actions only through provided callbacks', () => {
+        const onUndo = vi.fn();
+        const onRedo = vi.fn();
+        const onDuplicate = vi.fn();
+        render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' canDuplicate onDuplicate={onDuplicate}
+            onUndo={onUndo} onRedo={onRedo} history={['Changed rotation']} />);
+        fireEvent.click(screen.getByRole('button', {name: 'Duplicate'}));
+        expect(onDuplicate).toHaveBeenCalledOnce();
+        fireEvent.click(screen.getByRole('tab', {name: 'History'}));
+        expect(screen.getByText('Changed rotation')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Undo'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Redo'}));
+        expect(onUndo).toHaveBeenCalledOnce();
+        expect(onRedo).toHaveBeenCalledOnce();
     });
 });

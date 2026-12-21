@@ -23,6 +23,17 @@ describe('LibrarySidebar', () => {
         expect(screen.getByTestId('library-sidebar')).toBeInTheDocument();
     });
 
+    test('search narrows the templates and dragging passes the shape without creating on drag start', () => {
+        render(<LibrarySidebar floorMapId='main' onPlaceTable={mockOnPlaceTable}/>);
+        fireEvent.change(screen.getByLabelText('Search elements'), {target: {value: '  VIP  '}});
+        expect(screen.queryByLabelText('Place Round table')).not.toBeInTheDocument();
+        const dataTransfer = {setData: vi.fn(), effectAllowed: ''};
+
+        fireEvent.dragStart(screen.getByLabelText('Place VIP Booth table'), {dataTransfer});
+        expect(dataTransfer.setData).toHaveBeenCalledWith('application/x-tabletune-template', 'vip_booth');
+        expect(mockOnPlaceTable).not.toHaveBeenCalled();
+    });
+
     // ── Sections ──
 
     test('renders all 4 section headers', () => {

@@ -1,5 +1,5 @@
 import React from 'react';
-import {useParams} from 'react-router-dom';
+import {useNavigate, useParams} from 'react-router-dom';
 import {Box, Button, CircularProgress, Typography, useMediaQuery, useTheme} from '@mui/material';
 import MapOutlined from '@mui/icons-material/MapOutlined';
 
@@ -9,6 +9,7 @@ import {useAutoCreateFloorMap} from '@modules/floorEditor/hooks/useAutoCreateFlo
 
 function FloorEditorPage(): React.JSX.Element {
     const {eventId} = useParams<{eventId: string}>();
+    const navigate = useNavigate();
 
     // Floor map resolution
     const queryResult = useResolveFloorMapId(eventId);
@@ -87,6 +88,9 @@ function FloorEditorPage(): React.JSX.Element {
     // ── Render editor shell ──
     return (
         <FloorEditorShell
+            key={floorMapId}
+            onExit={() => navigate('/floor-maps')}
+            onImported={(id: string) => navigate(`/floor-maps/floors/${id}/edit`)}
             floorMapId={floorMapId}
             activeMap={activeMap ?? null}
             eventId={eventId}

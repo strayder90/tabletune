@@ -317,7 +317,7 @@ All venue staff who need to monitor and manage table and event operations for th
   480px cap on height-bound canvases (e.g. a typical portrait map ~900×1305 scales at 0.46 → a ~414×600 frame; a
   landscape ~1000×800 binds at 0.75 → ~750×600). Small maps are unchanged (`MAX_ZOOM = 2` binds before the height
   term); on narrow screens the `containerSize.width / canvasWidth` width term binds first
-- **Content centering:** after scaling, the positioned tables' anchor-corrected bounding box is centered **within the
+- **Content centering:** after scaling, the positioned tables' anchor-corrected, rotated bounding box is centered **within the
   frame width, not the card**, via `offsetX = ((canvasWidth − contentWidth) / 2 − contentMinX) × scale`; `offsetY`
   derives from `boxHeight` — a table in the corner of a large canvas renders centered, not cornered
 - **Table rendering:** only **on-floor-map** tables are drawn — positioned (`positionX`/`positionY` non-null) AND whose box
@@ -325,13 +325,15 @@ All venue staff who need to monitor and manage table and event operations for th
   EventAllTablesPage stats bar; unplaced ghost tables and positioned-but-off-canvas tables are excluded, matching the floor
   page). Each drawn table positioned with **anchor correction** — round tables are center-anchored (Konva
   `Circle` at `x/y` = center) and shifted up-left by one radius (`positionX - width/2`), rectangles stay top-left
-  anchored — then scaled by `scale` and offset by the centering offsets; sized by `getTableDimensions(shape,
-  capacity, width, height) * scale`; colored by status from `DEFAULT_STATUS_COLORS` — free = gray stroke, reserved =
+  anchored and rotate around that corner. The preview uses explicit round diameter when present and rotated
+  bounds for centering and visibility. Dimensions from `getTableDimensions` are scaled by `scale`.
+  Seats use the shared `getTableSeats` geometry and chair surface colors, with a bench for VIP booths. The tabletop
+  uses the editor surface gradient. Tables are colored by status from `DEFAULT_STATUS_COLORS` — free = gray stroke, reserved =
   blue stroke, occupied = orange stroke (dark fill, light label text); borders use **CSS longhands only**
   (`border-width`/`border-style`/`border-color`, no `border` shorthand — a shorthand under a responsive media rule
   resets border-color to `currentColor`), with status-based widths matching the floor page: free = 2px, active = 3px,
   scaled by `scale` with a 1px floor; round tables get `borderRadius: '50%'`, other shapes `getCornerRadius(shape) *
-  scale`; label text `max(8px, 12*scale px)` (up to 24px at scale 2) with `whiteSpace: 'nowrap'` — **always rendered
+  scale`; label text `max(8px, TABLE_SURFACE.labelSize × scale)` (up to 32px at scale 2) with `whiteSpace: 'nowrap'` — **always rendered
   in full, never truncated**: the letter T + table number (e.g., "T32") always shows completely, no ellipsis or
   mid-label clipping on any shape width. Labels wider than their shape's scaled width may symmetrically spill a few
   px outside very narrow shapes, with any spill clipped at canvas bounds by the map frame's `overflow: 'hidden'`

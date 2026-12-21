@@ -972,6 +972,11 @@ describe('useCanvasZoom', () => {
 
             expect(result.current.position.x).toBeCloseTo(expectedX, 0);
             expect(result.current.position.y).toBeCloseTo(expectedY, 0);
+
+            rerender({cs: {...newContainer}, pm: true});
+            expect(result.current.position.x).toBeCloseTo(expectedX, 0);
+            expect(result.current.transformRef.current.x).toBeCloseTo(expectedX, 0);
+            expect(result.current.transformRef.current.y).toBeCloseTo(expectedY, 0);
         });
 
         test('centering works without pan bounds config in preview mode', () => {

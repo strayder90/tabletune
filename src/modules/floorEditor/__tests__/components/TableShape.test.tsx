@@ -5,6 +5,8 @@ import {render} from '@testing-library/react';
 import type {PanBoundsConfig} from '@modules/floorEditor/types';
 /* eslint-enable import/order */
 
+const TABLE_RECT = 'rect:not([data-name="table-seat"])';
+
 const DEFAULT_PAN_BOUNDS: PanBoundsConfig = {
     roomWidth: 1200,
     roomHeight: 800,
@@ -253,6 +255,22 @@ describe('TableShape', () => {
         konvaMocks.reset();
     });
 
+    test('operational tables show the same seats as the editor and remain clickable without editing', () => {
+        const onTableClick = vi.fn();
+        const props = createTableProps({shape: 'rectangle', capacity: 6}, 'occupied');
+        const {rerender} = render(<TableShape {...props} editor/>);
+        const seats = () => [...document.querySelectorAll('[data-name="table-seat"]')].map((node) => node.outerHTML);
+        const editorSeats = seats();
+
+        expect(editorSeats).toHaveLength(6);
+        rerender(<TableShape {...props} previewMode tableClickable onTableClick={onTableClick}/>);
+        expect(seats()).toEqual(editorSeats);
+        expect(document.querySelector('group')).toHaveAttribute('data-draggable', 'false');
+        expect(document.querySelector(TABLE_RECT)).toHaveAttribute('data-stroke', '#FF9800');
+        mockGroupController.onTableClick?.();
+        expect(onTableClick).toHaveBeenCalledWith('table-1');
+    });
+
     test('renders a Group element', () => {
         render(<TableShape {...createTableProps()} />);
 
@@ -365,7 +383,7 @@ describe('TableShape', () => {
             const circle = document.querySelector('circle');
 
             expect(circle).toBeInTheDocument();
-            expect(document.querySelector('rect')).not.toBeInTheDocument();
+            expect(document.querySelector(TABLE_RECT)).not.toBeInTheDocument();
         });
 
         test('Circle radius = 24 + capacity * 2', () => {
@@ -389,7 +407,7 @@ describe('TableShape', () => {
 
             const circle = document.querySelector('circle');
 
-            expect(circle).toHaveAttribute('data-fill', '#424242');
+            expect(circle).toHaveAttribute('data-fill-linear-gradient-color-stops', '0,#505B6D,1,#343E4D');
             expect(circle).toHaveAttribute('data-stroke', '#9E9E9E');
         });
 
@@ -398,7 +416,7 @@ describe('TableShape', () => {
 
             const circle = document.querySelector('circle');
 
-            expect(circle).toHaveAttribute('data-fill', '#424242');
+            expect(circle).toHaveAttribute('data-fill-linear-gradient-color-stops', '0,#505B6D,1,#343E4D');
             expect(circle).toHaveAttribute('data-stroke', '#FF9800');
         });
     });
@@ -407,7 +425,7 @@ describe('TableShape', () => {
         test('renders a Rect element for square shape', () => {
             render(<TableShape {...createTableProps({shape: 'square'})} />);
 
-            const rect = document.querySelector('rect');
+            const rect = document.querySelector(TABLE_RECT);
 
             expect(rect).toBeInTheDocument();
             expect(document.querySelector('circle')).not.toBeInTheDocument();
@@ -416,7 +434,7 @@ describe('TableShape', () => {
         test('Rect has default 60x60 dimensions', () => {
             render(<TableShape {...createTableProps({shape: 'square'})} />);
 
-            const rect = document.querySelector('rect');
+            const rect = document.querySelector(TABLE_RECT);
 
             expect(rect).toHaveAttribute('data-width', '60');
             expect(rect).toHaveAttribute('data-height', '60');
@@ -425,7 +443,7 @@ describe('TableShape', () => {
         test('Rect uses stored width when provided', () => {
             render(<TableShape {...createTableProps({shape: 'square', width: 80, height: 80})} />);
 
-            const rect = document.querySelector('rect');
+            const rect = document.querySelector(TABLE_RECT);
 
             expect(rect).toHaveAttribute('data-width', '80');
             expect(rect).toHaveAttribute('data-height', '80');
@@ -434,7 +452,7 @@ describe('TableShape', () => {
         test('Rect cornerRadius is 0 for square', () => {
             render(<TableShape {...createTableProps({shape: 'square'})} />);
 
-            const rect = document.querySelector('rect');
+            const rect = document.querySelector(TABLE_RECT);
 
             expect(rect).toHaveAttribute('data-corner-radius', '0');
         });
@@ -442,18 +460,18 @@ describe('TableShape', () => {
         test('Rect has reserved status colors (blue)', () => {
             render(<TableShape {...createTableProps({shape: 'square'}, 'reserved')} />);
 
-            const rect = document.querySelector('rect');
+            const rect = document.querySelector(TABLE_RECT);
 
-            expect(rect).toHaveAttribute('data-fill', '#424242');
+            expect(rect).toHaveAttribute('data-fill-linear-gradient-color-stops', '0,#505B6D,1,#343E4D');
             expect(rect).toHaveAttribute('data-stroke', '#3b82f6');
         });
 
         test('Rect maps legacy confirmed status to reserved blue', () => {
             render(<TableShape {...createTableProps({shape: 'square'}, 'reserved')} />);
 
-            const rect = document.querySelector('rect');
+            const rect = document.querySelector(TABLE_RECT);
 
-            expect(rect).toHaveAttribute('data-fill', '#424242');
+            expect(rect).toHaveAttribute('data-fill-linear-gradient-color-stops', '0,#505B6D,1,#343E4D');
             expect(rect).toHaveAttribute('data-stroke', '#3b82f6');
         });
     });
@@ -462,7 +480,7 @@ describe('TableShape', () => {
         test('renders a Rect with default 80x50', () => {
             render(<TableShape {...createTableProps({shape: 'rectangle'})} />);
 
-            const rect = document.querySelector('rect');
+            const rect = document.querySelector(TABLE_RECT);
 
             expect(rect).toHaveAttribute('data-width', '80');
             expect(rect).toHaveAttribute('data-height', '50');
@@ -472,9 +490,9 @@ describe('TableShape', () => {
         test('Rect has reserved status colors (blue)', () => {
             render(<TableShape {...createTableProps({shape: 'rectangle'}, 'reserved')} />);
 
-            const rect = document.querySelector('rect');
+            const rect = document.querySelector(TABLE_RECT);
 
-            expect(rect).toHaveAttribute('data-fill', '#424242');
+            expect(rect).toHaveAttribute('data-fill-linear-gradient-color-stops', '0,#505B6D,1,#343E4D');
             expect(rect).toHaveAttribute('data-stroke', '#3b82f6');
         });
     });
@@ -483,7 +501,7 @@ describe('TableShape', () => {
         test('renders a Rect with default 80x60', () => {
             render(<TableShape {...createTableProps({shape: 'vip_booth'})} />);
 
-            const rect = document.querySelector('rect');
+            const rect = document.querySelector(TABLE_RECT);
 
             expect(rect).toHaveAttribute('data-width', '80');
             expect(rect).toHaveAttribute('data-height', '60');
@@ -492,7 +510,7 @@ describe('TableShape', () => {
         test('Rect cornerRadius is 8 for vip_booth', () => {
             render(<TableShape {...createTableProps({shape: 'vip_booth'})} />);
 
-            const rect = document.querySelector('rect');
+            const rect = document.querySelector(TABLE_RECT);
 
             expect(rect).toHaveAttribute('data-corner-radius', '8');
         });
@@ -542,12 +560,12 @@ describe('TableShape', () => {
             expect(texts[0]).toHaveAttribute('data-font-style', 'bold');
         });
 
-        test('label Text has font size 12', () => {
+        test('label Text uses the editor font size', () => {
             render(<TableShape {...createTableProps({label: 'T1'})} />);
 
             const texts = document.querySelectorAll('text');
 
-            expect(texts[0]).toHaveAttribute('data-font-size', '12');
+            expect(texts[0]).toHaveAttribute('data-font-size', '16');
         });
 
         test('label Text is vertically centered within its bounding box', () => {
@@ -571,7 +589,7 @@ describe('TableShape', () => {
         test('Rect has strokeWidth=2', () => {
             render(<TableShape {...createTableProps({shape: 'square'})} />);
 
-            const rect = document.querySelector('rect');
+            const rect = document.querySelector(TABLE_RECT);
 
             expect(rect).toHaveAttribute('data-stroke-width', '2');
         });
@@ -600,7 +618,7 @@ describe('TableShape', () => {
         test('shows a static blue ring and no red overlay for square tables', () => {
             render(<TableShape {...createTableProps({shape: 'square', width: 60, height: 60, capacity: 4})} isSelected={true} />);
 
-            const rects = document.querySelectorAll('rect');
+            const rects = document.querySelectorAll(TABLE_RECT);
 
             expect(rects).toHaveLength(2);
 
@@ -620,7 +638,7 @@ describe('TableShape', () => {
         test('shows a static blue ring with intact geometry for rectangle tables', () => {
             render(<TableShape {...createTableProps({shape: 'rectangle', width: 80, height: 50, capacity: 6})} isSelected={true} />);
 
-            const rects = document.querySelectorAll('rect');
+            const rects = document.querySelectorAll(TABLE_RECT);
 
             expect(rects).toHaveLength(2);
             expect(rects[1]).toHaveAttribute('data-stroke', '#5B8CFF');
@@ -633,7 +651,7 @@ describe('TableShape', () => {
         test('shows a static blue ring preserving cornerRadius for VIP booth tables', () => {
             render(<TableShape {...createTableProps({shape: 'vip_booth', width: 80, height: 60, capacity: 4})} isSelected={true} />);
 
-            const rects = document.querySelectorAll('rect');
+            const rects = document.querySelectorAll(TABLE_RECT);
 
             expect(rects).toHaveLength(2);
             expect(rects[1]).toHaveAttribute('data-stroke', '#5B8CFF');
@@ -652,7 +670,7 @@ describe('TableShape', () => {
         test('does not render extra rect when isSelected is false for square tables', () => {
             render(<TableShape {...createTableProps({shape: 'square'})} isSelected={false} />);
 
-            expect(document.querySelectorAll('rect')).toHaveLength(1);
+            expect(document.querySelectorAll(TABLE_RECT)).toHaveLength(1);
         });
 
         test('does not render extra shapes when isSelected is undefined', () => {
@@ -704,7 +722,7 @@ describe('TableShape', () => {
                 />
             );
 
-            const rects = document.querySelectorAll('rect');
+            const rects = document.querySelectorAll(TABLE_RECT);
 
             expect(rects).toHaveLength(3);
             expect(rects[1]).toHaveAttribute('data-fill', '#F87171');

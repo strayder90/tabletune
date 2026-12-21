@@ -1,82 +1,37 @@
-import type {Theme} from '@mui/material/styles';
-
-/**
- * sx styles for the PropertiesPanel layout.
- * Extracted here to keep the component file focused on logic.
- */
 export const panelPaperSx = {
-    width: 280,
-    height: '100%',
-    display: 'flex',
-    flexDirection: 'column',
-    bgcolor: 'background.paper',
-    borderLeft: 1,
-    borderColor: 'divider',
-    flexShrink: 0,
-    overflow: 'hidden',
+    width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
+    background: 'none', bgcolor: 'background.paper', color: 'text.primary', borderRadius: 0, borderLeft: '1px solid #343d4b',
+    overflow: 'hidden', boxShadow: 'none',
+    '& .MuiOutlinedInput-root': {bgcolor: 'background.default', borderRadius: 1.25},
+    '& .MuiOutlinedInput-notchedOutline': {borderColor: '#495363'},
+    '& .MuiInputLabel-root': {color: '#aeb8c7'},
 } as const;
 
 export const panelHeaderSx = {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    px: 2,
-    py: 1.5,
-    borderBottom: 1,
-    borderColor: 'divider',
+    display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5,
+    borderBottom: '1px solid #343d4b',
+    '& .MuiTabs-root': {width: '100%', minHeight: 44},
+    '& .MuiTab-root': {minHeight: 44, textTransform: 'none', fontWeight: 600, color: '#aeb8c7'},
+    '& .Mui-selected': {color: '#f3f5fa !important'},
+    '& .MuiTabs-indicator': {backgroundColor: '#5974ff', height: 3},
 } as const;
 
 export const panelContentSx = {
-    flex: 1,
-    overflowY: 'auto',
-    px: 2,
-    py: 1.5,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 2,
+    flex: 1, overflowY: 'auto', px: 2, py: 2, display: 'flex',
+    flexDirection: 'column', gap: 2, minHeight: 0, scrollbarWidth: 'none',
+    '&::-webkit-scrollbar': {display: 'none'},
+    '& .MuiButton-root': {textTransform: 'none'},
 } as const;
 
 export const sectionLabelSx = {
-    typography: 'overline',
-    color: 'text.secondary',
-    letterSpacing: 1,
-    display: 'block',
-    mb: 1,
+    fontWeight: 700, fontSize: '0.95rem', color: '#eef2f8', display: 'block', mb: 1.5,
 } as const;
 
-export const fieldRowSx = (theme: Theme) => ({
-    display: 'flex',
-    gap: theme.spacing(1),
-    alignItems: 'center',
-}) as const;
-
-export const deleteButtonSx = {
-    mt: 'auto',
-    mb: 0,
-} as const;
-
-// ── Floor Settings styles ──
-
-export const floorSettingsSectionSx = {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 2,
-} as const;
-
-export const presetColorGridSx = {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(4, 1fr)',
-    gap: 1,
-} as const;
-
-export const colorSwatchSx = (hex: string, isSelected: boolean) => ({
-    width: 28,
-    height: 28,
-    borderRadius: '50%',
-    bgcolor: hex,
-    cursor: 'pointer',
-    border: isSelected ? '2px solid #d4a853' : '2px solid transparent',
-    '&:hover': {
-        opacity: 0.8,
-    },
+export const deleteButtonSx = {flex: 1, minWidth: 0} as const;
+export const floorSettingsSectionSx = {display: 'flex', flexDirection: 'column', gap: 2} as const;
+export const presetColorGridSx = {display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1} as const;
+export const colorSwatchSx = (hex: string, selected: boolean) => ({
+    width: 28, height: 28, borderRadius: '50%', bgcolor: hex, cursor: 'pointer',
+    border: selected ? '2px solid #5974ff' : '2px solid transparent',
+    '&:hover': {opacity: 0.8},
 });

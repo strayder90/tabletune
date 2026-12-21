@@ -4,7 +4,45 @@ import type {LibraryTableTemplate, StatusColors} from '@modules/floorEditor/type
 const TABLE_BODY_FILL = '#424242';
 const TABLE_LABEL_TEXT = '#F9F9F9';
 
-// Table color scheme: Free=green border, Reserved=blue border, Occupied=orange border
+export const TABLE_SURFACE = {top: '#505B6D', bottom: '#343E4D', labelSize: 16};
+export const CHAIR_SURFACE = {top: '#DCE1ED', middle: '#AAB4C5', bottom: '#636F85'};
+
+function chairPosition(i: number, count: number, width: number, height: number, round: boolean) {
+    if (round) {
+        const angle = 2 * Math.PI * i / count;
+        const r = width / 2 + 5;
+
+        return {x: Math.sin(angle) * r, y: -Math.cos(angle) * r, rotation: 360 * i / count};
+    }
+
+    if (i < 2) return {x: i ? width + 5 : -5, y: height / 2, rotation: i ? 90 : -90};
+    const bottom = i % 2;
+    const perSide = Math.ceil((count - 2 - bottom) / 2);
+
+    return {x: Math.floor(i / 2) * width / (perSide + 1), y: bottom ? height + 5 : -5, rotation: bottom * 180};
+}
+
+/**
+ * Seating uses the same local origin as the tabletop. Both the canvas and the
+ * dashboard rotate the whole arrangement around this point.
+ */
+export function getTableSeats(table: Pick<Table, 'shape' | 'capacity'>, width: number, height: number) {
+    if (table.shape === 'vip_booth') {
+        return [{x: -10, y: -13, width: width + 20, height: height + 5, offsetX: 0, offsetY: 0,
+            rotation: 0, cornerRadius: [24, 24, 4, 4], stroke: '#B8B8CF', strokeWidth: 2, fill: '#797996'}];
+    }
+    const count = Math.min(20, table.capacity);
+    const round = table.shape === 'round';
+    const seat = Math.min(24, round ? Math.PI * width / count * 0.8 : width / Math.max(2, Math.ceil(count / 2)) * 0.85);
+
+    return Array.from({length: count}, (_, i) => ({
+        ...chairPosition(i, count, width, height, round),
+        offsetX: seat / 2, offsetY: 8, width: seat, height: 16, cornerRadius: 4,
+        stroke: '#C9D0DF', strokeWidth: 1, fill: undefined,
+    }));
+}
+
+// Table color scheme: Free=gray border, Reserved=blue border, Occupied=orange border
 // Background fill remains dark for the floor canvas dark theme
 // These colors match the MUI theme palette where possible:
 //   reserved → #3b82f6 (primary blue)
@@ -57,8 +95,8 @@ const SHAPE_DIMENSIONS: Record<TableShapeType, ShapeDimensions> = {
  *
  *   radius = 24 + capacity * 2
  */
-export function getCircleDimensions(capacity: number): CircleDimensions {
-    const radius = 24 + capacity * 2;
+export function getCircleDimensions(capacity: number, diameter?: number | null): CircleDimensions {
+    const radius = diameter && diameter > 0 ? diameter / 2 : 24 + capacity * 2;
 
     return {radius, width: radius * 2, height: radius * 2};
 }
@@ -67,7 +105,7 @@ export function getCircleDimensions(capacity: number): CircleDimensions {
  * Computes the visual dimensions for a table based on its shape, capacity,
  * and any explicitly stored width/height values.
  *
- * Round tables derive dimensions entirely from capacity via getCircleDimensions.
+ * Round tables use their explicit diameter or the legacy capacity-based default.
  *
  * Square / rectangle / vip_booth tables use stored width/height when available,
  * falling back to default dimensions defined in SHAPE_DIMENSIONS.
@@ -76,10 +114,11 @@ export function getTableDimensions(
     shape: TableShapeType,
     capacity: number,
     width?: number | null,
-    height?: number | null
+    height?: number | null,
+    diameter?: number | null
 ): ShapeDimensions {
     if (shape === 'round') {
-        return getCircleDimensions(capacity);
+        return getCircleDimensions(capacity, diameter);
     }
 
     const defaults = SHAPE_DIMENSIONS[shape];
@@ -96,6 +135,21 @@ export function getTableDimensions(
  */
 export function getCornerRadius(shape: TableShapeType): number {
     return shape === 'vip_booth' ? 8 : 0;
+}
+
+// Round tables rotate around the center. Other shapes rotate around their local origin.
+export function tableFootprint({round, rotation, width, height}: {round: boolean; rotation: number; width: number; height: number}) {
+    if (round) return {offsetX: -width / 2, offsetY: -height / 2, width, height};
+    const angle = rotation * Math.PI / 180;
+    const c = Math.cos(angle);
+    const s = Math.sin(angle);
+
+    return {
+        offsetX: Math.min(0, width * c) + Math.min(0, -height * s),
+        offsetY: Math.min(0, width * s) + Math.min(0, height * c),
+        width: Math.abs(width * c) + Math.abs(height * s),
+        height: Math.abs(width * s) + Math.abs(height * c),
+    };
 }
 
 export type PositionedTable = Table & {positionX: number; positionY: number};
@@ -128,9 +182,7 @@ export function getPositionedTables(tables: Table[]): PositionedTable[] {
  * table fully outside is excluded. Falls back to positioned-only when the
  * canvas dims are unknown (<= 0), preserving the pre-canvas-bounds behavior.
  *
- * Rotation is ignored (matches the editor's `clampToRoomBounds` placement
- * model); rotated tables near the canvas edge may be counted with their
- * unrotated box.
+ * Use the rotated bounding box so a table turned inward at the edge remains visible.
  */
 export function getOnFloorMapTables(
     tables: Table[],
@@ -144,14 +196,12 @@ export function getOnFloorMapTables(
     }
 
     return positioned.filter((table): boolean => {
-        const dimensions = getTableDimensions(table.shape, table.capacity, table.width, table.height);
-        const halfWidth = dimensions.width / 2;
-        const halfHeight = dimensions.height / 2;
-        const isRound = table.shape === 'round';
-        const minX = isRound ? table.positionX - halfWidth : table.positionX;
-        const minY = isRound ? table.positionY - halfHeight : table.positionY;
-        const maxX = minX + dimensions.width;
-        const maxY = minY + dimensions.height;
+        const dimensions = getTableDimensions(table.shape, table.capacity, table.width, table.height, table.diameter);
+        const box = tableFootprint({...dimensions, round: table.shape === 'round', rotation: table.rotation ?? 0});
+        const minX = table.positionX + box.offsetX;
+        const minY = table.positionY + box.offsetY;
+        const maxX = minX + box.width;
+        const maxY = minY + box.height;
 
         return maxX > 0 && minX < canvasWidth && maxY > 0 && minY < canvasHeight;
     });

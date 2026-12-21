@@ -46,7 +46,6 @@ function createProps(overrides: Partial<FloorEditorTopBarProps> = {}): FloorEdit
         onZoomIn: vi.fn(),
         onZoomOut: vi.fn(),
         onFitToScreen: vi.fn(),
-        onSave: vi.fn(),
         ...overrides,
     };
 }
@@ -58,13 +57,22 @@ describe('FloorEditorTopBar', () => {
         expect(screen.getByTestId('floor-editor-topbar')).toBeInTheDocument();
     });
 
-    test('renders disabled Import/Export/Undo/Redo buttons', () => {
-        render(<FloorEditorTopBar {...createProps()} />);
-
-        expect(screen.getByLabelText('Import floor plan')).toBeDisabled();
-        expect(screen.getByLabelText('Export floor plan')).toBeDisabled();
-        expect(screen.getByLabelText('Undo')).toBeDisabled();
+    test('history actions respect availability and JSON transfer uses the selected file', () => {
+        const onUndo = vi.fn();
+        const onImport = vi.fn();
+        const onExport = vi.fn();
+        render(<FloorEditorTopBar {...createProps({onUndo, onImport, onExport})} />);
+        fireEvent.click(screen.getByLabelText('Undo'));
+        expect(onUndo).toHaveBeenCalledOnce();
         expect(screen.getByLabelText('Redo')).toBeDisabled();
+        fireEvent.click(screen.getByLabelText('Floor menu'));
+        fireEvent.click(screen.getByText('Export floor plan'));
+        expect(onExport).toHaveBeenCalledOnce();
+        fireEvent.click(screen.getByLabelText('Floor menu'));
+        fireEvent.click(screen.getByText('Import floor plan'));
+        const snapshot = new File(['{}'], 'layout.json');
+        fireEvent.change(screen.getByLabelText('Choose floor JSON'), {target: {files: [snapshot]}});
+        expect(onImport).toHaveBeenCalledWith(snapshot);
     });
 
     test('renders floor name input with current name', () => {
@@ -188,7 +196,7 @@ describe('FloorEditorTopBar', () => {
         test('shows Saved with check icon when state is saved', () => {
             render(<FloorEditorTopBar {...createProps({saveState: 'saved' as SaveState})} />);
 
-            expect(screen.getByText('Saved')).toBeInTheDocument();
+            expect(screen.getByText('All changes saved')).toBeInTheDocument();
         });
 
         test('shows Saving with spinner when state is saving', () => {
@@ -197,20 +205,20 @@ describe('FloorEditorTopBar', () => {
             expect(screen.getByText('Saving...')).toBeInTheDocument();
         });
 
-        test('shows Save with save icon when state is unsaved', () => {
+        test('reports failed saves without showing success', () => {
             render(<FloorEditorTopBar {...createProps({saveState: 'unsaved' as SaveState})} />);
 
-            expect(screen.getByText('Save')).toBeInTheDocument();
+            expect(screen.getByText('Save failed')).toBeInTheDocument();
         });
 
-        test('calls onSave when save button is clicked', () => {
-            const onSave = vi.fn();
+        test('returns to floor maps on Done', () => {
+            const onExit = vi.fn();
 
-            render(<FloorEditorTopBar {...createProps({onSave})} />);
+            render(<FloorEditorTopBar {...createProps({onExit})} />);
 
-            fireEvent.click(screen.getByLabelText('Save floor plan'));
+            fireEvent.click(screen.getByRole('button', {name: 'Done'}));
 
-            expect(onSave).toHaveBeenCalledTimes(1);
+            expect(onExit).toHaveBeenCalledTimes(1);
         });
     });
 
@@ -294,22 +302,22 @@ describe('FloorEditorTopBar', () => {
         test('given canRenameFloor is false, when the toolbar is used, then the remaining controls still work', () => {
             const onGridToggle = vi.fn();
             const onZoomIn = vi.fn();
-            const onSave = vi.fn();
+            const onExit = vi.fn();
 
             render(
                 <FloorEditorTopBar
-                    {...createProps({canRenameFloor: false, onGridToggle, onZoomIn, onSave})}
+                    {...createProps({canRenameFloor: false, onGridToggle, onZoomIn, onExit})}
                 />
             );
 
             // The denial is scoped to renaming only — view controls stay live
             fireEvent.click(screen.getByLabelText('Toggle grid'));
             fireEvent.click(screen.getByLabelText('Zoom in'));
-            fireEvent.click(screen.getByLabelText('Save floor plan'));
+            fireEvent.click(screen.getByRole('button', {name: 'Done'}));
 
             expect(onGridToggle).toHaveBeenCalledTimes(1);
             expect(onZoomIn).toHaveBeenCalledTimes(1);
-            expect(onSave).toHaveBeenCalledTimes(1);
+            expect(onExit).toHaveBeenCalledTimes(1);
         });
 
         test('given canRenameFloor is false, when the floor name prop changes, then the label follows it', () => {

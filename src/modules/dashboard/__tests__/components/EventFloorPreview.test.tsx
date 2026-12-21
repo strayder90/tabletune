@@ -112,6 +112,30 @@ describe('EventFloorPreview', () => {
         expect(screen.getByText('Occupied')).toBeInTheDocument();
     });
 
+    test('scales and rotates chairs and VIP seating alongside status-colored tabletops', () => {
+        render(<EventFloorPreview floorMap={mockFloorMap} statusMap={{a: 'reserved', b: 'occupied'}} tables={[
+            makeTable({id: 'a', label: 'A', shape: 'rectangle', capacity: 6, rotation: 90}),
+            makeTable({id: 'b', label: 'B', shape: 'vip_booth', positionX: 450}),
+        ]}/>);
+        const frame = screen.getByRole('img');
+        const seats = frame.querySelectorAll('[data-seat="chair"]');
+
+        expect(seats).toHaveLength(6);
+        expect(seats[0].parentElement?.style.transform).toBe('rotate(90deg) scale(0.5)');
+        expect(frame.querySelectorAll('[data-seat="booth"]')).toHaveLength(1);
+        expect(getRuleStyle(getShapeForLabel('A'), 'border-color')).toBe(DEFAULT_STATUS_COLORS.reserved.stroke);
+        expect(getRuleStyle(getShapeForLabel('B'), 'border-color')).toBe(DEFAULT_STATUS_COLORS.occupied.stroke);
+    });
+
+    test('uses the editor diameter and rotated bounds when centering the preview', () => {
+        render(<EventFloorPreview floorMap={mockFloorMap} statusMap={{}} tables={[
+            makeTable({id: 'round', label: 'T1', diameter: 120}),
+            makeTable({id: 'rect', label: 'T2', shape: 'rectangle', positionX: 1000, rotation: 90}),
+        ]}/>);
+        expect(getRuleStyle(getShapeForLabel('T1'), 'width')).toBe('60px');
+        expect(getRuleStyle(getShapeForLabel('T2'), 'transform')).toBe('rotate(90deg)');
+    });
+
     test('renders round tables with 50% border radius', () => {
         render(
             <EventFloorPreview
@@ -347,7 +371,7 @@ describe('EventFloorPreview', () => {
         expect(getRuleStyle(shape, 'width')).toBe('160px');  // 80 * 2
         expect(getRuleStyle(shape, 'height')).toBe('160px'); // 80 * 2
         expect(getRuleStyle(shape, 'border-width')).toBe('4px'); // Math.round(2 * 2)
-        expect(getRuleStyle(screen.getByText('Table 1'), 'font-size')).toBe('24px'); // max(8, 12*2)
+        expect(getRuleStyle(screen.getByText('Table 1'), 'font-size')).toBe('32px'); // max(8, 16*2)
     });
 
     test('caps preview height at PREVIEW_MAX_HEIGHT on wide containers', () => {

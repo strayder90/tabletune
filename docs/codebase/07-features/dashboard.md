@@ -25,7 +25,7 @@ This page describes the operations dashboard and its live-status views. It is wr
 
 When no event is active and a venue is selected, `RestaurantDashboard` shows service-day reservations, guests,
 physically seated table occupancy and venue operating status. It uses the active floor map and service-day
-timezone, including the previous date during overnight service. The floor preview follows the existing capability gate.
+timezone, including the previous date during overnight service. The floor preview follows the existing capability gate. Its table dimensions, round diameters, rotation and bounding boxes match the floor editor, including when centering the preview. The HTML preview uses the editor’s shared seat geometry and surface colors, with individual chairs or a VIP bench and operational status strokes.
 
 ## Implementation Details
 

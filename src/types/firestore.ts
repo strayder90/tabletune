@@ -50,6 +50,8 @@ export interface Venue {
 }
 
 export interface Table {
+    /** Explicit round-table size. Older layouts derive it from capacity. */
+    diameter?: number | null;
     id: string;
     venueId: string;
     floorMapId: string | null;
@@ -120,6 +122,8 @@ export interface UpdateVenueInput {
 }
 
 export interface CreateTableInput {
+    /** Explicit round-table size. Older layouts derive it from capacity. */
+    diameter?: number | null;
     venueId: string;
     floorMapId?: string | null;
     label: string;
@@ -133,6 +137,8 @@ export interface CreateTableInput {
 }
 
 export interface UpdateTableInput {
+    /** Explicit round-table size. Older layouts derive it from capacity. */
+    diameter?: number | null;
     floorMapId?: string | null;
     label?: string;
     capacity?: number;

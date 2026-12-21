@@ -38,6 +38,7 @@ vi.mock('@modules/floorEditor/hooks/useAutoCreateFloorMap', () => ({
 }));
 
 vi.mock('react-router-dom', () => ({
+    useNavigate: () => vi.fn(),
     useParams: () => ({eventId: 'test-event-123'}),
 }));
 

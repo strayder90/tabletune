@@ -1,4 +1,4 @@
-import React, {useState, useCallback, useLayoutEffect, useMemo, useRef} from 'react';
+import React, {useState, useCallback, useLayoutEffect, useRef} from 'react';
 import type Konva from 'konva';
 
 import type {
@@ -124,73 +124,30 @@ export function useCanvasZoom(
         }
     }, [containerSize, roomWidth, roomHeight, panBoundsConfig, applyTransform]);
 
-    // ── Compute adjusted position during render for container size changes ──
-    const adjustedPosition: CanvasPosition = useMemo(() => {
-        if (!containerSize || containerSize.width === 0 || containerSize.height === 0) {
-            return canvasState.position;
-        }
-
-        if (!prevContainerSizeRef.current) {
-            prevContainerSizeRef.current = containerSize;
-
-            return canvasState.position;
-        }
-
+    // Persist the new center in both React and the gesture ref. A render-only
+    // adjustment disappears on the next render and makes the first wheel zoom jump.
+    useLayoutEffect(() => {
+        if (!containerSize || !containerSize.width || !containerSize.height) return;
         const prev = prevContainerSizeRef.current;
+        prevContainerSizeRef.current = containerSize;
 
-        if (prev.width !== containerSize.width || prev.height !== containerSize.height) {
-            if (isPreviewMode) {
-                const rw = roomWidth ?? panBoundsConfig?.roomWidth ?? 900;
-                const rh = roomHeight ?? panBoundsConfig?.roomHeight ?? 1305;
-                let cx = (containerSize.width - rw * canvasState.scale) / 2;
-                let cy = (containerSize.height - rh * canvasState.scale) / 2;
+        if (!prev || (prev.width === containerSize.width && prev.height === containerSize.height)) return;
+        const {width, height} = containerSize;
+        const {x, y, scale} = transformRef.current;
+        const next = isPreviewMode ? {
+            x: (width - (roomWidth ?? panBoundsConfig?.roomWidth ?? 900) * scale) / 2,
+            y: (height - (roomHeight ?? panBoundsConfig?.roomHeight ?? 1305) * scale) / 2,
+        } : {
+            x: x + (width - prev.width) / 2,
+            y: y + (height - prev.height) / 2,
+        };
+        const position = panBoundsConfig ? clampPanBounds({...panBoundsConfig, position: next, scale,
+            containerWidth: width, containerHeight: height}) : next;
 
-                if (panBoundsConfig && containerSize.width > 0 && containerSize.height > 0) {
-                    const clamped = clampPanBounds({
-                        position: {x: cx, y: cy},
-                        scale: canvasState.scale,
-                        containerWidth: containerSize.width,
-                        containerHeight: containerSize.height,
-                        roomWidth: panBoundsConfig.roomWidth,
-                        roomHeight: panBoundsConfig.roomHeight,
-                        padding: panBoundsConfig.padding,
-                    });
-                    cx = clamped.x;
-                    cy = clamped.y;
-                }
-
-                prevContainerSizeRef.current = containerSize;
-
-                return {x: cx, y: cy};
-            }
-
-            const dx = (containerSize.width - prev.width) / 2;
-            const dy = (containerSize.height - prev.height) / 2;
-
-            let adjustedX = canvasState.position.x + dx;
-            let adjustedY = canvasState.position.y + dy;
-
-            if (panBoundsConfig && containerSize.width > 0 && containerSize.height > 0) {
-                const clamped = clampPanBounds({
-                    position: {x: adjustedX, y: adjustedY},
-                    scale: canvasState.scale,
-                    containerWidth: containerSize.width,
-                    containerHeight: containerSize.height,
-                    roomWidth: panBoundsConfig.roomWidth,
-                    roomHeight: panBoundsConfig.roomHeight,
-                    padding: panBoundsConfig.padding,
-                });
-                adjustedX = clamped.x;
-                adjustedY = clamped.y;
-            }
-
-            prevContainerSizeRef.current = containerSize;
-
-            return {x: adjustedX, y: adjustedY};
-        }
-
-        return canvasState.position;
-    }, [containerSize, canvasState.position, canvasState.scale, panBoundsConfig, isPreviewMode, roomWidth, roomHeight]);
+        transformRef.current = {...position, scale};
+        applyTransform(transformRef.current);
+        commitTransform();
+    }, [containerSize, panBoundsConfig, isPreviewMode, roomWidth, roomHeight, applyTransform, commitTransform]);
 
     // ── Mouse wheel zoom (immediate, no animation) ──
     const handleWheel = useCallback(
@@ -391,7 +348,7 @@ export function useCanvasZoom(
 
     return {
         scale: canvasState.scale,
-        position: adjustedPosition,
+        position: canvasState.position,
         handleWheel,
         handleDragEnd,
         handleDragStart,

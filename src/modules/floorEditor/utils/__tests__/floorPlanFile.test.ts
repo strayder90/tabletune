@@ -1,0 +1,86 @@
+import {describe, expect, it, vi} from 'vitest';
+
+import {downloadFloorPlan, parseFloorPlanFile, serializeFloorPlan} from '@modules/floorEditor/utils/floorPlanFile';
+import type {FloorMap, Table} from '@/types/firestore';
+
+const floor: FloorMap = {
+    id: 'floor-1', venueId: 'venue-1', organizationId: 'org-1', name: 'Main room', activeMap: true,
+    canvasWidth: 900, canvasHeight: 1305, gridStep: 20, backgroundColor: '#333333',
+    createdAt: '', updatedAt: '',
+};
+
+const table: Table = {
+    id: 'table-1', venueId: 'venue-1', floorMapId: 'floor-1', label: 'T1', shape: 'round',
+    capacity: 4, positionX: 100, positionY: 200, width: 80, height: 80, rotation: 30, diameter: 96,
+    createdAt: '', updatedAt: '',
+};
+
+describe('portable floor plans', () => {
+    it('round trips geometry without exporting identities, ownership or reservations', () => {
+        const plan = serializeFloorPlan(floor, [table]);
+
+        expect(parseFloorPlanFile(JSON.stringify(plan))).toEqual(plan);
+        expect(plan.floor).not.toHaveProperty('id');
+        expect(plan.tables[0]).not.toHaveProperty('id');
+        expect(plan.tables[0]).not.toHaveProperty('venueId');
+        expect(plan.tables[0].diameter).toBe(96);
+    });
+
+    it('downloads valid JSON using a safe filename and releases the temporary URL', async () => {
+        vi.useFakeTimers();
+        const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+        const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:plan');
+        const release = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+
+        try {
+            downloadFloorPlan({...floor, name: 'Bar / VIP'}, [table]);
+            expect(click.mock.instances[0]).toMatchObject({download: 'Bar-VIP.json'});
+            const file = create.mock.calls[0][0] as Blob;
+            expect(parseFloorPlanFile(await file.text()).tables[0]).toMatchObject({label: 'T1', diameter: 96});
+            vi.runAllTimers();
+            expect(release).toHaveBeenCalledWith('blob:plan');
+        } finally {
+            vi.restoreAllMocks();
+            vi.useRealTimers();
+        }
+    });
+
+    it('supplies portable defaults for legacy maps and tables with missing fields', () => {
+        const legacy = {shape: 'square', capacity: 2, label: 'Legacy'} as Table;
+        const plan = serializeFloorPlan({} as FloorMap, [legacy]);
+
+        expect(parseFloorPlanFile(JSON.stringify(plan))).toEqual(plan);
+        expect(plan.tables[0]).toMatchObject({positionX: null, positionY: null, width: null, height: null, rotation: null});
+    });
+
+    it('accepts earlier files without diameter', () => {
+        const plan = serializeFloorPlan(floor, [table]);
+        delete plan.tables[0].diameter;
+
+        expect(parseFloorPlanFile(JSON.stringify(plan)).tables[0]).not.toHaveProperty('diameter');
+    });
+
+    it('rejects malformed, unsupported and identity-bearing files', () => {
+        const plan = serializeFloorPlan(floor, [table]);
+
+        expect(() => parseFloorPlanFile('{')).toThrow('not valid JSON');
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, version: 2}))).toThrow('not a valid');
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, tables: [{...plan.tables[0], id: 'old-id'}]}))).toThrow('not a valid');
+    });
+
+    it('rejects grids that would be too dense to draw', () => {
+        const plan = serializeFloorPlan(floor, [table]);
+
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor,
+            canvasWidth: 100000, canvasHeight: 100000, gridStep: 1}}))).toThrow('grid is too dense');
+    });
+
+    it('rejects duplicate labels and incomplete coordinates', () => {
+        const plan = serializeFloorPlan(floor, [table]);
+
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, tables: [...plan.tables, {...plan.tables[0], label: 't1'}]})))
+            .toThrow('labels must be unique');
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, tables: [{...plan.tables[0], positionX: null}]})))
+            .toThrow('both coordinates');
+    });
+});

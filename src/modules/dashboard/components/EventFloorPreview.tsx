@@ -7,10 +7,14 @@ import type {EventFloorPreviewProps, FloorStatusCounts} from '@modules/dashboard
 import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
 import {MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
 import {
+    CHAIR_SURFACE,
     DEFAULT_STATUS_COLORS,
+    TABLE_SURFACE,
+    getTableSeats,
     getCornerRadius,
     getOnFloorMapTables,
     getTableDimensions,
+    tableFootprint,
 } from '@modules/floorEditor/utils/tableUtils';
 import {countFloorStatuses, TABLE_STATUS_LABELS} from '@modules/dashboard/utils/dashboardOverview';
 import type {TableStatus} from '@/types/firestore';
@@ -59,6 +63,10 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
             height: number;
             borderRadius: string;
             borderWidth: number;
+            seats: ReturnType<typeof getTableSeats>;
+            bounds: ReturnType<typeof tableFootprint>;
+            round: boolean;
+            rotation: number;
             x0: number;
             y0: number;
         }> = [];
@@ -70,27 +78,25 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
         for (const table of visibleTables) {
             const status = statusMap[table.id] ?? 'free';
             const colors = DEFAULT_STATUS_COLORS[status];
-            const dimensions = getTableDimensions(table.shape, table.capacity, table.width, table.height);
+            const dimensions = getTableDimensions(table.shape, table.capacity, table.width, table.height, table.diameter);
             const isRound = table.shape === 'round';
-            // Round tables are center-anchored on the floor page (Konva Circle
-            // at x/y = center); rects are top-left anchored. Shift round tables
-            // up-left by one radius (width = 2×radius) so anchors line up.
-            const anchorOffset = isRound ? dimensions.width / 2 : 0;
-            const x0 = table.positionX - anchorOffset;
-            const y0 = table.positionY - anchorOffset;
 
             rects.push({
                 id: table.id,
                 label: table.label,
                 colors,
+                seats: getTableSeats(table, dimensions.width, dimensions.height),
                 width: dimensions.width,
                 height: dimensions.height,
                 borderRadius: isRound ? '50%' : `${getCornerRadius(table.shape) * scale}px`,
                 // Parity with TableShape.tsx:43 — active status 3px, free 2px,
                 // scaled by the stage transform (min 1px so borders stay visible).
                 borderWidth: Math.max(1, Math.round((status !== 'free' ? 3 : 2) * scale)),
-                x0,
-                y0,
+                bounds: tableFootprint({...dimensions, round: isRound, rotation: table.rotation ?? 0}),
+                round: isRound,
+                rotation: table.rotation ?? 0,
+                x0: table.positionX,
+                y0: table.positionY,
             });
         }
 
@@ -98,10 +104,10 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
             return [];
         }
 
-        const contentMinX = Math.min(...rects.map((rect) => rect.x0));
-        const contentMinY = Math.min(...rects.map((rect) => rect.y0));
-        const contentMaxX = Math.max(...rects.map((rect) => rect.x0 + rect.width));
-        const contentMaxY = Math.max(...rects.map((rect) => rect.y0 + rect.height));
+        const contentMinX = Math.min(...rects.map((rect) => rect.x0 + rect.bounds.offsetX));
+        const contentMinY = Math.min(...rects.map((rect) => rect.y0 + rect.bounds.offsetY));
+        const contentMaxX = Math.max(...rects.map((rect) => rect.x0 + rect.bounds.offsetX + rect.bounds.width));
+        const contentMaxY = Math.max(...rects.map((rect) => rect.y0 + rect.bounds.offsetY + rect.bounds.height));
         const contentWidth = contentMaxX - contentMinX;
         const contentHeight = contentMaxY - contentMinY;
         // Center content within the frame (width = canvasWidth × scale), not
@@ -113,10 +119,15 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
             id: rect.id,
             label: rect.label,
             colors: rect.colors,
+            seats: rect.seats,
+            anchorX: rect.x0 * scale + offsetX,
+            anchorY: rect.y0 * scale + offsetY,
             width: rect.width * scale,
             height: rect.height * scale,
-            left: rect.x0 * scale + offsetX,
-            top: rect.y0 * scale + offsetY,
+            left: (rect.x0 - (rect.round ? rect.width / 2 : 0)) * scale + offsetX,
+            top: (rect.y0 - (rect.round ? rect.height / 2 : 0)) * scale + offsetY,
+            transform: `rotate(${rect.rotation}deg)`,
+            transformOrigin: rect.round ? 'center' : 'top left',
             borderRadius: rect.borderRadius,
             borderWidth: rect.borderWidth,
         }));
@@ -233,43 +244,62 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                                 </Box>
                             ) : (
                                 positionedTables.map((table) => (
-                                    <Box
-                                        key={table.id}
-                                        aria-hidden='true'
-                                        sx={{
-                                            position: 'absolute',
-                                            left: table.left,
-                                            top: table.top,
-                                            width: table.width,
-                                            height: table.height,
-                                            borderWidth: table.borderWidth,
-                                            borderStyle: 'solid',
-                                            borderColor: table.colors.stroke,
-                                            backgroundColor: table.colors.fill,
-                                            borderRadius: table.borderRadius,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            px: 0.5,
-                                        }}
-                                    >
-                                        <Typography
+                                    <React.Fragment key={table.id}>
+                                        <div aria-hidden='true' style={{
+                                            position: 'absolute', pointerEvents: 'none',
+                                            left: table.anchorX, top: table.anchorY,
+                                            transformOrigin: 'top left', transform: `${table.transform} scale(${scale})`,
+                                        }}>
+                                            {table.seats.map((seat, index) => (
+                                                <span key={index} data-seat={seat.fill ? 'booth' : 'chair'} style={{
+                                                    position: 'absolute', boxSizing: 'border-box',
+                                                    left: seat.x - seat.offsetX, top: seat.y - seat.offsetY,
+                                                    width: seat.width, height: seat.height,
+                                                    transform: `rotate(${seat.rotation}deg)`,
+                                                    border: `${seat.strokeWidth}px solid ${seat.stroke}`,
+                                                    borderRadius: Array.isArray(seat.cornerRadius)
+                                                        ? seat.cornerRadius.map((radius) => radius + 'px').join(' ') : seat.cornerRadius,
+                                                    background: seat.fill ?? `linear-gradient(${CHAIR_SURFACE.top}, ${CHAIR_SURFACE.middle} 18%, ${CHAIR_SURFACE.bottom})`,
+                                                }}/>
+                                            ))}
+                                        </div>
+                                        <Box
+                                            aria-hidden='true'
                                             sx={{
-                                                color: table.colors.text,
-                                                fontWeight: 600,
-                                                // Scale is [0, MAX_ZOOM] — 12*scale peaks at 24px on
-                                                // upscaled floors. Math.max(8, ...) keeps labels
-                                                // legible on tiny tables and survives CSS parsers
-                                                // that drop clamp() declarations.
-                                                fontSize: `${Math.max(8, 12 * scale)}px`,
-                                                lineHeight: 1.2,
-                                                textAlign: 'center',
-                                                whiteSpace: 'nowrap',
+                                                position: 'absolute',
+                                                left: table.left,
+                                                transform: table.transform,
+                                                transformOrigin: table.transformOrigin,
+                                                top: table.top,
+                                                width: table.width,
+                                                height: table.height,
+                                                borderWidth: table.borderWidth,
+                                                borderStyle: 'solid',
+                                                borderColor: table.colors.stroke,
+                                                backgroundColor: table.colors.fill,
+                                                backgroundImage: `linear-gradient(${TABLE_SURFACE.top}, ${TABLE_SURFACE.bottom})`,
+                                                boxShadow: `0 ${3 * scale}px ${5 * scale}px rgba(4,9,18,0.6)`,
+                                                borderRadius: table.borderRadius,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                px: 0.5,
                                             }}
                                         >
-                                            {table.label}
-                                        </Typography>
-                                    </Box>
+                                            <Typography
+                                                sx={{
+                                                    color: table.colors.text,
+                                                    fontWeight: 600,
+                                                    fontSize: `${Math.max(8, TABLE_SURFACE.labelSize * scale)}px`,
+                                                    lineHeight: 1.2,
+                                                    textAlign: 'center',
+                                                    whiteSpace: 'nowrap',
+                                                }}
+                                            >
+                                                {table.label}
+                                            </Typography>
+                                        </Box>
+                                    </React.Fragment>
                                 ))
                             )}
                         </Box>

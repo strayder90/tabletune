@@ -13,6 +13,7 @@ const DOUBLE_TAP_THRESHOLD = 300; // ms
 const DOUBLE_TAP_ZOOM_IN_FACTOR = 1.8;
 
 function FloorCanvas({
+    editor, panMode, onEditTable, snapStep,
     eventId,
     floorMapId,
     venueId,
@@ -112,6 +113,12 @@ function FloorCanvas({
 
         if (!stage) return;
 
+        if (editor && !panMode && e.touches.length === 1) {
+            const pointer = stage.getPointerPosition();
+
+            if (pointer && stage.getIntersection(pointer)) return;
+        }
+
         // Disable Konva drag during touch to eliminate conflicting handlers
         stage.draggable(false);
 
@@ -187,7 +194,7 @@ function FloorCanvas({
             g.lastTapX = touchX;
             g.lastTapY = touchY;
         }
-    }, [stageRef, transformRef, clampAndCommit, containerWidth, containerHeight, roomWidth, roomHeight]);
+    }, [editor, panMode, stageRef, transformRef, clampAndCommit, containerWidth, containerHeight, roomWidth, roomHeight]);
 
     const handleTouchMove = useCallback((e: TouchEvent) => {
         const g = gestureRef.current;
@@ -265,7 +272,7 @@ function FloorCanvas({
         }
 
         // All fingers up → clamp & commit, re-enable Konva drag
-        if (e.touches.length === 0) {
+        if (e.touches.length === 0 && (g.isPanning || g.isPinching)) {
             clampAndCommit();
             g.isPanning = false;
             g.isPinching = false;
@@ -329,7 +336,9 @@ function FloorCanvas({
     }, [containerWidth, containerHeight, stageRef]);
 
     // Stage mouse move handler for cursor position tracking
-    const handleStageMouseMove = useCallback(() => {
+    const handleStageMouseMove = useCallback((event: {evt: MouseEvent}) => {
+        if (editor && (event.evt.buttons || isTableDragging || isDragging)) return;
+
         if (!stageRef.current || !onMouseMove) return;
         const pointer = stageRef.current.getPointerPosition();
 
@@ -338,7 +347,12 @@ function FloorCanvas({
         const canvasX = (pointer.x - position.x) / scale;
         const canvasY = (pointer.y - position.y) / scale;
         onMouseMove({x: Math.round(canvasX), y: Math.round(canvasY)});
-    }, [onMouseMove, position.x, position.y, scale, stageRef]);
+    }, [editor, isDragging, isTableDragging, onMouseMove, position.x, position.y, scale, stageRef]);
+
+    const setContainer = useCallback((node: HTMLDivElement | null) => {
+        localContainerRef.current = node;
+        canvasContainerRef(node);
+    }, [canvasContainerRef]);
 
     const cursorStyle = isDragging
         ? 'grabbing'
@@ -348,10 +362,7 @@ function FloorCanvas({
 
     return (
         <Box
-            ref={(node: HTMLDivElement | null) => {
-                localContainerRef.current = node;
-                canvasContainerRef(node);
-            }}
+            ref={setContainer}
             sx={{
                 width: '100%',
                 height: '100%',
@@ -387,7 +398,7 @@ function FloorCanvas({
                         }
                     }}
                     onMouseMove={handleStageMouseMove}
-                    style={{cursor: cursorStyle}}
+                    style={{cursor: editor && !panMode && !isDragging ? 'default' : cursorStyle}}
                 >
                     {/* Bottom layer: Grid + room background */}
                     <Layer>
@@ -404,9 +415,10 @@ function FloorCanvas({
                     {/* Top layer: Tables */}
                     {floorMapId && (
                         <TableLayer
+                            editor={editor} panMode={panMode} onEditTable={onEditTable}
                             floorMapId={floorMapId}
                             venueId={venueId}
-                            gridStep={gridStep}
+                            gridStep={snapStep ?? gridStep}
                             selectedTableId={selectedTableId}
                             highlightedTableId={highlightedTableId}
                             highlightSelectedTable={highlightSelectedTable}

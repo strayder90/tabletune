@@ -1,5 +1,7 @@
 # Floor Editor — Complete UI & Functional Specification
 
+> The [Floor Editor feature guide](../codebase/07-features/floor-editor.md) describes the current implementation. This specification also records earlier design proposals and planned work, including image/PDF export and multi-select.
+
 > Last updated: 2026-12-17 (selection highlight split between editor and event floor); 2026-11-21 (status reconciled
 > against code; see [Documentation Audit](../documentation-audit.md))
 > This document is the canonical **target-state** specification. Current implemented behaviour is documented in

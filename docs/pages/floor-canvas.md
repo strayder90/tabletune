@@ -15,10 +15,19 @@
 
 > **Current routing (2026-11-20):** the event floor page is `EventFloorPage` at
 > `/operations/events/:eventId/floors/:floorId` (+ `tables/:tableId/{add,details,edit}` dialog routes); venue floor
-> editing is `VenueFloorEditorPage` at `/floor-maps/floors/:floorMapId/edit`. Both render the shared
-> `FloorEditorShell` / `FloorCanvas` components. `FloorEditorPage` still exists in source but is **not routed**.
+> editing is `VenueFloorEditorPage` at `/floor-maps/floors/:floorMapId/edit`. Both use the shared
+> `FloorCanvas`; the venue editor also uses `FloorEditorShell`. `FloorEditorPage` still exists in source but is **not routed**.
 > The venue editor waits for the floor map query and shows the shared `ErrorDialog` with a return action on a
 > missing map or load failure.
+> Rendering notes below describe the current shared floor visuals. Older phase walkthroughs retain historical implementation details.
+>
+> The venue editor, event floor, restaurant floor, event tables map and reservation map panel render table shapes through
+> `FloorCanvas` → `TableLayer` → `TableShape`. The table body, seat placement, label, rotation and status treatments
+> are drawn by the shared canvas. Editor selection and operational highlighting remain distinct. The dashboard
+> preview uses an HTML projection of the same table dimensions, seating geometry and surface colors from
+> `tableUtils.ts`. Round, square and rectangular tables show individual seats, while VIP booths use a bench.
+> Operational status strokes and selection highlights remain specific to their views.
+>
 > Page-name attributions in the sections below are historical — use `src/modules/routes.tsx` as the route registry.
 
 ---

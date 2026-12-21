@@ -4,6 +4,7 @@ export const GRID_SPACING = 20;
 export const GRID_DOT_RADIUS = 1.5;
 export const GRID_DOT_COLOR = 'rgba(255, 255, 255, 0.06)';
 export const GRID_CROSS_SIZE = 3;  // half-arm length for grid crosshair + signs
+export const MAX_GRID_POINTS = 25000;
 export const MIN_GRID_STEP = 4;  // visual minimum for grid crosses (3px half-arm + 1px gap)
 export const MIN_ZOOM = 0.1;
 export const MAX_ZOOM = 2;
@@ -26,9 +27,14 @@ export const ROOM_BORDER_STROKE_WIDTH = 2;
  * GRID_SPACING. This is a visual clamp only — snapping keeps raw gridStep.
  */
 export function drawGridCrosses(context: Konva.Context, roomWidth: number, roomHeight: number, step: number): void {
+    if (!Number.isFinite(roomWidth) || !Number.isFinite(roomHeight) || roomWidth <= 0 || roomHeight <= 0) return;
+
     context.beginPath();
     const s = GRID_CROSS_SIZE;
-    const safeStep = Math.max(MIN_GRID_STEP, step > 0 ? step : GRID_SPACING);
+    let safeStep = Math.max(MIN_GRID_STEP, Number.isFinite(step) && step > 0 ? step : GRID_SPACING);
+
+    // Keep imported or legacy oversized rooms from generating unbounded canvas paths.
+    while (Math.ceil(roomWidth / safeStep) * Math.ceil(roomHeight / safeStep) > MAX_GRID_POINTS) safeStep *= 2;
 
     for (let x = 0; x < roomWidth; x += safeStep) {
         for (let y = 0; y < roomHeight; y += safeStep) {

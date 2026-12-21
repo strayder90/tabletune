@@ -72,6 +72,7 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
 }));
 
 vi.mock('@modules/floorEditor/components/LibrarySidebar', () => ({
+    FLOOR_DRAG_TYPE: 'application/x-tabletune-table',
     default: function MockLibrarySidebar({
         floorMapId,
         onPlaceTable,
@@ -146,7 +147,8 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
         onZoomIn,
         onZoomOut,
         onFitToScreen,
-        onSave,
+        onUndo,
+        onRedo,
     }: {
         floorMapId: string | undefined;
         floorName: string;
@@ -161,7 +163,8 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
         onZoomIn: () => void;
         onZoomOut: () => void;
         onFitToScreen: () => void;
-        onSave: () => void;
+        onUndo?: () => void;
+        onRedo?: () => void;
     }) {
         return (
             <div
@@ -198,9 +201,8 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
                 <button data-testid='mock-fit-screen' onClick={onFitToScreen}>
                     Fit
                 </button>
-                <button data-testid='mock-save' onClick={onSave}>
-                    Save
-                </button>
+                <button data-testid='mock-undo' onClick={onUndo} disabled={!onUndo}>Undo</button>
+                <button data-testid='mock-redo' onClick={onRedo} disabled={!onRedo}>Redo</button>
             </div>
         );
     },
@@ -231,8 +233,8 @@ const mockUseCanvasZoom = vi.fn();
 const mockUseContainerSize = vi.fn();
 const mockUseTablesByFloorMap = vi.fn();
 const mockUseCreateTable = vi.fn();
-const mockUseUpdateFloorMap = vi.fn();
-const mockInvalidateQueries = vi.fn();
+const mockFloorUpdate = vi.fn();
+const mockCreateMutate = vi.fn();
 
 vi.mock('@modules/floorEditor/hooks/useSelection', () => ({
     useSelection: (...args: unknown[]) => mockUseSelection(...args),
@@ -251,8 +253,12 @@ vi.mock('@/hooks/tables.hooks', () => ({
     useCreateTable: (...args: unknown[]) => mockUseCreateTable(...args),
 }));
 
-vi.mock('@/hooks/floorMaps.hooks', () => ({
-    useUpdateFloorMap: (...args: unknown[]) => mockUseUpdateFloorMap(...args),
+vi.mock('@modules/floorEditor/hooks/useFloorEditorHistory', () => ({
+    useFloorEditorHistory: () => ({
+        create: mockCreateMutate, update: vi.fn(), remove: vi.fn(), updateFloor: mockFloorUpdate,
+        undo: vi.fn(), redo: vi.fn(), canUndo: false, canRedo: false, history: [],
+        saveState: 'saved', error: null, clearError: vi.fn(), busy: false, importFile: vi.fn(), exportFile: vi.fn(),
+    }),
 }));
 
 // Phase 2 RBAC — the shell resolves the tables/floors bits itself. Mutable so
@@ -271,16 +277,11 @@ vi.mock('@/hooks/permissions.hooks', () => ({
     }),
 }));
 
-vi.mock('@tanstack/react-query', () => ({
-    useQueryClient: () => ({
-        invalidateQueries: mockInvalidateQueries,
-    }),
-}));
+
 
 import FloorEditorShell from '@modules/floorEditor/components/FloorEditorShell';
 
 describe('FloorEditorShell', () => {
-    const mockCreateMutate = vi.fn();
 
     const baseMockMap = {
         id: 'map-1',
@@ -298,7 +299,7 @@ describe('FloorEditorShell', () => {
 
     beforeEach(() => {
         mockCreateMutate.mockClear();
-        mockInvalidateQueries.mockClear();
+        mockFloorUpdate.mockClear();
         // Every table/floor write bit granted unless a test revokes it.
         mockGate.bits = new Set<string>(['tables:2', 'tables:4', 'tables:8', 'floors:4']);
 
@@ -341,10 +342,7 @@ describe('FloorEditorShell', () => {
             isPending: false,
         });
 
-        mockUseUpdateFloorMap.mockReturnValue({
-            mutate: vi.fn(),
-            isPending: false,
-        });
+
     });
 
     afterEach(() => {
@@ -562,25 +560,12 @@ describe('FloorEditorShell', () => {
         expect(fitToScreen).toHaveBeenCalledTimes(1);
     });
 
-    // ── Save handler (H1) ──
-
-    test('onSave invalidates queries and updates save state (H1)', async () => {
+    test('persists floor changes through the autosave history handler', () => {
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
-
-        const saveBtn = screen.getByTestId('mock-save');
-
-        fireEvent.click(saveBtn);
-
-        // Should show 'saving' state
-        const topbar = screen.getByTestId('mock-topbar');
-
-        expect(topbar).toHaveAttribute('data-save-state', 'saving');
-        expect(mockInvalidateQueries).toHaveBeenCalledWith({queryKey: ['floorMaps']});
-
-        // Wait for the setTimeout to resolve
-        await new Promise((r) => setTimeout(r, 350));
-
-        expect(topbar).toHaveAttribute('data-save-state', 'saved');
+        fireEvent.click(screen.getByTestId('mock-rename-floor'));
+        expect(mockFloorUpdate).toHaveBeenCalledWith({name: 'Renamed Floor'});
+        expect(screen.getByTestId('mock-undo')).toBeDisabled();
+        expect(screen.getByTestId('mock-redo')).toBeDisabled();
     });
 
     // ── Table placement ──
@@ -658,6 +643,8 @@ describe('FloorEditorShell', () => {
 
     test('calls deselect when PropertiesPanel close button is clicked', () => {
         const deselect = vi.fn();
+
+        mockUseTablesByFloorMap.mockReturnValue({data: [{id: 'table-1'}], isLoading: false, isError: false});
 
         mockUseSelection.mockReturnValue({
             selectedTableId: 'table-1',
@@ -773,7 +760,7 @@ describe('FloorEditorShell', () => {
     test('ignores a floor rename without the floors UPDATE bit', () => {
         mockGate.bits = new Set<string>(['tables:2', 'tables:4', 'tables:8']);
         const mutate = vi.fn();
-        mockUseUpdateFloorMap.mockReturnValue({mutate, isPending: false});
+
 
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
 
@@ -781,7 +768,7 @@ describe('FloorEditorShell', () => {
         // the handler is through the mocked component's own callback — which
         // the real UI cannot fire. Assert the handler is inert via the panel.
         expect(screen.getByTestId('mock-topbar')).toHaveAttribute('data-can-rename-floor', 'false');
-        expect(mutate).not.toHaveBeenCalled();
+        expect(mockFloorUpdate).not.toHaveBeenCalled();
     });
 
     // Given the floors UPDATE bit is absent
@@ -791,13 +778,13 @@ describe('FloorEditorShell', () => {
     test('refuses the rename callback when the floors UPDATE bit is absent', () => {
         mockGate.bits = new Set<string>(['tables:2', 'tables:4', 'tables:8']);
         const mutate = vi.fn();
-        mockUseUpdateFloorMap.mockReturnValue({mutate, isPending: false});
+
 
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
 
         fireEvent.click(screen.getByTestId('mock-rename-floor'));
 
-        expect(mutate).not.toHaveBeenCalled();
+        expect(mockFloorUpdate).not.toHaveBeenCalled();
     });
 
     // Given the floors UPDATE bit
@@ -805,14 +792,14 @@ describe('FloorEditorShell', () => {
     // Then the write goes through — the guard above is not a blanket denial
     test('honours the rename callback when the floors UPDATE bit is present', () => {
         const mutate = vi.fn();
-        mockUseUpdateFloorMap.mockReturnValue({mutate, isPending: false});
+
 
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
 
         fireEvent.click(screen.getByTestId('mock-rename-floor'));
 
-        expect(mutate).toHaveBeenCalledTimes(1);
-        expect(mutate.mock.calls[0][0]).toEqual({mapId: 'map-1', data: {name: 'Renamed Floor'}});
+        expect(mockFloorUpdate).toHaveBeenCalledTimes(1);
+        expect(mockFloorUpdate).toHaveBeenCalledWith({name: 'Renamed Floor'});
     });
 
     // ── FIX-2: the canvas write kill-switch ──

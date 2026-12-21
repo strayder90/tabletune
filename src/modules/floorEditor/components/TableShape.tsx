@@ -4,8 +4,11 @@ import Konva from 'konva';
 import {Group, Circle, Rect, Text} from 'react-konva';
 
 import type {KonvaDragEvent, TableShapeProps} from '@modules/floorEditor/types';
-import {getTableStatusColors, getTableDimensions, getCircleDimensions, getCornerRadius} from '@modules/floorEditor/utils/tableUtils';
-import {snapToGrid, clampToRoomBounds} from '@modules/floorEditor/utils/snapUtils';
+import {TABLE_SURFACE, getTableStatusColors, getTableDimensions, getCircleDimensions, getCornerRadius} from '@modules/floorEditor/utils/tableUtils';
+import {snapToGrid} from '@modules/floorEditor/utils/snapUtils';
+
+import {TableHandles, TableSeats} from './EditorTable';
+import {boundTable} from '../utils/editorGeometry';
 
 // Mirrors theme.palette.error.light — Konva shapes need a literal here.
 // Reserved for the event-floor operational highlight (previewMode + tableClickable).
@@ -33,6 +36,7 @@ const SELECTION_OVERLAY_PEAK_OPACITY = 0.6;
  * so a viewer can never fire a `tables` UPDATE the rules would refuse.
  */
 function TableShape({
+    editor, panMode, onEditTable,
     table,
     gridStep,
     isSelected,
@@ -50,7 +54,8 @@ function TableShape({
 
     // Two independent reasons a table must not move: the user opened the
     // presentation view, or the resolved role has no `tables` write bit.
-    const isDraggable = !previewMode && interactive;
+    const isDraggable = !previewMode && interactive && !panMode;
+    const group = useRef<Konva.Group>(null);
 
     const colors = getTableStatusColors(effectiveStatus);
     const cornerRadius = getCornerRadius(shape);
@@ -59,7 +64,7 @@ function TableShape({
     const isStatusActive = effectiveStatus !== 'free';
     const statusGlow = isStatusActive
         ? {shadowColor: colors.stroke, shadowBlur: 8, shadowOpacity: 0.3}
-        : {};
+        : {shadowColor: '#040912', shadowBlur: 5, shadowOffsetY: 3, shadowOpacity: 0.6};
     const borderWidth = isStatusActive ? 3 : 2;
 
     // Selection is visible in the editor and in preview mode when tables are
@@ -105,29 +110,33 @@ function TableShape({
     }, [showSelection, isOperationalHighlight, shape]);
 
     const dims = shape === 'round'
-        ? getCircleDimensions(capacity)
+        ? getCircleDimensions(capacity, table.diameter)
         : getTableDimensions(shape, capacity, width, height);
     const {width: tableWidth, height: tableHeight} = dims;
+
+    const handles = editor && showSelection && isDraggable && !!onEditTable;
+    const appearance = {
+        fillLinearGradientStartPoint: {x: 0, y: shape === 'round' ? -tableHeight / 2 : 0},
+        fillLinearGradientEndPoint: {x: 0, y: shape === 'round' ? tableHeight / 2 : tableHeight},
+        fillLinearGradientColorStops: handles ? [0, '#465F92', 1, '#2B4169'] : [0, TABLE_SURFACE.top, 1, TABLE_SURFACE.bottom],
+        stroke: handles ? '#6598FF' : editor ? '#9FAABC' : colors.stroke,
+        strokeWidth: editor ? 1.4 : borderWidth,
+        ...statusGlow,
+    };
 
     const shapeEl: React.JSX.Element = shape === 'round'
         ? (
             <Circle
                 radius={dims.radius}
-                fill={colors.fill}
-                stroke={colors.stroke}
-                strokeWidth={borderWidth}
-                {...statusGlow}
+                {...appearance}
             />
         )
         : (
             <Rect
                 width={dims.width}
                 height={dims.height}
-                fill={colors.fill}
-                stroke={colors.stroke}
-                strokeWidth={borderWidth}
                 cornerRadius={cornerRadius}
-                {...statusGlow}
+                {...appearance}
             />
         );
 
@@ -158,7 +167,7 @@ function TableShape({
 
     // Static selection ring — rendered slightly larger than the main shape.
     // Blue in the editor, red only for the event-floor operational highlight.
-    const selectionRingEl: React.JSX.Element | null = showSelection
+    const selectionRingEl: React.JSX.Element | null = showSelection && !handles
         ? shape === 'round'
             ? (
                 <Circle
@@ -223,12 +232,12 @@ function TableShape({
 
             const isRound = shape === 'round';
 
-            const clamped = clampToRoomBounds({
+            const clamped = boundTable({
                 x: snappedX,
                 y: snappedY,
                 width: tableWidth,
                 height: tableHeight,
-                isCenterAnchored: isRound,
+                round: isRound, rotation: rotation ?? 0,
                 roomWidth: panBoundsConfig.roomWidth,
                 roomHeight: panBoundsConfig.roomHeight,
             });
@@ -237,7 +246,7 @@ function TableShape({
 
             onDragEnd?.(table.id, clamped.x, clamped.y);
         },
-        [gridStep, onDragEnd, table.id, shape, tableWidth, tableHeight, panBoundsConfig]
+        [gridStep, onDragEnd, table.id, shape, rotation, tableWidth, tableHeight, panBoundsConfig]
     );
 
     const handleDragMove = useCallback(
@@ -247,54 +256,59 @@ function TableShape({
 
             const isRound = shape === 'round';
 
-            const clamped = clampToRoomBounds({
+            const clamped = boundTable({
                 x: rawX,
                 y: rawY,
                 width: tableWidth,
                 height: tableHeight,
-                isCenterAnchored: isRound,
+                round: isRound, rotation: rotation ?? 0,
                 roomWidth: panBoundsConfig.roomWidth,
                 roomHeight: panBoundsConfig.roomHeight,
             });
 
             e.target.position({x: clamped.x, y: clamped.y});
         },
-        [shape, tableWidth, tableHeight, panBoundsConfig]
+        [shape, rotation, tableWidth, tableHeight, panBoundsConfig]
     );
 
     return (
-        <Group
-            x={positionX ?? 0}
-            y={positionY ?? 0}
-            rotation={rotation ?? 0}
-            listening={!previewMode || tableClickable}
-            draggable={isDraggable}
-            onClick={(!previewMode || tableClickable) ? (onTableClick ? () => onTableClick(table.id) : undefined) : undefined}
-            onTap={(!previewMode || tableClickable) ? (onTableClick ? () => onTableClick(table.id) : undefined) : undefined}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
-            onDragMove={handleDragMove}
-        >
-            {shapeEl}
+        <>
+            <Group ref={group}
+                x={positionX ?? 0}
+                y={positionY ?? 0}
+                rotation={rotation ?? 0}
+                listening={!panMode && (!previewMode || tableClickable)}
+                draggable={isDraggable}
+                onClick={(!previewMode || tableClickable) ? (onTableClick ? () => onTableClick(table.id) : undefined) : undefined}
+                onTap={(!previewMode || tableClickable) ? (onTableClick ? () => onTableClick(table.id) : undefined) : undefined}
+                onDragStart={handleDragStart}
+                onDragEnd={handleDragEnd}
+                onDragMove={handleDragMove}
+            >
+                <TableSeats width={tableWidth} height={tableHeight} table={table}/>
+                {shapeEl}
 
-            {selectionOverlayEl}
+                {selectionOverlayEl}
 
-            {selectionRingEl}
+                {selectionRingEl}
 
-            <Text
-                text={label}
-                x={centerX - textWidth / 2}
-                y={centerY - 10}
-                width={textWidth}
-                height={20}
-                align='center'
-                verticalAlign='middle'
-                fill={colors.text}
-                fontSize={12}
-                fontStyle='bold'
-            />
+                <Text
+                    text={label}
+                    x={centerX - textWidth / 2}
+                    y={centerY - 10}
+                    width={textWidth}
+                    height={20}
+                    align='center'
+                    verticalAlign='middle'
+                    fill={editor ? '#FFF' : colors.text}
+                    fontSize={TABLE_SURFACE.labelSize}
+                    fontStyle='bold'
+                />
 
-        </Group>
+            </Group>
+            {handles && <TableHandles target={group} table={table} width={tableWidth} height={tableHeight}
+                panBoundsConfig={panBoundsConfig} onEditTable={onEditTable}/>}
+        </>
     );
 }
 

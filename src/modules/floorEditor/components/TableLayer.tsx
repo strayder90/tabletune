@@ -20,6 +20,7 @@ import TableShape from './TableShape';
  * without the `tables` UPDATE bit cannot fire a write the rules will refuse.
  */
 function TableLayer({
+    editor, panMode, onEditTable,
     floorMapId,
     venueId,
     gridStep,
@@ -45,6 +46,13 @@ function TableLayer({
     const handleTableDragEnd = useCallback(
         (tableId: string, x: number, y: number) => {
             if (previewMode || !interactive) return;
+
+            if (onEditTable) {
+                onEditTable(tableId, {positionX: x, positionY: y});
+                onTableDragEnd?.(tableId);
+
+                return;
+            }
 
             // Optimistically update the floor map query cache immediately.
             // This prevents a visual flicker when setTableIsDragging(false) triggers
@@ -74,6 +82,7 @@ function TableLayer({
             onTableDragEnd?.(tableId);
         },
         [
+            onEditTable,
             updateTable,
             onTableDragEnd,
             onFloorMapChange,
@@ -120,6 +129,9 @@ function TableLayer({
             {visibleTables.map((table) => (
                 <TableShape
                     key={table.id}
+                    editor={editor}
+                    panMode={panMode}
+                    onEditTable={onEditTable}
                     table={table}
                     gridStep={gridStep}
                     isSelected={table.id === (highlightedTableId ?? (highlightSelectedTable ? selectedTableId : undefined))}
