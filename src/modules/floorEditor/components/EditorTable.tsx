@@ -15,10 +15,13 @@ interface HandlesProps extends Size, Pick<TableShapeProps, 'table' | 'panBoundsC
     target: RefObject<Konva.Group | null>;
 }
 
-export function CanvasHandles({target, fixedRatio = false, rotationOnly = false, onCommit}: {
+export function CanvasHandles({target, fixedRatio = false, anchors, freeRotation = false, minSize = 18, onCommit}: {
     target: HandlesProps['target'];
     fixedRatio?: boolean;
-    rotationOnly?: boolean;
+    /** Resize handles to show. All of them when missing. */
+    anchors?: string[];
+    freeRotation?: boolean;
+    minSize?: number;
     onCommit: (node: Konva.Group) => void;
 }) {
     const handles = useRef<Konva.Transformer>(null);
@@ -28,12 +31,12 @@ export function CanvasHandles({target, fixedRatio = false, rotationOnly = false,
     }, [target]);
 
     return <Transformer ref={handles} keepRatio={fixedRatio} flipEnabled={false} padding={4}
-        {...(fixedRatio ? {enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right']} : {})}
-        resizeEnabled={!rotationOnly} rotationSnaps={rotationOnly ? [] : [0, 45, 90, 135, 180, 225, 270, 315]}
+        {...(fixedRatio ? {enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right']} : anchors ? {enabledAnchors: anchors} : {})}
+        rotationSnaps={freeRotation ? [] : [0, 45, 90, 135, 180, 225, 270, 315]}
         rotateAnchorOffset={22} borderStroke='#497EFF' anchorStroke='#497EFF' anchorFill='#F8FAFF' anchorSize={10}
         anchorStrokeWidth={2} borderStrokeWidth={1.6} ignoreStroke
         onTransformEnd={() => {if (target.current) onCommit(target.current);}}
-        boundBoxFunc={(oldBox, next) => !rotationOnly && (next.width < 18 || next.height < 18) ? oldBox : next}/>;
+        boundBoxFunc={(oldBox, next) => next.width < minSize || next.height < minSize ? oldBox : next}/>;
 }
 
 export function TableHandles({target, width, height, table, panBoundsConfig, onEditTable}: HandlesProps) {

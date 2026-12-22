@@ -248,6 +248,8 @@ decorative overlay labels on the canvas — they are not a separate database ent
     canvasWidth: number;   // Saved viewport width in pixels
     canvasHeight: number;  // Saved viewport height in pixels
     gridStep: number;      // Grid snap size in pixels (e.g. 24)
+    structureElements?: StructureElement[]; // Walls, doors, etc. See src/types/firestore.ts
+    objectOrder?: string[]; // Stacking of tables and structures, back to front
     createdAt: Timestamp;
     updatedAt: Timestamp;
 }

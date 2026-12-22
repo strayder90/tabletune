@@ -34,7 +34,7 @@ describe('structure controls', () => {
 
         render(<StructureInspector selected={wall} elements={[wall]} onChange={onChange} onDelete={onDelete}
             onDuplicate={onDuplicate} onClose={vi.fn()} roomWidth={900} roomHeight={600}/>);
-        const width = screen.getByRole('spinbutton', {name: 'Width'});
+        const width = screen.getByRole('spinbutton', {name: 'Length'});
 
         fireEvent.change(width, {target: {value: '120'}});
         fireEvent.blur(width);
@@ -47,12 +47,37 @@ describe('structure controls', () => {
         expect(onDuplicate).toHaveBeenCalledWith('wall1');
     });
 
+    it('saves a colour once, when the picker closes', () => {
+        const onChange = vi.fn();
+
+        render(<StructureInspector selected={wall} elements={[wall]} onChange={onChange} onDelete={vi.fn()}
+            onDuplicate={vi.fn()} onClose={vi.fn()} roomWidth={900} roomHeight={600}/>);
+        const color = screen.getByLabelText('Color');
+
+        fireEvent.input(color, {target: {value: '#111111'}});
+        fireEvent.input(color, {target: {value: '#222222'}});
+        expect(onChange).not.toHaveBeenCalled();
+        fireEvent(color, new Event('change', {bubbles: true}));
+        expect(onChange).toHaveBeenCalledExactlyOnceWith('wall1', {color: '#222222'});
+    });
+
+    it('flips the hinge and opening side of a door', () => {
+        const onChange = vi.fn();
+        const door: StructureElement = {...wall, id: 'door1', type: 'door', swing: 'down'};
+
+        render(<StructureInspector selected={door} elements={[door]} onChange={onChange} onDelete={vi.fn()}
+            onDuplicate={vi.fn()} onClose={vi.fn()} roomWidth={900} roomHeight={600}/>);
+        fireEvent.click(screen.getByRole('button', {name: 'Flip hinge'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Flip side'}));
+        expect(onChange.mock.calls).toEqual([['door1', {hinge: 'right'}], ['door1', {swing: 'up'}]]);
+    });
+
     it('rejects invalid dimensions and prevents changes to locked elements', () => {
         const onChange = vi.fn();
 
         render(<StructureInspector selected={{...wall, locked: true}} elements={[wall]} onChange={onChange}
             onDelete={vi.fn()} onDuplicate={vi.fn()} onClose={vi.fn()} roomWidth={900} roomHeight={600}/>);
-        expect(screen.getByRole('spinbutton', {name: 'Width'})).toBeDisabled();
+        expect(screen.getByRole('spinbutton', {name: 'Length'})).toBeDisabled();
         expect(screen.getByRole('button', {name: 'Delete'})).toBeDisabled();
         fireEvent.click(screen.getByRole('button', {name: 'Unlock'}));
         expect(onChange).toHaveBeenCalledWith('wall1', {locked: false});

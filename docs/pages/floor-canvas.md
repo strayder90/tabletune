@@ -24,12 +24,25 @@ The venue editor composes `FloorEditorShell` with `FloorCanvas`, `GridLayer`, `T
 
 Floor maps can store an optional `structureElements` array for walls, doors, windows, columns, dividers, stairs,
 entrances and exits. Elements have floor-local positions, dimensions, rotation, color, lock state and layer order.
-Doors and windows can reference a wall. The shared canvas draws these elements on operational maps and in the editor.
+Doors and windows can reference a wall. Doors can also store `hinge` (`left` or `right`) and `swing` (`up` or `down`,
+relative to the unrotated door); doors without them hinge left and open up. The shared canvas draws these elements on operational maps and in the editor.
 The editor library and inspector provide placement, wall drawing, endpoint handles, property editing, locking, duplication and deletion.
 Existing maps without the array render with no structural elements.
 
-The library groups structural tools in a collapsible section with icons. Select a tool to place an element or draw a wall. Draw wall shows an inline drag instruction.
+The library groups structural tools in a collapsible section with icons. Select a tool to place an element or draw a wall. Draw wall shows an inline drag instruction. One finger draws on touch
+screens, and a second finger cancels the wall and zooms instead.
+
+Walls join along their centre lines. An endpoint within one grid step, or 12 units if that is larger, snaps to another wall's endpoint
+when a wall is drawn, placed, moved or has an endpoint dragged. This also applies with grid snapping off. Doors and windows stay centred
+across the thickness of their wall.
+
+Canvas handles resize the selected element. Walls use endpoint handles for length and side handles for thickness, and doors
+and windows only change width. A resize that does not fit in the room is discarded.
 The inspector exposes numeric geometry, color, wall attachment and lock controls. Free rotation supports arbitrary angles. Rotating a door or window detaches it from its wall.
+Doors have Flip hinge and Flip side buttons. A colour is saved once, when the picker closes.
+
+`utils/structureAppearance.ts` defines how each element looks. `StructureLayer` (Konva) and `StructurePreview` (SVG, on the
+dashboard) both draw from it, so change it there rather than in either component.
 The table and structure inspectors provide stacking controls to bring an object forward or to the front, or send it
 backward or to the back. The optional floor `objectOrder` records table and structure keys together. Older floors use
 the existing structure layer order as a fallback. JSON export replaces table IDs with positional keys and import

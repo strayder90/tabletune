@@ -4,6 +4,7 @@ import MapOutlined from '@mui/icons-material/MapOutlined';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 
 import type {EventFloorPreviewProps, FloorStatusCounts} from '@modules/dashboard/types';
+import StructurePreview from '@modules/floorEditor/components/StructurePreview';
 import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
 import {MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
 import {
@@ -49,12 +50,14 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
     const frameWidth = containerSize.width > 0 && hasValidDimensions ? canvasWidth * scale : 0;
     const counts = countFloorStatuses(tables, statusMap, canvasWidth, canvasHeight);
 
+    const structures = floorMap?.structureElements;
+
     // Canvas-visible tables (anchor-corrected) + content bounding-box centering.
     // Memoized because the component re-renders on the dashboard's 30s tick.
-    const positionedTables = useMemo(() => {
-        if (tables.length === 0 || scale <= 0) {
-            return [];
-        }
+    const {positionedTables, offsetX, offsetY} = useMemo(() => {
+        const empty = {positionedTables: [], offsetX: 0, offsetY: 0};
+
+        if (scale <= 0) return empty;
 
         const rects: Array<{
             id: string;
@@ -101,14 +104,18 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
             });
         }
 
-        if (rects.length === 0) {
-            return [];
-        }
+        // Walls count as content too, otherwise centring the tables can push a wall out of the frame.
+        const boxes = [
+            ...rects.map((rect) => ({x: rect.x0, y: rect.y0, bounds: rect.bounds})),
+            ...(structures ?? []).map((item) => ({x: item.x, y: item.y, bounds: tableFootprint({...item, round: false})})),
+        ];
 
-        const contentMinX = Math.min(...rects.map((rect) => rect.x0 + rect.bounds.offsetX));
-        const contentMinY = Math.min(...rects.map((rect) => rect.y0 + rect.bounds.offsetY));
-        const contentMaxX = Math.max(...rects.map((rect) => rect.x0 + rect.bounds.offsetX + rect.bounds.width));
-        const contentMaxY = Math.max(...rects.map((rect) => rect.y0 + rect.bounds.offsetY + rect.bounds.height));
+        if (boxes.length === 0) return empty;
+
+        const contentMinX = Math.min(...boxes.map(({x, bounds}) => x + bounds.offsetX));
+        const contentMinY = Math.min(...boxes.map(({y, bounds}) => y + bounds.offsetY));
+        const contentMaxX = Math.max(...boxes.map(({x, bounds}) => x + bounds.offsetX + bounds.width));
+        const contentMaxY = Math.max(...boxes.map(({y, bounds}) => y + bounds.offsetY + bounds.height));
         const contentWidth = contentMaxX - contentMinX;
         const contentHeight = contentMaxY - contentMinY;
         // Center content within the frame (width = canvasWidth × scale), not
@@ -116,10 +123,8 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
         const offsetX = ((canvasWidth - contentWidth) / 2 - contentMinX) * scale;
         const offsetY = (boxHeight - contentHeight * scale) / 2 - contentMinY * scale;
 
-        return rects.map((rect) => ({
+        const placed = rects.map((rect) => ({
             id: rect.id,
-            x0: rect.x0,
-            y0: rect.y0,
             label: rect.label,
             colors: rect.colors,
             seats: rect.seats,
@@ -134,10 +139,10 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
             borderRadius: rect.borderRadius,
             borderWidth: rect.borderWidth,
         }));
-    }, [tables, statusMap, scale, boxHeight, canvasWidth, canvasHeight]);
-    const structureOffsetX = positionedTables.length ? positionedTables[0].anchorX - positionedTables[0].x0 * scale : 0;
-    const structureOffsetY = positionedTables.length ? positionedTables[0].anchorY - positionedTables[0].y0 * scale : 0;
-    const stack = new Map(floorOrder(floorMap?.structureElements ?? [], positionedTables.map(({id}) => id),
+
+        return {positionedTables: placed, offsetX, offsetY};
+    }, [tables, structures, statusMap, scale, boxHeight, canvasWidth, canvasHeight]);
+    const stack = new Map(floorOrder(structures ?? [], positionedTables.map(({id}) => id),
         floorMap?.objectOrder).map((key, index) => [key, index]));
 
     return (
@@ -231,15 +236,16 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                                 backgroundColor: floorMap.backgroundColor,
                             }}
                         >
-                            {(floorMap.structureElements ?? []).map((element) => <Box key={element.id} aria-hidden='true'
-                                sx={{position: 'absolute', pointerEvents: 'none', zIndex: stack.get('structure:' + element.id),
-                                    left: element.x * scale + structureOffsetX,
-                                    top: element.y * scale + structureOffsetY, width: element.width * scale,
-                                    height: element.height * scale, transform: `rotate(${element.rotation}deg)`,
-                                    transformOrigin: 'top left', bgcolor: element.color,
-                                    opacity: element.type === 'window' || element.type === 'divider' ? 0.35 : 0.85,
-                                    border: '1px solid', borderColor: element.color,
-                                    borderRadius: element.type === 'column' ? '50%' : '1px'}}/>) }
+                            {(structures ?? []).map((element) => (
+                                <StructurePreview
+                                    key={element.id}
+                                    element={element}
+                                    scale={scale}
+                                    left={element.x * scale + offsetX}
+                                    top={element.y * scale + offsetY}
+                                    zIndex={stack.get('structure:' + element.id)}
+                                />
+                            ))}
                             {/* Empty state gates on the on-floor set, not the raw
                                 doc count: a map with docs but zero tables intersecting
                                 the canvas renders the notice instead of a blank frame.

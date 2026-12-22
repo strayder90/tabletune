@@ -100,6 +100,10 @@ export interface StructureElement {
     locked: boolean;
     layer: number;
     wallId?: string;
+    /** Doors only: the end of the door that is hinged. Left when missing. */
+    hinge?: 'left' | 'right';
+    /** Doors only: which side of the wall the door opens to, before rotation. Up when missing. */
+    swing?: 'up' | 'down';
 }
 
 // ── Input Types ──

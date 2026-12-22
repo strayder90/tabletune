@@ -1,19 +1,23 @@
 import {fireEvent, render, screen} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import type {StructureElement} from '@/types/firestore';
 import {StructureLayer} from '@modules/floorEditor/components/StructureLayer';
 
+const node = vi.hoisted(() => ({rotation: 0, scaleX: 1, scaleY: 1}));
+
 vi.mock('react-konva', () => ({
-    Transformer: ({onTransformEnd}: {onTransformEnd: () => void}) => <button onClick={onTransformEnd}>Rotate</button>,
+    Transformer: ({onTransformEnd, enabledAnchors}: {onTransformEnd: () => void; enabledAnchors?: string[]}) =>
+        <button data-anchors={enabledAnchors?.join(' ')} onClick={onTransformEnd}>Transform</button>,
     Group: ({children, onClick, onDragEnd, draggable, x, ref}: React.PropsWithChildren<{
         ref?: React.RefObject<unknown>;
         onClick: () => void; onDragEnd: (event: unknown) => void; draggable: boolean; x: number;
     }>) => <div ref={() => {
-        if (ref) ref.current = {x: () => 100, y: () => 100, rotation: () => -32.54, position: vi.fn()};
+        if (ref) ref.current = {x: () => 100, y: () => 100, rotation: vi.fn(() => node.rotation),
+            scaleX: () => node.scaleX, scaleY: () => node.scaleY, scale: vi.fn(), position: vi.fn()};
     }} data-testid={'group-' + x} data-draggable={String(draggable)} onClick={onClick}
         onDoubleClick={() => onDragEnd({target: {x: () => 137, y: () => 91, position: vi.fn()}})}>{children}</div>,
-    Rect: () => <span/>, Line: () => <span/>, Arc: () => <span/>, Text: ({text}: {text: string}) => <span>{text}</span>,
+    Rect: () => <span/>, Path: () => <span/>, Text: ({text}: {text: string}) => <span>{text}</span>,
     Circle: ({x, onDragEnd}: {x: number; onDragEnd: (event: unknown) => void}) =>
         <button data-testid={`handle-${x}`} onDoubleClick={() => onDragEnd({target: {
             getStage: () => ({getRelativePointerPosition: () => ({x: 150, y: 20})}), position: vi.fn(),
@@ -24,16 +28,54 @@ const wall: StructureElement = {id: 'wall', type: 'wall', x: 10, y: 20, width: 1
     rotation: 0, color: '#667788', locked: false, layer: 0};
 
 describe('structure canvas layer', () => {
+    beforeEach(() => {
+        Object.assign(node, {rotation: 0, scaleX: 1, scaleY: 1});
+    });
+
+    it('saves a resize from the handles without detaching a door from its wall', () => {
+        const onChange = vi.fn();
+        const door: StructureElement = {...wall, id: 'door', type: 'door', x: 40, width: 40, wallId: 'wall'};
+
+        node.scaleX = 1.5;
+        render(<StructureLayer elements={[wall, door]} selectedId='door' editor onChange={onChange}
+            roomWidth={400} roomHeight={300} snapStep={20}/>);
+        fireEvent.click(screen.getByText('Transform'));
+        expect(onChange).toHaveBeenCalledExactlyOnceWith('door', {x: 100, y: 100, width: 60});
+    });
+
+    it('changes wall thickness from the side handles, leaving length to the endpoints', () => {
+        const onChange = vi.fn();
+
+        node.scaleY = 2;
+        render(<StructureLayer elements={[wall]} selectedId='wall' editor onChange={onChange}
+            roomWidth={400} roomHeight={300} snapStep={20}/>);
+        expect(screen.getByText('Transform')).toHaveAttribute('data-anchors', 'top-center bottom-center');
+        fireEvent.click(screen.getByText('Transform'));
+        expect(onChange).toHaveBeenCalledExactlyOnceWith('wall', {x: 100, y: 100, height: 16});
+    });
+
+    it('discards a resize that would not fit in the room', () => {
+        const onChange = vi.fn();
+
+        node.scaleX = 9;
+        render(<StructureLayer elements={[wall]} selectedId='wall' editor onChange={onChange}
+            roomWidth={400} roomHeight={300} snapStep={20}/>);
+        fireEvent.click(screen.getByText('Transform'));
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
     it('saves arbitrary rotation from the handle and hides it when locked or previewing', () => {
         const onChange = vi.fn();
+
+        node.rotation = -32.54;
         const props = {selectedId: wall.id, onChange, roomWidth: 400, roomHeight: 300, snapStep: 20};
         const {rerender} = render(<StructureLayer {...props} elements={[wall]} editor/>);
-        fireEvent.click(screen.getByText('Rotate'));
+        fireEvent.click(screen.getByText('Transform'));
         expect(onChange).toHaveBeenCalledWith(wall.id, {x: 100, y: 100, rotation: 327.5});
         rerender(<StructureLayer {...props} elements={[{...wall, locked: true}]} editor/>);
-        expect(screen.queryByText('Rotate')).toBeNull();
+        expect(screen.queryByText('Transform')).toBeNull();
         rerender(<StructureLayer {...props} elements={[wall]}/>);
-        expect(screen.queryByText('Rotate')).toBeNull();
+        expect(screen.queryByText('Transform')).toBeNull();
     });
 
     it('renders structures on either side of a table in preview', () => {
@@ -83,6 +125,6 @@ describe('structure canvas layer', () => {
         render(<StructureLayer elements={[wall]} selectedId='wall' editor onChange={onChange}
             roomWidth={300} roomHeight={100} snapStep={20}/>);
         fireEvent.doubleClick(screen.getByTestId('handle-100'));
-        expect(onChange).toHaveBeenCalledWith('wall', {x: 20, y: 20, width: 140, rotation: 0});
+        expect(onChange).toHaveBeenCalledWith('wall', {x: 20, y: 16, width: 140, rotation: 0});
     });
 });

@@ -1,14 +1,28 @@
 import {useRef} from 'react';
 import type Konva from 'konva';
-import {Arc, Circle, Group, Line, Rect, Text} from 'react-konva';
+import {Circle, Group, Path, Rect, Text} from 'react-konva';
 
-import type {StructureElement} from '@/types/firestore';
+import type {StructureElement, StructureType} from '@/types/firestore';
 import {floorOrder} from '@/utils/floorOrder';
-import {snapToGrid} from '@modules/floorEditor/utils/snapUtils';
-import {drawWall} from '@modules/floorEditor/utils/structureGeometry';
-import {boundTable} from '@modules/floorEditor/utils/editorGeometry';
+import {drawWall, dropPosition, transformedStructure, wallEndpoints} from '@modules/floorEditor/utils/structureGeometry';
+import {STRUCTURE_LABEL, structureAppearance} from '@modules/floorEditor/utils/structureAppearance';
 
 import {CanvasHandles} from './EditorTable';
+
+// Walls change length with their endpoint handles. Thin elements have no room for corner handles.
+const RESIZE_ANCHORS: Partial<Record<StructureType, string[]>> = {
+    wall: ['top-center', 'bottom-center'],
+    door: ['middle-left', 'middle-right'],
+    window: ['middle-left', 'middle-right'],
+    divider: ['middle-left', 'middle-right', 'top-center', 'bottom-center'],
+};
+
+const NO_BOUNDS = {x: 0, y: 0, width: 0, height: 0};
+
+/** Door swings and wall endpoints overhang the element, and must not stretch its resize box. */
+function ignoreInBounds(node: Konva.Node | null) {
+    if (node) node.getClientRect = () => NO_BOUNDS;
+}
 
 interface Props {
     tables?: Map<string, React.ReactElement>;
@@ -25,6 +39,7 @@ interface Props {
 
 export function StructureLayer({elements, tables, objectOrder, selectedId, editor = false, onSelect, onChange, roomWidth, roomHeight, snapStep}: Props) {
     const target = useRef<Konva.Group>(null);
+    const room = {roomWidth, roomHeight};
     const active = editor && onChange && elements.find((item) => item.id === selectedId && !item.locked);
     const byKey = new Map(elements.map((element) => ['structure:' + element.id, element]));
 
@@ -36,54 +51,49 @@ export function StructureLayer({elements, tables, objectOrder, selectedId, edito
         const selected = editor && selectedId === id;
         const movable = editor && !locked && !!onChange;
         const stroke = selected ? '#5B8CFF' : color;
-        const lineWidth = selected ? 3 : 2;
+        const {opacity, radius, dash, mark, label} = structureAppearance(element);
 
         return <Group key={key} ref={active === element ? target : undefined}
             x={x} y={y} rotation={rotation} draggable={movable} listening={editor}
             onClick={() => editor && onSelect?.(id)} onTap={() => editor && onSelect?.(id)}
             onDragEnd={(event) => {
                 if (!movable || (event.currentTarget && event.target !== event.currentTarget)) return;
-                const position = boundTable({width, height, rotation, roomWidth, roomHeight, round: false,
-                    x: snapToGrid(event.target.x(), snapStep), y: snapToGrid(event.target.y(), snapStep)});
+                const position = dropPosition(element, {x: event.target.x(), y: event.target.y()}, elements, snapStep, room);
+
                 event.target.position(position);
                 onChange?.(id, position);
             }}>
-            <Rect width={width} height={height} fill={color} opacity={type === 'window' || type === 'divider' ? 0.35 : 0.85}
-                stroke={stroke} strokeWidth={lineWidth} dash={type === 'divider' ? [6, 4] : undefined}
-                cornerRadius={type === 'column' ? Math.min(width, height) / 2 : 1}/>
-            {type === 'window' && <Line points={[0, height / 2, width, height / 2]} stroke={stroke} strokeWidth={2}/>}
-            {type === 'door' && <Arc innerRadius={0} outerRadius={Math.min(width, height)} angle={90}
-                rotation={-90} stroke={stroke} strokeWidth={2}/>}
-            {type === 'stairs' && Array.from({length: 5}, (_, i) =>
-                <Line key={i} points={[0, height * (i + 1) / 6, width, height * (i + 1) / 6]} stroke='#DCE1ED' strokeWidth={1}/>)}
-            {(type === 'entrance' || type === 'exit') && <Text text={type === 'entrance' ? 'IN' : 'OUT'}
-                width={width} height={height} align='center' verticalAlign='middle' fill='#FFFFFF' fontSize={12} fontStyle='bold'/>}
+            <Rect width={width} height={height} fill={color} opacity={opacity} stroke={stroke}
+                strokeWidth={selected ? 3 : 2} hitStrokeWidth={16} dash={dash} cornerRadius={radius}/>
+            {mark && <Path ref={ignoreInBounds} data={mark.path} stroke={mark.stroke} strokeWidth={mark.strokeWidth} listening={false}/>}
+            {label && <Text text={label} width={width} height={height} align='center' verticalAlign='middle'
+                fill={STRUCTURE_LABEL.fill} fontSize={STRUCTURE_LABEL.fontSize} fontStyle='bold'/>}
             {selected && !movable && <Rect width={width + 6} height={height + 6} x={-3} y={-3} stroke='#5B8CFF' strokeWidth={2} listening={false}/>}
             {selected && type === 'wall' && movable && [0, width].map((localX, index) =>
-                <Circle key={index} x={localX} y={height / 2} radius={7} fill='#5B8CFF' stroke='#FFFFFF'
+                <Circle key={index} ref={ignoreInBounds} x={localX} y={height / 2} radius={7} fill='#5B8CFF' stroke='#FFFFFF'
                     strokeWidth={2} draggable onDragEnd={(event) => {
                         const pointer = event.target.getStage()?.getRelativePointerPosition();
 
                         if (!pointer) return;
-                        const radians = rotation * Math.PI / 180;
-                        const first = {x, y};
-                        const last = {x: x + Math.cos(radians) * width, y: y + Math.sin(radians) * width};
-                        const updated = drawWall(index === 0 ? pointer : first,
-                            index === 1 ? pointer : last, snapStep, elements.filter((item) => item.id !== id));
+                        const [first, last] = wallEndpoints(element);
+                        const updated = drawWall(index === 0 ? pointer : first, index === 1 ? pointer : last,
+                            {step: snapStep, existing: elements.filter((item) => item.id !== id), room, thickness: height});
 
-                        if (updated) onChange?.(id, {x: updated.x, y: updated.y, width: updated.width, rotation: updated.rotation});
+                        if (updated) onChange?.(id, updated);
                         event.target.position({x: localX, y: height / 2});
                     }}/>) }
         </Group>;
     })}
-        {active && <CanvasHandles key={active.id} target={target} rotationOnly onCommit={(node) => {
-            const rotation = (Math.round(node.rotation() * 10) % 3600 + 3600) % 3600 / 10;
-            const position = boundTable({...active, round: false, roomWidth, roomHeight,
-                x: Math.round(node.x()), y: Math.round(node.y()), rotation});
+        {active && <CanvasHandles key={active.id} target={target} freeRotation minSize={4} anchors={RESIZE_ANCHORS[active.type]}
+            onCommit={(node) => {
+                const changes = transformedStructure(active, {x: node.x(), y: node.y(), rotation: node.rotation(),
+                    scaleX: node.scaleX(), scaleY: node.scaleY()}, room);
 
-            node.position(position);
-            node.rotation(rotation);
-            onChange?.(active.id, {...position, rotation});
-        }}/>}
+                node.scale({x: 1, y: 1});
+                node.position({x: changes?.x ?? active.x, y: changes?.y ?? active.y});
+                node.rotation(changes?.rotation ?? active.rotation);
+
+                if (changes) onChange?.(active.id, changes);
+            }}/>}
     </>;
 }

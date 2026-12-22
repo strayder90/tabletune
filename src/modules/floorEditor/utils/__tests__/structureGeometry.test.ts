@@ -1,11 +1,52 @@
-import {applyStructureChange, attachToWall, drawWall, makeStructure} from '@modules/floorEditor/utils/structureGeometry';
+import {applyStructureChange, attachToWall, drawWall, dropPosition, makeStructure, wallEndpoints} from '@modules/floorEditor/utils/structureGeometry';
+
+const room = {roomWidth: 600, roomHeight: 400};
 
 describe('floor structure geometry', () => {
+    it('joins wall centre lines when a whole wall is dropped near another', () => {
+        const fixed = {...makeStructure('wall', 100, 100, 10), width: 100};
+        const moving = {...makeStructure('wall', 300, 300, 10), width: 80, rotation: 90};
+        const [joined] = wallEndpoints({...moving, ...dropPosition(moving, {x: 212, y: 111}, [fixed, moving], 10, room)});
+        const [loose] = wallEndpoints({...moving, ...dropPosition(moving, {x: 312, y: 203}, [fixed, moving], 10, room)});
+
+        expect(joined.x).toBeCloseTo(200);
+        expect(joined.y).toBeCloseTo(106);
+        // Too far away to join, so it falls back to the grid.
+        expect(loose.x).toBeCloseTo(310);
+        expect(loose.y).toBeCloseTo(200);
+    });
+
+    it('joins endpoints with grid snapping off', () => {
+        const wall = {...makeStructure('wall', 100, 100, 10), width: 100};
+
+        expect(drawWall({x: 207, y: 111}, {x: 200, y: 200}, {step: 1, existing: [wall], room})).toMatchObject({x: 206, y: 106, rotation: 90});
+    });
+
+    it('keeps walls drawn along or past the edge inside the room', () => {
+        expect(drawWall({x: 0, y: 0}, {x: 900, y: 0}, {step: 10, existing: [], room}))
+            .toEqual({x: 0, y: 0, width: 600, rotation: 0});
+    });
+
+    it('keeps openings centred when a wall gets thicker', () => {
+        const wall = makeStructure('wall', 100, 100, 10);
+        const door = attachToWall(makeStructure('door', 120, 100, 10), [wall]);
+
+        expect(applyStructureChange([wall, door], wall.id, {height: 32})[1]).toMatchObject({x: 120, y: 110, wallId: wall.id});
+    });
+
+    it('drops door settings when the element becomes something else', () => {
+        const door = {...makeStructure('door', 0, 0, 10), hinge: 'right' as const, swing: 'down' as const};
+        const [changed] = applyStructureChange([door], door.id, {type: 'window'});
+
+        expect(changed).not.toHaveProperty('hinge');
+        expect(changed).not.toHaveProperty('swing');
+    });
+
     it('snaps a new wall endpoint to an existing wall and keeps connected openings with a moved wall', () => {
         const wall = {...makeStructure('wall', 20, 20, 10), width: 100};
-        const next = drawWall({x: 118, y: 22}, {x: 118, y: 92}, 10, [wall]);
+        const next = drawWall({x: 118, y: 22}, {x: 118, y: 92}, {step: 10, existing: [wall], room});
 
-        expect(next).toMatchObject({x: 120, y: 20, width: 70, rotation: 90});
+        expect(next).toMatchObject({x: 126, y: 26, width: 64, rotation: 90});
 
         const door = attachToWall({...makeStructure('door', 50, 25, 10), x: 50, y: 25}, [wall]);
 

@@ -17,7 +17,7 @@ import {snapToGrid, getViewportCenter, DEFAULT_GRID_STEP} from '@modules/floorEd
 import {ROOM_WIDTH, ROOM_HEIGHT, ROOM_BOUNDARY_PADDING} from '@modules/floorEditor/utils/gridUtils';
 import {getTableDimensions, getPositionedTables, LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
 import {boundTable, findPlacement, nextTableLabel} from '@modules/floorEditor/utils/editorGeometry';
-import {applyStructureChange, attachToWall, detachOpenings, drawWall, makeStructure, MAX_STRUCTURES} from '@modules/floorEditor/utils/structureGeometry';
+import {applyStructureChange, attachToWall, detachOpenings, drawWall, dropPosition, makeStructure, MAX_STRUCTURES} from '@modules/floorEditor/utils/structureGeometry';
 import type {CanvasViewportRef, CursorPosition, PlaceTableParams} from '@modules/floorEditor/types';
 
 import StatusBar from './StatusBar';
@@ -111,8 +111,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             position: zoom.position, scale: zoom.scale});
         let element = makeStructure(type, center.x, center.y, snapStep);
 
-        element = {...element, x: Math.max(0, Math.min(roomWidth - element.width, element.x)),
-            y: Math.max(0, Math.min(roomHeight - element.height, element.y)),
+        element = {...element, ...dropPosition(element, center, structuresRef.current, snapStep, {roomWidth, roomHeight}),
             layer: Math.max(0, ...structuresRef.current.map((item) => item.layer)) + 1};
         element = attachToWall(element, structuresRef.current);
         saveStructures([...structuresRef.current, element]);
@@ -148,9 +147,11 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
 
     function finishDrawing(start: CursorPosition, end: CursorPosition) {
         if (!drawStructureType || !canUpdateFloor || structuresRef.current.length >= MAX_STRUCTURES) return;
-        const element = drawWall(start, end, snapStep, structuresRef.current);
+        const wall = drawWall(start, end, {step: snapStep, existing: structuresRef.current, room: {roomWidth, roomHeight}});
 
-        if (element) {
+        if (wall) {
+            const element = {...makeStructure('wall', wall.x, wall.y, snapStep), ...wall};
+
             saveStructures([...structuresRef.current, {...element, layer: Math.max(0, ...structuresRef.current.map((item) => item.layer)) + 1}]);
             selectStructure(element.id);
         }

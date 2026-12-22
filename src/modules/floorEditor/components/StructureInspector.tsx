@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {Box, Button, MenuItem, TextField, Typography} from '@mui/material';
 
 import type {StructureElement, StructureType} from '@/types/firestore';
@@ -33,11 +33,36 @@ function NumberField({label, value, min, max, disabled, onCommit}: {
         }}/>;
 }
 
+/** Shows every shade while the picker is open, but saves once, when it closes. */
+function ColorField({value, disabled, onCommit}: {value: string; disabled: boolean; onCommit: (value: string) => void}) {
+    const [draft, setDraft] = useState(value);
+    const input = useRef<HTMLInputElement>(null);
+    const commit = useRef(onCommit);
+
+    useEffect(() => {
+        commit.current = onCommit;
+    });
+
+    useEffect(() => {
+        const node = input.current;
+        // React's onChange fires for every shade. Only the native event marks the final choice.
+        const save = () => {if (node) commit.current(node.value);};
+
+        node?.addEventListener('change', save);
+
+        return () => node?.removeEventListener('change', save);
+    }, []);
+
+    return <TextField size='small' label='Color' type='color' value={draft} disabled={disabled} inputRef={input}
+        onChange={(event) => setDraft(event.target.value)}/>;
+}
+
 export function StructureInspector({selected, elements, layerControls, onChange, onDelete, onDuplicate, onClose, roomWidth, roomHeight}: Props) {
     const change = (patch: Partial<StructureElement>) => onChange(selected.id, patch);
+    const wall = selected.type === 'wall';
     const fields = [
         ['x', 'X', 0, roomWidth], ['y', 'Y', 0, roomHeight],
-        ['width', 'Width', 1, roomWidth], ['height', 'Height', 1, roomHeight],
+        ['width', wall ? 'Length' : 'Width', 1, roomWidth], ['height', wall ? 'Thickness' : 'Height', 1, roomHeight],
         ['rotation', 'Rotation', -360, 360],
     ] as const;
 
@@ -52,8 +77,14 @@ export function StructureInspector({selected, elements, layerControls, onChange,
             {fields.map(([key, label, min, max]) => <NumberField key={key + '-' + selected[key]} label={label} value={selected[key]}
                 min={min} max={max} disabled={selected.locked} onCommit={(value) => change({[key]: value})}/>)}
         </Box>
-        <TextField size='small' label='Color' type='color' value={selected.color} disabled={selected.locked}
-            onChange={(event) => change({color: event.target.value})}/>
+        <ColorField key={selected.id + selected.color} value={selected.color} disabled={selected.locked}
+            onCommit={(color) => {if (color !== selected.color) change({color});}}/>
+        {selected.type === 'door' && <Box role='group' aria-label='Door opening' sx={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1}}>
+            <Button variant='outlined' disabled={selected.locked}
+                onClick={() => change({hinge: selected.hinge === 'right' ? 'left' : 'right'})}>Flip hinge</Button>
+            <Button variant='outlined' disabled={selected.locked}
+                onClick={() => change({swing: selected.swing === 'down' ? 'up' : 'down'})}>Flip side</Button>
+        </Box>}
         {selected.type === 'door' || selected.type === 'window' ? <TextField select size='small' label='Wall'
             value={selected.wallId ?? ''} disabled={selected.locked} onChange={(event) => change({wallId: event.target.value || undefined})}>
             <MenuItem value=''>None</MenuItem>

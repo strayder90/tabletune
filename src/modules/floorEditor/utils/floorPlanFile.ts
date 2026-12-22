@@ -27,6 +27,8 @@ const structureSchema = z.object({
     locked: z.boolean(),
     layer: z.number().int().min(-10000).max(10000),
     wallId: z.string().min(1).max(100).optional(),
+    hinge: z.enum(['left', 'right']).optional(),
+    swing: z.enum(['up', 'down']).optional(),
 }).strict();
 
 const floorSchema = z.object({

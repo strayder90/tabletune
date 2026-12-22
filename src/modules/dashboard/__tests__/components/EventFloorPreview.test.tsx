@@ -736,4 +736,25 @@ describe('EventFloorPreview', () => {
         expect(screen.getByText('Floor map not available')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Open Floor Map'})).toBeInTheDocument();
     });
+
+    test('keeps walls in the frame with the tables and shows how doors open', () => {
+        const base = {rotation: 0, color: '#59647A', locked: false, layer: 0};
+
+        render(
+            <EventFloorPreview
+                floorMap={{...mockFloorMap, structureElements: [
+                    {...base, id: 'w', type: 'wall', x: 0, y: 0, width: 1000, height: 12},
+                    {...base, id: 'd', type: 'door', x: 100, y: 0, width: 48, height: 12, swing: 'down'},
+                    {...base, id: 'e', type: 'exit', x: 400, y: 760, width: 72, height: 40},
+                ]}}
+                tables={[makeTable({id: 't-1'})]}
+                statusMap={{}} onOpenFloor={vi.fn()}
+            />
+        );
+        const frame = screen.getByRole('img');
+
+        expect(frame.querySelector<SVGElement>('[data-structure=wall]')?.style).toMatchObject({left: '0px', top: '0px', width: '500px'});
+        expect(frame.querySelector('[data-structure=door] path')).toHaveAttribute('d', expect.stringContaining('V60'));
+        expect(frame).toHaveTextContent('OUT');
+    });
 });

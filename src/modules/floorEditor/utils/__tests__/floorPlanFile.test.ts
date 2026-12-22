@@ -96,6 +96,14 @@ describe('portable floor plans', () => {
             structureElements: [structure, structure]}}))).toThrow('IDs must be unique');
     });
 
+    it('keeps the door opening direction', () => {
+        const door = {id: 'door-1', type: 'door' as const, x: 20, y: 30, width: 48, height: 12, rotation: 0,
+            color: '#B99164', locked: false, layer: 1, hinge: 'right' as const, swing: 'down' as const};
+        const plan = serializeFloorPlan({...floor, structureElements: [door]}, []);
+
+        expect(parseFloorPlanFile(JSON.stringify(plan)).floor.structureElements).toEqual([door]);
+    });
+
     it('rejects grids that would be too dense to draw', () => {
         const plan = serializeFloorPlan(floor, [table]);
 
