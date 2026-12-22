@@ -24,13 +24,14 @@ Environment inputs fall into two groups: Vite-exposed keys consumed by the clien
 - `src/firebase/config.ts` (`firebaseConfig`) — required client keys.
 - `src/types/env.d.ts` — environment type declarations.
 - `.github/workflows/firebase-hosting-merge.yml` — secret injection.
-- `.env` — local key inventory (key names only).
+- `.claude/hooks/block-secrets.py` — blocks AI tools (Claude Code and OpenCode) from reading credential files.
 
 ## Dependencies and Relationships
 Environment inputs feed [development environment](development-environment.md), [build configuration](build-configuration.md), and the deploy workflow in [CI/CD pipelines](ci-cd-pipelines.md). The parent [infrastructure overview](infrastructure-overview.md) frames them.
 
 ## Important Considerations
 - Never log, commit, or document values for these keys; this page lists key names only.
+- `.env` files are never a documentation source. Take key names from `src/types/env.d.ts` and the workflow file.
 - Only `VITE_*` keys reach the client bundle; treat them as public configuration, not secrets. In particular, the `VITE_` prefix makes `VITE_CONTEXT7_API_KEY` client-bundle-visible if it is set at build time, even though the app does not import it.
 - A missing Firebase client key fails fast at module load, so local and CI environments must define all seven.
 

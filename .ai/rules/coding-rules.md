@@ -38,6 +38,10 @@
 - Do **NOT** modify existing desktop table behavior or introduce regressions.
 - See `.ai/context/responsive-strategy.md#responsive-data-display-strategy` for full spec.
 
+## Credentials
+- **NEVER read, print, or copy `.env*`, private keys, or service-account files**, and never use them as a source for docs. Variable names are in `src/types/env.d.ts`.
+- **NEVER write a real credential value** into code, docs, tests, or `.ai/` — placeholders only.
+
 ## Code Quality
 - **No `console.log`, `console.warn`, or `debugger`** in committed code.
 - **No `// @ts-ignore`.** Use `// @ts-expect-error` with an inline justification comment.

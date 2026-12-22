@@ -16,6 +16,18 @@ npm run typecheck:prod # tsc --noEmit
 
 ---
 
+## Credentials — never expose them
+
+Applies to every agent:
+
+- Never open, print, copy, filter or "redact" `.env*`, private keys or service-account files, and never print resolved
+  environments (`env`, `docker compose config`, `docker inspect`).
+- Variable names are in `src/types/env.d.ts`. Never use `.env` as a source for `docs/`, `.ai/` or any other file.
+- Write placeholders only, never real values.
+- `.opencode/plugins/block-secrets.js` blocks these calls. Do not work around it; ask the user instead.
+
+---
+
 ## RTK — condensed command output
 
 Shell output is already filtered by **RTK** (a plugin rewrites each shell call to
