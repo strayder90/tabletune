@@ -79,7 +79,7 @@ Component/Page → Custom Hook → useAppSelector(selectUser) for auth
 - Mutations always call `queryClient.invalidateQueries()` on success
 - Auth state from Redux can enable/disable queries via the `enabled` option
 
-See `.ai/skills/tanstack-query/SKILL.md` for full patterns and examples.
+See `.ai/skills/data-firestore/SKILL.md` for full patterns and examples.
 
 ### Dashboard live-feed polling
 

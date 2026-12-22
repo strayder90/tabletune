@@ -212,7 +212,7 @@ the only deployed ruleset, and that indexes were snake_case while services were 
 future agents audit the real ruleset instead of a phantom stub.
 
 **✅ Done (2026-09-20).** Updated four `.ai` sources to the current reality + P0/P1 **RESOLVED** markers:
-`.ai/rules/firebase-rules.md`, `.ai/skills/firebase/SKILL.md`, `.ai/architecture/permissions-matrix.md`,
+`.ai/rules/firebase-rules.md`, `.ai/skills/data-firestore/SKILL.md`, `.ai/architecture/permissions-matrix.md`,
 `.ai/context/known-issues.md`. Lesson + audit trail recorded in `.ai/memory/lessons-learned.md`.
 
 ### 2d. (Optional) deploy-verification marker

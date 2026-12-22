@@ -1,0 +1,159 @@
+# Restaurant schedule and floor
+
+Day-to-day restaurant bookings without an event: the schedule, the restaurant floor and their shared editor. Event
+bookings and the reservation list are in [Reservations](reservations.md). Code: `src/modules/reservations/schedule/`,
+rules in `src/services/reservations.ts` and `src/utils/venue-time.ts`.
+
+## Schedule workspace
+
+The `/operations/reservations/schedule` workspace uses the shared page shell, header and responsive `lg` container.
+The header opens the shared navigation drawer on desktop and mobile. The calendar sits below the header in a bordered panel with its own scrolling area. On the current service day,
+the grid initially scrolls to the current time. The workspace supports service-day bookings without an event.
+It uses the active venue's floor map, timezone and service hours. Day view positions bookings by table and
+arrival time and optional duration, while week and month views summarize dates. Staff can create, edit, move and resize bookings with
+reservation permissions. The selected date's occupancy counts distinct tables with checked-in bookings.
+Bookings outside opening hours remain visible and can be created. Overnight service periods retain their
+opening date. Missing hours default to 08:00–23:00 daily. An unset timezone uses the device zone
+until configured in the venue form.
+
+## Event bookings on the schedule
+
+Event reservations remain in the same `reservations` collection. The schedule displays their stored local arrival
+date and time using a short visual marker. No end time is written. Unassigned active bookings appear in the Assign reservations picker. Assigned entries without a usable time or visible table remain in a separate notice. The event workflow remains available for editing those bookings.
+When an event is active, the schedule shows only that event's reservations and original floor. Without an active
+event it shows only restaurant service reservations and the active restaurant floor. Switching contexts leaves both
+sets of records unchanged. Event blocks open details and can be dragged to change the stored local date, time and table.
+The table transaction rejects another reservation assigned to that event's table, regardless of time. The floor action opens
+the corresponding event or restaurant floor.
+Add Reservation opens the existing event form in place when an event is active, with the selected work date and event.
+
+## Restaurant floor
+
+The dashboard opens `/operations/reservations/floor/:floorId` for the active venue's restaurant floor. This uses the
+shared read-only floor canvas and displays bookings for the selected service date. Selecting a free table
+opens the restaurant editor with that table selected. Selecting a booked table shows its active bookings,
+with edit and check-in actions when permitted. The editor uses the same service reservation writes and
+table conflict transactions as the schedule. The reservations list also supports Restaurant service,
+including date and table columns, and uses the venue setting and active event to select the booking context.
+
+## Which mode applies
+
+The reservations route opens the active event when one exists. Without an active event, the venue setting
+`dayToDayBusiness` enables restaurant service. Missing or false settings remain event-based. An explicit `eventId`
+selects a valid event explicitly, even without an active event. Legacy `mode=restaurant` links cannot override the venue setting. A new floor booking saves as pending, appears in the list's Pending card and uses the same
+service document for the scheduler and floor status. Existing confirmed bookings also appear in Pending.
+The restaurant list filters by `serviceDate` before calculating status counts and search results. Work date defaults
+to the venue's current local date and can be changed with the date picker or day arrows. Event queries remain unfiltered by work date.
+The page hides the event selector in restaurant mode and retains it in explicit event mode.
+The selector offers event IDs only. The schedule guard allows an active event or an enabled day-to-day venue.
+
+## Booking editor
+
+The compact editor pairs Work date with Guests at equal widths directly above Starts and Ends. Floor and schedule
+edits pair Status with Reserved by. Floor status offers Free, Reserved and Occupied, saving completed, confirmed and checked-in respectively.
+The new schedule reservation form instead displays an optional Tag using the shared reservation tag options. New
+unassigned schedule and restaurant list bookings save as waiting, which the list counts and filters under Waiting.
+Their detail table action opens the active floor for assignment. Assigning a table confirms the booking. Floor adds
+retain their assigned-table status. Schedule and floor edits retain their Status control and existing tag. Tags participate in draft restoration and writes.
+Restaurant list details open the assigned floor with a table highlight. Selecting that table or Check opens the shared
+check-in confirmation. The restaurant editor offers confirmed deletion when the operator has delete access.
+Restaurant list add/edit forms display one Tag alongside Reserved by in place of Status. List edits preserve
+the existing status. Floor add/edit forms display Tag full width above Status and Reserved by.
+New schedule and list forms use the Add to Wait List title with a no-table-assigned detail.
+Edits preselect the saved tag and include tag changes in dirty tracking and update writes.
+
+## Releasing a table
+
+Free clears the service booking's `tableId` and completes it. The transaction removes only that booking's lock entry,
+and the schedule excludes completed service bookings from blocks, assignment lists and totals. The floor clears the
+highlight after release and ignores stale highlights on free tables. New bookings cannot be created as Free.
+An unchanged displayed choice
+preserves its original legacy status. Occupied requires an assigned table. The floor's scheduled-booking switch appears above the contact fields and hides first and last
+name while requiring a booking selection. Phone and email remain visible. Changing Starts sets Ends one hour later
+in the venue timezone when an existing end is present, including overnight rollover. New bookings may leave Ends
+blank. Create and Save require valid names or a scheduled selection, a work date, a positive guest count and a valid
+arrival time. Notes follow these fields. The schedule
+opens the existing restaurant floor from the Table action in edit mode. New reservations hide that action. Selecting a table returns to the draft, and Back
+leaves the draft unchanged. The floor displays daily statuses and checks date conflicts and table capacity.
+
+## Assigning a table
+
+The “Assign reservations” button opens a searchable picker of unassigned or other-floor service entries for the selected day,
+with inline guest name, time and guest count separated by hyphens.
+The picker pages results in groups of three, with Load more and Previous controls. Search filters the full list and resets the page.
+independent of status filters and guest search. Selecting an entry opens
+`ReservationDetailModal`. Its assignment action opens the same floor
+for the existing booking. `AssignTableConfirmation` is shared with the event assignment page. Confirming writes the
+table and confirmed status atomically, checking the original table and venue scope before the write. A successful
+assignment stays on the floor with a success banner and no pulse; cancellation and errors leave the operator on the floor.
+The confirmation follows the floor check-in dialog styling, including its divider, body spacing, outlined actions
+and pending progress indicator.
+Scheduled bookings open the details modal. Its view action opens the active floor with `?highlight=` for the assigned
+table. `FloorCanvas` uses the shared `TableShape` operational pulse and the usual reserved blue border. Normal table
+clicks do not move the highlight.
+
+## Search, dates and grid
+
+Guest-name search expands and fades in from the right beside the date, with an animated collapse and reduced-motion
+support. Vertical padding inside the animated wrapper keeps the focused floating label visible. The closed field is inert
+and hidden from assistive technology. Search supports clearing, Escape and click-away without moving focus. Search highlights
+matching blocks and period cards without hiding other bookings. The day grid scrolls
+to the first visible match. Conflict messages use the shared error banner treatment with a red left border.
+The exact table-conflict message dismisses after five seconds. Repeated conflicts restart the timer and other errors
+remain visible. Normal floor date arrows shift the working date and query; assignment mode hides date controls.
+`ScheduleGrid` sorts columns with a numeric-aware label collator and preserves input order for equal labels.
+The schedule toolbar and shared editor display dates as `DD/MM/YYYY` and pass `YYYY-MM-DD` to state and persistence.
+Mouse pointer capture pans empty grid surfaces on both axes. Booking controls, touch gestures and native scrolling remain available.
+The scroll region hides browser scrollbars and is focusable with a visible keyboard focus indicator.
+
+## Assignment rules on the floor
+
+During assignment, the floor displays the normal service-date statuses and checks date conflicts separately.
+Existing-reservation assignment accepts only tables displayed as Free. Reserved or Occupied clicks show
+`FloorPlanNotice` with “Table has a different reservation assigned.” regardless of interval overlap. Draft assignment
+continues checking the work date and excludes the current reservation. Event assignment distinguishes its
+own table from another booking.
+Assignment mode shows a dismissible `PageInfoBanner` beneath the floor header until assignment completes. It has no
+timeout. Restaurant Starts and Ends use `FormTimePicker` with controlled closing. Desktop closes after selecting
+either list option, preserving the other time section. The mobile clock keeps hour selection open until minutes
+are selected. Exact minutes can also be entered in the field.
+ScheduleSummary opens `RestaurantFloorPage` for the selected date and active floor. Assignment hides Today and
+Working date. A restored assignment on another date shows `PageInfoBanner` with an action to return to the original
+reservation or draft date before assigning.
+`ScheduleToolbar` filters by Free, Reserved or Occupied. Free shows tables without active bookings on the selected
+day; Reserved and Occupied filter booking status. `ScheduleGrid` keeps the current-time line below sticky headers.
+`SchedulePeriodOverview` colors reservation, guest and seated counts purple, green and orange. Successful changes
+use `SuccessBanner` and dismiss after five seconds. Table conflicts show the shared service error message directly.
+Schedule details offer Check for assigned reserved bookings with update access. Unassigned bookings hide Check.
+Schedule blocks use the shared floor
+status colors, blue for reserved and orange for occupied. Floor reservation details omit Add reservation.
+Create or Save writes the booking and table together using the existing conflict transaction. The floor fixes the selected table and offers
+a searchable Guest name selector for assigning unassigned scheduled bookings. Options display guest name, time and
+guest count separated by hyphens. Assignment updates
+the existing booking atomically and rejects bookings already assigned elsewhere. Legacy unassigned
+service bookings remain eligible. Create and Save submit new and existing bookings respectively.
+The selected booking must remain eligible for the venue and work date. Save requires a change from
+the initial values and is disabled again when changes are reverted, including times and contact details.
+Existing overnight bookings remain valid, and end times earlier than the start roll into the next day. A future
+following-day start control may be useful for overnight service. Successful writes invalidate schedule queries.
+
+## Routes and dialogs
+
+Table actions use `/tables/:tableId/add` and `/tables/:tableId/details` beneath the floor route.
+`RestaurantBookingDialog` shows an inline loading indicator while required data and authentication resolve,
+then opens the editor. A failure displays an actionable error dialog.
+Editing uses `/tables/:tableId/reservations/:reservationId/edit`. The service date is retained in the URL.
+
+The schedule assignment picker includes unassigned active-event bookings as well as unplaced service bookings. Event selections navigate to the existing event assignment page. Assigned event records that cannot be placed remain in the notice.
+
+## Double booking
+
+- Assigned-table mutations use `writeReservationAtomically` and per-table `reservationTableLocks` documents.
+  Transactions serialize concurrent app writes, check one active reservation per table per service date or event and
+  capacity, and release locks
+  when bookings move, end or are deleted. Existing records seed a lock on first use. Deploy the matching rules,
+  indexes and client together. Restaurant bookings and each event have independent availability. Restaurant table
+  conflicts apply only to the same work date, including checked-in bookings. Direct privileged
+  or modified-client writes are outside the client-side date check; a trusted server would be needed to enforce the
+  same policy against modified clients. Existing duplicate assignments require manual reconciliation.
+  Deploy the updated Firestore rules before the client to support nullable Ends.

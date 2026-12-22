@@ -54,6 +54,28 @@ target is itself gated, so a redirect would loop. A denied route renders an inli
 - Dialog URLs are sibling routes under their `PermissionGuard` groups (e.g. the event-floor
   `operations/events/:eventId/floors/:floorId/tables/:tableId/{add,details,edit}` routes), not in-page state.
 
+### Schedule, event and reservation guards
+
+`/operations/reservations/schedule` uses the dashboard and reservations READ guards inside `DashboardLayout`. Its shared page header opens the navigation drawer on desktop and mobile and provides a back action to the reservations list.
+
+`/operations/reservations/floor/:floorId` and its table action routes use the same guards and open the
+selected venue's operational floor. The floor route without an ID remains available for the active floor.
+The reservation schedule and restaurant floor routes use `ReservationScheduleGuard`. It waits for the selected venue and active event, then allows the schedule when an event is active or Day to day operations is enabled. Restaurant floor links redirect to the schedule while an event is active. The reservation list resolves its mode from the same venue setting and event context.
+
+Event and reservation direct routes additionally use centralized visibility guards. `EventVisibilityGuard` redirects every
+role away from a `draft` event, while `ReservationVisibilityGuard` resolves the linked event before admitting a reservation
+route. These guards use the same centralized hook projection and do not change Firestore ACLs.
+
+Reservations are guarded by **one shared pathless `ReservationVisibilityGuard`** inside the `reservations` READ
+`PermissionGuard`, wrapping both `operations/reservations` (list) and
+`operations/reservations/:reservationId/details` (modal). Sharing the element position keeps the `ReservationsPage`
+instance — and its local event/status-card/search/page state — alive across list↔details. The guard is
+**non-blocking**: pending or unresolved reads render `<Outlet/>`, and only a settled hidden decision redirects to the list
+(`replace`). `/edit` and `/assign/:reservationId` keep their own guard nested inside the UPDATE `PermissionGuard`; that
+layer is pre-existing, so list↔edit still remounts `ReservationsPage`. **Known issue:** `EventVisibilityGuard` and the
+events/tables/floor-plan routes still use the blocking full-page spinner pattern — recorded in
+[Known Issues](../../.ai/context/known-issues.md).
+
 ## Placeholder Pages
 
 Future-phase features use `PlaceholderPage` which shows a phase badge and coming-soon message:

@@ -34,7 +34,7 @@
 See `.ai/context/responsive-strategy.md` for the full strategy. These are the non-negotiable rules:
 
 1. **Mobile-first**: always use `min-width` breakpoints (via MUI's `{xs}|sm|md|lg|xl` object syntax). Never use `max-width`.
-2. **MUI Grid for page layout**: use `<Grid container>` + `<Grid item size={{xs: 12, md: 6}}>` — never raw CSS `display: grid`.
+2. **MUI Grid for page layout**: use `<Grid container>` + `<Grid size={{xs: 12, md: 6}}>` — never raw CSS `display: grid`.
 3. **Responsive `sx` over media queries**: component-level responsive styles go in the `sx` prop with responsive objects, never in SASS media queries.
 4. **SASS media queries**: only for global/base elements (body, html, app-level containers), and must use `min-width`.
 5. **Touch targets**: minimum 44x44px for all interactive elements (buttons, links, inputs).

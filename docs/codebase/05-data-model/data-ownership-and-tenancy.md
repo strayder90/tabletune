@@ -38,7 +38,7 @@ Ownership conventions:
 
 ## Dependencies and Relationships
 
-Tenant scoping is enforced by [Authorization and RBAC](../06-auth-and-security/authorization-and-rbac.md) and visualized in [Multi-Tenant Isolation](../06-auth-and-security/multi-tenant-isolation.md). The relationship map is in [Entity Relationships](../05-data-model/entity-relationships.md). An external reference is [Security Audit](../../security/security-audit.md).
+Tenant scoping is enforced by [Authorization and RBAC](../../pages/permissions.md) and visualized in [Multi-Tenant Isolation](data-ownership-and-tenancy.md). The relationship map is in [Entity Relationships](../05-data-model/entity-relationships.md). An external reference is [Security Audit](../../security/security-audit.md).
 
 ## Important Considerations
 
@@ -49,7 +49,7 @@ Tenant scoping is enforced by [Authorization and RBAC](../06-auth-and-security/a
 
 ## Related Documentation
 
-- [Multi-Tenant Isolation](../06-auth-and-security/multi-tenant-isolation.md)
+- [Multi-Tenant Isolation](data-ownership-and-tenancy.md)
 - [Security Audit](../../security/security-audit.md)
 - [Database Schema](../05-data-model/database-schema.md)
 

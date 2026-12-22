@@ -38,7 +38,7 @@ The workflow injects the seven `VITE_FIREBASE_*` keys from GitHub secrets and wr
 
 ## Dependencies and Relationships
 
-Deployment consumes [Build and Release](../10-deployment-and-operations/build-and-release.md) and must apply the rules described in [Firestore Security Rules](../06-auth-and-security/firestore-security-rules.md). Manual rule deployment is covered in [Operational Runbooks](../10-deployment-and-operations/operational-runbooks.md). External reference is [Pages: Deployment](../../pages/deployment.md).
+Deployment consumes [Build and Release](../10-deployment-and-operations/build-and-release.md) and must apply the rules described in [Firestore Security Rules](../../pages/permissions.md). Manual rule deployment is covered in [Operational Runbooks](../10-deployment-and-operations/operational-runbooks.md). External reference is [Pages: Deployment](../../pages/deployment.md).
 
 ## Important Considerations
 
@@ -50,7 +50,7 @@ Deployment consumes [Build and Release](../10-deployment-and-operations/build-an
 ## Related Documentation
 
 - [Pages: Deployment](../../pages/deployment.md)
-- [Firestore Security Rules](../06-auth-and-security/firestore-security-rules.md)
+- [Firestore Security Rules](../../pages/permissions.md)
 - [Operational Runbooks](../10-deployment-and-operations/operational-runbooks.md)
 
 ## Documentation Status

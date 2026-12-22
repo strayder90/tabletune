@@ -26,7 +26,7 @@ Authentication operations are implemented in `src/modules/authorization/services
 - `src/modules/authorization/services/authService.ts` (`subscribeToAuthState`) — auth operations.
 
 ## Dependencies and Relationships
-Firebase services underpin [Firestore Architecture](firestore-architecture.md) and the client chains in [Frontend Service Access](../03-frontend/frontend-services.md). External product status is also recorded in [External Integrations](../08-api-and-integrations/external-integrations.md). Adjacent hub: [Data Model Overview](../05-data-model/data-model-overview.md).
+Firebase services underpin [Firestore Architecture](firestore-architecture.md) and the client chains in [Frontend Service Access](../../pages/tanstack-query-hooks.md). External product status is also recorded in [External Integrations](../02-infrastructure/external-infrastructure.md). Adjacent hub: [Data Model Overview](../05-data-model/data-model-overview.md).
 
 ## Important Considerations
 Use key names only: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_MEASUREMENT_ID`. Never log or commit their values. Only `VITE_*` variables are bundled to the client; keys such as `FIREBASE_TOKEN` and `FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO` are tooling or secret material. Do not document Storage, Messaging, or Analytics as active integrations.

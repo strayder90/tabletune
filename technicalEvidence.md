@@ -7,13 +7,13 @@
 **TableTune** is a multi-tenant venue reservation and operations application for hospitality venues (nightclubs, restaurants, bars, lounges, event spaces). It supports venues/tenants, tables and floor maps, a floor editor, events, reservations, guests, staff/users, roles and permissions, activity logs, and analytics. The product is intended for mobile-first operational use in dark, high-pressure environments.
 
 - Product overview: [`docs/index.md`](docs/index.md), [`docs/docs-summary.md`](docs/docs-summary.md), [`docs/architecture/overview.md`](docs/architecture/overview.md).
-- Roadmap and phasing: [`docs/roadmap.md`](docs/roadmap.md), [`docs/progress.md`](docs/progress.md).
+- Roadmap and phasing: [`docs/roadmap.md`](docs/roadmap.md), [`docs/archive/progress.md`](docs/archive/progress.md).
 
 **Stack (verified from [`package.json`](package.json) and docs):** React 19, TypeScript (strict), Vite 8, MUI 9 + Emotion 11 + SASS, React Router 7 (`useRoutes`), Redux Toolkit 2 + redux-persist, React Hook Form 7 + Zod 4, TanStack Query 5, Firebase 12 (Auth + Firestore), Vitest 4 + React Testing Library. There is no custom backend server in the repository; Firebase is the backend-as-a-service.
 
 **Domain model.** Multi-tenant isolation is anchored on `users/{uid}` as the source of truth for organization, venue membership, role, and permissions. Security is enforced at the Firestore rules layer, not the frontend. The RBAC model is an org-scoped bitmask CRUD model with a permission catalog and seeded default roles. See [`.ai/architecture/permissions-matrix.md`](.ai/architecture/permissions-matrix.md), [`docs/phase-2-rbac-summary.md`](docs/phase-2-rbac-summary.md), and [`docs/security/roles-refactor.md`](docs/security/roles-refactor.md).
 
-**MVP phasing (per [`docs/roadmap.md`](docs/roadmap.md) / [`docs/progress.md`](docs/progress.md)):** Phase 1 Foundation, Phase 2 Tables, and Phase 3 Reservations are marked complete; Phase 4 Staff core is complete; Phase 5 Activity Logs has a completed data layer. These are repo-reported statuses, not re-tested here.
+**MVP phasing (per [`docs/roadmap.md`](docs/roadmap.md) / [`docs/archive/progress.md`](docs/archive/progress.md)):** Phase 1 Foundation, Phase 2 Tables, and Phase 3 Reservations are marked complete; Phase 4 Staff core is complete; Phase 5 Activity Logs has a completed data layer. These are repo-reported statuses, not re-tested here.
 
 ---
 
@@ -44,7 +44,7 @@ flowchart LR
     V --> F["Final response"]
 ```
 
-**Pipeline contract** (from [`.ai/orchestration/execution-flow.md`](.ai/orchestration/execution-flow.md)):
+**Pipeline contract** (from [`.ai/orchestration/execution-flow.md`](docs/archive/ai-system/orchestration/execution-flow.md)):
 
 `USER REQUEST → ORCHESTRATOR → [BUSINESS-ANALYST] → PLANNER → ARCHITECT → [DESIGNER] / [MIGRATION-AGENT] → CODER → [AUDITOR] → [DOCS-WRITER] → DOCS-SYNC (mandatory) → REVIEWER → TESTER → VALIDATOR → [REMEDIATION-ENGINEER (on auditor findings; re-runs DOCS-SYNC)] → FINAL RESPONSE`
 
@@ -59,20 +59,20 @@ All 13 files exist under `.opencode/agents/`. Permission fields are taken from e
 | Agent | File | Mode | Permissions | Role |
 |---|---|---|---|---|
 | Orchestrator | [`orchestrator.md`](.opencode/agents/orchestrator.md) | all (primary) | edit deny; bash ask; task allow to 12 subagents | Classifies requests, routes context, delegates, enforces gates, escalates |
-| Business Analyst | [`business-analyst.md`](.opencode/agents/business-analyst.md) | subagent | edit allow; bash ask; task deny | Requirements, feasibility, business documentation |
+| Business Analyst | [`business-analyst.md`](docs/archive/ai-system/agents/business-analyst.md) | subagent | edit allow; bash ask; task deny | Requirements, feasibility, business documentation |
 | Planner | [`planner.md`](.opencode/agents/planner.md) | subagent | edit deny; bash ask; task deny | Scope, acceptance criteria, risk flags |
-| Architect | [`architect.md`](.opencode/agents/architect.md) | subagent | edit deny; bash ask; task deny | Module boundaries, data flow, file plan |
-| Designer | [`designer.md`](.opencode/agents/designer.md) | subagent | edit deny; bash ask; task deny | Component specs, tokens, responsive layout |
-| Migration Agent | [`migration-agent.md`](.opencode/agents/migration-agent.md) | subagent | edit allow; bash ask; task deny | Firestore schema, migrations, rules updates |
+| Architect | [`architect.md`](docs/archive/ai-system/agents/architect.md) | subagent | edit deny; bash ask; task deny | Module boundaries, data flow, file plan |
+| Designer | [`designer.md`](docs/archive/ai-system/agents/designer.md) | subagent | edit deny; bash ask; task deny | Component specs, tokens, responsive layout |
+| Migration Agent | [`migration-agent.md`](docs/archive/ai-system/agents/migration-agent.md) | subagent | edit allow; bash ask; task deny | Firestore schema, migrations, rules updates |
 | Coder | [`coder.md`](.opencode/agents/coder.md) | subagent | edit allow; bash allow; task deny | Implementation + tests + docs-sync report |
 | Auditor | [`auditor.md`](.opencode/agents/auditor.md) | subagent | edit deny; bash allow; task allow | Bug, race, security, and stability audit |
 | Docs Writer | [`docs-writer.md`](.opencode/agents/docs-writer.md) | subagent | edit allow; bash ask; task deny | Documentation creation/update |
 | Reviewer | [`reviewer.md`](.opencode/agents/reviewer.md) | subagent | edit deny; bash ask; task deny | Severity-ranked code review |
-| Tester | [`tester.md`](.opencode/agents/tester.md) | subagent | edit deny; bash allow; task deny | Runtime/edge-case validation |
-| Validator | [`validator.md`](.opencode/agents/validator.md) | subagent | edit deny; bash ask; task deny | Acceptance and traceability verdict |
-| Remediation Engineer | [`remediation-engineer.md`](.opencode/agents/remediation-engineer.md) | subagent | edit allow; bash allow; task deny | Fix validated findings; re-run docs-sync |
+| Tester | [`tester.md`](docs/archive/ai-system/agents/tester.md) | subagent | edit deny; bash allow; task deny | Runtime/edge-case validation |
+| Validator | [`validator.md`](docs/archive/ai-system/agents/validator.md) | subagent | edit deny; bash ask; task deny | Acceptance and traceability verdict |
+| Remediation Engineer | [`remediation-engineer.md`](docs/archive/ai-system/agents/remediation-engineer.md) | subagent | edit allow; bash allow; task deny | Fix validated findings; re-run docs-sync |
 
-Notable design choices: read-only roles (planner, architect, designer, reviewer, validator) cannot edit; only coder, docs-writer, migration-agent, remediation-engineer, and business-analyst may edit; the auditor and tester may run bash to verify but not edit; the orchestrator delegates but never edits. The ecosystem map is documented in [`docs/ai-ecosystem.md`](docs/ai-ecosystem.md) and [`.opencode/README.md`](.opencode/README.md).
+Notable design choices: read-only roles (planner, architect, designer, reviewer, validator) cannot edit; only coder, docs-writer, migration-agent, remediation-engineer, and business-analyst may edit; the auditor and tester may run bash to verify but not edit; the orchestrator delegates but never edits. The ecosystem map is documented in [`docs/archive/ai-ecosystem.md`](docs/archive/ai-ecosystem.md) and [`.opencode/README.md`](.opencode/README.md).
 
 ---
 
@@ -82,29 +82,29 @@ Notable design choices: read-only roles (planner, architect, designer, reviewer,
 
 | Skill | Purpose |
 |---|---|
-| [`accessibility`](.ai/skills/accessibility/SKILL.md) | ARIA, labels, focus, keyboard navigation |
-| [`architecture`](.ai/skills/architecture/SKILL.md) | Module design and adding features |
-| [`brainstorming`](.ai/skills/brainstorming/SKILL.md) | Structured design exploration before implementation |
-| [`business-analysis`](.ai/skills/business-analysis/SKILL.md) | Business logic analysis, feasibility, documentation |
-| [`code-review`](.ai/skills/code-review/SKILL.md) | Production-grade review rubric |
-| [`dependency-maintenance`](.ai/skills/dependency-maintenance/SKILL.md) | Context7-backed audits, upgrades, CI/CD review |
-| [`dispatching-parallel-agents`](.ai/skills/dispatching-parallel-agents/SKILL.md) | Running independent tasks in parallel |
-| [`docker`](.ai/skills/docker/SKILL.md) | Container commands |
-| [`firebase`](.ai/skills/firebase/SKILL.md) | Service layer, auth listener, error handling |
-| [`performance`](.ai/skills/performance/SKILL.md) | Code splitting and memoization |
-| [`react`](.ai/skills/react/SKILL.md) | Component patterns and hooks rules |
-| [`react-hook-form`](.ai/skills/react-hook-form/SKILL.md) | Form hook, register, setError |
-| [`react-router`](.ai/skills/react-router/SKILL.md) | Route config, auth guard, redirect |
-| [`redux`](.ai/skills/redux/SKILL.md) | Slices, thunks, selectors, store |
+| [`accessibility`](docs/archive/ai-system/skills/accessibility/SKILL.md) | ARIA, labels, focus, keyboard navigation |
+| [`architecture`](docs/archive/ai-system/skills/architecture/SKILL.md) | Module design and adding features |
+| [`brainstorming`](docs/archive/ai-system/skills/brainstorming/SKILL.md) | Structured design exploration before implementation |
+| [`business-analysis`](docs/archive/ai-system/skills/business-analysis/SKILL.md) | Business logic analysis, feasibility, documentation |
+| [`code-review`](docs/archive/ai-system/skills/code-review/SKILL.md) | Production-grade review rubric |
+| [`dependency-maintenance`](docs/archive/ai-system/skills/dependency-maintenance/SKILL.md) | Context7-backed audits, upgrades, CI/CD review |
+| [`dispatching-parallel-agents`](docs/archive/ai-system/skills/dispatching-parallel-agents/SKILL.md) | Running independent tasks in parallel |
+| [`docker`](docs/archive/ai-system/skills/docker/SKILL.md) | Container commands |
+| [`firebase`](docs/archive/ai-system/skills/firebase/SKILL.md) | Service layer, auth listener, error handling |
+| [`performance`](docs/archive/ai-system/skills/performance/SKILL.md) | Code splitting and memoization |
+| [`react`](docs/archive/ai-system/skills/react/SKILL.md) | Component patterns and hooks rules |
+| [`react-hook-form`](docs/archive/ai-system/skills/react-hook-form/SKILL.md) | Form hook, register, setError |
+| [`react-router`](docs/archive/ai-system/skills/react-router/SKILL.md) | Route config, auth guard, redirect |
+| [`redux`](docs/archive/ai-system/skills/redux/SKILL.md) | Slices, thunks, selectors, store |
 | [`replicating-native-mobile-filters`](.ai/skills/replicating-native-mobile-filters/SKILL.md) | Native mobile filter picker recipe |
 | [`syncing-docs-to-diff`](.ai/skills/syncing-docs-to-diff/SKILL.md) | Mandatory diff-driven docs-sync gate |
-| [`systematic-debugging`](.ai/skills/systematic-debugging/SKILL.md) | Root-cause investigation before fixes |
-| [`tanstack-query`](.ai/skills/tanstack-query/SKILL.md) | TanStack Query 5 + Firestore patterns |
+| [`systematic-debugging`](docs/archive/ai-system/skills/systematic-debugging/SKILL.md) | Root-cause investigation before fixes |
+| [`tanstack-query`](docs/archive/ai-system/skills/tanstack-query/SKILL.md) | TanStack Query 5 + Firestore patterns |
 | [`testing`](.ai/skills/testing/SKILL.md) | Vitest + RTL, Firebase mocking |
-| [`typescript`](.ai/skills/typescript/SKILL.md) | Strict mode, types, aliases |
+| [`typescript`](docs/archive/ai-system/skills/typescript/SKILL.md) | Strict mode, types, aliases |
 | [`ui`](.ai/skills/ui/SKILL.md) | MUI 9 `sx`/`styled`, SASS rules |
-| [`using-superpowers`](.ai/skills/using-superpowers/SKILL.md) | Meta-skill discovery and activation |
-| [`zod`](.ai/skills/zod/SKILL.md) | Schema definition, Zod 4 syntax |
+| [`using-superpowers`](docs/archive/ai-system/skills/using-superpowers/SKILL.md) | Meta-skill discovery and activation |
+| [`zod`](docs/archive/ai-system/skills/zod/SKILL.md) | Schema definition, Zod 4 syntax |
 
 ---
 
@@ -114,13 +114,13 @@ Notable design choices: read-only roles (planner, architect, designer, reviewer,
 
 | Workflow | Purpose |
 |---|---|
-| [`add-component-workflow.md`](.ai/workflows/add-component-workflow.md) | Add a component consistently |
-| [`add-form-workflow.md`](.ai/workflows/add-form-workflow.md) | Add a form with validation |
+| [`add-component-workflow.md`](docs/archive/ai-system/workflows/add-component-workflow.md) | Add a component consistently |
+| [`add-form-workflow.md`](docs/archive/ai-system/workflows/add-form-workflow.md) | Add a form with validation |
 | [`add-module-workflow.md`](.ai/workflows/add-module-workflow.md) | Add a feature module |
 | [`build-workflow.md`](.ai/workflows/build-workflow.md) | Build steps |
 | [`development-workflow.md`](.ai/workflows/development-workflow.md) | Day-to-day development loop |
 | [`docs-drift-check.md`](.ai/workflows/docs-drift-check.md) | Documentation drift check |
-| [`firebase-service-workflow.md`](.ai/workflows/firebase-service-workflow.md) | Firebase service layer work |
+| [`firebase-service-workflow.md`](docs/archive/ai-system/workflows/firebase-service-workflow.md) | Firebase service layer work |
 | [`lint-workflow.md`](.ai/workflows/lint-workflow.md) | Lint procedure |
 | [`test-workflow.md`](.ai/workflows/test-workflow.md) | Test procedure |
 
@@ -176,7 +176,7 @@ Agent permissions (from frontmatter) enforce separation of concerns: the orchest
 The central engineering idea is **externalized context**. Rather than relying on a long prompt, project knowledge lives in versioned files that agents load on demand.
 
 - `.ai/` = 97 files (verified): `architecture/` 10, `context/` 10, `memory/` 5, `orchestration/` 6, `rules/` 10, `skills/` 23 (`SKILL.md`), `workflows/` 9.
-- `docs/codebase/` = 102 files (verified) — a navigation hub indexed by [`docs/codebase/README.md`](docs/codebase/README.md) with maintenance rules in [`docs/codebase/DOCUMENTATION-MAINTENANCE.md`](docs/codebase/DOCUMENTATION-MAINTENANCE.md).
+- `docs/codebase/` = 102 files (verified) — a navigation hub indexed by [`docs/codebase/README.md`](docs/codebase/README.md) with maintenance rules in [`docs/archive/codebase/DOCUMENTATION-MAINTENANCE.md`](docs/archive/codebase/DOCUMENTATION-MAINTENANCE.md).
 - `.ai/orchestration/context-routing.md` defines a change-type → context matrix, and the orchestrator injects the smallest useful packet per stage (baseline + change-type files + affected page docs + prior stage output).
 - `.ai/memory/` holds repository intelligence, architectural decisions, module/dependency maps, and a 230 KB [`lessons-learned.md`](.ai/memory/lessons-learned.md).
 
@@ -309,7 +309,7 @@ Dates are grounded in commits/buckets where cited; stage boundaries are **Inferr
 - **Problem:** move from a legacy role model to org-scoped bitmask CRUD + capabilities with seeded defaults.
 - **Why complex:** touched data model, rules, services, hooks, UI, tests, migrations, and docs while preserving tenant isolation.
 - **Resolution:** deterministic role IDs `<orgId>:kind`, a 12-document permission catalog, bitmask utilities, edit-only role UI, a dry-run-by-default migration script, and a runbook.
-- **Evidence:** commits [`064964d`](https://github.com/strayder90/tabletune/commit/064964d4c5f7b1abf1d3eef25c5a1aefe626a3c5) and [`f7a0ddb`](https://github.com/strayder90/tabletune/commit/f7a0ddb72d18e51df08835ca6e7d6a1ba4167368); [`docs/security/roles-refactor.md`](docs/security/roles-refactor.md); [`docs/security/2026-09-21-roles-permissions-bitmask-refactor.md`](docs/security/2026-09-21-roles-permissions-bitmask-refactor.md); [`scripts/migrate-role-bitmasks.mjs`](scripts/migrate-role-bitmasks.mjs).
+- **Evidence:** commits [`064964d`](https://github.com/strayder90/tabletune/commit/064964d4c5f7b1abf1d3eef25c5a1aefe626a3c5) and [`f7a0ddb`](https://github.com/strayder90/tabletune/commit/f7a0ddb72d18e51df08835ca6e7d6a1ba4167368); [`docs/security/roles-refactor.md`](docs/security/roles-refactor.md); [`docs/archive/security/2026-09-21-roles-permissions-bitmask-refactor.md`](docs/archive/security/2026-09-21-roles-permissions-bitmask-refactor.md); [`scripts/migrate-role-bitmasks.mjs`](scripts/migrate-role-bitmasks.mjs).
 - **Lesson:** ship refactors in explicit phases; "unused" Phase-1 utilities may be intentional deliverables.
 
 ### 14.3 Agent handoff blocked by permission/tier constraints
@@ -416,10 +416,10 @@ The repository run plans (`docs/superpowers/plans/`) note that host `npm test` c
 |---|---|
 | Global rules | [`AGENTS.md`](AGENTS.md) |
 | Agent config | [`opencode.json`](opencode.json), [`.opencode/README.md`](.opencode/README.md) |
-| Orchestration | [`.ai/orchestration/execution-flow.md`](.ai/orchestration/execution-flow.md), [`.ai/orchestration/context-routing.md`](.ai/orchestration/context-routing.md) |
+| Orchestration | [`.ai/orchestration/execution-flow.md`](docs/archive/ai-system/orchestration/execution-flow.md), [`.ai/orchestration/context-routing.md`](docs/archive/ai-system/orchestration/context-routing.md) |
 | Memory | [`.ai/memory/lessons-learned.md`](.ai/memory/lessons-learned.md) |
 | Knowledge index | [`.ai/README.md`](.ai/README.md), [`docs/codebase/README.md`](docs/codebase/README.md) |
-| Docs maintenance | [`docs/codebase/DOCUMENTATION-MAINTENANCE.md`](docs/codebase/DOCUMENTATION-MAINTENANCE.md) |
+| Docs maintenance | [`docs/archive/codebase/DOCUMENTATION-MAINTENANCE.md`](docs/archive/codebase/DOCUMENTATION-MAINTENANCE.md) |
 | Docs-sync | [`.ai/skills/syncing-docs-to-diff/SKILL.md`](.ai/skills/syncing-docs-to-diff/SKILL.md), [`scripts/docs-drift.mjs`](scripts/docs-drift.mjs) |
 | Graphify | [`docs/graphify.md`](docs/graphify.md), `graphify-out/graph.json` |
 | Context7 map | [`CONTEXT7_LIBRARY.md`](CONTEXT7_LIBRARY.md) |

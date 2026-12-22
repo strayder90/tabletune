@@ -329,7 +329,7 @@ Detailed rule-snippet fixes, affected files, and test plan: **see `docs/security
   escalation path exists (`venueIds` carries no authorization weight in rules; `StaffPage` uses it for staff assignment).
 - **P2b venueIds/org pivot parity**: covered by the immutable-key-presence guards on self-update (can't add/remove/
   change) + org frozen on org-mate update.
-- **P2c stale `.ai` knowledge**: corrected `.ai/rules/firebase-rules.md`, `.ai/skills/firebase/SKILL.md`,
+- **P2c stale `.ai` knowledge**: corrected `.ai/rules/firebase-rules.md`, `.ai/skills/data-firestore/SKILL.md`,
   `.ai/architecture/permissions-matrix.md`, `.ai/context/known-issues.md` — the "177-byte permissive stub / snake_case
   backup" claims are replaced with the wired hardened-ruleset reality + P0/P1 **RESOLVED** markers.
 - **P2d deploy-verification marker**: `firebase.json` → `.config/firebase/firestore.rules` is the ONE ruleset a deploy

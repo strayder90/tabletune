@@ -90,8 +90,7 @@ const CHECKS = [
             'docs/features/recent-activity-card.md',
             'docs/features/live-status-card.md',
             '.ai/context/key-patterns.md',
-            '.ai/skills/tanstack-query/SKILL.md',
-            '.ai/skills/firebase/SKILL.md',
+            '.ai/skills/data-firestore/SKILL.md',
         ],
     },
     {

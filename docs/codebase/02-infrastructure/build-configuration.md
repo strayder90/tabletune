@@ -34,7 +34,7 @@ Build and tooling configuration lives at the repository root. Vite produces the 
 - `eslint.config.mjs` — lint configuration.
 
 ## Dependencies and Relationships
-Build output feeds [CI/CD pipelines](ci-cd-pipelines.md) and [hosting and domains](hosting-and-domains.md). The tech choices are listed in [technology stack](../00-overview/technology-stack.md); the parent [infrastructure overview](infrastructure-overview.md) is the section hub.
+Build output feeds [CI/CD pipelines](ci-cd-pipelines.md) and [hosting and domains](hosting-and-domains.md). The tech choices are listed in [technology stack](../../../.ai/context/tech-stack.md); the parent [infrastructure overview](infrastructure-overview.md) is the section hub.
 
 ## Important Considerations
 - Coverage gate mismatch: 85% is enforced globally (`vitest.config.ts`) while project instructions demand at least 90% per new artifact.

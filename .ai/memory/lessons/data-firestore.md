@@ -1,0 +1,93 @@
+# Lessons: Data and Firestore
+
+> Services, queries, caching, migrations, loading states. Search this file by keyword; don't read it whole. Index: `.ai/memory/lessons-learned.md`.
+
+### 2026-09-21 — firebase-admin `cert()` validates the RSA private key: a fabricated dummy service-account JSON fails with "Failed to parse private key"
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | testing |
+| **Issue**      | When validating the Firestore migration script against the emulator, a hand-written dummy SA JSON with a fake PEM (`-----BEGIN PRIVATE KEY-----` + junk) failed at `initializeApp({credential: cert(creds)})` with `FirebaseAppError: Failed to parse private key` (Node's OpenSSL decode error), even though the Admin SDK talks only to the local emulator and never uses the credential for auth. |
+| **Fix**        | Generated a REAL RSA key (`openssl genrsa 2048`) and embedded it in the dummy SA JSON. With `FIRESTORE_EMULATOR_HOST` set, the Admin SDK then connects to the emulator fine with the (unused) dummy credential. Migration validated end-to-end: dry-run writes nothing, apply converts correctly, re-apply is a no-op, `--purge-custom` deletes only kind-less docs. |
+| **Prevention** | For Admin-SDK-vs-emulator validation, either generate a real throwaway key with `openssl` or use `firebase-admin` test creds; don't paste pseudo-PEM. Also note ESM module resolution: aux scripts mounted OUTSIDE the repo (`/aux`) cannot resolve the workspace's `node_modules` — run them from inside the workspace tree (or copy them in), and clean up after. |
+| **Files**      | `scripts/migrate-role-bitmasks.mjs` (validated, no production run) |
+
+### 2026-08-24 — isFetching guards are NOT dead after isLoading early-return
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | typescript |
+| **Issue**      | Dead-guard cleanup after an isLoading early-return nearly stripped `!isFetching` conditions — but isFetching is true during background refetches when isLoading is false; removing them would flash empty-state banners over stale data. |
+| **Prevention** | Only strip `!isLoading &&` fragments post-early-return. Treat `!isFetching` as live logic (background refetch protection), never cleanup fodder. |
+| **Files**      | `src/modules/tables/pages/TablesPage.tsx` (preserved) |
+
+### 2026-08-24 — 'First row of list query' is not 'the active record'
+
+| Field          | Value |
+|----------------|-------|
+| **Category**   | typescript |
+| **Issue**      | `useFloorMapsByVenue(...)[0]` returns most-recently-updated floor, not `activeMap === true`; multi-floor venues get wrong map prefilled in onboarding step 2 (pre-existing latent bug surfaced during review). |
+| **Fix**        | Ticketed — purpose-built `useActiveFloorMap(venueId)` exists in `@/hooks/floorMaps.hooks`; swap recommended as follow-up. |
+| **Prevention** | For semantic lookups prefer purpose-built single-record hooks/selectors over positional access into sorted lists. |
+| **Files**      | `src/modules/venues/pages/VenuesOnboardingPage.tsx` (follow-up) |
+
+### 2026-06-11 — Type casting for Firebase Timestamp in fixtures
+
+| Field          | Value                                                                                                                                                                                                                                                                                                                                     |
+|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Category**   | typescript                                                                                                                                                                                                                                                                                                                                |
+| **Issue**      | Test fixtures for `Table` and `FloorMap` interfaces contain `createdAt: {seconds: 1000, nanoseconds: 0}` — a plain object — but the interfaces expect Firebase `Timestamp` class instances. TypeScript rejects the structural mismatch: `{seconds: number, nanoseconds: number} is not assignable to type Timestamp`.                     |
+| **Fix**        | Added `as Table` / `as FloorMap` type assertions on the fixture object definitions. This tells TypeScript to accept the structurally-compatible mock data without requiring a real `Timestamp` instance.                                                                                                                                  |
+| **Prevention** | When creating fixtures for Firebase document interfaces that include `Timestamp` fields, always append `as InterfaceName` to the fixture definition. Never try to import and instantiate the real `Timestamp` class — it has complex internal state. Rule: `const mockDoc = { ..., createdAt: {seconds: N, nanoseconds: 0} } as DocType;` |
+| **Files**      | `src/hooks/__tests__/tables.hooks.test.ts`, `src/hooks/__tests__/floorMaps.hooks.test.ts`                                                                                                                                                                                                                                                 |
+
+### 2026-09-01 — delete-guard patterns + documentation epistemology
+
+- **Monotonic template-lock semantics break silently if any path cascade-cleans the reference on event delete (2026-09-01):** in-use = ANY event including past events. Never release the lock on deleteEvent — snapshots are the audit trail. Any Firestore path that cascade-removes event-to-template references on delete can silently unlock a template the system considers in-use.
+
+### 2026-09-02 — dialog slotProps stability, tsconfig variant sweep, merge-site spread order
+
+- **When a plan resolves a requirement by "already satisfied" logic (e.g. dialogs already close on mutation success), still verify the actual closing hook/navigation path at validation time — don't trust the plan claim without evidence (2026-09-02):** plan assertions about pre-existing behavior can be stale or wrong; always trace the actual effect/callback chain (onSuccess → mutate → closeForm → setIsOpen(false)) and confirm the wire exists before marking the requirement met.
+
+### 2026-09-08 — onboarding exit-loader: page-owned navigation
+
+- **A transient page-level `isLeaving` flag belongs in LOCAL state, not persisted Redux; guard-chain order is isLoading → isLeaving → error so each unrelated state stays independently reachable (2026-09-08):** placing the leave-loader after the loading guard but before the error guard means no content (Tip card, h1) leaks during an exit that coincides with a refetch or a stale error.
+
+### 2026-09-09 — free-detach-to-waiting
+
+- **A mutation returning success while discarding same-submit field edits is data loss wearing a success banner — detach/replace writes must merge `extraUpdates` into the same `updateDoc`, with type-level `Omit<'status'|'tableId'>` so the invariant can't be overridden at compile time (2026-09-09):** the initial contract dropped guestsCount/notes/date/time/tag/reservedBy on Free edits (architect-level regression caught at audit); one-write with hardcoded base fields is the fix.
+- **Firestore mock snapshots need explicit `empty: true/false` — `QuerySnapshot.empty` is a getter, not a serialized property, so `{docs: []}` makes `!snapshot.empty` throw (2026-09-09):** pre-existing mocks never touched `.empty`; new duplicate-validation tests hit it immediately.
+
+### 2026-09-09 — CreateStaffDialog gating, stale-guard refs, service batching, SR error lists
+
+- **Cross-reference name resolution must batch, not loop (2026-09-09):** in services, fetch by distinct IDs + `Promise.all` in parallel, never sequential per-row; verify "N+1 bounded" claims actually have a limit set.
+
+### 2026-09-24 — Roles/Permissions Phase-1 finish (cancel purge, rules suite, coverage gate)
+
+- **"Remove X everywhere" must distinguish live-model removal from legacy-data migration handlers (2026-09-24):** `reservations.cancel` purge removed it from catalog/defaults/rules/live docs/seed-defaults, but `migrate-role-bitmasks.mjs` KEEPS a `reservations.cancel → UPDATE` mapping — deleting it would corrupt migrations of production docs that already contain the old key. Docs that record the removal (roles-refactor.md, plan, agent-prompt) stay as the audit record; only "ships it as live" references are purge targets.
+- **Historical/migration-record docs keep the removed capability's NAME (2026-09-24):** `roles-refactor.md` legitimately retains `guests.securityNotes.view` in removal/prune context ("pruned — the capability no longer exists, nothing to rename to") — the runbook must tell operators what happens to legacy data, same class as `reservations.cancel`. A mechanically-zero residual grep conflicts with the runbook's operational precision; judge residuals by whether the reference "ships as live" or documents removal.
+
+### 2026-11-21 — Analytics & Reports pipeline (reviewer/auditor/validator/designer)
+
+- **A migration's "already canonical → skip" guard must detect BOTH stale keys AND missing new keys (2026-11-21):** a guard that only notices unknown extra keys silently no-ops an additive capability backfill on already-migrated docs; check for missing new keys too.
+- **Verify the exact code path credited with a security-relevant backfill (2026-11-21):** docs may credit a migration script when a runtime create-if-absent seed is the real mechanism, with different trigger guarantees — trace the code before trusting the claim.
+
+### 2026-11-21 — Guest Tag Mix feature removal (reviewer/validator lessons)
+
+- **Check artifact timestamps before treating a full-suite failure as a regression (2026-11-21):** an unrelated module failure in a full-suite log can predate the change under review — verify the log is newer than the diff before attributing the failure to the feature.
+
+### 2026-11-22 — reservedBy attribution change
+
+- **A field-attribution migration needs guarded derivation + proof the old field is dead (2026-11-22):** createdBy→reservedBy is sound only if the derivation guards legacy/non-string values and grep=0 + typecheck confirm createdBy is unused.
+
+### 2026-11-22 — roster-based Users chart
+
+- **Verify "no new Firestore read" by diffing for query primitives (2026-11-22):** owner identity should ride on the already-fetched venue document, not trigger a second lookup.
+
+### 2026-11-26 — Account settings inline redesign
+
+- **A local reset that restores the current user prop behind an in-flight guard stays write-free and race-safe without touching the mutation path (2026-11-26):** `useAccountForm.ts` `resetForm` re-seeds from `user` and returns early on `inFlightRef.current`; no `mutateAsync` call.
+
+### 2026-11-27 — reviewer/validator lessons
+
+- **For privileged Admin SDK CLIs, reject duplicate conflicting flags during parsing and assert no Firestore client is opened (2026-11-27):** "an error was thrown" alone proves nothing.

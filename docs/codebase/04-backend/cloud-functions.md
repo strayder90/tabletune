@@ -32,7 +32,7 @@ The absence of compute is part of the surface described in [Backend Overview](ba
 Do not invent Cloud Function names, triggers, or HTTP endpoints. Any scaffold under `.config/firebase/functions/` is non-deployable and its source is commented out. Whether the legacy function will be revived is UNKNOWN; the only verified fact is its absence from the deploy configuration. Do not describe remote claim synchronization as active.
 
 ## Related Documentation
-- [Section hub](backend-overview.md) and [External integrations](../08-api-and-integrations/external-integrations.md).
+- [Section hub](backend-overview.md) and [External integrations](../02-infrastructure/external-infrastructure.md).
 - [Project documentation index](../../index.md) and [Deployment page guide](../../pages/deployment.md).
 - [Historical functions deployment notes](../../../.ai/architecture/functions-deployment.md).
 

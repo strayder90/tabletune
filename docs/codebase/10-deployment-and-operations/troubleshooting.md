@@ -39,7 +39,7 @@ Configuration is read in `src/firebase/config.ts`; gates resolve through `usePer
 
 ## Dependencies and Relationships
 
-Diagnosis draws on [Environment Management](../10-deployment-and-operations/environment-management.md), [Authorization and RBAC](../06-auth-and-security/authorization-and-rbac.md), and [Deployment Process](../10-deployment-and-operations/deployment-process.md). External reference is [Known Issues](../../../.ai/context/known-issues.md).
+Diagnosis draws on [Environment Management](../10-deployment-and-operations/environment-management.md), [Authorization and RBAC](../../pages/permissions.md), and [Deployment Process](../10-deployment-and-operations/deployment-process.md). External reference is [Known Issues](../../../.ai/context/known-issues.md).
 
 ## Important Considerations
 

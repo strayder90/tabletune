@@ -38,7 +38,7 @@ The model is detailed in the child documents:
 
 ## Dependencies and Relationships
 
-The data model is consumed by [Backend Overview](../04-backend/backend-overview.md) and enforced by [Security Architecture](../06-auth-and-security/security-architecture.md). Its tenant keys mirror the role bitmasks described in [Roles and Permissions](../06-auth-and-security/roles-and-permissions.md). An external orientation reference is [Firestore Data Model](../../architecture/firestore-data-model.md).
+The data model is consumed by [Backend Overview](../04-backend/backend-overview.md) and enforced by [Security Architecture](../../security/security-audit.md). Its tenant keys mirror the role bitmasks described in [Roles and Permissions](../../pages/permissions.md). An external orientation reference is [Firestore Data Model](../../architecture/firestore-data-model.md).
 
 ## Important Considerations
 
@@ -50,9 +50,9 @@ The data model is consumed by [Backend Overview](../04-backend/backend-overview.
 ## Related Documentation
 
 - [Codebase README](../README.md)
-- [Documentation Maintenance](../DOCUMENTATION-MAINTENANCE.md)
+- [Documentation Maintenance](../../../.ai/skills/syncing-docs-to-diff/SKILL.md)
 - [Documentation Index](../../index.md)
-- [Security Architecture](../06-auth-and-security/security-architecture.md)
+- [Security Architecture](../../security/security-audit.md)
 - [Firestore Data Model](../../architecture/firestore-data-model.md)
 
 ## Documentation Status

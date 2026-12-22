@@ -1,6 +1,5 @@
 # Table Tune — Documentation
 
-> Last verified: 2026-11-21 — full docs↔code audit, see [Documentation Audit](documentation-audit.md)
 > **New here? Start with the [Documentation Summary](docs-summary.md) for a concise product/architecture orientation.**
 
 ## What is Tabletune?
@@ -113,8 +112,8 @@ LocalizationProvider (AdapterDayjs) wraps App inside PersistGate so every page h
 | State Management | Redux Toolkit 2 + Redux Persist 6                 |
 | Server State     | TanStack Query 5 + @tanstack-query-firebase/react |
 | Forms            | React Hook Form 7 + Zod 4                         |
-| Backend          | Firebase 12 (Auth + Firestore)                    |
-| Testing          | Vitest 4 + React Testing Library                  |
+| Backend          | Firebase 13 (Auth + Firestore)                    |
+| Testing          | Vitest 5 + React Testing Library                  |
 | Container        | Docker (Node 22, dev server at :5173)             |
 | CI/CD            | GitHub Actions → Firebase Hosting                 |
 
@@ -309,7 +308,6 @@ npm run typecheck:prod # tsc --noEmit
 |-------------------|--------------------------------------------------------------------|
 | System Overview   | [Architecture Overview](architecture/overview.md)                  |
 | Floor Editor Spec | [UI & Functional Specification](architecture/floor-editor-spec.md) |
-| Floor Editor      | [Floor Plan Editor](architecture/floor-plan-editor.md)             |
 | Firestore         | [Firestore Data Model](architecture/firestore-data-model.md)       |
 | Firestore         | [Data Model Diagram](architecture/firestore-data-model-diagram.md) |
 | Firestore         | [Indexes Visual](architecture/firestore-indexes-visual.md)         |
@@ -336,6 +334,7 @@ npm run typecheck:prod # tsc --noEmit
 | Firestore Foundation | —                        | [Firestore Foundation](pages/firestore-foundation.md)                                       |
 | TanStack Query Hooks | —                        | [TanStack Query Hooks](pages/tanstack-query-hooks.md)                                       |
 | Reservations         | —                        | [Reservations](pages/reservations.md)                                                       |
+| Restaurant schedule and floor | `/operations/reservations/schedule`, `/operations/reservations/floor/:floorId` | [Restaurant schedule](pages/restaurant-schedule.md) |
 | Activity Logs        | —                        | [Activity Logs](pages/activity-logs.md)                                                     |
 | Staff / Users        | `/admin/staff`           | [Staff / Users](pages/staff.md)                                                             |
 | Settings             | `/admin/settings`        | [Settings](pages/settings.md)                                                               |
@@ -374,18 +373,23 @@ deployment**: run `node scripts/migrate-role-bitmasks.mjs` (dry-run then `--appl
 
 ## Roadmap & Planning
 
-| Topic                   | Doc                                                                   |
-|-------------------------|-----------------------------------------------------------------------|
-| MVP Roadmap             | [Roadmap](roadmap.md)                                                 |
-| Progress Tracker        | [Progress](progress.md)                                               |
-| Settings MVP Progress   | [Settings Progress](settingsProgress.md)                              |
-| Database Implementation | [Database Implementation Roadmap](database-implementation-roadmap.md) |
+| Topic | Doc |
+|-------|-----|
+| MVP Roadmap | [Roadmap](roadmap.md) |
+| Finished plans and replaced documents | [Archive](archive/README.md) |
 
-## AI Ecosystem
+## AI tooling
 
-| Topic            | Doc                                                     |
-|------------------|---------------------------------------------------------|
-| Agent ecosystem  | [AI Ecosystem Map](ai-ecosystem.md)                     |
+| Topic | Doc |
+|-------|-----|
+| Knowledge index, skills, rules | [.ai](../.ai/README.md) |
+| OpenCode agents and pipeline | [Pipeline](../.ai/orchestration/pipeline.md) |
+
+## Codebase reference
+
+| Topic | Doc |
+|-------|-----|
+| Infrastructure, backend, data model, operations | [Codebase reference](codebase/README.md) |
 
 ## Stack Guides
 
@@ -398,14 +402,9 @@ deployment**: run `node scripts/migrate-role-bitmasks.mjs` (dry-run then `--appl
 | Data Fetching    | [TanStack Query + Firestore](stack/tanstack-query.md) |
 | Forms            | [Forms Pattern](stack/forms.md)                       |
 
-## Documentation Health
-
-| Topic                            | Doc                                       |
-|----------------------------------|-------------------------------------------|
-| Full docs↔code audit (2026-11-21) | [Documentation Audit](documentation-audit.md) |
-
 ## Development Guides
 
 | Topic | Doc                            |
 |-------|--------------------------------|
 | Setup | [Setup Guide](guides/setup.md) |
+| Test commands, baselines, CI | [Test Commands](guides/test-commands.md) |

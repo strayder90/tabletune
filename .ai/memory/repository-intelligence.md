@@ -4,7 +4,7 @@
 
 - Project: `tabletune`
 - Type: Frontend SaaS web app (venue operations)
-- Primary stack: React 19 + TypeScript 5.9 + Vite 8 + MUI 9 + Redux Toolkit + TanStack Query + Firebase 12
+- Primary stack: React 19 + TypeScript 6 + Vite 8 + MUI 9 + Redux Toolkit + TanStack Query + Firebase 13
 - Package manager: `npm`
 - Last audit: 2026-07-18 — comprehensive analysis completed (structure, architecture, design system, tech debt). Refreshed 2026-08-09 to reconcile the audit against current code (see "Audit Reconciliation" below). Routes/venues sections refreshed 2026-08-24 (OnboardingGuard wrap on `/venues`, Go-to-Venues skip semantics). Onboarding gate refreshed 2026-09-10 (venue-existence gate: `hasVenues === null` → spinner / ErrorState+retry on first-run failure; background refetch errors fall through to normal routing; `AuthorizationPage` redirect gated on `authInitialized`; `useVenuesQuery` exposes canonical `isError`). Refreshed 2026-11-20: routes, module map, settings/staff status, test counts, rules deployment status.
 
@@ -231,7 +231,7 @@ Service: venues.ts adds `getVenuesByIds` (parallel `getDoc` per id — rules-saf
 - Authorization: auth service, guards, layout, page covered
 - Services: all 12 `src/services/*` files covered
 - TanStack hooks: all 14 global hooks + `queryKeys.ts` have test files; remaining named gap is `useLoginActions` (see `docs/pages/testing.md` §Known Gaps)
-- Tooling: lint (--max-warnings 0), typecheck:prod, tests via docker exec (see `.ai/skills/docker/SKILL.md`)
+- Tooling: lint (--max-warnings 0), typecheck:prod, tests via docker exec (see `.ai/workflows/development-workflow.md`)
 
 ## Technology Presence Matrix
 
@@ -239,78 +239,10 @@ Service: venues.ts adds `getVenuesByIds` (parallel `getDoc` per id — rules-saf
 - TypeScript strict: present
 - Redux Toolkit 2: present
 - TanStack Query 5: present (^5.100.14)
-- Firebase 12: present
+- Firebase 13: present
 - Material UI 9: present
 - react-konva: present (floor editor)
 - Docker config: present
 - PWA: present (vite-plugin-pwa, service worker with update prompt)
 - Zustand/Recoil/Jotai: not present
 - Node/Express/Nest backend: not present in this repo
-
-## Superseded Snapshot (pre-refresh, historical)
-
-> The duplicate snapshot below this heading was written before the 2026-08-09 reconciliation and is **superseded** by the reconciled audit at the top of this file. Notable stale claims: floors route was `/operations/floor-maps` (now `/floor-maps`), staff route was `/operations/staff` (now `/admin/staff`), "`@tanstack-query-firebase/react` for Firestore hooks" (now raw `useQuery`/`useMutation`), "`ImportMetaEnv` still under `src/firebase/types.ts`" (now `src/types/env.d.ts`), and "1,662 tests across 123 test files" (now 211 test files). Treat the top section as authoritative.
-
-## Agent Usage Example
-
-### Request
-
-"Add occupancy trend indicator to dashboard event cards"
-
-### Expected Context
-
-- planner: dashboard architecture + known issues + UI/rules
-- architect: module boundaries + state rules + design tokens + tanstack-query integration
-- coder: React/UI/TS skills + styling rules + tanstack-query skill + add-component workflow
-- reviewer: code-review skill + affected rules + diff
-- tester: testing strategy + dashboard behavior matrix
-- validator: original request + acceptance criteria + implementation evidence
-
-### reservations
-
-- route: `/operations/reservations` + `/operations/reservations/:reservationId/edit` (canonical edit route)
-- page: `ReservationsPage` — full reservations management with auto-selected event, tab filtering, search, stat cards, mobile cards / desktop table, read-only detail modal
-- components: `EventSelector`, `ReservationTabs`, `ReservationSearch`, `StatCards`, `ReservationCard`, `ReservationTable`, `ReservationDetailModal`
-- hook: `useReservationsPage` — orchestrates events/guests/reservations queries, auto-selects event (running → upcoming → past → general mode), tab/search/modal state management, stats computation
-- types: `ReservationDisplayData`, `StatsData`, `TabType`, `STATUS_STYLE`, `TAG_COLORS`, `buildReservationDisplayData()`, `getEventRelativeLabel()`
-- responsive: mobile cards, desktop table (≥600px), search width 300px on desktop
-- features: auto-select current/upcoming/past event, 3 tabs (Upcoming/Checked In/History), 4 stat cards, search by guest/phone/id/table, tags from guest profile + keyword detection, read-only detail modal with Guest/Reservation/Notes sections
-- Table status for events derived from reservations via deriveTableStatusMap() — shared useTableStatusMap hook
-- states: loading, error (retry), empty (no events / no match), general mode (no events → venue-wide reservations)
-
-## Key Patterns
-
-### Edit Dialog State (3-state separation)
-Each edit dialog uses TWO state variables to prevent create-form flash during MUI exit animation:
-- `isFormOpen` → controls `open` prop (set false on close)
-- `editTarget` → controls values prop (NOT cleared on close — kept alive during exit)
-- `editTarget` cleared when: opening create form, successful mutation
-See `.ai/rules/react-rules.md#edit-dialogs` and `.ai/context/key-patterns.md#7-edit-dialog-state-management`.
-
-### Save disabled until change (edit mode)
-- **RHF forms**: `formState.isDirty` → `disabled={isSubmitting || (isEditMode && !isDirty)}`
-- **Manual state forms**: `hasChanges` computed by comparing each form field against original values
-- Create mode: always allow submit
-
-### Number fields use string state
-`type='number'` inputs use `string` state (not `number`). `parseInt` happens only at submit time. This prevents the field locking to 0 when cleared.
-
-### Validate only on submit
-Forms add `noValidate` to suppress browser-native validation. No `onBlur` validation. Zod `safeParse` runs in `handleSubmit` only.
-
-### Form reset: `useLayoutEffect` not `useEffect`
-Prevents flash of wrong values when dialog opens — `useLayoutEffect` fires synchronously before browser paint.
-
----
-
-## Skills
-
-| Skill                       | Location                                            | Purpose                                                                                                                                               |
-|-----------------------------|-----------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
-| dependency-maintenance      | `.ai/skills/dependency-maintenance/SKILL.md`        | Context7-backed dependency audit, upgrade analysis, architecture review, and CI/CD pipeline analysis. Use whenever packages/dependencies are updated. |
-| using-superpowers           | `.ai/skills/using-superpowers/SKILL.md`             | Meta-skill: skill discovery, activation, and priority — load at session start before any response                                                     |
-| brainstorming               | `.ai/skills/brainstorming/SKILL.md`                 | Structured design exploration before implementation — new feature / creative work, gates implementation behind user design approval                   |
-| dispatching-parallel-agents | `.ai/skills/dispatching-parallel-agents/SKILL.md`   | Parallel execution of independent sub-tasks — use when 2+ independent tasks with no shared state                                                      |
-| find-skills                 | `~/.agents/skills/find-skills/SKILL.md`             | Discover and install agent skills when user asks "how do I do X" or about capabilities                                                                |
-| frontend-design             | `~/.agents/skills/frontend-design/SKILL.md`         | Distinctive visual design guidance for new UI or reshaping existing UI — typography, layout, aesthetic direction                                      |
-| sequential-thinking         | MCP tool (`sequential-thinking_sequentialthinking`) | Structured multi-step reasoning for complex planning — orchestrator uses before delegation to planner/architect for medium/high risk features         |

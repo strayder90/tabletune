@@ -40,7 +40,7 @@ Operational documentation is split across the child pages:
 
 ## Dependencies and Relationships
 
-Deployment consumes the application described in [Features Overview](../07-features/features-overview.md) and the rules in [Firestore Security Rules](../06-auth-and-security/firestore-security-rules.md). The adjacent section continues with [Development Guidelines](../11-development-guidelines/coding-standards.md). External references are [Pages: Deployment](../../pages/deployment.md) and [Setup Guide](../../guides/setup.md).
+Deployment consumes the application described in [Features Overview](../../index.md) and the rules in [Firestore Security Rules](../../pages/permissions.md). The adjacent section continues with [Development Guidelines](../../../.ai/rules/coding-rules.md). External references are [Pages: Deployment](../../pages/deployment.md) and [Setup Guide](../../guides/setup.md).
 
 ## Important Considerations
 
@@ -52,9 +52,9 @@ Deployment consumes the application described in [Features Overview](../07-featu
 ## Related Documentation
 
 - [Codebase README](../README.md)
-- [Documentation Maintenance](../DOCUMENTATION-MAINTENANCE.md)
+- [Documentation Maintenance](../../../.ai/skills/syncing-docs-to-diff/SKILL.md)
 - [Documentation Index](../../index.md)
-- [Development Guidelines](../11-development-guidelines/coding-standards.md)
+- [Development Guidelines](../../../.ai/rules/coding-rules.md)
 - [Pages: Deployment](../../pages/deployment.md)
 
 ## Documentation Status

@@ -50,7 +50,7 @@ Seeding lives in the permissions module: `useRoleSeed` checks a role-based admin
 
 ## Dependencies and Relationships
 
-Seeding depends on the role catalog described in [Roles and Permissions](../06-auth-and-security/roles-and-permissions.md) and on the documents in [Collections and Documents](../05-data-model/collections-and-documents.md). Script prerequisites are covered in [Local Development](../10-deployment-and-operations/local-development.md). External background is in [Phase 2 RBAC Summary](../../phase-2-rbac-summary.md).
+Seeding depends on the role catalog described in [Roles and Permissions](../../pages/permissions.md) and on the documents in [Collections and Documents](../05-data-model/collections-and-documents.md). Script prerequisites are covered in [Local Development](../10-deployment-and-operations/local-development.md). External background is in [Phase 2 RBAC Summary](../../phase-2-rbac-summary.md).
 
 ## Important Considerations
 
@@ -62,7 +62,7 @@ Seeding depends on the role catalog described in [Roles and Permissions](../06-a
 ## Related Documentation
 
 - [Phase 2 RBAC Summary](../../phase-2-rbac-summary.md)
-- [Roles and Permissions](../06-auth-and-security/roles-and-permissions.md)
+- [Roles and Permissions](../../pages/permissions.md)
 - [Local Development](../10-deployment-and-operations/local-development.md)
 
 ## Documentation Status

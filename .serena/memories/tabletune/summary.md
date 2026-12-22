@@ -1,7 +1,7 @@
 # Tabletune — Staff Module
 
 ## Stack
-React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit 2, TanStack Query 5, Firebase 12, Zod 4
+React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit 2, TanStack Query 5, Firebase 13, Zod 4
 
 ## Staff Module (`/admin/staff`)
 - Real Firestore CRUD via `users` collection
@@ -31,7 +31,7 @@ React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit 2, TanStack Query 5, Firebase
 ## Docs audit (Jun 23 2026)
 - `docs/pages/staff.md` — rewritten for current CRUD implementation
 - `.ai/architecture/route-hierarchy.md` — PlaceholderPage → StaffPage
-- `.ai/skills/firebase/SKILL.md` — security rules: `staff/` → `users/` collection
+- `.ai/skills/data-firestore/SKILL.md` — security rules: `staff/` → `users/` collection
 - `.ai/context/known-issues.md` — removed "staff" from missing UI bullet
 - `docs/pages/navigation-drawer.md` — role labels corrected
 - `.ai/architecture/permissions-matrix.md` — roles caveat updated

@@ -27,7 +27,7 @@ Firebase Hosting serves the `dist` directory through two targets, `production` a
 - `.github/workflows/firebase-hosting-merge.yml` — target selection during deploy.
 
 ## Dependencies and Relationships
-Hosting consumes the build output described in [build configuration](build-configuration.md) and is driven by [CI/CD pipelines](ci-cd-pipelines.md). The parent [infrastructure overview](infrastructure-overview.md) and adjacent [frontend overview](../03-frontend/frontend-overview.md) provide context.
+Hosting consumes the build output described in [build configuration](build-configuration.md) and is driven by [CI/CD pipelines](ci-cd-pipelines.md). The parent [infrastructure overview](infrastructure-overview.md) and adjacent [frontend overview](../../../.ai/architecture/module-architecture.md) provide context.
 
 ## Important Considerations
 - Serving is static SPA delivery; there is no server-side rendering and no custom API.

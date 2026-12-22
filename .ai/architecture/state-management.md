@@ -132,7 +132,7 @@ Use native `useQuery` and `useMutation` with the typed service layer.
 Component/Page → Custom Hook → TanStack Query Hook → Firestore
 ```
 
-See `.ai/skills/tanstack-query/SKILL.md` for full patterns.
+See `.ai/skills/data-firestore/SKILL.md` for full patterns.
 See `.ai/architecture/tanstack-query-integration.md` for architecture details.
 
 ## State Location Rules

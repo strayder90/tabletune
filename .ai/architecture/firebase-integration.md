@@ -116,7 +116,7 @@ Component → Hook (src/hooks/*.hooks.ts) → useQuery/useMutation → Service (
 
 Firestore services live **top-level** in `src/services/` (12 files). The only module-scoped service is the auth service (`src/modules/authorization/services/authService.ts`). See `.ai/rules/firebase-rules.md` for the split.
 
-See `.ai/skills/tanstack-query/SKILL.md` for patterns.
+See `.ai/skills/data-firestore/SKILL.md` for patterns.
 See `.ai/architecture/tanstack-query-integration.md` for architecture.
 
 ### Firestore Rules for TanStack Query

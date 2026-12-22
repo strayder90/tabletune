@@ -145,7 +145,7 @@ editor needs more horizontal real estate than a typical app page.
 
 ### Related docs
 
-- `docs/architecture/floor-plan-editor.md` — full floor editor spec with mode architecture
+- `docs/archive/architecture/floor-plan-editor.md` — full floor editor spec with mode architecture
 
 ---
 

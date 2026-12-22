@@ -107,7 +107,7 @@ Event-specific table status is re-derived via `deriveTableStatusMap()` in `useTa
 
 ## References
 
-- `.ai/skills/tanstack-query/SKILL.md` — Usage patterns and code examples
+- `.ai/skills/data-firestore/SKILL.md` — Usage patterns and code examples
 - `.ai/architecture/state-management.md` — Updated state location rules
 - `.ai/rules/state-rules.md` — Rules for state domain boundaries
 - `src/utils/react-query/` — QueryClient config and example hooks

@@ -57,7 +57,7 @@ Verified references:
 
 ## Dependencies and Relationships
 
-Relationship enforcement is detailed in [Data Ownership and Tenancy](../05-data-model/data-ownership-and-tenancy.md) and [Multi-Tenant Isolation](../06-auth-and-security/multi-tenant-isolation.md). Field inventories are in [Database Schema](../05-data-model/database-schema.md). The external reference is [Firestore Data Model](../../architecture/firestore-data-model.md).
+Relationship enforcement is detailed in [Data Ownership and Tenancy](../05-data-model/data-ownership-and-tenancy.md) and [Multi-Tenant Isolation](data-ownership-and-tenancy.md). Field inventories are in [Database Schema](../05-data-model/database-schema.md). The external reference is [Firestore Data Model](../../architecture/firestore-data-model.md).
 
 ## Important Considerations
 

@@ -9,27 +9,12 @@ docker exec -w /usr/src/app react_app npx vitest run <path>   # targeted (e.g. s
 docker exec -w /usr/src/app react_app npx vitest run          # all tests
 ```
 
-`npm run lint` and `npm run typecheck:prod` work on the host. `npm run test:coverage` / `npm run test:watch` are host equivalents when the container filesystem allows writes. See `.ai/skills/docker/SKILL.md`.
+`npm run lint` and `npm run typecheck:prod` work on the host. `npm run test:coverage` / `npm run test:watch` are host equivalents when the container filesystem allows writes. See `.ai/workflows/development-workflow.md`.
 
-## Adding Tests for a New Module
+## Adding Tests
 
-1. Create `__tests__/` at module root, mirroring the source structure:
-   - `services/authService.ts` → `__tests__/services/authService.test.ts`
-   - `hooks/useLogin.ts` → `__tests__/hooks/useLogin.test.ts`
-   - `components/LoginPage.tsx` → `__tests__/components/LoginPage.test.tsx`
-2. For detailed patterns (Firebase mocking, provider wrapping, user event, TanStack Query), see `.ai/skills/testing/SKILL.md`.
-
-## Coverage Target
-
-- 90% threshold (lines, functions, branches, statements). Never lower thresholds to pass.
-
-## Test Priority
-
-| Area                             | Priority |
-|----------------------------------|----------|
-| Redux slices / Selectors         | HIGH     |
-| Zod form schemas                 | HIGH     |
-| Auth guard routing behavior      | HIGH     |
-| Service layer (Firebase mappers) | HIGH     |
-| Page components                  | MEDIUM   |
-| Utility functions                | MEDIUM   |
+1. Decide what is worth testing with `.ai/rules/testing-rules.md`. Not every file needs a test.
+2. Extend the existing test file if there is one. Otherwise use the `__tests__/` directory the surrounding code already
+   uses, mirroring the source structure: `services/authService.ts` → `__tests__/services/authService.test.ts`.
+3. Write the tests with the patterns in `.ai/skills/testing/SKILL.md` (Firebase mocking, providers, TanStack Query).
+4. Check that each new test can fail, then run the affected tests.

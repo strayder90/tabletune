@@ -37,7 +37,7 @@ Client configuration is read from seven `VITE_FIREBASE_*` variables by `src/fire
 
 ## Dependencies and Relationships
 
-Environment setup feeds [Local Development](../10-deployment-and-operations/local-development.md) and CI in [Deployment Process](../10-deployment-and-operations/deployment-process.md). Secret-handling constraints are covered in [Security Considerations](../06-auth-and-security/security-considerations.md). External reference is [Setup Guide](../../guides/setup.md).
+Environment setup feeds [Local Development](../10-deployment-and-operations/local-development.md) and CI in [Deployment Process](../10-deployment-and-operations/deployment-process.md). Secret-handling constraints are covered in [Security Considerations](../../security/security-audit.md). External reference is [Setup Guide](../../guides/setup.md).
 
 ## Important Considerations
 
@@ -49,7 +49,7 @@ Environment setup feeds [Local Development](../10-deployment-and-operations/loca
 ## Related Documentation
 
 - [Setup Guide](../../guides/setup.md)
-- [Security Considerations](../06-auth-and-security/security-considerations.md)
+- [Security Considerations](../../security/security-audit.md)
 - [Deployment Process](../10-deployment-and-operations/deployment-process.md)
 
 ## Documentation Status

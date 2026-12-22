@@ -4,7 +4,6 @@
 > is, how the running app fits together, what is actually implemented, and where each canonical document lives. It does
 > **not** duplicate the [master index](index.md), the route table, or the audit log — follow the links for that detail.
 >
-> Last verified: 2026-11-21 — full docs↔code reconciliation in [Documentation Audit](documentation-audit.md).
 
 ---
 
@@ -34,8 +33,7 @@ what they need to do their job) · staff-oriented (built for the people running 
 
 ## 2. MVP scope and status
 
-Build order is deliberate — implement in this order unless explicitly told otherwise. The task-level tracker is
-[Progress](progress.md); the phased plan is [Roadmap](roadmap.md).
+Build order is deliberate — implement in this order unless explicitly told otherwise. The phased plan is [Roadmap](roadmap.md).
 
 | Phase | Scope | Status |
 |-------|-------|--------|
@@ -45,7 +43,7 @@ Build order is deliberate — implement in this order unless explicitly told oth
 | **4 — Staff** | Staff CRUD + org-scoped roles + RBAC enforcement | ⏳ Core complete — `event_staff/`, Redux `User` expansion, roster pending |
 | **5 — Activity Logs** | `activity_logs` data layer | ⏳ Data layer complete — viewer, `operations_feed/`, `logActivity()` wiring pending |
 
-> Full wording: [MVP Feature Priority](index.md#mvp-feature-priority) and [Current Position](progress.md#current-position).
+> Full wording: [MVP Feature Priority](index.md#mvp-feature-priority).
 
 ## 3. How the app works, end to end
 
@@ -134,7 +132,6 @@ Some documents intentionally disagree because they describe different points in 
 |---------|-----|------|
 | Floor editor **target state** (full feature checklist) | [UI & Functional Spec](architecture/floor-editor-spec.md) | Canonical target-state spec |
 | Floor editor **current implementation** | [Floor Canvas](pages/floor-canvas.md) | What actually ships today |
-| Floor editor **original design** | [Floor Plan Editor](architecture/floor-plan-editor.md) | Historical reference only |
 | Route source of truth | `src/modules/routes.tsx` via [Routes](index.md#routes) | Code + canonical table |
 | Live rules deployment | [Roles Refactor](security/roles-refactor.md) | Runbook; live step still pending |
 
@@ -147,27 +144,25 @@ The routed floor pages are `EventFloorPage` (`/operations/events/:eventId/floors
 - Signup / self-registration UI (no route; `registerUser()` has no caller).
 - `operations_feed/`; an activity-log viewer; `logActivity()` wiring. The dashboard `RecentActivityCard` is a
   **reservation-derived timeline**, not an `activity_logs` viewer.
-- Reservation calendar/timeline view.
 - `event_staff/`, staff roster/schedule, Redux `User` expansion.
-- Remaining floor-editor features: zones, resize/rotate, undo/redo, multi-select, keyboard shortcuts, import/export,
-  mobile read-only view, layer management.
+- Remaining floor-editor features: zones, multi-select, image and PDF export.
 
-Trackers: [Roadmap](roadmap.md) · [Progress](progress.md) · [Settings Progress](settingsProgress.md).
+Tracker: [Roadmap](roadmap.md).
 
 ## 5. Where to look for what
 
 | Area | Start here |
 |------|------------|
 | Master catalogue, route + module tables, quick start | [docs/index.md](index.md) |
-| 2026-11-21 docs↔code audit record | [Documentation Audit](documentation-audit.md) |
 | System design, provider tree, state separation, data flow | [Architecture Overview](architecture/overview.md) |
 | Collections, relationships, indexes | [Firestore Data Model](architecture/firestore-data-model.md) · [Diagram](architecture/firestore-data-model-diagram.md) · [Indexes Visual](architecture/firestore-indexes-visual.md) |
 | Feature screens and their rules/states | [Page docs](pages/) — e.g. [Venues](pages/venues.md), [Dashboard](pages/dashboard.md), [Analytics & Reports](pages/analytics-reports.md), [Reservations](pages/reservations.md), [Permissions](pages/permissions.md), [Activity Logs](pages/activity-logs.md) |
 | Cross-cutting UI behaviour | [Feature docs](features/) — [Global Error Handling](features/global-error-handling.md), [Shared Page Shell](features/shared-page-shell.md), [Live Status Card](features/live-status-card.md), [Recent Activity Card](features/recent-activity-card.md) |
 | Tech guides | [State Management](stack/state-management.md) · [Theme](stack/theme.md) · [Auth Flow](stack/auth-flow.md) · [Routing](stack/routing.md) · [TanStack Query](stack/tanstack-query.md) · [Forms](stack/forms.md) |
 | Security, RBAC, deploy runbook | [Security Audit](security/security-audit.md) · [Fix Plan](security/fix-plan.md) · [Roles Refactor](security/roles-refactor.md) · [Phase 2 RBAC Summary](phase-2-rbac-summary.md) |
-| Scope and status trackers | [Roadmap](roadmap.md) · [Progress](progress.md) · [Settings Progress](settingsProgress.md) |
-| Operations and tooling | [Testing](pages/testing.md) · [Deployment](pages/deployment.md) · [Setup Guide](guides/setup.md) · [AI Ecosystem](ai-ecosystem.md) · [Graphify](graphify.md) |
+| Scope and status | [Roadmap](roadmap.md) |
+| Finished plans, replaced documents | [Archive](archive/README.md) |
+| Operations and tooling | [Testing](pages/testing.md) · [Deployment](pages/deployment.md) · [Setup Guide](guides/setup.md) · [AI knowledge index](../.ai/README.md) · [Graphify](graphify.md) |
 | Agent knowledge base (read-only from here) | [.ai/rules](../.ai/rules/) · [Permissions matrix](../.ai/architecture/permissions-matrix.md) · [Lessons Learned](../.ai/memory/lessons-learned.md) |
 
 ## 6. Start here — navigation flow
@@ -177,6 +172,6 @@ Trackers: [Roadmap](roadmap.md) · [Progress](progress.md) · [Settings Progress
 3. Follow your lane: a screen → [page docs](pages/); routing/guards → [Routing](stack/routing.md) and
    [Auth Flow](stack/auth-flow.md); data/permissions → [Architecture Overview](architecture/overview.md#data-flow) and
    [TanStack Query](stack/tanstack-query.md); security/deploy → [Security Audit](security/security-audit.md) and
-   [Roles Refactor](security/roles-refactor.md); scope → [Roadmap](roadmap.md) and [Progress](progress.md).
+   [Roles Refactor](security/roles-refactor.md); scope → [Roadmap](roadmap.md).
 4. Verify any "implemented" claim against code; when in doubt about where something lives, return to
    [docs/index.md](index.md) as the **full catalogue** of everything documented.

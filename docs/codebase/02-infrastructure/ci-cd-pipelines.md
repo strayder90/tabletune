@@ -38,7 +38,7 @@ flowchart LR
 
 ## Implementation Details
 - Workflow file: `.github/workflows/firebase-hosting-merge.yml`; runtime `ubuntu-latest`, Node 24.
-- The `Code duplication` job checks clone groups against `fallow-baselines/dupes.json`. Pull requests also check that the baseline has not grown. See [Test Commands](../09-testing/test-commands.md) for local use and baseline updates.
+- The `Code duplication` job checks clone groups against `fallow-baselines/dupes.json`. Pull requests also check that the baseline has not grown. See [Test Commands](../../guides/test-commands.md) for local use and baseline updates.
 - The `Package consistency` job installs the lockfile with `npm ci` and checks the installed tree with `npm ls --all`. Different dependency versions can still be valid.
 - The `Build` job runs `npm run build`, `npm run lint`, and `docker build --target build .` on Node 24. The Docker target validates the local build and does not publish an image.
 - The `Application UI tests` job runs the full Vitest suite with `npm run test:ci`, migration tests with `npm run test:migrations`, and Firestore emulator tests with `npm run test:rules` using Java 25. See [Testing Strategy](../../pages/testing.md).

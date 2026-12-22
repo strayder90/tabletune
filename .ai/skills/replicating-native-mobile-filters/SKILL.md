@@ -1,6 +1,6 @@
 ---
 name: replicating-native-mobile-filters
-description: Use when replicating the Analytics, Staff, or Reservations mobile filter dropdown on another page: a bottom sheet native OS picker, a 'match styles' or compact tokens request, or replacing a MUI Select for mobile usability.
+description: "Recipe for the mobile filter sheet with native pickers used on Analytics, Staff and Reservations. Use when adding or restyling mobile filters on another page, or replacing a MUI Select on mobile."
 ---
 
 # Replicating Native Mobile Filters
@@ -33,7 +33,7 @@ Resolve before editing, else stop and ask:
 3. Delete dead popup/Menu code; preserve target callbacks, state owner, options, copy.
 4. Reset sheet `open` on breakpoint exit **and** when success view is unavailable (loading/error/venue-error/dialog): Drawer unmounts without `onClose`, leaving `open=true` + focus trap on recovery. Never clear page search/selection.
 5. Regression-test: open → toggle each early-return state → recover → assert closed; assert native select/no popup and desktop freeze.
-6. Verify: lint, typecheck:prod, targeted/full tests + >=90% changed-file coverage, docs:drift, docs-sync `CLEARED`.
+6. Verify: lint, typecheck:prod, targeted/full tests (new tests per `.ai/rules/testing-rules.md`), docs:drift, docs-sync `CLEARED`.
 
 ## Code Example (Reservations sheet body)
 ```tsx

@@ -89,11 +89,11 @@ User clicks "Log Out"
 ```
 User fills form fields
   → React Hook Form manages field state (no Redux)
-  → mode: 'onBlur' triggers validation
   → Submit:
-      → loginSchema.safeParse(values)          ← Zod validates
-          → failure: setError per field (RHF)
-          → success: dispatch thunk
+      → zodResolver(schema)                    ← Zod validates
+          → failure: message per field, nothing sent
+          → success: mutation hook → service
+  (Login differs: it validates on blur and dispatches a thunk)
 ```
 
 Form state lives in React Hook Form, NOT in Redux.

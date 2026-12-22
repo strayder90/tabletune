@@ -36,7 +36,7 @@ The active external surface is Firebase Auth, Firestore, and Hosting, plus the G
 - `firebase.json` — deploy surface (Hosting, rules, indexes only).
 
 ## Dependencies and Relationships
-External integrations are configured in [firebase configuration](firebase-configuration.md) and consumed by [development environment](development-environment.md) tooling. The parent [infrastructure overview](infrastructure-overview.md) and adjacent [project overview](../00-overview/project-overview.md) provide context.
+External integrations are configured in [firebase configuration](firebase-configuration.md) and consumed by [development environment](development-environment.md) tooling. The parent [infrastructure overview](infrastructure-overview.md) and adjacent [project overview](../../docs-summary.md) provide context.
 
 ## Important Considerations
 - Do not invent Cloud Function endpoints, REST APIs, or Storage usage; none exist in the current source.

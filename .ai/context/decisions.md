@@ -26,6 +26,9 @@
 
 ## ADR-002: Manual Zod Validation (no zodResolver)
 
+**Status: superseded.** Forms now use the custom `zodResolver` from `@utils/zodResolver` and validate on submit. Only the
+login form still works as described here. See `.ai/skills/forms/SKILL.md`.
+
 **Context**: Standard React Hook Form + Zod pattern uses `zodResolver` to auto-validate on change/submit. However, this couples the resolver to the form hook's internal logic.
 
 **Decision**: The form hook returns a raw `useForm<LoginFormValues>({mode: 'onBlur'})` without a resolver. Validation is done explicitly in the `onSubmit` handler via `loginSchema.safeParse(values)`.
@@ -267,7 +270,7 @@ The current `positionX` and `positionY` fields on the `tables/` Firestore collec
 
 **MVP scope for the editor**: No drag-and-drop from library (click to place), no resize handles, no rotation — just click-to-place, move by dragging, edit properties in a panel. Fancy interactions come post-MVP.
 
-**Related docs**: `docs/architecture/floor-plan-editor.md` (full spec)
+**Related docs**: `docs/archive/architecture/floor-plan-editor.md` (full spec)
 
 **Status**: ✅ Resolved
 
@@ -290,7 +293,7 @@ Key reasons:
 
 **Schema**: See `docs/architecture/firestore-data-model.md` §2.4.
 
-**Related docs**: `docs/architecture/floor-plan-editor.md` (full editor spec), `docs/architecture/firestore-data-model.md` (schema), `docs/architecture/firestore-data-model-diagram.md` (visual diagram)
+**Related docs**: `docs/archive/architecture/floor-plan-editor.md` (full editor spec), `docs/architecture/firestore-data-model.md` (schema), `docs/architecture/firestore-data-model-diagram.md` (visual diagram)
 
 **Status**: ✅ Resolved
 

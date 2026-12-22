@@ -39,7 +39,7 @@ There is no Sentry, Datadog, or other remote logging SDK in source. Error handli
 
 ## Dependencies and Relationships
 
-Error handling is shared by [Shared App Shell](../07-features/shared-app-shell.md) and every feature page. Activity audit storage is covered in [Activity Logs](../07-features/activity-logs.md). External reference is [Global Error Handling](../../features/global-error-handling.md).
+Error handling is shared by [Shared App Shell](../../features/shared-page-shell.md) and every feature page. Activity audit storage is covered in [Activity Logs](../../pages/activity-logs.md). External reference is [Global Error Handling](../../features/global-error-handling.md).
 
 ## Important Considerations
 
@@ -52,7 +52,7 @@ Error handling is shared by [Shared App Shell](../07-features/shared-app-shell.m
 
 - [Global Error Handling](../../features/global-error-handling.md)
 - [Troubleshooting](../10-deployment-and-operations/troubleshooting.md)
-- [Shared App Shell](../07-features/shared-app-shell.md)
+- [Shared App Shell](../../features/shared-page-shell.md)
 
 ## Documentation Status
 

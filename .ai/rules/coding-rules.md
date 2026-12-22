@@ -48,5 +48,5 @@
 - **No redundant type annotations** — let TypeScript infer simple locals.
 
 ## Testing
-- Every new component, page, hook, service, or utility **MUST** have a corresponding test file with **≥90% coverage**.
+- New or changed **behaviour** must be tested; styling, static content and plain presentational components must not. There is no per-file test or coverage quota. See `.ai/rules/testing-rules.md`.
 - Test files live in `__tests__/` directories mirroring the source structure.

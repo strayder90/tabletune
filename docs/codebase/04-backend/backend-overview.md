@@ -35,13 +35,13 @@ Further detail is split across child documents:
 - `src/services/errors.ts` (`FirestoreServiceError`) — normalized service errors.
 
 ## Dependencies and Relationships
-The backend serves the client layers in [Frontend Architecture](../03-frontend/frontend-overview.md) and is modelled in the adjacent [Data Model Overview](../05-data-model/data-model-overview.md). Integration surfaces are listed in [API and Integrations Overview](../08-api-and-integrations/api-overview.md).
+The backend serves the client layers in [Frontend Architecture](../../../.ai/architecture/module-architecture.md) and is modelled in the adjacent [Data Model Overview](../05-data-model/data-model-overview.md). Integration surfaces are listed in [API and Integrations Overview](service-layer.md).
 
 ## Important Considerations
 Hardened rules are wired and emulator-tested but are not deployed by CI, which is the highest operational risk in the current setup. No Cloud Function or public endpoint exists; do not invent one. Only `VITE_FIREBASE_*` key names are exposed to the client bundle; other environment keys are tooling or secret material. The Docker image runs the Vite dev server, not a production-serving backend.
 
 ## Related Documentation
-- [README](../README.md) and [Documentation Maintenance](../DOCUMENTATION-MAINTENANCE.md) — codebase guide index and conventions.
+- [README](../README.md) and [Documentation Maintenance](../../../.ai/skills/syncing-docs-to-diff/SKILL.md) — codebase guide index and conventions.
 - [Project documentation index](../../index.md) and [Firestore data model](../../architecture/firestore-data-model.md).
 - [Security audit](../../security/security-audit.md) and [Root agent instructions](../../../AGENTS.md).
 

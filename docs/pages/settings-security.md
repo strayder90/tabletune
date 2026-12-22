@@ -178,10 +178,10 @@ gone. The Password card remains the single labelled `section` landmark in the re
 ## Documentation discrepancies
 
 No discrepancies remain in the two cross-references tracked here. `docs/pages/settings-account.md` (Purpose) and
-`docs/settingsProgress.md` (Tier 1 checklist and route table) were reconciled on 2026-11-26 to the password-only page.
+`docs/archive/settingsProgress.md` (Tier 1 checklist and route table) were reconciled on 2026-11-26 to the password-only page.
 The retained credential code listed above is not rendered by this page.
 
 ## Related
 
 - [Settings hub](settings.md) · [Settings — Account](settings-account.md) · [Settings — General](settings-general.md)
-- Auth flow: [Authentication Flow](../stack/auth-flow.md) · Tracker: [Settings MVP Progress](../settingsProgress.md)
+- Auth flow: [Authentication Flow](../stack/auth-flow.md) · Tracker: [Settings MVP Progress](../archive/settingsProgress.md)

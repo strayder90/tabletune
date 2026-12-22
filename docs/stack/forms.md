@@ -1,36 +1,9 @@
 # Forms Pattern
 
-## Stack
+How to build a form is in the [forms skill](../../.ai/skills/forms/SKILL.md): schema, `zodResolver`, dialog structure, and
+create and edit in one dialog. Copy the venue form. This page only explains the exception, the login form.
 
-- **React Hook Form** ^7.62 — form state management
-- **Zod** ^4.0.17 — validation schema
-- Two validation styles:
-  - Custom `zodResolver` (`src/utils/zodResolver.ts`) — used by `EventFormDialog` and `ReservationFormDialog`
-  - Manual `schema.safeParse` inside `onSubmit` — used by the login form (see pattern below)
-
-## Architecture
-
-```
-Schema (Zod)     → defines the shape + validation rules
-→ Form hook (RHF) → creates useForm instance with mode: 'onBlur'
-→ Component       → renders fields, handles submit
-  → onSubmit: schema.safeParse(values) → dispatch/mutate
-```
-
-## Folder Structure
-
-```
-modules/<feature>/
-├── forms/
-│   └── <FeatureName>Schema.ts     # Zod schema + inferred type
-├── pages/
-│   └── <FeatureName>Page.tsx      # Wires form + validation + submission
-├── hooks/
-│   ├── use<FeatureName>Form.ts    # RHF hook (useForm instance)
-│   └── use<FeatureName>Actions.ts # Submission logic (dispatch or mutate)
-```
-
-## Pattern: Login Form (Reference)
+## The login form
 
 ### 1. Schema (`modules/authorization/forms/loginSchema.ts`)
 
@@ -142,20 +115,9 @@ function AuthorizationPage() {
 
 ## Why Manual Validation for the Login Form?
 
-The login form validates manually (no `zodResolver`) — dialog forms with many fields
-(`EventFormDialog`, `ReservationFormDialog`) use the custom `@utils/zodResolver` instead.
+The login form validates manually; all other forms use the custom `@utils/zodResolver`.
 
 1. **Transparent** — validation logic is visible in `onSubmit`, not hidden in a resolver
 2. **Server errors + validation errors** — `setError` can set both Zod field errors and server-side errors in the same way
 3. **Testable** — the schema can be unit-tested independently of the form hook
 4. **Explicit** — no magic, just call `safeParse` and handle the result
-
-## Rules
-
-- Always use `mode: 'onBlur'` for forms
-- Never put form state in Redux
-- Always extract schema into `forms/` and form hook (RHF) into `hooks/`
-- Always separate submission logic into an actions hook under `hooks/`
-- Never import Firebase SDK in form schemas, hooks, or form components
-- Always use `safeParse` (not `parse`) in onSubmit — it returns a result object instead of throwing
-- Use `setError` from RHF for both Zod validation errors and server-side errors — keeps error handling uniform

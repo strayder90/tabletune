@@ -1,6 +1,12 @@
+---
+name: testing
+description: How to write tests in Table Tune (Vitest + React Testing Library) - mocks, wrappers, permission gates, queries. Use when adding or changing a test.
+---
+
 # Testing Skill
 
-> Vitest 4 + React Testing Library patterns for this project.
+> Vitest + React Testing Library patterns for this project. This file is **how** to write tests. **What** to test, and what
+> not to, is in `.ai/rules/testing-rules.md`: read that first.
 
 ## Test Structure
 
@@ -24,7 +30,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen} from '@testing-library/react';
 ```
 
-- Test both happy path and error/failure paths.
+- Test the error path as well as the happy path wherever the code handles errors.
 - Mock Firebase — never hit real Firebase.
 - Wrap components with real providers (Redux store, Router).
 
@@ -85,22 +91,28 @@ vi.mock('firebase/firestore', () => ({
 
 Test mutation hooks by wrapping in a test component that triggers the mutation.
 
-### User Event Testing
+### User Interactions
 
-Prefer `@testing-library/user-event` over `fireEvent` for realistic user interactions:
+Use `fireEvent`. `@testing-library/user-event` is not installed.
 
 ```tsx
-import userEvent from '@testing-library/user-event';
+// Good: a real scenario, found by role, asserting what the user sees
+test('keeps the dialog open and shows the error when saving fails', async () => {
+    updateVenueMock.mockRejectedValue(new Error('Failed to update venue'));
+    renderDialog();
 
-test('submits form on button click', async () => {
-    const user = userEvent.setup();
-    render(<MyForm />);
-    await user.click(screen.getByRole('button', {name: /submit/i}));
-    expect(onSubmit).toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText(/name/i), {target: {value: 'New name'}});
+    fireEvent.click(screen.getByRole('button', {name: /save/i}));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Failed to update venue');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
 });
-```
 
-`fireEvent` is only acceptable for simple events like `change` on inputs. For clicks, typing, keyboard interactions, always use `userEvent`.
+// Bad: static text, styling, or an action that never happens
+test('renders title', () => { /* getByText('Edit venue') */ });
+test('has the right padding', () => { /* reads generated CSS rules */ });
+test('does not close while submitting', () => { /* never tries to close it */ });
+```
 
 ### Jest-DOM Matchers
 
@@ -115,32 +127,24 @@ expect(input).toHaveValue('test');
 expect(list.children).toHaveLength(3);
 ```
 
-Add `@testing-library/jest-dom` to your `setup.ts`:
-```ts
-import '@testing-library/jest-dom';
-```
+The matchers are already registered in `src/testing/setup.ts`.
 
-## Coverage
+## Project helpers and traps
 
-- Target: 90% (lines, functions, branches, statements).
-- Never lower thresholds to pass — add missing tests.
-
-## Priority Matrix
-
-| Area                             | Priority |
-|----------------------------------|----------|
-| Redux slices (reducers)          | HIGH     |
-| Selectors                        | HIGH     |
-| Zod form schemas                 | HIGH     |
-| Auth guard routing behavior      | HIGH     |
-| Service layer (Firebase mappers) | HIGH     |
-| Page components                  | MEDIUM   |
-| Utility functions                | MEDIUM   |
+- Permissions: `createPermissionGate`, `createDenyAllGate`, `createRoleGate` from `@/testing/permissionGate`. Don't build
+  the gate object by hand: a forgotten `isReady` turns a denial test into a loading test.
+- Hooks: `createWrapper` and `createTestContext` from `src/hooks/__tests__/testUtils.ts`.
+- Mock at the boundary: SDK in service tests, services in hook tests, hooks in component tests. Use `vi.resetAllMocks()`
+  when tests set their own implementations.
+- Dates: derive from `Date.now()`, never fixed calendar dates.
+- `matchMedia` is mocked to mobile, and hidden responsive copies stay in the DOM. Scope with `within()` or test ids.
 
 ## Commands
 
 ```bash
-npm test               # Run all tests
-npm run test:coverage   # Run with coverage report
-npm run test:watch      # Watch mode
+docker exec -w /usr/src/app tabletune-local-app-1 npx vitest run <path>   # targeted
+docker exec -w /usr/src/app tabletune-local-app-1 npm run test:ci         # full suite
+npm run test:rules                                                        # Firestore rules, needs Java 21+
 ```
+
+`npm test` is watch mode in a terminal. Past mistakes: search `.ai/memory/lessons/testing.md`.

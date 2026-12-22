@@ -199,4 +199,4 @@ PageShell (default shell background)
 ## Related
 
 - [Settings hub](settings.md) · [Settings — Security](settings-security.md) · [Settings — General](settings-general.md)
-- Tracker: [Settings MVP Progress](../settingsProgress.md)
+- Tracker: [Settings MVP Progress](../archive/settingsProgress.md)

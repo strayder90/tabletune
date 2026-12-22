@@ -32,7 +32,7 @@ Answers how the Firebase SDK, security rules, indexes, and function scaffold are
 - `.config/firebase/functions/src/index.ts` — commented-out function scaffold.
 
 ## Dependencies and Relationships
-Firebase wiring depends on the keys in [environment configuration](environment-configuration.md) and is deployed by [CI/CD pipelines](ci-cd-pipelines.md). Security semantics are covered by [authorization and RBAC](../06-auth-and-security/authorization-and-rbac.md) and the parent [infrastructure overview](infrastructure-overview.md).
+Firebase wiring depends on the keys in [environment configuration](environment-configuration.md) and is deployed by [CI/CD pipelines](ci-cd-pipelines.md). Security semantics are covered by [authorization and RBAC](../../pages/permissions.md) and the parent [infrastructure overview](infrastructure-overview.md).
 
 ## Important Considerations
 - Hardened rules are local/emulator-verified but not confirmed deployed to the live project, and no CI step deploys rules/indexes — the highest operational risk recorded.

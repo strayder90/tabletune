@@ -16,7 +16,7 @@ Table Tune runs entirely on Firebase infrastructure: Hosting serves the built SP
 | Migrations | One-shot `firebase-admin` operator scripts |
 
 ## Architecture
-`firebase.json` wires Hosting, rules, and indexes; `.firebaserc` maps targets to projects. `.github/workflows/firebase-hosting-merge.yml` injects build-time environment keys from repository secrets, builds the SPA, and deploys to Hosting. There is no step that deploys rules or indexes, and no `functions` key in `firebase.json`. See the adjacent [frontend overview](../03-frontend/frontend-overview.md) for the consumer side.
+`firebase.json` wires Hosting, rules, and indexes; `.firebaserc` maps targets to projects. `.github/workflows/firebase-hosting-merge.yml` injects build-time environment keys from repository secrets, builds the SPA, and deploys to Hosting. There is no step that deploys rules or indexes, and no `functions` key in `firebase.json`. See the adjacent [frontend overview](../../../.ai/architecture/module-architecture.md) for the consumer side.
 
 ## Implementation Details
 Section pages cover:
@@ -37,7 +37,7 @@ Section pages cover:
 - `package.json` — build and runtime scripts.
 
 ## Dependencies and Relationships
-This hub links to every page in section 02, to the [codebase README](../README.md), [documentation maintenance](../DOCUMENTATION-MAINTENANCE.md), and the [project index](../../index.md). The adjacent [frontend overview](../03-frontend/frontend-overview.md) continues the tour.
+This hub links to every page in section 02, to the [codebase README](../README.md), [documentation maintenance](../../../.ai/skills/syncing-docs-to-diff/SKILL.md), and the [project index](../../index.md). The adjacent [frontend overview](../../../.ai/architecture/module-architecture.md) continues the tour.
 
 ## Important Considerations
 - Hardened multi-tenant rules are wired and emulator-verified but not confirmed deployed to the live project; no CI step deploys them.
@@ -45,9 +45,9 @@ This hub links to every page in section 02, to the [codebase README](../README.m
 - Cloud Functions and Firebase Storage are Planned/absent; remote observability SDKs are absent.
 
 ## Related Documentation
-- [Frontend overview](../03-frontend/frontend-overview.md)
+- [Frontend overview](../../../.ai/architecture/module-architecture.md)
 - [Codebase README](../README.md)
-- [Documentation maintenance](../DOCUMENTATION-MAINTENANCE.md)
+- [Documentation maintenance](../../../.ai/skills/syncing-docs-to-diff/SKILL.md)
 - [Project index](../../index.md)
 - [Existing setup guide](../../guides/setup.md)
 - [Root AGENTS.md](../../../AGENTS.md)

@@ -6,7 +6,7 @@ This page describes the local toolchain, commands, and configuration files neede
 
 ## Overview
 
-The app is a single-package Vite project on Node 22 in Docker. `npm start` runs the dev server at `0.0.0.0:5173`; `npm run build` typechecks and bundles. Tests use Vitest 4, and Firestore rules tests use the emulator via `firebase-tools`.
+The app is a single-package Vite project on Node 22 in Docker. `npm start` runs the dev server at `0.0.0.0:5173`; `npm run build` typechecks and bundles. Tests use Vitest 5, and Firestore rules tests use the emulator via `firebase-tools`.
 
 | Command | Purpose |
 |---|---|
@@ -53,7 +53,7 @@ Local setup feeds [Build and Release](../10-deployment-and-operations/build-and-
 
 - [Setup Guide](../../guides/setup.md)
 - [Environment Management](../10-deployment-and-operations/environment-management.md)
-- [Testing Overview](../09-testing/testing-overview.md)
+- [Testing Overview](../../pages/testing.md)
 
 ## Documentation Status
 

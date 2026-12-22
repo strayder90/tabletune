@@ -164,8 +164,19 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 
 ## Tests
 
-- Every new component, hook, service or util gets a test, and every bug fix a regression test. Aim for ≥ 90% coverage on
-  new code (`vitest.config.ts` enforces 85% overall).
+**Only write tests that make sense.** Read `.ai/rules/testing-rules.md` before adding or changing one. In short:
+
+- Vitest + React Testing Library + `jest-dom`. Vitest has a Jest-style API; don't add Jest.
+- Test behaviour that a user or caller would notice breaking: business logic, permissions and guards, validation,
+  services, hooks with logic, user flows, and conditional loading/error/empty states.
+- **Don't** test styling, static text, constants, plain presentational components, library behaviour or your own mocks,
+  and don't repeat at one level what another already proves. If nothing is worth testing, say so in one line.
+- Every bug fix gets a regression test that fails without the fix.
+- No per-file coverage target. Never write filler for coverage or lower the global 85% threshold.
+- Many older tests break these rules; don't copy them, and don't delete them without asking.
+
+Mechanics:
+
 - Put tests in the `__tests__/` directory the surrounding code already uses; layouts vary by module.
 - Mock at the boundary: the SDK in service tests, services in hook tests, hooks in component tests. Declare shared mocks
   with `vi.hoisted`, and use `vi.resetAllMocks()` when tests set their own implementations.
@@ -191,6 +202,16 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
    `.ai/skills/syncing-docs-to-diff/SKILL.md` to find them, then run `docs:drift`. If none apply, say so.
 6. **Report** what changed, which checks ran with their results, and anything unverified. Then stop; the user commits.
 
+## Skills and agents
+
+- Skills load when a task matches: `ui`, `forms`, `data-firestore`, `permissions`, `floor-editor`, `testing`, `debugging`,
+  `syncing-docs-to-diff`, `replicating-native-mobile-filters`. The source is `.ai/skills/`; `.claude/skills/` only links
+  to it.
+- `security-reviewer` agent: run it on changes to login, guards, roles, `firestore.rules`, tenant filters or migrations.
+- `docs-sync` agent: use it for step 5 when a change affects behaviour described in larger docs. For a small doc fix,
+  edit directly.
+- Large pages: search for the section instead of reading the whole file. `docs/archive/` is history, not a source.
+
 ## Reference docs — read on demand
 
 | Need | Read |
@@ -199,10 +220,12 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 | Data model | `src/types/firestore.ts`, `docs/architecture/firestore-data-model.md` |
 | Roles and permissions | `docs/pages/permissions.md`, `.ai/architecture/permissions-matrix.md` |
 | UI patterns, responsive rules | `.ai/context/component-architecture.md`, `.ai/context/responsive-strategy.md` |
+| Restaurant schedule and floor | `docs/pages/restaurant-schedule.md` |
 | Canvas and floor editor | `docs/pages/floor-canvas.md` |
-| Past mistakes (long; search by topic) | `.ai/memory/lessons-learned.md` |
+| Past mistakes | search `.ai/memory/lessons/` by keyword; don't read whole files |
 | Known bugs, decisions | `.ai/context/known-issues.md`, `.ai/context/decisions.md` |
-| Library how-tos | `.ai/skills/<name>/SKILL.md` |
+| Infrastructure, backend, data model, operations | `docs/codebase/README.md` |
+| Anything else | `.ai/README.md` (question → file) |
 | Phases and open work | `docs/roadmap.md`, `TODO.md` |
 
 **When sources disagree: code and config win, then this file, then `docs/`, then `.ai/`.** Some older docs are stale,

@@ -162,4 +162,4 @@ free-text value can ever be stored.
 ## Related
 
 - [Settings hub](settings.md) · [Settings — Account](settings-account.md) · [Settings — Security](settings-security.md)
-- Tracker: [Settings MVP Progress](../settingsProgress.md) (see §6 "Preference Reality")
+- Tracker: [Settings MVP Progress](../archive/settingsProgress.md) (see §6 "Preference Reality")

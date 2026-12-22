@@ -7,16 +7,16 @@ React 19 + TypeScript + Vite 8 + MUI 9.
 
 ## Tech Stack
 
-- React 19 + TypeScript 5.9 strict mode
+- React 19 + TypeScript 6 strict mode
 - Vite 8 + vite-tsconfig-paths
 - MUI 9 + Emotion 11 + SASS (legacy, mostly unused)
 - React Router DOM 7 (useRoutes)
 - Redux Toolkit 2 + Redux Persist 6 (client state only: auth + venue selection)
 - TanStack Query 5 + @tanstack-query-firebase (all Firestore data)
-- Firebase 12 (Auth + Firestore)
+- Firebase 13 (Auth + Firestore)
 - React Hook Form 7 + Zod 4
 - react-konva + konva (floor plan canvas editor)
-- Vitest 4 + React Testing Library + happy-dom
+- Vitest 5 + React Testing Library + happy-dom
 
 ## Path Aliases
 

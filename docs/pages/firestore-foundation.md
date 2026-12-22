@@ -164,4 +164,4 @@ src/
 ## Links
 
 - [Firestore Data Model](../architecture/firestore-data-model.md) — authoritative schema reference
-- [Progress Tracker](../progress.md) — Phase 2 task status
+- [Progress Tracker](../archive/progress.md) — Phase 2 task status

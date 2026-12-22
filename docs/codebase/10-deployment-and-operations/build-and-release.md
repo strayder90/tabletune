@@ -38,7 +38,7 @@ Vite configuration adds manual chunks for `vendor`, `mui`, `firebase`, and `redu
 
 ## Dependencies and Relationships
 
-Build output is consumed by [Deployment Process](../10-deployment-and-operations/deployment-process.md) and the update prompt in [Shared App Shell](../07-features/shared-app-shell.md). External reference is [Pages: Deployment](../../pages/deployment.md).
+Build output is consumed by [Deployment Process](../10-deployment-and-operations/deployment-process.md) and the update prompt in [Shared App Shell](../../features/shared-page-shell.md). External reference is [Pages: Deployment](../../pages/deployment.md).
 
 ## Important Considerations
 
@@ -51,7 +51,7 @@ Build output is consumed by [Deployment Process](../10-deployment-and-operations
 
 - [Pages: Deployment](../../pages/deployment.md)
 - [Deployment Process](../10-deployment-and-operations/deployment-process.md)
-- [Shared App Shell](../07-features/shared-app-shell.md)
+- [Shared App Shell](../../features/shared-page-shell.md)
 
 ## Documentation Status
 

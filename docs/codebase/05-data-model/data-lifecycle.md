@@ -40,7 +40,7 @@ Services own transitions: `useEventsCrud` and `setActiveEvent` manage events; re
 
 ## Dependencies and Relationships
 
-Lifecycle reads are cached and invalidated by the query keys in [Indexes and Queries](../05-data-model/indexes-and-queries.md). Table status derivation is consumed by [Tables](../07-features/tables.md) and [Floor Editor](../07-features/floor-editor.md). External background is in [ADR decisions](../../../.ai/context/decisions.md).
+Lifecycle reads are cached and invalidated by the query keys in [Indexes and Queries](../05-data-model/indexes-and-queries.md). Table status derivation is consumed by [Tables](../../pages/tables.md) and [Floor Editor](../../pages/floor-canvas.md). External background is in [ADR decisions](../../../.ai/context/decisions.md).
 
 ## Important Considerations
 
@@ -52,7 +52,7 @@ Lifecycle reads are cached and invalidated by the query keys in [Indexes and Que
 ## Related Documentation
 
 - [ADR Decisions](../../../.ai/context/decisions.md)
-- [Events](../07-features/events.md)
+- [Events](../../pages/events.md)
 - [Indexes and Queries](../05-data-model/indexes-and-queries.md)
 
 ## Documentation Status

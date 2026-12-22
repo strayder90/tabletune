@@ -122,14 +122,6 @@ change larger than the MVP scope. Cause + suggested fix only; no workaround is i
   pages are consistent today — evaluate it in the same pass or the divergence becomes a new bug. Note also that `[0]` is
   document-ID order, not recency: the query has no `orderBy`.
 
-- **L — `EventAllTablesPage.test.tsx` interaction tests use `fireEvent.click`, against the documented rule.**
-  `.ai/skills/testing/SKILL.md:103` states "For clicks, typing, keyboard interactions, always use `userEvent`". The new
-  reserved-table interaction rows (`fireEvent.click` on the canvas double, on Edit / Check In and on the dialog double's Close
-  button) follow the rest of the file, which is consistent with `fireEvent` because the `FloorCanvas` Konva stage is mocked — there
-  is no focusable element to `userEvent`-click. This is a documented deviation, not a bug. **Open decision:** migrate the file
-  wholesale to `userEvent` (it works on the mocked-canvas rows too, just slower), or add a documented exception in
-  `.ai/skills/testing/SKILL.md` for suites whose primary interaction target is a mocked canvas/component double.
-
 ## Routing / Visibility Guards (accepted, not fixed)
 
 - **L19 — `EventVisibilityGuard` still blocks the route with a full-page spinner; the events / tables / floor-plan routes

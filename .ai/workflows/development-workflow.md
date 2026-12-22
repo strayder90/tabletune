@@ -10,7 +10,7 @@ Starts Vite dev server with HMR. Opens at `http://localhost:5173`.
 
 ## 2. Make Changes
 
-Follow the module structure in `.ai/skills/architecture/SKILL.md`.
+Follow the module structure in `.ai/rules/module-rules.md`.
 
 ## 3. Verify
 

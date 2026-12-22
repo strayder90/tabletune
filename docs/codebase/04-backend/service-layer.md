@@ -32,7 +32,7 @@ Each service module owns the query and write logic for one or two collections, i
 - `src/services/errors.ts` (`FirestoreServiceError`) — error normalization.
 
 ## Dependencies and Relationships
-Services are called by the hooks in [Hooks](../03-frontend/hooks.md) and documented from the consumer side in [Frontend Service Access](../03-frontend/frontend-services.md). Their data shapes come from the adjacent [Data Model Overview](../05-data-model/data-model-overview.md). Function signatures are summarized in [API Contracts](../08-api-and-integrations/api-contracts.md).
+Services are called by the hooks in [Hooks](../../pages/tanstack-query-hooks.md) and documented from the consumer side in [Frontend Service Access](../../pages/tanstack-query-hooks.md). Their data shapes come from the adjacent [Data Model Overview](../05-data-model/data-model-overview.md). Function signatures are summarized in [API Contracts](service-layer.md).
 
 ## Important Considerations
 Never call Firebase SDK methods from components or pages; add a service function instead. Preserve tenant filters and batch semantics when editing services. The five unused exported functions are implemented but not reachable from app code. Snapshot versioning uses `Date.now()` rather than a Firestore update counter, which is weak version semantics. Do not store service results in Redux.
@@ -40,7 +40,7 @@ Never call Firebase SDK methods from components or pages; add a service function
 ## Related Documentation
 - [Section hub](backend-overview.md) and [Firestore Architecture](firestore-architecture.md).
 - [Project documentation index](../../index.md) and [Firestore foundation page guide](../../pages/firestore-foundation.md).
-- [Data migration roadmap](../../database-implementation-roadmap.md).
+- [Data migration roadmap](../05-data-model/migrations-and-seeding.md).
 
 ## Documentation Status
 

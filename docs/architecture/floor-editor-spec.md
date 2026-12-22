@@ -1,11 +1,11 @@
 # Floor Editor — Complete UI & Functional Specification
 
-> The [Floor Editor feature guide](../codebase/07-features/floor-editor.md) describes the current implementation. This specification also records earlier design proposals and planned work, including image/PDF export and multi-select.
+> The [Floor canvas page](../pages/floor-canvas.md) describes the current implementation. This specification also records earlier design proposals and planned work, including image/PDF export and multi-select.
 
 > Last updated: 2026-12-17 (selection highlight split between editor and event floor); 2026-11-21 (status reconciled
-> against code; see [Documentation Audit](../documentation-audit.md))
+> against code; see [Documentation Audit](../archive/documentation-audit.md))
 > This document is the canonical **target-state** specification. Current implemented behaviour is documented in
-> [Floor Canvas](../pages/floor-canvas.md); [Floor Plan Editor](floor-plan-editor.md) is a historical design reference.
+> [Floor Canvas](../pages/floor-canvas.md); [Floor Plan Editor](../archive/architecture/floor-plan-editor.md) is a historical design reference.
 
 ## Overview
 
@@ -837,7 +837,7 @@ module structure.
 
 5. **All imports must use path aliases** (no relative imports). Follow the existing pattern using `@/` for source files.
 
-6. **All new components, pages, hooks, services, and utilities MUST have corresponding test files** with ≥90% coverage.
+6. **New or changed behaviour MUST be tested**, per `.ai/rules/testing-rules.md`; there is no per-file test or coverage quota.
    Follow the existing test patterns in `src/modules/floorEditor/__tests__/`.
 
 7. **TanStack Query for all Firestore reads/writes**. Never use raw Firestore SDK calls in components. Always go through
@@ -950,11 +950,11 @@ module structure.
 
 ## Cross-References
 
-- `docs/architecture/floor-plan-editor.md` — Original detailed specification (two-mode architecture, View Mode,
+- `docs/archive/architecture/floor-plan-editor.md` — Original detailed specification (two-mode architecture, View Mode,
   reservation popup, data flow)
 - `docs/architecture/firestore-data-model.md` — §2.4 floor_maps schema, tables schema
 - `docs/architecture/firestore-data-model-diagram.md` — Visual collection relationships
 - `.ai/context/decisions.md` — ADR-014 (react-konva), ADR-015 (floor map persistence)
 - `.ai/context/responsive-strategy.md` — Breakpoints, viewport rules
-- `docs/progress.md` — Current implementation progress tracker
+- `docs/archive/progress.md` — Current implementation progress tracker
 - `docs/pages/floor-canvas.md` — Floor Canvas page documentation

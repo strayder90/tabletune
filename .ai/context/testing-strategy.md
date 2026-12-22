@@ -16,10 +16,10 @@
 
 ## Test Configuration
 
-- **Runner**: Vitest 4
+- **Runner**: Vitest 5
 - **Environment**: happy-dom
 - **Coverage**: `@vitest/coverage-v8`
-- **Commands**: run via `docker exec -w /usr/src/app react_app npx vitest run <path>` (host `npm test` fails on root-owned `node_modules/.cache` — see `.ai/skills/docker/SKILL.md`). `npm run test:coverage` and `npm run test:watch` are host equivalents when the container filesystem allows writes.
+- **Commands**: run via `docker exec -w /usr/src/app react_app npx vitest run <path>` (host `npm test` fails on root-owned `node_modules/.cache` — see `.ai/workflows/development-workflow.md`). `npm run test:coverage` and `npm run test:watch` are host equivalents when the container filesystem allows writes.
 
 ## Test Standards
 
@@ -32,17 +32,10 @@
   ```
 - Import `expect`, `test`, `describe`, `vi` from `vitest`.
 
-## Priority Order
+## What to Test
 
-| What                             | Priority |
-|----------------------------------|----------|
-| Redux slices (reducers)          | HIGH     |
-| Selectors                        | HIGH     |
-| Zod form schemas                 | HIGH     |
-| Auth guard routing               | HIGH     |
-| Service layer (Firebase mappers) | HIGH     |
-| Page components                  | MEDIUM   |
-| Utility functions                | MEDIUM   |
+See `.ai/rules/testing-rules.md`. The inventory above describes what exists; it is not a target, and an untested file is not
+automatically a gap.
 
 ## Mocking Pattern
 

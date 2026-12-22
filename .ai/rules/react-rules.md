@@ -33,7 +33,7 @@
 - Use React Hook Form + Zod together. Never use `useState` for form fields.
 - Define Zod schema in `forms/<feature>Schema.ts`.
 - Define form hook in `forms/use<FormName>Form.ts`.
-- Use `mode: 'onBlur'` for validation timing.
+- Validate on submit: leave `mode` out and use `zodResolver` from `@utils/zodResolver`. See the `forms` skill.
 - Disable submit button during submission (`isSubmitting` from RHF).
 - Display server errors via a top-level `Alert`, not inside field `helperText`.
 
@@ -108,7 +108,7 @@ const data = {
 ### Validate only on submit (no onBlur validation)
 Per-field blur validation fires immediately when dialog opens (autoFocus → blur). This shows errors before user interacts.
 
-**Rule**: add `noValidate` to `<form>`, remove `onBlur` handlers. Validate only in `handleSubmit` via Zod `safeParse`.
+**Rule**: add `noValidate` to `<form>`, remove `onBlur` handlers, and let `zodResolver` validate on submit.
 
 ## Error Boundaries
 - Implement as class components (React does not support hook-based boundaries).

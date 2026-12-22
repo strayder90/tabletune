@@ -801,3 +801,31 @@ without duplicating the event-filtering logic in the page.
 The schedule and restaurant floor routes are available with an active event or with Day to day operations enabled. The schedule uses the active event floor and bookings when an event is active, and returns to restaurant bookings after deactivation if the setting is enabled. No bookings are moved between contexts.
 
 The Assign reservations picker includes unassigned bookings for the active event. Selecting one opens its details and the event table assignment flow. Event bookings with an assigned table outside the visible floor or an unusable arrival time remain in the notice.
+
+## Status lifecycle
+
+This is an illustrative map of the stored status values and verified write paths, not an enforced state machine: the source contains no transition validator.
+
+```mermaid
+stateDiagram-v2
+    state "Waiting" as waiting
+    state "Confirmed" as confirmed
+    state "Checked In" as checked_in
+    state "Pending / Arrived" as other_active
+    state "Completed / Cancelled / No Show" as terminal
+    state "Status write (no validator)" as write
+
+    [*] --> write: create or edit via ReservationFormDialog
+    write --> confirmed: "table reserved (form default)"
+    write --> checked_in: "table occupied"
+    write --> terminal: "table free (terminal edit)"
+    write --> other_active: "direct status write"
+    write --> waiting: "wait-list add or live edit to free table -> detach"
+    waiting --> write: "generic updateReservation(status)"
+    confirmed --> write: "generic updateReservation(status)"
+    checked_in --> write: "generic updateReservation(status)"
+    other_active --> write: "generic updateReservation(status)"
+    terminal --> write: "generic updateReservation(status)"
+```
+
+Restaurant bookings without an event: [Restaurant schedule and floor](restaurant-schedule.md).

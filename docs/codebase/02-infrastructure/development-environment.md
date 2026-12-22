@@ -36,7 +36,7 @@ The project uses Node with Vite for local development and Firebase emulators for
 - `scripts/rules-tests/users-rules.test.mjs` — example emulator suite.
 
 ## Dependencies and Relationships
-Local runtime depends on the values described in [environment configuration](environment-configuration.md) and the toolchain in [build configuration](build-configuration.md). The parent [infrastructure overview](infrastructure-overview.md) and adjacent [project overview](../00-overview/project-overview.md) provide context.
+Local runtime depends on the values described in [environment configuration](environment-configuration.md) and the toolchain in [build configuration](build-configuration.md). The parent [infrastructure overview](infrastructure-overview.md) and adjacent [project overview](../../docs-summary.md) provide context.
 
 ## Important Considerations
 - No end-to-end framework (Playwright/Cypress/Puppeteer) exists; E2E coverage is Planned/none.

@@ -28,7 +28,7 @@ The polling interval is the `DASHBOARD_POLL_INTERVAL_MS` constant, valued at 30,
 - `.github/workflows/firebase-hosting-merge.yml` — deployment workflow.
 
 ## Dependencies and Relationships
-Polling depends on query hooks in [Hooks](../03-frontend/hooks.md) and on the query client in [State Management](../03-frontend/state-management.md). The absence of scheduled compute is covered in [Cloud Functions](cloud-functions.md). Adjacent hub: [Data Model Overview](../05-data-model/data-model-overview.md).
+Polling depends on query hooks in [Hooks](../../pages/tanstack-query-hooks.md) and on the query client in [State Management](../../stack/state-management.md). The absence of scheduled compute is covered in [Cloud Functions](cloud-functions.md). Adjacent hub: [Data Model Overview](../05-data-model/data-model-overview.md).
 
 ## Important Considerations
 Do not describe polling as real-time updates; no Firestore listeners exist. Migration scripts are one-shot and manual, not scheduled automation. Hardened rules and indexes are not deployed by CI. The Docker image is a development image, so it must not be described as a production-serving process.

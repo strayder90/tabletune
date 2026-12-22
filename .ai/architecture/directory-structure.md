@@ -245,13 +245,11 @@
 ├── public/                     # Static assets (icons, screenshots, build info)
 │
 ├── docs/                       # Product, page, stack, and guide documentation
-│   ├── ai-ecosystem.md         # AI ecosystem documentation
 │   ├── index.md                # Documentation index
-│   ├── progress.md             # Progress tracking
 │   ├── roadmap.md              # Project roadmap
-│   ├── database-implementation-roadmap.md  # Database implementation plan
 │   ├── architecture/           # Architecture docs
-│   ├── floorEditor/            # Floor editor docs
+│   ├── archive/                # Finished plans, replaced docs (not maintained)
+│   ├── codebase/               # Infrastructure, backend, data model, operations
 │   ├── guides/                 # User guides
 │   ├── pages/                  # Page-specific docs
 │   └── stack/                  # Stack documentation

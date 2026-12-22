@@ -45,7 +45,7 @@ Scripts live in `scripts/` and connect with `firebase-admin`; emulator rule test
 
 ## Dependencies and Relationships
 
-Migrations relate to [Migrations and Seeding](../05-data-model/migrations-and-seeding.md); rules deployment relates to [Firestore Security Rules](../06-auth-and-security/firestore-security-rules.md). Workflow triggers are described in [Deployment Process](../10-deployment-and-operations/deployment-process.md). External reference is [Setup Guide](../../guides/setup.md).
+Migrations relate to [Migrations and Seeding](../05-data-model/migrations-and-seeding.md); rules deployment relates to [Firestore Security Rules](../../pages/permissions.md). Workflow triggers are described in [Deployment Process](../10-deployment-and-operations/deployment-process.md). External reference is [Setup Guide](../../guides/setup.md).
 
 ## Important Considerations
 

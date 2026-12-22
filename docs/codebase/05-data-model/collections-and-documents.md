@@ -55,7 +55,7 @@ Per-collection detail:
 
 ## Dependencies and Relationships
 
-Document references are mapped in [Entity Relationships](../05-data-model/entity-relationships.md), and field lists in [Database Schema](../05-data-model/database-schema.md). Rules that gate each collection are summarized in [Security Architecture](../06-auth-and-security/security-architecture.md). An external orientation reference is [Firestore Data Model](../../architecture/firestore-data-model.md).
+Document references are mapped in [Entity Relationships](../05-data-model/entity-relationships.md), and field lists in [Database Schema](../05-data-model/database-schema.md). Rules that gate each collection are summarized in [Security Architecture](../../security/security-audit.md). An external orientation reference is [Firestore Data Model](../../architecture/firestore-data-model.md).
 
 ## Important Considerations
 

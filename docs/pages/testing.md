@@ -12,22 +12,16 @@ npm run test:ci
 
 The `Package consistency` and `Build` jobs check the locked dependency tree and run the production build, lint and Docker build target. The build job uses no application environment variables. Required checks must be selected in repository settings to enforce them before merging.
 
-> Last verified: 2026-12-13 (new `routes.reservationsStatePreservation.test.tsx` route-transition suite; guard suites
-> updated for the non-blocking `ReservationVisibilityGuard` — pending now renders the outlet, not a spinner); 2026-12-12
-> (targeted TableCard, TablesPage, and date-utils suites passed); 2026-11-29 post-remediation
-> full-suite rerun after the app-wide clear-search helper suite, pagination tests, audit-test fixes and table/reservation
-> header/stat-card polish
-
 ## Test Framework
 
-- **Vitest 4** with React Testing Library for component tests
+- **Vitest 5** with React Testing Library for component tests
 - **happy-dom** as the DOM environment
 - **@vitest/coverage-v8** for coverage reporting
 - Test config: `tsconfig.test.json`
 
 ## Coverage
 
-**235 test files on disk (2026-12-13, after adding the reservations route-transition suite)** — counted via `src/**/*.test.{ts,tsx}`. 239 files under `__tests__/` directories — 4 are non-test helpers (`testUtils.ts` and three `types.ts` stubs, including `src/modules/floorEditor/__tests__/types.ts`). Coverage threshold: ≥90% per module (enforced by orchestrator). Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc. The 2026-11-29 historical baseline reported 4505 passing tests across 231 files; 2026-12-12 added two guard suites, and 2026-12-13 added the route-transition suite plus the non-blocking guard rewrites.
+**235 test files on disk (2026-12-13, after adding the reservations route-transition suite)** — counted via `src/**/*.test.{ts,tsx}`. 239 files under `__tests__/` directories — 4 are non-test helpers (`testUtils.ts` and three `types.ts` stubs, including `src/modules/floorEditor/__tests__/types.ts`). Coverage threshold: 85% global (`vitest.config.ts`), with no per-file target. What to test is defined in `.ai/rules/testing-rules.md`; the pattern lists below describe existing suites and are not a template. Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc. The 2026-11-29 historical baseline reported 4505 passing tests across 231 files; 2026-12-12 added two guard suites, and 2026-12-13 added the route-transition suite plus the non-blocking guard rewrites.
 
 ## Test File Organization
 

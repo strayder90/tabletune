@@ -1,232 +1,75 @@
-# UI / MUI Skill
+---
+name: ui
+description: Table Tune UI conventions. Use when building or changing a page, component, dialog, table, card or styling, or when fixing responsive layout or accessibility.
+---
 
-> Material-UI 9 with Emotion 11 styling conventions for this project.
+# UI
 
-## When to Use What
+Dark theme, used on phones in dark rooms under pressure. Find a neighbouring page that already does something similar
+and match it.
 
-| Use MUI (`sx`, `styled()`, theme) | Use SASS             |
-|-----------------------------------|----------------------|
-| Component-level styles            | Global resets, base  |
-| Layout spacing (theme spacing)    | Page-level layout    |
-| Theme colors from palette         | Body background      |
-| Responsive via `sx` breakpoints   | Global media queries |
+## Reuse first
 
-## The `sx` Prop
+| Need | Use |
+|---|---|
+| Page frame | `PageShell` + `PageHeader` + `PageScrollArea`, usually `MobileBottomNav` |
+| Loading, failed page | `LoadingSpinner`, `PageLoadError` (with retry) |
+| Error, success, info message | `ErrorBanner`, `ErrorDialog`, `SuccessBanner`, `PageInfoBanner` |
+| Empty list | `EmptyListMessage` |
+| Confirm dialog | `ConfirmDialogShell` |
+| Form dialog | `FormDialogTitle`, `EntityFormActions`, `dialogSlotProps` (see the `forms` skill) |
+| Data | `DataTable` on larger screens, cards on mobile; `StatusBadge`, `MetricCard` |
+| Search and filters | `SearchInput`, `MobileFilterButton`; mobile filter sheet: skill `replicating-native-mobile-filters` |
 
-Best for one-off style overrides on any MUI component. Accesses theme tokens directly:
+They live in `src/modules/app/components/`; `dialogSlotProps` is in `src/modules/app/constants`.
 
-```tsx
-<Box
-    sx={{
-        bgcolor: 'background.paper',
-        p: 2,
-        minWidth: 300,
-        '&:hover': {
-            bgcolor: 'primary.main',
-            opacity: [0.9, 0.8, 0.7],  // responsive array
-        },
-    }}
-/>
-```
-
-## The `styled()` API
-
-Use for reusable styled components with theme access:
+## Page skeleton
 
 ```tsx
-import {styled} from '@mui/material/styles';
-
-const StyledButton = styled(Button)(({theme}) => ({
-    padding: theme.spacing(1, 3),
-    borderRadius: 0,
-    '&:hover': {
-        backgroundColor: theme.palette.primary.dark,
-    },
-}));
+<PageShell>
+    <PageHeader title='Events' onToggleDrawer={toggleDrawer} tools={tools} />
+    <PageScrollArea>{/* loading | error with retry | empty | content */}</PageScrollArea>
+    <MobileBottomNav />
+</PageShell>
 ```
 
-## MUI Theme
+- `PageScrollArea` already reserves space for the bottom nav. Elsewhere use `MOBILE_NAV_LIFT` with its fallback from
+  `src/utils/layout/constants.ts`. Never both.
+- Page loading keeps the same header and shows a spinner. No skeletons. Submitting dialogs show a top `LinearProgress`.
 
-- ThemeProvider + CssBaseline are **implemented** at `@utils/mui/ThemeProvider.tsx` with theme at `@utils/mui/theme.ts`.
-- The theme wraps the entire app in `main.tsx` (outside BrowserRouter).
-- Use theme color tokens: `primary.main`, `text.secondary`, `error.main`, `background.paper`.
-- Use custom tokens via `theme.palette.beige.main`, `theme.palette.backgroundInput`, etc. (see `theme.ts` for full augmented palette).
-- Never hardcode colors — use palette variables.
+## Styling
 
-## MUI Components Usage
+- `sx` for local styles; `styled()` in the module's `styles/*.styles.ts` when reused. Don't extend the SASS layer.
+- Colours come from `src/utils/mui/theme.ts` through palette tokens (`text.secondary`, `background.paper`,
+  `primary.main`). No new hardcoded colours, even where older files have them.
+- MUI 9: `<Grid size={{xs: 12, md: 6}}>`, not `<Grid item>`; `slotProps`, not `PaperProps`.
 
-- **TextField**: use `label` prop (not `placeholder` alone). Wire with RHF's `register()`.
-- **Button**: use `variant="contained"` / `"outlined"` / `"text"`, disable during loading.
-- **Alert**: use `severity="error"` for server errors.
-- **IconButton**: always pass `aria-label` or `label`.
-- **Container**: use `maxWidth` prop for responsive containment.
-- **Box**: the generic layout primitive — use `sx` for spacing, display, flex.
+## Responsive
 
-## SASS Rules
+- Mobile first: `{xs: …, md: …}`. Match the neighbouring page's switch point (`sm` or `md`).
+- Tables on larger screens, **cards on mobile**. Touch targets at least 44px. No horizontal scroll from 320px.
+- Prefer `minHeight` to a fixed `height`, and give truncating flex children `minWidth: 0`.
+- Mobile and desktop copies can both be in the DOM; tests must scope their queries.
 
-- Import abstracts via barrel: `@use '../abstracts' as a;`
-- **Never** omit `.scss` extension in `@use` — this project uses it (current codebase uses it in `_base.scss` — keep consistent, but prefer omitting it in new files).
-- **Never** use `!important`. Use `sx` or `styled()` instead.
-- **Never** use `transition: all`. Specify exact properties.
-- **Never** use `overflow: hidden` on `body` globally.
-- **Never** target `.Mui*` classes in SASS files — use `sx` or `styled()`.
-- Colors only in `abstracts/_colors.scss` — never hardcode hex in component SASS.
+## Dialogs are routes
 
-## What This Project Uses
+For a new dialog: add its route in `routes.tsx`, add the path to `DIALOG_PATHS` in `RouteHistoryProvider.tsx`, and close
+it with `useCloseRouteDialog(fallback)`. Otherwise the back arrow returns to a closed dialog.
 
-- MUI 9 (`@mui/material`, `@mui/icons-material`)
-- Emotion 11 (`@emotion/react`, `@emotion/styled`)
-- SASS for global styles only
-- Hardcoded colors in SASS (debt — move to palette)
-- Deep MUI class targeting in SASS (debt — use sx instead)
+## Accessibility
 
-## Responsive Patterns
+- Icon-only buttons need `aria-label`; fields need `label`, not only a placeholder; dialogs need a title.
+- Never show state by colour alone. Keep focus outlines. Everything works with Tab, Enter, Space and Escape.
+- MUI supplies most ARIA attributes. Don't duplicate or override them.
 
-See `.ai/context/responsive-strategy.md` for the full strategy and `.ai/rules/styling-rules.md` for the rules.
+## Performance
 
-### Page Layout (Two-Column Responsive)
-```tsx
-<Container maxWidth="xl" sx={{py: {xs: 2, md: 4}}}>
-    <Grid container spacing={{xs: 2, md: 3}}>
-        <Grid item size={{xs: 12, md: 8, lg: 9}}>
-            {/* Main content — full width on mobile, 8/12 on tablet, 9/12 on desktop */}
-        </Grid>
-        <Grid item size={{xs: 12, md: 4, lg: 3}}>
-            {/* Sidebar — full width on mobile, 4/12 on tablet+ */}
-        </Grid>
-    </Grid>
-</Container>
-```
+Memoise only when there is a measured or obvious cost: large lists, canvas, context values, collections used as hook
+dependencies. Copy arrays before sorting.
 
-### Card Grid
-```tsx
-<Grid container spacing={2}>
-    {items.map(item => (
-        <Grid item key={item.id} size={{xs: 12, sm: 6, md: 4, lg: 3}}>
-            <Card sx={{height: '100%'}}> {/* equal height cards */}
-                ...
-            </Card>
-        </Grid>
-    ))}
-</Grid>
-```
+## More detail
 
-### Stack Direction Switch
-```tsx
-<Stack direction={{xs: 'column', sm: 'row'}} spacing={2} alignItems="center">
-    <Avatar sx={{width: {xs: 40, md: 56}, height: {xs: 40, md: 56}}} />
-    <Box sx={{textAlign: {xs: 'center', sm: 'left'}}}>
-        <Typography variant="h6">Name</Typography>
-        <Typography variant="body2">Role</Typography>
-    </Box>
-</Stack>
-```
+`.ai/context/component-architecture.md` (patterns with code), `.ai/context/responsive-strategy.md`,
+`.ai/context/design-tokens.md`. Past mistakes: search `.ai/memory/lessons/ui-layout.md`.
 
-### Full-Width Action Bar (mobile) → Inline (desktop)
-```tsx
-<Stack
-    direction={{xs: 'column', sm: 'row'}}
-    spacing={1}
-    sx={{
-        width: '100%',
-        '& > *': {
-            flex: {sm: 1},                     // equal width buttons on desktop
-            width: {xs: '100%', sm: 'auto'},   // full-width on mobile only
-        },
-    }}
->
-    <Button>Save</Button>
-    <Button>Cancel</Button>
-</Stack>
-```
-
-### SASS Media Query (only for global/app-level)
-```scss
-// ✅ ACCEPTABLE — app-level layout
-@include respond(md) {  // This is min-width md
-    .app-layout {
-        grid-template-columns: 240px 1fr;
-    }
-}
-
-// ❌ NEVER DO THIS — component-level responsive in SASS
-.component {  // BAD — use sx instead
-    @media (max-width: 768px) {
-        flex-direction: column;
-    }
-}
-```
-
-## Component Patterns Quick Reference
-
-Full patterns with code examples in `.ai/context/component-architecture.md`. This is a quick lookup for the most common scenarios.
-
-### Form Pattern
-```tsx
-<Stack spacing={2} sx={{width: '100%'}} component="form" onSubmit={handleSubmit}>
-    <StyledTextField label="Name" {...register('name')} error={!!errors.name} helperText={errors.name?.message} />
-    <StyledTextField label="Email" {...register('email')} error={!!errors.email} helperText={errors.email?.message} />
-    {formError && <Alert severity="error">{formError}</Alert>}
-    <Stack direction={{xs: 'column-reverse', sm: 'row'}} spacing={1} sx={{justifyContent: 'flex-end', mt: 2}}>
-        <Button variant="outlined" onClick={handleCancel}>Cancel</Button>
-        <Button type="submit" variant="contained" disabled={isLoading}>Submit</Button>
-    </Stack>
-</Stack>
-```
-
-### Dialog Pattern
-```tsx
-<Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-    <DialogTitle>Title</DialogTitle>
-    <DialogContent>
-        <Stack spacing={2} sx={{mt: 1}}>...</Stack>
-    </DialogContent>
-    <DialogActions>
-        <Button variant="outlined" onClick={handleClose}>Cancel</Button>
-        <Button variant="contained" onClick={handleConfirm}>Confirm</Button>
-    </DialogActions>
-</Dialog>
-```
-
-### Page Layout Pattern
-```tsx
-<Box sx={{p: {xs: 2, md: 3}}}>
-    <Stack direction={{xs: 'column', sm: 'row'}} justifyContent="space-between" sx={{mb: 3}}>
-        <Typography variant="h4">Page Title</Typography>
-        <Button variant="contained">Action</Button>
-    </Stack>
-    <Grid container spacing={2}>
-        <Grid item size={{xs: 12, md: 8}}>Main</Grid>
-        <Grid item size={{xs: 12, md: 4}}>Sidebar</Grid>
-    </Grid>
-</Box>
-```
-
-### Loading & Empty States
-```tsx
-// Loading
-<Box sx={{display: 'flex', justifyContent: 'center', py: 8}}>
-    <CircularProgress />
-</Box>
-
-// Empty
-<Box sx={{textAlign: 'center', py: 8}}>
-    <Typography variant="h6" color="text.secondary">No items found</Typography>
-</Box>
-```
-
-### Card Grid Pattern
-```tsx
-<Grid container spacing={2}>
-    {items.map(item => (
-        <Grid item key={item.id} size={{xs: 12, sm: 6, md: 4}}>
-            <Card sx={{height: '100%'}}>
-                <CardContent>...</CardContent>
-                <CardActions>
-                    <Button size="small">Action</Button>
-                </CardActions>
-            </Card>
-        </Grid>
-    ))}
-</Grid>
-```
+Check the result at mobile and desktop widths when a browser is available.

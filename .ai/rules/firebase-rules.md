@@ -6,7 +6,7 @@
 
 ## Service Layer Placement (split)
 
-- **Firestore services live in `src/services/` (top-level, 12 files)**: `activityLogs.ts`, `errors.ts`, `eventFloorMaps.ts`, `events.ts`, `floorMaps.ts`, `floors.ts`, `guests.ts`, `organizations.ts`, `reservations.ts`, `tables.ts`, `users.ts`, `venues.ts`. Consumed via `src/hooks/*.hooks.ts` (raw `useQuery`/`useMutation`).
+- **Firestore services live in `src/services/`**, one file per collection. Consumed via `src/hooks/*.hooks.ts` (raw `useQuery`/`useMutation`).
 - **The ONLY module-scoped service is the auth service**: `src/modules/authorization/services/authService.ts` (Redux-thunk pattern — registerUser, loginUser, logoutUser, getCurrentUser, subscribeToAuthState).
 
 ## Service Layer Pattern

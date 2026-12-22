@@ -180,24 +180,4 @@ export default defineConfig([
             'import/no-unresolved': 'off',
         },
     },
-    // .ai/skills/brainstorming/scripts/ — Node.js/browser hybrid, not project source
-    {
-        files: ['.ai/skills/brainstorming/scripts/**/*.{js,cjs}'],
-        languageOptions: {
-            globals: {
-                ...globals.browser,
-                ...globals.commonjs,
-                ...globals.node,
-            },
-        },
-        rules: {
-            'no-undef': 'off',
-            'no-empty': 'off',
-            'no-console': 'off',
-            '@typescript-eslint/no-unused-vars': 'off',
-            '@typescript-eslint/no-require-imports': 'off',
-            'import/no-unresolved': 'off',
-            'import/order': 'off',
-        },
-    },
 ]);
