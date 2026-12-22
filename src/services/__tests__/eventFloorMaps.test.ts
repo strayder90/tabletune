@@ -352,6 +352,7 @@ describe('eventFloorMaps service', () => {
                 canvasHeight: 1080,
                 gridStep: 24,
                 backgroundColor: '#ffffff',
+                structureElements: [],
                 tables: [
                     {
                         label: 'Table 1',

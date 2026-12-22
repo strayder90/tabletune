@@ -40,8 +40,7 @@ selection system, and properties panel of the Floor Plan Editor:
 - **react-konva `Stage`** — full-viewport Konva canvas with ResizeObserver-based sizing
 - **Dot grid** — dot grid bounded to the room area, rendered as a single batched Konva `Shape` for performance; dot
   spacing follows the floor map's `gridStep` value, clamped to a 4px visual minimum
-- **Table shapes** — opaque neutral table bodies (Circle, Rect, VIP Booth) with status-colored strokes and label-only
-  text, rendered from Firestore data via TanStack Query
+- **Table shapes** — gradient table bodies with shared seat geometry, labels and status-colored strokes, rendered from Firestore data via TanStack Query
 - **Zoom & pan** — mouse wheel zoom anchored to pointer position, drag-to-pan with grab/grabbing cursor, right-click
   drag to pan
 - **Touch gestures** — one-finger touch pan, two-finger simultaneous pinch-zoom-and-pan (midpoint tracking),
@@ -68,6 +67,15 @@ selection system, and properties panel of the Floor Plan Editor:
 Tables are loaded via `useTablesByFloorMap` and rendered as Konva Groups on a dedicated Layer above the grid.
 
 ---
+
+## Structural layer
+
+`StructureLayer` draws walls, doors, windows, columns, dividers, stairs, entrances and exits from the floor map's
+optional `structureElements`. The editor uses `StructureLibrary` and `StructureInspector` to place and edit elements.
+Positions use the floor's top-left origin, with rotation in degrees. Locked elements remain selectable and cannot
+be dragged. Operational views render the layer without editing interactions.
+The editor supports free rotation and wall endpoint editing. Its layer controls order tables and structural elements
+together using the optional floor `objectOrder`, with legacy ordering retained for older maps.
 
 ## Architecture
 

@@ -18,6 +18,7 @@ import {mapToFirestoreServiceError} from '@/services/errors';
 import {getFloorMap} from '@/services/floorMaps';
 import {getTablesByFloorMap} from '@/services/tables';
 import {formatDocumentDates} from '@/utils/date-utils';
+import {portableOrder} from '@/utils/floorOrder';
 import type {
     EventFloorMap,
     CreateEventInput,
@@ -176,6 +177,7 @@ export async function createEventWithSnapshot(
             width: table.width,
             height: table.height,
             rotation: table.rotation,
+            diameter: table.diameter,
         }));
 
         const canvasData = JSON.stringify({
@@ -183,6 +185,8 @@ export async function createEventWithSnapshot(
             canvasHeight: floorMap.canvasHeight,
             gridStep: floorMap.gridStep,
             backgroundColor: floorMap.backgroundColor,
+            structureElements: floorMap.structureElements ?? [],
+            ...portableOrder(floorMap.structureElements ?? [], tables, floorMap.objectOrder),
             tables: tableSnapshots,
         });
 

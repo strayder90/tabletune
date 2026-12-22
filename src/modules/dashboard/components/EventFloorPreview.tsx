@@ -18,6 +18,7 @@ import {
 } from '@modules/floorEditor/utils/tableUtils';
 import {countFloorStatuses, TABLE_STATUS_LABELS} from '@modules/dashboard/utils/dashboardOverview';
 import type {TableStatus} from '@/types/firestore';
+import {floorOrder} from '@/utils/floorOrder';
 
 // Preview height cap (px) — bounds tall canvas ratios on wide layouts so the
 // dashboard preview stays compact. Exported for tests (single source of truth).
@@ -117,6 +118,8 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
 
         return rects.map((rect) => ({
             id: rect.id,
+            x0: rect.x0,
+            y0: rect.y0,
             label: rect.label,
             colors: rect.colors,
             seats: rect.seats,
@@ -132,6 +135,10 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
             borderWidth: rect.borderWidth,
         }));
     }, [tables, statusMap, scale, boxHeight, canvasWidth, canvasHeight]);
+    const structureOffsetX = positionedTables.length ? positionedTables[0].anchorX - positionedTables[0].x0 * scale : 0;
+    const structureOffsetY = positionedTables.length ? positionedTables[0].anchorY - positionedTables[0].y0 * scale : 0;
+    const stack = new Map(floorOrder(floorMap?.structureElements ?? [], positionedTables.map(({id}) => id),
+        floorMap?.objectOrder).map((key, index) => [key, index]));
 
     return (
         <Paper
@@ -206,6 +213,7 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                             role='img'
                             aria-label={`Floor preview: ${floorMap.name}`}
                             sx={{
+                                isolation: 'isolate',
                                 position: 'relative',
                                 width: '100%',
                                 maxWidth: frameWidth,
@@ -223,6 +231,15 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                                 backgroundColor: floorMap.backgroundColor,
                             }}
                         >
+                            {(floorMap.structureElements ?? []).map((element) => <Box key={element.id} aria-hidden='true'
+                                sx={{position: 'absolute', pointerEvents: 'none', zIndex: stack.get('structure:' + element.id),
+                                    left: element.x * scale + structureOffsetX,
+                                    top: element.y * scale + structureOffsetY, width: element.width * scale,
+                                    height: element.height * scale, transform: `rotate(${element.rotation}deg)`,
+                                    transformOrigin: 'top left', bgcolor: element.color,
+                                    opacity: element.type === 'window' || element.type === 'divider' ? 0.35 : 0.85,
+                                    border: '1px solid', borderColor: element.color,
+                                    borderRadius: element.type === 'column' ? '50%' : '1px'}}/>) }
                             {/* Empty state gates on the on-floor set, not the raw
                                 doc count: a map with docs but zero tables intersecting
                                 the canvas renders the notice instead of a blank frame.
@@ -246,6 +263,7 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                                 positionedTables.map((table) => (
                                     <React.Fragment key={table.id}>
                                         <div aria-hidden='true' style={{
+                                            zIndex: stack.get('table:' + table.id),
                                             position: 'absolute', pointerEvents: 'none',
                                             left: table.anchorX, top: table.anchorY,
                                             transformOrigin: 'top left', transform: `${table.transform} scale(${scale})`,
@@ -268,6 +286,7 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                                             sx={{
                                                 position: 'absolute',
                                                 left: table.left,
+                                                zIndex: stack.get('table:' + table.id),
                                                 transform: table.transform,
                                                 transformOrigin: table.transformOrigin,
                                                 top: table.top,

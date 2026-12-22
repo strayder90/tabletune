@@ -50,6 +50,7 @@ const PRESET_COLORS = [
  * stays mounted and shows the values, minus the controls that would write.
  */
 function PropertiesPanel({
+    layerControls,
     tableId,
     floorMapId,
     gridStep,
@@ -563,6 +564,7 @@ function PropertiesPanel({
                                     }}
                                 />}
                                 <Divider />
+                                {layerControls}
                                 <Box sx={{display: 'flex', alignItems: 'center', gap: 1.25, '& .MuiButton-root': {px: 0.75, minWidth: 0, fontSize: 13}}}>
                                     {canDuplicate && onDuplicate && <Button variant='outlined' color='inherit' sx={{flex: 1.25}}
                                         startIcon={<ContentCopyOutlined/>} disabled={busy} onClick={onDuplicate}>Duplicate</Button>}

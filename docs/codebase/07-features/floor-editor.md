@@ -22,7 +22,27 @@ flowchart LR
 
 ## Architecture
 
-The venue editor composes `FloorEditorShell` with `FloorCanvas`, `GridLayer`, `TableLayer`, and `TableShape`. The event floor page uses the shared canvas for operational display. Gesture and snapping utilities live in `src/modules/floorEditor/utils/`. Table status is derived, not stored, through `useTableStatusMap`. Editor selection renders a static, non-red primary-blue ring (`#5B8CFF`) with no overlay or animation; the high-visibility red ring (`#F87171`) plus a body-matching red overlay pulsing from opacity 0.2 to 0.6 is reserved for the event-floor operational surfaces (`EventFloorPage`, `EventAllTablesPage`, `ReservationFloorPlanPage`, which pass `previewMode + tableClickable`). Status-body colors remain unchanged. The dashboard preview projects the shared table dimensions, seat geometry and surface colors into HTML. It retains its read-only layout and status strokes. On `EventFloorPage` the header includes a subtitle and an accessible `recenter floor map` control (`CenterFocusStrong` → `fitToScreen`), and the page applies the shared subtle radial background.
+The venue editor composes `FloorEditorShell` with `FloorCanvas`, `GridLayer`, `TableLayer`, and `TableShape`. The event floor page uses the shared canvas for operational display. Gesture and snapping utilities live in `src/modules/floorEditor/utils/`. Table status is derived, not stored, through `useTableStatusMap`. Editor selection renders a static, non-red primary-blue ring (`#5B8CFF`) with no overlay or animation; the high-visibility red ring (`#F87171`) plus a body-matching red overlay pulsing from opacity 0.2 to 0.6 is reserved for the event-floor operational surfaces (`EventFloorPage`, `EventAllTablesPage`, `ReservationFloorPlanPage`, which pass `previewMode + tableClickable`). Status-body colors remain unchanged. The dashboard preview projects the shared table dimensions, seat geometry, surface colors, and floor structures into HTML. It retains its read-only layout and status strokes. On `EventFloorPage` the header includes a subtitle and an accessible `recenter floor map` control (`CenterFocusStrong` → `fitToScreen`), and the page applies the shared subtle radial background.
+
+## Structural elements
+
+Floor maps can store an optional `structureElements` array for walls, doors, windows, columns, dividers, stairs,
+entrances and exits. Elements have floor-local positions, dimensions, rotation, color, lock state and layer order.
+Doors and windows can reference a wall. The shared canvas draws these elements on operational maps and in the editor.
+The editor library and inspector provide placement, wall drawing, endpoint handles, property editing, locking, duplication and deletion.
+Existing maps without the array render with no structural elements.
+
+The library groups structural tools in a collapsible section with icons. Select a tool to place an element or draw a wall. Draw wall shows an inline drag instruction.
+The inspector exposes numeric geometry, color, wall attachment and lock controls. Free rotation supports arbitrary angles. Rotating a door or window detaches it from its wall.
+The table and structure inspectors provide stacking controls to bring an object forward or to the front, or send it
+backward or to the back. The optional floor `objectOrder` records table and structure keys together. Older floors use
+the existing structure layer order as a fallback. JSON export replaces table IDs with positional keys and import
+remaps those keys to the new table IDs.
+
+The array is stored on the floor document under the existing floor update permission. Version 2 JSON includes
+structures and validates their IDs and wall references; version 1 imports remain supported. Event snapshot
+serialization includes the structures in `canvasData`. Snapshot contents and live floor rendering can differ
+where an operational view resolves the original floor.
 
 ## Implementation Details
 

@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
-import {useQueryClient} from '@tanstack/react-query';
+import {hashKey, useQueryClient} from '@tanstack/react-query';
 
 import {floorMapKeys, tableKeys} from '@/hooks/queryKeys';
 import {getFloorMap, updateFloorMap} from '@/services/floorMaps';
@@ -37,7 +37,14 @@ function previousFields<T extends object>(source: T, changes: Partial<T>): Parti
 }
 
 function fieldsMatch<T extends object>(source: T, expected: Partial<T>): boolean {
-    return Object.entries(expected).every(([key, value]) => (source[key as keyof T] ?? null) === (value ?? null));
+    return Object.entries(expected).every(([key, value]) => {
+        const current = source[key as keyof T] ?? null;
+
+        // Firestore may reorder map keys inside the array. Element order still matters.
+        if (Array.isArray(value)) return hashKey([current ?? []]) === hashKey([value]);
+
+        return current === (value ?? null);
+    });
 }
 
 function requirePermission(allowed: boolean): void {
@@ -261,8 +268,14 @@ export function useFloorEditorHistory({
             if (fieldsMatch(floorRef.current, changes)) return;
             const before = previousFields<FloorMap>(floorRef.current, changes) as FloorChanges;
 
+            if (changes.structureElements !== undefined) before.structureElements = floorRef.current.structureElements ?? [];
+
+            if (changes.objectOrder !== undefined) before.objectOrder = floorRef.current.objectOrder ?? [];
+
             await writeFloor(changes);
-            record({kind: 'floor', before, after: changes, label: 'Updated floor settings'});
+            record({kind: 'floor', before, after: changes,
+                label: changes.objectOrder ? 'Reordered floor objects' :
+                    changes.structureElements !== undefined ? 'Updated floor structure' : 'Updated floor settings'});
         });
     }, [enqueue, writeFloor, record]);
 

@@ -1,4 +1,5 @@
 import {useState, type ReactNode} from 'react';
+import {BrickWall} from 'lucide-react';
 import {Box, ButtonBase, IconButton, InputAdornment, TextField, Typography} from '@mui/material';
 import {CategoryOutlined, ChairOutlined, ChevronLeft, ExpandMore, InterestsOutlined, NearMeOutlined, Search} from '@mui/icons-material';
 
@@ -6,6 +7,7 @@ import {LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
 import type {LibrarySidebarProps} from '@modules/floorEditor/types';
 
 import {TableThumbnail} from './TableThumbnail';
+import {StructureLibrary, STRUCTURE_TYPES} from './StructureLibrary';
 
 export const FLOOR_DRAG_TYPE = 'application/x-tabletune-template';
 
@@ -18,7 +20,8 @@ function Section({title, icon, children, expanded = false, forceOpen}: {
     return <Box data-testid={`sidebar-section-${title.toLowerCase().replace('&', 'and').replaceAll(' ', '-')}`}
         sx={{borderTop: 1, borderColor: 'borderPrimary', pb: visible ? 1.5 : 0}}>
         <ButtonBase onClick={() => setOpen(!open)} aria-expanded={visible} aria-label={title.replace('&', 'and') + ' section'}
-            sx={{width: '100%', py: 1.6, gap: 1, fontSize: 15, fontWeight: 600, justifyContent: 'flex-start'}}>
+            sx={{width: '100%', py: 1.6, gap: 1, color: 'text.primary', fontSize: 15, fontWeight: 600, justifyContent: 'flex-start',
+                '@container (max-width: 185px)': {fontSize: 13, gap: 0.5}}}>
             {icon}{title}<ExpandMore fontSize='small' sx={{ml: 'auto', transform: visible ? 'rotate(180deg)' : 'none'}}/>
         </ButtonBase>
         {visible && children}
@@ -28,13 +31,14 @@ function Section({title, icon, children, expanded = false, forceOpen}: {
 const features = ['Bar', 'Stage', 'DJ Booth', 'Pool', 'Palm Tree', 'Fountain', 'Decoration'];
 const shapes = ['Rectangle', 'Circle', 'Line', 'Arrow', 'Diamond'];
 
-function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, onCollapse}: LibrarySidebarProps) {
+function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpdateFloor = false,
+    onPlaceStructure, onDrawStructure, activeStructureTool, onCollapse}: LibrarySidebarProps) {
     const [search, setSearch] = useState('');
     const query = search.trim().toLowerCase();
     const matches = (name: string) => name.toLowerCase().includes(query);
     const tables = LIBRARY_TABLE_TEMPLATES.filter((template) => matches(template.label));
 
-    return <Box data-testid='library-sidebar' sx={{height: '100%', px: 1.75, bgcolor: 'background.paper', overflowY: 'auto', scrollbarWidth: 'none',
+    return <Box data-testid='library-sidebar' sx={{height: '100%', px: 1.75, containerType: 'inline-size', bgcolor: 'background.paper', overflowY: 'auto', scrollbarWidth: 'none',
         borderRight: 1, borderColor: 'borderPrimary', '& .MuiButtonBase-root:hover': {bgcolor: 'action.hover'}}}>
         <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 1.4}}>
             <Typography sx={{fontSize: 18, fontWeight: 650}}>Library</Typography>
@@ -62,6 +66,11 @@ function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, onColl
                 </Box>}
             {canCreateTable && !tables.length && <Typography variant='body2'>No matching tables</Typography>}
         </Section>
+        {onPlaceStructure && onDrawStructure && (matches('Structure') || matches('Draw wall') || STRUCTURE_TYPES.some(matches)) &&
+            <Section title='Structure' icon={<BrickWall size={20} strokeWidth={1.8}/>} forceOpen={!!query}>
+                <StructureLibrary canEdit={canUpdateFloor} onPlace={onPlaceStructure} onStartDraw={onDrawStructure}
+                    activeTool={activeStructureTool} query={matches('Structure') ? '' : query}/>
+            </Section>}
         {!query && <>
             <Section title='Venue Features' icon={<InterestsOutlined fontSize='small'/>}><Upcoming items={features}/></Section>
             <Section title='Basic Shapes' icon={<CategoryOutlined fontSize='small'/>}><Upcoming items={shapes}/></Section>

@@ -1,0 +1,88 @@
+import {fireEvent, render, screen} from '@testing-library/react';
+import {describe, expect, it, vi} from 'vitest';
+
+import type {StructureElement} from '@/types/firestore';
+import {StructureLayer} from '@modules/floorEditor/components/StructureLayer';
+
+vi.mock('react-konva', () => ({
+    Transformer: ({onTransformEnd}: {onTransformEnd: () => void}) => <button onClick={onTransformEnd}>Rotate</button>,
+    Group: ({children, onClick, onDragEnd, draggable, x, ref}: React.PropsWithChildren<{
+        ref?: React.RefObject<unknown>;
+        onClick: () => void; onDragEnd: (event: unknown) => void; draggable: boolean; x: number;
+    }>) => <div ref={() => {
+        if (ref) ref.current = {x: () => 100, y: () => 100, rotation: () => -32.54, position: vi.fn()};
+    }} data-testid={'group-' + x} data-draggable={String(draggable)} onClick={onClick}
+        onDoubleClick={() => onDragEnd({target: {x: () => 137, y: () => 91, position: vi.fn()}})}>{children}</div>,
+    Rect: () => <span/>, Line: () => <span/>, Arc: () => <span/>, Text: ({text}: {text: string}) => <span>{text}</span>,
+    Circle: ({x, onDragEnd}: {x: number; onDragEnd: (event: unknown) => void}) =>
+        <button data-testid={`handle-${x}`} onDoubleClick={() => onDragEnd({target: {
+            getStage: () => ({getRelativePointerPosition: () => ({x: 150, y: 20})}), position: vi.fn(),
+        }})}/> ,
+}));
+
+const wall: StructureElement = {id: 'wall', type: 'wall', x: 10, y: 20, width: 100, height: 8,
+    rotation: 0, color: '#667788', locked: false, layer: 0};
+
+describe('structure canvas layer', () => {
+    it('saves arbitrary rotation from the handle and hides it when locked or previewing', () => {
+        const onChange = vi.fn();
+        const props = {selectedId: wall.id, onChange, roomWidth: 400, roomHeight: 300, snapStep: 20};
+        const {rerender} = render(<StructureLayer {...props} elements={[wall]} editor/>);
+        fireEvent.click(screen.getByText('Rotate'));
+        expect(onChange).toHaveBeenCalledWith(wall.id, {x: 100, y: 100, rotation: 327.5});
+        rerender(<StructureLayer {...props} elements={[{...wall, locked: true}]} editor/>);
+        expect(screen.queryByText('Rotate')).toBeNull();
+        rerender(<StructureLayer {...props} elements={[wall]}/>);
+        expect(screen.queryByText('Rotate')).toBeNull();
+    });
+
+    it('renders structures on either side of a table in preview', () => {
+        const tables = new Map([['a', <span key='a'>T1</span>]]);
+        const {container} = render(<StructureLayer tables={tables} roomWidth={300} roomHeight={200} snapStep={20}
+            elements={[{...wall, type: 'entrance'}, {...wall, id: 'exit', type: 'exit'}]}
+            objectOrder={['structure:exit', 'table:a', 'structure:wall']}/>);
+        expect(container.textContent).toBe('OUTT1IN');
+    });
+
+    it('selects and snaps moved elements within room bounds', () => {
+        const onSelect = vi.fn();
+        const onChange = vi.fn();
+
+        render(<StructureLayer elements={[wall]} editor onSelect={onSelect} onChange={onChange}
+            roomWidth={200} roomHeight={100} snapStep={20}/>);
+        const group = screen.getByTestId('group-10');
+
+        fireEvent.click(group);
+        expect(onSelect).toHaveBeenCalledWith('wall');
+        fireEvent.doubleClick(group);
+        expect(onChange).toHaveBeenCalledWith('wall', {x: 100, y: 92});
+    });
+
+    it('keeps locked and preview elements immovable', () => {
+        const onChange = vi.fn();
+        const {rerender} = render(<StructureLayer elements={[{...wall, locked: true}]} editor onChange={onChange}
+            roomWidth={200} roomHeight={100} snapStep={20}/>);
+        expect(screen.getByTestId('group-10')).toHaveAttribute('data-draggable', 'false');
+        fireEvent.doubleClick(screen.getByTestId('group-10'));
+        rerender(<StructureLayer elements={[wall]} onChange={onChange} roomWidth={200} roomHeight={100} snapStep={20}/>);
+        expect(screen.getByTestId('group-10')).toHaveAttribute('data-draggable', 'false');
+        fireEvent.doubleClick(screen.getByTestId('group-10'));
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('renders entrance and exit labels in the preview', () => {
+        render(<StructureLayer elements={[{...wall, type: 'entrance'}, {...wall, id: 'exit', type: 'exit', x: 30}]}
+            roomWidth={200} roomHeight={100} snapStep={20}/>);
+        expect(screen.getByText('IN')).toBeInTheDocument();
+        expect(screen.getByText('OUT')).toBeInTheDocument();
+    });
+
+    it('draws endpoint handles for a selected wall and updates its length after dragging an endpoint', () => {
+        const onChange = vi.fn();
+
+        render(<StructureLayer elements={[wall]} selectedId='wall' editor onChange={onChange}
+            roomWidth={300} roomHeight={100} snapStep={20}/>);
+        fireEvent.doubleClick(screen.getByTestId('handle-100'));
+        expect(onChange).toHaveBeenCalledWith('wall', {x: 20, y: 20, width: 140, rotation: 0});
+    });
+});

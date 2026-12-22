@@ -16,6 +16,18 @@ const table: Table = {
 };
 
 describe('portable floor plans', () => {
+    it('exports mixed stacking by table index and rejects missing or repeated references', () => {
+        const plan = serializeFloorPlan({...floor, structureElements: [{id: 'w', type: 'wall', width: 100,
+            height: 10, x: 10, y: 10, rotation: 13.7, locked: false, layer: 0, color: '#334455'}],
+        objectOrder: ['table:table-1', 'structure:w']}, [table]);
+        const json = JSON.stringify(plan);
+
+        expect(json).not.toContain(table.id);
+        expect(parseFloorPlanFile(json).floor.objectOrder).toEqual(['table:0', 'structure:w']);
+        expect(() => parseFloorPlanFile(json.replace('table:0', 'table:1'))).toThrow('layer order');
+        expect(() => parseFloorPlanFile(json.replace('table:0', 'structure:w'))).toThrow('layer order');
+    });
+
     it('round trips geometry without exporting identities, ownership or reservations', () => {
         const plan = serializeFloorPlan(floor, [table]);
 
@@ -64,8 +76,24 @@ describe('portable floor plans', () => {
         const plan = serializeFloorPlan(floor, [table]);
 
         expect(() => parseFloorPlanFile('{')).toThrow('not valid JSON');
-        expect(() => parseFloorPlanFile(JSON.stringify({...plan, version: 2}))).toThrow('not a valid');
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, version: 3}))).toThrow('not a valid');
         expect(() => parseFloorPlanFile(JSON.stringify({...plan, tables: [{...plan.tables[0], id: 'old-id'}]}))).toThrow('not a valid');
+    });
+
+    it('imports version 1 plans and round trips structural elements in version 2', () => {
+        const old = {format: 'tabletune-floor-plan', version: 1,
+            floor: {name: floor.name, canvasWidth: 900, canvasHeight: 1305, gridStep: 20, backgroundColor: '#333333'},
+            tables: []};
+
+        expect(parseFloorPlanFile(JSON.stringify(old)).floor.structureElements).toEqual([]);
+        const structure = {id: 'wall-1', type: 'wall' as const, x: 20, y: 30, width: 100, height: 12,
+            rotation: 0, color: '#59647A', locked: false, layer: 1};
+        const plan = serializeFloorPlan({...floor, structureElements: [structure]}, [table]);
+
+        expect(plan.floor.structureElements).toEqual([structure]);
+        expect(parseFloorPlanFile(JSON.stringify(plan)).floor.structureElements).toEqual([structure]);
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor,
+            structureElements: [structure, structure]}}))).toThrow('IDs must be unique');
     });
 
     it('rejects grids that would be too dense to draw', () => {

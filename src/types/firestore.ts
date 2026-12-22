@@ -80,6 +80,26 @@ export interface FloorMap {
     createdAt: string;
     updatedAt: string | null;
     createdBy?: string;
+    structureElements?: StructureElement[];
+    /** Back to front. Unlisted objects follow in their original order. */
+    objectOrder?: string[];
+}
+
+export type StructureType = 'wall' | 'door' | 'window' | 'column' | 'divider' | 'stairs' | 'entrance' | 'exit';
+
+/** Structure geometry is local to a floor and never carries reservation state. */
+export interface StructureElement {
+    id: string;
+    type: StructureType;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    rotation: number;
+    color: string;
+    locked: boolean;
+    layer: number;
+    wallId?: string;
 }
 
 // ── Input Types ──
@@ -160,6 +180,8 @@ export interface CreateFloorMapInput {
     gridStep: number;
     backgroundColor?: string;
     createdBy?: string;
+    structureElements?: StructureElement[];
+    objectOrder?: string[];
 }
 
 export interface UpdateFloorMapInput {
@@ -169,6 +191,8 @@ export interface UpdateFloorMapInput {
     canvasHeight?: number;
     gridStep?: number;
     backgroundColor?: string;
+    structureElements?: StructureElement[];
+    objectOrder?: string[];
 }
 
 // ── User Types ──

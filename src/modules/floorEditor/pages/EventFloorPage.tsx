@@ -432,6 +432,8 @@ function EventFloorPage(): React.JSX.Element {
                         {...viewport}
                         eventId={eventId ?? ''}
                         floorMapId={floorMapId}
+                        structureElements={activeMap?.structureElements}
+                        objectOrder={activeMap?.objectOrder}
                         venueId={venueId}
                         gridStep={gridStep}
                         canvasContainerRef={containerSize.ref}

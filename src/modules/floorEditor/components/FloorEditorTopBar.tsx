@@ -11,7 +11,7 @@ import type {FloorEditorTopBarProps} from '@modules/floorEditor/types';
 function FloorEditorTopBar({
     floorName, isGridVisible, isPreviewMode, zoomPercent, saveState, canRenameFloor = true,
     onFloorNameChange, onGridToggle, onPreviewToggle, onZoomIn, onZoomOut, onFitToScreen,
-    onExit, onImport, onExport, onUndo, onRedo, onPanMode, panMode, onLibraryToggle, onInspectorToggle,
+    onExit, onImport, onExport, onUndo, onRedo, onPanMode, panMode, drawing, onLibraryToggle, onInspectorToggle,
 }: FloorEditorTopBarProps) {
     const [localName, setLocalName] = useState(floorName);
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -98,7 +98,7 @@ function FloorEditorTopBar({
             <IconButton aria-label='Undo' title='Undo' disabled={!onUndo} onClick={onUndo}><UndoRounded/></IconButton>
             <IconButton aria-label='Redo' title='Redo' disabled={!onRedo} onClick={onRedo}><RedoRounded/></IconButton>
             <Divider orientation='vertical' sx={{height: 22, mx: 0.5}}/>
-            <Tooltip title='Select'><IconButton aria-label='Select' aria-pressed={!panMode} onClick={() => onPanMode?.(false)}><NearMeOutlined sx={{transform: 'rotate(-90deg)'}}/></IconButton></Tooltip>
+            <Tooltip title='Select'><IconButton aria-label='Select' aria-pressed={!panMode && !drawing} onClick={() => onPanMode?.(false)}><NearMeOutlined sx={{transform: 'rotate(-90deg)'}}/></IconButton></Tooltip>
             <Tooltip title='Pan'><IconButton aria-label='Pan' aria-pressed={!!panMode} onClick={() => onPanMode?.(true)}><PanToolOutlined fontSize='small'/></IconButton></Tooltip>
             <Tooltip title='Toggle grid'><IconButton aria-label='Toggle grid' color={isGridVisible ? 'primary' : 'default'} onClick={onGridToggle}><GridOnRounded fontSize='small'/></IconButton></Tooltip>
             <Box sx={{flex: 1}}/>

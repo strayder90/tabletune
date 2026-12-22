@@ -1,9 +1,10 @@
 import React, {useEffect, useState, useCallback, useLayoutEffect, useRef} from 'react';
-import {Stage, Layer, useStrictMode} from 'react-konva';
+import {Stage, Layer, Line, useStrictMode} from 'react-konva';
 import {Box} from '@mui/material';
 
 import GridLayer from '@modules/floorEditor/components/GridLayer';
 import TableLayer from '@modules/floorEditor/components/TableLayer';
+import {StructureLayer} from '@modules/floorEditor/components/StructureLayer';
 import type {FloorCanvasProps, TransformState} from '@modules/floorEditor/types';
 import {MIN_ZOOM, MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
 import {clampPosition} from '@modules/floorEditor/utils/canvasGestures';
@@ -13,6 +14,8 @@ const DOUBLE_TAP_THRESHOLD = 300; // ms
 const DOUBLE_TAP_ZOOM_IN_FACTOR = 1.8;
 
 function FloorCanvas({
+    structureElements = [], objectOrder, selectedStructureId, onStructureSelect, onStructureChange,
+    drawStructureType, onDrawStructure,
     editor, panMode, onEditTable, snapStep,
     eventId,
     floorMapId,
@@ -54,6 +57,8 @@ function FloorCanvas({
 
     const localContainerRef = useRef<HTMLDivElement | null>(null);
     const [isTableDragging, setTableIsDragging] = useState(false);
+    const drawStart = useRef<{x: number; y: number} | null>(null);
+    const [drawEnd, setDrawEnd] = useState<{x: number; y: number} | null>(null);
 
     // ── Gesture refs (stable mutable state, no React re-renders) ──
     const gestureRef = useRef({
@@ -337,6 +342,12 @@ function FloorCanvas({
 
     // Stage mouse move handler for cursor position tracking
     const handleStageMouseMove = useCallback((event: {evt: MouseEvent}) => {
+        if (drawStart.current && drawStructureType && stageRef.current) {
+            setDrawEnd(stageRef.current.getRelativePointerPosition());
+
+            return;
+        }
+
         if (editor && (event.evt.buttons || isTableDragging || isDragging)) return;
 
         if (!stageRef.current || !onMouseMove) return;
@@ -347,7 +358,7 @@ function FloorCanvas({
         const canvasX = (pointer.x - position.x) / scale;
         const canvasY = (pointer.y - position.y) / scale;
         onMouseMove({x: Math.round(canvasX), y: Math.round(canvasY)});
-    }, [editor, isDragging, isTableDragging, onMouseMove, position.x, position.y, scale, stageRef]);
+    }, [editor, isDragging, isTableDragging, onMouseMove, position.x, position.y, scale, stageRef, drawStructureType]);
 
     const setContainer = useCallback((node: HTMLDivElement | null) => {
         localContainerRef.current = node;
@@ -359,6 +370,13 @@ function FloorCanvas({
         : isTableDragging
             ? 'default'
             : 'grab';
+
+    const renderScene = (tables?: Map<string, React.ReactElement>) => (
+        <StructureLayer elements={structureElements} tables={tables} objectOrder={objectOrder} selectedId={selectedStructureId}
+            editor={!!editor && !!onStructureChange && !previewMode && !panMode && !drawStructureType}
+            onSelect={onStructureSelect} onChange={onStructureChange}
+            roomWidth={roomWidth} roomHeight={roomHeight} snapStep={snapStep ?? gridStep}/>
+    );
 
     return (
         <Box
@@ -383,7 +401,18 @@ function FloorCanvas({
                     scaleY={scale}
                     x={position.x}
                     y={position.y}
-                    draggable={!isTableDragging}
+                    draggable={!isTableDragging && !drawStructureType}
+                    onMouseDown={() => {
+                        if (drawStructureType) drawStart.current = stageRef.current?.getRelativePointerPosition() ?? null;
+                    }}
+                    onMouseUp={() => {
+                        const start = drawStart.current;
+                        const end = stageRef.current?.getRelativePointerPosition();
+                        drawStart.current = null;
+                        setDrawEnd(null);
+
+                        if (start && end && drawStructureType) onDrawStructure?.(start, end);
+                    }}
                     onWheel={handleWheel}
                     onDragStart={handleDragStart}
                     onDragEnd={handleDragEnd}
@@ -398,7 +427,7 @@ function FloorCanvas({
                         }
                     }}
                     onMouseMove={handleStageMouseMove}
-                    style={{cursor: editor && !panMode && !isDragging ? 'default' : cursorStyle}}
+                    style={{cursor: drawStructureType ? 'crosshair' : editor && !panMode && !isDragging ? 'default' : cursorStyle}}
                 >
                     {/* Bottom layer: Grid + room background */}
                     <Layer>
@@ -412,9 +441,9 @@ function FloorCanvas({
                         />
                     </Layer>
 
-                    {/* Top layer: Tables */}
-                    {floorMapId && (
+                    {floorMapId ? (
                         <TableLayer
+                            renderScene={renderScene}
                             editor={editor} panMode={panMode} onEditTable={onEditTable}
                             floorMapId={floorMapId}
                             venueId={venueId}
@@ -424,17 +453,21 @@ function FloorCanvas({
                             highlightSelectedTable={highlightSelectedTable}
                             visibleTableIds={visibleTableIds}
                             tableClickable={tableClickable}
-                            onTableClick={onTableClick}
+                            onTableClick={drawStructureType ? undefined : onTableClick}
                             onTableDragStart={handleTableDragStart}
                             onTableDragEnd={handleTableDragEnd}
                             onFloorMapChange={onFloorMapChange}
                             onTableWriteError={onTableWriteError}
                             panBoundsConfig={panBoundsConfig}
                             previewMode={previewMode}
-                            interactive={interactive}
+                            interactive={interactive && !drawStructureType}
                             tableStatusOverride={tableStatusOverride}
                         />
-                    )}
+                    ) : <Layer>{renderScene()}</Layer>}
+                    {drawStart.current && drawEnd && drawStructureType && <Layer listening={false}>
+                        <Line points={[drawStart.current.x, drawStart.current.y, drawEnd.x, drawEnd.y]}
+                            stroke='#5B8CFF' strokeWidth={3} dash={[8, 5]}/>
+                    </Layer>}
                 </Stage>
             )}
         </Box>

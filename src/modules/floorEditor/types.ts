@@ -78,6 +78,10 @@ export interface LibrarySidebarProps {
      * wall of controls that only fail on click.
      */
     canCreateTable?: boolean;
+    activeStructureTool?: import('@/types/firestore').StructureType | 'draw';
+    canUpdateFloor?: boolean;
+    onPlaceStructure?: (type: import('@/types/firestore').StructureType) => void;
+    onDrawStructure?: (type: import('@/types/firestore').StructureType) => void;
 }
 
 // ── Status Bar ──
@@ -94,6 +98,7 @@ export interface PresetColor {
 }
 
 export interface FloorEditorTopBarProps {
+    drawing?: boolean;
     onExit?: () => void;
     onImport?: (file: File) => void;
     onExport?: () => void;
@@ -156,6 +161,13 @@ export interface KonvaDragEvent {
 
 // ── Component Props ──
 export interface FloorCanvasProps {
+    objectOrder?: string[];
+    structureElements?: import('@/types/firestore').StructureElement[];
+    selectedStructureId?: string | null;
+    onStructureSelect?: (id: string) => void;
+    onStructureChange?: (id: string, changes: Partial<import('@/types/firestore').StructureElement>) => void;
+    drawStructureType?: import('@/types/firestore').StructureType | null;
+    onDrawStructure?: (start: CursorPosition, end: CursorPosition) => void;
     snapStep?: number;
     editor?: boolean;
     panMode?: boolean;
@@ -249,6 +261,7 @@ export interface GridLayerProps {
 }
 
 export interface TableLayerProps {
+    renderScene?: (tables: Map<string, React.ReactElement>) => React.ReactNode;
     editor?: boolean;
     panMode?: boolean;
     onEditTable?: (id: string, changes: UpdateTableInput) => void;
@@ -321,6 +334,7 @@ export interface TableShapeProps {
 }
 
 export interface PropertiesPanelProps {
+    layerControls?: React.ReactNode;
     onUpdateTable?: (id: string, data: UpdateTableInput) => void;
     onUpdateFloor?: (data: UpdateFloorMapInput) => void;
     onDeleteTable?: (id: string) => void;

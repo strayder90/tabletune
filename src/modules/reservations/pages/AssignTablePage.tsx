@@ -173,6 +173,8 @@ function AssignTablePage(): React.JSX.Element {
                         viewport={{...viewport, gridStep}}
                         eventId={eventId ?? ''}
                         floorMapId={floorMapId}
+                        structureElements={floorMapData?.structureElements}
+                        objectOrder={floorMapData?.objectOrder}
                         venueId={venueId}
                         selectedTableId={undefined}
                         visibleTableIds={undefined}

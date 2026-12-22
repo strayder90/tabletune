@@ -15,19 +15,31 @@ interface HandlesProps extends Size, Pick<TableShapeProps, 'table' | 'panBoundsC
     target: RefObject<Konva.Group | null>;
 }
 
-export function TableHandles({target, width, height, table, panBoundsConfig, onEditTable}: HandlesProps) {
+export function CanvasHandles({target, fixedRatio = false, rotationOnly = false, onCommit}: {
+    target: HandlesProps['target'];
+    fixedRatio?: boolean;
+    rotationOnly?: boolean;
+    onCommit: (node: Konva.Group) => void;
+}) {
     const handles = useRef<Konva.Transformer>(null);
-    const round = table.shape === 'round';
-    const fixedRatio = round || table.shape === 'square';
 
     useLayoutEffect(() => {
         if (target.current) handles.current?.nodes([target.current]);
     }, [target]);
 
-    function commit() {
-        const node = target.current;
+    return <Transformer ref={handles} keepRatio={fixedRatio} flipEnabled={false} padding={4}
+        {...(fixedRatio ? {enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right']} : {})}
+        resizeEnabled={!rotationOnly} rotationSnaps={rotationOnly ? [] : [0, 45, 90, 135, 180, 225, 270, 315]}
+        rotateAnchorOffset={22} borderStroke='#497EFF' anchorStroke='#497EFF' anchorFill='#F8FAFF' anchorSize={10}
+        anchorStrokeWidth={2} borderStrokeWidth={1.6} ignoreStroke
+        onTransformEnd={() => {if (target.current) onCommit(target.current);}}
+        boundBoxFunc={(oldBox, next) => !rotationOnly && (next.width < 18 || next.height < 18) ? oldBox : next}/>;
+}
 
-        if (!node) return;
+export function TableHandles({target, width, height, table, panBoundsConfig, onEditTable}: HandlesProps) {
+    const round = table.shape === 'round';
+
+    function commit(node: Konva.Group) {
         const changes = transformedTable({...panBoundsConfig, width, height, round,
             x: node.x(), y: node.y(), rotation: node.rotation()}, node.scaleX(), node.scaleY());
 
@@ -42,12 +54,7 @@ export function TableHandles({target, width, height, table, panBoundsConfig, onE
         onEditTable?.(table.id, changes);
     }
 
-    return <Transformer ref={handles} keepRatio={fixedRatio} flipEnabled={false} padding={4}
-        {...(fixedRatio ? {enabledAnchors: ['top-left', 'top-right', 'bottom-left', 'bottom-right']} : {})}
-        rotationSnaps={[0, 45, 90, 135, 180, 225, 270, 315]} rotateAnchorOffset={22}
-        borderStroke='#497EFF' anchorStroke='#497EFF' anchorFill='#F8FAFF' anchorSize={10}
-        anchorStrokeWidth={2} borderStrokeWidth={1.6} ignoreStroke onTransformEnd={commit}
-        boundBoxFunc={(oldBox, next) => next.width < 18 || next.height < 18 ? oldBox : next}/>;
+    return <CanvasHandles target={target} fixedRatio={round || table.shape === 'square'} onCommit={commit}/>;
 }
 
 export function TableSeats({width, height, table}: Size & Pick<TableShapeProps, 'table'>) {

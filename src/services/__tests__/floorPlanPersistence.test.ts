@@ -39,9 +39,9 @@ describe('floor plan persistence', () => {
     it('imports an inactive copy using fresh IDs in a single batch', async () => {
         const {id: _id, venueId: _venue, floorMapId: _floor, createdAt: _created, updatedAt: _updated, ...geometry} = table;
 
-        await expect(importFloorPlan(floor, [geometry])).resolves.toBe('new-floor');
+        await expect(importFloorPlan({...floor, objectOrder: ['table:0']}, [geometry])).resolves.toBe('new-floor');
         expect(mocks.set).toHaveBeenNthCalledWith(1, {id: 'new-floor'},
-            expect.objectContaining({venueId: 'v1', activeMap: false}));
+            expect.objectContaining({venueId: 'v1', activeMap: false, objectOrder: ['table:new-table']}));
         expect(mocks.set).toHaveBeenNthCalledWith(2, {id: 'new-table'},
             expect.objectContaining({venueId: 'v1', floorMapId: 'new-floor', label: 'T1'}));
         expect(mocks.commit).toHaveBeenCalledOnce();

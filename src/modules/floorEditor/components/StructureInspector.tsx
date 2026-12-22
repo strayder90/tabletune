@@ -1,0 +1,69 @@
+import {useState} from 'react';
+import {Box, Button, MenuItem, TextField, Typography} from '@mui/material';
+
+import type {StructureElement, StructureType} from '@/types/firestore';
+import {STRUCTURE_TYPES, structureLabel} from '@modules/floorEditor/components/StructureLibrary';
+
+interface Props {
+    layerControls?: React.ReactNode;
+    selected: StructureElement;
+    elements: StructureElement[];
+    onChange: (id: string, changes: Partial<StructureElement>) => void;
+    onDelete: (id: string) => void;
+    onDuplicate: (id: string) => void;
+    onClose: () => void;
+    roomWidth: number;
+    roomHeight: number;
+}
+
+function NumberField({label, value, min, max, disabled, onCommit}: {
+    label: string; value: number; min: number; max: number; disabled: boolean; onCommit: (value: number) => void;
+}) {
+    const displayValue = String(Math.round(value * 100) / 100);
+    const [draft, setDraft] = useState(displayValue);
+
+    return <TextField size='small' type='number' label={label} value={draft} disabled={disabled}
+        slotProps={{htmlInput: {min, max, step: label === 'Rotation' ? 0.1 : 1}}} onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {if (event.key === 'Enter') event.currentTarget.querySelector('input')?.blur();}}
+        onBlur={() => {
+            const number = Number(draft);
+
+            if (!draft.trim() || !Number.isFinite(number) || number < min || number > max) setDraft(displayValue);
+            else if (draft !== displayValue && number !== value) onCommit(number);
+        }}/>;
+}
+
+export function StructureInspector({selected, elements, layerControls, onChange, onDelete, onDuplicate, onClose, roomWidth, roomHeight}: Props) {
+    const change = (patch: Partial<StructureElement>) => onChange(selected.id, patch);
+    const fields = [
+        ['x', 'X', 0, roomWidth], ['y', 'Y', 0, roomHeight],
+        ['width', 'Width', 1, roomWidth], ['height', 'Height', 1, roomHeight],
+        ['rotation', 'Rotation', -360, 360],
+    ] as const;
+
+    return <Box sx={{p: 2, display: 'grid', alignContent: 'start', gap: 1.5, height: '100%', overflowY: 'auto',
+        bgcolor: 'background.paper', borderLeft: 1, borderColor: 'borderPrimary'}}>
+        <Typography variant='h6'>{structureLabel(selected.type)}</Typography>
+        <TextField select size='small' label='Type' value={selected.type} disabled={selected.locked}
+            onChange={(event) => change({type: event.target.value as StructureType})}>
+            {STRUCTURE_TYPES.map((type) => <MenuItem key={type} value={type}>{structureLabel(type)}</MenuItem>)}
+        </TextField>
+        <Box key={selected.id} sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
+            {fields.map(([key, label, min, max]) => <NumberField key={key + '-' + selected[key]} label={label} value={selected[key]}
+                min={min} max={max} disabled={selected.locked} onCommit={(value) => change({[key]: value})}/>)}
+        </Box>
+        <TextField size='small' label='Color' type='color' value={selected.color} disabled={selected.locked}
+            onChange={(event) => change({color: event.target.value})}/>
+        {selected.type === 'door' || selected.type === 'window' ? <TextField select size='small' label='Wall'
+            value={selected.wallId ?? ''} disabled={selected.locked} onChange={(event) => change({wallId: event.target.value || undefined})}>
+            <MenuItem value=''>None</MenuItem>
+            {elements.filter((element) => element.type === 'wall' && element.id !== selected.id)
+                .map((wall, index) => <MenuItem key={wall.id} value={wall.id}>Wall {index + 1}</MenuItem>)}
+        </TextField> : null}
+        {layerControls}
+        <Button onClick={() => change({locked: !selected.locked})}>{selected.locked ? 'Unlock' : 'Lock'}</Button>
+        <Button disabled={selected.locked} onClick={() => onDuplicate(selected.id)}>Duplicate</Button>
+        <Button color='error' disabled={selected.locked} onClick={() => onDelete(selected.id)}>Delete</Button>
+        <Button onClick={onClose}>Close</Button>
+    </Box>;
+}

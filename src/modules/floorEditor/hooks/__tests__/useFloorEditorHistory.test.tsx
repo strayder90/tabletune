@@ -50,6 +50,22 @@ beforeEach(() => {
 });
 
 describe('floor editor history', () => {
+    it('ignores Firestore field ordering on undo but detects a changed rotation', async () => {
+        const {result} = setup();
+        const wall = {id: 'w', type: 'wall' as const, width: 100, height: 10, x: 20, y: 20,
+            locked: false, layer: 0, rotation: 31, color: '#334455'};
+        act(() => result.current.updateFloor({structureElements: [wall], objectOrder: ['table:t1', 'structure:w']}));
+        await waitFor(() => expect(result.current.canUndo).toBe(true));
+        const remote = {...floor, objectOrder: ['table:t1', 'structure:w']};
+        mocks.getFloor.mockResolvedValue({...remote, structureElements: [{...wall, rotation: 22}]});
+        act(() => result.current.undo());
+        await waitFor(() => expect(result.current.error).toContain('changed elsewhere'));
+        mocks.getFloor.mockResolvedValue({...remote, structureElements: [Object.fromEntries(Object.entries(wall).reverse())]});
+        act(() => result.current.undo());
+        await waitFor(() => expect(result.current.canRedo).toBe(true));
+        expect(mocks.updateFloor).toHaveBeenLastCalledWith('floor', {structureElements: [], objectOrder: []});
+    });
+
     it('replays a newly placed table with its original ID and protects subsequent external edits', async () => {
         const {result} = setup({tables: []});
         const placed = {...table, positionX: null, positionY: null, width: null, height: null};

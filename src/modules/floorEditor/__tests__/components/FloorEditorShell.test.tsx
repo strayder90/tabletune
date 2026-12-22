@@ -728,7 +728,7 @@ describe('FloorEditorShell', () => {
     // properties panel stays as a read-only inspector, a notice explains why,
     // and the canvas is untouched — a viewer's canvas is not "broken"
     test('degrades to a read-only viewer when no table bit is granted', () => {
-        mockGate.bits = new Set<string>(['floors:4']);
+        mockGate.bits = new Set<string>(['floors:1']);
 
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
 

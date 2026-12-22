@@ -386,6 +386,8 @@ function RestaurantFloorPage() {
                             Activate a floor map for this venue to view its tables.
                         </Alert> : (
                             <FloorCanvas {...viewport} floorMapId={floor.data.id} venueId={active.id ?? ''}
+                                structureElements={floor.data.structureElements}
+                                objectOrder={floor.data.objectOrder}
                                 gridStep={floor.data.gridStep ?? DEFAULT_GRID_STEP} canvasContainerRef={containerSize.ref}
                                 containerWidth={containerSize.width} containerHeight={containerSize.height}
                                 showGrid={false} previewMode tableClickable interactive={false}

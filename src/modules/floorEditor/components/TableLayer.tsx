@@ -20,7 +20,7 @@ import TableShape from './TableShape';
  * without the `tables` UPDATE bit cannot fire a write the rules will refuse.
  */
 function TableLayer({
-    editor, panMode, onEditTable,
+    editor, panMode, onEditTable, renderScene,
     floorMapId,
     venueId,
     gridStep,
@@ -95,23 +95,7 @@ function TableLayer({
         ]
     );
 
-    // Loading state: render nothing (no flash)
-    if (isLoading) {
-        return null;
-    }
-
-    // Error state: render nothing (proper error UI will be added when needed)
-    if (isError) {
-        return null;
-    }
-
-    // Empty state: render nothing
-    if (!tables || tables.length === 0) {
-        return null;
-    }
-
-    // Filter out tables with null position (they can't be placed on the canvas)
-    const positionedTables = tables.filter(
+    const positionedTables = isLoading || isError ? [] : (tables ?? []).filter(
         (t) => t.positionX !== null && t.positionY !== null
     );
 
@@ -120,33 +104,29 @@ function TableLayer({
         ? positionedTables.filter((t) => visibleTableIds.includes(t.id))
         : positionedTables;
 
-    if (visibleTables.length === 0) {
-        return null;
-    }
+    if (!visibleTables.length && !renderScene) return null;
 
-    return (
-        <Layer>
-            {visibleTables.map((table) => (
-                <TableShape
-                    key={table.id}
-                    editor={editor}
-                    panMode={panMode}
-                    onEditTable={onEditTable}
-                    table={table}
-                    gridStep={gridStep}
-                    isSelected={table.id === (highlightedTableId ?? (highlightSelectedTable ? selectedTableId : undefined))}
-                    previewMode={previewMode}
-                    tableClickable={tableClickable}
-                    interactive={interactive}
-                    onTableClick={(!previewMode || tableClickable) ? onTableClick : undefined}
-                    onDragEnd={handleTableDragEnd}
-                    onDragStart={onTableDragStart ? (tableId: string) => onTableDragStart(tableId) : undefined}
-                    panBoundsConfig={panBoundsConfig}
-                    statusOverride={tableStatusOverride?.[table.id]}
-                />
-            ))}
-        </Layer>
-    );
+    const nodes = new Map(visibleTables.map((table) => [table.id,
+        <TableShape
+            key={'table:' + table.id}
+            editor={editor}
+            panMode={panMode}
+            onEditTable={onEditTable}
+            table={table}
+            gridStep={gridStep}
+            isSelected={table.id === (highlightedTableId ?? (highlightSelectedTable ? selectedTableId : undefined))}
+            previewMode={previewMode}
+            tableClickable={tableClickable}
+            interactive={interactive}
+            onTableClick={(!previewMode || tableClickable) ? onTableClick : undefined}
+            onDragEnd={handleTableDragEnd}
+            onDragStart={onTableDragStart ? (tableId: string) => onTableDragStart(tableId) : undefined}
+            panBoundsConfig={panBoundsConfig}
+            statusOverride={tableStatusOverride?.[table.id]}
+        />,
+    ] as const));
+
+    return <Layer>{renderScene ? renderScene(nodes) : Array.from(nodes.values())}</Layer>;
 }
 
 export default TableLayer;

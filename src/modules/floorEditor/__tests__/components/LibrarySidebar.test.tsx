@@ -12,6 +12,23 @@ describe('LibrarySidebar', () => {
         mockOnPlaceTable.mockClear();
     });
 
+    test('expands Structure and lets users place objects or start drawing', () => {
+        const place = vi.fn();
+        const draw = vi.fn();
+
+        render(<LibrarySidebar floorMapId='main' onPlaceTable={mockOnPlaceTable} canUpdateFloor
+            onPlaceStructure={place} onDrawStructure={draw} activeStructureTool='draw'/>);
+        const toggle = screen.getByRole('button', {name: 'Structure section'});
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        fireEvent.click(toggle);
+        fireEvent.click(screen.getByRole('button', {name: 'Door'}));
+        expect(place).toHaveBeenCalledWith('door');
+        fireEvent.click(screen.getByRole('button', {name: 'Draw wall', pressed: true}));
+        expect(draw).toHaveBeenCalledWith('wall');
+        fireEvent.click(toggle);
+        expect(screen.queryByRole('button', {name: 'Draw wall'})).not.toBeInTheDocument();
+    });
+
     test('renders with correct data-testid', () => {
         render(
             <LibrarySidebar

@@ -520,7 +520,7 @@ describe('FloorCanvas', () => {
         expect(tableLayer).not.toBeInTheDocument();
     });
 
-    test('renders both grid and table layers when floorMapId is provided', () => {
+    test('renders a grid and a shared object layer when floorMapId is provided', () => {
         render(
             <FloorCanvas
                 eventId='test-event'
@@ -546,7 +546,7 @@ describe('FloorCanvas', () => {
         expect(layers?.length).toBe(2);
     });
 
-    test('renders only grid layer when floorMapId is not provided', () => {
+    test('renders grid and structure layers when floorMapId is not provided', () => {
         render(
             <FloorCanvas
                 eventId='test-event'
@@ -568,7 +568,7 @@ describe('FloorCanvas', () => {
         const stage = document.querySelector('stage');
         const layers = stage?.querySelectorAll('layer');
 
-        expect(layers?.length).toBe(1);
+        expect(layers?.length).toBe(2);
     });
 
     test('stage has onMouseMove handler when onMouseMove is provided', () => {
