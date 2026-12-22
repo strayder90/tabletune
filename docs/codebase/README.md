@@ -27,8 +27,7 @@ configuration.
 
 The provider chain is `StrictMode → Provider → QueryProvider → ThemeProvider → BrowserRouter → [AuthStateBootstrap +
 RoleSeedBootstrap + PersistGate] → LocalizationProvider (AdapterDayjs) → App`. `RoleSeedBootstrap` is mounted as a
-sibling of `AuthStateBootstrap` in `src/main.tsx`. `AGENTS.md` documents the chain without `RoleSeedBootstrap`; use the
-source-verified chain above when the two disagree.
+sibling of `AuthStateBootstrap` in `src/main.tsx`. The source is authoritative.
 
 - **Dependency direction:** `pages → components → hooks → services → utils`. Cross-module access goes through barrel
   files, `@utils/`, `@redux/`, or shared hooks, not another module's internals.
@@ -80,6 +79,7 @@ relative link that owns a topic instead of copying content between files.
 | Repository                | [Deployment](../pages/deployment.md)                                             | Existing deployment doc                     |
 | Repository                | [Security audit](../security/security-audit.md)                                 | Multi-tenancy and rules audit               |
 | Repository                | [AGENTS.md](../../AGENTS.md)                                                     | Authoritative root instruction file         |
+| Repository                | [CLAUDE.md](../../CLAUDE.md)                                                     | Claude Code adapter that imports AGENTS.md  |
 
 ### Diagram index
 

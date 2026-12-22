@@ -21,6 +21,7 @@ This file summarizes active architecture decisions from codebase reality + `.ai/
 
 ## AD-004: Manual Zod Validation in Submit Handler
 
+- **Status (2026-12-22)**: superseded for new forms, which use `@utils/zodResolver`; still describes the login form
 - **Decision**: use `safeParse` inside submit flow (no `zodResolver`)
 - **Why**: explicit validation flow and controlled server error mapping
 

@@ -5,7 +5,7 @@
 - **React Hook Form** ^7.62 — form state management
 - **Zod** ^4.0.17 — validation schema
 - Two validation styles:
-  - Custom `zodResolver` (`src/utils/zodResolver.ts`) — used by `EventFormDialog` and `ReservationFormDialog`
+  - Custom `zodResolver` (`src/utils/zodResolver.ts`) — used by the event, reservation, role, venue and settings forms
   - Manual `schema.safeParse` inside `onSubmit` — used by the login form (see pattern below)
 
 ## Architecture

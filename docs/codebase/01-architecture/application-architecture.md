@@ -39,7 +39,7 @@ Layering depends on the patterns in [architectural patterns](architectural-patte
 ## Important Considerations
 - Firebase SDK must not be imported in components; use the service layer.
 - Query keys must be hierarchical for precise invalidation; all Firestore reads/writes go through TanStack Query.
-- `AGENTS.md` documents the provider chain without `RoleSeedBootstrap`; the source in `src/main.tsx` is authoritative (recorded conflict).
+- `src/main.tsx` is authoritative for the provider chain; `AGENTS.md` repeats it for agents.
 
 ## Related Documentation
 - [Module dependencies](module-dependencies.md)

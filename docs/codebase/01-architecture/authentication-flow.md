@@ -54,7 +54,7 @@ Guard and capability behavior is expanded in [authorization and RBAC](../06-auth
 - Never read auth state from `localStorage`; use Redux selectors and check `authInitialized` before `isAuthenticated`.
 - Capabilities such as `dashboard.view`, `floorPreview.view`, `activityLogs.view`, and `analytics.view` are frontend-only gates; Firestore read ACLs are org-scoped and do not enforce these capabilities.
 - Firestore rules are hardened and emulator-verified but not confirmed deployed to the live project.
-- `AGENTS.md` omits `RoleSeedBootstrap` from the documented provider chain; `src/main.tsx` is authoritative (recorded conflict).
+- `src/main.tsx` is authoritative for the provider chain; `AGENTS.md` repeats it for agents.
 
 ## Related Documentation
 - [Request lifecycle](request-lifecycle.md)

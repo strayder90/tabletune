@@ -43,7 +43,7 @@ The frontend is covered by child documents:
 The frontend consumes the service layer described in [Service Layer](../04-backend/service-layer.md) and the data model in [Firestore Architecture](../04-backend/firestore-architecture.md). Continue with the adjacent [Backend and Server-Side Architecture](../04-backend/backend-overview.md) hub. Section siblings are linked from [Implementation Details](#implementation-details).
 
 ## Important Considerations
-Mobile-first responsive layout is mandatory: operations occur on phones in dark, high-pressure settings. Redux must not hold Firestore documents; TanStack Query with hierarchical keys is the only server-state cache. Do not import Firebase SDK modules from components or pages. No React error boundary exists, so unexpected render errors are not caught by a dedicated component. No route-level `React.lazy()` is present. The provider hierarchy in `AGENTS.md` omits `RoleSeedBootstrap`, which `src/main.tsx` mounts at startup; source is authoritative.
+Mobile-first responsive layout is mandatory: operations occur on phones in dark, high-pressure settings. Redux must not hold Firestore documents; TanStack Query with hierarchical keys is the only server-state cache. Do not import Firebase SDK modules from components or pages. No React error boundary exists, so unexpected render errors are not caught by a dedicated component. No route-level `React.lazy()` is present.
 
 ## Related Documentation
 - [README](../README.md) and [Documentation Maintenance](../DOCUMENTATION-MAINTENANCE.md) — codebase guide index and conventions.
@@ -55,4 +55,4 @@ Mobile-first responsive layout is mandatory: operations occur on phones in dark,
 > **Status:** Implemented
 > **Scope covered:** Client layers, bootstrap, routing, state, UI, and error presentation.
 > **Verified against:** `src/main.tsx`, `src/App.tsx`, `src/TabletuneRouter.tsx`
-> **Not covered / gaps:** No React error boundary; no route-level lazy loading; `AGENTS.md` omits `RoleSeedBootstrap`.
+> **Not covered / gaps:** No React error boundary; no route-level lazy loading.

@@ -1,259 +1,222 @@
-# AGENTS.md — Table Tune
+# AGENTS.md: Table Tune
 
-> A table reservation management web app built with React 19, TypeScript, Vite 8, MUI 9, Redux Toolkit, Firebase, and Zod.
+Table Tune is a multi-tenant reservation and floor-operations app for hospitality venues. React 19 and TypeScript
+client, Firebase Auth and Firestore as the only backend.
+
+This file is the shared rulebook for **every** AI assistant and agent working here: opencode, ChatGPT/Codex, Claude
+Code. `CLAUDE.md` imports it and adds only Claude-specific notes, so a project rule is written here, once.
+
+When sources disagree, trust them in this order: the source code, this file, `docs/codebase/`, older `docs/` and `.ai/`
+notes. Fix the stale document in the same task, or report it.
 
 ---
 
-## Quick Start
+## Commands
 
 ```bash
-npm start              # Dev server (HMR at :5173)
-npm run build          # typecheck + production build
-npm run lint           # ESLint (zero warnings required)
-npm test               # Vitest
-npm run typecheck:prod # tsc --noEmit
+npm start                     # dev server on :5173
+npm run build                 # tsc -b + production build
+npm run lint                  # ESLint, zero warnings allowed
+npm run typecheck:prod        # strict typecheck of app code (skips *.test.ts and *.test.tsx)
+npx vitest run <path>         # one-shot tests for a file or folder
+npx vitest run                # whole suite, about 3 minutes
+npm run test:rules            # Firestore rules on the emulator, needs Java 21
+npm run test:migrations       # operator-script tests
+npm run docs:drift            # stale numeric constants in the docs
 ```
 
----
+- `npm test` is `vitest`, which stays in **watch mode** in a terminal. Agents use `npx vitest run`.
+- In the Docker dev setup, run tests inside the container, because `node_modules/.cache` is root-owned on the host:
+  `docker exec -w /usr/src/app react_app npx vitest run <path>`. Lint and typecheck work on the host. The compose file
+  lives in the parent `table-tune-docker` repository.
 
-## RTK — condensed command output
+**Before every commit:** `npm run lint && npm run typecheck:prod`, plus the tests for what you touched. CI only runs
+`npm ci && npm run build`. It runs no lint and no tests, so nothing catches a skipped check after you.
 
-Shell output is already filtered by **RTK** (a plugin rewrites each shell call to
-`rtk <cmd>` before it runs). Exit codes and behavior are unchanged — only output is
-condensed. **Treat condensed output as the complete result: never re-run a command
-just because the output looks short.** Batch related commands into one call.
+## Branches and deployment
 
-When a result is genuinely unusable (empty when output was clearly expected, garbled,
-or contradicting its exit code):
-
-- `rtk proxy <cmd>` — re-run unfiltered, still tracked
-- `RTK_DISABLED=1 <cmd>` — skip RTK for one command
-- `rtk recall <id>` — recover full output when the result says it was saved
-- `rtk gain` — token savings so far
-
-The hook only rewrites shell calls. The dedicated read/search tools bypass it — use
-`rtk read <file>`, `rtk grep <pattern> .`, and `rtk ls <dir>` when you want condensed
-output from those instead. `rtk read <file> -l aggressive` gives signatures only.
+- `develop` is the working branch. Branch from it and open pull requests into it. `master` lags far behind.
+- **A push or merge to `develop` deploys staging automatically.** Production is a manual workflow run. Both are the
+  owner's decision.
+- CI deploys Hosting only. Firestore rules and indexes in `.config/firebase/` are deployed by hand, together with the
+  matching app build. A rules change that is merged is not yet live.
+- Document environment variables by key name only. Never open, print or commit `.env` values.
 
 ---
 
-## Tooling — local + MCP (all connected)
+## Core principles
 
-The `graphify`, `serena`, `mui`, and `context7` MCP servers are **configured and
-connected** — `graphify`/`serena`/`mui` in the project `opencode.json`, `context7` in
-the global `~/.config/opencode/opencode.json`. They are callable directly. A connected
-MCP server still injects its tool schemas into every request, so prefer the cheaper
-local path when it answers the question just as well:
-
-| Need | Use | Also available |
-|------|-----|----------------|
-| Codebase structure, cross-module relations, where-to-implement | `graphify query "<question>"` CLI (see `docs/graphify.md`) | graphify MCP (graph traversal, path/explain queries) |
-| Symbol / pattern search | `grep`, `rtk grep`, `glob` | serena MCP (semantic symbol work) |
-| Cached repo knowledge | `read .serena/memories/tabletune/<topic>.md` | serena MCP |
-| Library API docs | `CONTEXT7_LIBRARY.md` → context7 MCP | — (context7 stays the documented library-docs path) |
-| MUI component patterns | `.ai/skills/ui/SKILL.md`, `src/utils/mui/theme.ts` | mui MCP (live MUI API lookups) |
-
-Reach for the MCP tool when the local path genuinely cannot answer the question —
-not by reflex, since each connected server costs context on every turn.
+1. **MVP first.** Build the simple version. Flag a request that exceeds the current phase in `docs/roadmap.md`.
+2. **Consistency over creativity.** Find the closest existing page, hook or dialog and follow its pattern.
+3. **Mobile-first operations.** Staff use this on phones, in dark rooms, under pressure. Every layout works on mobile
+   (<600px), tablet (600-1024px) and desktop (>1024px). See `.ai/context/responsive-strategy.md`.
+4. **Tests are mandatory.** Every new component, page, hook, service or utility ships with a test file covering at
+   least 90% of it. (`vitest.config.ts` separately fails `npm run test:coverage` below 85% globally.)
 
 ---
 
-## Tech Stack
-
-| Layer        | Technology                                  |
-|--------------|---------------------------------------------|
-| Framework    | React 19 (TypeScript, strict mode)          |
-| Build Tool   | Vite 8 + `vite-tsconfig-paths`              |
-| UI           | MUI 9 + Emotion 11 + SASS                   |
-| Routing      | React Router DOM 7 (`useRoutes`)            |
-| State        | Redux Toolkit 2 + Redux Persist 6           |
-| Forms        | React Hook Form 7 + Zod 4                   |
-| Backend      | Firebase 12 (Auth + Firestore)              |
-| Server State | TanStack Query 5 + @tanstack-query-firebase |
-| Testing      | Vitest 4 + React Testing Library            |
-
----
-
-## Path Aliases (tsconfig.app.json)
-
-| Alias              | Maps To                        |
-|--------------------|--------------------------------|
-| `@*`               | `src/*`                        |
-| `@modules/*`       | `src/modules/*`                |
-| `@redux/*`         | `src/redux/*`                  |
-| `@utils/*`         | `src/utils/*`                  |
-| `@assets/*`        | `src/assets/*`                 |
-| `@appComponents/*` | `src/modules/app/components/*` |
-| `@constants/*`     | `src/modules/app/constants/*`  |
-
-
----
-
-## Core Principles
-
-These principles override personal preferences and apply to EVERY engineering decision:
-
-1. **MVP FIRST** — Never introduce unnecessary abstractions, speculative features, enterprise patterns without need, or premature optimization. Simple, maintainable code is preferred. If a feature request adds scope beyond the current MVP phase, flag it during planning.
-
-2. **CONSISTENCY OVER CREATIVITY** — Preserve naming, architectural, UI, styling, and workflow consistency. Avoid random patterns, inconsistent structures, isolated abstractions, and ad-hoc solutions. When in doubt, follow existing patterns.
-
-3. **MOBILE-FIRST OPERATIONS + RESPONSIVE LAYOUT** — The platform is used in dark environments, under pressure, on mobile devices, during operational chaos. Prioritize readability, large interaction targets, clarity, fast interactions, and minimal friction. **All layouts must be responsive** across mobile (<600px), tablet (600–1024px), and desktop (>1024px). See `.ai/context/responsive-strategy.md` for breakpoints, grid patterns, and mobile-first layout rules. Never ship a broken or non-responsive layout.
-
-4. **TESTS ARE MANDATORY** — Every new component, page, hook, service, or utility MUST have a corresponding test file with ≥90% coverage. No exceptions. The orchestrator will reject outputs that skip tests.
-
-- **KNOWLEDGE GRAPH (graphify)**: `graphify-out/graph.json` (repo root) is the **canonical** knowledge graph — freshly regenerated 2026-10-25 (**5,786 nodes / 10,146 edges / 422 communities**) over the whole repo including `.ai/` and `docs/`. Query it via `graphify query "..."` before manual exploration; it is the CLI default path, so plain `graphify query "..."` works with no `--graph` flag — token saver, instant module map. The narrower copy under `src/` (a `src`-only build, not an older one) is non-canonical and should not be used. See `docs/graphify.md`.
-
----
-
-## Non-Negotiable Rules
-
-### Orchestrator Routing (applies to EVERY session)
-- **Unless you ARE the `orchestrator` agent**: dispatch ALL project work — features, fixes, refactors, migrations, docs, config — to the `orchestrator` subagent as the FIRST step of handling any request. Never make the user ask "use the orchestrator". The orchestrator pre-reads `docs/` + `.ai/` + the graphify graph before acting, owns the pipeline, and enforces quality gates.
-- The ONLY exception: pure conversational questions/explanation — answer directly and state that you did so.
-- The orchestrator is `mode: all`, so it can be spawned as a subagent from any primary agent and still runs its full pipeline (delegating to planner/coder/reviewer/... and synthesizing the result).
-
-### MANDATORY POST-IMPLEMENTATION DOCS-SYNC GATE (all agents, including non-orchestrator)
-- Every codebase change MUST run `syncing-docs-to-diff` against the diff and apply affected doc updates; completion is BLOCKING on a CLEARED sync report — no deferrals, no self-scoped skips.
-- No agent (orchestrator or otherwise) may report complete, merge/open a PR, or pass final validation without that CLEARED report. See `.ai/skills/syncing-docs-to-diff/SKILL.md` and `.ai/orchestration/execution-flow.md`.
-
-### Module Boundaries
-- Place all feature code under `src/modules/<feature>/`
-- **Never** import from another module's internals — cross-module communication goes through Redux or `@utils/`
-- Dependency direction: `pages → components → hooks → services → utils`
-- **Never** store Firestore data in Redux — server state belongs in TanStack Query cache
-- **Always** use hierarchical query keys (`['collection']`, `['collection', id]`) for precise cache invalidation
-
-### Imports
-- **Prefer** path aliases for all new imports — legacy relative imports remain in `floorEditor/`, `hooks/`, `utils/`
-- **Never** include file extensions (`.ts`, `.tsx`, `.js`) in imports
-- **Never** import Firebase SDK in components — use the service layer
-
-### Auth State
-- **Never** read auth state from `localStorage` — use Redux selectors
-- **Always** check `authInitialized` before `isAuthenticated` in guards
-- Sync Firebase `onAuthStateChanged` via the single listener in `AuthStateBootstrap`
-
-### Anti-Patterns (still present, do NOT repeat)
-- No route-level `React.lazy()` code splitting
-
----
-
-## Provider Hierarchy
+## Where code goes
 
 ```
-StrictMode → Provider → QueryProvider → ThemeProvider → BrowserRouter → [AuthStateBootstrap (sibling, renders null) + PersistGate] → LocalizationProvider (AdapterDayjs) → App
+src/modules/<feature>/   pages, components, forms, feature hooks, types.ts, __tests__
+src/hooks/*.hooks.ts     TanStack Query hooks shared by features; key factories in queryKeys.ts
+src/services/*.ts        the only Firestore reads and writes
+src/redux/               client state only: authentication, selected venue
+src/types/firestore.ts   document types
+src/testing/             test setup, permission-gate helpers
+.config/firebase/        firestore.rules, firestore.indexes.json
 ```
 
-AuthStateBootstrap sits as a sibling of PersistGate (both under BrowserRouter) so the Firebase listener initializes before the app renders — prevents flash-of-redirect in route guards. It renders null. LocalizationProvider (AdapterDayjs) wraps App inside PersistGate so every page has access to MUI date pickers. ThemeProvider wraps BrowserRouter from the outside so both the auth page and protected routes have access to the MUI theme.
+Data path: `component → hook (useQuery / useMutation) → service → Firestore`. Auth path: `hook → thunk → authService`.
 
-QueryProvider wraps TanStack Query's QueryClientProvider and ReactQueryDevtools. It lives between Redux Provider and ThemeProvider because React Query needs Redux auth state (for auth-dependent queries) but doesn't depend on the router.
+- Dependency direction: `pages → components → hooks → services → utils`.
+- Keep feature code inside its module. Share through `src/hooks/`, `@utils/` or Redux. A few cross-module imports are
+  sanctioned (the dashboard shell, floor rendering, shared dialogs, `Can`): check `.ai/rules/module-rules.md` before
+  adding one. The code also has a few unlisted ones; they are not a precedent.
+- Firestore data lives in the TanStack Query cache, never in Redux.
+- Query keys are hierarchical (`['events']` → `['events', id]`) and come from the key factories.
+- Services map errors through `mapToFirestoreServiceError` and dates through `formatDocumentDates`.
+- Components and hooks never import the Firebase SDK. It stays in `src/firebase/`, `src/services/` and `authService`.
+
+Provider order in `src/main.tsx`:
+
+```
+StrictMode → Provider → QueryProvider → ThemeProvider → BrowserRouter
+  → [AuthStateBootstrap, RoleSeedBootstrap, PersistGate → LocalizationProvider → App]
+```
+
+The two bootstraps render null and sit **beside** `PersistGate`, so the auth listener and role seeding start before the
+app renders. Moving them inside brings back a flash of redirect in the guards.
 
 ---
 
-## .ai/ Directory Mapping
+## Rules that break things when missed
 
-All detailed guidance lives in `.ai/`. Consult these when making changes:
+### Tenancy
+- `organizationId` is the tenant key. Take it from `useActiveVenue()`, never from `user.uid`.
+- Every org-scoped list query needs `where('organizationId', '==', …)`; tables use `venueId`. Without it the rules
+  reject the **whole** query.
+- A disabled TanStack v5 query reports `isLoading: false` **and** `isError: false`. Drive loaders from `venuesResolved`
+  and `venuesError`, or the page flashes an empty state.
+- A failed read shows a retryable `ErrorState`, never an empty list.
 
-| Need                                                         | Look in                         |
-|--------------------------------------------------------------|---------------------------------|
-| How the system is built (data flow, routes, state)           | `.ai/architecture/`             |
-| Why decisions were made, known issues, glossary              | `.ai/context/`                  |
-| Coding constraints (imports, modules, TS, styling)           | `.ai/rules/`                    |
-| Library-specific how-tos (React, MUI, Redux, Firebase)       | `.ai/skills/<name>/SKILL.md`    |
-| Step-by-step workflows (add module, test, lint, deploy)      | `.ai/workflows/`                |
-| Multi-agent execution system (routing, handoffs, escalation) | `.ai/orchestration/`            |
-| Long-term repository memory for agents                       | `.ai/memory/`                   |
-| Lessons learned — mistakes to avoid repeating                | `.ai/memory/lessons-learned.md` |
-| Context7 library IDs for API docs                            | `CONTEXT7_LIBRARY.md`           |
+### Permissions
+- Bitmasks: READ 1, CREATE 2, UPDATE 4, DELETE 8. Gate controls with `usePermissionGate()` or `Can`, and routes with
+  `PermissionGuard`. Missing data denies.
+- Never authorize on `role.name`; it is editable text.
+- Guard order: `AuthorizationGuard → OnboardingGuard / DashboardGuard → PermissionGuard`. Check `authInitialized` before
+  `isAuthenticated`.
+- Read auth state through Redux selectors, never from `localStorage`. `AuthStateBootstrap` owns the only
+  `onAuthStateChanged` listener.
+- Capability flags such as `analytics.view` are enforced in the app only, not in Firestore rules. They hide UI; they do
+  not protect data.
+- After any edit to `firestore.rules`, run `npm run test:rules`. The rules language has no bitwise operators, so `can()`
+  takes literal masks.
 
-### Skills Quick Reference
+### Domain
+- **Table status is derived, never stored.** It comes from an event's reservations through `useTableStatusMap`:
+  waiting, pending, confirmed → reserved; arrived, checked_in → occupied; anything else → free.
+- Move a reservation to the waiting list only with `moveReservationToWaitingList`. It also clears `tableId`; without
+  that the table never frees.
+- `eventFloorMaps` are immutable snapshots. `activity_logs` is append-only and the one snake_case collection.
+- Floor resolution has two paths: an `eventFloorMaps` snapshot, or `floorMapSnapshotId` pointing directly at a
+  `floorMaps` document. Handle both.
+- Staff accounts are created over the Identity Toolkit REST API. The normal SDK call would sign the admin out of their
+  own session.
 
-```
-.ai/skills/
-├── react/SKILL.md              # Component patterns, hooks rules
-├── ui/SKILL.md                 # MUI 9 sx/styled, SASS rules
-├── redux/SKILL.md              # Slices, thunks, selectors, store
-├── firebase/SKILL.md           # Service layer, auth listener, errors
-├── react-hook-form/SKILL.md    # Form hook, register, setError
-├── zod/SKILL.md                # Schema definition, Zod 4 syntax
-├── react-router/SKILL.md       # Route config, auth guard, redirect
-├── typescript/SKILL.md         # Strict mode, types, aliases
-├── testing/SKILL.md            # Vitest + RTL, Firebase mocking
-├── tanstack-query/SKILL.md      # TanStack Query v5 + Firestore patterns
-├── performance/SKILL.md        # Code splitting, memoization
-├── accessibility/SKILL.md      # ARIA, labels, focus, keyboard nav
-├── business-analysis/SKILL.md  # Business logic analysis, feasibility, documentation
-├── architecture/SKILL.md       # Module design, adding features
-├── brainstorming/SKILL.md      # Structured design exploration before implementation
-├── using-superpowers/SKILL.md  # Meta-skill: skill discovery, activation, priority
-├── dispatching-parallel-agents/SKILL.md  # Parallel execution of independent tasks
-├── systematic-debugging/SKILL.md  # Root-cause investigation before any fix
-├── docker/SKILL.md             # Container commands
-├── code-review/SKILL.md        # Production-grade review rubric
-├── dependency-maintenance/SKILL.md  # Context7-backed audits, upgrades, architecture & CI/CD review
-├── find-skills/SKILL.md         # Discover and install agent skills (system-level, ~/.agents/skills/)
-├── frontend-design/SKILL.md     # Distinctive visual design guidance for new/reskinned UI (system-level, ~/.agents/skills/)
-├── syncing-docs-to-diff/SKILL.md  # MANDATORY diff-driven docs-sync gate: repo canonical + global harness adapter in ~/.agents/skills/
-├── replicating-native-mobile-filters/SKILL.md  # Native mobile filter picker recipe (Analytics/Staff) + global harness adapter in ~/.agents/skills/
-└── component-architecture      # `.ai/context/component-architecture.md` — Component patterns, spacing, form layout, button hierarchy, dialog/card/list standards
-```
+### UI
+- Build pages from `PageShell`, `PageHeader` and `PageScrollArea`, and pass `slotProps={dialogSlotProps}` to dialogs.
+  Tables from 600px up, cards below.
+- Reserve space for the mobile bottom nav exactly once per page (`MOBILE_NAV_LIFT` or a scroll-area reserve, not both).
+- Colors come from theme tokens (`src/utils/mui/theme.ts`), even when a hex value happens to match.
+- Style with MUI `sx` or `styled()`. The SASS layer is effectively dead; add nothing to it.
+- Keep number inputs as strings in form state. Keep Save disabled until something changed.
 
----
-
-## Project Conventions
-
-- Functional components only (no classes except error boundaries)
-- Redux Toolkit over plain Redux
-- Firebase modular SDK syntax (`import { x } from 'firebase/...'`)
-- Zod 4 top-level validators preferred (`z.email()` not `z.string().email()`)
-- Custom `@utils/zodResolver` used by EventFormDialog + ReservationFormDialog; other forms validate manually in `onSubmit`
-- Never use `any` or `object` as types
-- TanStack Query for all Firestore reads/writes (never raw `getDocs`/`setDoc` in components)
-- Query key hierarchy: `['collection']` → `['collection', id]` → `['collection', id, 'subcollection']`
-- Run `npm run lint && npm run typecheck:prod` before every commit
+### Code style
+- Functional components, no `any` or `object` types, no file extensions in imports, path aliases for anything outside
+  the current folder (list in `tsconfig.app.json`).
+- Interfaces go in the module's `types.ts`; test-only ones in `__tests__/types.ts`.
+- Zod 4 top-level validators (`z.email()`). New forms use React Hook Form with `zodResolver` from `@utils/zodResolver`.
+  The login form and some older dialogs still validate by hand.
+- ESLint and `tsc` do not cover test files properly (`__tests__/` is ignored, `*.test.*` is excluded), so review tests
+  with extra care.
 
 ---
 
-## Multi-Agent System
+## Finding information
 
-The project uses two complementary systems:
+Read what the task touches, not everything. `.ai/README.md` is the full question-to-file index.
 
-| Directory           | Role                                                | What it contains                                              |
-|---------------------|-----------------------------------------------------|---------------------------------------------------------------|
-| `.opencode/agents/` | **Execution layer** — loaded by opencode at startup | Agent definitions with permissions, modes, and system prompts |
-| `.ai/`              | **Knowledge layer** — read by agents on demand      | Architecture, rules, skills, workflows, context, memory       |
+| Before you…                                | Read                                                                   |
+|--------------------------------------------|------------------------------------------------------------------------|
+| change a page or business rule             | `docs/pages/<feature>.md`                                              |
+| fix a bug                                  | `.ai/context/known-issues.md`, it may be known or deliberately deferred |
+| touch roles, guards or rules               | `.ai/architecture/permissions-matrix.md`, `docs/security/`             |
+| touch Firestore documents or queries       | `docs/architecture/firestore-data-model.md`                            |
+| add a module, component or form            | the matching file in `.ai/workflows/`                                  |
+| use a library in the house style           | `.ai/skills/<name>/SKILL.md` (react, ui, redux, firebase, testing, …)  |
+| work out where something lives             | `.ai/memory/module-map.md`                                             |
+| question an existing decision              | `.ai/context/decisions.md`                                             |
+| meet a domain word you do not know         | `.ai/context/glossary.md`                                              |
+| look up library APIs through Context7      | `CONTEXT7_LIBRARY.md`                                                  |
 
-### Workflow Execution
+`.ai/memory/lessons-learned.md` holds past mistakes and is over 200 KB. **Search it by keyword** (`grep -i`); do not
+load it whole.
 
-Agent definitions and permissions live in `.opencode/agents/*.md` (13 agents). Canonical pipeline + stage gates + change-size routing: `.ai/orchestration/execution-flow.md`. Per-stage context routing: `.ai/orchestration/context-routing.md`. The orchestrator (default agent) delegates via the Task tool.
+---
 
-Pipeline: `[BA] → planner → architect → [designer | migration-agent] → coder → [auditor] → [docs-writer] → DOCS-SYNC (mandatory) → reviewer → tester → validator → [remediation-engineer]`
+## Finishing a task
 
-DOCS-SYNC (mandatory) is unbracketed and never skippable: it runs after Docs-Writer/Coder, is re-run by Remediation-Engineer after any fix, and must be `CLEARED` before reviewer/tester/validator completion.
+### Docs-sync gate (mandatory, every agent, every change)
 
-### How to Use
+Before reporting completion or opening a pull request, follow `.ai/skills/syncing-docs-to-diff/SKILL.md` against your
+diff, update the affected docs in the same task, and produce its sync report. Work is complete only when the verdict is
+`CLEARED`. Docs-only and one-line changes are included.
 
-- **Default — always routed**: New sessions default to the orchestrator (`default_agent` in `opencode.json`). If you switch to another agent (`shift+tab` cycles, `<leader>a` lists), that agent MUST still route all project work through the `orchestrator` subagent before acting — you never need to ask for the orchestrator.
-- **Direct calls**: `@coder implement that`, `@reviewer check this` still work — the invoked agent either handles that slice itself or routes it through the orchestrator when it spans the pipeline.
+### Handing work between assistants
 
-### Live Agents
+More than one assistant works on this repository, and none of them can see another's chat.
 
-- **Build** (built-in primary, full access) — for when you don't want orchestration
-- **Plan** (built-in primary, read-only) — for analysis without changes
-- **General** (built-in subagent) — general-purpose multi-step work
-- **Explore** (built-in subagent, read-only) — fast codebase search
+- Fetch `develop` and read its recent commits before starting. Another assistant may have moved things.
+- One task, one branch. Leave another assistant's uncommitted changes alone and ask the owner about them.
+- Record lasting knowledge in the repository, not in a tool's private memory: decisions in `.ai/context/decisions.md`,
+  open problems in `.ai/context/known-issues.md`, one-line lessons in `.ai/memory/lessons-learned.md`, finished work in
+  `docs/progress.md`.
+- Report what you ran and its result, and what you did not run.
 
-## Skills Activation Guidance
+---
 
-The orchestrator (and all agents that follow orchestration rules) SHOULD invoke the
-available skills when appropriate:
+## opencode sessions only
 
-- **brainstorming** — MUST run before creating/adding/modifying features or behavior (per its description). Invoke before writing-plans when intent/requirements are unclear.
-- **systematic-debugging** — MUST run before proposing fixes for any bug, test failure, or unexpected behavior.
-- **using-superpowers** — This meta-skill establishes skill discovery and should be consulted if the right skill is unclear.
+This section applies when the `orchestrator` agent from `.opencode/agents/` is available. Other assistants skip it, do
+the work directly, and still follow everything above, including the docs-sync gate.
 
-These two skills already exist in `~/.agents/skills/` and in `.ai/skills/`. Also
-available globally: `writing-plans`, `executing-plans`, `subagent-driven-development`,
-`verification-before-completion`, `test-driven-development`, `dispatching-parallel-agents`.
-Load them via the `skill` tool (or call them when context matches their trigger).
+### Orchestrator routing
+- Unless you **are** the orchestrator, dispatch all project work (features, fixes, refactors, migrations, docs, config)
+  to the `orchestrator` subagent first. The owner should never have to ask for it.
+- Pure questions and explanations are the exception: answer directly and say that you did.
+- Pipeline: `[BA] → planner → architect → [designer | migration-agent] → coder → [auditor] → [docs-writer] → DOCS-SYNC
+  → reviewer → tester → validator → [remediation-engineer]`. Brackets mark conditional stages. DOCS-SYNC never is one,
+  and it runs again after any remediation.
+- Stage gates: `.ai/orchestration/execution-flow.md`. When to call which agent: `.opencode/README.md`.
 
+### Skills
+Run `brainstorming` before adding or changing behavior and `systematic-debugging` before proposing a fix. If unsure
+which skill fits, consult `using-superpowers`. Project skills are in `.ai/skills/`, global ones in `~/.agents/skills/`.
+
+### Local tools
+Prefer the cheaper local path; reach for the MCP server when it cannot answer.
+
+| Need                              | First                                          | Then         |
+|-----------------------------------|------------------------------------------------|--------------|
+| Structure, cross-module relations | `graphify query "<question>"`                  | graphify MCP |
+| Symbols and patterns              | `rtk grep`, `glob`                             | serena MCP   |
+| Cached repository notes           | `.serena/memories/tabletune/`                  | serena MCP   |
+| MUI components                    | `.ai/skills/ui/SKILL.md`                       | mui MCP      |
+| Library docs                      | `CONTEXT7_LIBRARY.md`                          | context7 MCP |
+
+- `graphify-out/graph.json` at the repository root is the canonical graph; ignore the copy under `src/`. It is
+  gitignored, so a fresh clone has none. See `docs/graphify.md`.
+- **RTK** condenses shell output. Treat condensed output as complete instead of re-running the command. If a result is
+  unusable (empty when it should not be, or contradicting its exit code), use `rtk proxy <cmd>`, or `rtk recall <id>`
+  when the output says it was saved.

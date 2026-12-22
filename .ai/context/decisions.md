@@ -26,6 +26,8 @@
 
 ## ADR-002: Manual Zod Validation (no zodResolver)
 
+**Status (2026-12-22)**: Superseded for new forms, which use `@utils/zodResolver`. Still describes the login form.
+
 **Context**: Standard React Hook Form + Zod pattern uses `zodResolver` to auto-validate on change/submit. However, this couples the resolver to the form hook's internal logic.
 
 **Decision**: The form hook returns a raw `useForm<LoginFormValues>({mode: 'onBlur'})` without a resolver. Validation is done explicitly in the `onSubmit` handler via `loginSchema.safeParse(values)`.

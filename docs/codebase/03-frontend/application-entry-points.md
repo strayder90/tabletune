@@ -24,7 +24,7 @@ Providers nest from Redux outward to the router: `Provider` → `QueryProvider` 
 Startup depends on Redux store setup in [State Management](state-management.md) and route definitions in [Routing](routing.md). The adjacent backend hub is [Backend and Server-Side Architecture](../04-backend/backend-overview.md).
 
 ## Important Considerations
-All guards check `authInitialized` before `isAuthenticated`; auth state is read from Redux selectors, never from `localStorage`. The provider hierarchy in `AGENTS.md` omits `RoleSeedBootstrap`; the source in `src/main.tsx` is authoritative. Only `VITE_FIREBASE_*` variables reach the client bundle; other environment key names are tooling or secret material. No route-level `React.lazy()` is used.
+All guards check `authInitialized` before `isAuthenticated`; auth state is read from Redux selectors, never from `localStorage`. `src/main.tsx` is authoritative for provider order. Only `VITE_FIREBASE_*` variables reach the client bundle; other environment key names are tooling or secret material. No route-level `React.lazy()` is used.
 
 ## Related Documentation
 - [Section hub](frontend-overview.md) and [backend hub](../04-backend/backend-overview.md).
@@ -36,4 +36,4 @@ All guards check `authInitialized` before `isAuthenticated`; auth state is read 
 > **Status:** Implemented
 > **Scope covered:** Bootstrap order, provider nesting, and startup services.
 > **Verified against:** `src/main.tsx`, `src/App.tsx`, `src/TabletuneRouter.tsx`, `src/utils/react-query/QueryProvider.tsx` (`QueryProvider`)
-> **Not covered / gaps:** `AGENTS.md` provider hierarchy omits `RoleSeedBootstrap`.
+> **Not covered / gaps:** None.

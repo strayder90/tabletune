@@ -45,7 +45,7 @@ The shell hosts every feature in [Features Overview](../07-features/features-ove
 
 ## Important Considerations
 
-- `AGENTS.md` omits `RoleSeedBootstrap` from its provider hierarchy; source mounts it as a sibling of `AuthStateBootstrap`. Use the source order.
+- `src/main.tsx` is authoritative for provider order; `RoleSeedBootstrap` is a sibling of `AuthStateBootstrap`.
 - There is no route-level `React.lazy()` or `Suspense`.
 - `QueryProvider` shows React Query devtools only in development and at viewports of at least 600 px.
 - Build info comes from `GITHUB_RUN_NUMBER` or the package version via `scripts/generate-build-info.mjs`.

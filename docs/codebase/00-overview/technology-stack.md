@@ -25,7 +25,7 @@ The application is a Vite-built React SPA with MUI for UI, Redux Toolkit plus Ta
 - UI theme is centralized in `src/utils/mui/theme.ts` (`theme`, `themePalette`); date pickers run under `LocalizationProvider` with `AdapterDayjs`. `@mui/x-charts` renders the analytics line/bar charts with theme-aware axes and tooltips.
 - `src/utils/react-query/queryClient.ts` (`queryClient`) sets `staleTime` 5 minutes, `gcTime` 30 minutes, `retry: 1`, and `refetchOnWindowFocus: true`.
 - Firebase SDK initialization is isolated in `src/firebase/firebase.ts` (`app`, `auth`, `db`); configuration values are read in `src/firebase/config.ts` (`firebaseConfig`) via a non-exported required-variable helper.
-- Forms use Zod schemas; Event and Reservation dialogs use a custom `@utils/zodResolver`, while other forms validate in submit handlers — confirm per form before assuming a universal pattern.
+- Forms use Zod schemas; most use the custom `@utils/zodResolver`, while login and some dialogs validate in submit handlers — confirm per form before assuming a universal pattern.
 - `react-toastify` handles settings/account notifications; `@tanstack-query-firebase/react` and `react-datepicker` are declared but no import was found (usage not verified).
 
 ## Source Code References

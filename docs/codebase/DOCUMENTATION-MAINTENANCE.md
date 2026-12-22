@@ -121,13 +121,15 @@ nine-heading skeleton and ends with a four-line Documentation Status block. Link
 
 ### Root instruction file
 
-Deliberate decision: do NOT create a root `CLAUDE.md`. [AGENTS.md](../../AGENTS.md) is the authoritative root
-instruction file; this note records the decision instead of adding a competing instruction file.
+[AGENTS.md](../../AGENTS.md) is the authoritative root instruction file for every AI assistant. [CLAUDE.md](../../CLAUDE.md)
+is a thin adapter: it imports `AGENTS.md` and holds only Claude Code specifics. Add project rules to `AGENTS.md`, never to
+`CLAUDE.md`.
+
+This replaces the earlier decision not to create a root `CLAUDE.md`. The owner requested the file on 2026-12-22 so that
+Claude and ChatGPT can share the work. The import keeps the original goal of having no competing instruction file.
 
 ### Recorded conflicts
 
-- `AGENTS.md` omits `RoleSeedBootstrap` from the provider hierarchy; source mounts it alongside `AuthStateBootstrap` in
-  `src/main.tsx`. Source wins.
 - Project instructions require >=90% coverage per new artifact while `vitest.config.ts` enforces an 85% global
   threshold. Flag the mismatch; do not silently treat either as resolved.
 

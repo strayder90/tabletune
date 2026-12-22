@@ -21,7 +21,7 @@ docker exec -w /usr/src/app react_app npx vitest run          # all tests
 
 ## Coverage Target
 
-- 90% threshold (lines, functions, branches, statements). Never lower thresholds to pass.
+- 85% global threshold (lines, functions, branches, statements) in `vitest.config.ts`; aim for ≥90% on each new file. Never lower thresholds to pass.
 
 ## Test Priority
 

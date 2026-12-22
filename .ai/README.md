@@ -3,7 +3,7 @@
 > Last verified: 2026-08-11
 
 > Routing table for agents: "question type → file". This is the entry point to the agent knowledge base. It extends
-> (does not duplicate) the "Need → Look in" table in `AGENTS.md` and the full connection map in
+> (does not duplicate) the "Finding information" table in `AGENTS.md` and the full connection map in
 > `docs/ai-ecosystem.md`. `docs/ai-ecosystem.md` documents *who reads what*; this file documents *where to look for
 > what*.
 
@@ -165,4 +165,4 @@ Look up a memory by topic prefix via the Serena memory tools; the memory should 
 
 ---
 
-*Extends `AGENTS.md` → ".ai/ Directory Mapping" and `docs/ai-ecosystem.md` (connection map). Last updated: 2026-08-11.*
+*Extends `AGENTS.md` → "Finding information" and `docs/ai-ecosystem.md` (connection map). Last updated: 2026-08-11.*

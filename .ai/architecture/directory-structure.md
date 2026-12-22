@@ -24,6 +24,7 @@
 ├── LICENSE                      # Project license
 ├── Instructions.md              # Project setup/usage instructions
 ├── AGENTS.md                   # Project conventions (canonical)
+├── CLAUDE.md                   # Claude Code adapter, imports AGENTS.md
 ├── CONTEXT7_LIBRARY.md         # Library-ID map for Context7
 ├── scripts/
 │   └── generate-build-info.mjs # Build metadata generation

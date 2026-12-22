@@ -20,7 +20,7 @@
 - Wrap components with the same providers they need in production (Redux store, Router).
 
 ## Coverage Target
-- 80% threshold (lines, functions, branches, statements).
+- 85% global threshold (lines, functions, branches, statements) in `vitest.config.ts`; aim for ≥90% on each new file.
 - Never lower thresholds to pass — add missing tests instead.
 
 ## Priority

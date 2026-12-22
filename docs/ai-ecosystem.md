@@ -62,6 +62,8 @@
   | `skills/`        | Library- and domain-specific how-tos (React, MUI, Redux, Firebase, testing, RBAC, Docker, …)          |
   | `workflows/`     | Step-by-step procedures (add module, test, lint, docs drift check, deploy)                            |
 - **`opencode.json`** — root config, sets orchestrator as `default_agent`
+- **`AGENTS.md`** — rules shared by every assistant (opencode, ChatGPT/Codex, Claude Code); its last section is opencode-only
+- **`CLAUDE.md`** — Claude Code adapter; imports `AGENTS.md` and adds no project rules of its own
 - **`docs/`** — user-facing documentation (pages, stack guides, architecture, guides, roadmap)
 
 Every agent is configured to pre-read specific `.ai/` files. The orchestrator additionally injects files based on a

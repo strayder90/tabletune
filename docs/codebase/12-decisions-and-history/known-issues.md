@@ -10,7 +10,6 @@ The highest-risk issue is that hardened Firestore rules are emulator-verified bu
 |---|---|
 | Firestore rules not deployed | Open (highest operational risk) |
 | Coverage gate mismatch (85% vs ≥90%) | Open / documented conflict |
-| Provider hierarchy drift in AGENTS.md | Documented; source authoritative |
 | Deferred RBAC policy gaps | Accepted / deferred |
 | Staff onboarding state bleed (M10) | Accepted / not fixed |
 | Lint warnings in permissions service | Observed at audit time |
@@ -22,7 +21,6 @@ Issues touch deployment ([CI/CD pipelines](../02-infrastructure/ci-cd-pipelines.
 ## Implementation Details
 - Rules: `.config/firebase/firestore.rules` is wired in `firebase.json` and emulator-tested via `npm run test:rules`, but no CI step deploys rules/indexes; live state is not verified.
 - Coverage: `vitest.config.ts` enforces 85% while project instructions require ≥90% per artifact; achieved percentage was not measured in the read-only snapshot.
-- Provider drift: `AGENTS.md` omits `RoleSeedBootstrap`, which `src/main.tsx` mounts as a sibling of `AuthStateBootstrap`; source wins.
 - Deferred RBAC gaps: seeded `staff` role has `activityLogs.view:true` without a pinning test; the rules create gate `can('staff',2)` allows a staff-mask CREATE to create org-mate users; `PermissionGuard` misuse branches render blank `null` with no recovery UI.
 - Staff onboarding M10: `useVenuesQuery` derives owner-onboarding `hasVenues` from a staff member's assigned venues; the reset branch is unreachable — accepted, not fixed.
 - Legacy route: `admin/venue` redirects to `/admin/settings`; it is a bookmark-preserving placeholder, not a live page.

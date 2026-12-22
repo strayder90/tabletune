@@ -19,10 +19,10 @@ Forms use React Hook Form 7 with Zod 4 schemas, but validation wiring is not uni
 Each feature module owns its schemas and form hooks, keeping validation rules next to the UI that consumes them. Form hooks such as `useLoginForm`, `useCreateVenueForm`, `useRoleForm`, and the settings form hooks coordinate React Hook Form state with service calls. Zod schemas define field-level constraints and are reused by mapping utilities that convert between form values and Firestore models.
 
 ## Implementation Details
-The custom resolver at `src/utils/zodResolver.ts` is used by `EventFormDialog` and `ReservationFormDialog`, as noted in `AGENTS.md`. Other forms perform manual validation inside `onSubmit` rather than through a shared resolver. `eventMapper.ts` converts between `Event` documents and `EventFormValues`, defaulting missing status to `draft`. `roleMapper.ts` and `roleStats.ts` support the role form and permission catalog. Zod 4 top-level validators are preferred over chained string validators. Reservation form UX values such as `free`, `reserved`, and `occupied` are translated to lifecycle statuses on write.
+The custom resolver at `src/utils/zodResolver.ts` is used by `EventFormDialog`, `ReservationFormDialog`, `useRoleForm`, `useCreateVenueForm` and the four settings form hooks (`useAccountForm`, `useChangeEmailForm`, `useChangePasswordForm`, `useGeneralPreferencesForm`). The login form and the remaining dialogs validate manually. `eventMapper.ts` converts between `Event` documents and `EventFormValues`, defaulting missing status to `draft`. `roleMapper.ts` and `roleStats.ts` support the role form and permission catalog. Zod 4 top-level validators are preferred over chained string validators. Reservation form UX values such as `free`, `reserved`, and `occupied` are translated to lifecycle statuses on write.
 
 ## Source Code References
-- `src/utils/zodResolver.ts` — custom resolver used by two dialogs.
+- `src/utils/zodResolver.ts` — custom resolver shared by eight forms.
 - `src/modules/events/validation/eventFormSchema.ts` (`eventFormSchema`) — event validation.
 - `src/modules/events/utils/eventMapper.ts` (`eventToFormValues`) — form/document mapping.
 - `src/modules/authorization/forms/loginSchema.ts` (`loginSchema`) — sign-in validation.
@@ -32,7 +32,7 @@ The custom resolver at `src/utils/zodResolver.ts` is used by `EventFormDialog` a
 Forms consume types from [State Management](state-management.md) and submit through hooks described in [Hooks](hooks.md). Error display is covered by [Frontend Error Handling](error-handling.md). Adjacent hub: [Backend and Server-Side Architecture](../04-backend/backend-overview.md).
 
 ## Important Considerations
-Do not assume a universal resolver pattern: verify each form before documenting it. Sources conflict on this point — `AGENTS.md` states the custom resolver is used by the event and reservation dialogs only, while other forms validate manually; source inspection confirms the resolver file exists but did not re-verify every form. Zod 4 syntax differs from Zod 3, so prefer top-level validators. Reservation status mapping is intentional and documented as a known issue in the legacy notes.
+Do not assume a universal resolver pattern: verify each form before documenting it. New forms use the resolver. Zod 4 syntax differs from Zod 3, so prefer top-level validators. Reservation status mapping is intentional and documented as a known issue in the legacy notes.
 
 ## Related Documentation
 - [Section hub](frontend-overview.md) and [Forms stack guide](../../stack/forms.md).

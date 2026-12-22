@@ -24,7 +24,7 @@ Components render pages and call hooks; hooks wrap services and hold query keys;
 
 - Functional components are used throughout; classes are reserved for error boundaries.
 - Firebase is used in modular SDK style; components never import Firebase SDK or call Firestore directly.
-- Zod 4 top-level validators are preferred; custom `@utils/zodResolver` is used by Event and Reservation dialogs while other forms validate manually in `onSubmit`.
+- Zod 4 top-level validators are preferred; new forms use the custom `@utils/zodResolver`; login and some older dialogs validate manually.
 - `any` and `object` are avoided as types in app code.
 - Mutations invalidate hierarchical query keys; no Firestore documents are stored in Redux.
 - Tests are co-located in `__tests__/` directories or as sibling `.test.ts(x)` files.

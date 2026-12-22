@@ -153,7 +153,7 @@
 
 - `helpers.ts` — generic helpers (`sum()`, etc.)
 - `date-utils.ts` — date formatting utilities
-- `zodResolver.ts` — custom RHF + Zod resolver used by EventFormDialog + ReservationFormDialog
+- `zodResolver.ts` — custom RHF + Zod resolver used by eight forms (events, reservations, roles, venues, settings)
 - `mui/` — MUI theme system
   - `theme.ts` — augmented dark theme with 28 custom palette tokens + `themePalette` compat object
   - `colorTokens.ts` — standalone color constants (status/role/accent tokens)
