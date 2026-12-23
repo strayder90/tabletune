@@ -1,7 +1,5 @@
 # Navigation Drawer
 
-> Last verified: 2026-11-22 (Analytics & Reports entry — `/analytics`, gated on `analytics.view`)
-
 > Sectioned right-side navigation drawer accessible from all authenticated pages in Table Tune.
 
 ## Purpose
@@ -24,28 +22,27 @@ across mobile and desktop.
 ┌──────────────────────────────┐
 │  Good evening                │  ← fixed header
 │  Alex                        │
-│  [Friday, May 30]     [X]    │
-│  [Log Out]                   │
+│  [Calendar · Date]    [X]    │
 ├──────────────────────────────┤
-│  DASHBOARD                   │  ← scrollable section
-│  • Dashboard                 │     (flex: 1, overflowY: auto)
+│  ▾ Dashboard                │  ← scrollable section cards
+│  • Dashboard                 │
 │  • Venues                    │
 │  • Floors                    │
 ├──────────────────────────────┤
-│  OPERATIONS                  │
+│  ▾ Operations                │
 │  • Events                   │
 │  • Tables                    │
 │  • Reservations              │
 ├──────────────────────────────┤
-│  ADMINISTRATION              │
+│  ▾ Administration            │
 │  • Staff / Users             │
 │  • Roles & Permissions       │
 │  • Settings                  │
 ├──────────────────────────────┤
-│  ANALYTICS / REPORTS         │
+│  ▾ Analytics / Reports       │
 │  • Analytics & Reports       │
 ├──────────────────────────────┤
-│  TableTune v1.0 2026         │  ← fixed footer
+│  TableTune       [Log Out]   │  ← fixed footer
 └──────────────────────────────┘
 ```
 
@@ -116,13 +113,14 @@ after it opens.
 - **Opens on trigger**: Clicking the menu icon (desktop) or Menu tab (mobile) opens the drawer
 - **Closes on navigation**: Selecting any nav item navigates to the route and closes the drawer
 - **Closes on backdrop**: Clicking outside the drawer or pressing Escape closes it
-- **Active state**: The currently active route is highlighted in the drawer
-- **Logout**: Contained gradient button at the top of the drawer, with start icon (`LogoutRounded`)
-  - **Sizing:** `minHeight: {xs: 34, sm: 30}`, `px: 1.5` — larger touch target on mobile
-  - **Stack:** Logout button + date chip are wrapped in an unconditional `Stack direction='column'` — date chip `alignSelf: 'flex-start'`, Log Out button full width (`width: '100%'`) below the chip
-  - **Styling:** `gradientPrimary` background with shadow retained on both default and hover states
-- **Section dividers**: A `Divider` (`mx: 2`, `my: 1`, `color: 'text.disabled'`, `border: '0.1px solid'`) renders above every section, including Dashboard — all four sections use identical dividers
-- **Responsive width**: Full-width on mobile (max 360px), 320px fixed on desktop
+- **Active state**: The current route has a gradient highlight when its section is expanded.
+- **Sections**: Each visible section is a collapsible card with a header icon and an expanded-state indicator. Every time
+  the drawer opens, only Dashboard starts expanded. Other sections start collapsed, including the current route's section.
+- **Language**: The collapsed Language section offers English, German, Serbian and Turkish. The selection is saved
+  for the signed-in user on this device and defaults to English. Translations are pending, so selecting a language
+  does not change the app's displayed text yet.
+- **Logout**: The fixed footer contains the gradient Log Out button and build information.
+- **Responsive width**: On mobile the drawer uses up to 90% of the viewport, capped at 360px. On larger screens it is 350px wide.
 - **Scrollable nav**: On small screens, the navigation section scrolls independently while header and footer remain
   fixed (wrapped in `<Box sx={{flex: 1, overflowY: 'auto'}}>`)
 - **Greeting**: Dynamic greeting (Good morning/afternoon/evening) based on time of day
@@ -160,7 +158,7 @@ after it opens.
 ### Scroll Behavior
 
 - Drawer paper uses `overflow: hidden` with `display: flex, flexDirection: column`
-- Navigation sections wrapped in `<Box sx={{flex: 1, overflowY: 'auto', px: 1}}>` — scrolls independently
+- Navigation sections scroll independently between the header and footer.
 - Header (`DrawerHeaderBox`) and footer (`DrawerFooterBox`) remain fixed at top and bottom
 
 ### Styled Components
@@ -168,7 +166,9 @@ after it opens.
 | Component         | File                                                      |
 |-------------------|-----------------------------------------------------------|
 | `DrawerHeaderBox` | `src/modules/dashboard/styles/NavigationDrawer.styles.ts` |
-| `NavSectionTitle` | `src/modules/dashboard/styles/NavigationDrawer.styles.ts` |
+| `DrawerSection` | `src/modules/dashboard/styles/NavigationDrawer.styles.ts` |
+| `DrawerSectionHeader` | `src/modules/dashboard/styles/NavigationDrawer.styles.ts` |
+| `DrawerFooterBox` | `src/modules/dashboard/styles/NavigationDrawer.styles.ts` |
 
 ### Routes
 

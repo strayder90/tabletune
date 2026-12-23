@@ -1,5 +1,5 @@
 import React, {useEffect, useState, useCallback, useLayoutEffect, useRef} from 'react';
-import {Stage, Layer, Line, Rect, useStrictMode} from 'react-konva';
+import {Stage, Layer, Line, Rect, Circle, Text, useStrictMode} from 'react-konva';
 import type Konva from 'konva';
 import {Box} from '@mui/material';
 
@@ -10,12 +10,14 @@ import type {FloorCanvasProps, TransformState} from '@modules/floorEditor/types'
 import {MIN_ZOOM, MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
 import {clampPosition} from '@modules/floorEditor/utils/canvasGestures';
 import {zoneRectangle} from '@modules/floorEditor/utils/zoneGeometry';
+import {groupTranslation, type CanvasObject} from '@modules/floorEditor/utils/canvasTools';
 
 // ── Gesture constants ──
 const DOUBLE_TAP_THRESHOLD = 300; // ms
 const DOUBLE_TAP_ZOOM_IN_FACTOR = 1.8;
 
 function FloorCanvas({
+    multiSelectedKeys, multiObjects, onGroupMove, measureMode = false, measurePoints = [], onMeasurePoint,
     zoneDrawing = false, inspectZoneDraw, onZoneDraw,
     layoutTables,
     structureElements = [], decorElements = [], selectedDecorId, onDecorSelect, onDecorChange, objectOrder, selectedStructureId, onStructureSelect, onStructureChange,
@@ -63,6 +65,7 @@ function FloorCanvas({
     const localContainerRef = useRef<HTMLDivElement | null>(null);
     const [isTableDragging, setTableIsDragging] = useState(false);
     const drawStart = useRef<{x: number; y: number} | null>(null);
+    const groupDrag = useRef<{anchor: CanvasObject; nodes: {object: CanvasObject; node: Konva.Node}[]} | null>(null);
     const justDrew = useRef(false);
     const [drawEnd, setDrawEnd] = useState<{x: number; y: number} | null>(null);
 
@@ -125,7 +128,7 @@ function FloorCanvas({
         if (!stage) return;
 
         // One finger draws the wall. Two fingers still zoom and pan.
-        if ((drawStructureType || zoneDrawing) && e.touches.length === 1) return;
+        if ((drawStructureType || zoneDrawing || measureMode) && e.touches.length === 1) return;
 
         if (editor && !panMode && e.touches.length === 1) {
             const pointer = stage.getPointerPosition();
@@ -208,7 +211,7 @@ function FloorCanvas({
             g.lastTapX = touchX;
             g.lastTapY = touchY;
         }
-    }, [editor, panMode, drawStructureType, zoneDrawing, stageRef, transformRef, clampAndCommit, containerWidth, containerHeight, roomWidth, roomHeight]);
+    }, [editor, panMode, drawStructureType, zoneDrawing, measureMode, stageRef, transformRef, clampAndCommit, containerWidth, containerHeight, roomWidth, roomHeight]);
 
     const handleTouchMove = useCallback((e: TouchEvent) => {
         const g = gestureRef.current;
@@ -389,8 +392,50 @@ function FloorCanvas({
     }
 
     function handleStageClick(event: Konva.KonvaEventObject<Event>) {
+        if (measureMode) {
+            const point = stageRef.current?.getRelativePointerPosition();
+
+            if (point) onMeasurePoint?.(point);
+
+            return;
+        }
+
         if (justDrew.current || event.target !== event.currentTarget) return;
         onCanvasClick?.(event as unknown as {target: EventTarget; currentTarget: EventTarget});
+    }
+
+    function startGroupDrag(event: Konva.KonvaEventObject<DragEvent>) {
+        const anchor = multiObjects?.find(({key}) => event.target.id() === 'canvas-' + key);
+        const stage = stageRef.current;
+
+        if (anchor && stage && multiObjects) {
+            const nodes = multiObjects.flatMap((object) => {
+                const node = stage.findOne((candidate: Konva.Node) => candidate.id() === 'canvas-' + object.key);
+
+                return node ? [{object, node}] : [];
+            });
+
+            groupDrag.current = {anchor, nodes};
+        }
+        handleDragStart(event);
+    }
+
+    function moveGroupDrag(event: Konva.KonvaEventObject<DragEvent>) {
+        const drag = groupDrag.current;
+
+        if (!drag || event.target.id() !== 'canvas-' + drag.anchor.key) return;
+        const {dx, dy} = groupTranslation(drag.nodes.map(({object}) => object),
+            event.target.x() - drag.anchor.x, event.target.y() - drag.anchor.y, roomWidth, roomHeight);
+
+        for (const {object, node} of drag.nodes) node.position({x: object.x + dx, y: object.y + dy});
+    }
+
+    function endGroupDrag(event: Konva.KonvaEventObject<DragEvent>) {
+        if (groupDrag.current) {
+            for (const {object, node} of groupDrag.current.nodes) node.position({x: object.x, y: object.y});
+            groupDrag.current = null;
+        }
+        handleDragEnd(event);
     }
 
     // A second finger means the gesture is a pinch, not a wall.
@@ -434,9 +479,10 @@ function FloorCanvas({
 
     const renderScene = (tables?: Map<string, React.ReactElement>, tableData?: import('@/types/firestore').Table[]) => (
         <StructureLayer elements={structureElements} decor={decorElements} selectedDecorId={panMode ? null : selectedDecorId}
+            multiSelectedKeys={multiSelectedKeys} onGroupMove={onGroupMove}
             onDecorSelect={panMode ? undefined : onDecorSelect} onDecorChange={onDecorChange}
             tables={tables} tableData={tableData} objectOrder={objectOrder} selectedId={panMode ? null : selectedStructureId}
-            editor={!!editor && !!onStructureChange && !previewMode && !drawStructureType && !zoneDrawing}
+            editor={!!editor && !!onStructureChange && !previewMode && !drawStructureType && !zoneDrawing && !measureMode}
             onSelect={panMode ? undefined : onStructureSelect} onChange={onStructureChange}
             roomWidth={roomWidth} roomHeight={roomHeight} snapStep={snapStep ?? gridStep}/>
     );
@@ -464,17 +510,18 @@ function FloorCanvas({
                     scaleY={scale}
                     x={position.x}
                     y={position.y}
-                    draggable={!isTableDragging && !drawStructureType && !zoneDrawing}
+                    draggable={!isTableDragging && !drawStructureType && !zoneDrawing && !measureMode}
                     onMouseDown={startDrawing}
                     onMouseUp={finishDrawing}
                     {...touchDrawing}
                     onWheel={handleWheel}
-                    onDragStart={handleDragStart}
-                    onDragEnd={handleDragEnd}
+                    onDragStart={startGroupDrag}
+                    onDragMove={moveGroupDrag}
+                    onDragEnd={endGroupDrag}
                     onClick={handleStageClick}
                     onTap={handleStageClick}
                     onMouseMove={handleStageMouseMove}
-                    style={{cursor: drawStructureType || zoneDrawing ? 'crosshair' : editor && !panMode && !isDragging ? 'default' : cursorStyle}}
+                    style={{cursor: drawStructureType || zoneDrawing || measureMode ? 'crosshair' : editor && !panMode && !isDragging ? 'default' : cursorStyle}}
                 >
                     {/* Bottom layer: Grid + room background */}
                     <Layer>
@@ -490,6 +537,7 @@ function FloorCanvas({
 
                     {floorMapId ? (
                         <TableLayer
+                            multiSelectedKeys={multiSelectedKeys} onGroupMove={onGroupMove}
                             layoutTables={layoutTables}
                             renderScene={renderScene}
                             editor={editor} panMode={editor ? false : panMode} onEditTable={onEditTable}
@@ -502,17 +550,26 @@ function FloorCanvas({
                             highlightSelectedTable={highlightSelectedTable}
                             visibleTableIds={visibleTableIds}
                             tableClickable={tableClickable}
-                            onTableClick={drawStructureType || panMode ? undefined : (id) => {if (!justDrew.current) onTableClick?.(id);}}
+                            onTableClick={drawStructureType || panMode || measureMode ? undefined : (id) => {if (!justDrew.current) onTableClick?.(id);}}
                             onTableDragStart={handleTableDragStart}
                             onTableDragEnd={handleTableDragEnd}
                             onFloorMapChange={onFloorMapChange}
                             onTableWriteError={onTableWriteError}
                             panBoundsConfig={panBoundsConfig}
                             previewMode={previewMode}
-                            interactive={interactive && !drawStructureType}
+                            interactive={interactive && !drawStructureType && !measureMode}
                             tableStatusOverride={tableStatusOverride}
                         />
                     ) : <Layer>{renderScene()}</Layer>}
+                    {measureMode && measurePoints.length > 0 && <Layer listening={false}>
+                        {measurePoints.map((point, index) => <Circle key={index} {...point} radius={4 / scale} fill='#67A2FF'/>)}
+                        {measurePoints.length === 2 && <>
+                            <Line points={measurePoints.flatMap(({x, y}) => [x, y])} stroke='#67A2FF' strokeWidth={2 / scale} dash={[6 / scale, 4 / scale]}/>
+                            <Text x={(measurePoints[0].x + measurePoints[1].x) / 2} y={(measurePoints[0].y + measurePoints[1].y) / 2 - 20 / scale}
+                                text={Math.hypot(measurePoints[1].x - measurePoints[0].x, measurePoints[1].y - measurePoints[0].y).toFixed(1) + ' units'}
+                                fontSize={14 / scale} fill='#FFFFFF' stroke='#151A25' strokeWidth={3 / scale} fillAfterStrokeEnabled/>
+                        </>}
+                    </Layer>}
                     {drawStart.current && drawEnd && zoneDrawing && (() => {
                         const rect = zoneRectangle(drawStart.current, drawEnd, roomWidth, roomHeight);
                         const invalid = inspectZoneDraw?.(rect);

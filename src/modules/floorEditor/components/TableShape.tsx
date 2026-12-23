@@ -39,7 +39,7 @@ function TableShape({
     editor, panMode, onEditTable,
     table,
     gridStep,
-    isSelected,
+    isSelected, multiSelection,
     previewMode = false,
     tableClickable = false,
     interactive = true,
@@ -114,7 +114,7 @@ function TableShape({
         : getTableDimensions(shape, capacity, width, height);
     const {width: tableWidth, height: tableHeight} = dims;
 
-    const handles = editor && showSelection && isDraggable && !!onEditTable;
+    const handles = editor && showSelection && isDraggable && !!onEditTable && !multiSelection;
     const appearance = {
         fillLinearGradientStartPoint: {x: 0, y: shape === 'round' ? -tableHeight / 2 : 0},
         fillLinearGradientEndPoint: {x: 0, y: shape === 'round' ? tableHeight / 2 : tableHeight},
@@ -242,11 +242,11 @@ function TableShape({
                 roomHeight: panBoundsConfig.roomHeight,
             });
 
-            e.target.position({x: clamped.x, y: clamped.y});
+            e.target.position(multiSelection ? {x: positionX ?? 0, y: positionY ?? 0} : {x: clamped.x, y: clamped.y});
 
             onDragEnd?.(table.id, clamped.x, clamped.y);
         },
-        [gridStep, onDragEnd, table.id, shape, rotation, tableWidth, tableHeight, panBoundsConfig]
+        [gridStep, onDragEnd, table.id, shape, rotation, tableWidth, tableHeight, panBoundsConfig, multiSelection, positionX, positionY]
     );
 
     const handleDragMove = useCallback(
@@ -273,7 +273,7 @@ function TableShape({
 
     return (
         <>
-            <Group ref={group}
+            <Group ref={group} id={'canvas-table:' + table.id}
                 x={positionX ?? 0}
                 y={positionY ?? 0}
                 rotation={rotation ?? 0}

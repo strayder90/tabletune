@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState, type DragEvent} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState, type DragEvent} from 'react';
 import {Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Tooltip, Typography, useMediaQuery} from '@mui/material';
 import {Close, WarningAmberRounded} from '@mui/icons-material';
 import {ArrowDownToLine, ArrowUpToLine} from 'lucide-react';
@@ -26,6 +26,7 @@ import {DECOR_CATALOG} from '@modules/floorEditor/utils/decorArtwork';
 import {inspectZoneRectangle, toggleZoneTable, zoneBounds, zoneData, type ZoneRect} from '@modules/floorEditor/utils/zoneGeometry';
 import {tableFootprint} from '@modules/floorEditor/utils/tableUtils';
 import type {LayoutPreview} from '@modules/floorEditor/utils/tableLayout';
+import {canvasObjects, groupTranslation, layoutPositions, type CanvasKey, type LayoutAction, type ToolMode} from '@modules/floorEditor/utils/canvasTools';
 
 import StatusBar from './StatusBar';
 import {ZoneInspector} from './ZoneInspector';
@@ -72,6 +73,9 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const [pan, setPan] = useState(false);
     const [grid, setGrid] = useState(true);
     const [snap, setSnap] = useState(true);
+    const [toolMode, setToolMode] = useState<ToolMode>('select');
+    const [toolSelection, setToolSelection] = useState<CanvasKey[]>([]);
+    const [measurePoints, setMeasurePoints] = useState<CursorPosition[]>([]);
     const [structures, setStructures] = useState<StructureElement[]>(workingMap?.structureElements ?? []);
     const structuresRef = useRef(structures);
     const [selectedStructureId, setSelectedStructureId] = useState<string | null>(null);
@@ -106,6 +110,65 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const zoom = useCanvasZoom(stage, bounds, size, roomWidth, roomHeight, preview);
     const percent = 100 + zoom.relativeZoom;
     const usedLabels = useRef(new Set<string>());
+    const toolObjects = canvasObjects(canUpdateTable && !isError ? tables ?? [] : [],
+        canUpdateFloor ? structures : [], canUpdateFloor ? decor : []);
+    const selectedObjects = toolObjects.filter(({key}) => toolSelection.includes(key));
+
+    const changeToolMode = useCallback((mode: ToolMode) => {
+        setToolMode(mode);
+        setToolSelection([]);
+        setMeasurePoints([]);
+        setPan(false);
+        setDrawStructureType(null);
+        setZoneAssignId(null);
+        setSelectedStructureId(null);
+        setSelectedDecorId(null);
+        deselect();
+    }, [deselect]);
+
+    function toggleToolObject(key: CanvasKey) {
+        if (!toolObjects.some((item) => item.key === key)) return;
+        setToolSelection((previous) => previous.includes(key) ? previous.filter((item) => item !== key) : [...previous, key]);
+    }
+
+    function moveToolGroup(key: CanvasKey, x: number, y: number) {
+        const anchor = selectedObjects.find((item) => item.key === key);
+
+        if (!anchor) return;
+        const {dx, dy} = groupTranslation(selectedObjects, x - anchor.x, y - anchor.y, roomWidth, roomHeight);
+
+        if (!dx && !dy) return;
+        edits.applyCanvasPositions(selectedObjects.map((item) => ({key: item.key, x: item.x + dx, y: item.y + dy})), 'Moved selection');
+    }
+
+    function applyLayoutAction(action: LayoutAction) {
+        const positions = layoutPositions(selectedObjects, action, roomWidth, roomHeight);
+
+        if (!positions.length) {
+            setError('There is not enough space to arrange the selected objects.');
+
+            return;
+        }
+        const changed = positions.filter((item) => {
+            const original = selectedObjects.find(({key}) => key === item.key);
+
+            return original && (Math.abs(original.x - item.x) > 0.01 || Math.abs(original.y - item.y) > 0.01);
+        });
+
+        if (changed.length) edits.applyCanvasPositions(changed, action === 'horizontal' || action === 'vertical' ? 'Distributed selection' : 'Aligned selection');
+        setError(null);
+    }
+
+    function lockToolSelection() {
+        if (!canUpdateFloor || !selectedObjects.length || selectedObjects.some(({key}) => key.startsWith('table:'))) return;
+        const keys = new Set(selectedObjects.map(({key}) => key));
+
+        edits.updateFloor({
+            structureElements: structures.map((item) => keys.has(('structure:' + item.id) as CanvasKey) ? {...item, locked: true} : item),
+            decorElements: decor.map((item) => keys.has(('decor:' + item.id) as CanvasKey) ? {...item, locked: true} : item),
+        });
+        setToolSelection([]);
+    }
 
     useEffect(() => {
         if (edits.busy) return;
@@ -126,6 +189,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     }
 
     function selectStructure(id: string) {
+        if (toolMode !== 'select') changeToolMode('select');
         setZoneAssignId(null);
         setSelectedDecorId(null);
         setSelectedStructureId(id);
@@ -138,6 +202,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     }
 
     function selectDecor(id: string) {
+        if (toolMode !== 'select') changeToolMode('select');
         setZoneAssignId(null);
         setSelectedDecorId(id);
         setSelectedStructureId(null);
@@ -358,6 +423,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
 
             if (event.key === 'Escape') {
                 if (preview) setPreview(false);
+                else if (toolMode !== 'select') changeToolMode('select');
                 else if (drawStructureType) setDrawStructureType(null);
                 else {
                     setSelectedStructureId(null);
@@ -379,7 +445,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         window.addEventListener('keydown', keydown);
 
         return () => window.removeEventListener('keydown', keydown);
-    }, [preview, drawStructureType, deselect, undoEdit, redoEdit]);
+    }, [preview, drawStructureType, toolMode, changeToolMode, deselect, undoEdit, redoEdit]);
 
     function select(id: string) {
         if (!tables?.some((table) => table.id === id)) return;
@@ -399,6 +465,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
 
     function place(params: PlaceTableParams, center?: CursorPosition, source?: Table) {
         if (!floorMapId || !canCreateTable || preview || !tables || !venueId || isError) return;
+
+        if (toolMode !== 'select') changeToolMode('select');
         const {shape, capacity, width, height} = params;
         const dims = getTableDimensions(shape, capacity, width, height, source?.diameter);
         const point = center ?? getViewportCenter({containerWidth: size.width, containerHeight: size.height,
@@ -519,20 +587,15 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             isPreviewMode={preview} zoomLevel={zoom.scale} zoomPercent={percent} saveState={edits.busy ? 'saving' : edits.dirty ? 'unsaved' : 'saved'}
             onSave={edits.save} onDiscard={() => {edits.discard(); persistence.clearError();}} dirty={edits.dirty} partial={edits.partial}
             canRenameFloor={false} onFloorNameChange={() => {}}
-            onGridToggle={() => setGrid(!grid)} onPreviewToggle={() => {setDrawStructureType(null); setPreview(!preview);}}
+            onGridToggle={() => setGrid(!grid)} onPreviewToggle={() => {changeToolMode('select'); setPreview(!preview);}}
             onZoomIn={zoom.zoomIn} onZoomOut={zoom.zoomOut} onFitToScreen={zoom.fitToScreen}
             onExit={exit}
             onExport={!edits.dirty && tables && !isError && !isLoading ? persistence.exportFile : undefined}
             onImport={!edits.dirty && canCreateFloor && canCreateTable && onImported ? persistence.importFile : undefined}
-            panMode={pan} drawing={!!drawStructureType} onPanMode={(mode) => {
-                setDrawStructureType(null);
+            panMode={pan} drawing={!!drawStructureType || toolMode !== 'select'} onPanMode={(mode) => {
+                if (!mode && !pan && !drawStructureType && toolMode === 'select') return;
+                changeToolMode('select');
                 setPan(mode);
-
-                if (mode) {
-                    setSelectedStructureId(null);
-                    setSelectedDecorId(null);
-                    deselect();
-                }
             }}
             onUndo={undo} onRedo={redo}
             libraryOpen={showLibrary} inspectorOpen={showInspector}
@@ -561,8 +624,13 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 zones={zones} zoneTables={tables ?? []} selectedZoneId={selectedDecorId}
                 onCreateZone={() => placeDecor('zone')} onSelectZone={selectDecor} onZoneVisibility={setZoneVisibility}
                 canUpdateFloor={canUpdateFloor} onPlaceStructure={placeStructure}
+                toolMode={toolMode} selectedToolCount={selectedObjects.length} onToolMode={changeToolMode}
+                onLayoutAction={applyLayoutAction} onLockSelection={lockToolSelection}
+                canLockSelection={!!selectedObjects.length && selectedObjects.every(({key}) => !key.startsWith('table:'))}
+                onClearMeasure={() => setMeasurePoints([])} measureActive={!!measurePoints.length} snap={snap} onSnapChange={setSnap}
                 activeStructureTool={drawStructureType ? 'draw' : pan ? undefined : selectedStructure?.type}
                 onDrawStructure={(type) => {
+                    if (toolMode !== 'select') changeToolMode('select');
                     setDrawStructureType(drawStructureType ? null : type);
                     setPan(false);
                     setSelectedStructureId(null);
@@ -577,12 +645,23 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             onDragOver={(event) => {if (event.dataTransfer.types.includes(FLOOR_DRAG_TYPE) || event.dataTransfer.types.includes(DECOR_DRAG_TYPE) ||
                 event.dataTransfer.types.includes(STRUCTURE_DRAG_TYPE)) event.preventDefault();}} onDrop={drop}>
             <FloorCanvas editor eventId={eventId} floorMapId={floorMapId} venueId={venueId}
+                multiSelectedKeys={toolMode === 'multi' ? toolSelection : undefined} multiObjects={selectedObjects} onGroupMove={moveToolGroup}
+                measureMode={toolMode === 'measure'} measurePoints={measurePoints}
+                onMeasurePoint={(point) => {
+                    const next = {x: Math.max(0, Math.min(roomWidth, snapToGrid(point.x, snapStep))),
+                        y: Math.max(0, Math.min(roomHeight, snapToGrid(point.y, snapStep)))};
+
+                    setMeasurePoints((previous) => previous.length === 2 ? [next] : [...previous, next]);
+                }}
                 layoutTables={layoutPreview?.tables}
                 zoneDrawing={!!zoneAssignId} inspectZoneDraw={inspectDraw} onZoneDraw={finishZoneDraw}
                 structureElements={structures} decorElements={decor} selectedDecorId={selectedDecorId}
-                onDecorSelect={canUpdateFloor ? selectDecor : undefined} onDecorChange={canUpdateFloor ? changeDecor : undefined}
+                onDecorSelect={canUpdateFloor ? (id) => toolMode === 'multi'
+                    ? toggleToolObject(('decor:' + id) as CanvasKey) : selectDecor(id) : undefined}
+                onDecorChange={canUpdateFloor ? changeDecor : undefined}
                 objectOrder={workingMap?.objectOrder} selectedStructureId={selectedStructureId}
-                onStructureSelect={canUpdateFloor ? selectStructure : undefined}
+                onStructureSelect={canUpdateFloor ? (id) => toolMode === 'multi'
+                    ? toggleToolObject(('structure:' + id) as CanvasKey) : selectStructure(id) : undefined}
                 onStructureChange={canUpdateFloor ? updateStructure : undefined} drawStructureType={drawStructureType} onDrawStructure={finishDrawing}
                 canvasViewportRef={viewport} gridStep={step} snapStep={snapStep} stageRef={stage}
                 canvasContainerRef={size.ref} containerWidth={size.width} containerHeight={size.height}
@@ -590,7 +669,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 handleDragEnd={zoom.handleDragEnd} handleDragStart={zoom.handleDragStart} isDragging={zoom.isDragging}
                 selectedTableId={pan ? undefined : selectedTableId ?? undefined}
                 highlightedTableIds={zoneAssignId && selectedDecor ? zoneData(selectedDecor).tableIds : layoutPreview?.highlightedIds}
-                onTableClick={pan ? undefined : select}
+                onTableClick={pan ? undefined : (id) => toolMode === 'multi'
+                    ? toggleToolObject(('table:' + id) as CanvasKey) : select(id)}
                 onCanvasClick={(event) => {if (zoneAssignId) return; handleCanvasClick(event); setSelectedStructureId(null); setSelectedDecorId(null);}} panBoundsConfig={bounds} showGrid={grid} previewMode={preview}
                 backgroundColor={backgroundColor} onMouseMove={showCursor ? setCursor : undefined} onTableWriteError={(cause) => setError(getErrorMessage(cause))}
                 interactive={canUpdateTable && !isError && !zoneAssignId && !layoutPreview} panMode={pan} onEditTable={edits.update}

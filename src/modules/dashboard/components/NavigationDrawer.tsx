@@ -1,16 +1,20 @@
-import React, {useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useState} from 'react';
 import {useLocation, useNavigate} from 'react-router-dom';
 import {
     Box,
     Button,
     Chip,
-    Divider,
+    Collapse,
     Drawer,
+    FormControl,
     IconButton,
+    InputLabel,
     List,
     ListItemButton,
     ListItemIcon,
     ListItemText,
+    MenuItem,
+    Select,
     Stack,
     Typography,
 } from '@mui/material';
@@ -21,8 +25,11 @@ import {
     CloseRounded,
     Dashboard as DashboardIcon,
     Event as EventIcon,
+    ExpandLessRounded,
+    ExpandMoreRounded,
     Home as HomeIcon,
     Layers as LayersIcon,
+    LanguageRounded,
     LogoutRounded,
     People as PeopleIcon,
     Security as SecurityIcon,
@@ -30,12 +37,13 @@ import {
     TableRestaurant as TableRestaurantIcon,
 } from '@mui/icons-material';
 
-import {DrawerFooterBox, DrawerHeaderBox, NavSectionTitle} from '@modules/dashboard/styles/NavigationDrawer.styles';
+import {DrawerFooterBox, DrawerHeaderBox, DrawerSection, DrawerSectionHeader} from '@modules/dashboard/styles/NavigationDrawer.styles';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
 import {crudReadGate, isNavItemVisible} from '@modules/dashboard/utils/navGating';
+import {LANGUAGE_OPTIONS, readLanguagePreference, saveLanguagePreference, type LanguagePreference} from '@modules/dashboard/utils/languagePreference';
 import {formatOperationsDate, getGreeting} from '@modules/dashboard/utils/dashboardEvents';
 import {useBuildInfo} from '@modules/app/hooks/useBuildInfo';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
@@ -92,6 +100,10 @@ const NAV_SECTIONS: NavSection[] = [
     },
 ];
 
+const DEFAULT_EXPANDED_SECTIONS: Record<string, boolean> = Object.fromEntries(
+    NAV_SECTIONS.map(({id}) => [id, id === 'dashboard'])
+);
+
 function getIconForNavItem(item: NavItem): React.JSX.Element {
     switch (item.path) {
         case '/venues':
@@ -119,6 +131,23 @@ function getIconForNavItem(item: NavItem): React.JSX.Element {
     }
 }
 
+function sectionIcon(id: string): React.JSX.Element {
+    switch (id) {
+        case 'dashboard': return <DashboardIcon />;
+        case 'operations': return <EventIcon />;
+        case 'administration': return <PeopleIcon />;
+        default: return <BarChartIcon />;
+    }
+}
+
+function isActiveNavPath(path: string, pathname: string): boolean {
+    if (path === '/dashboard') return pathname === '/dashboard';
+
+    if (path === '/operations/reservations' && pathname.startsWith('/operations/reservations/schedule')) return false;
+
+    return pathname === path || pathname.startsWith(path + '/');
+}
+
 function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Element {
     const location = useLocation();
     const navigate = useNavigate();
@@ -128,6 +157,9 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const now = useMemo(() => new Date(), []);
     const {info: buildInfo, error: buildError} = useBuildInfo();
     const [buildErrorDismissed, setBuildErrorDismissed] = useState(false);
+    const [expanded, setExpanded] = useState<Record<string, boolean>>(() => ({...DEFAULT_EXPANDED_SECTIONS}));
+    const [languageExpanded, setLanguageExpanded] = useState(false);
+    const [language, setLanguage] = useState<LanguagePreference>(() => readLanguagePreference(user?.uid));
     const permissions = usePermissionGate();
     const {canOpenSchedule} = useReservationMode();
 
@@ -148,17 +180,16 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const displayName = (user?.name?.trim() || user?.email?.split('@')[0] || 'Operator')
         .replace(/^(\w)/, (c) => c.toUpperCase());
 
-    function isActivePath(path: string): boolean {
-        if (path === '/dashboard') {
-            return location.pathname === '/dashboard';
+    useEffect(() => {
+        if (open) {
+            setExpanded({...DEFAULT_EXPANDED_SECTIONS});
+            setLanguageExpanded(false);
         }
+    }, [open]);
 
-        if (path === '/operations/reservations' && location.pathname.startsWith('/operations/reservations/schedule')) {
-            return false;
-        }
-
-        return location.pathname.startsWith(path);
-    }
+    useEffect(() => {
+        setLanguage(readLanguagePreference(user?.uid));
+    }, [user?.uid]);
 
     function handleNavClick(path: string): void {
         if (path === '/dashboard') {
@@ -185,9 +216,11 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                         backgroundColor: 'rgba(0, 0, 0, 0.5)',
                     },
                     '& .MuiDrawer-paper': {
-                        width: {xs: '70%', sm: 320},
-                        maxWidth: 360,
+                        width: {xs: 'min(90vw, 360px)', sm: 350},
+                        maxWidth: 380,
                         bgcolor: 'background.default',
+                        backgroundImage: 'linear-gradient(160deg, #242B3B 0%, #171D29 55%, #151A25 100%)',
+                        borderLeft: '1px solid', borderColor: 'borderPrimary',
                         // mobile bottom nav clearance: flat 64px bar + safe-area inset, min 80px
                         paddingBottom: {xs: MOBILE_NAV_LIFT, sm: 0},
                         display: 'flex',
@@ -200,69 +233,50 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
             {/* Header area */}
             <DrawerHeaderBox>
                 <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
-                    <Box>
+                    <Box sx={{minWidth: 0}}>
                         <Typography variant='subtitle2' sx={{color: 'text.secondary'}}>
                             {getGreeting(now)}
                         </Typography>
-                        <Typography variant='h6' sx={{color: 'text.primary', fontWeight: 700}}>
+                        <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700, overflowWrap: 'anywhere', mb: 0.75}}>
                             {displayName}
                         </Typography>
-                        <Stack direction='column' spacing={1} sx={{alignItems: 'stretch', mt: 0}}>
                             <Chip
                                 size='small'
+                                icon={<CalendarMonthOutlined />}
                                 label={formatOperationsDate(now)}
                                 sx={{
-                                    alignSelf: 'flex-start',
                                     color: 'text.secondary',
                                     backgroundColor: 'glassBackground',
                                     border: '1px solid',
                                     borderColor: 'glassBorder',
                                 }}
                             />
-                            <Button
-                                variant='contained'
-                                size='small'
-                                startIcon={<LogoutRounded sx={{fontSize: {xs: '18px', sm: '16px'}}} />}
-                                onClick={() => { void handleLogout(); }}
-                                disabled={isLoggingOut}
-                                sx={(theme) => ({
-                                    px: {xs: 1.5, sm: 1.5},
-                                    minHeight: {xs: 34, sm: 30},
-                                    textTransform: 'none',
-                                    fontWeight: 600,
-                                    borderRadius: 1.5,
-                                    width: '100%',
-                                    background: theme.palette.gradientPrimary,
-                                    boxShadow: theme.shadows[4],
-                                    '&:hover': {
-                                        background: theme.palette.gradientPrimary,
-                                        boxShadow: theme.shadows[8],
-                                    },
-                                })}
-                            >
-                                {isLoggingOut ? 'Logging out...' : 'Log Out'}
-                            </Button>
-                        </Stack>
                     </Box>
-                    <IconButton onClick={onClose} sx={{color: 'text.secondary'}}>
+                    <IconButton aria-label='Close menu' onClick={onClose} sx={{color: 'text.secondary', bgcolor: 'action.hover'}}>
                         <CloseRounded />
                     </IconButton>
                 </Stack>
             </DrawerHeaderBox>
 
             {/* Navigation sections — scrollable */}
-            <Box sx={{flex: 1, overflowY: 'auto', px: 1}}>
+            <Box sx={{flex: 1, minHeight: 0, overflowY: 'auto', px: 2, pb: 2, display: 'flex', flexDirection: 'column', gap: 1.5}}>
                 {visibleSections.map((section) => (
-                <React.Fragment key={section.id}>
-                    <Divider sx={{mx: 2, my: 1, color: 'text.disabled', border: '0.1px solid'}} />
-                    <NavSectionTitle variant='caption'>
+                <DrawerSection key={section.id}>
+                    <DrawerSectionHeader aria-label={`Toggle ${section.title} section`} aria-expanded={expanded[section.id]}
+                        onClick={() => setExpanded((previous) => ({...previous, [section.id]: !previous[section.id]}))}>
+                        <Box sx={{display: 'flex', color: section.id === 'dashboard' ? 'primary.light' : 'text.secondary'}}>{sectionIcon(section.id)}</Box>
                         {section.title}
-                    </NavSectionTitle>
-                    <List disablePadding>
+                        <Box sx={{display: 'flex', ml: 'auto', color: 'text.secondary'}}>
+                            {expanded[section.id] ? <ExpandLessRounded /> : <ExpandMoreRounded />}
+                        </Box>
+                    </DrawerSectionHeader>
+                    <Collapse in={expanded[section.id]} timeout={200} unmountOnExit>
+                    <List disablePadding sx={{borderTop: '1px solid', borderColor: 'borderPrimary', px: 0.75, py: 0.75}}>
                         {section.items.map((item) => (
                             <ListItemButton
                                 key={item.label}
-                                selected={isActivePath(item.path)}
+                                selected={isActiveNavPath(item.path, location.pathname)}
+                                aria-current={isActiveNavPath(item.path, location.pathname) ? 'page' : undefined}
                                 disabled={item.disabled}
                                 onClick={() => {
                                     if (!item.disabled) {
@@ -270,17 +284,19 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                                     }
                                 }}
                                 sx={{
-                                    px: 2,
-                                    py: 1,
-                                    borderRadius: 1,
-                                    mx: 1,
+                                    px: 1.5, py: 0.9, borderRadius: 1.25, position: 'relative',
+                                    '&.Mui-selected': {
+                                        background: 'linear-gradient(110deg, rgba(65,99,235,0.65), rgba(108,76,205,0.5))',
+                                        '&:hover': {background: 'linear-gradient(110deg, rgba(65,99,235,0.75), rgba(108,76,205,0.6))'},
+                                        '&::before': {content: '""', position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, bgcolor: 'primary.main'},
+                                    },
                                     opacity: item.disabled ? 0.5 : undefined,
                                 }}
                             >
                                 <ListItemIcon
                                     sx={{
-                                        minWidth: 40,
-                                        color: isActivePath(item.path) ? 'primary.main' : 'text.secondary',
+                                        minWidth: 36,
+                                        color: isActiveNavPath(item.path, location.pathname) ? 'primary.light' : 'text.secondary',
                                     }}
                                 >
                                     {getIconForNavItem(item)}
@@ -291,7 +307,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                                         primary: {
                                             sx: {
                                                 fontSize: '0.875rem',
-                                                fontWeight: isActivePath(item.path) ? 600 : 400,
+                                                fontWeight: isActiveNavPath(item.path, location.pathname) ? 650 : 400,
                                             },
                                         },
                                     }}
@@ -302,12 +318,46 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                             </ListItemButton>
                         ))}
                     </List>
-                </React.Fragment>
+                    </Collapse>
+                </DrawerSection>
             ))}
+                <DrawerSection>
+                    <DrawerSectionHeader aria-label='Toggle Language section' aria-expanded={languageExpanded}
+                        onClick={() => setLanguageExpanded((previous) => !previous)}>
+                        <Box sx={{display: 'flex', color: 'text.secondary'}}><LanguageRounded /></Box>
+                        Language
+                        <Box sx={{display: 'flex', ml: 'auto', color: 'text.secondary'}}>
+                            {languageExpanded ? <ExpandLessRounded /> : <ExpandMoreRounded />}
+                        </Box>
+                    </DrawerSectionHeader>
+                    <Collapse in={languageExpanded} timeout={200} unmountOnExit>
+                        <Box sx={{borderTop: '1px solid', borderColor: 'borderPrimary', p: 1.5}}>
+                            <FormControl fullWidth size='small'>
+                                <InputLabel id='drawer-language-label'>Language</InputLabel>
+                                <Select labelId='drawer-language-label' label='Language' value={language}
+                                    onChange={(event) => {
+                                        const selected = LANGUAGE_OPTIONS.find(({value}) => value === event.target.value)?.value;
+
+                                        if (selected) {
+                                            setLanguage(selected);
+                                            saveLanguagePreference(user?.uid, selected);
+                                        }
+                                    }}>
+                                    {LANGUAGE_OPTIONS.map(({value, label}) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
+                                </Select>
+                            </FormControl>
+                            <Typography variant='caption' sx={{display: 'block', color: 'text.secondary', mt: 1}}>
+                                Saved on this device. Translations will be available later.
+                            </Typography>
+                        </Box>
+                    </Collapse>
+                </DrawerSection>
             </Box>
 
             {/* Build info footer */}
             <DrawerFooterBox>
+                <Stack direction='row' sx={{alignItems: 'center', justifyContent: 'space-between', gap: 1}}>
+                <Box sx={{minWidth: 0}}>
                 <Typography
                     variant='caption'
                     sx={{color: 'text.disabled', display: 'block', fontWeight: 600, letterSpacing: '0.5px'}}
@@ -315,7 +365,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                     TableTune
                 </Typography>
                 {buildInfo && (
-                    <Stack direction='row' spacing={1} sx={{mt: 0.5}}>
+                    <Stack direction='column' sx={{mt: 0.5}}>
                         <Typography variant='caption' sx={{color: 'text.disabled', fontSize: '0.65rem'}}>
                             Version: v{buildInfo.version}
                         </Typography>
@@ -324,6 +374,14 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                         </Typography>
                     </Stack>
                 )}
+                </Box>
+                <Button variant='contained' size='small' startIcon={<LogoutRounded />}
+                    onClick={() => {void handleLogout();}} disabled={isLoggingOut}
+                    sx={(theme) => ({textTransform: 'none', whiteSpace: 'nowrap', fontWeight: 600, borderRadius: 1.5,
+                        background: theme.palette.gradientPrimary, '&:hover': {background: theme.palette.gradientPrimary, boxShadow: theme.shadows[6]}})}>
+                    {isLoggingOut ? 'Logging out...' : 'Log Out'}
+                </Button>
+                </Stack>
             </DrawerFooterBox>
         </Drawer>
 

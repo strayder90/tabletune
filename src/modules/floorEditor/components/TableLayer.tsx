@@ -21,7 +21,7 @@ import TableShape from './TableShape';
  * without the `tables` UPDATE bit cannot fire a write the rules will refuse.
  */
 function TableLayer({
-    layoutTables,
+    layoutTables, multiSelectedKeys, onGroupMove,
     editor, panMode, onEditTable, renderScene,
     floorMapId,
     venueId,
@@ -53,6 +53,15 @@ function TableLayer({
     const handleTableDragEnd = useCallback(
         (tableId: string, x: number, y: number) => {
             if (previewMode || !interactive) return;
+
+            if (multiSelectedKeys) {
+                if (multiSelectedKeys.includes('table:' + tableId as import('@modules/floorEditor/utils/canvasTools').CanvasKey)) {
+                    onGroupMove?.('table:' + tableId as import('@modules/floorEditor/utils/canvasTools').CanvasKey, x, y);
+                }
+                onTableDragEnd?.(tableId);
+
+                return;
+            }
 
             if (onEditTable) {
                 onEditTable(tableId, {positionX: x, positionY: y});
@@ -90,6 +99,7 @@ function TableLayer({
         },
         [
             onEditTable,
+            multiSelectedKeys, onGroupMove,
             updateTable,
             onTableDragEnd,
             onFloorMapChange,
@@ -121,10 +131,12 @@ function TableLayer({
             onEditTable={onEditTable}
             table={table}
             gridStep={gridStep}
-            isSelected={!!highlightedTableIds?.includes(table.id) || table.id === (highlightedTableId ?? (highlightSelectedTable ? selectedTableId : undefined))}
+            isSelected={!!multiSelectedKeys?.includes('table:' + table.id as import('@modules/floorEditor/utils/canvasTools').CanvasKey) ||
+                !!highlightedTableIds?.includes(table.id) || table.id === (highlightedTableId ?? (highlightSelectedTable ? selectedTableId : undefined))}
+            multiSelection={!!multiSelectedKeys}
             previewMode={previewMode}
             tableClickable={tableClickable}
-            interactive={interactive}
+            interactive={interactive && (!multiSelectedKeys || multiSelectedKeys.includes('table:' + table.id as import('@modules/floorEditor/utils/canvasTools').CanvasKey))}
             onTableClick={(!previewMode || tableClickable) ? onTableClick : undefined}
             onDragEnd={handleTableDragEnd}
             onDragStart={onTableDragStart ? (tableId: string) => onTableDragStart(tableId) : undefined}

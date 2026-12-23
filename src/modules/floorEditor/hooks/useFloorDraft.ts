@@ -1,6 +1,7 @@
 import {createContext, useCallback, useContext, useEffect, useRef, useState} from 'react';
 
 import type {CreateTableInput, FloorMap, Table, UpdateFloorMapInput, UpdateTableInput} from '@/types/firestore';
+import type {CanvasObject} from '@modules/floorEditor/utils/canvasTools';
 
 import type {useFloorEditorHistory} from './useFloorEditorHistory';
 
@@ -71,6 +72,33 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
         stage(commands, (state) => ({...state, tables: [
             ...state.tables.map((table) => labels.has(table.id) ? {...table, label: labels.get(table.id)!} : table), ...added,
         ]}), changes.creates.length ? 'Duplicated table layout' : 'Renumbered tables');
+    }
+
+    function applyCanvasPositions(positions: Pick<CanvasObject, 'key' | 'x' | 'y'>[], label: string) {
+        const previous = base();
+
+        if (!previous.floor || !positions.length) return;
+        const commands: Command[] = [];
+        const tables = new Map(positions.filter(({key}) => key.startsWith('table:')).map((item) => [item.key.slice(6), item]));
+        const structures = new Map(positions.filter(({key}) => key.startsWith('structure:')).map((item) => [item.key.slice(10), item]));
+        const decor = new Map(positions.filter(({key}) => key.startsWith('decor:')).map((item) => [item.key.slice(6), item]));
+
+        for (const [id, {x, y}] of tables) commands.push({kind: 'update', id, changes: {positionX: x, positionY: y}});
+        const floorChanges: UpdateFloorMapInput = {};
+
+        if (structures.size) floorChanges.structureElements = previous.floor.structureElements?.map((item) =>
+            structures.has(item.id) ? {...item, x: structures.get(item.id)!.x, y: structures.get(item.id)!.y} : item);
+
+        if (decor.size) floorChanges.decorElements = previous.floor.decorElements?.map((item) =>
+            decor.has(item.id) ? {...item, x: decor.get(item.id)!.x, y: decor.get(item.id)!.y} : item);
+
+        if (structures.size || decor.size) commands.push({kind: 'floor', changes: floorChanges});
+
+        if (!commands.length) return;
+
+        stage(commands, (state) => ({...state, floor: state.floor ? {...state.floor, ...floorChanges} : null,
+            tables: state.tables.map((item) => tables.has(item.id)
+                ? {...item, positionX: tables.get(item.id)!.x, positionY: tables.get(item.id)!.y} : item)}), label);
     }
 
     function create(input: CreateTableInput, onCreated?: (id: string) => void) {
@@ -162,7 +190,7 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
         return () => window.removeEventListener('beforeunload', warn);
     }, [draft]);
 
-    return {floor: draft?.floor ?? floor, tables: draft?.tables ?? tables, create, update, remove, updateFloor, applyTableLayout,
+    return {floor: draft?.floor ?? floor, tables: draft?.tables ?? tables, create, update, remove, updateFloor, applyTableLayout, applyCanvasPositions,
         undo, redo, save, discard, busy, error, partial, dirty: !!draft?.commands.length,
         canUndo: !busy && !partial && !!past.current.length, canRedo: !busy && !partial && !!future.current.length,
         history: draft?.history ?? []};

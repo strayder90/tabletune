@@ -88,6 +88,16 @@ export interface LibrarySidebarProps {
     canUpdateFloor?: boolean;
     onPlaceStructure?: (type: import('@/types/firestore').StructureType) => void;
     onDrawStructure?: (type: import('@/types/firestore').StructureType) => void;
+    toolMode?: import('@modules/floorEditor/utils/canvasTools').ToolMode;
+    selectedToolCount?: number;
+    onToolMode?: (mode: import('@modules/floorEditor/utils/canvasTools').ToolMode) => void;
+    onLayoutAction?: (action: import('@modules/floorEditor/utils/canvasTools').LayoutAction) => void;
+    onLockSelection?: () => void;
+    canLockSelection?: boolean;
+    onClearMeasure?: () => void;
+    measureActive?: boolean;
+    snap?: boolean;
+    onSnapChange?: (snap: boolean) => void;
 }
 
 // ── Status Bar ──
@@ -173,6 +183,12 @@ export interface KonvaDragEvent {
 
 // ── Component Props ──
 export interface FloorCanvasProps {
+    multiObjects?: import('@modules/floorEditor/utils/canvasTools').CanvasObject[];
+    multiSelectedKeys?: import('@modules/floorEditor/utils/canvasTools').CanvasKey[];
+    onGroupMove?: (key: import('@modules/floorEditor/utils/canvasTools').CanvasKey, x: number, y: number) => void;
+    measureMode?: boolean;
+    measurePoints?: CursorPosition[];
+    onMeasurePoint?: (point: CursorPosition) => void;
     zoneDrawing?: boolean;
     inspectZoneDraw?: (rect: import('@modules/floorEditor/utils/zoneGeometry').ZoneRect) => boolean;
     onZoneDraw?: (rect: import('@modules/floorEditor/utils/zoneGeometry').ZoneRect) => void;
@@ -282,6 +298,8 @@ export interface GridLayerProps {
 }
 
 export interface TableLayerProps {
+    multiSelectedKeys?: import('@modules/floorEditor/utils/canvasTools').CanvasKey[];
+    onGroupMove?: (key: import('@modules/floorEditor/utils/canvasTools').CanvasKey, x: number, y: number) => void;
     layoutTables?: import('@/types/firestore').Table[];
     highlightedTableIds?: string[];
     renderScene?: (tables: Map<string, React.ReactElement>, tableData: import('@/types/firestore').Table[]) => React.ReactNode;
@@ -326,6 +344,7 @@ export interface TableLayerProps {
 }
 
 export interface TableShapeProps {
+    multiSelection?: boolean;
     editor?: boolean;
     panMode?: boolean;
     onEditTable?: (id: string, changes: UpdateTableInput) => void;

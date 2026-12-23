@@ -16,6 +16,25 @@ function backend() {
 }
 
 describe('floor draft', () => {
+    it('moves a mixed selection in one undoable step and preserves IDs on save', async () => {
+        const api = backend();
+        const decor = {id: 'd', type: 'shapeRectangle' as const, x: 100, y: 80, width: 30, height: 20, rotation: 0, locked: false};
+        const {result} = renderHook(() => useFloorDraft(api as unknown as ReturnType<typeof useFloorEditorHistory>,
+            {...floor, decorElements: [decor]}, [table]));
+
+        act(() => result.current.applyCanvasPositions([{key: 'table:t', x: 60, y: 70}, {key: 'decor:d', x: 110, y: 100}], 'Moved selection'));
+        expect(result.current.tables?.[0]).toMatchObject({id: 't', positionX: 60, positionY: 70});
+        expect(result.current.floor?.decorElements?.[0]).toMatchObject({id: 'd', x: 110, y: 100});
+        expect(result.current.history).toEqual(['Moved selection']);
+        act(() => result.current.undo());
+        expect(result.current.tables?.[0]).toEqual(table);
+        expect(result.current.floor?.decorElements?.[0]).toEqual(decor);
+        act(() => result.current.redo());
+        await act(async () => {await result.current.save();});
+        expect(api.update).toHaveBeenCalledWith('t', {positionX: 60, positionY: 70});
+        expect(api.updateFloor).toHaveBeenCalledWith({decorElements: [{...decor, x: 110, y: 100}]});
+    });
+
     it('undoes a whole layout operation in one step and keeps original table IDs on renumber', async () => {
         const api = backend();
         const second = {...table, id: 'u', label: 'T2'};

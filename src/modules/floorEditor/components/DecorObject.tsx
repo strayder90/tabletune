@@ -15,12 +15,13 @@ import {CanvasHandles} from './EditorTable';
 import {DecorArtwork} from './DecorArtwork';
 import {ShapeArtwork} from './ShapeArtwork';
 
-export function DecorObject({element, selected, editor, roomWidth, roomHeight, step, onSelect, onChange}: {
+export function DecorObject({element, selected, editor, roomWidth, roomHeight, step, onSelect, onChange, multiSelection, onGroupMove}: {
     element: DecorElement; selected: boolean; editor: boolean; roomWidth: number; roomHeight: number; step: number;
     onSelect?: (id: string) => void; onChange?: (id: string, changes: Partial<DecorElement>) => void;
+    multiSelection?: boolean; onGroupMove?: (id: string, x: number, y: number) => void;
 }) {
     const target = useRef<Konva.Group>(null);
-    const movable = editor && !element.locked && !!onChange;
+    const movable = editor && !element.locked && !!onChange && (!multiSelection || selected);
     const {x, y, width, height, rotation, type, id} = element;
     const room = {roomWidth, roomHeight};
     const points = element.points ?? regularPolygon();
@@ -30,15 +31,17 @@ export function DecorObject({element, selected, editor, roomWidth, roomHeight, s
     if (area && element.zone?.visible === false) return null;
 
     return <>
-        <Group ref={target} x={x} y={y} rotation={rotation} draggable={movable} listening={editor}
+        <Group ref={target} id={'canvas-decor:' + id} x={x} y={y} rotation={rotation} draggable={movable} listening={editor}
             onClick={() => editor && onSelect?.(id)} onTap={() => editor && onSelect?.(id)}
             onDragEnd={(event) => {
                 if (!movable || event.target !== event.currentTarget) return;
                 const position = boundTable({...room, width, height, rotation, round: false,
                     x: snapToGrid(event.target.x(), step), y: snapToGrid(event.target.y(), step)});
 
-                event.target.position(position);
-                onChange?.(id, position);
+                event.target.position(multiSelection ? {x, y} : position);
+
+                if (multiSelection) onGroupMove?.(id, position.x, position.y);
+                else onChange?.(id, position);
             }}>
             {area ? <>
                 <Rect width={width} height={height} fill={area.fill} opacity={label.opacity} listening={editor}/>
@@ -68,7 +71,7 @@ export function DecorObject({element, selected, editor, roomWidth, roomHeight, s
                 <DecorArtwork type={type} width={width} height={height}/>
             </>}
         </Group>
-        {selected && movable && <CanvasHandles target={target} fixedRatio={type === 'shapeCircle'} freeRotation minSize={4} onCommit={(node) => {
+        {selected && movable && !multiSelection && <CanvasHandles target={target} fixedRatio={type === 'shapeCircle'} freeRotation minSize={4} onCommit={(node) => {
             const nextWidth = Math.max(4, Math.round(width * node.scaleX()));
             const nextHeight = Math.max(4, Math.round(height * node.scaleY()));
             const nextRotation = ((node.rotation() % 360) + 360) % 360;

@@ -12,8 +12,8 @@ timezone, currency and date format — which are persisted on their own `users/{
 > The page states this in the UI ("Saved to your profile. They aren't applied across the app yet.") rather than
 > implying an effect the app does not deliver. See [Preference reality](#preference-reality).
 >
-> **Language is not implemented** (no i18n layer) and is deliberately **not shown** — a control that persists nothing
-> would be a lie.
+> Language selection is available in the [navigation drawer](navigation-drawer.md). It is saved on the device;
+> translations are pending and the selection does not yet change the interface.
 
 It is **self-service and ungated**: every operator sets their own preferences. The page reads the signed-in `uid` and its
 own `users/{uid}` document.
@@ -54,7 +54,7 @@ own `users/{uid}` document.
 | `timezone` | ✅ | ❌ stored-only | No timezone layer loaded; applying it affects all date rendering |
 | `currency` | ✅ | ❌ stored-only | No currency layer; `depositCurrency` is a per-reservation field |
 | `dateFormat` | ✅ | ❌ stored-only | Formats are hardcoded in `src/utils/date-utils.ts` |
-| language | — | — | Deferred (no i18n); control omitted entirely |
+| language | No, device-local in the drawer | ❌ stored-only | Translations are pending |
 
 ## Layout
 
@@ -121,7 +121,7 @@ free-text value can ever be stored.
    documented defaults so the page renders without a guard and never breaks.
 6. **Preferences live in server state, not Redux.** They are written to the user document via `useUpdateUser` and read
    back through TanStack Query — never mirrored into the Redux auth slice.
-7. **Language is not present.** No i18n layer exists; the control is omitted rather than faked.
+7. **Language is separate.** The navigation drawer stores the selection on the device for the signed-in user.
 
 ## Edge Cases
 

@@ -113,6 +113,12 @@ uses the existing draft Save workflow.
 For selected tables, open Select tables from list to search and check entries. The list starts collapsed and retains
 selections when closed.
 
+The Tools section provides multi-select, measurement, alignment, distribution, locking and grid snapping. In
+Multi-select, tap tables, structures or decorations to toggle selection, then drag a selected object to move the
+group. Zones and locked objects are excluded. Align requires two selected objects and Distribute requires three.
+Lock selection applies to structures and decorations. Group moves and arrangements form one draft undo/redo step.
+Measure takes two canvas points and displays their distance in canvas units; Clear measurement removes it.
+
 The library groups structural tools in a collapsible section with icons. Select a tool to place an element or draw a wall. Draw wall shows an inline drag instruction. One finger draws on touch
 screens, and a second finger cancels the wall and zooms instead.
 
@@ -153,7 +159,7 @@ where an operational view resolves the original floor.
 - `createEventWithSnapshot` serializes canvas metadata and table geometry into `canvasData`; `originalFloorMapVersion` uses `Date.now()`, not a version counter.
 - Snapshots are immutable (`update: false` in rules); a new snapshot is created instead of editing one.
 - "Real-time" status is opt-in 30-second polling, not `onSnapshot`.
-- The venue editor supports table placement, drag, resize and rotation handles, numeric properties, snapping, preview, zones, and keyboard undo/redo. Multi-select remains outside this phase.
+- The venue editor supports table placement, drag, resize and rotation handles, numeric properties, snapping, preview, zones, multi-select and keyboard undo/redo.
 - Import and export use versioned TableTune JSON. Export validates the file before download. Import validates size (1 MB), geometry, unique labels and grid density, then creates a new inactive floor with new table IDs in one batch. Reservations and ownership IDs are never copied. Import requires floor and table creation permissions.
 - Drafts live in memory until Save. Leaving the editor with unsaved changes prompts for confirmation, and browser unload requests a warning. Import and export require a clean draft. While saving or after a partial save, editing controls are disabled. After a partial save, discard is unavailable and Save retries the remaining commands. Undo/redo is local to the editor session. Table deletion checks existing reservation references before deleting. This client-side check is not atomic with concurrent reservation creation. History checks can also detect changes made elsewhere before replay, although the read and write are separate operations.
 

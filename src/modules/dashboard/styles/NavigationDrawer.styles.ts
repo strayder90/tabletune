@@ -1,27 +1,39 @@
-import {Box, Typography} from '@mui/material';
+import {Box, ButtonBase} from '@mui/material';
 import {styled} from '@mui/material/styles';
 
 const DrawerHeaderBox = styled(Box)(({theme}) => ({
-    padding: theme.spacing(2.5),
-    borderBottom: `1px solid ${theme.palette.divider}`,
+    flexShrink: 0,
+    padding: theme.spacing(2.5, 2.5, 2),
 }));
 
-const NavSectionTitle = styled(Typography)(({theme}) => ({
-    paddingLeft: theme.spacing(2),
-    paddingRight: theme.spacing(2),
-    paddingTop: theme.spacing(2),
-    paddingBottom: theme.spacing(0.5),
-    color: theme.palette.text.secondary,
-    fontWeight: 600,
-    textTransform: 'uppercase',
-    fontSize: '0.7rem',
-    letterSpacing: '1px',
+const DrawerSection = styled(Box)(({theme}) => ({
+    flexShrink: 0,
+    border: `1px solid ${theme.palette.borderPrimary}`,
+    borderRadius: theme.spacing(1.75),
+    background: `linear-gradient(145deg, ${theme.palette.backgroundSurfaceLight}, ${theme.palette.backgroundSurface})`,
+    overflow: 'hidden',
+    boxShadow: theme.shadows[2],
+}));
+
+const DrawerSectionHeader = styled(ButtonBase)(({theme}) => ({
+    display: 'flex',
+    width: '100%',
+    justifyContent: 'flex-start',
+    gap: theme.spacing(1.25),
+    padding: theme.spacing(1.25, 1.5),
+    color: theme.palette.text.primary,
+    background: 'rgba(255,255,255,0.025)',
+    fontWeight: 650,
+    fontSize: '0.95rem',
+    '&:hover': {background: theme.palette.action.hover},
+    '&:focus-visible': {outline: `2px solid ${theme.palette.primary.light}`, outlineOffset: -2},
 }));
 
 const DrawerFooterBox = styled(Box)(({theme}) => ({
+    flexShrink: 0,
     marginTop: 'auto',
-    padding: theme.spacing(2),
+    padding: theme.spacing(1.75, 2),
     borderTop: `1px solid ${theme.palette.divider}`,
 }));
 
-export {DrawerHeaderBox, NavSectionTitle, DrawerFooterBox};
+export {DrawerHeaderBox, DrawerSection, DrawerSectionHeader, DrawerFooterBox};

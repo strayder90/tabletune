@@ -53,14 +53,22 @@ const defaultActions = {
     logoutError: null,
 };
 
-function renderDrawer(open: boolean = true, onClose: () => void = vi.fn()) {
-    return render(
+function renderDrawer(open: boolean = true, onClose: () => void = vi.fn(), expandSections: boolean = true) {
+    const result = render(
         <MemoryRouter>
             <ThemeProvider>
                 <NavigationDrawer open={open} onClose={onClose} />
             </ThemeProvider>
         </MemoryRouter>
     );
+
+    if (open && expandSections) {
+        for (const section of screen.getAllByRole('button', {name: /Toggle .+ section/})) {
+            if (section.getAttribute('aria-expanded') === 'false') fireEvent.click(section);
+        }
+    }
+
+    return result;
 }
 
 describe('NavigationDrawer', () => {
@@ -132,38 +140,58 @@ describe('NavigationDrawer', () => {
         expect(dateChip.closest('.MuiChip-root')).toBeInTheDocument();
     });
 
-    test('renders a divider above every section title, including Dashboard', () => {
-        renderDrawer(true, vi.fn());
+    test('opens only Dashboard by default and lets users expand the other sections', () => {
+        renderDrawer(true, vi.fn(), false);
 
-        const dividers = document.querySelectorAll('.MuiDivider-root');
-        // One divider per nav section (Dashboard, Operations, Administration, Analytics)
-        expect(dividers).toHaveLength(4);
-
-        // The first divider must sit directly above the Dashboard section title
-        const dashboardTitle = screen.getAllByText('Dashboard')[0];
-        const previousSibling = dashboardTitle.previousElementSibling;
-        expect(previousSibling?.classList.contains('MuiDivider-root')).toBe(true);
+        expect(screen.getByRole('button', {name: 'Toggle Dashboard section'})).toHaveAttribute('aria-expanded', 'true');
+        for (const title of ['Operations', 'Administration', 'Analytics / Reports', 'Language']) {
+            expect(screen.getByRole('button', {name: `Toggle ${title} section`})).toHaveAttribute('aria-expanded', 'false');
+        }
+        expect(screen.queryByText('Events')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Toggle Operations section'}));
+        expect(screen.getByText('Events')).toBeInTheDocument();
     });
 
-    test('stacks the date chip above the logout button in a column at all breakpoints', () => {
+    test('offers the four languages and remembers the selection on this device for the user', () => {
+        window.localStorage.removeItem('tabletune.language.1');
+        const drawer = renderDrawer(true, vi.fn(), false);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Toggle Language section'}));
+        fireEvent.mouseDown(screen.getByRole('combobox', {name: 'Language'}));
+        expect(screen.getAllByRole('option').map((option) => option.textContent))
+            .toEqual(['English', 'German', 'Serbian', 'Turkish']);
+        fireEvent.click(screen.getByRole('option', {name: 'Serbian'}));
+        expect(window.localStorage.getItem('tabletune.language.1')).toBe('sr');
+        drawer.unmount();
+
+        renderDrawer(true, vi.fn(), false);
+        fireEvent.click(screen.getByRole('button', {name: 'Toggle Language section'}));
+        expect(screen.getByRole('combobox', {name: 'Language'})).toHaveTextContent('Serbian');
+        window.localStorage.removeItem('tabletune.language.1');
+    });
+
+    test('lets users collapse and reopen navigation sections', () => {
+        renderDrawer(true, vi.fn());
+
+        const section = screen.getByRole('button', {name: 'Toggle Operations section'});
+        expect(section).toHaveAttribute('aria-expanded', 'true');
+        fireEvent.click(section);
+        expect(section).toHaveAttribute('aria-expanded', 'false');
+        fireEvent.click(section);
+        expect(section).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByText('Events')).toBeInTheDocument();
+    });
+
+    test('provides one logout action after the navigation sections', () => {
         renderDrawer(true, vi.fn());
 
         const dateChip = screen.getByText(/,/).closest('.MuiChip-root') as HTMLElement;
         const logoutButton = screen.getByRole('button', {name: /log out/i});
 
-        // Chip and button live in the same Stack
-        const stack = dateChip.closest('.MuiStack-root');
-        expect(stack).toBe(logoutButton.closest('.MuiStack-root'));
-
-        // Column order: chip (top) precedes button (bottom) in DOM
+        expect(screen.getAllByRole('button', {name: /log out/i})).toHaveLength(1);
         expect(dateChip.compareDocumentPosition(logoutButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
-
-        // The Stack declares its column direction unconditionally (no sm row override)
-        const injectedCss = Array.from(document.querySelectorAll('style'))
-            .map((styleElement) => styleElement.textContent ?? '')
-            .join('');
-        expect(injectedCss).toContain('flex-direction:column');
-        expect(injectedCss).toContain('width:100%');
+        expect(screen.getByRole('button', {name: 'Toggle Analytics / Reports section'})
+            .compareDocumentPosition(logoutButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
     });
 
     test('shows all section items', () => {
@@ -502,7 +530,8 @@ describe('NavigationDrawer', () => {
             expect(screen.queryByText('Events')).not.toBeInTheDocument();
             expect(screen.queryByText('Venues')).not.toBeInTheDocument();
             expect(screen.queryByText('Staff/Users')).not.toBeInTheDocument();
-            expect(document.querySelectorAll('.MuiDivider-root')).toHaveLength(1);
+            expect(screen.getByRole('button', {name: 'Toggle Administration section'})).toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Toggle Operations section'})).not.toBeInTheDocument();
         });
 
         test('given a role with no access at all, when the drawer opens, then analytics stays hidden', () => {

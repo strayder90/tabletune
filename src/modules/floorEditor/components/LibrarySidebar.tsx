@@ -13,6 +13,7 @@ import {StructureLibrary, STRUCTURE_TYPES} from './StructureLibrary';
 import {InspectorSection} from './InspectorSection';
 import {DecorThumbnail} from './DecorArtwork';
 import {ZoneLibrary} from './ZoneLibrary';
+import {CanvasToolsPanel} from './CanvasToolsPanel';
 
 export const FLOOR_DRAG_TYPE = 'application/x-tabletune-template';
 export const DECOR_DRAG_TYPE = 'application/x-tabletune-decor';
@@ -31,7 +32,8 @@ function Section({title, icon, children, expanded = false, forceOpen}: {
 
 function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpdateFloor = false,
     onPlaceDecor, onPlaceStructure, onDrawStructure, activeStructureTool, zones = [], zoneTables = [],
-    selectedZoneId, onCreateZone, onSelectZone, onZoneVisibility}: LibrarySidebarProps) {
+    selectedZoneId, onCreateZone, onSelectZone, onZoneVisibility, toolMode, selectedToolCount, onToolMode,
+    onLayoutAction, onLockSelection, canLockSelection, onClearMeasure, measureActive, snap, onSnapChange}: LibrarySidebarProps) {
     const [search, setSearch] = useState('');
     const query = search.trim().toLowerCase();
     const matches = (name: string) => name.toLowerCase().includes(query);
@@ -91,7 +93,9 @@ function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpd
             </Section>}
         {!query && <>
             <Section title='Tools' icon={<NearMeOutlined fontSize='small'/>}>
-                <Typography variant='body2'>Select</Typography><Typography variant='body2' color='text.disabled'>Draw</Typography>
+                <CanvasToolsPanel mode={toolMode} count={selectedToolCount} onMode={onToolMode} onLayout={onLayoutAction}
+                    onLock={onLockSelection} canLock={canLockSelection} onClearMeasure={onClearMeasure}
+                    measured={measureActive} snap={snap} onSnap={onSnapChange}/>
             </Section>
         </>}
     </Box>;

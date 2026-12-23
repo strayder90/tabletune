@@ -8,6 +8,8 @@ import {inspectZoneRectangle, zoneBounds, zoneData, type ZoneRect} from '@module
 import {floorOrder} from '@/utils/floorOrder';
 import {drawWall, dropPosition, transformedStructure, wallEndpoints} from '@modules/floorEditor/utils/structureGeometry';
 import {STRUCTURE_LABEL, structureAppearance} from '@modules/floorEditor/utils/structureAppearance';
+import type {CanvasKey} from '@modules/floorEditor/utils/canvasTools';
+import {snapToGrid} from '@modules/floorEditor/utils/snapUtils';
 
 import {CanvasHandles} from './EditorTable';
 import {DecorObject} from './DecorObject';
@@ -29,6 +31,8 @@ function ignoreInBounds(node: Konva.Node | null) {
 }
 
 interface Props {
+    multiSelectedKeys?: CanvasKey[];
+    onGroupMove?: (key: CanvasKey, x: number, y: number) => void;
     tables?: Map<string, React.ReactElement>;
     tableData?: Table[];
     objectOrder?: string[];
@@ -46,7 +50,7 @@ interface Props {
     snapStep: number;
 }
 
-export function StructureLayer({elements, decor = [], selectedDecorId, onDecorSelect, onDecorChange, tables, tableData = [], objectOrder, selectedId, editor = false, onSelect, onChange, roomWidth, roomHeight, snapStep}: Props) {
+export function StructureLayer({elements, decor = [], selectedDecorId, onDecorSelect, onDecorChange, tables, tableData = [], objectOrder, selectedId, editor = false, onSelect, onChange, roomWidth, roomHeight, snapStep, multiSelectedKeys, onGroupMove}: Props) {
     const target = useRef<Konva.Group>(null);
     const room = {roomWidth, roomHeight};
     const active = editor && onChange && elements.find((item) => item.id === selectedId && !item.locked);
@@ -65,31 +69,36 @@ export function StructureLayer({elements, decor = [], selectedDecorId, onDecorSe
             if (bounds) return <ZoneBoundary key={key} element={decoration} bounds={bounds}
                 selected={editor && selectedDecorId === decoration.id} onSelect={editor ? onDecorSelect : undefined}
                 roomWidth={roomWidth} roomHeight={roomHeight} inspectMove={(rect) => inspect(rect).invalid}
-                onMove={editor && onDecorChange ? (rect) => onDecorChange(decoration.id,
+                onMove={editor && onDecorChange && !multiSelectedKeys ? (rect) => onDecorChange(decoration.id,
                     {...rect, zone: {...zoneData(decoration), tableIds: inspect(rect).tableIds}}) : undefined}/>;
         }
 
-        if (decoration) return <DecorObject key={key} element={decoration} selected={editor && selectedDecorId === decoration.id}
+        if (decoration) return <DecorObject key={key} element={decoration} selected={editor && (selectedDecorId === decoration.id || !!multiSelectedKeys?.includes(key as CanvasKey))}
             editor={editor} roomWidth={roomWidth} roomHeight={roomHeight} step={snapStep}
+            multiSelection={!!multiSelectedKeys} onGroupMove={(id, x, y) => onGroupMove?.(('decor:' + id) as CanvasKey, x, y)}
             onSelect={onDecorSelect} onChange={onDecorChange}/>;
         const element = byKey.get(key);
 
         if (!element) return tables?.get(key.slice('table:'.length));
         const {id, type, x, y, width, height, rotation, color, locked} = element;
-        const selected = editor && selectedId === id;
-        const movable = editor && !locked && !!onChange;
+        const selected = editor && (selectedId === id || !!multiSelectedKeys?.includes(key as CanvasKey));
+        const movable = editor && !locked && !!onChange && (!multiSelectedKeys || selected);
         const stroke = selected ? '#5B8CFF' : color;
         const {opacity, radius, dash, mark, label} = structureAppearance(element);
 
-        return <Group key={key} ref={active === element ? target : undefined}
+        return <Group key={key} id={'canvas-' + key} ref={active === element ? target : undefined}
             x={x} y={y} rotation={rotation} draggable={movable} listening={editor}
             onClick={() => editor && onSelect?.(id)} onTap={() => editor && onSelect?.(id)}
             onDragEnd={(event) => {
                 if (!movable || (event.currentTarget && event.target !== event.currentTarget)) return;
-                const position = dropPosition(element, {x: event.target.x(), y: event.target.y()}, elements, snapStep, room);
+                const position = multiSelectedKeys
+                    ? {x: snapToGrid(event.target.x(), snapStep), y: snapToGrid(event.target.y(), snapStep)}
+                    : dropPosition(element, {x: event.target.x(), y: event.target.y()}, elements, snapStep, room);
 
-                event.target.position(position);
-                onChange?.(id, position);
+                event.target.position(multiSelectedKeys ? {x, y} : position);
+
+                if (multiSelectedKeys) onGroupMove?.(('structure:' + id) as CanvasKey, position.x, position.y);
+                else onChange?.(id, position);
             }}>
             <Rect width={width} height={height} fill={color} opacity={opacity} stroke={stroke}
                 strokeWidth={selected ? 3 : 2} hitStrokeWidth={16} dash={dash} cornerRadius={radius}/>
@@ -97,7 +106,7 @@ export function StructureLayer({elements, decor = [], selectedDecorId, onDecorSe
             {label && <Text text={label} width={width} height={height} align='center' verticalAlign='middle'
                 fill={STRUCTURE_LABEL.fill} fontSize={STRUCTURE_LABEL.fontSize} fontStyle='bold'/>}
             {selected && !movable && <Rect width={width + 6} height={height + 6} x={-3} y={-3} stroke='#5B8CFF' strokeWidth={2} listening={false}/>}
-            {selected && type === 'wall' && movable && [0, width].map((localX, index) =>
+            {selected && !multiSelectedKeys && type === 'wall' && movable && [0, width].map((localX, index) =>
                 <Circle key={index} ref={ignoreInBounds} x={localX} y={height / 2} radius={7} fill='#5B8CFF' stroke='#FFFFFF'
                     strokeWidth={2} draggable onDragEnd={(event) => {
                         const pointer = event.target.getStage()?.getRelativePointerPosition();
