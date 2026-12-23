@@ -152,6 +152,22 @@ export function tableFootprint({round, rotation, width, height}: {round: boolean
     };
 }
 
+/** The box around every seat, so handles and exports leave room for the chairs. */
+export function seatBounds(seats: ReturnType<typeof getTableSeats>) {
+    const edges = seats.map((seat) => {
+        const angle = seat.rotation * Math.PI / 180;
+        const box = tableFootprint({...seat, round: false});
+        const left = seat.x - seat.offsetX * Math.cos(angle) + seat.offsetY * Math.sin(angle) + box.offsetX;
+        const top = seat.y - seat.offsetX * Math.sin(angle) - seat.offsetY * Math.cos(angle) + box.offsetY;
+
+        return {left, top, right: left + box.width, bottom: top + box.height};
+    });
+    const x = Math.min(...edges.map(({left}) => left));
+    const y = Math.min(...edges.map(({top}) => top));
+
+    return {x, y, width: Math.max(...edges.map(({right}) => right)) - x, height: Math.max(...edges.map(({bottom}) => bottom)) - y};
+}
+
 export type PositionedTable = Table & {positionX: number; positionY: number};
 
 /**

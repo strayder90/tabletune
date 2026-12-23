@@ -5,7 +5,7 @@ import {render} from '@testing-library/react';
 import type {PanBoundsConfig} from '@modules/floorEditor/types';
 /* eslint-enable import/order */
 
-const TABLE_RECT = 'rect:not([data-name="table-seat"])';
+const TABLE_RECT = 'rect';
 
 const DEFAULT_PAN_BOUNDS: PanBoundsConfig = {
     roomWidth: 1200,
@@ -221,6 +221,7 @@ vi.mock('react-konva', () => ({
     },
     Circle: createShapeMock('circle', 'konva-circle', konvaMocks.circleNodes),
     Rect: createShapeMock('rect', 'konva-rect', konvaMocks.rectNodes),
+    Shape: ({sceneFunc: _draw, ...props}: Record<string, unknown>) => React.createElement('seats', toDataAttrs(props)),
     Text: (props: Record<string, unknown>) => React.createElement('text', {'data-testid': 'konva-text', ...toDataAttrs(props)}),
 }));
 
@@ -259,10 +260,10 @@ describe('TableShape', () => {
         const onTableClick = vi.fn();
         const props = createTableProps({shape: 'rectangle', capacity: 6}, 'occupied');
         const {rerender} = render(<TableShape {...props} editor/>);
-        const seats = () => [...document.querySelectorAll('[data-name="table-seat"]')].map((node) => node.outerHTML);
+        const seats = () => document.querySelector('[data-name="table-seats"]')?.outerHTML;
         const editorSeats = seats();
 
-        expect(editorSeats).toHaveLength(6);
+        expect(editorSeats).toBeDefined();
         rerender(<TableShape {...props} previewMode tableClickable onTableClick={onTableClick}/>);
         expect(seats()).toEqual(editorSeats);
         expect(document.querySelector('group')).toHaveAttribute('data-draggable', 'false');

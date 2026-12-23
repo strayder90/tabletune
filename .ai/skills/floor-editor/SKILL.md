@@ -20,9 +20,10 @@ Code: `src/modules/floorEditor/`. The list of floor maps is a different module, 
 
 - `FloorCanvas` → `GridLayer`, `StructureLayer`, `TableLayer` → `TableShape`. A change to `TableShape` or `tableUtils`
   shows on **every** surface above, so check them all.
-- `useCanvasZoom` owns zoom, pan and touch gestures; the maths is in `utils/canvasGestures.ts`.
-- `useFloorEditorHistory` owns editor writes: one ordered queue, optimistic table changes, undo and redo, permission
-  checks. Don't call table or floor mutations directly from editor components.
+- `useCanvasZoom` owns zoom, pan and touch gestures; the maths is in `utils/canvasGestures.ts`. In the editor it lives in
+  `EditorCanvas`, so zooming never renders the panels. Read "Speed on large floors" in `docs/pages/floor-canvas.md` first.
+- `useFloorDraft` holds edits, undo and redo in memory. `useFloorPersistence` checks permissions and saves the difference in one
+  atomic commit. Don't call table or floor mutations directly from editor components.
 - Pure geometry lives in `utils/` (`editorGeometry`, `structureGeometry`, `snapUtils`, `gridUtils`, `tableUtils`). Put new
   maths there and test it there.
 
@@ -34,10 +35,11 @@ Code: `src/modules/floorEditor/`. The list of floor maps is a different module, 
 - Tables stay inside the room (`clampToRoomBounds`) and snap to the grid.
 - Selection in the editor is a static blue ring; the red pulsing highlight belongs to the event floor only.
 - A table referenced by a reservation can't be deleted. Labels are unique per floor, ignoring case.
-- Undo refuses to overwrite something that changed elsewhere. Keep that check when adding an action type.
+- Save writes only what the draft changed. A new table or floor field must be added to `utils/floorPlanChanges.ts`,
+  `utils/floorPlanFile.ts` and `services/floorPlanPersistence.ts`, or it is not saved, exported or duplicated.
 - Create, update and delete have separate permission bits on `tables`; room and structure changes need `floors` UPDATE.
 - Event floors are immutable snapshots: editing the venue floor doesn't change existing events.
-- Batch drawing into one Konva `Shape` where possible, keep handlers stable, and remove native listeners on unmount.
+- Canvas objects are memoized: use `useStableCallback` for handlers. Batch drawing into one Konva `Shape` where possible, and remove native listeners on unmount.
 - After gesture changes, check wheel, right-button drag, pinch and double-tap.
 
 ## Tests and docs

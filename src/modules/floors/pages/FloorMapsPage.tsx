@@ -5,6 +5,7 @@ import {
     AlertTitle,
     Box,
     Button,
+    LinearProgress,
     Snackbar,
     Stack,
     Typography,
@@ -31,9 +32,13 @@ import CreateFloorMapDialog from '@modules/floors/components/CreateFloorMapDialo
 import RenameFloorMapDialog from '@modules/floors/components/RenameFloorMapDialog';
 import DeleteFloorMapDialog from '@modules/floors/components/DeleteFloorMapDialog';
 import Can from '@modules/authorization/components/Can';
+import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import {PermissionAction} from '@/utils/permission';
 import type {FloorMap} from '@/types/firestore';
 import type {CreateFloorMapFormValues} from '@modules/floors/types';
+
+/** Keeps messages above the bottom navigation on phones. */
+const snackbarSx = {bottom: {xs: MOBILE_NAV_LIFT, sm: 24}};
 
 function FloorMapsPage(): React.JSX.Element {
     const closeRouteDialog = useCloseRouteDialog('/floor-maps');
@@ -72,6 +77,8 @@ function FloorMapsPage(): React.JSX.Element {
         handleRename,
         handleDelete,
         handleSetActive,
+        handleDuplicate,
+        isDuplicating,
         handleRetry,
         successMessage,
         clearSuccessMessage,
@@ -231,6 +238,7 @@ function FloorMapsPage(): React.JSX.Element {
             ) : (
                 /* Scrollable content */
                 <PageScrollArea containerSx={{pt: {xs: 2, md: 2.5}}}>
+                        {isDuplicating && <LinearProgress aria-label='Duplicating floor map' sx={{mb: 1}} />}
                         {isMobile ? (
                             /* Mobile card list */
                             <Stack spacing={1.5}>
@@ -240,6 +248,7 @@ function FloorMapsPage(): React.JSX.Element {
                                         floorMap={floorMap}
                                         onRename={handleEditFloorMap}
                                         onSetActive={handleSetActive}
+                                        onDuplicate={handleDuplicate}
                                         onDelete={openDelete}
                                     />
                                 ))}
@@ -256,6 +265,7 @@ function FloorMapsPage(): React.JSX.Element {
                                 onCreateNew={handleOpenCreate}
                                 onRename={handleEditFloorMap}
                                 onSetActive={handleSetActive}
+                                onDuplicate={handleDuplicate}
                                 onDelete={openDelete}
                             />
                         )}
@@ -310,6 +320,7 @@ function FloorMapsPage(): React.JSX.Element {
                 autoHideDuration={4000}
                 onClose={clearSuccessMessage}
                 anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
+                sx={snackbarSx}
             >
                 <Alert
                     onClose={clearSuccessMessage}
@@ -327,6 +338,7 @@ function FloorMapsPage(): React.JSX.Element {
                 autoHideDuration={6000}
                 onClose={clearSetActiveError}
                 anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
+                sx={snackbarSx}
             >
                 <Alert
                     onClose={clearSetActiveError}

@@ -37,7 +37,6 @@ function createProps(overrides: Partial<FloorEditorTopBarProps> = {}): FloorEdit
         floorName: 'Main Floor',
         isGridVisible: true,
         isPreviewMode: false,
-        zoomLevel: 1,
         zoomPercent: 0,
         saveState: 'saved',
         onFloorNameChange: vi.fn(),
@@ -95,12 +94,24 @@ describe('FloorEditorTopBar', () => {
         expect(screen.getByLabelText('Redo')).toBeDisabled();
         fireEvent.click(screen.getByLabelText('Floor menu'));
         fireEvent.click(screen.getByText('Export floor plan'));
-        expect(onExport).toHaveBeenCalledOnce();
+        expect(onExport).toHaveBeenCalledExactlyOnceWith('json');
         fireEvent.click(screen.getByLabelText('Floor menu'));
         fireEvent.click(screen.getByText('Import floor plan'));
         const snapshot = new File(['{}'], 'layout.json');
         fireEvent.change(screen.getByLabelText('Choose floor JSON'), {target: {files: [snapshot]}});
         expect(onImport).toHaveBeenCalledWith(snapshot);
+    });
+
+    test('pictures can be exported with unsaved changes, a JSON file cannot', () => {
+        const onExport = vi.fn();
+        render(<FloorEditorTopBar {...createProps({onExport, canExportFile: false})} />);
+
+        for (const [name, format] of [['Export as image', 'png'], ['Export as PDF', 'pdf']]) {
+            fireEvent.click(screen.getByLabelText('Floor menu'));
+            expect(screen.getByRole('menuitem', {name: 'Export floor plan'})).toHaveAttribute('aria-disabled', 'true');
+            fireEvent.click(screen.getByRole('menuitem', {name}));
+            expect(onExport).toHaveBeenLastCalledWith(format);
+        }
     });
 
     test('shows the floor name and waits for an explicit save', () => {
@@ -182,7 +193,7 @@ describe('FloorEditorTopBar', () => {
     });
 
     test('displays zoom level percentage', () => {
-        render(<FloorEditorTopBar {...createProps({zoomLevel: 0.75, zoomPercent: -25})} />);
+        render(<FloorEditorTopBar {...createProps({zoomPercent: -25})} />);
 
         expect(screen.getByText('-25%')).toBeInTheDocument();
     });

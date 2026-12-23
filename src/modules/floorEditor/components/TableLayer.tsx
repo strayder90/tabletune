@@ -1,4 +1,4 @@
-import React, {useCallback} from 'react';
+import React, {useMemo} from 'react';
 import {Layer} from 'react-konva';
 import {useQueryClient} from '@tanstack/react-query';
 
@@ -6,6 +6,8 @@ import {useTablesByFloorMap, useUpdateTable} from '@/hooks/tables.hooks';
 import {tableKeys} from '@/hooks/queryKeys';
 import type {TableLayerProps} from '@modules/floorEditor/types';
 import {useDraftTables} from '@modules/floorEditor/hooks/useFloorDraft';
+import {useStableCallback} from '@modules/floorEditor/hooks/useStableCallback';
+import type {UpdateTableInput} from '@/types/firestore';
 import type {CanvasKey} from '@modules/floorEditor/utils/canvasTools';
 
 import TableShape from './TableShape';
@@ -51,13 +53,21 @@ function TableLayer({
     const updateTable = useUpdateTable();
     const queryClient = useQueryClient();
 
-    const handleTableDragEnd = useCallback(
+    const {roomWidth, roomHeight, padding} = panBoundsConfig;
+    const bounds = useMemo(() => ({roomWidth, roomHeight, padding}), [roomWidth, roomHeight, padding]);
+    const selection = new Set<string>(multiSelectedKeys);
+    const visible = visibleTableIds && new Set(visibleTableIds);
+    const clickTable = useStableCallback((tableId: string) => onTableClick?.(tableId));
+    const startTableDrag = useStableCallback((tableId: string) => onTableDragStart?.(tableId));
+    const editTable = useStableCallback((tableId: string, changes: UpdateTableInput) => onEditTable?.(tableId, changes));
+
+    const handleTableDragEnd = useStableCallback(
         (tableId: string, x: number, y: number) => {
             if (previewMode || !interactive) return;
 
             const key: CanvasKey = `table:${tableId}`;
 
-            if (multiSelectedKeys?.includes(key) || groupedKeys?.has(key)) {
+            if (selection.has(key) || groupedKeys?.has(key)) {
                 onGroupMove?.(key, x, y);
                 onTableDragEnd?.(tableId);
 
@@ -97,20 +107,7 @@ function TableLayer({
             );
             onFloorMapChange?.();
             onTableDragEnd?.(tableId);
-        },
-        [
-            onEditTable,
-            multiSelectedKeys, groupedKeys, onGroupMove,
-            updateTable,
-            onTableDragEnd,
-            onFloorMapChange,
-            onTableWriteError,
-            previewMode,
-            interactive,
-            queryClient,
-            venueId,
-            floorMapId,
-        ]
+        }
     );
 
     const positionedTables = isLoading || isError ? [] : (tables ?? []).filter(
@@ -118,8 +115,8 @@ function TableLayer({
     );
 
     // Apply status/visibility filter if specified
-    const visibleTables = visibleTableIds
-        ? positionedTables.filter((t) => visibleTableIds.includes(t.id))
+    const visibleTables = visible
+        ? positionedTables.filter((t) => visible.has(t.id))
         : positionedTables;
 
     if (!visibleTables.length && !renderScene) return null;
@@ -129,19 +126,19 @@ function TableLayer({
             key={'table:' + table.id}
             editor={editor}
             panMode={panMode}
-            onEditTable={onEditTable}
+            onEditTable={onEditTable ? editTable : undefined}
             table={table}
             gridStep={gridStep}
-            isSelected={!!multiSelectedKeys?.includes(`table:${table.id}`) ||
+            isSelected={selection.has('table:' + table.id) ||
                 !!highlightedTableIds?.includes(table.id) || table.id === (highlightedTableId ?? (highlightSelectedTable ? selectedTableId : undefined))}
-            multiSelection={!!multiSelectedKeys || !!groupedKeys?.has('table:' + table.id)}
+            multiSelection={selection.has('table:' + table.id) || !!groupedKeys?.has('table:' + table.id)}
             previewMode={previewMode}
             tableClickable={tableClickable}
             interactive={interactive && !lockedTableIds?.includes(table.id)}
-            onTableClick={(!previewMode || tableClickable) ? onTableClick : undefined}
+            onTableClick={onTableClick && (!previewMode || tableClickable) ? clickTable : undefined}
             onDragEnd={handleTableDragEnd}
-            onDragStart={onTableDragStart ? (tableId: string) => onTableDragStart(tableId) : undefined}
-            panBoundsConfig={panBoundsConfig}
+            onDragStart={onTableDragStart ? startTableDrag : undefined}
+            panBoundsConfig={bounds}
             statusOverride={tableStatusOverride?.[table.id]}
         />,
     ] as const));

@@ -4,7 +4,7 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import type {StructureElement} from '@/types/firestore';
 import {StructureLayer} from '@modules/floorEditor/components/StructureLayer';
 
-const node = vi.hoisted(() => ({rotation: 0, scaleX: 1, scaleY: 1}));
+const node = vi.hoisted(() => ({rotation: 0, scaleX: 1, scaleY: 1, drawn: [] as number[]}));
 
 vi.mock('react-konva', () => ({
     Transformer: ({onTransformEnd, enabledAnchors}: {onTransformEnd: () => void; enabledAnchors?: string[]}) =>
@@ -12,12 +12,16 @@ vi.mock('react-konva', () => ({
     Group: ({children, onClick, onDragEnd, draggable, x, ref}: React.PropsWithChildren<{
         ref?: React.RefObject<unknown>;
         onClick: () => void; onDragEnd: (event: unknown) => void; draggable: boolean; x: number;
-    }>) => <div ref={() => {
+    }>) => {
+        node.drawn.push(x);
+
+        return <div ref={() => {
         if (ref) ref.current = {getChildren: () => [], x: () => 100, y: () => 100, rotation: vi.fn(() => node.rotation),
             scaleX: () => node.scaleX, scaleY: () => node.scaleY, scale: vi.fn(), position: vi.fn()};
     }} data-testid={'group-' + x} data-draggable={String(draggable)} onClick={onClick}
-        onDoubleClick={() => onDragEnd?.({target: {x: () => 137, y: () => 91, position: vi.fn()}})}>{children}</div>,
-    Rect: () => <span/>, Path: () => <span/>, Text: ({text}: {text: string}) => <span>{text}</span>,
+        onDoubleClick={() => onDragEnd?.({target: {x: () => 137, y: () => 91, position: vi.fn()}})}>{children}</div>;
+    },
+    Shape: () => null, Rect: () => <span/>, Path: () => <span/>, Text: ({text}: {text: string}) => <span>{text}</span>,
     Circle: ({x, onDragEnd}: {x: number; onDragEnd: (event: unknown) => void}) =>
         <button data-testid={`handle-${x}`} onDoubleClick={() => onDragEnd({target: {
             getStage: () => ({getRelativePointerPosition: () => ({x: 150, y: 20})}), position: vi.fn(),
@@ -52,6 +56,19 @@ describe('structure canvas layer', () => {
         expect(screen.getByText('Transform')).toHaveAttribute('data-anchors', 'top-center bottom-center');
         fireEvent.click(screen.getByText('Transform'));
         expect(onChange).toHaveBeenCalledExactlyOnceWith('wall', {x: 100, y: 100, height: 16});
+    });
+
+    it('redraws only the objects whose selection changed, although every handler is new', () => {
+        const chair = {id: 'c', type: 'chair' as const, x: 50, y: 50, width: 28, height: 28, rotation: 0, locked: false};
+        const elements = [wall, {...wall, id: 'b', x: 11}, {...wall, id: 'c', x: 12}];
+        const decor = [chair];
+        const layer = (selectedId: string) => <StructureLayer elements={elements} decor={decor} selectedId={selectedId} editor onChange={() => {}}
+            onSelect={() => {}} onDecorSelect={() => {}} onDecorChange={() => {}} roomWidth={400} roomHeight={300} snapStep={20}/>;
+        const {rerender} = render(layer('wall'));
+
+        node.drawn.length = 0;
+        rerender(layer('b'));
+        expect(node.drawn.filter((x) => x !== undefined).sort()).toEqual([10, 11]);
     });
 
     it('discards a resize that would not fit in the room', () => {

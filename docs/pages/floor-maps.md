@@ -52,8 +52,8 @@ member; the signed-in operator's own uid is never used as the organization. See
   their first floor), so the `PermissionGuard` is the only gate on these routes.
 - **In-page controls:** "Add Floor" is wrapped in `Can resource='floors' action={CREATE}`. On both the desktop
   `FloorMapsTable` and the mobile `MobileFloorMapCard`, the whole Actions affordance (the `⋮` button / Actions column)
-  disappears when the role holds neither `floors` UPDATE nor DELETE, and the menu items are individually wrapped —
-  Edit + Activate/Deactivate on UPDATE, Delete on DELETE.
+  disappears when the role holds none of `floors` UPDATE, the Delete permissions or the Duplicate permissions, and the menu items are individually wrapped —
+  Edit + Activate/Deactivate on UPDATE, Duplicate on `floors` CREATE plus `tables` CREATE, Delete on `floors` DELETE plus `tables` DELETE.
 - **Floor editor:** the editor is reached under `floors` UPDATE, but the canvas writes **`tables`** documents, so it
   reads those bits separately. A role with no `tables` write bit gets **read-only mode** — an info banner
   ("You are viewing this floor plan in read-only mode…"), no `LibrarySidebar` table templates, a read-only floor-name
@@ -89,7 +89,8 @@ list.
 | Rename              | `useUpdateFloorMap()` mutation (`{name}` only)                          | Renames a floor map                                |
 | Edit                | `useUpdateFloorMap()` mutation (name + canvas fields)                   | Full edit of floor map properties                  |
 | Set active          | `useSetActiveFloorMap()` mutation (batched write, optimistic update)    | Toggles one map active, deactivates others         |
-| Delete              | `useDeleteFloorMap()` mutation                                          | Deletes a floor map document                       |
+| Duplicate           | `useDuplicateFloorMap()` mutation (one atomic commit)                   | Copies a map with both floors and all tables       |
+| Delete              | `useDeleteFloorMap()` mutation                                          | Deletes a floor map with all its tables in one commit |
 
 All wiring lives in the orchestration hook `src/modules/floors/hooks/useFloorMaps.ts` (not in the page).
 
@@ -145,7 +146,7 @@ refuse anyway.
 | `useCreateFloorMap`    | `floorMapKeys.all`                             |
 | `useUpdateFloorMap`    | `floorMapKeys.detail(mapId)` + `floorMapKeys.all` |
 | `useSetActiveFloorMap` | `floorMapKeys.byVenue(venueId)` (optimistic toggle with rollback) |
-| `useDeleteFloorMap`    | `floorMapKeys.byVenue(venueId)` + `floorMapKeys.all` |
+| `useDeleteFloorMap`    | `floorMapKeys.byVenue(venueId)` + `floorMapKeys.all` + `tableKeys.all` |
 
 ---
 
@@ -194,7 +195,7 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 | **Created**   | `createdAt`                | `formatDateTime` from `@utils/date-utils` (e.g. "Aug 19, 2026 - 14:08") |
 | **Created By**| `createdBy` (UID)          | Resolved via `userLookup` → "First Last"; "—" if unset               |
 | **Last Updated** | `updatedAt`             | `formatDateTime`; "—" if null                                        |
-| **Actions**   | —                          | ⋮ action menu (Open in Editor / Rename / Activate or Deactivate / Delete) |
+| **Actions**   | —                          | ⋮ action menu (Open in Editor / Rename / Activate or Deactivate / Duplicate / Delete) |
 
 Row action menu handles: **Open in Editor** (navigates to `/floor-maps/floors/{id}/edit`), **Rename** (opens
 `CreateFloorMapDialog` in edit mode), **Activate/Deactivate** (toggles `activeMap`), **Delete** (opens delete dialog).
@@ -202,7 +203,7 @@ Row action menu handles: **Open in Editor** (navigates to `/floor-maps/floors/{i
 ### Mobile Cards (`MobileFloorMapCard`) — Mobile (<600px)
 
 Stack of cards, one per floor map. Each card shows: name, active chip, width/height, grid step, created + last-updated
-timestamps, background color swatch, and an action menu (Rename / Activate or Deactivate / Delete). No editor entry on
+timestamps, background color swatch, and an action menu (Rename / Activate or Deactivate / Duplicate / Delete). No editor entry on
 mobile — the hint banner directs users to desktop.
 
 - **Scroll area padding:** responsive top padding on the card-list scroll area — `pt: {xs: 4, md: 2.5}` — extra
@@ -268,6 +269,10 @@ mobile — the hint banner directs users to desktop.
 8. **createdBy:** Stored as user UID; display name resolved via organization user lookup; "—" if unset.
 9. **In-use maps are undeletable:** Floor maps referenced by ANY event cannot be deleted. The derived guard in
    `deleteFloorMap` blocks deletion (throws `floor-map-in-use`) and the error message surfaces inside the delete dialog.
+   A map is also kept when any reservation, past or current, refers to one of its tables (`floor-map-reserved`); the message
+   names the table.
+10. **Duplicates are independent and inactive:** Duplicate creates "<name> copy" with new IDs for every table and object. Layout,
+    colours, layers, groups, zones and locks are kept. Reservations and event snapshots stay with the original.
 
 ---
 
@@ -296,8 +301,8 @@ mobile — the hint banner directs users to desktop.
 - **Legacy `src/services/floors.ts` `deleteFloorMap` is unguarded:** the legacy service path performs no delete-in-use
   guard. It has no current `.tsx` UI callers and is marked with a FIXME comment in code. Delete-guard protection only
   applies to the current `src/services/floorMaps.ts` `deleteFloorMap` used by FloorMapsPage.
-- **`tables.floorMapId` references are intentionally NOT guarded:** deleting an unused-with-tables map orphans table
-  links; accepted MVP scope.
+- **Tables left by older deletions:** floor maps deleted before December 2026 left their table documents behind. New deletions
+  remove them. The old ones are harmless and are not cleaned up automatically.
 - **Deleting the venue's `activeMap` is allowed by the guard:** the venue is left with no active map; recover via
   re-activate — accepted MVP scope.
 

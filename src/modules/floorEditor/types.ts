@@ -106,6 +106,9 @@ export interface CursorPosition {
     y: number;
 }
 
+/** `png` is the floor on screen. `pdf` has a page for every floor. */
+export type FloorImageFormat = 'png' | 'pdf';
+export type FloorExportFormat = 'json' | FloorImageFormat;
 export type SaveState = 'saved' | 'saving' | 'unsaved';
 
 export interface PresetColor {
@@ -118,11 +121,12 @@ export interface FloorEditorTopBarProps {
     onSave?: () => void;
     onDiscard?: () => void;
     dirty?: boolean;
-    partial?: boolean;
     drawing?: boolean;
     onExit?: () => void;
     onImport?: (file: File) => void;
-    onExport?: () => void;
+    onExport?: (format: FloorExportFormat) => void;
+    /** A JSON file describes the saved floor, so it is unavailable while there are unsaved changes. */
+    canExportFile?: boolean;
     onUndo?: () => void;
     onRedo?: () => void;
     panMode?: boolean;
@@ -135,8 +139,8 @@ export interface FloorEditorTopBarProps {
     floorName: string;
     isGridVisible: boolean;
     isPreviewMode: boolean;
-    zoomLevel: number;
-    zoomPercent: number;
+    /** The number, or an element that keeps itself up to date. */
+    zoomPercent: React.ReactNode;
     saveState: SaveState;
 
     /**

@@ -40,6 +40,11 @@ const firebaseInstanceMocks: MockedFirebaseInstance = vi.hoisted(
 );
 
 const runTransaction = vi.hoisted(() => vi.fn());
+const related = vi.hoisted(() => ({tables: vi.fn(), reserved: vi.fn()}));
+const batch = vi.hoisted(() => ({delete: vi.fn(), commit: vi.fn()}));
+
+vi.mock('@/services/tables', () => ({getTablesByFloorMap: related.tables}));
+vi.mock('@/services/reservations', () => ({findReservedTable: related.reserved}));
 
 vi.mock('firebase/firestore', () => ({
     runTransaction,
@@ -462,6 +467,13 @@ describe('floorMaps service', () => {
     });
 
     describe('deleteFloorMap', () => {
+        beforeEach(() => {
+            related.tables.mockResolvedValue([]);
+            related.reserved.mockResolvedValue(null);
+            batch.commit.mockResolvedValue(undefined);
+            firestoreModuleMocks.writeBatchMock.mockReturnValue(batch);
+        });
+
         test('deletes floor map when no references exist', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
             mockFloorMapFetch();
@@ -470,11 +482,11 @@ describe('floorMaps service', () => {
             firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [], empty: true});
-            firestoreModuleMocks.deleteDocMock.mockResolvedValue(undefined);
 
             await deleteFloorMap(mapId);
 
-            expect(firestoreModuleMocks.deleteDocMock).toHaveBeenCalledWith(docRef);
+            expect(batch.delete).toHaveBeenCalledExactlyOnceWith(docRef);
+            expect(batch.commit).toHaveBeenCalledOnce();
             expect(firestoreModuleMocks.limitMock).toHaveBeenCalledWith(1);
             expect(firestoreModuleMocks.getDocsMock).toHaveBeenCalledTimes(2);
         });
@@ -497,7 +509,7 @@ describe('floorMaps service', () => {
                 code: 'floor-map-in-use',
                 message: 'This floor map cannot be deleted because it is already in use by events.',
             });
-            expect(firestoreModuleMocks.deleteDocMock).not.toHaveBeenCalled();
+            expect(batch.commit).not.toHaveBeenCalled();
 
             // Contract: the events reference query is constructed against the
             // `events` collection on `floorMapSnapshotId == mapId`, scoped to
@@ -520,11 +532,11 @@ describe('floorMaps service', () => {
             firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [], empty: true});
-            firestoreModuleMocks.deleteDocMock.mockResolvedValue(undefined);
 
             await deleteFloorMap(mapId);
 
-            expect(firestoreModuleMocks.deleteDocMock).toHaveBeenCalledWith(docRef);
+            expect(batch.delete).toHaveBeenCalledExactlyOnceWith(docRef);
+            expect(batch.commit).toHaveBeenCalledOnce();
             // No organizationId constraint is issued — the legacy map carries
             // no org to scope the reference queries with.
             const whereFields = firestoreModuleMocks.whereMock.mock.calls.map(
@@ -553,7 +565,7 @@ describe('floorMaps service', () => {
             const result = deleteFloorMap(mapId);
             await expect(result).rejects.toBeInstanceOf(FirestoreServiceError);
             await expect(result).rejects.toMatchObject({code: 'floor-map-in-use'});
-            expect(firestoreModuleMocks.deleteDocMock).not.toHaveBeenCalled();
+            expect(batch.commit).not.toHaveBeenCalled();
 
             // Contract: the events query is issued first (empty), then the snapshot
             // query against `eventFloorMaps` on `originalFloorMapId == mapId`.
@@ -580,7 +592,7 @@ describe('floorMaps service', () => {
             await expect(deleteFloorMap(mapId)).rejects.toBeInstanceOf(FirestoreServiceError);
 
             expect(firestoreModuleMocks.getDocsMock).toHaveBeenCalledTimes(1);
-            expect(firestoreModuleMocks.deleteDocMock).not.toHaveBeenCalled();
+            expect(batch.commit).not.toHaveBeenCalled();
         });
 
         test('throws mapped FirestoreServiceError when events guard read fails', async () => {
@@ -601,7 +613,7 @@ describe('floorMaps service', () => {
                 code: 'firestore/unavailable',
                 message: expect.stringContaining('Failed to delete floor map'),
             });
-            expect(firestoreModuleMocks.deleteDocMock).not.toHaveBeenCalled();
+            expect(batch.commit).not.toHaveBeenCalled();
         });
 
         test('throws mapped FirestoreServiceError when snapshots guard read fails', async () => {
@@ -623,7 +635,7 @@ describe('floorMaps service', () => {
             await expect(result).rejects.toMatchObject({
                 code: 'firestore/unavailable',
             });
-            expect(firestoreModuleMocks.deleteDocMock).not.toHaveBeenCalled();
+            expect(batch.commit).not.toHaveBeenCalled();
         });
 
         test('throws FirestoreServiceError on SDK delete error', async () => {
@@ -634,12 +646,38 @@ describe('floorMaps service', () => {
             firestoreModuleMocks.limitMock.mockReturnValue({kind: 'limit-constraint'});
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [], empty: true});
-            firestoreModuleMocks.deleteDocMock.mockRejectedValue({
+            batch.commit.mockRejectedValue({
                 code: 'firestore/permission-denied',
                 message: 'No permission.',
             });
 
             await expect(deleteFloorMap(mapId)).rejects.toThrow(FirestoreServiceError);
+        });
+
+        test('deletes the map and its tables in one commit', async () => {
+            mockFloorMapFetch();
+            firestoreModuleMocks.docMock.mockImplementation((_db: unknown, name: string, id: string) => `${name}/${id}`);
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [], empty: true});
+            related.tables.mockResolvedValue([{id: 't1', label: 'T1'}, {id: 't2', label: 'T2'}]);
+
+            await deleteFloorMap(mapId);
+
+            expect(related.tables).toHaveBeenCalledWith(venueId, mapId);
+            expect(batch.delete.mock.calls.flat()).toEqual(['tables/t1', 'tables/t2', 'floorMaps/map-1']);
+            expect(batch.commit).toHaveBeenCalledOnce();
+        });
+
+        test('keeps everything and names the table when one has a reservation', async () => {
+            mockFloorMapFetch();
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [], empty: true});
+            related.tables.mockResolvedValue([{id: 't1', label: 'T1'}, {id: 't2', label: 'T2'}]);
+            related.reserved.mockResolvedValue('t2');
+
+            await expect(deleteFloorMap(mapId)).rejects.toMatchObject({
+                code: 'floor-map-reserved', message: expect.stringContaining('table T2 has a current or past reservation'),
+            });
+            expect(related.reserved).toHaveBeenCalledWith(['t1', 't2'], orgId);
+            expect(batch.commit).not.toHaveBeenCalled();
         });
     });
 

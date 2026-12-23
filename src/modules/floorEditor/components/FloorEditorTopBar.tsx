@@ -1,7 +1,7 @@
-import {useRef, useState} from 'react';
+import {memo, useRef, useState} from 'react';
 import {Box, Button, Chip, CircularProgress, Divider, IconButton, Menu, MenuItem, Stack, Tooltip, Typography} from '@mui/material';
 import {
-    AddRounded, ArrowBackRounded, CheckRounded, ChevronRightRounded, CloudDoneOutlined, DeleteOutlined, EditNoteOutlined, FileDownloadOutlined,
+    AddRounded, ArrowBackRounded, CheckRounded, ChevronRightRounded, CloudDoneOutlined, DeleteOutlined, EditNoteOutlined, FileDownloadOutlined, ImageOutlined, PictureAsPdfOutlined,
     FitScreenRounded, GridOnRounded, MoreHorizRounded, NearMeOutlined, PanToolOutlined, RedoRounded,
     RemoveRounded, SaveOutlined, UndoRounded, UploadFileOutlined, ViewSidebarOutlined, VisibilityOutlined, VisibilityOffOutlined,
 } from '@mui/icons-material';
@@ -9,11 +9,17 @@ import {
 import type {FloorEditorTopBarProps} from '@modules/floorEditor/types';
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 
+const EXPORTS = [
+    {format: 'json', label: 'Export floor plan', hint: 'TableTune JSON · Can be imported again', Icon: FileDownloadOutlined},
+    {format: 'png', label: 'Export as image', hint: 'PNG · The floor on screen', Icon: ImageOutlined},
+    {format: 'pdf', label: 'Export as PDF', hint: 'A4 · Every floor on its own page', Icon: PictureAsPdfOutlined},
+] as const;
+
 function FloorEditorTopBar({
     levels,
-    floorName, isGridVisible, isPreviewMode, zoomPercent, saveState, onSave, onDiscard, dirty, partial,
+    floorName, isGridVisible, isPreviewMode, zoomPercent, saveState, onSave, onDiscard, dirty,
     onGridToggle, onPreviewToggle, onZoomIn, onZoomOut, onFitToScreen,
-    onExit, onImport, onExport, onUndo, onRedo, onPanMode, panMode, drawing, onLibraryToggle, onInspectorToggle, libraryOpen, inspectorOpen,
+    onExit, onImport, onExport, canExportFile = true, onUndo, onRedo, onPanMode, panMode, drawing, onLibraryToggle, onInspectorToggle, libraryOpen, inspectorOpen,
 }: FloorEditorTopBarProps) {
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     const file = useRef<HTMLInputElement>(null);
@@ -74,9 +80,16 @@ function FloorEditorTopBar({
                             <Typography sx={{display: 'block'}} variant='caption' color='text.secondary'>TableTune JSON · Creates an inactive copy</Typography>
                         </Box>
                     </MenuItem>
-                    <MenuItem disabled={busy || !onExport} onClick={() => {setAnchor(null); onExport?.();}}>
-                        <FileDownloadOutlined sx={{mr: 1}}/>Export floor plan
-                    </MenuItem>
+                    <Divider/>
+                    {EXPORTS.map(({format, label, hint, Icon}) => <MenuItem key={format} aria-label={label}
+                        disabled={busy || !onExport || (format === 'json' && !canExportFile)}
+                        onClick={() => {setAnchor(null); onExport?.(format);}}>
+                        <Icon sx={{mr: 1}}/><Box>{label}
+                            <Typography sx={{display: 'block'}} variant='caption' color='text.secondary'>
+                                {format === 'json' && !canExportFile ? 'Save your changes first' : hint}
+                            </Typography>
+                        </Box>
+                    </MenuItem>)}
                 </Menu>
             </>}
         </Box>
@@ -93,7 +106,7 @@ function FloorEditorTopBar({
             <IconButton aria-label='Undo' title='Undo' disabled={!onUndo} onClick={onUndo}><UndoRounded/></IconButton>
             <IconButton aria-label='Redo' title='Redo' disabled={!onRedo} onClick={onRedo}><RedoRounded/></IconButton>
             <Divider orientation='vertical' sx={{height: 22, mx: 0.5}}/>
-            <Button size='small' variant='outlined' color='inherit' startIcon={<DeleteOutlined/>} disabled={!dirty || busy || partial} onClick={onDiscard}
+            <Button size='small' variant='outlined' color='inherit' startIcon={<DeleteOutlined/>} disabled={!dirty || busy} onClick={onDiscard}
                 sx={{textTransform: 'none', height: 30, color: 'primary.light', borderColor: 'primary.main', whiteSpace: 'nowrap',
                     '&:hover': {borderColor: 'primary.light'}}}>Discard</Button>
             <Divider orientation='vertical' sx={{height: 22, mx: 0.5}}/>
@@ -117,4 +130,4 @@ function FloorEditorTopBar({
     </>;
 }
 
-export default FloorEditorTopBar;
+export default memo(FloorEditorTopBar);

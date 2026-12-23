@@ -42,7 +42,7 @@ function setup(zoneDrawing = false, invalid = false, selecting = false) {
     const transformRef = {current: {x: 0, y: 0, scale: 1}};
     const startDrag = vi.fn();
     const stageRef = {current: {draggable: vi.fn(), startDrag, getRelativePointerPosition: () => konva.pointer,
-        x: vi.fn(), y: vi.fn(), scaleX: vi.fn(), scaleY: vi.fn(), batchDraw: vi.fn(), width: vi.fn(), height: vi.fn(),
+        x: vi.fn(), y: vi.fn(), scaleX: vi.fn(), scaleY: vi.fn(), setAttrs: vi.fn(), getLayers: () => [], batchDraw: vi.fn(), width: vi.fn(), height: vi.fn(),
     } as unknown as Konva.Stage};
 
     render(<FloorCanvas editor zoneDrawing={zoneDrawing} inspectZoneDraw={() => invalid} onZoneDraw={onZoneDraw}

@@ -3,6 +3,7 @@ import {
     doc,
     getDoc,
     getDocs,
+    limit,
     query,
     where,
 } from 'firebase/firestore';
@@ -140,7 +141,7 @@ export async function getReservationsByEventWithStatus(
  *
  * Returns an empty array when no reservations are found.
  */
-export async function getVenueBookings(venueId: string, organizationId: string): Promise<ScheduleReservation[]> {
+async function getVenueBookings(venueId: string, organizationId: string): Promise<ScheduleReservation[]> {
     return readFormattedDocuments<ScheduleReservation>(
         () => query(
             collection(db, COLLECTION_NAME),
@@ -150,6 +151,28 @@ export async function getVenueBookings(venueId: string, organizationId: string):
         `Failed to get reservations for venue ${venueId}`
     );
 
+}
+
+/** Firestore accepts at most 30 values in one `in` filter. */
+const MAX_IN_VALUES = 30;
+
+/** Returns one of the given tables that any reservation refers to, or `null`. Reads at most one document per 30 tables. */
+export async function findReservedTable(tableIds: string[], organizationId: string): Promise<string | null> {
+    const chunks = Array.from({length: Math.ceil(tableIds.length / MAX_IN_VALUES)},
+        (_, index) => tableIds.slice(index * MAX_IN_VALUES, (index + 1) * MAX_IN_VALUES));
+
+    try {
+        const results = await Promise.all(chunks.map((ids) => getDocs(query(
+            collection(db, COLLECTION_NAME),
+            where('organizationId', '==', organizationId),
+            where('tableId', 'in', ids),
+            limit(1)
+        ))));
+
+        return results.flatMap(({docs}) => docs.map((item) => item.data().tableId as string))[0] ?? null;
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, 'Failed to check reservations');
+    }
 }
 
 export async function getReservationsByVenue(venueId: string, organizationId: string): Promise<Reservation[]> {

@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {memo, useEffect, useState} from 'react';
 import {Box, TextField} from '@mui/material';
 
 import {FloorBackgroundField} from '@/components/FloorBackgroundField';
@@ -6,7 +6,7 @@ import type {FloorMap, UpdateFloorMapInput} from '@/types/firestore';
 
 import {InspectorSection} from './InspectorSection';
 
-export function FloorSettings({floor, selected, canEdit, onChange}: {
+export const FloorSettings = memo(function FloorSettings({floor, selected, canEdit, onChange}: {
     floor: FloorMap; selected: boolean; canEdit: boolean; onChange: (changes: UpdateFloorMapInput) => void;
 }) {
     const [expanded, setExpanded] = useState(!selected);
@@ -45,4 +45,4 @@ export function FloorSettings({floor, selected, canEdit, onChange}: {
                 onChange={(backgroundColor) => onChange({backgroundColor})}/>
         </Box>
     </InspectorSection>;
-}
+});

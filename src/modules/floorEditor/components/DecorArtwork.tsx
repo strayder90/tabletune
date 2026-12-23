@@ -1,37 +1,73 @@
-import {useId} from 'react';
-import {Ellipse, Group, Line, Path, Rect} from 'react-konva';
+import {memo, useId} from 'react';
+import {Shape} from 'react-konva';
 
 import type {DecorType} from '@/types/firestore';
 import {floorAreaStyle, isAreaType, zoneAppearance} from '@/utils/floorAreas';
 import {ART_TONES, DECOR_CATALOG, decorArtwork, isShapeType, type ArtTone} from '@modules/floorEditor/utils/decorArtwork';
+import {drawSprite} from '@modules/floorEditor/utils/canvasSprite';
 
 import {ShapeThumbnail} from './ShapeArtwork';
 
 const tones = Object.keys(ART_TONES) as ArtTone[];
 
-function gradient(tone: ArtTone, width: number, height: number) {
-    const [top, bottom] = ART_TONES[tone];
+// Room around the 100 × 100 artwork for its shadows.
+const MARGIN = 10;
 
-    return {fillLinearGradientStartPoint: {x: 0, y: 0}, fillLinearGradientEndPoint: {x: width * 0.35, y: height},
-        fillLinearGradientColorStops: [0, top, 1, bottom]};
+/** Paints the artwork in its 100 × 100 box. `scale` is how large one unit is on screen, which shadows need. */
+function paintArtwork(context: CanvasRenderingContext2D, type: DecorType, scale: number) {
+    function fill(tone: ArtTone, width: number, height: number, path?: Path2D) {
+        const [top, bottom] = ART_TONES[tone];
+        const gradient = context.createLinearGradient(0, 0, width * 0.35, height);
+
+        gradient.addColorStop(0, top);
+        gradient.addColorStop(1, bottom);
+        context.fillStyle = gradient;
+
+        if (path) context.fill(path);
+        else context.fill();
+    }
+
+    for (const shape of decorArtwork(type)) {
+        context.save();
+
+        if ('shadow' in shape && shape.shadow) {
+            context.shadowColor = 'rgba(10, 16, 28, 0.55)';
+            context.shadowBlur = 4 * scale;
+            context.shadowOffsetX = scale;
+            context.shadowOffsetY = 2 * scale;
+        }
+        context.beginPath();
+
+        if (shape.kind === 'line') {
+            for (let i = 0; i < shape.points.length; i += 2) context.lineTo(shape.points[i], shape.points[i + 1]);
+            context.strokeStyle = shape.color;
+            context.lineWidth = shape.width;
+            context.stroke();
+        } else if (shape.kind === 'rect') {
+            context.translate(shape.x, shape.y);
+            context.roundRect(0, 0, shape.width, shape.height, shape.radius);
+            fill(shape.tone, shape.width, shape.height);
+        } else if (shape.kind === 'ellipse') {
+            context.translate(shape.x, shape.y);
+            context.ellipse(0, 0, shape.rx, shape.ry, 0, 0, Math.PI * 2);
+            fill(shape.tone, shape.rx * 2, shape.ry * 2);
+        } else fill(shape.tone, 100, 100, new Path2D(shape.data));
+        context.restore();
+    }
 }
 
-export function DecorArtwork({type, width, height}: {type: DecorType; width: number; height: number}) {
-    return <Group scaleX={width / 100} scaleY={height / 100} listening={false}>
-        {decorArtwork(type).map((shape, i) => {
-            if (shape.kind === 'line') return <Line key={i} points={shape.points} stroke={shape.color} strokeWidth={shape.width} listening={false}/>;
-            const shadow = 'shadow' in shape && shape.shadow ? {shadowColor: '#0a101c', shadowBlur: 4, shadowOffset: {x: 1, y: 2}, shadowOpacity: 0.55} : {};
+export const DecorArtwork = memo(function DecorArtwork({type, width, height}: {type: DecorType; width: number; height: number}) {
+    const unitX = width / 100;
+    const unitY = height / 100;
 
-            if (shape.kind === 'rect') return <Rect key={i} x={shape.x} y={shape.y} width={shape.width} height={shape.height}
-                cornerRadius={shape.radius} {...gradient(shape.tone, shape.width, shape.height)} {...shadow}/>;
-
-            if (shape.kind === 'ellipse') return <Ellipse key={i} x={shape.x} y={shape.y} radiusX={shape.rx} radiusY={shape.ry}
-                {...gradient(shape.tone, shape.rx * 2, shape.ry * 2)} {...shadow}/>;
-
-            return <Path key={i} data={shape.data} {...gradient(shape.tone, 100, 100)}/>;
-        })}
-    </Group>;
-}
+    return <Shape width={width} height={height} listening={false} sceneFunc={({_context}) => drawSprite(_context,
+        `${type}:${width}x${height}`,
+        {x: -MARGIN * unitX, y: -MARGIN * unitY, width: width + 2 * MARGIN * unitX, height: height + 2 * MARGIN * unitY},
+        (context, scale) => {
+            context.scale(unitX, unitY);
+            paintArtwork(context, type, scale * Math.min(unitX, unitY));
+        })}/>;
+});
 
 export function DecorThumbnail({type, stretch = false, name, element}: {
     type: DecorType; stretch?: boolean; name?: string; element?: import('@/types/firestore').DecorElement;

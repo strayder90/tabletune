@@ -36,6 +36,7 @@ const defaultProps: MobileFloorMapCardProps = {
     floorMap: createMockFloorMap(),
     onRename: vi.fn(),
     onSetActive: vi.fn(),
+    onDuplicate: vi.fn(),
     onDelete: vi.fn(),
 };
 
@@ -223,7 +224,7 @@ describe('MobileFloorMapCard', () => {
         test('given no floors UPDATE, when the action menu opens, then only Delete is offered', () => {
             // GIVEN a delete-only role
             mockUsePermissionGate.mockReturnValue(createPermissionGate({
-                can: (resource, action) => resource === 'floors' && action === PermissionAction.DELETE,
+                can: (_resource, action) => action === PermissionAction.DELETE,
             }));
 
             // WHEN the overflow menu is opened
@@ -262,5 +263,33 @@ describe('MobileFloorMapCard', () => {
             // THEN nothing mutating is offered
             expect(screen.queryByLabelText('Actions for Test Floor')).not.toBeInTheDocument();
         });
+    });
+
+    test('offers Duplicate only to roles that may create both floors and tables', () => {
+        const onDuplicate = vi.fn();
+        const map = createMockFloorMap({name: 'Terrace'});
+        const gate = (...resources: string[]) => createPermissionGate({
+            can: (resource, action) => action === PermissionAction.CREATE && resources.includes(resource),
+        });
+
+        mockUsePermissionGate.mockReturnValue(gate('floors'));
+        const {unmount} = renderComponent({floorMap: map});
+        expect(screen.queryByLabelText('Actions for Terrace')).not.toBeInTheDocument();
+        unmount();
+
+        mockUsePermissionGate.mockReturnValue(gate('floors', 'tables'));
+        renderComponent({floorMap: map, onDuplicate});
+        fireEvent.click(screen.getByLabelText('Actions for Terrace'));
+        expect(screen.queryByText('Edit')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByText('Duplicate'));
+        expect(onDuplicate).toHaveBeenCalledWith(map);
+    });
+
+    test('does not offer Delete to a role that may delete floors but not the tables on them', () => {
+        mockUsePermissionGate.mockReturnValue(createPermissionGate({
+            can: (resource, action) => resource === 'floors' && action === PermissionAction.DELETE,
+        }));
+        renderComponent({floorMap: createMockFloorMap({name: 'Terrace'})});
+        expect(screen.queryByLabelText('Actions for Terrace')).not.toBeInTheDocument();
     });
 });

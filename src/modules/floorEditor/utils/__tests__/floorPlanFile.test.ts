@@ -87,7 +87,7 @@ describe('portable floor plans', () => {
         for (const invalid of [{...label, style: {opacity: 2}}, {...label, style: {fill: 'red'}},
             {...polygon, points: [0, 0, 10, 10, 20]}, {...polygon, points: [0, 0, 100, 100, 101, 0]}]) {
             expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor, decorElements: [invalid]}})))
-                .toThrow('not a valid');
+                .toThrow('damaged');
         }
     });
     it('round trips offices and rope dividers as decorative objects', () => {
@@ -104,7 +104,7 @@ describe('portable floor plans', () => {
 
         expect(parseFloorPlanFile(JSON.stringify(plan)).floor.decorElements).toEqual([area]);
         expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor,
-            decorElements: [{...area, name: 'x'.repeat(81)}]}}))).toThrow('not a valid');
+            decorElements: [{...area, name: 'x'.repeat(81)}]}}))).toThrow('damaged');
     });
     it('round trips independent furniture and its stacking without exporting table IDs', () => {
         const chair = {id: 'chair-1', type: 'chair' as const, x: 30, y: 40, width: 28, height: 28, rotation: 45, locked: false};
@@ -117,7 +117,7 @@ describe('portable floor plans', () => {
         expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor, decorElements: [chair, chair]}})))
             .toThrow('furniture IDs must be unique');
         expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor, decorElements: [{...chair, type: 'unknown'}]}})))
-            .toThrow('not a valid');
+            .toThrow('damaged');
     });
 
     it('exports mixed stacking by table index and rejects missing or repeated references', () => {
@@ -180,8 +180,28 @@ describe('portable floor plans', () => {
         const plan = serializeFloorPlan(floor, [table]);
 
         expect(() => parseFloorPlanFile('{')).toThrow('not valid JSON');
-        expect(() => parseFloorPlanFile(JSON.stringify({...plan, version: 3}))).toThrow('not a valid');
-        expect(() => parseFloorPlanFile(JSON.stringify({...plan, tables: [{...plan.tables[0], id: 'old-id'}]}))).toThrow('not a valid');
+        for (const other of [null, [], 'text', {}, {...plan, format: 'other-app'}, {...plan, version: 'two'}, {...plan, version: 0}]) {
+            expect(() => parseFloorPlanFile(JSON.stringify(other))).toThrow('not a TableTune floor plan');
+        }
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, version: 3, tables: 'new shape'}))).toThrow('newer version of TableTune (file version 3)');
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, tables: [{...plan.tables[0], id: 'old-id'}]}))).toThrow('damaged');
+    });
+
+    it('says where a damaged file is wrong', () => {
+        const plan = serializeFloorPlan(floor, [table]);
+
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, tables: [plan.tables[0], {...plan.tables[0], capacity: 0}]})))
+            .toThrow('at tables › 1 › capacity');
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor, canvasWidth: '900'}}))).toThrow('at floor › canvasWidth');
+    });
+
+    it('refuses reservations and guests anywhere in the file', () => {
+        const plan = serializeFloorPlan(floor, [table]);
+
+        for (const extra of [{...plan, reservations: [{guestName: 'Ana'}]}, {...plan, floor: {...plan.floor, guests: []}},
+            {...plan, tables: [{...plan.tables[0], guestName: 'Ana'}]}]) {
+            expect(() => parseFloorPlanFile(JSON.stringify(extra))).toThrow('damaged');
+        }
     });
 
     it('imports version 1 plans and round trips structural elements in version 2', () => {

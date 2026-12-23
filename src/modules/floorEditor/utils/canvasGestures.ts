@@ -1,3 +1,5 @@
+import type Konva from 'konva';
+
 /**
  * Pure utility functions for canvas gesture computation.
  * No React, no side effects — pure math only.
@@ -202,4 +204,21 @@ export function animateTransform(
     return () => {
         cancelled = true;
     };
+}
+
+/**
+ * Lets a second finger turn a touch into a pinch. Konva is ready to drag whatever is under each finger, so without this
+ * the pinch would move those objects too. Returns false when an object is already moving, which goes on undisturbed.
+ */
+export function claimForPinch(stage: Konva.Stage): boolean {
+    const nodes = stage.find((node: Konva.Node) => node.draggable());
+
+    for (const node of nodes) {
+        if (node.isDragging()) continue;
+        // Forgets a drag that has not started. `stopDrag` would report a drop and save the position.
+        node.draggable(false);
+        node.draggable(true);
+    }
+
+    return !nodes.some((node) => node.isDragging());
 }

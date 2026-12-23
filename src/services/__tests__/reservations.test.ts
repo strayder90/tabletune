@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {
+    findReservedTable,
     getReservation,
     getReservationsByEvent,
     getReservationsByEventWithStatus,
@@ -56,6 +57,7 @@ vi.mock('firebase/firestore', () => ({
     doc: firestoreModuleMocks.docMock,
     getDoc: firestoreModuleMocks.getDocMock,
     getDocs: firestoreModuleMocks.getDocsMock,
+    limit: vi.fn(),
     setDoc: firestoreModuleMocks.setDocMock,
     addDoc: firestoreModuleMocks.addDocMock,
     updateDoc: firestoreModuleMocks.updateDocMock,
@@ -375,6 +377,20 @@ describe('reservations service', () => {
 
             await expect(getReservationsByVenue(venueId)).rejects.toThrow(FirestoreServiceError);
         });
+    });
+
+    test('findReservedTable asks about 30 tables at a time within the organization', async () => {
+        const ids = Array.from({length: 65}, (_, index) => `t${index}`);
+
+        firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
+        await expect(findReservedTable(ids, 'org-1')).resolves.toBeNull();
+        const chunks = firestoreModuleMocks.whereMock.mock.calls.filter(([field]) => field === 'tableId').map(([, , values]) => values);
+
+        expect(chunks.map((values) => values.length)).toEqual([30, 30, 5]);
+        expect(chunks.flat()).toEqual(ids);
+        expect(firestoreModuleMocks.whereMock.mock.calls.filter(([field]) => field === 'organizationId')).toHaveLength(3);
+        firestoreModuleMocks.getDocsMock.mockResolvedValueOnce({docs: []}).mockResolvedValueOnce({docs: [{data: () => ({tableId: 't40'})}]});
+        await expect(findReservedTable(ids, 'org-1')).resolves.toBe('t40');
     });
 
     describe('getReservationsByGuest', () => {

@@ -10,6 +10,7 @@ import {
 } from '@mui/material';
 import {
     CalendarMonthOutlined,
+    ContentCopyOutlined,
     DeleteOutlined,
     EditOutlined,
     MoreVert,
@@ -19,7 +20,7 @@ import {
 
 import FloorMapStatusBadge from '@modules/floors/components/FloorMapStatusBadge';
 import Can from '@modules/authorization/components/Can';
-import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {useFloorMapActions} from '@modules/floors/hooks/useFloorMapActions';
 import {PermissionAction} from '@/utils/permission';
 import type {MobileFloorMapCardProps} from '@modules/floors/types';
 import {formatDateTime} from '@utils/date-utils';
@@ -29,16 +30,14 @@ function MobileFloorMapCard({
     floorMap,
     onRename,
     onSetActive,
+    onDuplicate,
     onDelete,
 }: MobileFloorMapCardProps): React.JSX.Element {
     // ── Action menu state ──
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
 
     // Read-only roles get no overflow affordance at all rather than an empty menu.
-    const {can} = usePermissionGate();
-    const canUpdate = can('floors', PermissionAction.UPDATE);
-    const canDelete = can('floors', PermissionAction.DELETE);
-    const showActions = canUpdate || canDelete;
+    const {canDuplicate, canDelete, showActions} = useFloorMapActions();
 
     function handleMenuOpen(event: React.MouseEvent<HTMLElement>): void {
         setMenuAnchor(event.currentTarget);
@@ -149,13 +148,19 @@ function MobileFloorMapCard({
                         {floorMap.activeMap ? 'Deactivate' : 'Activate'}
                     </MenuItem>
                 </Can>
-                <Can resource='floors' action={PermissionAction.DELETE}>
-                    <Box sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />
-                    <MenuItem onClick={() => handleMenuAction(() => onDelete(floorMap))}>
+                {canDuplicate && (
+                    <MenuItem onClick={() => handleMenuAction(() => onDuplicate(floorMap))}>
+                        <ContentCopyOutlined sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
+                        Duplicate
+                    </MenuItem>
+                )}
+                {canDelete && [
+                    <Box key='divider' sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />,
+                    <MenuItem key='delete' onClick={() => handleMenuAction(() => onDelete(floorMap))}>
                         <DeleteOutlined sx={{fontSize: 18, mr: 1, color: 'error.main'}} />
                         Delete
-                    </MenuItem>
-                </Can>
+                    </MenuItem>,
+                ]}
             </Menu>
         </Card>
     );

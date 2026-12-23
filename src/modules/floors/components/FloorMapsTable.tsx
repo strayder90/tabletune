@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import {
     CalendarMonthOutlined,
+    ContentCopyOutlined,
     DeleteOutlined,
     EditOutlined,
     MapOutlined,
@@ -24,7 +25,7 @@ import DataTable, {CenteredHeaderCell, headerCellSx} from '@modules/app/componen
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import FloorMapStatusBadge from '@modules/floors/components/FloorMapStatusBadge';
 import Can from '@modules/authorization/components/Can';
-import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {useFloorMapActions} from '@modules/floors/hooks/useFloorMapActions';
 import {PermissionAction} from '@/utils/permission';
 import type {FloorMap} from '@/types/firestore';
 import type {FloorMapsTableProps} from '@modules/floors/types';
@@ -41,6 +42,7 @@ function FloorMapsTable({
     onCreateNew,
     onRename,
     onSetActive,
+    onDuplicate,
     onDelete,
     userLookup,
 }: FloorMapsTableProps): React.JSX.Element {
@@ -51,10 +53,7 @@ function FloorMapsTable({
 
     // Read-only roles get no action affordances at all: the whole Actions column
     // disappears rather than offering a menu whose every item would be denied.
-    const {can} = usePermissionGate();
-    const canUpdate = can('floors', PermissionAction.UPDATE);
-    const canDelete = can('floors', PermissionAction.DELETE);
-    const showActions = canUpdate || canDelete;
+    const {canDuplicate, canDelete, showActions} = useFloorMapActions();
 
     function handleMenuOpen(event: React.MouseEvent<HTMLElement>, map: FloorMap): void {
         setMenuAnchor(event.currentTarget);
@@ -218,13 +217,19 @@ function FloorMapsTable({
                         {menuMap?.activeMap ? 'Deactivate' : 'Activate'}
                     </MenuItem>
                 </Can>
-                <Can resource='floors' action={PermissionAction.DELETE}>
-                    <Box sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />
-                    <MenuItem onClick={() => handleMenuAction(onDelete)}>
+                {canDuplicate && (
+                    <MenuItem onClick={() => handleMenuAction(onDuplicate)}>
+                        <ContentCopyOutlined sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
+                        Duplicate
+                    </MenuItem>
+                )}
+                {canDelete && [
+                    <Box key='divider' sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />,
+                    <MenuItem key='delete' onClick={() => handleMenuAction(onDelete)}>
                         <DeleteOutlined sx={{fontSize: 18, mr: 1, color: 'error.main'}} />
                         Delete
-                    </MenuItem>
-                </Can>
+                    </MenuItem>,
+                ]}
             </Menu>
         </>
     );

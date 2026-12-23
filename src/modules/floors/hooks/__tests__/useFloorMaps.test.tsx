@@ -7,8 +7,9 @@ import type {FloorMap, FloorMapUsageEvent} from '@/types/firestore';
 import {floorMapKeys} from '@/hooks/queryKeys';
 
 // ── Mocks ──
-const {mockCreateMutate, mockUpdateMutate, mockSetActiveMutate, mockDeleteMutate} = vi.hoisted(() => ({
+const {mockDuplicateMutate, mockCreateMutate, mockUpdateMutate, mockSetActiveMutate, mockDeleteMutate} = vi.hoisted(() => ({
     mockCreateMutate: vi.fn(),
+    mockDuplicateMutate: vi.fn(),
     mockUpdateMutate: vi.fn(),
     mockSetActiveMutate: vi.fn(),
     mockDeleteMutate: vi.fn(),
@@ -83,6 +84,7 @@ vi.mock('@/hooks/users.hooks', () => ({
 
 vi.mock('@/hooks/floorMaps.hooks', () => ({
     useFloorMapsByVenue: (...args: unknown[]) => mockUseFloorMapsByVenue(...args),
+    useDuplicateFloorMap: () => ({mutate: mockDuplicateMutate, isPending: false}),
     useCreateFloorMap: () => ({mutate: mockCreateMutate, isPending: false}),
     useUpdateFloorMap: () => ({mutate: mockUpdateMutate, isPending: false}),
     useSetActiveFloorMap: () => ({mutate: mockSetActiveMutate, isPending: false}),
@@ -151,6 +153,20 @@ describe('useFloorMaps', () => {
             disabledFloorMapQuery({data: [], refetch: vi.fn()})
         );
         mockUseUsersByOrganization.mockReturnValue({data: [], isLoading: false, isError: false});
+    });
+
+    test('duplicates under a free name and reports the inactive copy, or the reason it failed', () => {
+        mockUseFloorMapsByVenue.mockReturnValue(disabledFloorMapQuery({data: [{name: 'Terrace'}, {name: 'terrace copy'}]}));
+        const {result} = renderHook(() => useFloorMaps(), {wrapper: createWrapper()});
+
+        act(() => result.current.handleDuplicate({...mockFloorMap, name: 'Terrace'}));
+        expect(mockDuplicateMutate).toHaveBeenCalledWith({mapId: 'map-1', name: 'Terrace copy 2', createdBy: 'user-1'}, expect.anything());
+        const [, options] = mockDuplicateMutate.mock.calls[0];
+
+        act(() => options.onSuccess());
+        expect(result.current.successMessage).toBe('Created Terrace copy 2. The copy is inactive.');
+        act(() => options.onError(new Error('Offline')));
+        expect(result.current.setActiveError).toBe('Offline');
     });
 
     test('openDelete sets deleteTarget / closeDelete clears it (error retained during exit)', () => {

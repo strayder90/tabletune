@@ -135,7 +135,7 @@ function createStageRef(): React.RefObject<Konva.Stage | null> {
             x: vi.fn(),
             y: vi.fn(),
             scaleX: vi.fn(),
-            scaleY: vi.fn(),
+            scaleY: vi.fn(), setAttrs: vi.fn(), getLayers: () => [], find: () => [],
             batchDraw: vi.fn(),
             // content is used by double-tap detection; create one DOM element per call
             content: document.createElement('div'),
@@ -1216,6 +1216,31 @@ describe('FloorCanvas', () => {
         // End pinch
         container.dispatchEvent(createTouchEvent('touchend', []));
         expect(commitTransform).toHaveBeenCalled();
+    });
+
+    test.each([
+        ['zooms and leaves the object under a finger where it is', false, 2],
+        ['does not interrupt an object that is already moving', true, 1],
+    ])('second finger %s', (_, moving, scale) => {
+        const transformRef = {current: {x: 100, y: 50, scale: 1}};
+        const stageRef = createStageRef();
+        // Like Konva: a touched object waits for movement, and forgets the touch when it stops being draggable.
+        const touched = {armed: true, isDragging: () => moving, draggable: (next?: boolean) => {
+            if (next === false) touched.armed = false;
+
+            return true;
+        }};
+
+        Object.assign(stageRef.current!, {find: () => [touched]});
+        render(<FloorCanvas editor eventId='' floorMapId='floor-map-001' canvasViewportRef={createViewportRef()} gridStep={8}
+            panBoundsConfig={DEFAULT_PAN_BOUNDS} roomWidth={900} roomHeight={1305} stageRef={stageRef} canvasContainerRef={vi.fn()}
+            containerWidth={800} containerHeight={600} scale={1} position={{x: 100, y: 50}} {...createZoomHandlers()} transformRef={transformRef}/>);
+        const container = screen.getByTestId('floor-canvas-container');
+
+        container.dispatchEvent(createTouchEvent('touchstart', [createTouch(200, 150), createTouch(300, 150)]));
+        container.dispatchEvent(createTouchEvent('touchmove', [createTouch(150, 150), createTouch(350, 150)]));
+        expect(transformRef.current.scale).toBe(scale);
+        expect(touched.armed).toBe(moving);
     });
 
     test('two-finger pinch zooms out when fingers move closer', () => {

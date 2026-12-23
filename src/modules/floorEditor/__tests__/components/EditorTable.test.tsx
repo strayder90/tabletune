@@ -5,7 +5,8 @@ import {describe, expect, it, vi} from 'vitest';
 import {TableHandles, TableSeats} from '../../components/EditorTable';
 import type {TableShapeProps} from '../../types';
 
-const handles = vi.hoisted(() => ({nodes: vi.fn(), limit: vi.fn()}));
+const handles = vi.hoisted(() => ({nodes: vi.fn(), limit: vi.fn(),
+    seats: {} as {x: number; y: number; width: number; height: number; sceneFunc: (context: object) => void}}));
 
 vi.mock('react-konva', () => ({
     Transformer({ref, keepRatio, onTransformEnd, boundBoxFunc}: {
@@ -16,9 +17,14 @@ vi.mock('react-konva', () => ({
 
         return <button onClick={onTransformEnd}>{keepRatio ? 'Proportional' : 'Independent'}</button>;
     },
-    Rect: ({x, y}: {x: number; y: number}) => <span data-x={x} data-y={y}/>,
+    Shape: (props: object) => {
+        handles.seats = props as typeof handles.seats;
+
+        return null;
+    },
 }));
 
+const shadow = {color: '#000000', blur: 5, offsetY: 3};
 const table: TableShapeProps['table'] = {
     id: 'T1', shape: 'round', capacity: 4, positionX: 120, positionY: 110,
     width: 60, height: 60, rotation: 0, label: 'T1',
@@ -57,15 +63,28 @@ describe('table handles', () => {
         expect(node.rotation).toHaveBeenCalledWith(0);
     });
 
-    it('places individual chairs around tables and a single bench behind booths', () => {
-        const {container, rerender} = render(<TableSeats table={table} width={60} height={60}/>);
+    it('draws a chair for every seat, or one bench behind a booth, inside bounds that leave room for them', () => {
+        const drawn = () => {
+            const canvas = {save: vi.fn(), restore: vi.fn(), translate: vi.fn(), rotate: vi.fn(), beginPath: vi.fn(), roundRect: vi.fn(),
+                // At this zoom the drawing is too large to prepare as a picture, so it is painted straight away.
+                getTransform: () => ({a: 100, b: 0, c: 0, d: 100}), arc: vi.fn(),
+                fill: vi.fn(), stroke: vi.fn(), createLinearGradient: () => ({addColorStop: vi.fn()})};
 
-        expect(container.children).toHaveLength(4);
-        expect(container.children[0]).toHaveAttribute('data-y', '-35');
-        rerender(<TableSeats table={{...table, shape: 'rectangle', capacity: 6}} width={100} height={50}/>);
-        expect(container.children).toHaveLength(6);
-        expect(container.children[1]).toHaveAttribute('data-x', '105');
-        rerender(<TableSeats table={{...table, shape: 'vip_booth'}} width={100} height={50}/>);
-        expect(container.children).toHaveLength(1);
+            handles.seats.sceneFunc({_context: canvas});
+
+            return canvas.stroke.mock.calls.length;
+        };
+        const {rerender} = render(<TableSeats table={table} width={60} height={60} shadow={shadow}/>);
+
+        expect(drawn()).toBe(4);
+        expect(handles.seats.x).toBeCloseTo(-43);
+        expect(handles.seats.width).toBeCloseTo(86);
+        rerender(<TableSeats table={{...table, shape: 'rectangle', capacity: 6}} width={100} height={50} shadow={shadow}/>);
+        expect(drawn()).toBe(6);
+        expect(handles.seats.x).toBeCloseTo(-13);
+        expect(handles.seats.width).toBeCloseTo(126);
+        rerender(<TableSeats table={{...table, shape: 'vip_booth'}} width={100} height={50} shadow={shadow}/>);
+        expect(drawn()).toBe(1);
+        expect(handles.seats).toMatchObject({x: -10, y: -13, width: 120, height: 55});
     });
 });

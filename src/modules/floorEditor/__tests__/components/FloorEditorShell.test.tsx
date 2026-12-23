@@ -144,7 +144,7 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
         floorName,
         isGridVisible,
         isPreviewMode,
-        zoomLevel,
+        zoomPercent, onLibraryToggle,
         saveState,
         canRenameFloor, onSave, onExit, onPanMode,
         onFloorNameChange,
@@ -161,7 +161,8 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
         floorName: string;
         isGridVisible: boolean;
         isPreviewMode: boolean;
-        zoomLevel: number;
+        zoomPercent: React.ReactNode;
+        onLibraryToggle?: () => void;
         saveState: string;
         canRenameFloor?: boolean;
         onSave?: () => void;
@@ -184,10 +185,11 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
                 data-floor-name={floorName}
                 data-grid-visible={String(isGridVisible)}
                 data-preview-mode={String(isPreviewMode)}
-                data-zoom-level={String(zoomLevel)}
                 data-save-state={saveState}
                 data-can-rename-floor={String(!!canRenameFloor)}
             >
+                <span data-testid='mock-zoom'>{zoomPercent}</span>
+                <button data-testid='mock-library-toggle' onClick={onLibraryToggle}>Library</button>
                 <button data-testid='mock-save' onClick={onSave}>Save</button>
                 <button data-testid='mock-exit' onClick={onExit}>Exit</button>
                 <button data-testid='mock-pan' onClick={() => onPanMode?.(true)}>Pan</button>
@@ -248,7 +250,7 @@ const mockUseCanvasZoom = vi.fn();
 const mockUseContainerSize = vi.fn();
 const mockUseTablesByFloorMap = vi.fn();
 const mockUseCreateTable = vi.fn();
-const mockFloorUpdate = vi.fn();
+const mockSave = vi.fn();
 const mockCreateMutate = vi.fn();
 
 vi.mock('@modules/floorEditor/hooks/useSelection', () => ({
@@ -268,12 +270,8 @@ vi.mock('@/hooks/tables.hooks', () => ({
     useCreateTable: (...args: unknown[]) => mockUseCreateTable(...args),
 }));
 
-vi.mock('@modules/floorEditor/hooks/useFloorEditorHistory', () => ({
-    useFloorEditorHistory: () => ({
-        create: mockCreateMutate, update: vi.fn(), remove: vi.fn(), updateFloor: mockFloorUpdate,
-        undo: vi.fn(), redo: vi.fn(), canUndo: false, canRedo: false, history: [],
-        saveState: 'saved', error: null, clearError: vi.fn(), busy: false, importFile: vi.fn(), exportFile: vi.fn(), settle: () => Promise.resolve(),
-    }),
+vi.mock('@modules/floorEditor/hooks/useFloorPersistence', () => ({
+    useFloorPersistence: () => ({save: mockSave, importFile: vi.fn(), error: null, setError: vi.fn(), busy: false}),
 }));
 
 // Phase 2 RBAC — the shell resolves the tables/floors bits itself. Mutable so
@@ -314,7 +312,7 @@ describe('FloorEditorShell', () => {
 
     beforeEach(() => {
         mockCreateMutate.mockClear();
-        mockFloorUpdate.mockClear();
+        mockSave.mockClear();
         // Every table/floor write bit granted unless a test revokes it.
         mockGate.bits = new Set<string>(['tables:2', 'tables:4', 'tables:8', 'floors:4']);
 
@@ -377,7 +375,7 @@ describe('FloorEditorShell', () => {
         fireEvent.click(screen.getByTestId('mock-exit'));
         fireEvent.click(screen.getByRole('button', {name: 'Yes'}));
         expect(onExit).toHaveBeenCalledOnce();
-        expect(mockFloorUpdate).not.toHaveBeenCalled();
+        expect(mockSave).not.toHaveBeenCalled();
     });
 
     test('entering Pan clears selection without selecting another object', () => {
@@ -449,7 +447,7 @@ describe('FloorEditorShell', () => {
         expect(topbar).toHaveAttribute('data-floor-name', 'Main Floor');
     });
 
-    test('passes zoom level to topbar', () => {
+    test('shows the zoom in the topbar', () => {
         mockUseCanvasZoom.mockReturnValue({
             scale: 0.75,
             position: {x: 100, y: 200},
@@ -467,9 +465,24 @@ describe('FloorEditorShell', () => {
 
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
 
-        const topbar = screen.getByTestId('mock-topbar');
+        expect(screen.getByTestId('mock-zoom')).toHaveTextContent('175');
+    });
 
-        expect(topbar).toHaveAttribute('data-zoom-level', '0.75');
+    test('draws the floor once at its new width when a side panel is hidden or shown', () => {
+        const holdWidth = vi.fn();
+        const width = (name: 'clientWidth' | 'offsetWidth', value: number) =>
+            vi.spyOn(HTMLElement.prototype, name, 'get').mockReturnValue(value);
+        const widths = [width('clientWidth', 1000), width('offsetWidth', 200)];
+
+        mockUseContainerSize.mockReturnValue({width: 600, height: 600, held: false, ref: vi.fn(), holdWidth});
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap}/>);
+        expect(holdWidth).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByTestId('mock-library-toggle'));
+        expect(holdWidth).toHaveBeenLastCalledWith(800, 220);
+        fireEvent.click(screen.getByTestId('mock-library-toggle'));
+        expect(holdWidth).toHaveBeenLastCalledWith(600, 220);
+        expect(holdWidth).toHaveBeenCalledTimes(2);
+        widths.forEach((spy) => spy.mockRestore());
     });
 
     // ── Interactive behavior ──
@@ -605,9 +618,10 @@ describe('FloorEditorShell', () => {
         const name = screen.getByLabelText('Floor Name');
         fireEvent.change(name, {target: {value: 'Renamed Floor'}});
         fireEvent.blur(name);
-        expect(mockFloorUpdate).not.toHaveBeenCalled();
+        expect(mockSave).not.toHaveBeenCalled();
         fireEvent.click(screen.getByTestId('mock-save'));
-        await waitFor(() => expect(mockFloorUpdate).toHaveBeenCalledWith({name: 'Renamed Floor'}));
+        await waitFor(() => expect(mockSave).toHaveBeenCalledWith(
+            expect.objectContaining({floor: baseMockMap}), expect.objectContaining({floor: {...baseMockMap, name: 'Renamed Floor'}})));
     });
 
     // ── Table placement ──
@@ -615,11 +629,12 @@ describe('FloorEditorShell', () => {
     test('stages a placed table until Save', async () => {
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap}/>);
         fireEvent.click(screen.getByTestId('place-table-btn'));
-        expect(mockCreateMutate).not.toHaveBeenCalled();
+        expect(mockSave).not.toHaveBeenCalled();
         fireEvent.click(screen.getByTestId('mock-save'));
-        await waitFor(() => expect(mockCreateMutate).toHaveBeenCalledWith(expect.objectContaining({
+        await waitFor(() => expect(mockSave).toHaveBeenCalledOnce());
+        expect(mockSave.mock.calls[0][1].tables.at(-1)).toMatchObject({
             venueId: 'dev-venue-001', floorMapId: 'map-1', shape: 'round', capacity: 4,
-        }), expect.any(Function)));
+        });
     });
 
     // ── Selection and properties panel ──
@@ -807,7 +822,7 @@ describe('FloorEditorShell', () => {
         // the handler is through the mocked component's own callback — which
         // the real UI cannot fire. Assert the handler is inert via the panel.
         expect(screen.getByTestId('mock-topbar')).toHaveAttribute('data-can-rename-floor', 'false');
-        expect(mockFloorUpdate).not.toHaveBeenCalled();
+        expect(mockSave).not.toHaveBeenCalled();
     });
 
     // Given the floors UPDATE bit is absent
@@ -823,7 +838,7 @@ describe('FloorEditorShell', () => {
 
         fireEvent.click(screen.getByTestId('mock-rename-floor'));
 
-        expect(mockFloorUpdate).not.toHaveBeenCalled();
+        expect(mockSave).not.toHaveBeenCalled();
     });
 
     // Given the floors UPDATE bit

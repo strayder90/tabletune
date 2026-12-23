@@ -5,13 +5,13 @@ import {
     getDoc,
     getDocs,
     updateDoc,
-    deleteDoc,
     limit,
     query,
     where,
     orderBy,
     runTransaction,
     serverTimestamp,
+    writeBatch,
 } from 'firebase/firestore';
 import type {
     DocumentReference,
@@ -21,6 +21,8 @@ import type {
 
 import {db} from '@/firebase/firebase';
 import {FirestoreServiceError, isFirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
+import {findReservedTable} from '@/services/reservations';
+import {getTablesByFloorMap} from '@/services/tables';
 import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     FloorMap,
@@ -211,12 +213,8 @@ export async function setActiveFloorMap(_venueId: string, mapId: string): Promis
  *
  * Short-circuits: stops at the first hit without issuing the second query.
  */
-async function isFloorMapInUse(mapId: string): Promise<boolean> {
-    const map = await getFloorMap(mapId);
-
-    // Missing map → nothing to guard; deleteDoc is idempotent.
-    if (!map) return false;
-
+async function isFloorMapInUse(map: FloorMap): Promise<boolean> {
+    const mapId = map.id;
     // Legacy onboarding maps (ownerId only) carry no organizationId — the
     // reference queries then run unscoped. They predate the org model and are
     // never referenced by events/snapshots (both are org-scoped collections),
@@ -252,21 +250,42 @@ async function isFloorMapInUse(mapId: string): Promise<boolean> {
 }
 
 /**
- * Deletes a floor map document by ID.
+ * Deletes a floor map together with its tables, in one commit.
  *
  * Guard: throws {@link FirestoreServiceError} with code `'floor-map-in-use'`
  * when the floor map is still referenced by any event (directly or via snapshot).
  * Message: `'This floor map cannot be deleted because it is already in use by events.'`
+ * Throws `'floor-map-reserved'` when any reservation, past or current, refers to one of its tables.
  */
 export async function deleteFloorMap(mapId: string): Promise<void> {
     try {
-        if (await isFloorMapInUse(mapId)) {
+        const map = await getFloorMap(mapId);
+
+        if (!map) return;
+
+        if (await isFloorMapInUse(map)) {
             throw new FirestoreServiceError(
                 'floor-map-in-use',
                 'This floor map cannot be deleted because it is already in use by events.'
             );
         }
-        await deleteDoc(floorMapDocRef(mapId));
+
+        // Legacy onboarding maps carry no venue or organization, and so have no tables to look up.
+        const tables = map.venueId && map.organizationId ? await getTablesByFloorMap(map.venueId, mapId) : [];
+        const reservedId = await findReservedTable(tables.map(({id}) => id), map.organizationId);
+
+        if (reservedId) {
+            const label = tables.find(({id}) => id === reservedId)?.label ?? '';
+
+            throw new FirestoreServiceError('floor-map-reserved',
+                `This floor map cannot be deleted because table ${label} has a current or past reservation.`);
+        }
+
+        const batch = writeBatch(db);
+
+        tables.forEach(({id}) => batch.delete(doc(db, 'tables', id)));
+        batch.delete(floorMapDocRef(mapId));
+        await batch.commit();
     } catch (error: unknown) {
         if (isFirestoreServiceError(error)) throw error;
         throw mapToFirestoreServiceError(error, `Failed to delete floor map ${mapId}`);

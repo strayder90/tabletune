@@ -73,6 +73,28 @@ describe('useContainerSize', () => {
         expect(result.current.height).toBe(768);
     });
 
+    test.each([
+        ['growing', 1100, 1100],
+        ['shrinking', 700, 900],
+    ])('changes size once while a side panel moves and the canvas is %s', (_, target, during) => {
+        vi.useFakeTimers();
+        const element = document.createElement('div');
+        const resize = (width: number) => act(() => resizeObserverCallback(
+            [{contentRect: {width, height: 600}} as ResizeObserverEntry], null as unknown as ResizeObserver));
+        const {result} = renderHook(() => useContainerSize());
+
+        element.getBoundingClientRect = () => ({width: target}) as DOMRect;
+        act(() => result.current.ref(element));
+        resize(900);
+        act(() => result.current.holdWidth(target, 220));
+        expect(result.current).toMatchObject({width: during, held: true});
+        resize(850);
+        expect(result.current.width).toBe(during);
+        act(() => {vi.runAllTimers();});
+        expect(result.current).toMatchObject({width: target, held: false});
+        vi.useRealTimers();
+    });
+
     test('disconnects observer on unmount', () => {
         const element = document.createElement('div');
         const {result, unmount} = renderHook(() => useContainerSize());

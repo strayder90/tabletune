@@ -8,11 +8,12 @@ import TableLayer from '@modules/floorEditor/components/TableLayer';
 import {StructureLayer} from '@modules/floorEditor/components/StructureLayer';
 import type {FloorCanvasProps, TransformState} from '@modules/floorEditor/types';
 import {MIN_ZOOM, MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
-import {clampPosition} from '@modules/floorEditor/utils/canvasGestures';
+import {claimForPinch, clampPosition} from '@modules/floorEditor/utils/canvasGestures';
 import {zoneRectangle} from '@modules/floorEditor/utils/zoneGeometry';
 import {groupTranslation, type CanvasKey, type CanvasObject} from '@modules/floorEditor/utils/canvasTools';
 import {alignmentGuides, unionBox, type AxisGuide} from '@modules/floorEditor/utils/smartGuides';
 import {GUIDE_X, GUIDE_Y} from '@modules/floorEditor/utils/snapUtils';
+import {pauseHitDetection, resumeHitDetection} from '@modules/floorEditor/utils/hitDetection';
 
 // ── Gesture constants ──
 const DOUBLE_TAP_THRESHOLD = 300; // ms
@@ -78,6 +79,7 @@ function FloorCanvas({
         nodes: {object: CanvasObject; node: Konva.Node}[]} | null>(null);
     const guides = useRef<{vertical: AxisGuide | null; horizontal: AxisGuide | null}>({vertical: null, horizontal: null});
     const guideShape = useRef<Konva.Shape>(null);
+    const marqueeEnd = useRef<{x: number; y: number} | null>(null);
     const marquee = !!editor && !!onMarquee && !panMode && !previewMode && !drawStructureType && !zoneDrawing && !measureMode;
     const canDragStage = !drawStructureType && !zoneDrawing && !measureMode && !marquee;
     const stageDraggable = useRef(canDragStage);
@@ -113,10 +115,7 @@ function FloorCanvas({
 
         if (!stage) return;
         const tr = t ?? transformRef.current;
-        stage.x(tr.x);
-        stage.y(tr.y);
-        stage.scaleX(tr.scale);
-        stage.scaleY(tr.scale);
+        stage.setAttrs({x: tr.x, y: tr.y, scaleX: tr.scale, scaleY: tr.scale});
         stage.batchDraw();
     }, [stageRef, transformRef]);
 
@@ -154,6 +153,8 @@ function FloorCanvas({
 
             if (pointer && stage.getIntersection(pointer)) return;
         }
+
+        if (e.touches.length > 1 && !claimForPinch(stage)) return;
 
         // Disable Konva drag during touch to eliminate conflicting handlers
         stage.draggable(false);
@@ -255,6 +256,8 @@ function FloorCanvas({
         } else if (g.isPinching && e.touches.length === 2) {
             e.preventDefault();
 
+            if (stageRef.current) pauseHitDetection(stageRef.current);
+
             const currentDistance = Math.hypot(
                 e.touches[0].clientX - e.touches[1].clientX,
                 e.touches[0].clientY - e.touches[1].clientY
@@ -292,7 +295,7 @@ function FloorCanvas({
                 g.lastPinchMidY = midY;
             }
         }
-    }, [transformRef, applyTransform]);
+    }, [stageRef, transformRef, applyTransform]);
 
     const handleTouchEnd = useCallback((e: TouchEvent) => {
         const g = gestureRef.current;
@@ -309,6 +312,7 @@ function FloorCanvas({
 
         // All fingers up → clamp & commit, re-enable Konva drag
         if (e.touches.length === 0 && (g.isPanning || g.isPinching)) {
+            resumeHitDetection(stageRef.current);
             clampAndCommit();
             g.isPanning = false;
             g.isPinching = false;
@@ -325,11 +329,13 @@ function FloorCanvas({
         container.addEventListener('touchstart', handleTouchStart, {passive: false});
         container.addEventListener('touchmove', handleTouchMove, {passive: false});
         container.addEventListener('touchend', handleTouchEnd);
+        container.addEventListener('touchcancel', handleTouchEnd);
 
         return () => {
             container.removeEventListener('touchstart', handleTouchStart);
             container.removeEventListener('touchmove', handleTouchMove);
             container.removeEventListener('touchend', handleTouchEnd);
+            container.removeEventListener('touchcancel', handleTouchEnd);
         };
     }, [handleTouchStart, handleTouchMove, handleTouchEnd]);
 
@@ -386,12 +392,25 @@ function FloorCanvas({
     }
 
     const continueDrawing = useCallback(() => {
-        if (drawStart.current) setDrawEnd(stageRef.current?.getRelativePointerPosition() ?? null);
-    }, [stageRef]);
+        if (!drawStart.current) return;
+        const end = stageRef.current?.getRelativePointerPosition() ?? null;
+
+        if (!marquee) {
+            setDrawEnd(end);
+
+            return;
+        }
+        marqueeEnd.current = end;
+        guideShape.current?.getLayer()?.batchDraw();
+    }, [stageRef, marquee]);
 
     function cancelDrawing() {
         drawStart.current = null;
         setDrawEnd(null);
+
+        if (!marqueeEnd.current) return;
+        marqueeEnd.current = null;
+        guideShape.current?.getLayer()?.batchDraw();
     }
 
     function finishDrawing() {
@@ -590,7 +609,7 @@ function FloorCanvas({
                     style={{cursor: drawStructureType || zoneDrawing || measureMode ? 'crosshair' : editor && !panMode && !isDragging ? 'default' : cursorStyle}}
                 >
                     {/* Bottom layer: Grid + room background */}
-                    <Layer>
+                    <Layer listening={false}>
                         <GridLayer
                             showGrid={showGrid}
                             previewMode={previewMode}
@@ -656,9 +675,16 @@ function FloorCanvas({
                             context.setAttr('strokeStyle', GUIDE_COLOR);
                             context.setAttr('lineWidth', 1.5 / scale);
                             context.stroke();
+
+                            if (!drawStart.current || !marqueeEnd.current) return;
+                            const {x, y, width, height} = zoneRectangle(drawStart.current, marqueeEnd.current, roomWidth, roomHeight);
+
+                            context.setAttr('fillStyle', 'rgba(91, 140, 255, 0.15)');
+                            context.fillRect(x, y, width, height);
+                            context.setAttr('strokeStyle', '#5B8CFF');
+                            context.setAttr('lineWidth', 1 / scale);
+                            context.strokeRect(x, y, width, height);
                         }}/>
-                        {marquee && drawStart.current && drawEnd && <Rect {...zoneRectangle(drawStart.current, drawEnd, roomWidth, roomHeight)}
-                            fill='rgba(91, 140, 255, 0.15)' stroke='#5B8CFF' strokeWidth={1} strokeScaleEnabled={false}/>}
                     </Layer>}
                     {drawStart.current && drawEnd && zoneDrawing && (() => {
                         const rect = zoneRectangle(drawStart.current, drawEnd, roomWidth, roomHeight);

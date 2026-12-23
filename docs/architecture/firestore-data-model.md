@@ -707,6 +707,19 @@ limitations.
 `operations_feed` indexes defined ahead of the service code). The JSON file is the source of truth; deploy with
 `firebase deploy --only firestore:indexes`.
 
+### Large floor plans
+
+A floor map keeps its walls, decorations, zones, groups and layer order in its own document. Each table is a separate document,
+because reservations refer to it.
+
+| Firestore limit                  | How the app stays within it                                                                         |
+| -------------------------------- | --------------------------------------------------------------------------------------------------- |
+| 1 MiB per document               | 300 structures and 300 decorations per floor. Save, import and duplicate refuse layouts over 900 kB |
+| 500 writes per commit            | 200 tables per map, so a map with all its tables fits in one atomic commit                          |
+| 40,000 index entries per document | `fieldOverrides` in `firestore.indexes.json` switch off indexing for the layout fields, which no query uses. This also makes saving faster |
+
+The exemptions take effect after the indexes are deployed. Saving works the same without them.
+
 ---
 
 ## PART 7: Security Rules Outline

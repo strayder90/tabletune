@@ -1,4 +1,4 @@
-import {useRef} from 'react';
+import {memo, useRef} from 'react';
 import {Circle, Group, Rect, Text} from 'react-konva';
 import type Konva from 'konva';
 
@@ -15,10 +15,11 @@ import {CanvasHandles} from './EditorTable';
 import {DecorArtwork} from './DecorArtwork';
 import {ShapeArtwork} from './ShapeArtwork';
 
-export function DecorObject({element, selected, editor, roomWidth, roomHeight, step, onSelect, onChange, multiSelection, movesTogether, onGroupMove}: {
+export const DecorObject = memo(function DecorObject({element, selected, editor, roomWidth, roomHeight, step, onSelect, onChange, movesTogether, onGroupMove}: {
     element: DecorElement; selected: boolean; editor: boolean; roomWidth: number; roomHeight: number; step: number;
     onSelect?: (id: string) => void; onChange?: (id: string, changes: Partial<DecorElement>) => void;
-    multiSelection?: boolean; movesTogether?: boolean; onGroupMove?: (id: string, x: number, y: number) => void;
+    /** Selected or grouped with other objects, so it has no resize handles of its own. */
+    movesTogether?: boolean; onGroupMove?: (id: string, x: number, y: number) => void;
 }) {
     const target = useRef<Konva.Group>(null);
     const movable = editor && !element.locked && !!onChange;
@@ -71,7 +72,7 @@ export function DecorObject({element, selected, editor, roomWidth, roomHeight, s
                 <DecorArtwork type={type} width={width} height={height}/>
             </>}
         </Group>
-        {selected && movable && !multiSelection && <CanvasHandles target={target} fixedRatio={type === 'shapeCircle'} freeRotation minSize={4} onCommit={(node) => {
+        {selected && movable && !movesTogether && <CanvasHandles target={target} fixedRatio={type === 'shapeCircle'} freeRotation minSize={4} onCommit={(node) => {
             const nextWidth = Math.max(4, Math.round(width * node.scaleX()));
             const nextHeight = Math.max(4, Math.round(height * node.scaleY()));
             const nextRotation = ((node.rotation() % 360) + 360) % 360;
@@ -86,5 +87,5 @@ export function DecorObject({element, selected, editor, roomWidth, roomHeight, s
             if (position) onChange?.(id, {...position, width: nextWidth, height: nextHeight, rotation: nextRotation});
         }}/>}
     </>;
-}
+});
 

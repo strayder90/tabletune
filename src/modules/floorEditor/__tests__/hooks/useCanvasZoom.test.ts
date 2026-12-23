@@ -1,5 +1,5 @@
 import {describe, expect, test, vi, beforeEach} from 'vitest';
-import {renderHook, act} from '@testing-library/react';
+import {renderHook, act, waitFor} from '@testing-library/react';
 import type Konva from 'konva';
 
 import {useCanvasZoom} from '@modules/floorEditor/hooks/useCanvasZoom';
@@ -31,7 +31,7 @@ function createMockStage(overrides?: {
         x: vi.fn(),
         y: vi.fn(),
         scaleX: vi.fn(),
-        scaleY: vi.fn(),
+        scaleY: vi.fn(), setAttrs: vi.fn(), getLayers: () => [],
         batchDraw: vi.fn(),
         width: vi.fn(),
         height: vi.fn(),
@@ -84,7 +84,7 @@ describe('useCanvasZoom', () => {
             });
 
             // scale should increase from 1 (1 / 0.9 ≈ 1.111...)
-            expect(result.current.scale).toBeGreaterThan(1);
+            expect(result.current.transformRef.current.scale).toBeGreaterThan(1);
         });
 
         test('handleWheel with deltaY > 0 (scroll down) zooms out — scale decreases', () => {
@@ -99,10 +99,10 @@ describe('useCanvasZoom', () => {
             });
 
             // scale should decrease from 1 (1 * 0.9 = 0.9)
-            expect(result.current.scale).toBeLessThan(1);
+            expect(result.current.transformRef.current.scale).toBeLessThan(1);
         });
 
-        test('zoom out clamping — scale does not go below MIN_ZOOM', () => {
+        test('zoom out clamping — scale does not go below MIN_ZOOM', async () => {
             const {result} = renderHook(() => useCanvasZoom(stageRef));
 
             // Zoom out many times to hit the minimum
@@ -116,11 +116,13 @@ describe('useCanvasZoom', () => {
                 });
             }
 
+            // The canvas is already there. The toolbar follows a moment later.
+            expect(result.current.transformRef.current.scale).toBeCloseTo(MIN_ZOOM, 1);
+            await waitFor(() => expect(result.current.scale).toBe(result.current.transformRef.current.scale));
             expect(result.current.scale).toBeGreaterThanOrEqual(MIN_ZOOM);
-            expect(result.current.scale).toBeCloseTo(MIN_ZOOM, 1);
         });
 
-        test('zoom in clamping — scale does not go above MAX_ZOOM', () => {
+        test('zoom in clamping — scale does not go above MAX_ZOOM', async () => {
             const {result} = renderHook(() => useCanvasZoom(stageRef));
 
             // Zoom in many times to hit the maximum
@@ -134,8 +136,9 @@ describe('useCanvasZoom', () => {
                 });
             }
 
+            expect(result.current.transformRef.current.scale).toBeCloseTo(MAX_ZOOM, 1);
+            await waitFor(() => expect(result.current.scale).toBe(result.current.transformRef.current.scale));
             expect(result.current.scale).toBeLessThanOrEqual(MAX_ZOOM);
-            expect(result.current.scale).toBeCloseTo(MAX_ZOOM, 1);
         });
 
         test('handleWheel updates position (pointer-anchored zoom)', () => {
@@ -150,8 +153,29 @@ describe('useCanvasZoom', () => {
             });
 
             // Position should have changed due to pointer-anchored zoom
-            expect(result.current.position.x).not.toBe(0);
-            expect(result.current.position.y).not.toBe(0);
+            expect(result.current.transformRef.current.x).not.toBe(0);
+            expect(result.current.transformRef.current.y).not.toBe(0);
+        });
+
+        test('a press ends a wheel gesture, so it finds what is under the pointer at the new zoom', () => {
+            let listening = true;
+            const layer = {listening: (next = listening) => (listening = next), drawHit: vi.fn()};
+            const onZoom = vi.fn();
+
+            stageRef = {current: {...createMockStage(), getLayers: () => [layer]} as unknown as Konva.Stage};
+            const {result} = renderHook(() => useCanvasZoom(stageRef, undefined, undefined, undefined, undefined, false, 1, onZoom));
+
+            act(() => {
+                result.current.handleWheel({evt: new WheelEvent('wheel', {deltaY: -100}), target: {} as Konva.Node, currentTarget: {} as Konva.Node});
+            });
+            expect(onZoom).toHaveBeenLastCalledWith(11);
+            expect(listening).toBe(false);
+            expect(result.current.scale).toBe(1);
+
+            act(() => {window.dispatchEvent(new Event('pointerdown'));});
+            expect(listening).toBe(true);
+            expect(layer.drawHit).toHaveBeenCalledOnce();
+            expect(result.current.scale).toBeCloseTo(1 / 0.9);
         });
 
         test('handleDragStart sets isDragging to true', () => {
@@ -402,7 +426,7 @@ describe('useCanvasZoom', () => {
             }
 
             // Position should still be within pan bounds
-            const {scale, position} = result.current;
+            const {scale, ...position} = result.current.transformRef.current;
             const minX = 50 - 1200 * scale;
             const maxX = 1200 - 50;
             const minY = 50 - 800 * scale;

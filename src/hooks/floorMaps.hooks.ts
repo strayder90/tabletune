@@ -2,10 +2,11 @@ import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
 import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as floorMapService from '@/services/floorMaps';
+import {duplicateFloorMap} from '@/services/floorPlanPersistence';
 import {FirestoreServiceError} from '@/services/errors';
 import type {FloorMap, CreateFloorMapInput, UpdateFloorMapInput} from '@/types/firestore';
 
-import {floorMapKeys} from './queryKeys';
+import {floorMapKeys, tableKeys} from './queryKeys';
 
 export {FirestoreServiceError} from '@/services/errors';
 
@@ -88,6 +89,23 @@ export function useCreateFloorMap(): UseMutationResult<string, FirestoreServiceE
 }
 
 /**
+ * Copies a floor map with its tables into a new, inactive one. Reservations are not copied.
+ *
+ * Invalidates all floor map queries on success.
+ */
+export function useDuplicateFloorMap(): UseMutationResult<string, FirestoreServiceError, {mapId: string; name: string; createdBy?: string}> {
+    const queryClient = useQueryClient();
+
+    return useMutation<string, FirestoreServiceError, {mapId: string; name: string; createdBy?: string}>({
+        mutationFn: ({mapId, name, createdBy}: {mapId: string; name: string; createdBy?: string}) => duplicateFloorMap(mapId, name, createdBy),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: floorMapKeys.all});
+            queryClient.invalidateQueries({queryKey: tableKeys.all});
+        },
+    });
+}
+
+/**
  * Updates an existing floor map.
  *
  * Invalidates the specific floor map detail and all floor map queries on success.
@@ -149,6 +167,7 @@ export function useDeleteFloorMap(): UseMutationResult<
         onSuccess: (_data: void, params: {venueId: string; mapId: string; organizationId: string}) => {
             queryClient.invalidateQueries({queryKey: floorMapKeys.byVenue(params.venueId, params.organizationId)});
             queryClient.invalidateQueries({queryKey: floorMapKeys.all});
+            queryClient.invalidateQueries({queryKey: tableKeys.all});
         },
     });
 }

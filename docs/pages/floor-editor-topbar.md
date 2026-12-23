@@ -41,7 +41,6 @@ while the controls keep their 48px row; on desktop `env()` resolves to `0`, so t
 | `floorName`         | `string`                           | —       | Current floor map name displayed in the text field     |
 | `isGridVisible`     | `boolean`                          | —       | Grid visibility state (determines GridOn/GridOff icon) |
 | `isPreviewMode`     | `boolean`                          | —       | Whether preview mode is active                         |
-| `zoomLevel`         | `number`                           | —       | Current absolute zoom scale (e.g. `1.0`)               |
 | `zoomPercent`       | `number`                           | —       | Relative zoom percentage (0% = auto-fitted baseline)   |
 | `saveState`         | `'saved' \| 'saving' \| 'unsaved'` | —       | Save state for the indicator                           |
 | `onFloorNameChange` | `(name: string) => void`           | —       | Called when floor name changes on blur                 |
@@ -58,12 +57,16 @@ while the controls keep their 48px row; on desktop `env()` resolves to `0`, so t
 
 ### Import / Export
 
-| Element    | Icon               | Status      | Description                       |
-|------------|--------------------|-------------|-----------------------------------|
-| Import     | `UploadFileIcon`   | Placeholder | Disabled button — not yet wired   |
-| Export     | `FileDownloadIcon` | Placeholder | Disabled button — not yet wired   |
+The **Floor menu** (⋯) holds:
 
-Both buttons are rendered as `<IconButton disabled>` — they are visual placeholders for future import/export functionality.
+| Entry             | Result                                                | Available                                             |
+| ----------------- | ----------------------------------------------------- | ----------------------------------------------------- |
+| Import floor plan | A new, inactive floor map from a TableTune JSON file  | Without unsaved changes, with floor and table CREATE  |
+| Export floor plan | TableTune JSON that can be imported again             | Without unsaved changes                               |
+| Export as image   | PNG of the floor on screen                            | Always, once tables have loaded                       |
+| Export as PDF     | A4 PDF with a page for every floor                    | Always, once tables have loaded                       |
+
+See `floor-canvas.md` for what each file contains.
 
 ### Undo / Redo
 
@@ -138,7 +141,7 @@ The saved state uses a green cloud icon on a neutral chip.
 Preview, Discard, Save and Done use compact controls. Done includes a check icon. The canvas toolbar provides sidebar toggles with pressed states
 and tooltips, and the properties toggle shows or hides the inspector.
 Save is enabled when the editor has pending changes. Discard sits beside Undo and Redo and is disabled
-while saving or after a partial save. Done opens the Unsaved changes dialog when the draft is dirty.
+while saving. Done opens the Unsaved changes dialog when the draft is dirty.
 See [editor sidebars and navigation](floor-canvas.md#editor-sidebars-and-navigation) for the leave options.
 
 ---

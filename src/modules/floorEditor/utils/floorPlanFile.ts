@@ -1,10 +1,17 @@
 import {z} from 'zod';
 
-import {DECOR_TYPES, type CreateTableInput, type FloorMap, type FloorLevelLayout, type Table} from '@/types/firestore';
+import {DECOR_TYPES, type FloorMap, type FloorLevelLayout, type Table} from '@/types/firestore';
 import {floorOrder, portableOrder} from '@/utils/floorOrder';
 import {leaveGroups, remapTableKeys} from '@/utils/objectGroups';
 import {isAreaType} from '@/utils/floorAreas';
-import {MAX_GRID_POINTS, MIN_GRID_STEP} from '@modules/floorEditor/utils/gridUtils';
+import {downloadFile} from '@/utils/download';
+import {MAX_DECOR, MAX_GRID_POINTS, MAX_TABLES, MIN_GRID_STEP} from '@modules/floorEditor/utils/gridUtils';
+import {MAX_STRUCTURES} from '@modules/floorEditor/utils/structureGeometry';
+
+export const FILE_FORMAT = 'tabletune-floor-plan';
+/** Raise this when an older app could no longer read the file, and add an upgrade step to `readPlan`. */
+export const FILE_VERSION = 2;
+export const MAX_FILE_BYTES = 1024 * 1024;
 
 const dimension = z.number().finite().int().min(1).max(100000);
 const coordinate = z.number().finite().min(-100000).max(100000).nullable();
@@ -63,29 +70,60 @@ const floorSchema = z.object({
 });
 
 const layoutSchema = floorSchema.omit({name: true}).extend({
-    structureElements: z.array(structureSchema).max(300),
-    decorElements: z.array(decorSchema).max(300).optional(),
+    structureElements: z.array(structureSchema).max(MAX_STRUCTURES),
+    decorElements: z.array(decorSchema).max(MAX_DECOR).optional(),
     objectOrder: z.array(z.string().max(110)).max(800).optional(),
     objectGroups: z.array(z.object({id: z.string().min(1).max(100),
         keys: z.array(z.string().max(110)).min(2).max(800)}).strict()).max(400).optional(),
     lockedTableIds: z.array(z.string().max(110)).max(200).optional(),
 }).strict();
 
+const headerSchema = z.object({format: z.literal(FILE_FORMAT), version: z.number().int().min(1)});
+
 const planSchema = z.object({
-    format: z.literal('tabletune-floor-plan'),
-    version: z.literal(2),
+    format: z.literal(FILE_FORMAT),
+    version: z.literal(FILE_VERSION),
     floor: layoutSchema.extend({name: floorSchema.shape.name, secondLevel: layoutSchema.optional()}),
-    tables: z.array(tableSchema).max(200),
+    tables: z.array(tableSchema).max(MAX_TABLES),
 }).strict();
 
 const legacyPlanSchema = z.object({
-    format: z.literal('tabletune-floor-plan'),
+    format: z.literal(FILE_FORMAT),
     version: z.literal(1),
     floor: floorSchema.strict(),
-    tables: z.array(tableSchema).max(200),
+    tables: z.array(tableSchema).max(MAX_TABLES),
 }).strict();
 
 export type FloorPlanFile = z.infer<typeof planSchema>;
+
+/** Reads any supported version and upgrades it to the current one. */
+function readPlan(json: unknown): FloorPlanFile {
+    const header = headerSchema.safeParse(json);
+
+    if (!header.success) throw new Error('This file is not a TableTune floor plan.');
+    const {version} = header.data;
+
+    if (version > FILE_VERSION) {
+        throw new Error(`This floor plan was made with a newer version of TableTune (file version ${version}). Update the app and try again.`);
+    }
+
+    if (version === 1) {
+        const {floor, tables} = readWith(legacyPlanSchema, json);
+
+        return {format: FILE_FORMAT, version: FILE_VERSION, floor: {...floor, structureElements: []}, tables};
+    }
+
+    return readWith(planSchema, json);
+}
+
+function readWith<T>(schema: z.ZodType<T>, json: unknown): T {
+    const result = schema.safeParse(json);
+
+    if (result.success) return result.data;
+    const {path, message} = result.error.issues[0];
+
+    throw new Error(`This floor plan file is damaged or was edited. Problem ${path.length ? 'at ' + path.join(' › ') : 'in the file'}: ${message}`);
+}
 
 export function parseFloorPlanFile(text: string): FloorPlanFile {
     let json: unknown;
@@ -96,18 +134,7 @@ export function parseFloorPlanFile(text: string): FloorPlanFile {
         throw new Error('The selected file is not valid JSON.');
     }
 
-    const parsed = planSchema.safeParse(json);
-    const legacy = parsed.success ? null : legacyPlanSchema.safeParse(json);
-
-    if (!parsed.success && !legacy?.success) throw new Error('This file is not a valid TableTune floor plan.');
-
-    let plan: FloorPlanFile;
-
-    if (parsed.success) plan = parsed.data;
-    else if (legacy?.success) plan = {format: legacy.data.format, version: 2,
-        floor: {...legacy.data.floor, structureElements: []}, tables: legacy.data.tables};
-    else throw new Error('This file is not a valid TableTune floor plan.');
-
+    const plan = readPlan(json);
     const labels = new Set<string>();
 
     for (const table of plan.tables) {
@@ -211,7 +238,7 @@ export function serializeFloorPlan(floor: FloorMap, tables: Table[]): FloorPlanF
     };
 
     return {
-        format: 'tabletune-floor-plan', version: 2,
+        format: FILE_FORMAT, version: FILE_VERSION,
         floor: {name: floor.name || 'Floor plan', ...layout(floor, 1),
             ...(floor.secondLevel ? {secondLevel: layout(floor.secondLevel, 2)} : {})},
         tables: tables.map(({label, shape, capacity, positionX, positionY, width, height, rotation, diameter, level}) =>
@@ -221,15 +248,8 @@ export function serializeFloorPlan(floor: FloorMap, tables: Table[]): FloorPlanF
 }
 
 export function downloadFloorPlan(floor: FloorMap, tables: Table[]): void {
+    // An export that could not be imported again would be useless, so it goes through the same checks.
     const content = parseFloorPlanFile(JSON.stringify(serializeFloorPlan(floor, tables)));
-    const blob = new Blob([JSON.stringify(content, null, 2)], {type: 'application/json'});
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
 
-    link.href = url;
-    link.download = `${content.floor.name.replace(/[^a-zA-Z0-9_-]+/g, '-') || 'floor-plan'}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
+    downloadFile(new Blob([JSON.stringify(content)], {type: 'application/json'}), content.floor.name, 'json');
 }
-
-export type ImportedTable = Omit<CreateTableInput, 'venueId' | 'floorMapId'>;

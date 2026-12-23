@@ -1,4 +1,4 @@
-import {useState, type ReactNode} from 'react';
+import {memo, useState, type ReactNode} from 'react';
 import {BrickWall} from 'lucide-react';
 import {Box, ButtonBase, TextField, Typography} from '@mui/material';
 import {CategoryOutlined, ChairOutlined, InterestsOutlined, LayersOutlined, NearMeOutlined} from '@mui/icons-material';
@@ -118,4 +118,4 @@ function DecorChoices({types, canEdit, onPlace}: {types: readonly DecorType[]; c
     </Box>;
 }
 
-export default LibrarySidebar;
+export default memo(LibrarySidebar);

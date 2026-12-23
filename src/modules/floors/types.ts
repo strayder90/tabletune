@@ -29,6 +29,7 @@ export interface FloorMapsTableProps {
     onCreateNew: () => void;
     onRename: (map: FloorMap) => void;
     onSetActive: (mapId: string) => void;
+    onDuplicate: (map: FloorMap) => void;
     onDelete: (map: FloorMap) => void;
     userLookup: Record<string, string>;
 }
@@ -37,6 +38,7 @@ export interface MobileFloorMapCardProps {
     floorMap: FloorMap;
     onRename: (map: FloorMap) => void;
     onSetActive: (mapId: string) => void;
+    onDuplicate: (map: FloorMap) => void;
     onDelete: (map: FloorMap) => void;
 }
 
@@ -103,6 +105,9 @@ export interface UseFloorMapsReturn {
     handleRename: (mapId: string, newName: string) => void;
     handleDelete: (mapId: string) => void;
     handleSetActive: (mapId: string) => void;
+    /** Creates an inactive copy with all tables and no reservations. */
+    handleDuplicate: (map: FloorMap) => void;
+    isDuplicating: boolean;
     handleOpenEditor: (mapId: string) => void;
     handleRetry: () => void;
     successMessage: string | null;

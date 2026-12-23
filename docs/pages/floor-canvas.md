@@ -18,7 +18,7 @@ flowchart LR
 
 ## Rendering and selection
 
-The venue editor composes `FloorEditorShell` with `FloorCanvas`, `GridLayer`, `TableLayer`, and `TableShape`. The event floor page uses the shared canvas for operational display. Gesture and snapping utilities live in `src/modules/floorEditor/utils/`. Table status is derived, not stored, through `useTableStatusMap`. Editor selection renders a static, non-red primary-blue ring (`#5B8CFF`) with no overlay or animation; the high-visibility red ring (`#F87171`) plus a body-matching red overlay pulsing from opacity 0.2 to 0.6 is reserved for the event-floor operational surfaces (`EventFloorPage`, `EventAllTablesPage`, `ReservationFloorPlanPage`, which pass `previewMode + tableClickable`). Status-body colors remain unchanged. The dashboard preview projects the shared table dimensions, seat geometry, surface colors, and floor structures into HTML. It retains its read-only layout and status strokes. On `EventFloorPage` the header includes a subtitle and an accessible `recenter floor map` control (`CenterFocusStrong` → `fitToScreen`), and the page applies the shared subtle radial background.
+The venue editor composes `FloorEditorShell` with `EditorCanvas` (zoom, position and size), `FloorCanvas`, `GridLayer`, `TableLayer`, and `TableShape`. The event floor page uses the shared canvas for operational display. Gesture and snapping utilities live in `src/modules/floorEditor/utils/`. Table status is derived, not stored, through `useTableStatusMap`. Editor selection renders a static, non-red primary-blue ring (`#5B8CFF`) with no overlay or animation; the high-visibility red ring (`#F87171`) plus a body-matching red overlay pulsing from opacity 0.2 to 0.6 is reserved for the event-floor operational surfaces (`EventFloorPage`, `EventAllTablesPage`, `ReservationFloorPlanPage`, which pass `previewMode + tableClickable`). Status-body colors remain unchanged. The dashboard preview projects the shared table dimensions, seat geometry, surface colors, and floor structures into HTML. It retains its read-only layout and status strokes. On `EventFloorPage` the header includes a subtitle and an accessible `recenter floor map` control (`CenterFocusStrong` → `fitToScreen`), and the page applies the shared subtle radial background.
 
 ## Editor sidebars and navigation
 
@@ -52,8 +52,7 @@ the color. HEX fields also commit valid values on blur.
 
 Pan mode clears the selection and allows dragging the canvas over tables or structures without moving them.
 Switch back to selection mode to edit objects. Leaving with unsaved changes opens an Unsaved changes dialog.
-The dialog shows a warning icon. Close or No returns to the editor. Yes exits and loses the remaining unsaved changes. If a partial save occurred,
-already saved changes remain in place.
+The dialog shows a warning icon. Close or No returns to the editor. Yes exits and loses the unsaved changes.
 
 ## Structural elements
 
@@ -172,10 +171,11 @@ Every action is one undo step.
 | Space and drag | Pan |
 
 On a Mac, Cmd replaces Ctrl. Shortcuts do nothing while typing in a field or while a dialog or menu is open. To pan with the mouse,
-use Space, the Pan tool or the middle button; one finger on an empty spot still pans on touch screens.
+use Space, the Pan tool or the middle button; one finger on an empty spot still pans on touch screens. Two fingers zoom, also when
+they rest on objects, which stay where they are. While one finger is dragging an object, a second finger is ignored.
 
-Before a save that deletes tables along with other changes, the editor checks them all for reservations. If one is reserved,
-nothing is written.
+Before a save that deletes tables, the editor asks whether any of them is reserved. If one is, nothing is written and the
+message names it. Undo the deletion to save the other changes.
 
 The library groups structural tools in a collapsible section with icons. Select a tool to place an element or draw a wall. Draw wall shows an inline drag instruction. One finger draws on touch
 screens, and a second finger cancels the wall and zooms instead.
@@ -204,13 +204,13 @@ where an operational view resolves the original floor.
 ## How it works
 
 1. **Entry point:** `floor-maps/floors/:floorMapId/edit` renders `VenueFloorEditorPage`; `operations/events/:eventId/floors/:floorId` renders `EventFloorPage`.
-2. **Components:** `FloorEditorShell`, `FloorCanvas`, `GridLayer`, `TableLayer`, `TableShape`, `LibrarySidebar`, `PropertiesPanel`, `StatusBar`, `FloorEditorTopBar`, `ReservationFormDialog`.
-3. **Hooks / state:** `useFloorDraft` stages edits in memory and supports undo/redo before saving. `useFloorEditorHistory` serializes permission-checked writes and exposes errors. `useCanvasZoom`, `useSelection` and `useContainerSize` manage canvas interaction. Query keys include `floorMapKeys` and `tableKeys`.
+2. **Components:** `FloorEditorShell`, `EditorCanvas`, `FloorCanvas`, `GridLayer`, `TableLayer`, `TableShape`, `LibrarySidebar`, `PropertiesPanel`, `StatusBar`, `FloorEditorTopBar`, `ReservationFormDialog`.
+3. **Hooks / state:** `useFloorDraft` stages edits in memory and supports undo/redo before saving. `useFloorPersistence` checks permissions, writes a whole draft in one commit and imports files. `useCanvasZoom`, `useSelection` and `useContainerSize` manage canvas interaction. Query keys include `floorMapKeys` and `tableKeys`.
 4. **Services called:** `src/services/floorMaps.ts`, `src/services/tables.ts`, `src/services/eventFloorMaps.ts` (`createEventWithSnapshot`), `src/services/events.ts`, `src/services/reservations.ts`, `src/services/guests.ts` (`findOrCreateGuest`).
 5. **Collections accessed:** `floorMaps`, `tables`, `events`, `eventFloorMaps`, `reservations`, `guestProfiles`.
 6. **Authorization checks:** Venue editor requires `floors:UPDATE`; `EventFloorPage` requires `events:READ`; preview surfaces use `floorPreview.view` through `Can`.
-7. **Save behaviour:** Edits appear immediately in the local draft. Save writes the queued changes in order and refreshes query caches. Discard restores the last loaded state before saving starts. A failed save can leave some changes persisted; retry Save to finish the remaining commands. Deletion is refused when a reservation references the table.
-   Discard is next to Undo and Redo in the canvas toolbar and is unavailable while saving or after a partial save.
+7. **Save behaviour:** Edits appear immediately in the local draft. Save compares the draft with the floor it started from (`utils/floorPlanChanges.ts`) and writes only the difference, in one atomic commit (`saveFloorPlan`). Either everything is saved or nothing is, so a failed save leaves the draft intact to correct and save again. Fields changed elsewhere since the draft began are left alone unless the draft changed them too. Discard restores the last loaded state. Deletion is refused when a reservation references the table.
+   Discard is next to Undo and Redo in the canvas toolbar and is unavailable while saving.
    Read-only and error notices use the shared information and error banners.
 8. **Error handling:** `ReservationFormDialog` validates inline; `ErrorState`/`ErrorDialog` and normalized service errors surface canvas and save failures. `VenueFloorEditorPage` waits for the map query and shows `ErrorDialog` with a Back to Floor Maps action when the map is missing or fails to load.
 
@@ -220,8 +220,9 @@ where an operational view resolves the original floor.
 - Snapshots are immutable (`update: false` in rules); a new snapshot is created instead of editing one.
 - "Real-time" status is opt-in 30-second polling, not `onSnapshot`.
 - The venue editor supports table placement, drag, resize and rotation handles, numeric properties, snapping, preview, zones, multi-select, groups, locks, layers and keyboard shortcuts.
-- Import and export use versioned TableTune JSON. Export validates the file before download. Import validates size (1 MB), geometry, unique labels and grid density, then creates a new inactive floor with new table IDs in one batch. Reservations and ownership IDs are never copied. Import requires floor and table creation permissions.
-- Drafts live in memory until Save. Leaving the editor with unsaved changes prompts for confirmation, and browser unload requests a warning. Import and export require a clean draft. While saving or after a partial save, editing controls are disabled. After a partial save, discard is unavailable and Save retries the remaining commands. Undo/redo is local to the editor session. Table deletion checks existing reservation references before deleting. This client-side check is not atomic with concurrent reservation creation. History checks can also detect changes made elsewhere before replay, although the read and write are separate operations.
+- **JSON** import and export use a versioned TableTune file. Export validates the file before download. Import accepts versions 1 and 2, checks size (1 MB), geometry, unique labels and grid density, and says where a damaged file is wrong or that it needs a newer app. It creates a new inactive floor in one commit and gives every table, structure, decoration and group a new ID, keeping their relationships, look and layer order. Unknown fields are refused, so reservations, guests and ownership IDs can never come in. Import requires floor and table creation permissions. When a change makes the file unreadable for older apps, raise `FILE_VERSION` and add an upgrade step in `floorPlanFile.ts`.
+- **Image and PDF** export is in the same menu. `FloorImageExport` draws the floor once out of sight with the same `FloorCanvas` in preview mode, so grid, selection and zoom never show. PNG holds the floor on screen, at most 4,096 pixels on its longest side. PDF has an A4 page for every floor, turned to suit the room. Both show the draft as it is, saved or not. `utils/imagePdf.ts` writes the PDF without a library.
+- Drafts live in memory until Save. Leaving the editor with unsaved changes prompts for confirmation, and browser unload requests a warning. JSON import and export require a clean draft. Editing controls are disabled while saving. Undo/redo is local to the editor session. Table deletion checks existing reservation references before deleting. This client-side check is not atomic with concurrent reservation creation. History checks can also detect changes made elsewhere before replay, although the read and write are separate operations.
 
 ## Constants
 
@@ -249,3 +250,22 @@ Written while the first version was built. Open only the one you need.
 
 Related: [Event floor](event-floor.md), [Floor maps](floor-maps.md), [Tables](tables.md),
 [target-state specification](../architecture/floor-editor-spec.md).
+
+## Speed on large floors
+
+The editor is meant to stay quick at the limit of 200 tables per floor map.
+
+- Canvas objects (`TableShape`, `StructureObject`, `DecorObject`) are memoized, so selecting or moving one draws only that one
+  again in React. Pass them handlers through `useStableCallback`, and keep the identity of objects that did not change.
+- All chairs of a table are one Konva shape. Draw repeated details in one `sceneFunc` rather than as separate nodes.
+- Do not give a shape both a stroke and a shadow without `shadowForStrokeEnabled={false}`. Konva otherwise paints it through a
+  second canvas as large as the screen.
+- Furniture, chairs and table shadows are painted once per kind, size and zoom step by `drawSprite` and then reused as a
+  picture. Everything that changes the look must be part of its key.
+- Zoom, position and size live in `EditorCanvas`, not in `FloorEditorShell`, so they never render the panels. Values that
+  change many times a second (zoom percentage, mouse position) are a `LiveValue`, read only by the component that shows them.
+- Library, toolbar, properties and canvas are memoized. The shell passes them handlers from `useStableHandlers`.
+- The canvas follows every wheel step directly. React state follows 150 ms after the last step, or at once when something is
+  pressed. During a wheel or pinch zoom `pauseHitDetection` skips the hidden canvas Konva uses to find clicked objects.
+- When a side panel opens or closes, `holdWidth` keeps the canvas at the larger of the two widths and centred while the panel
+  moves, so the floor is drawn once and not on every frame.

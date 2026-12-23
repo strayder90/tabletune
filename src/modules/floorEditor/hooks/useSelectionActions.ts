@@ -45,7 +45,8 @@ export function useSelectionActions({
     const clipboard = useRef<{clip: CanvasClip; level: FloorLevel; pasted: number} | null>(null);
     const groups = floor?.objectGroups ?? NO_GROUPS;
     const lockedTables = floor?.lockedTableIds ?? [];
-    const selected = movable.filter(({key}) => selection.includes(key));
+    const selectedKeys = new Set(selection);
+    const selected = movable.filter(({key}) => selectedKeys.has(key));
     const source: CanvasClip = {tables, structures, decor, groups, order};
 
     function isLocked(key: string): boolean {
@@ -57,9 +58,9 @@ export function useSelectionActions({
 
     /** What a drag or an arrow key moves: the selection, or the group the object belongs to. */
     function movingWith(keys: CanvasKey[]): CanvasObject[] {
-        const all = expandGroups(keys, groups);
+        const all = new Set(expandGroups(keys, groups));
 
-        return movable.filter(({key}) => all.includes(key));
+        return movable.filter(({key}) => all.has(key));
     }
 
     function moveObjects(objects: CanvasObject[], x: number, y: number, label: string, mergeKey?: string) {

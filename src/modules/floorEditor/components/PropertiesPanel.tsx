@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useMemo, useState, type JSX} from 'react';
+import {memo, useCallback, useEffect, useMemo, useState, type JSX} from 'react';
 import {Alert, Box, Button, CircularProgress, Divider, MenuItem, Paper, TextField, Typography, Tabs, Tab} from '@mui/material';
 import {ContentCopyOutlined, DeleteOutlined, LockOpenOutlined, LockOutlined} from '@mui/icons-material';
 
@@ -700,4 +700,4 @@ function PropertiesPanel({
     );
 }
 
-export default PropertiesPanel;
+export default memo(PropertiesPanel);

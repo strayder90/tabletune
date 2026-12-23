@@ -142,7 +142,7 @@ function DeleteFloorMapDialog({
                             >
                                 {floorMap?.name || 'this floor map'}
                             </Box>
-                            ?
+                            {' '}and all its tables? This cannot be undone.
                         </Typography>
                     ) : (
                         <>

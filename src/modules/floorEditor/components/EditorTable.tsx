@@ -1,9 +1,10 @@
-import {useLayoutEffect, useRef, type RefObject} from 'react';
-import {Rect, Transformer} from 'react-konva';
+import {useLayoutEffect, useMemo, useRef, type RefObject} from 'react';
+import {Shape, Transformer} from 'react-konva';
 import type Konva from 'konva';
 
 import type {TableShapeProps} from '../types';
-import {getTableSeats, CHAIR_SURFACE} from '../utils/tableUtils';
+import {CHAIR_SURFACE, TABLE_SURFACE, getCornerRadius, getTableSeats, seatBounds} from '../utils/tableUtils';
+import {drawSprite} from '../utils/canvasSprite';
 import {transformedTable} from '../utils/editorGeometry';
 
 interface Size {
@@ -60,11 +61,68 @@ export function TableHandles({target, width, height, table, panBoundsConfig, onE
     return <CanvasHandles target={target} fixedRatio={round || table.shape === 'square'} onCommit={commit}/>;
 }
 
-export function TableSeats({width, height, table}: Size & Pick<TableShapeProps, 'table'>) {
+export interface TableShadow {
+    color: string;
+    blur: number;
+    offsetY: number;
+}
+
+// Room for the shadow around the chairs.
+const MARGIN = 14;
+
+/**
+ * Everything under the tabletop: the chairs and the shadow the tabletop throws on them.
+ *
+ * One shape per table. A floor of 150 tables would otherwise draw 700 more objects on every frame.
+ */
+export function TableSeats({width, height, table, shadow}: Size & Pick<TableShapeProps, 'table'> & {shadow: TableShadow}) {
+    const {shape, capacity} = table;
+    const {color, blur, offsetY} = shadow;
+    const seats = useMemo(() => getTableSeats({shape, capacity}, width, height), [shape, capacity, width, height]);
+    const top = shape === 'round' ? {x: -width / 2, y: -height / 2, width, height} : {x: 0, y: 0, width, height};
+    const bounds = seats.length ? seatBounds(seats) : top;
+    const left = Math.min(bounds.x, top.x) - MARGIN;
+    const upper = Math.min(bounds.y, top.y) - MARGIN;
+    const area = {x: left - bounds.x, y: upper - bounds.y,
+        width: Math.max(bounds.x + bounds.width, top.x + width) + MARGIN - left,
+        height: Math.max(bounds.y + bounds.height, top.y + height) + MARGIN - upper};
+
+    return <Shape name='table-seats' {...bounds} listening={false} sceneFunc={({_context}) => drawSprite(_context,
+        ['table', shape, capacity, width, height, color].join(), area, (context, scale) => {
+            context.translate(-bounds.x, -bounds.y);
+            drawSeats(context, seats);
+            context.shadowColor = color;
+            context.shadowBlur = blur * scale;
+            context.shadowOffsetY = offsetY * scale;
+            context.beginPath();
+
+            if (shape === 'round') context.arc(0, 0, width / 2, 0, Math.PI * 2);
+            else context.roundRect(0, 0, width, height, getCornerRadius(shape));
+            context.fillStyle = TABLE_SURFACE.bottom;
+            context.fill();
+        })}/>;
+}
+
+function drawSeats(canvas: CanvasRenderingContext2D, seats: ReturnType<typeof getTableSeats>) {
     const {top, middle, bottom} = CHAIR_SURFACE;
 
-    return <>{getTableSeats(table, width, height).map((seat, index) =>
-        <Rect key={index} name='table-seat' {...seat}
-            fillLinearGradientStartPoint={{x: 0, y: 0}} fillLinearGradientEndPoint={{x: 0, y: seat.height}}
-            fillLinearGradientColorStops={seat.fill ? undefined : [0, top, 0.18, middle, 1, bottom]}/>)}</>;
+    for (const seat of seats) {
+        canvas.save();
+        canvas.translate(seat.x, seat.y);
+        canvas.rotate(seat.rotation * Math.PI / 180);
+        canvas.translate(-seat.offsetX, -seat.offsetY);
+        const surface = canvas.createLinearGradient(0, 0, 0, seat.height);
+
+        surface.addColorStop(0, top);
+        surface.addColorStop(0.18, middle);
+        surface.addColorStop(1, bottom);
+        canvas.beginPath();
+        canvas.roundRect(0, 0, seat.width, seat.height, seat.cornerRadius);
+        canvas.fillStyle = seat.fill ?? surface;
+        canvas.fill();
+        canvas.strokeStyle = seat.stroke;
+        canvas.lineWidth = seat.strokeWidth;
+        canvas.stroke();
+        canvas.restore();
+    }
 }

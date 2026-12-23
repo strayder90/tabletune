@@ -283,5 +283,13 @@
             ]
         }
     ],
-    "fieldOverrides": []
+    "fieldOverrides": [
+        {"collectionGroup": "floorMaps", "fieldPath": "structureElements", "indexes": []},
+        {"collectionGroup": "floorMaps", "fieldPath": "decorElements", "indexes": []},
+        {"collectionGroup": "floorMaps", "fieldPath": "objectOrder", "indexes": []},
+        {"collectionGroup": "floorMaps", "fieldPath": "objectGroups", "indexes": []},
+        {"collectionGroup": "floorMaps", "fieldPath": "lockedTableIds", "indexes": []},
+        {"collectionGroup": "floorMaps", "fieldPath": "secondLevel", "indexes": []},
+        {"collectionGroup": "eventFloorMaps", "fieldPath": "canvasData", "indexes": []}
+    ]
 }

@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useRef} from 'react';
+import {memo, useCallback, useEffect, useRef} from 'react';
 import type React from 'react';
 import Konva from 'konva';
 import {Group, Circle, Rect, Text} from 'react-konva';
@@ -16,6 +16,9 @@ const OPERATIONAL_HIGHLIGHT_COLOR = '#F87171';
 
 // Mirrors theme.palette.primary.main — a calm, non-alarming editor selection cue.
 const EDITOR_SELECTION_COLOR = '#5B8CFF';
+
+// How far chairs stick out from the tabletop.
+const SEAT_REACH = 13;
 
 // The operational overlay never fades below its 0.2 baseline, so status colors stay legible.
 const SELECTION_OVERLAY_PEAK_OPACITY = 0.6;
@@ -62,9 +65,10 @@ function TableShape({
 
     // Active status tables get a thicker border and subtle glow matching the status color
     const isStatusActive = effectiveStatus !== 'free';
-    const statusGlow = isStatusActive
-        ? {shadowColor: colors.stroke, shadowBlur: 8, shadowOpacity: 0.3}
-        : {shadowColor: '#040912', shadowBlur: 5, shadowOffsetY: 3, shadowOpacity: 0.6};
+    const shadow = isStatusActive
+        // The last two digits are 30% opacity.
+        ? {color: colors.stroke + '4D', blur: 8, offsetY: 0}
+        : {color: 'rgba(4, 9, 18, 0.6)', blur: 5, offsetY: 3};
     const borderWidth = isStatusActive ? 3 : 2;
 
     // Selection is visible in the editor and in preview mode when tables are
@@ -121,7 +125,8 @@ function TableShape({
         fillLinearGradientColorStops: handles ? [0, '#465F92', 1, '#2B4169'] : [0, TABLE_SURFACE.top, 1, TABLE_SURFACE.bottom],
         stroke: handles ? '#6598FF' : editor ? '#9FAABC' : colors.stroke,
         strokeWidth: editor ? 1.4 : borderWidth,
-        ...statusGlow,
+        // Chairs do not take clicks themselves, so the tabletop reaches out over them.
+        hitStrokeWidth: SEAT_REACH * 2,
     };
 
     const shapeEl: React.JSX.Element = shape === 'round'
@@ -279,7 +284,7 @@ function TableShape({
                 onDragEnd={handleDragEnd}
                 onDragMove={handleDragMove}
             >
-                <TableSeats width={tableWidth} height={tableHeight} table={table}/>
+                <TableSeats width={tableWidth} height={tableHeight} table={table} shadow={shadow}/>
                 {shapeEl}
 
                 {selectionOverlayEl}
@@ -306,4 +311,4 @@ function TableShape({
     );
 }
 
-export default TableShape;
+export default memo(TableShape);

@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {memo, useEffect, useMemo, useState} from 'react';
 import {Box, Button, Checkbox, FormControlLabel, TextField, ToggleButton, ToggleButtonGroup, Typography} from '@mui/material';
 import {Checklist} from '@mui/icons-material';
 
@@ -9,7 +9,7 @@ import {InspectorSection} from './InspectorSection';
 
 type Mode = 'row' | 'grid' | 'renumber';
 
-export function TableLayoutPanel({tables, allTables = tables, selectedId, roomWidth, roomHeight, canCreate, canUpdate, onPreview, onApply}: {
+export const TableLayoutPanel = memo(function TableLayoutPanel({tables, allTables = tables, selectedId, roomWidth, roomHeight, canCreate, canUpdate, onPreview, onApply}: {
     allTables?: Table[];
     tables: Table[]; selectedId: string | null; roomWidth: number; roomHeight: number; canCreate: boolean; canUpdate: boolean;
     onPreview: (preview: LayoutPreview | null) => void; onApply: (changes: LayoutChanges) => void;
@@ -120,4 +120,4 @@ export function TableLayoutPanel({tables, allTables = tables, selectedId, roomWi
             </Box>
         </Box>
     </InspectorSection>;
-}
+});

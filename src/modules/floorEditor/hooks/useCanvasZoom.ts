@@ -1,4 +1,4 @@
-import React, {useState, useCallback, useLayoutEffect, useRef} from 'react';
+import React, {useState, useCallback, useEffect, useLayoutEffect, useRef} from 'react';
 import type Konva from 'konva';
 
 import type {
@@ -23,6 +23,12 @@ import {
     computePointerAnchoredZoom,
 } from '@modules/floorEditor/utils/canvasGestures';
 import type {TransformState} from '@modules/floorEditor/utils/canvasGestures';
+import {pauseHitDetection, resumeHitDetection} from '@modules/floorEditor/utils/hitDetection';
+
+// The canvas itself follows every wheel step. React hears about it once the wheel has been still for this long.
+const WHEEL_SETTLE_MS = 150;
+
+const relativeTo = (fitScale: number, scale: number) => Math.round((scale / fitScale - 1) * 100);
 
 const INITIAL_STATE: CanvasState = {scale: 1, position: {x: 0, y: 0}};
 
@@ -35,7 +41,9 @@ export function useCanvasZoom(
     roomWidth?: number,
     roomHeight?: number,
     isPreviewMode?: boolean,
-    layoutKey?: string | number
+    layoutKey?: string | number,
+    /** Reports every zoom step at once, before `relativeZoom` follows. */
+    onZoom?: (_relativeZoom: number) => void
 ): UseCanvasZoomReturn {
     const [canvasState, setCanvasState] = useState<CanvasState>(INITIAL_STATE);
     const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -58,10 +66,8 @@ export function useCanvasZoom(
 
         if (!stage) return;
 
-        stage.x(t.x);
-        stage.y(t.y);
-        stage.scaleX(t.scale);
-        stage.scaleY(t.scale);
+        // One update. Setting the values one by one would reset the position of every object four times.
+        stage.setAttrs({x: t.x, y: t.y, scaleX: t.scale, scaleY: t.scale});
         stage.batchDraw();
     }, [stageRef]);
 
@@ -73,6 +79,32 @@ export function useCanvasZoom(
             position: {x: t.x, y: t.y},
         });
     }, []);
+
+    const wheelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const settleWheel = useCallback(() => {
+        if (wheelTimer.current === null) return;
+        clearTimeout(wheelTimer.current);
+        wheelTimer.current = null;
+        resumeHitDetection(stageRef.current);
+        commitTransform();
+    }, [stageRef, commitTransform]);
+
+    // A press must find the object under it and start from the right zoom, even in the middle of a wheel gesture.
+    useEffect(() => {
+        window.addEventListener('pointerdown', settleWheel, true);
+
+        return () => {
+            window.removeEventListener('pointerdown', settleWheel, true);
+
+            if (wheelTimer.current !== null) clearTimeout(wheelTimer.current);
+        };
+    }, [settleWheel]);
+
+    // Until then the props of the stage are behind, and a render for another reason would put them back.
+    useLayoutEffect(() => {
+        if (wheelTimer.current !== null) applyTransform(transformRef.current);
+    });
 
     // ── Cancel all ongoing animations ──
     const cancelAnimations = useCallback(() => {
@@ -144,7 +176,7 @@ export function useCanvasZoom(
         if (!prev || (prev.width === containerSize.width && prev.height === containerSize.height)) return;
         const {width, height} = containerSize;
         const {x, y, scale} = transformRef.current;
-        // Preserve the world point at the viewport center through every sidebar animation frame.
+        // Preserve the world point at the viewport center when a side panel opens or closes.
         // Clamping here would accumulate movement as the canvas grows and shrinks.
         const position = {
             x: x + (width - prev.width) / 2,
@@ -201,10 +233,14 @@ export function useCanvasZoom(
             }
 
             transformRef.current = clampedTransform;
+            pauseHitDetection(stage);
             applyTransform(clampedTransform);
-            commitTransform();
+            onZoom?.(relativeTo(autoFitScaleRef.current, clampedTransform.scale));
+
+            if (wheelTimer.current !== null) clearTimeout(wheelTimer.current);
+            wheelTimer.current = setTimeout(settleWheel, WHEEL_SETTLE_MS);
         },
-        [stageRef, panBoundsConfig, containerSize, cancelAnimations, applyTransform, commitTransform]
+        [stageRef, panBoundsConfig, containerSize, cancelAnimations, applyTransform, settleWheel, onZoom]
     );
 
     // ── Mouse drag ──
@@ -351,7 +387,7 @@ export function useCanvasZoom(
         commitTransform();
     }, [panBoundsConfig, containerSize, cancelAnimations, applyTransform, commitTransform]);
 
-    const relativeZoom = Math.round(((canvasState.scale / autoFitScaleRef.current) - 1) * 100);
+    const relativeZoom = relativeTo(autoFitScaleRef.current, canvasState.scale);
 
     return {
         scale: canvasState.scale,

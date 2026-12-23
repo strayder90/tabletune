@@ -9,11 +9,13 @@ import {useUsersByOrganization} from '@/hooks/users.hooks';
 import {
     useFloorMapsByVenue,
     useCreateFloorMap,
+    useDuplicateFloorMap,
     useUpdateFloorMap,
     useSetActiveFloorMap,
     useDeleteFloorMap,
 } from '@/hooks/floorMaps.hooks';
 import {floorMapKeys} from '@/hooks/queryKeys';
+import {copyName} from '@modules/floors/utils/floorMapUtils';
 import {getFloorMapUsage} from '@/services/floorMaps';
 import type {FloorMap, FloorMapUsageEvent} from '@/types/firestore';
 import type {
@@ -84,6 +86,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
     }, [usersData]);
 
     const createMutation = useCreateFloorMap();
+    const duplicateMutation = useDuplicateFloorMap();
     const renameMutation = useUpdateFloorMap();
     const setActiveMutation = useSetActiveFloorMap();
     const deleteMutation = useDeleteFloorMap();
@@ -298,6 +301,25 @@ export function useFloorMaps(): UseFloorMapsReturn {
         [setActiveMutation, venueId, organizationId, queryClient]
     );
 
+    const handleDuplicate = useCallback(
+        (map: FloorMap) => {
+            // A second tap while the first copy is being written would create two.
+            if (duplicateMutation.isPending) return;
+            setSetActiveError(null);
+            const name = copyName(map.name, (floorMapsQueryRaw.data ?? []).map((item) => item.name));
+
+            duplicateMutation.mutate({mapId: map.id, name, createdBy: user?.uid}, {
+                onSuccess: () => {
+                    setSuccessMessage(`Created ${name}. The copy is inactive.`);
+                },
+                onError: (error) => {
+                    setSetActiveError(error.message);
+                },
+            });
+        },
+        [duplicateMutation, floorMapsQueryRaw.data, user?.uid]
+    );
+
     const handleDelete = useCallback(
         (mapId: string) => {
             setDeleteError(null);
@@ -380,6 +402,8 @@ export function useFloorMaps(): UseFloorMapsReturn {
         handleRename,
         handleDelete,
         handleSetActive,
+        handleDuplicate,
+        isDuplicating: duplicateMutation.isPending,
         handleOpenEditor,
         handleRetry,
         successMessage,

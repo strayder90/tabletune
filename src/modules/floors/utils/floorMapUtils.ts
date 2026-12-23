@@ -135,3 +135,19 @@ export function isValidHexColor(color: string | null | undefined): boolean {
 
     return /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/.test(color);
 }
+
+const MAX_NAME_LENGTH = 100;
+
+/**
+ * Names a duplicated floor map: "Terrace" → "Terrace copy", then "Terrace copy 2".
+ */
+export function copyName(name: string, existing: string[]): string {
+    const taken = new Set(existing.map((item) => item.trim().toLowerCase()));
+
+    for (let number = 1; ; number++) {
+        const suffix = number === 1 ? ' copy' : ` copy ${number}`;
+        const candidate = name.trim().slice(0, MAX_NAME_LENGTH - suffix.length) + suffix;
+
+        if (!taken.has(candidate.toLowerCase())) return candidate;
+    }
+}

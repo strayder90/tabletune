@@ -7,7 +7,7 @@ import type {CanvasKey} from '@modules/floorEditor/utils/canvasTools';
 import FloorEditorShell from '@modules/floorEditor/components/FloorEditorShell';
 
 const mocks = vi.hoisted(() => ({
-    bits: new Set<string>(), canvas: {} as unknown, tables: [] as unknown[], draft: undefined as unknown,
+    bits: new Set<string>(), panelRenders: 0, canvas: {} as unknown, tables: [] as unknown[], draft: undefined as unknown,
 }));
 
 vi.mock('@modules/floorEditor/components/FloorCanvas', async () => {
@@ -21,7 +21,12 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', async () => {
     }};
 });
 vi.mock('@modules/floorEditor/components/LibrarySidebar', () => ({
-    FLOOR_DRAG_TYPE: 'table', STRUCTURE_DRAG_TYPE: 'structure', DECOR_DRAG_TYPE: 'decor', default: () => null,
+    FLOOR_DRAG_TYPE: 'table', STRUCTURE_DRAG_TYPE: 'structure', DECOR_DRAG_TYPE: 'decor',
+    default: () => {
+        mocks.panelRenders++;
+
+        return null;
+    },
 }));
 vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({default: () => null}));
 vi.mock('@modules/floorEditor/components/PropertiesPanel', () => ({
@@ -32,8 +37,8 @@ vi.mock('@modules/floorEditor/hooks/useCanvasZoom', () => ({
     useCanvasZoom: () => ({scale: 1, position: {x: 0, y: 0}, relativeZoom: 0, transformRef: {current: {x: 0, y: 0, scale: 1}}}),
 }));
 vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: () => ({data: mocks.tables, isLoading: false, isError: false})}));
-vi.mock('@modules/floorEditor/hooks/useFloorEditorHistory', () => ({
-    useFloorEditorHistory: () => ({history: [], saveState: 'saved', error: null, busy: false, clearError: vi.fn()}),
+vi.mock('@modules/floorEditor/hooks/useFloorPersistence', () => ({
+    useFloorPersistence: () => ({save: vi.fn(), error: null, busy: false, setError: vi.fn()}),
 }));
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: () => ({isReady: true, can: (resource: string, action: number) => mocks.bits.has(`${resource}:${action}`)}),
@@ -83,6 +88,19 @@ describe('floor editor interactions', () => {
         expect(selected()).toEqual(['table:a', 'decor:c']);
         click('table:b');
         expect(selected()).toEqual(['table:b']);
+    });
+
+    it('follows the mouse in the status bar without rendering the panels', () => {
+        const media = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({matches: query.includes('min-width: 1536px'), media: query,
+            addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn()}) as unknown as MediaQueryList);
+
+        setup();
+        const renders = mocks.panelRenders;
+
+        act(() => canvas().onMouseMove?.({x: 120, y: 80}));
+        expect(screen.getByText(/x: 120 {2}y: 80/, {normalizer: (text) => text})).toBeInTheDocument();
+        expect(mocks.panelRenders).toBe(renders);
+        media.mockRestore();
     });
 
     it('selects what the drag rectangle touches', () => {
