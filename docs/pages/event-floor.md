@@ -18,6 +18,11 @@ Route-level page for viewing a specific event's floor map. Renders an interactiv
 zoom/pan and clickable tables when a floor map exists, or a fallback page when no floor is assigned. Supports both
 desktop (mouse wheel zoom + right-click drag pan) and mobile (touch gestures + bottom navigation bar) interaction.
 
+Two-floor event snapshots include both layouts and the original table IDs, even when neither level has zones.
+The event floor and reservation assignment views show a level selector for two-floor layouts. The selected
+level determines the visible tables, geometry and zones. Older snapshots without source table IDs continue
+through the existing venue map lookup. See [Floor Canvas](floor-canvas.md) for the editor controls.
+
 ## Route
 
 - **URL:** `/operations/events/:eventId/floors/:floorId`

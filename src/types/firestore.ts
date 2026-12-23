@@ -35,6 +35,7 @@ export interface Organization {
 }
 
 export interface Venue {
+    defaultFloorCount?: 1 | 2;
     id: string;
     organizationId: string;
     name: string;
@@ -50,6 +51,7 @@ export interface Venue {
 }
 
 export interface Table {
+    level?: 1 | 2;
     /** Explicit round-table size. Older layouts derive it from capacity. */
     diameter?: number | null;
     id: string;
@@ -68,6 +70,7 @@ export interface Table {
 }
 
 export interface FloorMap {
+    secondLevel?: FloorLevelLayout;
     id: string;
     venueId: string;
     organizationId: string;
@@ -165,6 +168,7 @@ export interface UpdateOrganizationInput {
 }
 
 export interface CreateVenueInput {
+    defaultFloorCount?: 1 | 2;
     organizationId: string;
     name: string;
     type: VenueType;
@@ -177,6 +181,7 @@ export interface CreateVenueInput {
 }
 
 export interface UpdateVenueInput {
+    defaultFloorCount?: 1 | 2;
     name?: string;
     type?: VenueType;
     address?: string;
@@ -187,6 +192,7 @@ export interface UpdateVenueInput {
 }
 
 export interface CreateTableInput {
+    level?: 1 | 2;
     /** Explicit round-table size. Older layouts derive it from capacity. */
     diameter?: number | null;
     venueId: string;
@@ -216,6 +222,7 @@ export interface UpdateTableInput {
 }
 
 export interface CreateFloorMapInput {
+    secondLevel?: FloorLevelLayout;
     venueId: string;
     organizationId: string;
     name: string;
@@ -231,6 +238,7 @@ export interface CreateFloorMapInput {
 }
 
 export interface UpdateFloorMapInput {
+    secondLevel?: FloorLevelLayout;
     name?: string;
     activeMap?: boolean;
     canvasWidth?: number;
@@ -243,6 +251,8 @@ export interface UpdateFloorMapInput {
 }
 
 // ── User Types ──
+export type FloorLevelLayout = Pick<FloorMap, 'canvasWidth' | 'canvasHeight' | 'gridStep' | 'backgroundColor' |
+    'structureElements' | 'decorElements' | 'objectOrder'>;
 
 export type UserRole = 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'staff';
 

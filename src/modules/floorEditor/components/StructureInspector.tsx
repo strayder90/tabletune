@@ -72,7 +72,7 @@ export function StructureInspector({selected, elements, layerControls, onChange,
         </TextField> : null}
         <Divider/>
         <Typography component='h3' variant='body2' color='text.secondary' sx={{fontWeight: 600}}>Appearance</Typography>
-        <ColorPickerField key={selected.id} label='Color' value={selected.color} disabled={selected.locked}
+        <ColorPickerField key={'color-' + selected.id} label='Color' value={selected.color} disabled={selected.locked}
             onChange={(color) => change({color})}/>
         <Divider/>
         {layerControls}

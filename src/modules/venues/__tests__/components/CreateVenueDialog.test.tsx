@@ -89,6 +89,15 @@ describe('CreateVenueDialog', () => {
         await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({dayToDayBusiness: true})));
     });
 
+    test('allows changing the default for new maps without changing existing maps', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({venue: {...editVenue, defaultFloorCount: 2}, onSubmit});
+        expect(screen.getByRole('button', {name: '2 floors'})).toHaveAttribute('aria-pressed', 'true');
+        fireEvent.click(screen.getByRole('button', {name: '1 floor'}));
+        fireEvent.click(screen.getByRole('button', {name: /^save$/i}));
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({defaultFloorCount: 1})));
+    });
+
     test('preselects the saved day to day business setting', () => {
         renderDialog({venue: {...editVenue, dayToDayBusiness: true}});
         expect(screen.getByRole('switch', {name: 'Day to day operations'})).toBeChecked();

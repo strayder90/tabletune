@@ -4,6 +4,9 @@ import {Box, Button, CircularProgress, Typography} from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 
+import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
+import {floorAtLevel, tablesAtLevel} from '@/utils/floorLevels';
+import {useOperationalFloorLevel} from '@modules/floorEditor/hooks/useOperationalFloorLevel';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import {useEvent} from '@/hooks/events.hooks';
@@ -83,15 +86,23 @@ function EventFloorPage(): React.JSX.Element {
     // floorId from URL takes highest priority, then existing resolution chain
     const floorMapId = floorId ?? originalFloorMapId ?? snapshotId ?? autoFloorMapId;
     const activeMap = snapshotFloorMap.data ?? directFloorMap.data ?? queryResult.data;
-    const zoneSnapshot = useMemo(() => floorId && floorId !== originalFloorMapId ? null
+    const zoneSnapshot = useMemo(() => floorId && floorId !== originalFloorMapId && floorId !== snapshotId ? null
         : readEventZoneSnapshot(eventFloorMapData?.canvasData, eventForFloor?.venueId ?? '', originalFloorMapId),
-    [floorId, eventFloorMapData?.canvasData, eventForFloor?.venueId, originalFloorMapId]);
+    [floorId, snapshotId, eventFloorMapData?.canvasData, eventForFloor?.venueId, originalFloorMapId]);
 
-    // Derived values
-    const roomWidth = zoneSnapshot?.canvasWidth ?? activeMap?.canvasWidth ?? ROOM_WIDTH;
-    const roomHeight = zoneSnapshot?.canvasHeight ?? activeMap?.canvasHeight ?? ROOM_HEIGHT;
-    const floorBgColor = zoneSnapshot?.backgroundColor ?? activeMap?.backgroundColor ?? '#333333';
-    const gridStep = zoneSnapshot?.gridStep ?? activeMap?.gridStep ?? DEFAULT_GRID_STEP;
+    const venueId = eventForFloor?.venueId ?? activeMap?.venueId ?? '';
+    const {data: liveTables = []} = useTablesByFloorMap(venueId, floorMapId);
+    const allTables = zoneSnapshot?.tables ?? liveTables;
+    const hasSecondLevel = Boolean(zoneSnapshot ? zoneSnapshot.secondLevel : !eventFloorMapData?.canvasData && activeMap?.secondLevel);
+    const {level, setLevel} = useOperationalFloorLevel(hasSecondLevel,
+        allTables.find((table) => table.id === (tableId ?? highlightFromUrl))?.level);
+    const currentMap = zoneSnapshot ? (level === 2 ? zoneSnapshot.secondLevel ?? zoneSnapshot : zoneSnapshot)
+        : activeMap && floorAtLevel(activeMap, level);
+    const tables = tablesAtLevel(allTables, level);
+    const roomWidth = currentMap?.canvasWidth ?? (level === 2 ? zoneSnapshot?.secondLevel?.canvasWidth : zoneSnapshot?.canvasWidth) ?? ROOM_WIDTH;
+    const roomHeight = currentMap?.canvasHeight ?? (level === 2 ? zoneSnapshot?.secondLevel?.canvasHeight : zoneSnapshot?.canvasHeight) ?? ROOM_HEIGHT;
+    const floorBgColor = currentMap?.backgroundColor ?? '#333333';
+    const gridStep = currentMap?.gridStep ?? DEFAULT_GRID_STEP;
 
     // Canvas setup
     const {viewport, containerSize, fitToScreen} = useFloorMapViewport(roomWidth, roomHeight);
@@ -99,7 +110,6 @@ function EventFloorPage(): React.JSX.Element {
     // ── Event & reservation data ──
     // eventForFloor is already fetched above for floor map resolution
     const organizationId = eventForFloor?.organizationId ?? activeMap?.organizationId ?? '';
-    const venueId = eventForFloor?.venueId ?? activeMap?.venueId ?? '';
 
     const {
         data: reservations = [],
@@ -108,8 +118,6 @@ function EventFloorPage(): React.JSX.Element {
         isError: reservationsFailed,
     } = useReservationsByEvent(eventId, organizationId);
 
-    const {data: liveTables = []} = useTablesByFloorMap(venueId, floorMapId);
-    const tables = zoneSnapshot?.tables ?? liveTables;
 
     const tableStatusOverride = useTableStatusMap(reservations);
 
@@ -196,8 +204,14 @@ function EventFloorPage(): React.JSX.Element {
         const base = `/operations/events/${eventId}/floors/${floorId}`;
         const h = searchParams.get('highlight');
 
-        return h ? `${base}?highlight=${h}` : base;
-    }, [eventId, floorId, searchParams]);
+        const query = new URLSearchParams();
+
+        if (h) query.set('highlight', h);
+
+        if (hasSecondLevel) query.set('level', String(level));
+
+        return query.size ? `${base}?${query}` : base;
+    }, [eventId, floorId, searchParams, hasSecondLevel, level]);
 
     const closeRouteDialog = useCloseRouteDialog(plainFloorPath);
 
@@ -283,7 +297,7 @@ function EventFloorPage(): React.JSX.Element {
             // click is known to lead somewhere.
             setSelectedTableId((prev) => prev === tableId ? undefined : prev);
 
-            navigate(`/operations/events/${eventId}/floors/${floorId}/tables/${tableId}/${suffix}`);
+            navigate(`/operations/events/${eventId}/floors/${floorId}/tables/${tableId}/${suffix}${location.search ?? ''}`);
         },
         [
             eventId,
@@ -293,6 +307,7 @@ function EventFloorPage(): React.JSX.Element {
             navigate,
             canCreateReservation,
             canUpdateReservation,
+            location.search,
         ]
     );
 
@@ -437,10 +452,10 @@ function EventFloorPage(): React.JSX.Element {
                         {...viewport}
                         eventId={eventId ?? ''}
                         floorMapId={floorMapId}
-                        structureElements={zoneSnapshot?.structureElements ?? activeMap?.structureElements}
-                        decorElements={zoneSnapshot?.decorElements ?? activeMap?.decorElements}
-                        objectOrder={zoneSnapshot?.objectOrder ?? activeMap?.objectOrder}
-                        layoutTables={zoneSnapshot?.tables}
+                        structureElements={currentMap?.structureElements}
+                        decorElements={currentMap?.decorElements}
+                        objectOrder={currentMap?.objectOrder}
+                        layoutTables={tables}
                         venueId={venueId}
                         gridStep={gridStep}
                         canvasContainerRef={containerSize.ref}
@@ -487,7 +502,7 @@ function EventFloorPage(): React.JSX.Element {
                     isCheckInPending={checkInMutation.isPending}
                     hideFloorPlanAction
                     onEdit={canUpdateReservation
-                        ? () => navigate(`/operations/events/${eventId}/floors/${floorId}/tables/${tableId}/edit`)
+                        ? () => navigate(`/operations/events/${eventId}/floors/${floorId}/tables/${tableId}/edit${location.search ?? ''}`)
                         : undefined}
                     onCheckIn={canUpdateReservation && selectedTableStatus !== 'occupied'
                         ? handleCheckIn
@@ -514,6 +529,7 @@ function EventFloorPage(): React.JSX.Element {
                     onRecenter={fitToScreen}
                     onOpenMenu={toggleDrawer}
                     dividerSpacing={2}
+                    actions={hasSecondLevel && <FloorLevelSwitch level={level} onChange={setLevel}/>}
                 />
 
                 {/* Content area */}

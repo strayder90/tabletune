@@ -36,6 +36,20 @@ beforeEach(() => {
 });
 
 describe('floor plan persistence', () => {
+    it('remaps upstairs layers and zones to the upstairs table in the same batch', async () => {
+        const zone = {id: 'z', type: 'zone' as const, x: 0, y: 0, width: 100, height: 80, rotation: 0,
+            locked: false, zone: {tableIds: ['table:1'], color: '#123456', visible: true}};
+        const geometry = {label: 'T1', shape: 'square' as const, capacity: 4};
+
+        mocks.doc.mockReturnValueOnce({id: 'copy'}).mockReturnValueOnce({id: 'lower'}).mockReturnValueOnce({id: 'upper'});
+        await importFloorPlan({...floor, secondLevel: {canvasWidth: 600, canvasHeight: 700, gridStep: 10,
+            backgroundColor: '#222222', objectOrder: ['table:1', 'decor:z'], decorElements: [zone]}},
+        [geometry, {...geometry, level: 2, label: 'T2'}]);
+        expect(mocks.set.mock.calls[0][1].secondLevel).toMatchObject({objectOrder: ['table:upper', 'decor:z'],
+            decorElements: [{zone: {tableIds: ['upper']}}]});
+        expect(mocks.set.mock.calls[2][1]).toMatchObject({level: 2, floorMapId: 'copy'});
+    });
+
     it('remaps imported zone assignments to the new table IDs', async () => {
         const zone = {id: 'z', type: 'zone' as const, x: 0, y: 0, width: 100, height: 80, rotation: 0,
             locked: false, zone: {tableIds: ['table:0'], color: '#123456', visible: true}};

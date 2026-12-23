@@ -23,7 +23,7 @@ function intersects(a: Bounds, b: Bounds) {
 
 /** Spacing is measured between the rotated table footprints. The original occupies the first cell. */
 export function planTableCopies(tables: Table[], sourceId: string | null, rows: number, columns: number,
-    gapX: number, gapY: number, roomWidth: number, roomHeight: number): Plan {
+    gapX: number, gapY: number, roomWidth: number, roomHeight: number, allTables: Table[] = tables): Plan {
     const source = tables.find(({id}) => id === sourceId);
     const origin = source && footprint(source);
 
@@ -32,7 +32,7 @@ export function planTableCopies(tables: Table[], sourceId: string | null, rows: 
     if (![rows, columns, gapX, gapY].every(Number.isFinite) || !Number.isInteger(rows) || !Number.isInteger(columns) ||
         rows < 1 || columns < 1 || gapX < 0 || gapY < 0 || rows * columns < 2) return {error: 'Enter valid dimensions and spacing.'};
 
-    if (rows * columns > 200 || tables.length + rows * columns - 1 > 200) return {error: 'A floor plan can contain at most 200 tables.'};
+    if (allTables.length + rows * columns - 1 > 200) return {error: 'A floor plan can contain at most 200 tables.'};
     const previewTables = [...tables];
     const creates: CreateTableInput[] = [];
     const highlightedIds: string[] = [];
@@ -51,7 +51,7 @@ export function planTableCopies(tables: Table[], sourceId: string | null, rows: 
             return {error: 'The layout extends beyond the floor boundary.'};
 
         if (occupied.some((other) => intersects(box, other))) return {error: 'The layout overlaps an existing table.'};
-        const label = nextTableLabel(previewTables, new Set());
+        const label = nextTableLabel([...allTables, ...creates], new Set());
         const input: CreateTableInput = {venueId: source.venueId, floorMapId: source.floorMapId, label, shape: source.shape,
             capacity: source.capacity, positionX: source.positionX! + dx, positionY: source.positionY! + dy,
             width: source.width, height: source.height, rotation: source.rotation, diameter: source.diameter ?? null};
@@ -67,7 +67,7 @@ export function planTableCopies(tables: Table[], sourceId: string | null, rows: 
 }
 
 /** Sort by visual centre from top to bottom, then left to right, with an ID tie-breaker. */
-export function planTableRenumber(tables: Table[], selected: string[], prefix: string, start: number): Plan {
+export function planTableRenumber(tables: Table[], selected: string[], prefix: string, start: number, allTables: Table[] = tables): Plan {
     if (!Number.isSafeInteger(start) || start < 0 || prefix.trim().length > 90) return {error: 'Enter a valid prefix and starting number.'};
     const ids = new Set(selected);
     const ordered = tables.filter(({id}) => ids.has(id)).sort((a, b) => {
@@ -79,7 +79,7 @@ export function planTableRenumber(tables: Table[], selected: string[], prefix: s
 
     if (!ordered.length) return {error: 'Select at least one table to renumber.'};
     const labels = ordered.map(({id}, index) => ({id, label: prefix.trim() + (start + index)}));
-    const used = new Set(tables.filter(({id}) => !ids.has(id)).map(({label}) => label.trim().toLowerCase()));
+    const used = new Set(allTables.filter(({id}) => !ids.has(id)).map(({label}) => label.trim().toLowerCase()));
 
     for (const {label} of labels) {
         if (label.length > 100 || used.has(label.toLowerCase())) return {error: 'The new labels would duplicate another table label.'};

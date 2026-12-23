@@ -1,6 +1,6 @@
 import {z} from 'zod';
 
-import {DECOR_TYPES, type CreateTableInput, type FloorMap, type Table} from '@/types/firestore';
+import {DECOR_TYPES, type CreateTableInput, type FloorMap, type FloorLevelLayout, type Table} from '@/types/firestore';
 import {floorOrder, portableOrder} from '@/utils/floorOrder';
 import {isAreaType} from '@/utils/floorAreas';
 import {MAX_GRID_POINTS, MIN_GRID_STEP} from '@modules/floorEditor/utils/gridUtils';
@@ -14,6 +14,7 @@ const elementGeometry = {
     locked: z.boolean(),
 };
 export const tableSchema = z.object({
+    level: z.union([z.literal(1), z.literal(2)]).optional(),
     label: z.string().trim().min(1).max(100),
     shape: z.enum(['round', 'square', 'rectangle', 'vip_booth']),
     capacity: z.number().int().min(1).max(100),
@@ -60,12 +61,16 @@ const floorSchema = z.object({
     backgroundColor: z.string().regex(/^#[0-9a-fA-F]{6}$/),
 });
 
+const layoutSchema = floorSchema.omit({name: true}).extend({
+    structureElements: z.array(structureSchema).max(300),
+    decorElements: z.array(decorSchema).max(300).optional(),
+    objectOrder: z.array(z.string().max(110)).max(800).optional(),
+}).strict();
+
 const planSchema = z.object({
     format: z.literal('tabletune-floor-plan'),
     version: z.literal(2),
-    floor: floorSchema.extend({structureElements: z.array(structureSchema).max(300),
-        decorElements: z.array(decorSchema).max(300).optional(),
-        objectOrder: z.array(z.string().max(110)).max(800).optional()}).strict(),
+    floor: layoutSchema.extend({name: floorSchema.shape.name, secondLevel: layoutSchema.optional()}),
     tables: z.array(tableSchema).max(200),
 }).strict();
 
@@ -99,11 +104,6 @@ export function parseFloorPlanFile(text: string): FloorPlanFile {
         floor: {...legacy.data.floor, structureElements: []}, tables: legacy.data.tables};
     else throw new Error('This file is not a valid TableTune floor plan.');
 
-    const step = Math.max(MIN_GRID_STEP, plan.floor.gridStep);
-    const points = Math.ceil(plan.floor.canvasWidth / step) * Math.ceil(plan.floor.canvasHeight / step);
-
-    if (points > MAX_GRID_POINTS) throw new Error('The floor grid is too dense. Increase the grid step or reduce the floor size.');
-
     const labels = new Set<string>();
 
     for (const table of plan.tables) {
@@ -115,24 +115,41 @@ export function parseFloorPlanFile(text: string): FloorPlanFile {
         if ((table.positionX === null) !== (table.positionY === null)) throw new Error('Table positions must include both coordinates.');
     }
 
+    if (!plan.floor.secondLevel && plan.tables.some(({level}) => level === 2)) {
+        throw new Error('A table references a missing second floor.');
+    }
+    validateLayout(plan.floor, plan.tables, 1);
+
+    if (plan.floor.secondLevel) validateLayout(plan.floor.secondLevel, plan.tables, 2);
+
+    return plan;
+}
+
+function validateLayout(layout: z.infer<typeof layoutSchema>, tables: FloorPlanFile['tables'], level: 1 | 2) {
+    const step = Math.max(MIN_GRID_STEP, layout.gridStep);
+    const points = Math.ceil(layout.canvasWidth / step) * Math.ceil(layout.canvasHeight / step);
+
+    if (points > MAX_GRID_POINTS) throw new Error('The floor grid is too dense. Increase the grid step or reduce the floor size.');
+
     const ids = new Set<string>();
 
-    for (const element of plan.floor.structureElements) {
+    for (const element of layout.structureElements) {
         if (ids.has(element.id)) throw new Error('Floor structure IDs must be unique.');
         ids.add(element.id);
     }
 
     const decorIds = new Set<string>();
     const assignedTables = new Set<string>();
+    const indexes = new Set(tables.flatMap((table, i) => (table.level ?? 1) === level ? [String(i)] : []));
 
-    for (const element of plan.floor.decorElements ?? []) {
+    for (const element of layout.decorElements ?? []) {
         if (decorIds.has(element.id)) throw new Error('Floor furniture IDs must be unique.');
         decorIds.add(element.id);
 
         if (element.zone && !isAreaType(element.type)) throw new Error('Only zones can contain tables.');
 
         for (const id of element.zone?.tableIds ?? []) {
-            if (!/^table:(0|[1-9]\d*)$/.test(id) || Number(id.slice(6)) >= plan.tables.length) {
+            if (!id.startsWith('table:') || !indexes.has(id.slice(6))) {
                 throw new Error('A zone references a missing table.');
             }
 
@@ -141,40 +158,43 @@ export function parseFloorPlanFile(text: string): FloorPlanFile {
         }
     }
 
-    for (const element of plan.floor.structureElements) {
-        if (element.wallId && (!ids.has(element.wallId) || !plan.floor.structureElements.some((wall) =>
+    for (const element of layout.structureElements) {
+        if (element.wallId && (!ids.has(element.wallId) || !layout.structureElements.some((wall) =>
             wall.id === element.wallId && wall.type === 'wall'))) {
             throw new Error('A door or window references a missing wall.');
         }
     }
 
-    const {objectOrder, structureElements} = plan.floor;
+    const {objectOrder, structureElements} = layout;
 
     if (objectOrder) {
-        const valid = floorOrder(structureElements, plan.tables.map((_, i) => String(i)), objectOrder, plan.floor.decorElements);
+        const valid = floorOrder(structureElements, indexes, objectOrder, layout.decorElements);
 
         if (valid.length !== objectOrder.length || valid.some((key, i) => key !== objectOrder[i])) {
             throw new Error('The layer order must reference each floor object exactly once.');
         }
     }
-
-    return plan;
 }
 
 export function serializeFloorPlan(floor: FloorMap, tables: Table[]): FloorPlanFile {
-    const tableIndexes = new Map(tables.map(({id}, index) => [id, 'table:' + index]));
-    const decor = floor.decorElements?.map((element) => element.zone ? {...element, zone: {...element.zone,
-        tableIds: element.zone.tableIds.flatMap((id) => tableIndexes.has(id) ? [tableIndexes.get(id)!] : [])}} : element);
+    const layout = (map: FloorLevelLayout, level: 1 | 2) => {
+        const indexes = new Map(tables.flatMap((table, index) => (table.level ?? 1) === level ? [[table.id, 'table:' + index] as const] : []));
+        const decor = map.decorElements?.map((element) => element.zone ? {...element, zone: {...element.zone,
+            tableIds: element.zone.tableIds.flatMap((id) => indexes.has(id) ? [indexes.get(id)!] : [])}} : element);
+
+        return {canvasWidth: map.canvasWidth ?? 900, canvasHeight: map.canvasHeight ?? 1305,
+            gridStep: map.gridStep ?? 20, backgroundColor: map.backgroundColor || '#333333',
+            structureElements: map.structureElements ?? [],
+            ...(decor?.length ? {decorElements: decor} : {}),
+            ...portableOrder(map.structureElements ?? [], tables, map.objectOrder, map.decorElements, level)};
+    };
 
     return {
         format: 'tabletune-floor-plan', version: 2,
-        floor: {name: floor.name || 'Floor plan', canvasWidth: floor.canvasWidth ?? 900, canvasHeight: floor.canvasHeight ?? 1305,
-            gridStep: floor.gridStep ?? 20, backgroundColor: floor.backgroundColor || '#333333',
-            structureElements: floor.structureElements ?? [],
-            ...(decor?.length ? {decorElements: decor} : {}),
-            ...portableOrder(floor.structureElements ?? [], tables, floor.objectOrder, floor.decorElements)},
-        tables: tables.map(({label, shape, capacity, positionX, positionY, width, height, rotation, diameter}) =>
-            ({label, shape, capacity, positionX: positionX ?? null, positionY: positionY ?? null,
+        floor: {name: floor.name || 'Floor plan', ...layout(floor, 1),
+            ...(floor.secondLevel ? {secondLevel: layout(floor.secondLevel, 2)} : {})},
+        tables: tables.map(({label, shape, capacity, positionX, positionY, width, height, rotation, diameter, level}) =>
+            ({...(level === 2 ? {level} : {}), label, shape, capacity, positionX: positionX ?? null, positionY: positionY ?? null,
                 width: width ?? null, height: height ?? null, rotation: rotation ?? null, diameter: diameter ?? null})),
     };
 }

@@ -87,6 +87,22 @@ function getRuleStyle(element: HTMLElement, property: string): string | null {
 }
 
 describe('EventFloorPreview', () => {
+    test('previews only the selected level and opens that same level', () => {
+        const onOpenFloor = vi.fn();
+        const upstairs = {canvasWidth: 2000, canvasHeight: 800, gridStep: 24, backgroundColor: '#222222'};
+
+        render(<EventFloorPreview floorMap={{...mockFloorMap, secondLevel: upstairs}} statusMap={{}}
+            tables={[makeTable({id: 'one', label: 'Ground'}), makeTable({id: 'two', level: 2, label: 'Upper', positionX: 1500})]}
+            onOpenFloor={onOpenFloor}/>);
+        expect(screen.getByText('Ground')).toBeInTheDocument();
+        expect(screen.queryByText('Upper')).toBeNull();
+        fireEvent.click(screen.getByRole('button', {name: 'Floor 2'}));
+        expect(screen.getByText('Upper')).toBeInTheDocument();
+        expect(screen.queryByText('Ground')).toBeNull();
+        fireEvent.click(screen.getByRole('button', {name: 'Open Floor Map'}));
+        expect(onOpenFloor).toHaveBeenCalledWith(2);
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         // width 500 / canvas 1000×800 → scale = min(2, 0.5, 0.75) = 0.5,

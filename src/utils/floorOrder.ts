@@ -26,9 +26,9 @@ export function moveInStack(order: string[], key: string, destination: number) {
 }
 
 /** Portable files refer to tables by their index, never their Firestore ID. */
-export function portableOrder(structures: StructureElement[], tables: {id: string}[], order?: string[], decor: DecorElement[] = []) {
+export function portableOrder(structures: StructureElement[], tables: {id: string; level?: 1 | 2}[], order?: string[], decor: DecorElement[] = [], level: 1 | 2 = 1) {
     if (!order?.length) return {};
     const keys = new Map(tables.map(({id}, i) => ['table:' + id, 'table:' + i]));
 
-    return {objectOrder: floorOrder(structures, tables.map(({id}) => id), order, decor).map((key) => keys.get(key) ?? key)};
+    return {objectOrder: floorOrder(structures, tables.filter((table) => (table.level ?? 1) === level).map(({id}) => id), order, decor).map((key) => keys.get(key) ?? key)};
 }

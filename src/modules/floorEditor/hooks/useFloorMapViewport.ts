@@ -18,7 +18,7 @@ export function useFloorMapViewport(roomWidth: number, roomHeight: number) {
         roomWidth, roomHeight, padding: ROOM_BOUNDARY_PADDING,
     }), [roomWidth, roomHeight]);
     const {scale, position, handleWheel, handleDragEnd, handleDragStart, isDragging, fitToScreen, transformRef, commitTransform} =
-        useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight, true);
+        useCanvasZoom(stageRef, panBoundsConfig, containerSize, roomWidth, roomHeight, true, roomWidth + 'x' + roomHeight);
 
     return {
         containerSize,

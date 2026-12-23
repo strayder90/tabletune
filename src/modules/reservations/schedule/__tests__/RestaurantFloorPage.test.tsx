@@ -5,6 +5,8 @@ import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 
 const mocks = vi.hoisted(() => ({
+    dual: false,
+    layout: vi.fn(),
     bookings: [] as Array<Record<string, unknown>>,
     bookingsLoading: false,
     can: vi.fn(),
@@ -22,10 +24,12 @@ vi.mock('@/hooks/venues.hooks', () => ({
 }));
 vi.mock('@/hooks/floorMaps.hooks', () => ({
     useActiveFloorMap: () => ({data: {id: 'floor', venueId: 'venue', organizationId: 'org', canvasWidth: 800, canvasHeight: 600}}),
-    useFloorMap: () => ({data: {id: 'floor', venueId: 'venue', organizationId: 'org', canvasWidth: 800, canvasHeight: 600}}),
+    useFloorMap: () => ({data: {id: 'floor', venueId: 'venue', organizationId: 'org', canvasWidth: 800, canvasHeight: 600,
+        secondLevel: mocks.dual ? {canvasWidth: 500, canvasHeight: 400, gridStep: 10, backgroundColor: '#111111'} : undefined}}),
 }));
 vi.mock('@/hooks/tables.hooks', () => ({
-    useTablesByFloorMap: () => ({data: [{id: 'table', label: 'Table 1', capacity: 4}]}),
+    useTablesByFloorMap: () => ({data: [{id: 'table', label: 'Table 1', capacity: 4},
+        ...(mocks.dual ? [{id: 'upper', label: 'Table 2', capacity: 4, level: 2}] : [])]}),
 }));
 vi.mock('@/hooks/guests.hooks', () => ({
     useGuestsByOrganization: () => ({data: [{id: 'guest', firstName: 'Alex', lastName: 'Smith'}]}),
@@ -53,7 +57,8 @@ vi.mock('@modules/floorEditor/hooks/useFloorMapViewport', () => ({
     useFloorMapViewport: () => ({viewport: {}, containerSize: {ref: vi.fn(), width: 800, height: 600}, fitToScreen: vi.fn()}),
 }));
 vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
-    default: (props: {onTableClick: (id: string) => void; tableStatusOverride: Record<string, string>; highlightedTableId?: string; highlightSelectedTable?: boolean}) => {
+    default: (props: {layoutTables?: {id: string}[]; onTableClick: (id: string) => void; tableStatusOverride: Record<string, string>; highlightedTableId?: string; highlightSelectedTable?: boolean}) => {
+        mocks.layout(props.layoutTables?.map(({id}) => id));
         mocks.canvas(props.tableStatusOverride);
         mocks.highlight(props.highlightedTableId, props.highlightSelectedTable);
 
@@ -92,6 +97,8 @@ function renderFloor(initialPath: Entry = '/operations/reservations/floor/floor'
 
 describe('RestaurantFloorPage', () => {
     beforeEach(() => {
+        mocks.dual = false;
+        mocks.layout.mockClear();
         mocks.bookings = [];
         mocks.bookingsLoading = false;
         mocks.can.mockReturnValue(true);
@@ -99,6 +106,18 @@ describe('RestaurantFloorPage', () => {
         mocks.highlight.mockClear();
         mocks.update.mockReset();
         mocks.query.mockClear();
+    });
+
+    test('opens the highlighted table upstairs and keeps the work date when switching levels', () => {
+        mocks.dual = true;
+        renderFloor('/operations/reservations/floor/floor?date=2026-01-15&highlight=upper');
+        expect(mocks.layout).toHaveBeenLastCalledWith(['upper']);
+        fireEvent.click(screen.getByRole('button', {name: 'Floor 1'}));
+        expect(mocks.layout).toHaveBeenLastCalledWith(['table']);
+        expect(screen.getByTestId('location')).toHaveTextContent('date=2026-01-15');
+        fireEvent.click(screen.getByRole('button', {name: 'Floor 2'}));
+        expect(mocks.layout).toHaveBeenLastCalledWith(['upper']);
+        expect(screen.getByRole('link', {name: 'Open schedule'})).toHaveAttribute('href', expect.stringContaining('level=2'));
     });
 
     test('keeps header and navigation visible while the floor loads', () => {

@@ -13,10 +13,10 @@ vi.mock('react-konva', () => ({
         ref?: React.RefObject<unknown>;
         onClick: () => void; onDragEnd: (event: unknown) => void; draggable: boolean; x: number;
     }>) => <div ref={() => {
-        if (ref) ref.current = {x: () => 100, y: () => 100, rotation: vi.fn(() => node.rotation),
+        if (ref) ref.current = {getChildren: () => [], x: () => 100, y: () => 100, rotation: vi.fn(() => node.rotation),
             scaleX: () => node.scaleX, scaleY: () => node.scaleY, scale: vi.fn(), position: vi.fn()};
     }} data-testid={'group-' + x} data-draggable={String(draggable)} onClick={onClick}
-        onDoubleClick={() => onDragEnd({target: {x: () => 137, y: () => 91, position: vi.fn()}})}>{children}</div>,
+        onDoubleClick={() => onDragEnd?.({target: {x: () => 137, y: () => 91, position: vi.fn()}})}>{children}</div>,
     Rect: () => <span/>, Path: () => <span/>, Text: ({text}: {text: string}) => <span>{text}</span>,
     Circle: ({x, onDragEnd}: {x: number; onDragEnd: (event: unknown) => void}) =>
         <button data-testid={`handle-${x}`} onDoubleClick={() => onDragEnd({target: {

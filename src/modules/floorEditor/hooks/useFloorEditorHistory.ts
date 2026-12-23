@@ -43,6 +43,8 @@ function fieldsMatch<T extends object>(source: T, expected: Partial<T>): boolean
         // Firestore may reorder map keys inside the array. Element order still matters.
         if (Array.isArray(value)) return hashKey([current ?? []]) === hashKey([value]);
 
+        if (value && typeof value === 'object') return hashKey([current]) === hashKey([value]);
+
         return current === (value ?? null);
     });
 }
@@ -229,6 +231,7 @@ export function useFloorEditorHistory({
             const id = await createTable({...input, label});
             const now = new Date().toISOString();
             const table: Table = {id, venueId, floorMapId, label, shape: input.shape, capacity: input.capacity,
+                ...(input.level ? {level: input.level} : {}),
                 positionX: input.positionX ?? null, positionY: input.positionY ?? null, width: input.width ?? null,
                 height: input.height ?? null, rotation: input.rotation ?? null, diameter: input.diameter ?? null,
                 createdAt: now, updatedAt: now};

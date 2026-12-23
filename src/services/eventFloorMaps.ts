@@ -171,7 +171,8 @@ export async function createEventWithSnapshot(
         // 3. Build snapshot canvasData: canvas metadata + full table definitions
         const hasZones = floorMap.decorElements?.some(({type}) => isAreaType(type)) ?? false;
         const tableSnapshots = tables.map((table: Table) => ({
-            ...(hasZones ? {id: table.id} : {}),
+            ...(hasZones || floorMap.secondLevel ? {id: table.id} : {}),
+            ...(table.level === 2 ? {level: 2} : {}),
             label: table.label,
             capacity: table.capacity,
             shape: table.shape,
@@ -191,6 +192,9 @@ export async function createEventWithSnapshot(
             structureElements: floorMap.structureElements ?? [],
             ...(floorMap.decorElements?.length ? {decorElements: floorMap.decorElements} : {}),
             ...portableOrder(floorMap.structureElements ?? [], tables, floorMap.objectOrder, floorMap.decorElements),
+            ...(floorMap.secondLevel ? {secondLevel: {...floorMap.secondLevel,
+                ...portableOrder(floorMap.secondLevel.structureElements ?? [], tables,
+                    floorMap.secondLevel.objectOrder, floorMap.secondLevel.decorElements, 2)}} : {}),
             tables: tableSnapshots,
         });
 

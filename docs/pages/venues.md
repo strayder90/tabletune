@@ -1,7 +1,5 @@
 # Page: Venues
 
-> Last verified: 2026-12-12 (`venues.switch` retired; `/venues` gated on `venues` READ only)
-
 ## Purpose
 
 Venue selection hub. Authenticated owners who finished onboarding land here to pick which venue they want to manage.
@@ -144,6 +142,9 @@ and `tools` props — no `onBack` is passed.
 - "Retry" button (contained) — calls `refetch()`
 
 ### Dialog (`CreateVenueDialog`)
+
+**Floors for new maps** sets a default of one or two floors. Existing venues start with one unless configured.
+Changing this preference leaves saved maps untouched. To add an upstairs layout, edit the [floor map](floor-maps.md).
 
 - Single dialog instance driven by `useVenueCrudDialogs`: create mode ("+ Add Venue") and edit mode (table/card edit
   actions, with delete capability)

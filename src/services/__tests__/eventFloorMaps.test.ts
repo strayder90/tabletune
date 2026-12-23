@@ -428,6 +428,23 @@ describe('eventFloorMaps service', () => {
             expect(canvasData.tables[1].label).toBe(mockTables[1].label);
         });
 
+        test('captures both floors with table identity even when no zones exist', async () => {
+            const batch: MockedBatch = {set: vi.fn(), update: vi.fn(), commit: vi.fn().mockResolvedValue(undefined)};
+            const secondLevel = {canvasWidth: 700, canvasHeight: 600, gridStep: 10, backgroundColor: '#112233',
+                objectOrder: ['table:table-2']};
+
+            vi.mocked(floorMapsService.getFloorMap).mockResolvedValue({...floorMapDoc, objectOrder: ['table:table-1'], secondLevel});
+            vi.mocked(tablesService.getTablesByFloorMap).mockResolvedValue([mockTables[0], {...mockTables[1], level: 2}]);
+            firestoreModuleMocks.docMock.mockReturnValueOnce({id: 'evt'}).mockReturnValueOnce({id: 'snap'});
+            firestoreModuleMocks.writeBatchMock.mockReturnValue(batch);
+            await createEventWithSnapshot(eventInput, floorMapId);
+
+            const data = JSON.parse(batch.set.mock.calls[1][1].canvasData);
+            expect(data.objectOrder).toEqual(['table:0']);
+            expect(data.secondLevel).toEqual({...secondLevel, objectOrder: ['table:1']});
+            expect(data.tables).toMatchObject([{id: 'table-1'}, {id: 'table-2', level: 2}]);
+        });
+
         test('preserves zone assignments and table IDs in event snapshots', async () => {
             const snapshotDocRef = {id: 'snap-id'};
             const batch: MockedBatch = {set: vi.fn(), update: vi.fn(), commit: vi.fn().mockResolvedValue(undefined)};

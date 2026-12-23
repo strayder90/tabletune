@@ -12,6 +12,17 @@ const snapshot = {
 };
 
 describe('event zone snapshots', () => {
+    it('restores two floors without zones using original IDs for both layer stacks', () => {
+        const data = {...snapshot, objectOrder: ['table:0'], decorElements: undefined,
+            tables: [...snapshot.tables, {...snapshot.tables[0], id: 't2', label: 'T2', level: 2}],
+            secondLevel: {canvasWidth: 400, canvasHeight: 800, backgroundColor: '#ffffff', gridStep: 10, objectOrder: ['table:1']}};
+        const layout = readEventZoneSnapshot(JSON.stringify(data), 'venue', 'floor');
+
+        expect(layout?.tables[1]).toMatchObject({id: 't2', level: 2});
+        expect(layout?.objectOrder).toEqual(['table:t1']);
+        expect(layout?.secondLevel).toMatchObject({canvasWidth: 400, objectOrder: ['table:t2']});
+    });
+
     it('keeps snapshot table identities, zone assignments and stacking', () => {
         const layout = readEventZoneSnapshot(JSON.stringify(snapshot), 'venue', 'floor');
 

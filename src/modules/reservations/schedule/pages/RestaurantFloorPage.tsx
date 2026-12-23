@@ -15,6 +15,9 @@ import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
+import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
+import {floorAtLevel, tablesAtLevel} from '@/utils/floorLevels';
+import {useOperationalFloorLevel} from '@modules/floorEditor/hooks/useOperationalFloorLevel';
 import {dialogPaperSx, dialogSlotProps} from '@constants';
 import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
 import {getVenueServiceDate, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
@@ -91,8 +94,12 @@ function RestaurantFloorPage() {
     const params = new URLSearchParams(location.search);
     const requestedDate = params.get('date');
     const requestedHighlight = params.get('highlight') ?? undefined;
+    const {level, setLevel} = useOperationalFloorLevel(Boolean(floor.data?.secondLevel),
+        tables.data?.find((table) => table.id === (tableId ?? requestedHighlight ?? existing?.originalTableId))?.level);
+    const currentFloor = floor.data ? floorAtLevel(floor.data, level) : null;
+    const currentTables = tablesAtLevel(tables.data ?? [], level);
     const date = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && !Number.isNaN(Date.parse(requestedDate)) ? requestedDate : today;
-    const search = `?date=${encodeURIComponent(date)}`;
+    const search = `?date=${encodeURIComponent(date)}${floor.data?.secondLevel ? `&level=${level}` : ''}`;
     const viewSearch = requestedHighlight ? `${search}&highlight=${encodeURIComponent(requestedHighlight)}` : search;
     const floorPath = `/operations/reservations/floor/${floor.data?.id ?? floorId ?? ''}`;
     const draftAssignmentMode = Boolean(assignment && assignment.floorId === floorId && assignment.venueId === active.id &&
@@ -141,8 +148,8 @@ function RestaurantFloorPage() {
             }
         });
     }, [assignmentMode, existingAssignmentMode, existingBooking, existing, assignment, bookings.data, timeZone]);
-    const roomWidth = floor.data?.canvasWidth ?? ROOM_WIDTH;
-    const roomHeight = floor.data?.canvasHeight ?? ROOM_HEIGHT;
+    const roomWidth = currentFloor?.canvasWidth ?? ROOM_WIDTH;
+    const roomHeight = currentFloor?.canvasHeight ?? ROOM_HEIGHT;
     const {viewport, containerSize, fitToScreen} = useFloorMapViewport(roomWidth, roomHeight);
     const statusMap: Record<string, TableStatus> = useMemo(() => deriveTableStatusMap(dayBookings, true), [dayBookings]);
     const highlightedTableId = requestedHighlight && (statusMap[requestedHighlight] === 'reserved' || statusMap[requestedHighlight] === 'occupied')
@@ -202,15 +209,23 @@ function RestaurantFloorPage() {
         const draft = tableIdToAssign ? {...assignment.draft, tableId: tableIdToAssign,
             status: ACTIVE_RESERVATION_STATUSES.includes(assignment.draft.status) && assignment.draft.status !== 'waiting'
                 ? assignment.draft.status : 'confirmed' as const} : assignment.draft;
-        navigate('/operations/reservations/schedule', {replace: true, state: {restaurantEditor: {reservation: assignment.reservation, draft}}});
+        navigate(`/operations/reservations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}`,
+            {replace: true, state: {restaurantEditor: {reservation: assignment.reservation, draft}}});
     }
 
     function returnToSchedule() {
-        navigate('/operations/reservations/schedule', {replace: true, state: {restaurantScheduleDate: existing?.date ?? date}});
+        navigate(`/operations/reservations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}`,
+            {replace: true, state: {restaurantScheduleDate: existing?.date ?? date}});
     }
 
     function changeWorkingDate(next?: string) {
-        navigate(next ? `${floorPath}?date=${encodeURIComponent(next)}` : floorPath, {replace: true, state: routeState});
+        const query = new URLSearchParams();
+
+        if (next) query.set('date', next);
+
+        if (floor.data?.secondLevel) query.set('level', String(level));
+
+        navigate(`${floorPath}${query.size ? '?' + query : ''}`, {replace: true, state: routeState});
     }
 
     async function confirmExistingAssignment() {
@@ -330,7 +345,9 @@ function RestaurantFloorPage() {
             <FloorPlanPageHeader title='Restaurant floor' description={assignmentMode ? 'Select a table for this reservation.' : 'Select a table to view or add a reservation.'}
                 onBack={() => routeState?.fromRestaurantList ? navigate('/operations/reservations?mode=restaurant')
                     : existing || routeState?.fromRestaurantSchedule ? returnToSchedule() : assignment ? returnToEditor() : onMobileNav('overview')} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0}
-                actions={!assignment && !existing && (
+                actions={<Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap'}}>
+                    {floor.data?.secondLevel && <FloorLevelSwitch level={level} onChange={setLevel} compact/>}
+                {!assignment && !existing && (
                     <Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', width: {xs: '100%', sm: 'auto'}}}>
                         <Button variant='outlined' sx={{flex: {xs: '1 1 auto', sm: '0 0 auto'}}} onClick={() => changeWorkingDate()}>Today</Button>
                         <Stack direction='row' sx={{alignItems: 'center', flex: {xs: '2 1 190px', sm: '0 0 auto'}, minWidth: 0}}>
@@ -345,12 +362,13 @@ function RestaurantFloorPage() {
                             <IconButton aria-label='Next day' onClick={() => changeWorkingDate(shiftScheduleDate(date, 1))}><ChevronRight /></IconButton>
                         </Stack>
                         <Tooltip title='Open schedule' placement='top-end' arrow describeChild slotProps={{tooltip: {sx: {fontSize: '0.8rem'}}}}>
-                            <IconButton component={Link} to='/operations/reservations/schedule' aria-label='Open schedule' sx={{color: 'common.white'}}>
+                            <IconButton component={Link} to={`/operations/reservations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}`}
+                                state={{restaurantScheduleDate: date}} aria-label='Open schedule' sx={{color: 'common.white'}}>
                                 <CalendarMonthOutlined sx={{fontSize: 28}} />
                             </IconButton>
                         </Tooltip>
                     </Stack>
-                )} />
+                )}</Stack>} />
             {assignmentPromptId && dismissedAssignmentPrompt !== assignmentPromptId && <Container maxWidth='lg' sx={{pt: 1, flexShrink: 0}}>
                 <PageInfoBanner onClose={() => setDismissedAssignmentPrompt(assignmentPromptId)}>
                     Please assign the selected reservation to a free table
@@ -386,14 +404,14 @@ function RestaurantFloorPage() {
                             Activate a floor map for this venue to view its tables.
                         </Alert> : (
                             <FloorCanvas {...viewport} floorMapId={floor.data.id} venueId={active.id ?? ''}
-                                structureElements={floor.data.structureElements}
-                                decorElements={floor.data.decorElements}
-                                objectOrder={floor.data.objectOrder}
-                                gridStep={floor.data.gridStep ?? DEFAULT_GRID_STEP} canvasContainerRef={containerSize.ref}
+                                structureElements={currentFloor?.structureElements}
+                                decorElements={currentFloor?.decorElements}
+                                objectOrder={currentFloor?.objectOrder} layoutTables={currentTables}
+                                gridStep={currentFloor?.gridStep ?? DEFAULT_GRID_STEP} canvasContainerRef={containerSize.ref}
                                 containerWidth={containerSize.width} containerHeight={containerSize.height}
                                 showGrid={false} previewMode tableClickable interactive={false}
                                 highlightedTableId={highlightedTableId} highlightSelectedTable={false}
-                                backgroundColor={floor.data.backgroundColor ?? '#333333'}
+                                backgroundColor={currentFloor?.backgroundColor ?? '#333333'}
                                 roomWidth={roomWidth} roomHeight={roomHeight} onTableClick={selectTable} tableStatusOverride={statusMap} />
                         )}
             </Box>

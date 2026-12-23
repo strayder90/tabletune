@@ -196,7 +196,8 @@ Cancelled/no-show/completed reservations → treated as `free` (no active status
 {
     id: string;            // Document ID
     venueId: string;       // References venues/{venueId}
-    floorMapId: string | null;  // References floor_maps/{mapId} — which map this table belongs to
+    floorMapId: string | null;  // References floorMaps/{mapId}
+    level?: 1 | 2;         // Missing means Floor 1
     label: string;         // e.g. "T1", "VIP-01"
     capacity: number;      // Number of seats
     shape: 'round' | 'square' | 'rectangle' | 'vip_booth';  // Visual shape on the floor plan
@@ -231,15 +232,19 @@ Floor maps are saved layout configurations for a venue. Each venue can have mult
 Saturday VIP", "New Year's Eve"), but only one can be active at a time. Tables reference their parent map via
 `floorMapId`.
 
-The floor map is a single canvas covering the entire venue. Zones are stored within `decorElements` on the floor
-document. Their optional `zone` data holds table IDs, color, visibility, label position and drawn-bounds mode.
+Each map has one or two canvases. Floor 1 uses the existing top-level geometry fields. An optional
+`secondLevel` stores Floor 2 dimensions, grid step, background, structures, decorations and stacking order.
+The map ID, name and activation state are shared. The venue's optional `defaultFloorCount` (1 or 2) applies to new maps.
+Existing maps and tables need no migration. Both levels share the venue and map query, with tables filtered by
+`level` for display. Zones are stored within each level's `decorElements` and reference tables on that level.
+Their optional `zone` data holds table IDs, color, visibility, label position and drawn-bounds mode.
 Table membership is exclusive across zones. Boundaries can be drawn or derived from assigned tables, and
 reservations continue to reference individual tables.
 
 **Firestore schema:**
 
 ```typescript
-// floor_maps/{mapId}
+// floorMaps/{mapId}
 {
     id: string;            // Document ID
     venueId: string;       // References venues/{venueId}
@@ -252,6 +257,7 @@ reservations continue to reference individual tables.
     structureElements?: StructureElement[]; // Walls, doors, etc. See src/types/firestore.ts
     decorElements?: DecorElement[]; // Furniture, venue features, shapes and zones; optional zone membership and appearance
     objectOrder?: string[]; // Stacking of tables, structures and decorations, back to front
+    secondLevel?: FloorLevelLayout;
     createdAt: Timestamp;
     updatedAt: Timestamp;
 }
@@ -261,7 +267,7 @@ reservations continue to reference individual tables.
 
 1. Staff creates a new floor map for the venue (e.g. "Friday Setup")
 2. Staff places tables on the canvas → tables get `floorMapId` set
-3. Staff saves the layout → batch writes table positions + map metadata
+3. Staff saves the layout → the editor persists staged table and map changes across both levels
 4. Staff can publish the map → `activeMap: true` on this map, `false` on others
 5. The active map is loaded by default when viewing the venue floor plan
 

@@ -27,7 +27,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
     const queryClient = useQueryClient();
     const user = useAppSelector(selectUser);
 
-    const {id: venueId, organizationId, venuesError, venuesResolved, refetchVenues} = useActiveVenue();
+    const {id: venueId, organizationId, defaultFloorCount, venuesError, venuesResolved, refetchVenues} = useActiveVenue();
 
     // ORG SCOPE (ISSUE-1 fix — never substitute the signed-in user's uid).
     //
@@ -190,6 +190,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                     canvasHeight: data.canvasHeight,
                     gridStep: data.gridStep,
                     backgroundColor: data.backgroundColor || '#333333',
+                    ...(data.secondLevel ? {secondLevel: data.secondLevel} : {}),
                     createdBy: user?.uid ?? '',
                 },
                 {
@@ -239,6 +240,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                         canvasHeight: data.canvasHeight,
                         gridStep: data.gridStep,
                         backgroundColor: data.backgroundColor,
+                        ...(data.secondLevel ? {secondLevel: data.secondLevel} : {}),
                     },
                 },
                 {
@@ -354,6 +356,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
 
     return {
         floorMapsQuery,
+        defaultFloorCount,
         venuesError,
         isCreateOpen,
         renameTarget,

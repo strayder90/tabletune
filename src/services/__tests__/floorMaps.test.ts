@@ -5,6 +5,7 @@ import {
     getFloorMapsByVenue,
     getActiveFloorMap,
     createFloorMap,
+    addSecondFloor,
     updateFloorMap,
     setActiveFloorMap,
     deleteFloorMap,
@@ -38,7 +39,10 @@ const firebaseInstanceMocks: MockedFirebaseInstance = vi.hoisted(
     })
 );
 
+const runTransaction = vi.hoisted(() => vi.fn());
+
 vi.mock('firebase/firestore', () => ({
+    runTransaction,
     doc: firestoreModuleMocks.docMock,
     getDoc: firestoreModuleMocks.getDocMock,
     getDocs: firestoreModuleMocks.getDocsMock,
@@ -68,6 +72,19 @@ describe('floorMaps service', () => {
     const venueId = 'venue-1';
     const orgId = 'org-1';
     const docRef = {kind: 'doc-ref'};
+
+    test('only adds a second level if another editor has not created it first', async () => {
+        const secondLevel = {canvasWidth: 800, canvasHeight: 600, gridStep: 24, backgroundColor: '#333333'};
+        const update = vi.fn();
+        const get = vi.fn().mockResolvedValueOnce({exists: () => true, data: () => ({})})
+            .mockResolvedValueOnce({exists: () => true, data: () => ({secondLevel: {...secondLevel, canvasWidth: 1200}})});
+        firestoreModuleMocks.docMock.mockReturnValue(docRef);
+        runTransaction.mockImplementation((_db, callback) => callback({get, update}));
+        await addSecondFloor(mapId, {secondLevel});
+        expect(update).toHaveBeenCalledWith(docRef, expect.objectContaining({secondLevel}));
+        await expect(addSecondFloor(mapId, {secondLevel})).rejects.toThrow('Floor 2 already exists');
+        expect(update).toHaveBeenCalledOnce();
+    });
 
     /**
      * Mocks the leading floor-map fetch. isFloorMapInUse / getFloorMapUsage

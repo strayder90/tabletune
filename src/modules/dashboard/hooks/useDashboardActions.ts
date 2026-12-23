@@ -30,9 +30,9 @@ export function useDashboardActions(): UseDashboardActionsResult {
         }
     }, [dispatch, navigate]);
 
-    const handleOpenEventFloor = useCallback((eventId: string, floorMapSnapshotId?: string | null): void => {
+    const handleOpenEventFloor = useCallback((eventId: string, floorMapSnapshotId?: string | null, level?: 1 | 2): void => {
         if (floorMapSnapshotId) {
-            navigate(`/operations/events/${eventId}/floors/${floorMapSnapshotId}`);
+            navigate(`/operations/events/${eventId}/floors/${floorMapSnapshotId}${level === 2 ? '?level=2' : ''}`);
         }
     }, [navigate]);
 

@@ -61,7 +61,8 @@ function Dashboard(): React.JSX.Element {
     // expose raw reservations, so the card subscribes here instead.
     const {data: reservationsData} = useReservationsByEvent(activeEvent?.id, activeEvent?.organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const liveStatusRows = useMemo(
-        () => computeLiveStatusRows(activeEvent, tables, statusMap, reservationsData ?? [], floorMap?.canvasWidth ?? 0, floorMap?.canvasHeight ?? 0),
+        () => computeLiveStatusRows(activeEvent, tables, statusMap, reservationsData ?? [],
+            floorMap?.canvasWidth ?? 0, floorMap?.canvasHeight ?? 0, floorMap?.secondLevel),
         [activeEvent, tables, statusMap, reservationsData, floorMap]
     );
 
@@ -266,9 +267,10 @@ function Dashboard(): React.JSX.Element {
                                                 floorMap={floorMap}
                                                 tables={tables}
                                                 statusMap={statusMap}
-                                                onOpenFloor={() => {
+                                                onOpenFloor={(level) => {
                                                     if (activeEvent) {
-                                                        handleOpenEventFloor(activeEvent.id, activeEvent.floorMapSnapshotId);
+                                                        if (level === 2) handleOpenEventFloor(activeEvent.id, activeEvent.floorMapSnapshotId, level);
+                                                        else handleOpenEventFloor(activeEvent.id, activeEvent.floorMapSnapshotId);
                                                     }
                                                 }}
                                             />

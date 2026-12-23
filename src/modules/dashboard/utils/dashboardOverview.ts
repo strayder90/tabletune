@@ -1,4 +1,5 @@
-import type {Event, Reservation, ReservationStatus, Table, TableStatus} from '@/types/firestore';
+import type {Event, FloorLevelLayout, Reservation, ReservationStatus, Table, TableStatus} from '@/types/firestore';
+import {tablesAtLevel} from '@/utils/floorLevels';
 import type {
     DashboardActivityItem,
     DashboardActivityTone,
@@ -10,6 +11,13 @@ import {getOnFloorMapTables} from '@modules/floorEditor/utils/tableUtils';
 
 /** Poll interval (ms) for the dashboard's live overview queries */
 export const DASHBOARD_POLL_INTERVAL_MS = 30_000;
+
+function visibleAcrossLevels(tables: Table[], width: number, height: number, upper?: FloorLevelLayout) {
+    if (!upper) return getOnFloorMapTables(tables, width, height);
+
+    return [...getOnFloorMapTables(tablesAtLevel(tables, 1), width, height),
+        ...getOnFloorMapTables(tablesAtLevel(tables, 2), upper.canvasWidth, upper.canvasHeight)];
+}
 
 /** Statuses that count toward live metrics and table occupancy */
 export const ACTIVE_RESERVATION_STATUSES: ReservationStatus[] = [
@@ -86,7 +94,8 @@ export function computeDashboardMetrics(
     statusMap: Record<string, TableStatus>,
     reservations: Reservation[],
     canvasWidth: number = 0,
-    canvasHeight: number = 0
+    canvasHeight: number = 0,
+    upper?: FloorLevelLayout
 ): DashboardMetricCard[] {
     const activeReservations = reservations.filter((reservation) =>
         ACTIVE_RESERVATION_STATUSES.includes(reservation.status)
@@ -96,7 +105,7 @@ export function computeDashboardMetrics(
         (total, reservation) => total + reservation.guestsCount,
         0
     );
-    const canvasTables = getOnFloorMapTables(tables, canvasWidth, canvasHeight);
+    const canvasTables = visibleAcrossLevels(tables, canvasWidth, canvasHeight, upper);
     const occupiedCount = canvasTables.filter((table) => statusMap[table.id] === 'occupied').length;
     const averageOccupancy = canvasTables.length > 0 ? Math.round((occupiedCount / canvasTables.length) * 100) : 0;
     const vipCount = canvasTables.filter(
@@ -164,14 +173,15 @@ export function computeLiveStatusRows(
     statusMap: Record<string, TableStatus>,
     reservations: Reservation[],
     canvasWidth: number = 0,
-    canvasHeight: number = 0
+    canvasHeight: number = 0,
+    upper?: FloorLevelLayout
 ): LiveStatusRow[] {
     if (event === null) {
         return [];
     }
 
     const checkedInCount = reservations.filter((reservation) => reservation.status === 'checked_in').length;
-    const canvasTables = getOnFloorMapTables(tables, canvasWidth, canvasHeight);
+    const canvasTables = visibleAcrossLevels(tables, canvasWidth, canvasHeight, upper);
     const occupiedCount = canvasTables.filter((table) => (statusMap[table.id] ?? 'free') === 'occupied').length;
     const vipCount = canvasTables.filter((table) => table.shape === 'vip_booth').length;
     const bookedVipCount = canvasTables.filter(

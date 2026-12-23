@@ -91,6 +91,36 @@ describe('CreateFloorMapDialog', () => {
         fireEvent.submit(form!);
     }
 
+    test('uses the venue default for new maps and allows an override', () => {
+        renderComponent({defaultFloorCount: 2});
+        fireEvent.change(screen.getByRole('textbox', {name: /name/i}), {target: {value: 'Club'}});
+        submitForm();
+        expect(defaultProps.onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({
+            secondLevel: expect.objectContaining({canvasWidth: 900, canvasHeight: 1300}),
+        }));
+        fireEvent.click(screen.getByRole('button', {name: '1 floor'}));
+        submitForm();
+        expect(defaultProps.onSubmit).toHaveBeenLastCalledWith(expect.not.objectContaining({secondLevel: expect.anything()}));
+    });
+
+    test('upgrades an existing map only on request and never overwrites an existing second floor', () => {
+        const floorMap = createMockFloorMap();
+        const {rerender} = renderComponent({floorMap, defaultFloorCount: 2});
+        expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
+        fireEvent.click(screen.getByRole('button', {name: '2 floors'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+        expect(defaultProps.onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+            secondLevel: expect.objectContaining({canvasWidth: 1200, canvasHeight: 800}),
+        }));
+        const secondLevel = vi.mocked(defaultProps.onSubmit).mock.calls[0][0].secondLevel;
+        rerender(<CreateFloorMapDialog {...defaultProps} floorMap={{...floorMap, secondLevel}}/>);
+        expect(screen.getByRole('button', {name: '1 floor'})).toBeDisabled();
+        fireEvent.change(screen.getByDisplayValue('1200'), {target: {value: '1400'}});
+        submitForm();
+        expect(defaultProps.onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({canvasWidth: 1400}));
+        expect(defaultProps.onSubmit).toHaveBeenLastCalledWith(expect.not.objectContaining({secondLevel: expect.anything()}));
+    });
+
     test('shows validation errors for empty form submission', async () => {
         renderComponent();
 

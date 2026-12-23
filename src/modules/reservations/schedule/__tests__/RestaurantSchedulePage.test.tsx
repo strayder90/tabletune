@@ -5,10 +5,10 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 
-const mocks = vi.hoisted(() => ({schedule: vi.fn(), update: vi.fn(), updateEvent: vi.fn(), venue: vi.fn(), tables: vi.fn(), guests: vi.fn(), events: vi.fn(), eventFloor: vi.fn(), dayToDay: vi.fn()}));
+const mocks = vi.hoisted(() => ({schedule: vi.fn(), update: vi.fn(), updateEvent: vi.fn(), venue: vi.fn(), tables: vi.fn(), guests: vi.fn(), events: vi.fn(), eventFloor: vi.fn(), dayToDay: vi.fn(), floor: vi.fn()}));
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organizationId: 'o', ownerId: 'owner', dayToDayBusiness: mocks.dayToDay()})}));
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => mocks.venue()}));
-vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => ({data: {id: 'f'}})}));
+vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => mocks.floor(), useFloorMap: () => mocks.floor()}));
 vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: (_venue: string, floor: string | null) => ({data: mocks.tables(floor)})}));
 vi.mock('@/hooks/events.hooks', () => ({useEventsByVenue: () => mocks.events()}));
 vi.mock('@/hooks/eventFloorMaps.hooks', () => ({useEventFloorMap: () => mocks.eventFloor()}));
@@ -83,10 +83,68 @@ describe('RestaurantSchedulePage', () => {
         mocks.tables.mockReturnValue([{id: 't', label: 'T1', capacity: 4}]);
         mocks.events.mockReturnValue({data: []});
         mocks.dayToDay.mockReturnValue(true);
+        mocks.floor.mockReturnValue({data: {id: 'f'}});
         mocks.eventFloor.mockReturnValue({data: null});
         mocks.guests.mockReturnValue([]);
         mocks.update.mockReset();
         mocks.updateEvent.mockReset();
+    });
+
+    it('switches floor columns without treating reservations on the other level as unassigned', () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.floor.mockReturnValue({data: {id: 'f', secondLevel: {canvasWidth: 800, canvasHeight: 600}}});
+            mocks.tables.mockReturnValue([{id: 'lower', label: 'T1', capacity: 4}, {id: 'upper', label: 'T2', capacity: 4, level: 2}]);
+            mocks.schedule.mockReturnValue({data: [{id: 'b', bookingType: 'service', serviceDate: '2026-06-10',
+                startsAt: '2026-06-10T12:00:00Z', tableId: 'upper', guestId: 'g', guestsCount: 2, status: 'checked_in'}]});
+            render(<ScheduleTestApp />);
+            expect(screen.getByTestId('grid-tables').textContent).toBe('lower');
+            expect(screen.queryByText('Assign reservations')).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Floor 2'}));
+            expect(screen.getByTestId('grid-tables').textContent).toBe('upper');
+            expect(screen.getByTestId('grid-bookings').textContent).toBe('b');
+            expect(screen.getByRole('link', {name: /View Floor Plan/})).toHaveAttribute('href', expect.stringContaining('level=2'));
+            fireEvent.click(screen.getByText('Week'));
+            expect(screen.getByRole('button', {name: /Open 2026-06-10, 1 reservations/})).toBeInTheDocument();
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    it('points a guest search to matches on the other floor and keeps the search when switching', () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.floor.mockReturnValue({data: {id: 'f', secondLevel: {canvasWidth: 800, canvasHeight: 600}}});
+            mocks.tables.mockReturnValue([{id: 'lower', label: 'T1', capacity: 4}, {id: 'upper', label: 'T2', capacity: 4, level: 2}]);
+            mocks.guests.mockReturnValue([{id: 'g', firstName: 'Alex', lastName: 'Lee'}]);
+            mocks.schedule.mockReturnValue({data: [{id: 'b', bookingType: 'service', serviceDate: '2026-06-10',
+                startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z', tableId: 'upper', guestId: 'g', guestsCount: 2, status: 'confirmed'}]});
+            render(<ScheduleTestApp />);
+            fireEvent.click(screen.getByRole('button', {name: 'Search reservations'}));
+            fireEvent.change(screen.getByRole('textbox', {name: 'Search guest name'}), {target: {value: 'alex'}});
+            expect(screen.getByText('1 match on Floor 2')).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Show floor 2'}));
+            expect(screen.getByTestId('grid-tables').textContent).toBe('upper');
+            expect(screen.getByRole('textbox', {name: 'Search guest name'})).toHaveValue('alex');
+            expect(screen.queryByText(/match on Floor/)).not.toBeInTheDocument();
+        } finally {
+            clock.mockRestore();
+        }
+    });
+
+    it('names the table of an open reservation on the other floor', () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+        try {
+            mocks.floor.mockReturnValue({data: {id: 'f', secondLevel: {canvasWidth: 800, canvasHeight: 600}}});
+            mocks.tables.mockReturnValue([{id: 'lower', label: 'T1', capacity: 4}, {id: 'upper', label: 'Balcony 7', capacity: 4, level: 2}]);
+            mocks.schedule.mockReturnValue({data: [{id: 'booking', bookingType: 'service', serviceDate: '2026-06-10',
+                startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z', tableId: 'upper', guestId: 'g', guestsCount: 2, status: 'confirmed'}]});
+            render(<ScheduleTestApp />);
+            fireEvent.click(screen.getByRole('button', {name: 'Open booking'}));
+            expect(screen.getByText(/Balcony 7/)).toBeInTheDocument();
+        } finally {
+            clock.mockRestore();
+        }
     });
 
     it('never carries checked-in bookings or table status across work dates', () => {

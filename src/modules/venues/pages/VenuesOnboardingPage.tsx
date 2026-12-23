@@ -177,6 +177,7 @@ function VenuesOnboardingPage() {
                             canvasHeight: data.canvasHeight,
                             gridStep: data.gridStep,
                             backgroundColor: data.backgroundColor,
+                            ...(data.secondLevel ? {secondLevel: data.secondLevel} : {}),
                         },
                     },
                     {
@@ -200,6 +201,7 @@ function VenuesOnboardingPage() {
                     canvasHeight: data.canvasHeight,
                     gridStep: data.gridStep,
                     backgroundColor: data.backgroundColor || '#333333',
+                    ...(data.secondLevel ? {secondLevel: data.secondLevel} : {}),
                     createdBy: user.uid,
                 },
                 {
@@ -333,6 +335,7 @@ function VenuesOnboardingPage() {
             />
             <CreateFloorMapDialog
                 open={floorDialogOpen}
+                defaultFloorCount={sortedVenues[0]?.defaultFloorCount}
                 onClose={() => setFloorDialogOpen(false)}
                 onSubmit={handleFloorDialogSubmit}
                 isSubmitting={createFloorMap.isPending || updateFloorMap.isPending}

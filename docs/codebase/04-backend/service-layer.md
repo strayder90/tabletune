@@ -11,12 +11,16 @@ Modules under `src/services/` export async functions that read and write named F
 | `users.ts` | `users`, Identity Toolkit REST | `getUser`, `createUser`, `createUserIfAbsent`, `createUserAccount` |
 | `venues.ts`, `organizations.ts` | `venues`, `organizations` | `getVenue`, `getVenuesByOwner`, `getOrganization` |
 | `events.ts`, `eventFloorMaps.ts` | `events`, `eventFloorMaps` | `createEvent`, `setActiveEvent`, `createEventWithSnapshot` |
-| `floorMaps.ts`, `floors.ts` | `floorMaps`, `events`, `eventFloorMaps` | `getFloorMapUsage`, `setActiveFloorMap` |
+| `floorMaps.ts`, `floors.ts` | `floorMaps`, `events`, `eventFloorMaps` | `getFloorMapUsage`, `setActiveFloorMap`, `addSecondFloor` |
 | `reservations.ts`, `tables.ts`, `guests.ts` | `reservations`, `tables`, `guestProfiles` | `createReservationWithTableAssignment`, `getTablesByVenue` |
 | `roles.ts`, `permissions.ts` | `roles`, `permissions` | `ensureOrgDefaultRoles`, `ensurePermissions` |
 | `activityLogs.ts` | `activity_logs` | `createActivityLog`, `logActivity` |
 
 ## Architecture
+`useUpdateFloorMap` sends second-floor upgrades from map settings through `addSecondFloor`. The transaction
+rejects an upgrade when the map has disappeared or Floor 2 already exists, protecting concurrent edits.
+The floor editor saves changes to an existing upstairs layout through `updateFloorMap`.
+
 `reservations.ts` delegates writes to `reservation-transactions.ts`, which updates the booking and its `reservationTableLocks` documents atomically. `reservation-availability.ts` checks table capacity and time conflicts across service and event bookings. Schedule reads use the venue and date range.
 Each service module owns the query and write logic for one or two collections, including tenant filters and batch operations. Batch writes implement event activation, floor-map activation, and event snapshot creation. `users.createUserIfAbsent` is transactional: it returns `false` without writing when `users/{userId}` already exists, otherwise writes once with `uid` enforced after caller data plus `venueIds`, `isActive`, `createdBy`, `createdAt`, and `updatedAt` defaults. Deletion guards such as `getFloorMapUsage` scan both direct `events.floorMapSnapshotId` references and `eventFloorMaps.originalFloorMapId` snapshots. Errors are normalized by `FirestoreServiceError` and its helpers before reaching hooks.
 

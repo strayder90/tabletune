@@ -15,6 +15,7 @@ export function useCreateVenueForm() {
             address: '',
             active: true,
             dayToDayBusiness: false,
+            defaultFloorCount: 1,
             timeZone: getDefaultVenueTimeZone(),
             serviceHours: defaultServiceHours(),
         },

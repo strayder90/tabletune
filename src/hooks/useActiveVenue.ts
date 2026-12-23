@@ -16,6 +16,7 @@ export interface ActiveVenue {
     ownerId?: string;
     /** Missing legacy settings use event-based reservations. Undefined means no venue resolved. */
     dayToDayBusiness?: boolean;
+    defaultFloorCount?: 1 | 2;
     isLoading: boolean;
     /**
      * True when the ACTIVE venue list read failed (denied / transport error).
@@ -140,6 +141,7 @@ export function useActiveVenue(): ActiveVenue {
         organizationId: activeVenue?.organizationId,
         ownerId: activeVenue?.ownerId,
         dayToDayBusiness: activeVenue ? activeVenue.dayToDayBusiness === true : undefined,
+        defaultFloorCount: activeVenue?.defaultFloorCount,
         isLoading,
         venuesError,
         venuesResolved,

@@ -150,6 +150,23 @@ function makeGuest(overrides: Partial<GuestProfile> & {id: string}): GuestProfil
 }
 
 describe('useDashboardOverview', () => {
+    test('keeps the upstairs event layout and table when the live map is unavailable', () => {
+        const layout = {canvasWidth: 700, canvasHeight: 500, gridStep: 12, backgroundColor: '#222222'};
+        const upper = {id: 'upper', label: 'T5', level: 2, shape: 'round', capacity: 4, positionX: 120,
+            positionY: 100, width: 80, height: 80, rotation: 0};
+
+        mockUseEventsByVenue.mockReturnValue(query([activeEvent]));
+        mockUseFloorMap.mockReturnValue(query(null));
+        mockUseEventFloorMap.mockReturnValue(query({originalFloorMapId: floorMap.id, venueId: activeEvent.venueId,
+            organizationId: activeEvent.organizationId, createdAt: activeEvent.createdAt,
+            canvasData: JSON.stringify({...layout, secondLevel: layout, tables: [upper]})}));
+        mockUseTablesByFloorMap.mockReturnValue(query(tables));
+        const {result} = renderHook(() => useDashboardOverview());
+
+        expect(result.current.floorMap?.secondLevel).toMatchObject(layout);
+        expect(result.current.tables).toEqual([expect.objectContaining(upper)]);
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         mockUseActiveVenue.mockReturnValue({id: 'venue-1', organizationId: 'org-1', isLoading: false, venuesResolved: true});

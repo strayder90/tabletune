@@ -23,6 +23,7 @@ vi.mock('react-konva', () => ({
 
         return <div>{children}</div>;
     },
+    Group: ({children}: PropsWithChildren) => <div>{children}</div>,
     Layer: ({children}: PropsWithChildren) => <div>{children}</div>,
     Line: () => <span data-testid='wall-guide'/>,
     Shape: () => null, Rect: () => null,

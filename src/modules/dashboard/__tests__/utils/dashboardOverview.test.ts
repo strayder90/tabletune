@@ -119,6 +119,15 @@ describe('selectActiveEvent', () => {
 });
 
 describe('computeDashboardMetrics', () => {
+    test('counts an occupied upstairs table within its own canvas even beyond the downstairs boundary', () => {
+        const tables = [makeTable({id: 'lower', positionX: 100, positionY: 100}),
+            makeTable({id: 'upper', positionX: 1500, positionY: 100, level: 2})];
+        const metrics = computeDashboardMetrics(tables, {upper: 'occupied'}, [], 500, 500,
+            {canvasWidth: 2000, canvasHeight: 500, gridStep: 24, backgroundColor: '#333333'});
+
+        expect(metrics.find((item) => item.id === 'metric-occupancy')?.value).toBe('50%');
+    });
+
     test('counts reservations with active statuses including waiting and null tableId', () => {
         const tables: Table[] = [];
         const reservations = [

@@ -19,6 +19,8 @@ import {
 import {Close as CloseIcon, Colorize as ColorizeIcon} from '@mui/icons-material';
 
 import {dialogSlotProps} from '@constants';
+import {FloorCountField} from '@/components/FloorCountField';
+import {createSecondLevel} from '@/utils/floorLevels';
 import type {FloorMap} from '@/types/firestore';
 import type {CreateFloorMapDialogProps} from '@modules/floors/types';
 import {floorMapSchema} from '@modules/floors/forms/floorMapSchema';
@@ -146,10 +148,13 @@ function CreateFloorMapDialog({
     isSubmitting,
     submitError,
     floorMap,
+    defaultFloorCount = 1,
 }: CreateFloorMapDialogProps): React.JSX.Element {
     const [floorMapSnapshot, setFloorMapSnapshot] = useState<FloorMap | null>(null);
     const isEditMode = Boolean(floorMapSnapshot || floorMap); // first-paint from prop, fade-stable from snapshot
     const shownFloorMap = floorMapSnapshot ?? floorMap; // snapshot preferred, prop fallback
+    const [floorCountOverride, setFloorCountOverride] = useState<1 | 2>();
+    const floorCount = shownFloorMap?.secondLevel ? 2 : floorCountOverride ?? (shownFloorMap ? 1 : defaultFloorCount);
     const [colorPickerAnchor, setColorPickerAnchor] = useState<HTMLElement | null>(null);
     const [name, setName] = useState<string>('');
     const [canvasWidth, setCanvasWidth] = useState<string>('900');
@@ -174,6 +179,8 @@ function CreateFloorMapDialog({
     }
 
     function handleReset(): void {
+        setFloorCountOverride(undefined);
+
         if (shownFloorMap) {
             setName(shownFloorMap.name);
             setCanvasWidth(String(shownFloorMap.canvasWidth));
@@ -200,6 +207,7 @@ function CreateFloorMapDialog({
     useEffect(() => {
         if (open) {
             setFloorMapSnapshot(floorMap ?? null);
+            setFloorCountOverride(undefined);
 
             if (floorMap) {
                 setName(floorMap.name);
@@ -216,6 +224,7 @@ function CreateFloorMapDialog({
 
     // ── Dirty check: disable Save when nothing changed (edit mode) ──
     const hasChanges = !isEditMode || (
+        floorCount !== (shownFloorMap?.secondLevel ? 2 : 1) ||
         name !== shownFloorMap?.name ||
         canvasWidth !== String(shownFloorMap?.canvasWidth) ||
         canvasHeight !== String(shownFloorMap?.canvasHeight) ||
@@ -250,7 +259,10 @@ function CreateFloorMapDialog({
         }
 
         setFieldErrors({});
-        onSubmit(result.data);
+        // Existing upstairs layouts are managed by the editor and must never be replaced by map settings.
+        onSubmit(floorCount === 2 && !shownFloorMap?.secondLevel
+            ? {...result.data, secondLevel: createSecondLevel(result.data)}
+            : result.data);
     }
 
     const hexValid = isValidHexColor(backgroundColor);
@@ -307,6 +319,8 @@ function CreateFloorMapDialog({
                             autoFocus
                         />
 
+                        <FloorCountField label='Number of floors' value={floorCount} onChange={setFloorCountOverride}
+                            disabled={isSubmitting || !!shownFloorMap?.secondLevel}/>
                         {/* Canvas Width + Height */}
                         <Grid container spacing={1.5}>
                             <Grid size={{xs: 6}}>

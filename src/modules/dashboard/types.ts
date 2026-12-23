@@ -75,7 +75,7 @@ export interface EventFloorPreviewProps {
     floorMap: FloorMap | null;
     tables: Table[];
     statusMap: Record<string, TableStatus>;
-    onOpenFloor?: () => void;
+    onOpenFloor?: (level: 1 | 2) => void;
 }
 
 export interface LiveOperationsFeedHeaderProps {
@@ -103,7 +103,7 @@ export interface UseDashboardOverviewResult {
 export interface UseDashboardActionsResult {
     handleLogout: () => Promise<void>;
 
-    handleOpenEventFloor(eventIdentifier: string, floorMapSnapshotId?: string | null): void;
+    handleOpenEventFloor(eventIdentifier: string, floorMapSnapshotId?: string | null, level?: 1 | 2): void;
     isLoggingOut: boolean;
     logoutError: string | null;
 }

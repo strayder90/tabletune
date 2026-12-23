@@ -5,6 +5,7 @@ import {ArrowDownToLine, ArrowUpToLine} from 'lucide-react';
 import type Konva from 'konva';
 
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
+import {floorAtLevel, tablesAtLevel, type FloorLevel} from '@/utils/floorLevels';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import {floorOrder, moveInStack} from '@/utils/floorOrder';
@@ -65,9 +66,11 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const {data: serverTables, isError, isLoading} = useTablesByFloorMap(venueId, floorMapId);
     const persistence = useFloorEditorHistory({floorMapId, venueId, organizationId: activeMap?.organizationId ?? '',
         floor: activeMap, tables: serverTables, canCreateTable, canUpdateTable, canDeleteTable, canUpdateFloor, canCreateFloor, onImported});
-    const edits = useFloorDraft(persistence, activeMap, serverTables);
-    const {tables} = edits;
-    const workingMap = edits.floor;
+    const [selectedLevel, setSelectedLevel] = useState<FloorLevel>(1);
+    const level = activeMap?.secondLevel ? selectedLevel : 1;
+    const edits = useFloorDraft(persistence, activeMap, serverTables, level, switchLevel);
+    const tables = useMemo(() => edits.tables && tablesAtLevel(edits.tables, level), [edits.tables, level]);
+    const workingMap = edits.floor && floorAtLevel(edits.floor, level);
     const {undo: undoEdit, redo: redoEdit} = edits;
     const {selectedTableId, selectTable, deselect, handleCanvasClick} = useSelection();
     const selected = tables?.find((table) => table.id === selectedTableId);
@@ -109,7 +112,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const viewport = useRef<CanvasViewportRef>({scale: 1, position: {x: 0, y: 0}, containerSize: {width: 0, height: 0}});
     const stage = useRef<Konva.Stage | null>(null);
     const size = useContainerSize();
-    const zoom = useCanvasZoom(stage, bounds, size, roomWidth, roomHeight, preview);
+    const zoom = useCanvasZoom(stage, bounds, size, roomWidth, roomHeight, preview, level);
     const percent = 100 + zoom.relativeZoom;
     const usedLabels = useRef(new Set<string>());
     const toolObjects = canvasObjects(canUpdateTable && !isError ? tables ?? [] : [],
@@ -127,6 +130,20 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         setSelectedDecorId(null);
         deselect();
     }, [deselect]);
+
+    // Undo and redo pass the floor they restored, so a change is never reverted out of sight.
+    function switchLevel(next: FloorLevel, map: FloorMap | null = edits.floor) {
+        if (next === level || !map?.secondLevel || edits.busy) return;
+        changeToolMode('select');
+        setLayoutPreview(null);
+        setError(null);
+        setCursor(null);
+        structuresRef.current = floorAtLevel(map, next).structureElements ?? [];
+        setStructures(structuresRef.current);
+        setSelectedLevel(next);
+    }
+
+    const levels = activeMap?.secondLevel ? {level, onChange: (next: FloorLevel) => switchLevel(next)} : undefined;
 
     function toggleToolObject(key: CanvasKey) {
         if (!toolObjects.some((item) => item.key === key)) return;
@@ -469,6 +486,12 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     function place(params: PlaceTableParams, center?: CursorPosition, source?: Table) {
         if (!floorMapId || !canCreateTable || preview || !tables || !venueId || isError) return;
 
+        if ((edits.tables?.length ?? 0) >= 200) {
+            setError('A floor plan can contain at most 200 tables.');
+
+            return;
+        }
+
         if (toolMode !== 'select') changeToolMode('select');
         const {shape, capacity, width, height} = params;
         const dims = getTableDimensions(shape, capacity, width, height, source?.diameter);
@@ -489,7 +512,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             return;
         }
         setError(null);
-        const label = nextTableLabel(tables, usedLabels.current);
+        const label = nextTableLabel(edits.tables ?? tables, usedLabels.current);
 
         usedLabels.current.add(label);
         setDrawStructureType(null);
@@ -586,7 +609,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         transition: 'grid-template-columns 220ms ease',
         '@media (prefers-reduced-motion: reduce)': {transition: 'none'},
     }}>
-        <FloorEditorTopBar floorMapId={floorMapId} floorName={workingMap?.name ?? ''} isGridVisible={grid}
+        <FloorEditorTopBar levels={levels} floorMapId={floorMapId} floorName={workingMap?.name ?? ''} isGridVisible={grid}
             isPreviewMode={preview} zoomLevel={zoom.scale} zoomPercent={percent} saveState={edits.busy ? 'saving' : edits.dirty ? 'unsaved' : 'saved'}
             onSave={edits.save} onDiscard={() => {edits.discard(); persistence.clearError();}} dirty={edits.dirty} partial={edits.partial}
             canRenameFloor={false} onFloorNameChange={() => {}}
@@ -682,7 +705,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 interactive={canUpdateTable && !isError && !zoneAssignId && !layoutPreview} panMode={pan} onEditTable={edits.update}
                 roomWidth={roomWidth} roomHeight={roomHeight} transformRef={zoom.transformRef} commitTransform={zoom.commitTransform}/>
         </Box>
-        <StatusBar cursorPosition={cursor} zoomPercent={percent} floorName={activeMap?.name}
+        <StatusBar levels={levels} cursorPosition={cursor} zoomPercent={percent} floorName={activeMap?.name}
             tableCount={placed.length} snap={snap} onSnapChange={preview ? undefined : setSnap}/>
         {!preview && <Box inert={!inspector || edits.busy || edits.partial} aria-hidden={!inspector}
             sx={{gridArea: 'inspector', minWidth: 0, minHeight: 0, overflow: 'hidden'}}>
@@ -710,7 +733,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 busy={edits.busy} onUndo={undo} onRedo={redo}/>
                 {!selectedTableId && <Typography variant='body2' color='text.secondary' sx={{px: 2}}>Select an element to view its properties.</Typography>}</>}
             </InspectorSection>
-            {(canCreateTable || canUpdateTable) && <TableLayoutPanel tables={tables ?? EMPTY_TABLES} selectedId={selectedTableId}
+            {(canCreateTable || canUpdateTable) && <TableLayoutPanel key={level} allTables={edits.tables} tables={tables ?? EMPTY_TABLES} selectedId={selectedTableId}
                 roomWidth={roomWidth} roomHeight={roomHeight} canCreate={canCreateTable && !isError && !isLoading}
                 canUpdate={canUpdateTable && !isError && !isLoading} onPreview={setLayoutPreview} onApply={edits.applyTableLayout}/>}
             <InspectorSection title='History' open={historyOpen} onToggle={() => setHistoryOpen(!historyOpen)}>

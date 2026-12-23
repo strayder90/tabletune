@@ -79,7 +79,7 @@ function RestaurantDashboard() {
             </Box>
             {hasCapability('floorPreview.view') && floor.data && (
                 <EventFloorPreview floorMap={floor.data} tables={floorTables} statusMap={statusMap}
-                    onOpenFloor={can('reservations', 1) ? () => navigate(`/operations/reservations/floor/${floor.data!.id}`) : undefined} />
+                    onOpenFloor={can('reservations', 1) ? (level) => navigate(`/operations/reservations/floor/${floor.data!.id}${level === 2 ? '?level=2' : ''}`) : undefined} />
             )}
         </Stack>
     );

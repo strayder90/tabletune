@@ -2,6 +2,7 @@ import {act, renderHook} from '@testing-library/react';
 import {describe, expect, it, vi} from 'vitest';
 
 import type {FloorMap, Table} from '@/types/firestore';
+import {createSecondLevel, floorAtLevel, tablesAtLevel, type FloorLevel} from '@/utils/floorLevels';
 import {useFloorDraft} from '@modules/floorEditor/hooks/useFloorDraft';
 import type {useFloorEditorHistory} from '@modules/floorEditor/hooks/useFloorEditorHistory';
 
@@ -16,6 +17,67 @@ function backend() {
 }
 
 describe('floor draft', () => {
+    it('isolates same-ID decorations across levels when arranging objects and discarding', () => {
+        const api = backend();
+        const chair = {id: 'chair', type: 'chair' as const, x: 25, y: 30, width: 20, height: 20, locked: false, rotation: 0};
+        const map = {...floor, decorElements: [chair], secondLevel: {...createSecondLevel(floor), decorElements: [{...chair, x: 80}]}};
+        const {result} = renderHook(() => useFloorDraft(api as unknown as ReturnType<typeof useFloorEditorHistory>, map, [table], 2));
+
+        act(() => result.current.applyCanvasPositions([{key: 'decor:chair', x: 130, y: 45}], 'Moved chair'));
+        expect(result.current.floor?.decorElements).toEqual([chair]);
+        expect(result.current.floor?.secondLevel?.decorElements?.[0]).toMatchObject({x: 130, y: 45});
+        act(() => result.current.discard());
+        expect(result.current.floor).toEqual(map);
+        expect(api.updateFloor).not.toHaveBeenCalled();
+    });
+
+    it('keeps both levels in one draft and resolves upstairs table references on save', async () => {
+        const api = backend();
+        const map = {...floor, secondLevel: createSecondLevel(floor)};
+        const {result, rerender} = renderHook((level: FloorLevel) => useFloorDraft(
+            api as unknown as ReturnType<typeof useFloorEditorHistory>, map, [table], level), {initialProps: 1 as FloorLevel});
+
+        act(() => result.current.updateFloor({canvasWidth: 850}));
+        rerender(2);
+        act(() => result.current.create({venueId: 'v', floorMapId: 'f', shape: 'round', capacity: 4, label: 'T2'}));
+        const upstairs = tablesAtLevel(result.current.tables!, 2);
+
+        expect(upstairs.map(({label}) => label)).toEqual(['T2']);
+        act(() => result.current.updateFloor({canvasWidth: 400, objectOrder: ['table:' + upstairs[0].id]}));
+        rerender(1);
+        expect(tablesAtLevel(result.current.tables!, 1)).toEqual([table]);
+        expect(result.current.floor?.canvasWidth).toBe(850);
+        expect(floorAtLevel(result.current.floor!, 2).canvasWidth).toBe(400);
+        expect(api.create).not.toHaveBeenCalled();
+        act(() => result.current.undo());
+        expect(result.current.floor?.secondLevel?.canvasWidth).toBe(900);
+        act(() => result.current.redo());
+        await act(async () => {await result.current.save();});
+        expect(api.create).toHaveBeenCalledWith(expect.objectContaining({level: 2, label: 'T2'}), expect.any(Function));
+        expect(api.updateFloor).toHaveBeenLastCalledWith({secondLevel: {...map.secondLevel, canvasWidth: 400, objectOrder: ['table:real-id']}});
+        expect(api.update).not.toHaveBeenCalled();
+    });
+
+    it('reports the floor each undone or redone change was made on, with the restored map', () => {
+        const moved = vi.fn();
+        const map = {...floor, secondLevel: createSecondLevel(floor)};
+        const {result, rerender} = renderHook((level: FloorLevel) => useFloorDraft(
+            backend() as unknown as ReturnType<typeof useFloorEditorHistory>, map, [table], level, moved), {initialProps: 1 as FloorLevel});
+
+        act(() => result.current.updateFloor({canvasWidth: 850}));
+        rerender(2);
+        act(() => result.current.updateFloor({canvasWidth: 400}));
+        rerender(1);
+        act(() => result.current.undo());
+        expect(moved).toHaveBeenLastCalledWith(2, expect.objectContaining({canvasWidth: 850, secondLevel: map.secondLevel}));
+        act(() => result.current.undo());
+        expect(moved).toHaveBeenLastCalledWith(1, map);
+        act(() => result.current.redo());
+        expect(moved).toHaveBeenLastCalledWith(1, expect.objectContaining({canvasWidth: 850}));
+        act(() => result.current.redo());
+        expect(moved).toHaveBeenLastCalledWith(2, expect.objectContaining({secondLevel: {...map.secondLevel, canvasWidth: 400}}));
+    });
+
     it('moves a mixed selection in one undoable step and preserves IDs on save', async () => {
         const api = backend();
         const decor = {id: 'd', type: 'shapeRectangle' as const, x: 100, y: 80, width: 30, height: 20, rotation: 0, locked: false};

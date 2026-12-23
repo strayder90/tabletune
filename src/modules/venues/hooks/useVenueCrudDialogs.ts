@@ -16,6 +16,7 @@ function venueDetails(values: CreateVenueFormValues): Omit<CreateVenueInput, 'ow
         address: values.address,
         active: values.active,
         dayToDayBusiness: values.dayToDayBusiness,
+        ...(values.defaultFloorCount ? {defaultFloorCount: values.defaultFloorCount} : {}),
         ...(values.timeZone ? {timeZone: values.timeZone} : {}),
         ...(values.serviceHours ? {serviceHours: values.serviceHours} : {}),
     };

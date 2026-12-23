@@ -100,8 +100,8 @@ describe('LibrarySidebar', () => {
             />
         );
 
-        // When collapsed, "Select" should not be visible
-        expect(screen.queryByText('Select')).not.toBeInTheDocument();
+        // When collapsed, "Multi-select" should not be visible
+        expect(screen.queryByText('Multi-select')).not.toBeInTheDocument();
     });
 
     test('all sections start collapsed and tables expand on request', () => {
@@ -142,8 +142,8 @@ describe('LibrarySidebar', () => {
 
         fireEvent.click(screen.getByLabelText('Tools section'));
 
-        expect(screen.getByText('Select')).toBeInTheDocument();
-        expect(screen.getByText('Draw')).toBeInTheDocument();
+        expect(screen.getByText('Multi-select')).toBeInTheDocument();
+        expect(screen.getByText('Measure')).toBeInTheDocument();
     });
 
     test('clicking Tools header again collapses the section', async () => {
@@ -155,10 +155,10 @@ describe('LibrarySidebar', () => {
         );
 
         fireEvent.click(screen.getByLabelText('Tools section'));
-        expect(screen.getByText('Select')).toBeInTheDocument();
+        expect(screen.getByText('Multi-select')).toBeInTheDocument();
 
         fireEvent.click(screen.getByLabelText('Tools section'));
-        await waitFor(() => expect(screen.queryByText('Select')).not.toBeInTheDocument());
+        await waitFor(() => expect(screen.queryByText('Multi-select')).not.toBeInTheDocument());
     });
 
     test('clicking Venue Features header expands the section', () => {
@@ -178,18 +178,17 @@ describe('LibrarySidebar', () => {
 
     // ── Tools section content ──
 
-    test('Tools section shows Select with active indicator and Draw as disabled', () => {
-        renderExpandedLibrary(
-            <LibrarySidebar
-                floorMapId='floor-map-001'
-                onPlaceTable={mockOnPlaceTable}
-            />
-        );
+    test('Tools toggles the active mode and disables alignment with only one object selected', () => {
+        const onToolMode = vi.fn();
 
+        renderExpandedLibrary(<LibrarySidebar floorMapId='main' onPlaceTable={mockOnPlaceTable}
+            toolMode='multi' selectedToolCount={1} onToolMode={onToolMode}/>);
         fireEvent.click(screen.getByLabelText('Tools section'));
-
-        expect(screen.getByText('Select')).toBeInTheDocument();
-        expect(screen.getByText('Draw')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Left'})).toBeDisabled();
+        fireEvent.click(screen.getByRole('button', {name: 'Multi-select', pressed: true}));
+        expect(onToolMode).toHaveBeenLastCalledWith('select');
+        fireEvent.click(screen.getByRole('button', {name: 'Measure', pressed: false}));
+        expect(onToolMode).toHaveBeenLastCalledWith('measure');
     });
 
     // ── Tables & Seating content ──

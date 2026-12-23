@@ -276,11 +276,11 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ### Floor Preview (`EventFloorPreview`)
 
-- Read-only, scaled rendering of the active event's floor map — **rendered only when `hasActiveEvent` is true and the
-  `floorPreview.view` capability gate resolves true**
-- **Canvas data is NOT used:** tables come live from `useTablesByFloorMap`, status from the reservation-derived
-  `statusMap`; the floor map itself resolves through the legacy snapshot path (`originalFloorMapId`) first, falling
-  back to the direct `floorMapSnapshotId` document
+- The event dashboard and restaurant dashboard share a read-only floor preview. The event view uses saved
+  layout and table data from supported [event snapshots](event-floor.md), with live map data as a fallback.
+  Reservation data supplies the current table status.
+- For two-floor maps the selector changes the displayed layout, table counts and **Open Floor Map** destination.
+  The event dashboard's overall metrics and live status cover both floors, using each canvas's own dimensions.
 - **Status semantics (`deriveTableStatusMap`, consumed via `useTableStatusMap`):** `waiting`/`pending`/`confirmed`
   reservations mark a table `reserved`; `arrived`/`checked_in` mark it `occupied`. Precedence is upgrade-only
   (`occupied` > `reserved` > `free`) — a later reservation can only upgrade a table's status, never downgrade it, so

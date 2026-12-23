@@ -1,15 +1,11 @@
 # StatusBar
 
-> Last verified: 2026-08-11
-
-> **Phase 2.5 Priority 9** — Bottom status bar showing cursor position and zoom level.
-> Last updated: 2026-06-14
-
 ---
 
 ## Overview
 
-`StatusBar` is a compact bottom bar (28px height) that displays the current mouse cursor position in canvas coordinates and the current zoom level. Content is right-aligned, matching the functional specification.
+`StatusBar` shows the table count, map name, snap control and, on wide screens, cursor position and zoom.
+On [two-floor maps](floor-canvas.md) it also offers a shortcut to the other floor.
 
 ### Display Format
 
@@ -33,6 +29,7 @@
 | Prop             | Type                     | Default | Description                                          |
 |------------------|--------------------------|---------|------------------------------------------------------|
 | `cursorPosition` | `CursorPosition \| null` | —       | Current cursor position in canvas coordinates (x, y) |
+| `levels` | `FloorLevelSwitchProps` | omitted | Current level and callback for switching to the other floor |
 | `zoomPercent`    | `number`                 | —       | Relative zoom percentage (0% = auto-fitted baseline) |
 
 **`CursorPosition` type:**

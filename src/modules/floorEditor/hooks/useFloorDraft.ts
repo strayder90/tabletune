@@ -2,6 +2,7 @@ import {createContext, useCallback, useContext, useEffect, useRef, useState} fro
 
 import type {CreateTableInput, FloorMap, Table, UpdateFloorMapInput, UpdateTableInput} from '@/types/firestore';
 import type {CanvasObject} from '@modules/floorEditor/utils/canvasTools';
+import {floorAtLevel, type FloorLevel} from '@/utils/floorLevels';
 
 import type {useFloorEditorHistory} from './useFloorEditorHistory';
 
@@ -9,7 +10,8 @@ type Backend = ReturnType<typeof useFloorEditorHistory>;
 type Command = {kind: 'create'; id: string; input: CreateTableInput} |
     {kind: 'update'; id: string; changes: UpdateTableInput} | {kind: 'remove'; id: string} |
     {kind: 'floor'; changes: UpdateFloorMapInput};
-type Draft = {floor: FloorMap | null; tables: Table[]; commands: Command[]; history: string[]};
+/** `level` is the floor on which the most recent command was made. */
+type Draft = {floor: FloorMap | null; tables: Table[]; commands: Command[]; history: string[]; level: FloorLevel};
 
 export type TableLayoutChanges = {creates: CreateTableInput[]; labels: {id: string; label: string}[]};
 
@@ -17,7 +19,8 @@ export const DraftTablesContext = createContext<Table[] | undefined>(undefined);
 export const useDraftTables = () => useContext(DraftTablesContext);
 
 /** Stage edits locally and replay them through the permission-checked persistence layer on Save. */
-export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: Table[] | undefined) {
+export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: Table[] | undefined, level: FloorLevel = 1,
+    onHistoryMove?: (level: FloorLevel, floor: FloorMap | null) => void) {
     const [draft, setDraft] = useState<Draft | null>(null);
     const current = useRef<Draft | null>(null);
     const past = useRef<Draft[]>([]);
@@ -28,7 +31,7 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [partial, setPartial] = useState(false);
-    const base = (): Draft => current.current ?? {floor, tables: tables ?? [], commands: [], history: []};
+    const base = (): Draft => current.current ?? {floor, tables: tables ?? [], commands: [], history: [], level};
     const publish = (next: Draft | null) => {current.current = next; setDraft(next);};
 
     function stage(command: Command | Command[], apply: (state: Draft) => Draft, label?: string) {
@@ -43,7 +46,7 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
         const description = label ?? (first.kind === 'floor' ? 'Updated floor' : first.kind === 'create' ? 'Added table' :
             first.kind === 'remove' ? 'Deleted table' : 'Updated table');
 
-        publish({...next, commands: [...previous.commands, ...commands], history: [...previous.history, description]});
+        publish({...next, commands: [...previous.commands, ...commands], history: [...previous.history, description], level});
     }
 
     function applyTableLayout(changes: TableLayoutChanges) {
@@ -51,7 +54,8 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
         const added: Table[] = [];
         const now = new Date().toISOString();
 
-        for (const input of changes.creates) {
+        for (const source of changes.creates) {
+            const input = atLevel(source);
             const id = 'draft-' + crypto.randomUUID();
 
             commands.push({kind: 'create', id, input});
@@ -84,13 +88,16 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
         const decor = new Map(positions.filter(({key}) => key.startsWith('decor:')).map((item) => [item.key.slice(6), item]));
 
         for (const [id, {x, y}] of tables) commands.push({kind: 'update', id, changes: {positionX: x, positionY: y}});
-        const floorChanges: UpdateFloorMapInput = {};
+        const layout = floorAtLevel(previous.floor, level);
+        const geometry: UpdateFloorMapInput = {};
 
-        if (structures.size) floorChanges.structureElements = previous.floor.structureElements?.map((item) =>
+        if (structures.size) geometry.structureElements = layout.structureElements?.map((item) =>
             structures.has(item.id) ? {...item, x: structures.get(item.id)!.x, y: structures.get(item.id)!.y} : item);
 
-        if (decor.size) floorChanges.decorElements = previous.floor.decorElements?.map((item) =>
+        if (decor.size) geometry.decorElements = layout.decorElements?.map((item) =>
             decor.has(item.id) ? {...item, x: decor.get(item.id)!.x, y: decor.get(item.id)!.y} : item);
+
+        const floorChanges = scopedChanges(geometry);
 
         if (structures.size || decor.size) commands.push({kind: 'floor', changes: floorChanges});
 
@@ -101,7 +108,12 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
                 ? {...item, positionX: tables.get(item.id)!.x, positionY: tables.get(item.id)!.y} : item)}), label);
     }
 
-    function create(input: CreateTableInput, onCreated?: (id: string) => void) {
+    function atLevel(input: CreateTableInput): CreateTableInput {
+        return level === 2 ? {...input, level} : input;
+    }
+
+    function create(source: CreateTableInput, onCreated?: (id: string) => void) {
+        const input = atLevel(source);
         const id = 'draft-' + crypto.randomUUID();
         const now = new Date().toISOString();
         const table: Table = {...input, id, floorMapId: input.floorMapId ?? null, positionX: input.positionX ?? null,
@@ -121,21 +133,36 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
         stage({kind: 'remove', id}, (state) => ({...state, tables: state.tables.filter((table) => table.id !== id)}));
     }
 
-    function updateFloor(changes: UpdateFloorMapInput) {
+    function scopedChanges(changes: UpdateFloorMapInput): UpdateFloorMapInput {
+        const upper = base().floor?.secondLevel;
+
+        if (level !== 2 || !upper) return changes;
+        const {name, ...geometry} = changes;
+
+        return {...(name !== undefined ? {name} : {}),
+            ...(Object.keys(geometry).length ? {secondLevel: {...upper, ...geometry}} : {})};
+    }
+
+    function updateFloor(input: UpdateFloorMapInput) {
+        const changes = scopedChanges(input);
         stage({kind: 'floor', changes}, (state) => ({...state, floor: state.floor ? {...state.floor, ...changes} : null}));
     }
 
     function undo() {
         if (saving.current || completed.current || !past.current.length) return;
         const previous = past.current.pop()!;
-        future.current.push(base());
+        const undone = base();
+        future.current.push(undone);
         publish(previous);
+        onHistoryMove?.(undone.level, previous.floor);
     }
 
     function redo() {
         if (saving.current || completed.current || !future.current.length) return;
         past.current.push(base());
-        publish(future.current.pop()!);
+        const next = future.current.pop()!;
+        publish(next);
+        onHistoryMove?.(next.level, next.floor);
     }
 
     const discard = useCallback(() => {
@@ -163,10 +190,13 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
                 else {
                     const changes = {...command.changes};
 
-                    if (changes.objectOrder) changes.objectOrder = changes.objectOrder.map((key) =>
+                    if (changes.secondLevel) changes.secondLevel = {...changes.secondLevel};
+                    const layout = changes.secondLevel ?? changes;
+
+                    if (layout.objectOrder) layout.objectOrder = layout.objectOrder.map((key) =>
                         key.startsWith('table:') ? 'table:' + resolve(key.slice(6)) : key);
 
-                    if (changes.decorElements) changes.decorElements = changes.decorElements.map((element) => element.zone
+                    if (layout.decorElements) layout.decorElements = layout.decorElements.map((element) => element.zone
                         ? {...element, zone: {...element.zone, tableIds: element.zone.tableIds.map(resolve)}} : element);
                     backend.updateFloor(changes);
                 }

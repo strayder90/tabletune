@@ -11,7 +11,11 @@ import ErrorBanner from '@modules/app/components/ErrorBanner';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useVenue} from '@/hooks/venues.hooks';
-import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
+import {useActiveFloorMap, useFloorMap} from '@/hooks/floorMaps.hooks';
+import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
+import {tablesAtLevel, type FloorLevel} from '@/utils/floorLevels';
+import {useOperationalFloorLevel} from '@modules/floorEditor/hooks/useOperationalFloorLevel';
+import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
@@ -55,6 +59,9 @@ function RestaurantSchedulePage() {
     const activeEvent = selectActiveEvent(events.data);
     const eventFloor = useEventFloorMap(activeEvent?.floorMapSnapshotId);
     const eventFloorId = eventFloor.isLoading ? null : eventFloor.data?.originalFloorMapId ?? activeEvent?.floorMapSnapshotId;
+    const eventMap = useFloorMap(activeEvent ? eventFloorId : undefined);
+    const eventSnapshot = useMemo(() => readEventZoneSnapshot(eventFloor.data?.canvasData, active.id ?? '', eventFloorId),
+        [eventFloor.data?.canvasData, active.id, eventFloorId]);
     const tableQuery = useTablesByFloorMap(active.id, activeEvent ? eventFloorId : floor.data?.id);
     const guestQuery = useGuestsByOrganization(active.organizationId);
     const users = useUsersByOrganization(active.organizationId);
@@ -100,6 +107,9 @@ function RestaurantSchedulePage() {
         function handleOutsideClick(event: MouseEvent) {
             const target = event.target;
 
+            // Changing floors is part of searching, so it must keep the results.
+            if (target instanceof Element && target.closest('[data-keep-guest-search]')) return;
+
             if (target instanceof Node && !searchPanel.current?.contains(target) && !searchButton.current?.contains(target)) closeSearch(false);
         }
 
@@ -136,8 +146,11 @@ function RestaurantSchedulePage() {
             context: activeEvent ? {kind: 'event', eventId: activeEvent.id} : {kind: 'service'}});
     const reservations = (reservationsQuery.data ?? []).filter((item) => isScheduleVisible(item) &&
         (activeEvent ? item.bookingType !== 'service' && item.eventId === activeEvent.id : item.bookingType === 'service'));
-    const tables = tableQuery.data ?? [];
-    const activeTables = activeEvent ? [] : tables;
+    const allTables = (activeEvent ? eventSnapshot?.tables : undefined) ?? tableQuery.data ?? [];
+    const hasSecondLevel = Boolean(activeEvent ? eventSnapshot ? eventSnapshot.secondLevel : !eventFloor.data?.canvasData && eventMap.data?.secondLevel : floor.data?.secondLevel);
+    const {level, setLevel} = useOperationalFloorLevel(hasSecondLevel);
+    const tables = tablesAtLevel(allTables, level);
+    const activeTables = activeEvent ? [] : allTables;
     const guests = guestQuery.data ?? [];
     const filtered = reservations.filter((item) => {
         if (filters.status === 'all') return true;
@@ -153,7 +166,7 @@ function RestaurantSchedulePage() {
         .map((item) => item.tableId));
     const visibleTables = filters.status === 'free' ? tables.filter((table) => !bookedTableIds.has(table.id))
         : filters.status === 'all' ? tables : tables.filter((table) => day.some((item) => item.tableId === table.id));
-    const tableIds = new Set(tables.map((table) => table.id));
+    const tableIds = new Set(allTables.map((table) => table.id));
     const isUnassignedEvent = (item: ScheduleReservation) => item.bookingType !== 'service' &&
         !item.tableId && ACTIVE_RESERVATION_STATUSES.includes(item.status);
     const unplacedEvents = day.filter((item) => item.bookingType !== 'service' && !isUnassignedEvent(item) &&
@@ -168,9 +181,12 @@ function RestaurantSchedulePage() {
             guestsCount: item.guestsCount,
         }));
     const matchedIds = getGuestSearchMatches(reservations, guests, guestSearch);
+    const otherLevel: FloorLevel = level === 1 ? 2 : 1;
+    const otherLevelIds = new Set(tablesAtLevel(allTables, otherLevel).map((table) => table.id));
+    const otherLevelMatches = hasSecondLevel ? bookings.filter((booking) => matchedIds.has(booking.id) && booking.tableId && otherLevelIds.has(booking.tableId)).length : 0;
     const matchedDates = new Set(reservations.filter((item) => matchedIds.has(item.id)).map(reservationDate));
     const windowRange = venue ? getScheduleWindow({...venue, timeZone}, date, day, timeZone) : null;
-    const metrics = getScheduleMetrics(reservations.filter((item) => reservationDate(item) === date), tables);
+    const metrics = getScheduleMetrics(reservations.filter((item) => reservationDate(item) === date), allTables);
     const canCreate = configuredZone && Boolean(active.id && active.organizationId && user?.uid) &&
         permissions.can('reservations', PermissionAction.CREATE);
     const operators = [...new Map([...(users.data ?? []), ...(owner.data ? [owner.data] : [])]
@@ -178,9 +194,9 @@ function RestaurantSchedulePage() {
         .map((person) => [person.id, {id: person.id, label: `${person.firstName} ${person.lastName}`.trim() || person.email}])).values()];
     const selectedDetail = reservations.find((item) => item.id === detailId && reservationDate(item) === date);
     const assignedToActiveFloor = Boolean(selectedDetail?.bookingType === 'service' && selectedDetail.tableId &&
-        activeTables.some((table) => table.id === selectedDetail.tableId));
+        allTables.some((table) => table.id === selectedDetail.tableId));
     const detail = selectedDetail ? buildReservationDisplayData(selectedDetail, new Map(guests.map((guest) => [guest.id, guest])),
-        new Map(operators.map((operator) => [operator.id, operator.label])), new Map(tables.map((table) => [table.id, table.label])), timeZone) : null;
+        new Map(operators.map((operator) => [operator.id, operator.label])), new Map(allTables.map((table) => [table.id, table.label])), timeZone) : null;
 
     function assignExisting() {
         if (!selectedDetail || selectedDetail.bookingType !== 'service' ||
@@ -189,15 +205,18 @@ function RestaurantSchedulePage() {
         if (!floor.data || !active.id || !active.organizationId) return;
 
         navigate(location.pathname + location.search, {replace: true, state: {restaurantScheduleDate: date}});
-        navigate(`/operations/reservations/floor/${floor.data.id}?date=${encodeURIComponent(date)}`, {state: {
+        navigate(`/operations/reservations/floor/${floor.data.id}?date=${encodeURIComponent(date)}${hasSecondLevel ? `&level=${level}` : ''}`, {state: {
             restaurantExistingAssignment: {reservationId: selectedDetail.id, organizationId: active.organizationId,
                 venueId: active.id, floorId: floor.data.id, date, originalTableId: selectedDetail.tableId ?? null},
         }});
     }
 
     function viewAssignedTable() {
+        const target = allTables.find((table) => table.id === selectedDetail?.tableId);
+        const targetLevel = target?.level ?? 1;
+
         if (activeEvent?.floorMapSnapshotId && selectedDetail?.tableId) {
-            navigate(`/operations/events/${activeEvent.id}/floors/${activeEvent.floorMapSnapshotId}?highlight=${encodeURIComponent(selectedDetail.tableId)}`);
+            navigate(`/operations/events/${activeEvent.id}/floors/${activeEvent.floorMapSnapshotId}?highlight=${encodeURIComponent(selectedDetail.tableId)}${hasSecondLevel ? `&level=${targetLevel}` : ''}`);
 
             return;
         }
@@ -206,6 +225,8 @@ function RestaurantSchedulePage() {
 
         navigate(location.pathname + location.search, {replace: true, state: {restaurantScheduleDate: date}});
         const search = new URLSearchParams({date, highlight: selectedDetail.tableId});
+
+        if (hasSecondLevel) search.set('level', String(targetLevel));
 
         navigate(`/operations/reservations/floor/${floor.data.id}?${search.toString()}`, {state: {fromRestaurantSchedule: true}});
     }
@@ -259,7 +280,7 @@ function RestaurantSchedulePage() {
         const restaurantEditor = {reservation, draft};
         // Keep the draft in the previous history entry for the browser Back action.
         navigate(location.pathname + location.search, {replace: true, state: {restaurantEditor}});
-        navigate(`/operations/reservations/floor/${floor.data.id}?date=${encodeURIComponent(draft.date)}`, {
+        navigate(`/operations/reservations/floor/${floor.data.id}?date=${encodeURIComponent(draft.date)}${hasSecondLevel ? `&level=${level}` : ''}`, {
             state: {restaurantAssignment: {...restaurantEditor, organizationId: active.organizationId,
                 venueId: active.id, floorId: floor.data.id, startsAt, endsAt}},
         });
@@ -329,6 +350,7 @@ function RestaurantSchedulePage() {
                             </Alert>}
                             <Box sx={{border: '1px solid', borderColor: 'borderPrimary', borderRadius: 2, bgcolor: 'backgroundSurface', overflow: 'hidden'}}>
                                 <Stack spacing={1.5} sx={{p: {xs: 1.5, md: 2}}}>
+                                    {hasSecondLevel && <Box data-keep-guest-search><FloorLevelSwitch level={level} onChange={setLevel} compact/></Box>}
                                     <ScheduleToolbar view={view} date={date} filters={filters} canCreate={canCreate}
                                         intervalMinutes={intervalMinutes} onInterval={setIntervalMinutes}
                                         onView={setView} onDate={selectDate} onShift={(direction) => selectDate(shiftSchedulePeriod(date, view, direction))}
@@ -372,6 +394,10 @@ function RestaurantSchedulePage() {
                                     </Box>}
                                     {view === 'day' ? (
                                         <>
+                                            {searchOpen && otherLevelMatches > 0 && <Alert severity='info' role='status' data-keep-guest-search
+                                                action={<Button color='inherit' onClick={() => setLevel(otherLevel)}>Show floor {otherLevel}</Button>}>
+                                                {otherLevelMatches} {otherLevelMatches === 1 ? 'match' : 'matches'} on Floor {otherLevel}
+                                            </Alert>}
                                             {!(activeEvent ? eventFloorId : floor.data) && <Alert severity='info' action={<Button component={Link} to='/floor-maps' color='inherit'>Floor maps</Button>}>
                                                 Activate a floor map to display table columns.
                                             </Alert>}
@@ -392,22 +418,22 @@ function RestaurantSchedulePage() {
                                                 </Button>)}
                                             </Alert>}
                                         </>
-                                    ) : <SchedulePeriodOverview dates={dates} selectedDate={date} reservations={filtered} tables={tables} matchedDates={matchedDates}
+                                    ) : <SchedulePeriodOverview dates={dates} selectedDate={date} reservations={filtered} tables={allTables} matchedDates={matchedDates}
                                         onSelect={(next) => { selectDate(next); setView('day'); }} />}
                                 </Stack>
                             </Box>
                             <ScheduleSummary metrics={metrics} operatingStatus={getVenueOperatingStatus({...venue, timeZone}, new Date(now))}
-                                floorId={floor.data?.id} date={date}
-                                eventFloorPath={activeEvent?.floorMapSnapshotId ? `/operations/events/${activeEvent.id}/floors/${activeEvent.floorMapSnapshotId}` : undefined}
+                                floorId={floor.data?.id} date={date} level={hasSecondLevel ? level : undefined}
+                                eventFloorPath={activeEvent?.floorMapSnapshotId ? `/operations/events/${activeEvent.id}/floors/${activeEvent.floorMapSnapshotId}${hasSecondLevel ? `?level=${level}` : ''}` : undefined}
                                 floorUnavailable={Boolean(activeEvent && !activeEvent.floorMapSnapshotId)} />
                             {detail && <ReservationDetailModal open reservation={detail} onClose={() => { setDetailId(null); setDetailError(''); }}
                                 canUpdateReservation={permissions.can('reservations', PermissionAction.UPDATE)}
                                 hideFloorPlanAction={!selectedDetail || (activeEvent ? !activeEvent.floorMapSnapshotId : !floor.data) ||
                                     !ACTIVE_RESERVATION_STATUSES.includes(selectedDetail.status)}
-                                onViewTable={(activeEvent && selectedDetail?.tableId && tables.some((table) => table.id === selectedDetail.tableId)) || assignedToActiveFloor
+                                onViewTable={(activeEvent && selectedDetail?.tableId && allTables.some((table) => table.id === selectedDetail.tableId)) || assignedToActiveFloor
                                     ? viewAssignedTable : undefined}
-                                onAssignTable={activeEvent && selectedDetail && !tables.some((table) => table.id === selectedDetail.tableId)
-                                    ? () => navigate(`/operations/reservations/assign/${selectedDetail.id}`)
+                                onAssignTable={activeEvent && selectedDetail && !allTables.some((table) => table.id === selectedDetail.tableId)
+                                    ? () => navigate(`/operations/reservations/assign/${selectedDetail.id}${hasSecondLevel ? `?level=${level}` : ''}`)
                                     : selectedDetail?.bookingType === 'service' && !assignedToActiveFloor ? assignExisting : undefined}
                                 onCheckIn={selectedDetail?.tableId && permissions.can('reservations', PermissionAction.UPDATE)
                                     ? (id) => { void checkIn(id); } : undefined}

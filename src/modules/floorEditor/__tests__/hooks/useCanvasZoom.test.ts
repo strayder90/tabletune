@@ -53,6 +53,16 @@ describe('useCanvasZoom', () => {
         stageRef = {current: createMockStage()};
     });
 
+    test('fits a different sized upstairs canvas without retaining the downstairs pan', () => {
+        const {result, rerender} = renderHook((level: number) => useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS,
+            DEFAULT_CONTAINER_SIZE, level === 1 ? 1200 : 600, 450, false, level), {initialProps: 1});
+
+        expect(result.current.scale).toBeCloseTo(0.9);
+        rerender(2);
+        expect(result.current.scale).toBeCloseTo(1.8);
+        expect(result.current.position).toEqual({x: 60, y: 45});
+    });
+
     describe('without pan bounds', () => {
         test('initial state — scale is 1, position is {x: 0, y: 0}, isDragging is false', () => {
             const {result} = renderHook(() => useCanvasZoom(stageRef));

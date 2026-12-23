@@ -22,8 +22,17 @@ The venue editor composes `FloorEditorShell` with `FloorCanvas`, `GridLayer`, `T
 
 ## Editor sidebars and navigation
 
+On two-floor maps, choose **Floor 1** or **Floor 2** beside **Toggle grid**, or use **Go to floor 2** /
+**Go to floor 1** in the status bar. Single-floor maps hide both controls. Switching keeps one unsaved draft
+and undo history for the map. Undo and Redo open the floor where the affected change was made. Each level has separate canvas settings, objects, zones and table positions.
+Table layout tools act on the displayed level and check labels across both levels.
+
+Version 2 JSON includes both layouts and a shared table list. Import validates each level's zone memberships
+and stacking references, rejects upstairs tables without an upstairs layout, and remaps references to fresh
+table IDs. The 200-table limit applies to the whole file.
+
 The Library groups its tools into collapsible sections. Its chevron points right when collapsed and down when expanded.
-Sections appear in this order when available: Structure, Basic Shapes, Tables & Seating, Venue Features, Tools.
+Sections appear in this order when available: Structure, Basic Shapes, Tables & Seating, Venue Features, Zones & Regions, Tools.
 The inspector has collapsible Floor Settings, Properties and History sections, with the chevron before the label.
 Library and inspector sections share full-width headers and an animated collapse. Expanded content has inset spacing.
 Section headers highlight on hover. The toolbar controls library visibility from a single toggle.

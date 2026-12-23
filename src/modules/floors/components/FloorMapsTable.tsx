@@ -149,6 +149,7 @@ function FloorMapsTable({
                                 <Typography variant='body2' sx={{fontWeight: 600, color: 'text.primary'}}>
                                     {map.name}
                                 </Typography>
+                                {map.secondLevel && <Typography variant='caption' color='primary.main'>2 floors</Typography>}
                             </TableCell>
                             <TableCell sx={{textAlign: 'center'}}>
                                 <FloorMapStatusBadge active={map.activeMap} />

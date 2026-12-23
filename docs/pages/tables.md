@@ -77,13 +77,16 @@ breakpoint). Their `data-testid`s, placeholders, labels, and `display` rules (`x
 
 ## Page: EventAllTablesPage
 
+For two-floor layouts the level selector switches the list and the canvas together. The table IDs and
+geometry come from the [event snapshot](event-floor.md) when available.
+
 ### Data
 
 | Input              | Source                                                       | Purpose                                                    |
 |--------------------|--------------------------------------------------------------|------------------------------------------------------------|
 | Event              | `useEvent(eventId)`                                          | Venue/org, floor-map snapshot, display name                |
 | Floor map snapshot | `useEventFloorMap(event.floorMapSnapshotId)`                 | Resolves `floorMapId` (`originalFloorMapId` preferred)     |
-| Tables             | `useTablesByFloorMap(venueId, floorMapId)`                   | Table cards and canvas shapes                              |
+| Tables             | `readEventZoneSnapshot` or `useTablesByFloorMap(venueId, floorMapId)` | Table cards and canvas shapes on the selected level |
 | Reservations       | `useReservationsByEvent(eventId, organizationId)`            | Derived table status + reservation/guest lookups           |
 | Guests / users     | `useGuestsByOrganization`, `useUsersByOrganization`          | Detail-modal guest profiles and creator names              |
 | Table status       | `useTableStatusMap(reservations)`                            | Per-event status derived from active reservations          |

@@ -16,6 +16,26 @@ const table: Table = {
 };
 
 describe('portable floor plans', () => {
+    it('uses shared indexes for two layouts and rejects cross-level zone or layer references', () => {
+        const upstairs = {...table, level: 2 as const, label: 'T2', id: 'upper-table'};
+        const zone = {id: 'z', type: 'zone' as const, x: 0, y: 0, width: 100, height: 80, rotation: 0, locked: false,
+            zone: {tableIds: [upstairs.id], color: '#123456', visible: true}};
+        const plan = serializeFloorPlan({...floor, objectOrder: ['table:' + table.id],
+            secondLevel: {...floor, canvasWidth: 700, decorElements: [zone], objectOrder: ['table:upper-table', 'decor:z']}},
+        [table, upstairs]);
+        const copy = parseFloorPlanFile(JSON.stringify(plan));
+
+        expect(copy.floor.objectOrder).toEqual(['table:0']);
+        expect(copy.floor.secondLevel?.objectOrder).toEqual(['table:1', 'decor:z']);
+        expect(copy.floor.secondLevel?.decorElements?.[0].zone?.tableIds).toEqual(['table:1']);
+        expect(copy.tables[1].level).toBe(2);
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor, secondLevel: undefined}}))).toThrow('missing second floor');
+        copy.floor.objectOrder = ['table:1'];
+        expect(() => parseFloorPlanFile(JSON.stringify(copy))).toThrow('layer order');
+        plan.floor.secondLevel!.decorElements![0].zone!.tableIds = ['table:0'];
+        expect(() => parseFloorPlanFile(JSON.stringify(plan))).toThrow('missing table');
+    });
+
     it('exports zone memberships by table index and rejects overlapping or missing assignments', () => {
         const zone = {id: 'zone', type: 'zone' as const, name: 'Dining', x: 10, y: 20, width: 100, height: 80,
             rotation: 0, locked: false, style: {fontSize: 22, opacity: 0.35}, zone: {tableIds: ['table-1', 'deleted'],

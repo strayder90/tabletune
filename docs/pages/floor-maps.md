@@ -1,10 +1,7 @@
 # Page: Floor Maps
 
-> Last verified: 2026-10-03 (org-scoped read fix, retryable venue-error state)
-
 > Venue-scoped floor map management — create, rename, edit, delete, and activate floor maps for the currently selected
 > venue, with entry to the interactive floor editor.
-> Last updated: 2026-10-03 (org-scoped read fix, retryable venue-error state)
 
 ---
 
@@ -13,6 +10,12 @@
 Landing page for managing floor maps **for the active venue**. Lists all floor maps for the selected venue, supports
 create / rename / edit / delete / set-active operations, and provides entry to the floor editor for canvas-based table
 layout design.
+
+**Number of floors** starts at the venue default for new maps, including onboarding. Choosing **2 floors**
+creates an empty upstairs canvas with the same initial dimensions, grid and background. The desktop list
+and mobile cards identify two-floor maps. Use **Edit** on an existing single-floor map to add Floor 2.
+Once added, the floor count is locked to protect the upstairs layout. Editing dimensions in this dialog
+changes Floor 1 only. Use [the editor](floor-canvas.md) for individual floor settings.
 
 Floor maps are **venue-level entities** (`venueId` + `organizationId` on every document). The page is scoped by the
 currently selected venue via `useActiveVenue` — not by the authenticated user's `uid`. The `organizationId` comes from
@@ -128,11 +131,11 @@ refuse anyway.
 
 | Output                     | Destination                                             | Trigger                     |
 |----------------------------|---------------------------------------------------------|-----------------------------|
-| Floor map created          | Firestore `floor_maps` collection                       | Submit create dialog        |
-| Floor map renamed          | Firestore `floor_maps` collection                       | Submit rename dialog        |
-| Floor map updated          | Firestore `floor_maps` collection                       | Submit edit dialog          |
-| Floor map deleted          | Firestore `floor_maps` collection                       | Confirm delete dialog       |
-| Active map toggled         | Firestore `floor_maps` collection (batched write)       | "Activate"/"Deactivate" action |
+| Floor map created          | Firestore `floorMaps` collection                       | Submit create dialog        |
+| Floor map renamed          | Firestore `floorMaps` collection                       | Submit rename dialog        |
+| Floor map updated          | Firestore `floorMaps` collection, transactional when adding Floor 2 | Submit edit dialog |
+| Floor map deleted          | Firestore `floorMaps` collection                       | Confirm delete dialog       |
+| Active map toggled         | Firestore `floorMaps` collection                       | "Activate"/"Deactivate" action |
 | Navigation to floor editor | `/floor-maps/floors/{mapId}/edit`                       | "Open in Editor" action     |
 
 ### Query Cache Invalidation

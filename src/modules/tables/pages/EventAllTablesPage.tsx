@@ -41,6 +41,9 @@ import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewpor
 import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
+import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
+import {floorAtLevel, tablesAtLevel} from '@/utils/floorLevels';
+import {useOperationalFloorLevel} from '@modules/floorEditor/hooks/useOperationalFloorLevel';
 import {getOnFloorMapTables} from '@modules/floorEditor/utils/tableUtils';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
@@ -144,9 +147,14 @@ function EventAllTablesPage(): React.JSX.Element {
     const {data: liveTables, isLoading: tablesLoading} = useTablesByFloorMap(event?.venueId ?? '', floorMapId);
     const zoneSnapshot = useMemo(() => readEventZoneSnapshot(eventFloorMap?.canvasData, event?.venueId ?? '', floorMapId),
         [eventFloorMap?.canvasData, event?.venueId, floorMapId]);
-    const tables = zoneSnapshot?.tables ?? liveTables;
+    const allTables = zoneSnapshot?.tables ?? liveTables ?? [];
     const {data: reservations} = useReservationsByEvent(eventId, event?.organizationId ?? '');
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
+    const hasSecondLevel = Boolean(zoneSnapshot ? zoneSnapshot.secondLevel : !eventFloorMap?.canvasData && floorMapData?.secondLevel);
+    const {level, setLevel} = useOperationalFloorLevel(hasSecondLevel);
+    const tables = tablesAtLevel(allTables, level);
+    const currentFloor = zoneSnapshot ? (level === 2 ? zoneSnapshot.secondLevel ?? zoneSnapshot : zoneSnapshot)
+        : floorMapData && floorAtLevel(floorMapData, level);
 
     const {can} = usePermissionGate();
     const canCreateReservation = can('reservations', PermissionAction.CREATE);
@@ -219,10 +227,10 @@ function EventAllTablesPage(): React.JSX.Element {
 
         return map;
     }, [reservations, tables]);
-    const roomWidth = zoneSnapshot?.canvasWidth ?? floorMapData?.canvasWidth ?? ROOM_WIDTH;
-    const roomHeight = zoneSnapshot?.canvasHeight ?? floorMapData?.canvasHeight ?? ROOM_HEIGHT;
-    const floorBgColor = floorMapData?.backgroundColor ?? '#333333';
-    const gridStep = floorMapData?.gridStep ?? DEFAULT_GRID_STEP;
+    const roomWidth = currentFloor?.canvasWidth ?? ROOM_WIDTH;
+    const roomHeight = currentFloor?.canvasHeight ?? ROOM_HEIGHT;
+    const floorBgColor = currentFloor?.backgroundColor ?? '#333333';
+    const gridStep = currentFloor?.gridStep ?? DEFAULT_GRID_STEP;
 
 
 
@@ -234,7 +242,7 @@ function EventAllTablesPage(): React.JSX.Element {
     const stats = useMemo(() => {
         if (!tables) return {total: 0, available: 0, occupied: 0, reserved: 0};
 
-        const canvasTables = getOnFloorMapTables(tables, floorMapData?.canvasWidth ?? 0, floorMapData?.canvasHeight ?? 0);
+        const canvasTables = getOnFloorMapTables(tables, roomWidth, roomHeight);
         let available = 0;
         let occupied = 0;
         let reserved = 0;
@@ -257,7 +265,7 @@ function EventAllTablesPage(): React.JSX.Element {
             occupied,
             reserved,
         };
-    }, [tables, tableStatusOverride, floorMapData]);
+    }, [tables, tableStatusOverride, roomWidth, roomHeight]);
 
     // ── UI state ──
     const [activeFilter, setActiveFilter] = useState<string>('reserved');
@@ -566,6 +574,11 @@ function EventAllTablesPage(): React.JSX.Element {
                         onRecenter={fitToScreen}
                         onOpenMenu={toggleDrawer}
                         dividerSpacing={1.25}
+                        actions={hasSecondLevel && <FloorLevelSwitch level={level} onChange={(next) => {
+                            setSelectedTableId(undefined);
+                            setCardHighlightTableId(undefined);
+                            setLevel(next);
+                        }}/>}
                     />;
 
     if (isLoading) {
@@ -784,10 +797,10 @@ function EventAllTablesPage(): React.JSX.Element {
                                 viewport={{...viewport, gridStep}}
                                 eventId={eventId ?? ''}
                                 floorMapId={floorMapId}
-                                structureElements={zoneSnapshot?.structureElements ?? floorMapData?.structureElements}
-                                decorElements={zoneSnapshot?.decorElements ?? floorMapData?.decorElements}
-                                objectOrder={zoneSnapshot?.objectOrder ?? floorMapData?.objectOrder}
-                                layoutTables={zoneSnapshot?.tables}
+                                structureElements={currentFloor?.structureElements}
+                                decorElements={currentFloor?.decorElements}
+                                objectOrder={currentFloor?.objectOrder}
+                                layoutTables={tables}
                                 venueId={venueId}
                                 selectedTableId={selectedTableId}
                                 highlightedTableId={cardHighlightTableId}

@@ -2,7 +2,7 @@ import {collection, doc, runTransaction, serverTimestamp, Timestamp, writeBatch}
 
 import {db} from '@/firebase/firebase';
 import {mapToFirestoreServiceError} from '@/services/errors';
-import type {CreateFloorMapInput, CreateTableInput, Table} from '@/types/firestore';
+import type {CreateFloorMapInput, CreateTableInput, FloorLevelLayout, Table} from '@/types/firestore';
 
 export async function restoreFloorTable(table: Table): Promise<void> {
     const ref = doc(db, 'tables', table.id);
@@ -14,7 +14,7 @@ export async function restoreFloorTable(table: Table): Promise<void> {
 
             if (existing.exists()) throw new Error('A table with this ID already exists.');
             transaction.set(ref, {
-                venueId: table.venueId, floorMapId: table.floorMapId, label: table.label,
+                ...(table.level === 2 ? {level: 2} : {}), venueId: table.venueId, floorMapId: table.floorMapId, label: table.label,
                 capacity: table.capacity, shape: table.shape, positionX: table.positionX ?? null,
                 positionY: table.positionY ?? null, width: table.width ?? null, height: table.height ?? null,
                 rotation: table.rotation ?? null, diameter: table.diameter ?? null,
@@ -35,12 +35,17 @@ export async function importFloorPlan(floor: CreateFloorMapInput, tables: Omit<C
     const batch = writeBatch(db);
 
     const refs = tables.map(() => doc(collection(db, 'tables')));
-    const order = floor.objectOrder?.map((key) => key.startsWith('table:')
-        ? 'table:' + refs[Number(key.slice('table:'.length))].id : key);
-    const decor = floor.decorElements?.map((element) => element.zone ? {...element, zone: {...element.zone,
-        tableIds: element.zone.tableIds.map((key) => refs[Number(key.slice(6))].id)}} : element);
+    const remap = (layout: Pick<FloorLevelLayout, 'objectOrder' | 'decorElements'>) => {
+        const order = layout.objectOrder?.map((key) => key.startsWith('table:')
+            ? 'table:' + refs[Number(key.slice(6))].id : key);
+        const decor = layout.decorElements?.map((element) => element.zone ? {...element, zone: {...element.zone,
+            tableIds: element.zone.tableIds.map((key) => refs[Number(key.slice(6))].id)}} : element);
 
-    batch.set(floorRef, {...floor, ...(decor ? {decorElements: decor} : {}), ...(order ? {objectOrder: order} : {}), activeMap: false,
+        return {...(decor ? {decorElements: decor} : {}), ...(order ? {objectOrder: order} : {})};
+    };
+
+    batch.set(floorRef, {...floor, ...remap(floor),
+        ...(floor.secondLevel ? {secondLevel: {...floor.secondLevel, ...remap(floor.secondLevel)}} : {}), activeMap: false,
         createdAt: serverTimestamp(), updatedAt: serverTimestamp()});
 
     for (const [i, table] of tables.entries()) {

@@ -8,6 +8,7 @@ import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
+import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
 import type {UseDashboardOverviewResult} from '@modules/dashboard/types';
 import {
     buildActivityFeed,
@@ -46,7 +47,18 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
 
     // Standard resolution: snapshot floor map first, then the direct snapshot
     const floorMapId = originalFloorMapId ?? snapshotId;
-    const floorMap = snapshotFloorMapQuery.data ?? directFloorMapQuery.data ?? null;
+    const liveMap = snapshotFloorMapQuery.data ?? directFloorMapQuery.data ?? null;
+    const snapshot = useMemo(() => readEventZoneSnapshot(snapshotQuery.data?.canvasData, venueId ?? '', floorMapId),
+        [snapshotQuery.data?.canvasData, venueId, floorMapId]);
+    const floorMap = useMemo(() => {
+        if (!snapshot) return liveMap;
+        const source = snapshotQuery.data;
+
+        if (!source || !activeEvent) return liveMap;
+
+        return {...(liveMap ?? {id: source.originalFloorMapId, venueId: source.venueId, organizationId: source.organizationId,
+            name: activeEvent.floorMapName ?? activeEvent.name, activeMap: false, createdAt: source.createdAt, updatedAt: null}), ...snapshot};
+    }, [liveMap, snapshot, snapshotQuery.data, activeEvent]);
 
     // Reservation / table queries are org- and venue-scoped (rules contract).
     // The event's own organizationId is the authoritative scope for
@@ -84,7 +96,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
         || reservationsQuery.isError;
 
     const reservations = useMemo(() => reservationsQuery.data ?? [], [reservationsQuery.data]);
-    const tables = useMemo(() => tablesQuery.data ?? [], [tablesQuery.data]);
+    const tables = useMemo(() => snapshot?.tables ?? tablesQuery.data ?? [], [snapshot, tablesQuery.data]);
 
     // CRITICAL isolation: guestsQuery.isLoading / guestsQuery.isError must NOT
     // OR into the returned isLoading / isError. A slow or failed guest fetch
@@ -96,7 +108,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     );
 
     const metrics = useMemo(
-        () => computeDashboardMetrics(tables, statusMap, reservations, floorMap?.canvasWidth ?? 0, floorMap?.canvasHeight ?? 0),
+        () => computeDashboardMetrics(tables, statusMap, reservations, floorMap?.canvasWidth ?? 0, floorMap?.canvasHeight ?? 0, floorMap?.secondLevel),
         [tables, statusMap, reservations, floorMap]
     );
 

@@ -10,6 +10,7 @@ import {
     query,
     where,
     orderBy,
+    runTransaction,
     serverTimestamp,
 } from 'firebase/firestore';
 import type {
@@ -126,6 +127,25 @@ export async function createFloorMap(data: CreateFloorMapInput): Promise<string>
         return docRef.id;
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, 'Failed to create floor map');
+    }
+}
+
+/** Upgrade from map settings only. A stale form must never replace a newly drawn upstairs layout. */
+export async function addSecondFloor(mapId: string, data: UpdateFloorMapInput): Promise<void> {
+    const ref = floorMapDocRef(mapId);
+
+    try {
+        await runTransaction(db, async (transaction) => {
+            const snapshot = await transaction.get(ref);
+
+            if (!snapshot.exists()) throw new FirestoreServiceError('not-found', 'Floor map no longer exists.');
+
+            if (snapshot.data().secondLevel) throw new FirestoreServiceError('already-exists', 'Floor 2 already exists. Refresh to see the latest changes.');
+            transaction.update(ref, {...data, updatedAt: serverTimestamp()});
+        });
+    } catch (error: unknown) {
+        if (isFirestoreServiceError(error)) throw error;
+        throw mapToFirestoreServiceError(error, 'Failed to add Floor 2');
     }
 }
 

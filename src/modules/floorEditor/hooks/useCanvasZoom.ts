@@ -34,7 +34,8 @@ export function useCanvasZoom(
     containerSize?: ContainerSize,
     roomWidth?: number,
     roomHeight?: number,
-    isPreviewMode?: boolean
+    isPreviewMode?: boolean,
+    layoutKey?: string | number
 ): UseCanvasZoomReturn {
     const [canvasState, setCanvasState] = useState<CanvasState>(INITIAL_STATE);
     const [isDragging, setIsDragging] = useState<boolean>(false);
@@ -90,7 +91,12 @@ export function useCanvasZoom(
         cancelAnimations();
     }, [isPreviewMode, cancelAnimations]);
 
-    // ── Auto-fit room to viewport on initial load ──
+    useLayoutEffect(() => {
+        cancelAnimations();
+        hasAutoFittedRef.current = false;
+    }, [layoutKey, cancelAnimations]);
+
+    // Fit once per level, keeping the user's zoom while editing that level.
     useLayoutEffect(() => {
         if (
             containerSize &&
@@ -126,7 +132,7 @@ export function useCanvasZoom(
 
             prevContainerSizeRef.current = containerSize;
         }
-    }, [containerSize, roomWidth, roomHeight, panBoundsConfig, applyTransform]);
+    }, [containerSize, roomWidth, roomHeight, panBoundsConfig, applyTransform, layoutKey]);
 
     // Persist the new center in both React and the gesture ref. A render-only
     // adjustment disappears on the next render and makes the first wheel zoom jump.

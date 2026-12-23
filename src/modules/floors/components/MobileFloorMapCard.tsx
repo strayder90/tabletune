@@ -70,6 +70,7 @@ function MobileFloorMapCard({
                 <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
                     <Typography variant='body1' sx={{fontWeight: 700, fontSize: 16, color: 'text.primary'}}>
                         {floorMap.name}
+                        {floorMap.secondLevel && <Typography component='span' variant='caption' color='primary.main' sx={{ml: 1}}>2 floors</Typography>}
                     </Typography>
                     <FloorMapStatusBadge active={floorMap.activeMap} />
                 </Stack>

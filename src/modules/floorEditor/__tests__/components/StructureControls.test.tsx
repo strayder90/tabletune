@@ -47,17 +47,18 @@ describe('structure controls', () => {
         expect(onDuplicate).toHaveBeenCalledWith('wall1');
     });
 
-    it('saves a colour once, when the picker closes', () => {
+    it('saves a colour once, when the picker is applied', () => {
         const onChange = vi.fn();
 
         render(<StructureInspector selected={wall} elements={[wall]} onChange={onChange} onDelete={vi.fn()}
             onDuplicate={vi.fn()} onClose={vi.fn()} roomWidth={900} roomHeight={600}/>);
-        const color = screen.getByLabelText('Color');
+        fireEvent.click(screen.getByRole('button', {name: 'Choose color'}));
+        const color = screen.getByLabelText('HEX');
 
         fireEvent.input(color, {target: {value: '#111111'}});
         fireEvent.input(color, {target: {value: '#222222'}});
         expect(onChange).not.toHaveBeenCalled();
-        fireEvent(color, new Event('change', {bubbles: true}));
+        fireEvent.click(screen.getByRole('button', {name: 'Apply'}));
         expect(onChange).toHaveBeenCalledExactlyOnceWith('wall1', {color: '#222222'});
     });
 

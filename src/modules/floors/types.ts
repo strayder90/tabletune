@@ -2,6 +2,7 @@ import type {FloorMap, FloorMapUsageEvent} from '@/types/firestore';
 
 // ── Form Values ──
 export interface CreateFloorMapFormValues {
+    secondLevel?: FloorMap['secondLevel'];
     name: string;
     canvasWidth: number;
     canvasHeight: number;
@@ -40,6 +41,7 @@ export interface MobileFloorMapCardProps {
 }
 
 export interface CreateFloorMapDialogProps {
+    defaultFloorCount?: 1 | 2;
     open: boolean;
     onClose: () => void;
     onSubmit: (data: CreateFloorMapFormValues) => void;
@@ -69,6 +71,7 @@ export interface DeleteFloorMapDialogProps {
 }
 
 export interface UseFloorMapsReturn {
+    defaultFloorCount?: 1 | 2;
     floorMapsQuery: FloorMapsQueryResult;
     /**
      * The ACTIVE venue list read FAILED. Distinct from an empty floor map list:

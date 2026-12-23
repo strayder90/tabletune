@@ -4,6 +4,7 @@ import {Link} from 'react-router-dom';
 
 import type {getScheduleMetrics} from '@modules/reservations/schedule/utils/scheduleData';
 import type {getVenueOperatingStatus} from '@/utils/venue-time';
+import type {FloorLevel} from '@/utils/floorLevels';
 
 interface ScheduleSummaryProps {
     metrics: ReturnType<typeof getScheduleMetrics>;
@@ -12,12 +13,13 @@ interface ScheduleSummaryProps {
     eventFloorPath?: string;
     floorUnavailable?: boolean;
     date: string;
+    level?: FloorLevel;
 }
 
 const STATUS_LABELS = {open: 'Open', closing_soon: 'Closing soon', closed: 'Closed', unknown: 'Hours not set'};
 
-function ScheduleSummary({metrics, operatingStatus, floorId, eventFloorPath, floorUnavailable, date}: ScheduleSummaryProps) {
-    const floorPath = eventFloorPath ?? `/operations/reservations/floor${floorId ? `/${encodeURIComponent(floorId)}` : ''}?date=${encodeURIComponent(date)}`;
+function ScheduleSummary({metrics, operatingStatus, floorId, eventFloorPath, floorUnavailable, date, level}: ScheduleSummaryProps) {
+    const floorPath = eventFloorPath ?? `/operations/reservations/floor${floorId ? `/${encodeURIComponent(floorId)}` : ''}?date=${encodeURIComponent(date)}${level ? `&level=${level}` : ''}`;
     const cards = [
         {label: 'Total Guests', value: metrics.guests, icon: <GroupsOutlined />, color: 'primary.main'},
         {label: 'Reservations', value: metrics.reservations, icon: <RestaurantOutlined />, color: 'secondary.main'},

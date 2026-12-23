@@ -7,6 +7,14 @@ const table: Table = {id: 'a', venueId: 'v', floorMapId: 'f', label: 'T1', shape
     positionX: 20, positionY: 20, width: 80, height: 40, rotation: 0, createdAt: '', updatedAt: ''};
 
 describe('table layout plans', () => {
+    it('reserves labels across floors without treating upstairs tables as obstacles', () => {
+        const all = [table, {...table, id: 'b', label: 'T2', level: 2 as const, positionX: 110}];
+        const plan = planTableCopies([table], 'a', 1, 2, 10, 0, 500, 300, all);
+
+        expect(plan).toMatchObject({changes: {creates: [{label: 'T3', positionX: 110}]}});
+        expect(planTableRenumber([table], ['a'], 'T', 2, all)).toHaveProperty('error');
+    });
+
     it('previews a grid with separate new tables and unique labels without changing originals', () => {
         const plan = planTableCopies([table], 'a', 2, 2, 10, 15, 500, 300);
 

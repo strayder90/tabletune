@@ -25,6 +25,7 @@ import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
+import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 
 function AssignTablePage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -53,7 +54,8 @@ function AssignTablePage(): React.JSX.Element {
 
     const {data: liveTables, isLoading: tablesLoading} = useTablesByFloorMap(venueId, floorMapId);
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
-    const {tables, canvasProps} = useEventZoneLayout(eventFloorMap?.canvasData, venueId, floorMapId, floorMapData, liveTables);
+    const {tables, canvasProps, hasSecondLevel, level, setLevel} = useEventZoneLayout(
+        eventFloorMap?.canvasData, venueId, floorMapId, floorMapData, liveTables, reservation?.tableId);
 
     const {data: existingReservations} = useReservationsByEvent(eventId, organizationId);
     const tableStatusOverride = useTableStatusMap(existingReservations);
@@ -159,6 +161,7 @@ function AssignTablePage(): React.JSX.Element {
                     onRecenter={fitToScreen}
                     onOpenMenu={toggleDrawer}
                     dividerSpacing={3}
+                    actions={hasSecondLevel && <FloorLevelSwitch level={level} onChange={setLevel}/>}
                 />
 
                 {/* ── Floor canvas ── */}

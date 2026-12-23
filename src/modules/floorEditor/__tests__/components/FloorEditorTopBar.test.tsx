@@ -51,6 +51,18 @@ function createProps(overrides: Partial<FloorEditorTopBarProps> = {}): FloorEdit
 }
 
 describe('FloorEditorTopBar', () => {
+    test('only offers level switching for a two-floor map and ignores reselecting the current floor', () => {
+        const onChange = vi.fn();
+        const view = render(<FloorEditorTopBar {...createProps()}/>);
+
+        expect(screen.queryByRole('button', {name: 'Floor 2'})).toBeNull();
+        view.rerender(<FloorEditorTopBar {...createProps({levels: {level: 1, onChange}})}/>);
+        fireEvent.click(screen.getByRole('button', {name: 'Floor 1'}));
+        expect(onChange).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByRole('button', {name: 'Floor 2'}));
+        expect(onChange).toHaveBeenCalledWith(2);
+    });
+
     test('sidebar controls expose their current state and invoke the matching toggle', () => {
         const onLibraryToggle = vi.fn();
         const onInspectorToggle = vi.fn();

@@ -1,15 +1,18 @@
 import React from 'react';
-import {Box, Typography, Switch, FormControlLabel, Tooltip} from '@mui/material';
+import {Box, Button, Typography, Switch, FormControlLabel, Tooltip} from '@mui/material';
+import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import {LayersOutlined, TableRestaurantOutlined} from '@mui/icons-material';
 
 import type {StatusBarProps} from '@modules/floorEditor/types';
 
-function StatusBar({cursorPosition, zoomPercent, tableCount, floorName, snap, onSnapChange}: StatusBarProps): React.JSX.Element {
+function StatusBar({cursorPosition, zoomPercent, tableCount, floorName, snap, onSnapChange, levels}: StatusBarProps): React.JSX.Element {
+    const destination = levels?.level === 1 ? 2 : 1;
+
     return (
         <Box
             sx={{
                 width: '100%',
-                height: 46, gap: 1.5, minWidth: 0, gridArea: 'footer',
+                minHeight: 46, flexWrap: 'wrap', gap: 1.5, minWidth: 0, gridArea: 'footer',
                 bgcolor: 'background.default',
                 borderTop: 1,
                 borderColor: 'divider',
@@ -30,6 +33,9 @@ function StatusBar({cursorPosition, zoomPercent, tableCount, floorName, snap, on
                 <LayersOutlined fontSize='small' sx={{ml: 0.5}}/>
                 <Typography noWrap variant='body2' sx={{mr: 'auto'}}>{floorName}</Typography>
             </>}
+            {levels && <Button variant='contained' size='small' startIcon={<LayersOutlined/>} endIcon={<ChevronRightRounded/>}
+                onClick={() => levels.onChange(destination)} sx={{textTransform: 'none', borderRadius: 6, minHeight: {xs: 44, md: 0}, whiteSpace: 'nowrap',
+                    background: 'linear-gradient(110deg,#5B8CFF,#805AF4)'}}>Go to floor {destination}</Button>}
             <Typography variant='caption' color='text.secondary' sx={{display: tableCount === undefined ? 'block' : {xs: 'none', xl: 'block'}}}>
                 {cursorPosition
                     ? `x: ${cursorPosition.x}  y: ${cursorPosition.y}  |  Zoom: ${zoomPercent}%`

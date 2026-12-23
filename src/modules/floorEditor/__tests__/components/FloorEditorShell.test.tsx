@@ -155,6 +155,7 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
         onFitToScreen,
         onUndo,
         onRedo,
+        levels,
     }: {
         floorMapId: string | undefined;
         floorName: string;
@@ -174,6 +175,7 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
         onFitToScreen: () => void;
         onUndo?: () => void;
         onRedo?: () => void;
+        levels?: {level: 1 | 2; onChange: (level: 1 | 2) => void};
     }) {
         return (
             <div
@@ -215,6 +217,7 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
                 </button>
                 <button data-testid='mock-undo' onClick={onUndo} disabled={!onUndo}>Undo</button>
                 <button data-testid='mock-redo' onClick={onRedo} disabled={!onRedo}>Redo</button>
+                {levels && <button data-testid='mock-level' onClick={() => levels.onChange(levels.level === 1 ? 2 : 1)}>Floor {levels.level}</button>}
             </div>
         );
     },
@@ -826,6 +829,22 @@ describe('FloorEditorShell', () => {
     // Given the floors UPDATE bit
     // When the rename callback is invoked
     // Then the write goes through — the guard above is not a blanket denial
+    test('undo opens the floor where the reverted change was made', () => {
+        const secondLevel = {canvasWidth: 500, canvasHeight: 700, gridStep: 20, backgroundColor: '#1e3a5f'};
+
+        render(<FloorEditorShell floorMapId='map-1' activeMap={{...baseMockMap, secondLevel}}/>);
+        fireEvent.click(screen.getByTestId('mock-level'));
+        const name = screen.getByLabelText('Floor Name');
+
+        fireEvent.change(name, {target: {value: 'Upstairs edit'}});
+        fireEvent.blur(name);
+        fireEvent.click(screen.getByTestId('mock-level'));
+        expect(screen.getByTestId('mock-level')).toHaveTextContent('Floor 1');
+        fireEvent.click(screen.getByTestId('mock-undo'));
+        expect(screen.getByTestId('mock-level')).toHaveTextContent('Floor 2');
+        expect(screen.getByLabelText('Floor Name')).toHaveValue('Main Floor');
+    });
+
     test('allows editing the floor name in settings with permission', () => {
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap}/>);
         expect(screen.getByLabelText('Floor Name')).toBeEnabled();

@@ -9,7 +9,8 @@ import {InspectorSection} from './InspectorSection';
 
 type Mode = 'row' | 'grid' | 'renumber';
 
-export function TableLayoutPanel({tables, selectedId, roomWidth, roomHeight, canCreate, canUpdate, onPreview, onApply}: {
+export function TableLayoutPanel({tables, allTables = tables, selectedId, roomWidth, roomHeight, canCreate, canUpdate, onPreview, onApply}: {
+    allTables?: Table[];
     tables: Table[]; selectedId: string | null; roomWidth: number; roomHeight: number; canCreate: boolean; canUpdate: boolean;
     onPreview: (preview: LayoutPreview | null) => void; onApply: (changes: LayoutChanges) => void;
 }) {
@@ -30,12 +31,12 @@ export function TableLayoutPanel({tables, selectedId, roomWidth, roomHeight, can
     const plan = useMemo(() => {
         if (!open) return {error: ''};
 
-        if (mode === 'renumber') return planTableRenumber(tables, scope === 'all' ? tables.map(({id}) => id) : selected, prefix, Number(start));
+        if (mode === 'renumber') return planTableRenumber(tables, scope === 'all' ? tables.map(({id}) => id) : selected, prefix, Number(start), allTables);
         const r = mode === 'grid' ? Number(rows) : direction === 'vertical' ? Number(total) : 1;
         const c = mode === 'grid' ? Number(columns) : direction === 'horizontal' ? Number(total) : 1;
 
-        return planTableCopies(tables, selectedId, r, c, Number(gapX), Number(gapY), roomWidth, roomHeight);
-    }, [open, mode, tables, scope, selected, prefix, start, rows, columns, direction, total, gapX, gapY, selectedId, roomWidth, roomHeight]);
+        return planTableCopies(tables, selectedId, r, c, Number(gapX), Number(gapY), roomWidth, roomHeight, allTables);
+    }, [open, mode, tables, allTables, scope, selected, prefix, start, rows, columns, direction, total, gapX, gapY, selectedId, roomWidth, roomHeight]);
 
     const allowed = mode === 'renumber' ? canUpdate : canCreate;
     useEffect(() => {

@@ -1,10 +1,5 @@
 # FloorEditorTopBar
 
-> Last verified: 2026-08-19
-
-> **Phase 2.5 Priority 1** — Top toolbar for the Floor Editor with floor name input, grid toggle, preview mode toggle, zoom controls, and save state indicator.
-> Last updated: 2026-08-19
-
 ---
 
 ## Overview
@@ -14,8 +9,11 @@
 ### Layout (left to right)
 
 ```
-[Import] [Export] | [Undo] [Redo] |  Floor Name Input (centered)  | [Grid Toggle] [Preview] [Zoom Controls] [Save Indicator]
+[Map name] [Save status] [Preview] [Save] [Done] [Floor menu]
+[Library] [Undo] [Redo] | [Discard] | [Select] [Pan] [Toggle grid] | [2 Floors • Floor 1 / Floor 2] [Zoom] [Fit] [Properties]
 ```
+
+Only [two-floor maps](floor-canvas.md) show the level selector. Preview hides the canvas tools row.
 
 ### Safe-Area Handling
 
@@ -39,6 +37,7 @@ while the controls keep their 48px row; on desktop `env()` resolves to `0`, so t
 | Prop                | Type                               | Default | Description                                            |
 |---------------------|------------------------------------|---------|--------------------------------------------------------|
 | `floorMapId`        | `string \| undefined`              | —       | Current floor map ID (for disable states)              |
+| `levels` | `FloorLevelSwitchProps` | omitted | Current level and selection callback for a two-floor map |
 | `floorName`         | `string`                           | —       | Current floor map name displayed in the text field     |
 | `isGridVisible`     | `boolean`                          | —       | Grid visibility state (determines GridOn/GridOff icon) |
 | `isPreviewMode`     | `boolean`                          | —       | Whether preview mode is active                         |
@@ -68,12 +67,8 @@ Both buttons are rendered as `<IconButton disabled>` — they are visual placeho
 
 ### Undo / Redo
 
-| Element | Icon        | Status      | Description                     |
-|---------|-------------|-------------|---------------------------------|
-| Undo    | `UndoIcon`  | Placeholder | Disabled button — not yet wired |
-| Redo    | `RedoIcon`  | Placeholder | Disabled button — not yet wired |
-
-Both buttons are rendered as `<IconButton disabled>` — the undo/redo stack is not yet implemented.
+Undo and Redo step through the unsaved draft and are disabled when there is nothing to step to. On two-floor maps
+they open the floor where the affected change was made.
 
 ### Floor Name Input
 

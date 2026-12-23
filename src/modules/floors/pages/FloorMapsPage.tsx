@@ -54,6 +54,7 @@ function FloorMapsPage(): React.JSX.Element {
 
     const {
         floorMapsQuery,
+        defaultFloorCount,
         renameTarget,
         deleteTarget,
         deleteUsage,
@@ -264,6 +265,7 @@ function FloorMapsPage(): React.JSX.Element {
             {/* ── Dialogs ── */}
             <CreateFloorMapDialog
                 open={isAddMode}
+                defaultFloorCount={defaultFloorCount}
                 onClose={handleClose}
                 onSubmit={handleCreateSubmit}
                 isSubmitting={isCreating}

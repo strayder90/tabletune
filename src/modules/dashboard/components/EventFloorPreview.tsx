@@ -24,6 +24,8 @@ import {
 import {countFloorStatuses, TABLE_STATUS_LABELS} from '@modules/dashboard/utils/dashboardOverview';
 import type {TableStatus} from '@/types/firestore';
 import {floorOrder} from '@/utils/floorOrder';
+import {floorAtLevel, tablesAtLevel, type FloorLevel} from '@/utils/floorLevels';
+import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 
 // Preview height cap (px) — bounds tall canvas ratios on wide layouts so the
 // dashboard preview stays compact. Exported for tests (single source of truth).
@@ -31,7 +33,11 @@ export const PREVIEW_MAX_HEIGHT = 600;
 
 const LEGEND_STATUSES: TableStatus[] = ['free', 'reserved', 'occupied'];
 
-function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloorPreviewProps): React.JSX.Element {
+function EventFloorPreview({floorMap: map, tables: allTables, statusMap, onOpenFloor}: EventFloorPreviewProps): React.JSX.Element {
+    const [selection, setSelection] = React.useState<{id: string; level: FloorLevel}>();
+    const level = map?.secondLevel && selection?.id === map.id ? selection.level : 1;
+    const floorMap = map && floorAtLevel(map, level);
+    const tables = useMemo(() => tablesAtLevel(allTables, level), [allTables, level]);
     const containerSize = useContainerSize();
     const canvasWidth = floorMap?.canvasWidth ?? 0;
     const canvasHeight = floorMap?.canvasHeight ?? 0;
@@ -189,7 +195,7 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                         variant='contained'
                         size='medium'
                         startIcon={<ChevronRight />}
-                        onClick={onOpenFloor}
+                        onClick={() => onOpenFloor(level)}
                         sx={{
                             whiteSpace: 'nowrap',
                             fontWeight: 600,
@@ -209,6 +215,7 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                     </Button>}
                 </Stack>
                 <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                {map?.secondLevel && <FloorLevelSwitch level={level} onChange={(next) => setSelection({id: map.id, level: next})}/>}
 
                 {!floorMap || !hasValidDimensions ? (
                     <FloorMapNotice />

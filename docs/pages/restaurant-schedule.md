@@ -6,6 +6,11 @@ rules in `src/services/reservations.ts` and `src/utils/venue-time.ts`.
 
 ## Schedule workspace
 
+On two-floor maps, **Floor 1** and **Floor 2** switch the day view's table columns. A booking assigned
+on the other floor stays assigned. The assignment list checks all tables on the map. The restaurant floor
+and schedule use the optional `level=1` or `level=2` query parameter to retain the selected floor alongside
+the working date. A table link without a level can resolve the floor from its target table.
+
 The `/operations/reservations/schedule` workspace uses the shared page shell, header and responsive `lg` container.
 The header opens the shared navigation drawer on desktop and mobile. The calendar sits below the header in a bordered panel with its own scrolling area. On the current service day,
 the grid initially scrolls to the current time. The workspace supports service-day bookings without an event.
@@ -98,7 +103,8 @@ Guest-name search expands and fades in from the right beside the date, with an a
 support. Vertical padding inside the animated wrapper keeps the focused floating label visible. The closed field is inert
 and hidden from assistive technology. Search supports clearing, Escape and click-away without moving focus. Search highlights
 matching blocks and period cards without hiding other bookings. The day grid scrolls
-to the first visible match. Conflict messages use the shared error banner treatment with a red left border.
+to the first visible match. On two-floor maps a notice counts matches on the other floor and offers to show it.
+Switching floors keeps the search open. Conflict messages use the shared error banner treatment with a red left border.
 The exact table-conflict message dismisses after five seconds. Repeated conflicts restart the timer and other errors
 remain visible. Normal floor date arrows shift the working date and query; assignment mode hides date controls.
 `ScheduleGrid` sorts columns with a numeric-aware label collator and preserves input order for equal labels.

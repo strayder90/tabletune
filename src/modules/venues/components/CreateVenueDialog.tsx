@@ -34,6 +34,7 @@ import VenueServiceHoursFields from '@modules/venues/components/VenueServiceHour
 import {defaultServiceHours, resolveVenueTimeZone} from '@/utils/venue-time';
 import {filterVenueTimeZones, getDefaultVenueTimeZone, getVenueTimeZoneOptions} from '@/utils/venue-timezones';
 import type {Venue} from '@/types/firestore';
+import {FloorCountField} from '@/components/FloorCountField';
 
 export interface CreateVenueDialogProps {
     open: boolean;
@@ -93,6 +94,7 @@ function CreateVenueDialog({
                     address: venue.address,
                     active: venue.active,
                     dayToDayBusiness: venue.dayToDayBusiness ?? false,
+                    defaultFloorCount: venue.defaultFloorCount ?? 1,
                     timeZone: zone.isFallback ? getDefaultVenueTimeZone() : zone.timeZone,
                     serviceHours: venue.serviceHours ?? defaultServiceHours(),
                 });
@@ -224,6 +226,8 @@ function CreateVenueDialog({
                                             helperText={errors.timeZone?.message ?? 'Timezone for working days'} />
                                     )}
                                 />
+                                <FloorCountField label='Floors for new maps' value={watch('defaultFloorCount') ?? 1}
+                                    disabled={isSubmitting} onChange={(count) => setValue('defaultFloorCount', count, {shouldDirty: true})}/>
                                 <FormControlLabel label='Active' labelPlacement='start'
                                     sx={{justifyContent: 'space-between', ml: 0, mr: 0}}
                                     control={<Switch checked={watch('active')} disabled={isSubmitting}

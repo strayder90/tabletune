@@ -97,7 +97,9 @@ export function useUpdateFloorMap(): UseMutationResult<void, FirestoreServiceErr
 
     return useMutation<void, FirestoreServiceError, {mapId: string; data: UpdateFloorMapInput}>({
         mutationFn: (params: {mapId: string; data: UpdateFloorMapInput}) =>
-            floorMapService.updateFloorMap(params.mapId, params.data),
+            params.data.secondLevel
+                ? floorMapService.addSecondFloor(params.mapId, params.data)
+                : floorMapService.updateFloorMap(params.mapId, params.data),
         onSuccess: (_data: void, params: {mapId: string; data: UpdateFloorMapInput}) => {
             queryClient.invalidateQueries({queryKey: floorMapKeys.detail(params.mapId)});
             queryClient.invalidateQueries({queryKey: floorMapKeys.all});
