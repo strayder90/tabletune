@@ -143,7 +143,7 @@ and `tools` props — no `onBack` is passed.
 
 ### Dialog (`CreateVenueDialog`)
 
-**Floors for new maps** sets a default of one or two floors. Existing venues start with one unless configured.
+**Floors** sets a default of one or two floors for new maps. Existing venues start with one unless configured.
 Changing this preference leaves saved maps untouched. To add an upstairs layout, edit the [floor map](floor-maps.md).
 
 - Single dialog instance driven by `useVenueCrudDialogs`: create mode ("+ Add Venue") and edit mode (table/card edit

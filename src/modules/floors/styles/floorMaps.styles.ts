@@ -13,12 +13,3 @@ export const activeRowBorderSx = {
     borderLeft: '3px solid',
     borderLeftColor: 'success.main',
 } as const;
-
-export const colorSwatchPreviewSx = {
-    width: 36,
-    height: 36,
-    borderRadius: 1,
-    border: '1px solid',
-    borderColor: 'borderPrimary',
-    flexShrink: 0,
-} as const;

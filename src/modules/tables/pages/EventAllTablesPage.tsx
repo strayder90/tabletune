@@ -574,11 +574,6 @@ function EventAllTablesPage(): React.JSX.Element {
                         onRecenter={fitToScreen}
                         onOpenMenu={toggleDrawer}
                         dividerSpacing={1.25}
-                        actions={hasSecondLevel && <FloorLevelSwitch level={level} onChange={(next) => {
-                            setSelectedTableId(undefined);
-                            setCardHighlightTableId(undefined);
-                            setLevel(next);
-                        }}/>}
                     />;
 
     if (isLoading) {
@@ -607,8 +602,9 @@ function EventAllTablesPage(): React.JSX.Element {
                                             fontWeight: 600,
                                             fontSize: '0.85rem',
                                             minHeight: 36,
+                                            minWidth: {xs: 0, sm: 90},
                                             py: 0.5,
-                                            px: 2,
+                                            px: {xs: 1, sm: 2},
                                             color: 'text.secondary',
                                             '&.Mui-selected': {color: '#5B8CFF'},
                                         },
@@ -618,6 +614,13 @@ function EventAllTablesPage(): React.JSX.Element {
                                     <Tab value='list' label='Table List' icon={<TableBarOutlined sx={{fontSize: 18}} />} iconPosition='start' />
                                     <Tab value='floor' label='Floor Plan' icon={<MapOutlined sx={{fontSize: 18}} />} iconPosition='start' />
                                 </Tabs>
+                                {hasSecondLevel && <Box sx={{ml: 'auto'}}>
+                                    <FloorLevelSwitch level={level} compact onChange={(next) => {
+                                        setSelectedTableId(undefined);
+                                        setCardHighlightTableId(undefined);
+                                        setLevel(next);
+                                    }}/>
+                                </Box>}
                             </Box>
                         </Box>
                     </Container>

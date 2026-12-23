@@ -106,6 +106,7 @@ describe('CreateFloorMapDialog', () => {
     test('upgrades an existing map only on request and never overwrites an existing second floor', () => {
         const floorMap = createMockFloorMap();
         const {rerender} = renderComponent({floorMap, defaultFloorCount: 2});
+        expect(screen.queryByRole('button', {name: 'About number of floors'})).not.toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
         fireEvent.click(screen.getByRole('button', {name: '2 floors'}));
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
@@ -115,6 +116,7 @@ describe('CreateFloorMapDialog', () => {
         const secondLevel = vi.mocked(defaultProps.onSubmit).mock.calls[0][0].secondLevel;
         rerender(<CreateFloorMapDialog {...defaultProps} floorMap={{...floorMap, secondLevel}}/>);
         expect(screen.getByRole('button', {name: '1 floor'})).toBeDisabled();
+        expect(screen.getByRole('button', {name: 'About number of floors'})).toBeEnabled();
         fireEvent.change(screen.getByDisplayValue('1200'), {target: {value: '1400'}});
         submitForm();
         expect(defaultProps.onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({canvasWidth: 1400}));
@@ -134,17 +136,11 @@ describe('CreateFloorMapDialog', () => {
         const gridInput = screen.getByDisplayValue('24');
         fireEvent.change(gridInput, {target: {value: '0'}});
 
-        const colorInput = screen.getByRole('textbox', {name: /background color/i});
-        fireEvent.change(colorInput, {target: {value: 'not-a-color'}});
-
         // Submit via form to ensure onSubmit handler fires in JSDOM
         submitForm();
 
         expect(await screen.findByText('Name is required')).toBeInTheDocument();
         expect(screen.getAllByText('Must be a positive number')).toHaveLength(3);
-        expect(
-            screen.getByText('Must be a valid hex color (e.g. #333333)'),
-        ).toBeInTheDocument();
     });
 
     test('shows validation error for empty name only', async () => {
@@ -211,6 +207,8 @@ describe('CreateFloorMapDialog', () => {
         fireEvent.change(colorInput, {target: {value: 'not-a-color'}});
 
         expect(screen.getByText('Create')).toBeDisabled();
+        fireEvent.blur(colorInput);
+        expect(screen.getByText('Enter a valid HEX color.')).toBeInTheDocument();
     });
 
     test('submits valid form data on click of submit button', () => {
@@ -416,88 +414,26 @@ describe('CreateFloorMapDialog', () => {
         });
     });
 
-    // ── Color picker popover ──
-    function openColorPicker(): void {
-        const dialog = screen.getByRole('dialog');
-        // Target the swatch icon specifically — the title-bar CloseIcon is also an
-        // .MuiSvgIcon-root, so the first-match selector would hit the X instead.
-        const swatchIcon = dialog.querySelector('[data-testid="ColorizeIcon"]') as HTMLElement;
-        fireEvent.click(swatchIcon);
-    }
+    test('submits the color chosen in the picker', () => {
+        const onSubmit = vi.fn();
 
-    function clickPreset(index: number): void {
-        const caption = screen.getByText('Preset Colors');
-        const stack = caption.parentElement as HTMLElement;
-        const grid = stack.children[1] as HTMLElement;
-        fireEvent.click(grid.children[index] as HTMLElement);
-    }
-
-    // Custom hex input is unlabeled; the popover portal renders after the dialog,
-    // so the last matching display value is the custom hex field.
-    function getCustomHexInput(expectedValue: string): HTMLElement {
-        const matches = screen.getAllByDisplayValue(expectedValue);
-
-        return matches[matches.length - 1];
-    }
-
-    test('opens color picker popover when swatch is clicked', () => {
-        renderComponent();
-
-        openColorPicker();
-
-        expect(screen.getByText('Preset Colors')).toBeInTheDocument();
-        expect(getCustomHexInput('#333333')).toHaveValue('#333333');
+        renderComponent({onSubmit});
+        fireEvent.change(screen.getByPlaceholderText('e.g. Main Floor'), {target: {value: 'Main Floor'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Choose background color'}));
+        fireEvent.change(screen.getByLabelText('HEX'), {target: {value: 'e94560'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Apply'}));
+        fireEvent.click(screen.getByText('Create'));
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({backgroundColor: '#e94560'}));
     });
 
-    test('applies selected preset color to the background field', () => {
-        renderComponent();
+    test('stores a typed short color in full', () => {
+        const onSubmit = vi.fn();
 
-        openColorPicker();
-        clickPreset(5); // '#533483'
-
-        expect(screen.getByRole('textbox', {name: /background color/i})).toHaveValue('#533483');
-    });
-
-    test('applies custom hex color and prefixes # when no hash provided', () => {
-        renderComponent();
-
-        openColorPicker();
-        fireEvent.change(getCustomHexInput('#333333'), {target: {value: 'e94560'}});
-        fireEvent.click(screen.getByText('Apply'));
-
-        expect(screen.getByRole('textbox', {name: /background color/i})).toHaveValue('#e94560');
-    });
-
-    test('applies custom hex color already prefixed with #', () => {
-        renderComponent();
-
-        openColorPicker();
-        fireEvent.change(getCustomHexInput('#333333'), {target: {value: '#10b981'}});
-        fireEvent.click(screen.getByText('Apply'));
-
-        expect(screen.getByRole('textbox', {name: /background color/i})).toHaveValue('#10b981');
-    });
-
-    test('keeps popover open and does not apply invalid custom hex', () => {
-        renderComponent();
-
-        openColorPicker();
-        fireEvent.change(getCustomHexInput('#333333'), {target: {value: 'not-a-color'}});
-        fireEvent.click(screen.getByText('Apply'));
-
-        expect(screen.getByText('Preset Colors')).toBeInTheDocument();
-        // Dialog is aria-hidden while the popover (a Modal) is open — assert via display value
-        expect(screen.getByDisplayValue('#333333')).toBeInTheDocument();
-    });
-
-    test('syncs custom hex field with current color when popover reopens', () => {
-        renderComponent();
-
-        openColorPicker();
-        clickPreset(5); // '#533483' — applies color
-        openColorPicker();
-
-        expect(getCustomHexInput('#533483')).toHaveValue('#533483');
+        renderComponent({onSubmit});
+        fireEvent.change(screen.getByPlaceholderText('e.g. Main Floor'), {target: {value: 'Main Floor'}});
+        fireEvent.change(screen.getByRole('textbox', {name: /background color/i}), {target: {value: '#1AB'}});
+        fireEvent.click(screen.getByText('Create'));
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({backgroundColor: '#11aabb'}));
     });
 
     test('renders LinearProgress when isSubmitting is true', () => {

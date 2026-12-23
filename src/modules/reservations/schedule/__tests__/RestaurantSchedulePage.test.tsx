@@ -28,8 +28,8 @@ vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
 vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({can: () => true})}));
 vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'u'})}));
 vi.mock('@modules/reservations/schedule/components/ScheduleToolbar', () => ({
-    default: ({onView, onCreate, onFilters, onShift}: {onView: (view: string) => void; onCreate: () => void; onShift: (direction: number) => void; onFilters: (filters: {status: string}) => void}) => (
-        <><button onClick={() => onView('week')}>Week</button><button onClick={onCreate}>New</button>
+    default: ({onView, onCreate, onFilters, onShift, levels}: {levels?: {onChange: (level: number) => void}; onView: (view: string) => void; onCreate: () => void; onShift: (direction: number) => void; onFilters: (filters: {status: string}) => void}) => (
+        <>{levels && <button onClick={() => levels.onChange(2)}>Floor 2</button>}<button onClick={() => onView('week')}>Week</button><button onClick={onCreate}>New</button>
             <button onClick={() => onShift(-1)}>Previous date</button><button onClick={() => onShift(1)}>Next date</button>
             <button onClick={() => onFilters({status: 'free'})}>Free filter</button>
             <button onClick={() => onFilters({status: 'reserved'})}>Reserved filter</button>

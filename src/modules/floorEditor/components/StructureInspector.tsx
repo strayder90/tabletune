@@ -2,10 +2,10 @@ import {useState} from 'react';
 import {Box, Button, Divider, MenuItem, TextField, Typography} from '@mui/material';
 import {ContentCopyOutlined, DeleteOutlined, LockOutlined, CloseOutlined} from '@mui/icons-material';
 
+import {ColorPickerField} from '@/components/ColorPickerField';
 import type {StructureElement, StructureType} from '@/types/firestore';
 import {STRUCTURE_TYPES, structureLabel} from '@modules/floorEditor/components/StructureLibrary';
 
-import {ColorPickerField} from './ColorPickerField';
 
 interface Props {
     layerControls?: React.ReactNode;

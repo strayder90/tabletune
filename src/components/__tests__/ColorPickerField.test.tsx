@@ -1,7 +1,7 @@
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, describe, expect, it, vi} from 'vitest';
 
-import {ColorPickerField} from '@modules/floorEditor/components/ColorPickerField';
+import {ColorPickerField} from '@/components/ColorPickerField';
 
 describe('color picker field', () => {
     const originalClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');

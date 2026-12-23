@@ -226,7 +226,7 @@ function CreateVenueDialog({
                                             helperText={errors.timeZone?.message ?? 'Timezone for working days'} />
                                     )}
                                 />
-                                <FloorCountField label='Floors for new maps' value={watch('defaultFloorCount') ?? 1}
+                                <FloorCountField label='Floors' labelVariant='body1' value={watch('defaultFloorCount') ?? 1}
                                     disabled={isSubmitting} onChange={(count) => setValue('defaultFloorCount', count, {shouldDirty: true})}/>
                                 <FormControlLabel label='Active' labelPlacement='start'
                                     sx={{justifyContent: 'space-between', ml: 0, mr: 0}}

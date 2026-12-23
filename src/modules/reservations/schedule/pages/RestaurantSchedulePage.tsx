@@ -12,7 +12,6 @@ import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useVenue} from '@/hooks/venues.hooks';
 import {useActiveFloorMap, useFloorMap} from '@/hooks/floorMaps.hooks';
-import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 import {tablesAtLevel, type FloorLevel} from '@/utils/floorLevels';
 import {useOperationalFloorLevel} from '@modules/floorEditor/hooks/useOperationalFloorLevel';
 import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
@@ -350,11 +349,11 @@ function RestaurantSchedulePage() {
                             </Alert>}
                             <Box sx={{border: '1px solid', borderColor: 'borderPrimary', borderRadius: 2, bgcolor: 'backgroundSurface', overflow: 'hidden'}}>
                                 <Stack spacing={1.5} sx={{p: {xs: 1.5, md: 2}}}>
-                                    {hasSecondLevel && <Box data-keep-guest-search><FloorLevelSwitch level={level} onChange={setLevel} compact/></Box>}
                                     <ScheduleToolbar view={view} date={date} filters={filters} canCreate={canCreate}
                                         intervalMinutes={intervalMinutes} onInterval={setIntervalMinutes}
                                         onView={setView} onDate={selectDate} onShift={(direction) => selectDate(shiftSchedulePeriod(date, view, direction))}
-                                        onToday={() => { setSelectedDate(null); setMessage(null); }} onFilters={setFilters} onCreate={openNew} />
+                                        onToday={() => { setSelectedDate(null); setMessage(null); }} onFilters={setFilters} onCreate={openNew}
+                                        levels={hasSecondLevel ? {level, onChange: setLevel} : undefined} />
                                     {message?.severity === 'error' && <ErrorBanner message={message.text} onClose={() => setMessage(null)} resetKey={message} />}
                                     {message?.severity === 'info' && <Alert severity='info' onClose={() => setMessage(null)}>{message.text}</Alert>}
                                     <Stack direction='row' sx={{alignItems: 'center', minWidth: 0}}>

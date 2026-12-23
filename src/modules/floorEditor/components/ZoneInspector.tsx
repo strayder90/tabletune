@@ -2,12 +2,12 @@ import {useState} from 'react';
 import {Box, Button, Checkbox, Divider, FormControlLabel, TextField, ToggleButton, ToggleButtonGroup, Typography} from '@mui/material';
 import {FormatAlignLeft, FormatAlignCenter, FormatAlignRight, CenterFocusStrong, SelectAll, Check, Checklist} from '@mui/icons-material';
 
+import {ColorPickerField} from '@/components/ColorPickerField';
 import type {DecorElement, Table} from '@/types/firestore';
 import {tableZone, zoneData, zoneStats} from '@modules/floorEditor/utils/zoneGeometry';
 
 import {InspectorNumberField} from './InspectorNumberField';
 import {InspectorSection} from './InspectorSection';
-import {ColorPickerField} from './ColorPickerField';
 
 export function ZoneInspector({element, zones, tables, assigning, onChange, onToggleTable, onAssignMode}: {
     element: DecorElement; zones: DecorElement[]; tables: Table[]; assigning: boolean;

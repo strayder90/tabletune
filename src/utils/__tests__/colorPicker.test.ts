@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 
-import {hexToHsv, hsvToHex, normalizeHex} from '@modules/floorEditor/utils/colorPicker';
+import {hexToHsv, hsvToHex, normalizeHex} from '@/utils/colorPicker';
 
 describe('color picker colors', () => {
     it('normalizes short and long HEX values and rejects invalid input', () => {

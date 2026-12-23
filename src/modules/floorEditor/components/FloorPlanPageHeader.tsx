@@ -35,7 +35,7 @@ function FloorPlanPageHeader({
                 <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
                     {description}
                 </Typography>
-                <Divider sx={{mb: dividerSpacing, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                <Divider sx={{mb: actions ? {xs: 0, sm: dividerSpacing} : dividerSpacing, borderColor: 'rgba(255, 255, 255, 0.08)'}} />
                 {actions && <Box sx={{display: 'flex', justifyContent: 'flex-end', width: {xs: '100%', sm: 'auto'}, pt: 1}}>{actions}</Box>}
             </Container>
         </Box>

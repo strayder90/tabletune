@@ -215,7 +215,9 @@ function EventFloorPreview({floorMap: map, tables: allTables, statusMap, onOpenF
                     </Button>}
                 </Stack>
                 <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-                {map?.secondLevel && <FloorLevelSwitch level={level} onChange={(next) => setSelection({id: map.id, level: next})}/>}
+                {map?.secondLevel && <Box sx={{display: 'flex', justifyContent: 'flex-end'}}>
+                    <FloorLevelSwitch level={level} onChange={(next) => setSelection({id: map.id, level: next})} fullWidth/>
+                </Box>}
 
                 {!floorMap || !hasValidDimensions ? (
                     <FloorMapNotice />

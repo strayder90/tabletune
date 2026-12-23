@@ -1,10 +1,10 @@
 import {Box, MenuItem, TextField, Typography} from '@mui/material';
 
+import {ColorPickerField} from '@/components/ColorPickerField';
 import type {DecorElement, ShapeStyle} from '@/types/firestore';
 import {regularPolygon, shapeStyle} from '@modules/floorEditor/utils/shapeStyle';
 
 import {InspectorNumberField as NumberField} from './InspectorNumberField';
-import {ColorPickerField} from './ColorPickerField';
 
 export function ShapeInspector({element, onChange}: {
     element: DecorElement; onChange: (id: string, changes: Partial<DecorElement>) => void;

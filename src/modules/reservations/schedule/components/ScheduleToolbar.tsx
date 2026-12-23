@@ -1,9 +1,10 @@
 import {useState} from 'react';
-import {Button, ButtonGroup, IconButton, MenuItem, Popover, Stack, TextField} from '@mui/material';
+import {Box, Button, ButtonGroup, IconButton, MenuItem, Popover, Stack, TextField} from '@mui/material';
 import {Add, CalendarViewDay, CalendarViewMonth, CalendarViewWeek, ChevronLeft, ChevronRight, TuneRounded} from '@mui/icons-material';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
 
+import {FloorLevelSwitch, type FloorLevelSwitchProps} from '@/components/FloorLevelSwitch';
 import type {TableStatus} from '@/types/firestore';
 import type {ScheduleView} from '@modules/reservations/schedule/utils/scheduleLayout';
 
@@ -24,6 +25,7 @@ interface ScheduleToolbarProps {
     onToday: () => void;
     onFilters: (filters: ScheduleFilters) => void;
     onCreate: () => void;
+    levels?: FloorLevelSwitchProps;
 }
 
 const VIEWS = [
@@ -36,7 +38,7 @@ const STATUSES: {value: TableStatus; label: string}[] = [
     {value: 'free', label: 'Free'}, {value: 'reserved', label: 'Reserved'}, {value: 'occupied', label: 'Occupied'},
 ];
 
-function ScheduleToolbar({view, date, filters, canCreate, intervalMinutes, onInterval, onView, onDate, onShift, onToday, onFilters, onCreate}: ScheduleToolbarProps) {
+function ScheduleToolbar({view, date, filters, canCreate, intervalMinutes, onInterval, onView, onDate, onShift, onToday, onFilters, onCreate, levels}: ScheduleToolbarProps) {
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     const activeFilters = filters.status !== 'all';
 
@@ -69,6 +71,7 @@ function ScheduleToolbar({view, date, filters, canCreate, intervalMinutes, onInt
                 <IconButton aria-label='Next period' onClick={() => onShift(1)}><ChevronRight /></IconButton>
             </Stack>
             <Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', flexWrap: 'wrap'}}>
+                {levels && <Box data-keep-guest-search><FloorLevelSwitch {...levels}/></Box>}
                 <Button variant='outlined' onClick={onToday}>Today</Button>
                 <Button variant='outlined' startIcon={<TuneRounded sx={{fontSize: 18}} />} onClick={(event) => setAnchor(event.currentTarget)}
                     sx={(theme) => ({height: '42px', borderRadius: '14px', borderColor: activeFilters ? theme.palette.primary.main : theme.palette.borderPrimary,

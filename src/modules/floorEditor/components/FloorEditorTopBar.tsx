@@ -102,7 +102,7 @@ function FloorEditorTopBar({
             <Tooltip title='Toggle grid'><IconButton aria-label='Toggle grid' color={isGridVisible ? 'primary' : 'default'} onClick={onGridToggle}><GridOnRounded fontSize='small'/></IconButton></Tooltip>
             <Box sx={{flex: 1}}/>
             {levels && <>
-                <FloorLevelSwitch {...levels} dense/>
+                <FloorLevelSwitch {...levels}/>
                 <Divider orientation='vertical' sx={{height: 22, mx: 0.75}}/>
             </>}
             <Stack direction='row' sx={{alignItems: 'center', border: 1, borderColor: 'borderPrimary', borderRadius: 1}}>

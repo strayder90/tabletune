@@ -3,7 +3,7 @@ import {flushSync} from 'react-dom';
 import {Box, Button, ButtonBase, FormHelperText, IconButton, Popover, Slider, Stack, TextField, Tooltip, Typography} from '@mui/material';
 import {CheckCircleRounded, ContentCopyOutlined, ContentPasteOutlined, ColorizeRounded} from '@mui/icons-material';
 
-import {hexToHsv, hexToRgb, hsvToHex, normalizeHex, rgbToHex, type HsvColor, type RgbColor} from '@modules/floorEditor/utils/colorPicker';
+import {hexToHsv, hexToRgb, hsvToHex, normalizeHex, rgbToHex, type HsvColor, type RgbColor} from '@/utils/colorPicker';
 
 const presets = ['#6366f1', '#456dff', '#58c7ef', '#50ce75', '#f4d94c', '#f39545', '#ef5590', '#9193b5', '#ffffff', '#64748b', '#111827'];
 const recentKey = 'tabletune.floor-editor.recent-colors';
@@ -38,9 +38,11 @@ interface ColorPickerFieldProps {
     value: string;
     disabled?: boolean;
     onChange: (value: string) => void;
+    /** Reports unfinished typing too, so a form can refuse to submit an invalid color. */
+    onDraftChange?: (raw: string) => void;
 }
 
-export function ColorPickerField({label, value, disabled = false, onChange}: ColorPickerFieldProps) {
+export function ColorPickerField({label, value, disabled = false, onChange, onDraftChange}: ColorPickerFieldProps) {
     const [draft, setDraft] = useState(value);
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     const [hsv, setHsv] = useState<HsvColor>(() => hexToHsv(value));
@@ -212,7 +214,11 @@ export function ColorPickerField({label, value, disabled = false, onChange}: Col
                     sx={{width: 36, height: 36, borderRadius: 1.5, border: '1px solid', borderColor: 'borderPrimary',
                         bgcolor: normalizeHex(draft) ?? value, flexShrink: 0, '&:focus-visible': {outline: '2px solid #5B8CFF'}}}/>
             </span></Tooltip>
-            <TextField size='small' value={draft} error={invalid} disabled={disabled} onChange={(event) => {setDraft(event.target.value); setInvalid(false);}}
+            <TextField size='small' value={draft} error={invalid} disabled={disabled} onChange={(event) => {
+                setDraft(event.target.value);
+                setInvalid(false);
+                onDraftChange?.(event.target.value);
+            }}
                 onBlur={() => commit(draft)} onKeyDown={(event) => {if (event.key === 'Enter') event.currentTarget.querySelector('input')?.blur();}}
                 slotProps={{htmlInput: {'aria-label': label + ' HEX', maxLength: 7}}} sx={{flex: 1, minWidth: 0, '& input': {px: 1, fontFamily: 'monospace'}}}/>
             {clipboardActions(false)}

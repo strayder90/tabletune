@@ -14,7 +14,7 @@ layout design.
 **Number of floors** starts at the venue default for new maps, including onboarding. Choosing **2 floors**
 creates an empty upstairs canvas with the same initial dimensions, grid and background. The desktop list
 and mobile cards identify two-floor maps. Use **Edit** on an existing single-floor map to add Floor 2.
-Once added, the floor count is locked to protect the upstairs layout. Editing dimensions in this dialog
+Once added, the floor count is locked to protect the upstairs layout, and an info icon beside it explains why. Editing dimensions in this dialog
 changes Floor 1 only. Use [the editor](floor-canvas.md) for individual floor settings.
 
 Floor maps are **venue-level entities** (`venueId` + `organizationId` on every document). The page is scoped by the
@@ -215,8 +215,8 @@ mobile — the hint banner directs users to desktop.
 - **Create mode:** Title "Add New Floor", fields: Name, Canvas Width (default `1200`), Canvas Height (default `800`),
   Grid Step (default `24`), Background Color (default `#333333`)
 - **Edit mode:** Same fields pre-filled from the target map
-- **Background color picker:** 16 preset swatches (`COLOR_PRESETS`) + custom hex input; validated with
-  `isValidHexColor` (accepts `#RGB` / `#RRGGBB`)
+- **Background color picker:** the floor editor's `FloorBackgroundField` (`src/components/`): color picker, HEX copy and
+  paste, and quick floor colors. Accepts `#RGB` / `#RRGGBB` and saves the six-digit form
 - **Save:** Create → `handleCreate` (sets `activeMap: false`, injects `venueId`, `organizationId`, `createdBy`); Edit →
   `handleUpdate` (name + canvas fields)
 - **Errors:** `submitError` rendered below the form; dialog stays open
@@ -326,7 +326,7 @@ Login (/)
 | Card       | `src/modules/floors/components/MobileFloorMapCard.tsx`| Mobile card list                                                                       |
 | Dialogs    | `CreateFloorMapDialog.tsx`, `RenameFloorMapDialog.tsx`, `DeleteFloorMapDialog.tsx` | Create/edit, rename, delete |
 | Utils      | `src/modules/floors/utils/floorMapUtils.ts`           | `timeAgo`, `formatDate`, `formatDimensions`, `formatGridStep`, `isValidHexColor`; date-time formatting lives in `@utils/date-utils` |
-| Styles     | `src/modules/floors/styles/floorMaps.styles.ts`       | `activeRowBorderSx`, `emptyStateIconSx`, `colorSwatchPreviewSx`                          |
+| Styles     | `src/modules/floors/styles/floorMaps.styles.ts`       | `activeRowBorderSx`, `emptyStateIconSx`                                                  |
 | Types      | `src/types/firestore.ts`                              | `FloorMap`, `CreateFloorMapInput`, `UpdateFloorMapInput`, `FloorMapUsageEvent`          |
 | Hooks      | `src/hooks/floorMaps.hooks.ts`                        | TanStack Query hooks (byVenue, create, update, setActive, delete)                       |
 | Hooks      | `src/hooks/useActiveVenue.ts`                         | Role-aware active venue + org resolution; supplies `organizationId`, `venuesError`, `venuesResolved`, `refetchVenues` |
