@@ -8,6 +8,7 @@ import type {TableShape, UpdateTableInput, UpdateFloorMapInput} from '@/types/fi
 import {getCircleDimensions, LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
 import {snapToGrid} from '@modules/floorEditor/utils/snapUtils';
 import type {PropertiesPanelProps} from '@modules/floorEditor/types';
+import {useDraftTables} from '@modules/floorEditor/hooks/useFloorDraft';
 
 import {TableThumbnail} from './TableThumbnail';
 import {
@@ -50,6 +51,7 @@ const PRESET_COLORS = [
  * stays mounted and shows the values, minus the controls that would write.
  */
 function PropertiesPanel({
+    hideFloorSettings = false,
     layerControls,
     tableId,
     floorMapId,
@@ -175,7 +177,11 @@ function PropertiesPanel({
 
     // ── Element Properties state (only when tableId is set) ──
 
-    const {data: table, isLoading: isTableLoading, isError: isTableError} = useTable(tableId ?? '');
+    const draftTables = useDraftTables();
+    const tableQuery = useTable(draftTables ? '' : tableId ?? '');
+    const table = draftTables ? draftTables.find((item) => item.id === tableId) : tableQuery.data;
+    const isTableLoading = !draftTables && tableQuery.isLoading;
+    const isTableError = !draftTables && tableQuery.isError;
     const {mutate: mutateTable} = useUpdateTable();
     const updateTable = useMemo(() => ({mutate: (input: {tableId: string; data: UpdateTableInput}) => {
         if (onUpdateTable) onUpdateTable(input.tableId, input.data);
@@ -356,8 +362,10 @@ function PropertiesPanel({
 
     // ── Render ──
 
+    if (hideFloorSettings && !tableId && !history?.length) return <></>;
+
     return (
-        <Paper sx={panelPaperSx}>
+        <Paper sx={hideFloorSettings ? {...panelPaperSx, height: 'auto', borderLeft: 0} : panelPaperSx}>
             <Box sx={panelHeaderSx}>
                 <Tabs value={tab} onChange={(_, value: number) => setTab(value)} aria-label='Inspector tabs'>
                     <Tab label='Properties' />
@@ -596,7 +604,7 @@ function PropertiesPanel({
                     </>
                 )}
                 {/* ══════ Floor Settings ══════ */}
-                {canUpdateFloor ? (
+                {!hideFloorSettings && (canUpdateFloor ? (
                     <Box sx={floorSettingsSectionSx}>
                         <Typography sx={sectionLabelSx}>Floor Settings</Typography>
 
@@ -677,7 +685,7 @@ function PropertiesPanel({
                             You do not have permission to change floor settings.
                         </Typography>
                     </Box>
-                )}
+                ))}
 
             </Box>}
         </Paper>

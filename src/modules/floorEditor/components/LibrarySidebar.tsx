@@ -20,7 +20,8 @@ function Section({title, icon, children, expanded = false, forceOpen}: {
     return <Box data-testid={`sidebar-section-${title.toLowerCase().replace('&', 'and').replaceAll(' ', '-')}`}
         sx={{borderTop: 1, borderColor: 'borderPrimary', pb: visible ? 1.5 : 0}}>
         <ButtonBase onClick={() => setOpen(!open)} aria-expanded={visible} aria-label={title.replace('&', 'and') + ' section'}
-            sx={{width: '100%', py: 1.6, gap: 1, color: 'text.primary', fontSize: 15, fontWeight: 600, justifyContent: 'flex-start',
+            sx={{width: '100%', py: 1.3, px: 0.75, borderRadius: 1.5, gap: 1, color: 'text.primary', fontSize: 15, fontWeight: 600, justifyContent: 'flex-start',
+                transition: 'background-color 160ms ease', '&:hover': {bgcolor: 'action.hover'},
                 '@container (max-width: 185px)': {fontSize: 13, gap: 0.5}}}>
             {icon}{title}<ExpandMore fontSize='small' sx={{ml: 'auto', transform: visible ? 'rotate(180deg)' : 'none'}}/>
         </ButtonBase>
@@ -39,7 +40,7 @@ function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpd
     const tables = LIBRARY_TABLE_TEMPLATES.filter((template) => matches(template.label));
 
     return <Box data-testid='library-sidebar' sx={{height: '100%', px: 1.75, containerType: 'inline-size', bgcolor: 'background.paper', overflowY: 'auto', scrollbarWidth: 'none',
-        borderRight: 1, borderColor: 'borderPrimary', '& .MuiButtonBase-root:hover': {bgcolor: 'action.hover'}}}>
+        borderRight: 1, borderColor: 'borderPrimary'}}>
         <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 1.4}}>
             <Typography sx={{fontSize: 18, fontWeight: 650}}>Library</Typography>
             {onCollapse && <IconButton size='small' aria-label='Collapse library' onClick={onCollapse}><ChevronLeft /></IconButton>}
@@ -47,7 +48,7 @@ function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpd
         <TextField fullWidth size='small' placeholder='Search elements' value={search} onChange={(e) => setSearch(e.target.value)}
             slotProps={{htmlInput: {'aria-label': 'Search elements'}, input: {startAdornment: <InputAdornment position='start'><Search fontSize='small'/></InputAdornment>}}}
             sx={{mb: 2}}/>
-        <Section title='Tables & Seating' expanded forceOpen={!!query} icon={<ChairOutlined fontSize='small'/>}>
+        <Section title='Tables & Seating' forceOpen={!!query} icon={<ChairOutlined fontSize='small'/>}>
             {!canCreateTable ? <Typography variant='caption'>You do not have permission to add tables.</Typography> :
                 <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
                     {tables.map(({label, shape, defaultCapacity: capacity, defaultWidth: width, defaultHeight: height}) =>

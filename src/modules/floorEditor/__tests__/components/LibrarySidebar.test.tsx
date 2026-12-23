@@ -1,9 +1,18 @@
 import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
-import {render, screen, fireEvent, within} from '@testing-library/react';
+import {render as rtlRender, screen, fireEvent, within} from '@testing-library/react';
 
 import {LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
 import LibrarySidebar from '@modules/floorEditor/components/LibrarySidebar';
+
+function renderExpandedLibrary(ui: React.ReactElement) {
+    const result = rtlRender(ui);
+    const toggle = screen.getByRole('button', {name: 'Tables and Seating section'});
+
+    if (toggle.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle);
+
+    return result;
+}
 
 describe('LibrarySidebar', () => {
     const mockOnPlaceTable = vi.fn();
@@ -16,7 +25,7 @@ describe('LibrarySidebar', () => {
         const place = vi.fn();
         const draw = vi.fn();
 
-        render(<LibrarySidebar floorMapId='main' onPlaceTable={mockOnPlaceTable} canUpdateFloor
+        renderExpandedLibrary(<LibrarySidebar floorMapId='main' onPlaceTable={mockOnPlaceTable} canUpdateFloor
             onPlaceStructure={place} onDrawStructure={draw} activeStructureTool='draw'/>);
         const toggle = screen.getByRole('button', {name: 'Structure section'});
         expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -30,7 +39,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('renders with correct data-testid', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -41,7 +50,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('search narrows the templates and dragging passes the shape without creating on drag start', () => {
-        render(<LibrarySidebar floorMapId='main' onPlaceTable={mockOnPlaceTable}/>);
+        renderExpandedLibrary(<LibrarySidebar floorMapId='main' onPlaceTable={mockOnPlaceTable}/>);
         fireEvent.change(screen.getByLabelText('Search elements'), {target: {value: '  VIP  '}});
         expect(screen.queryByLabelText('Place Round table')).not.toBeInTheDocument();
         const dataTransfer = {setData: vi.fn(), effectAllowed: ''};
@@ -54,7 +63,7 @@ describe('LibrarySidebar', () => {
     // ── Sections ──
 
     test('renders all 4 section headers', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -68,7 +77,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('has correct data-testid for each section', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -84,7 +93,7 @@ describe('LibrarySidebar', () => {
     // ── Collapsible behavior ──
 
     test('Tools section is collapsed by default', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -95,14 +104,17 @@ describe('LibrarySidebar', () => {
         expect(screen.queryByText('Select')).not.toBeInTheDocument();
     });
 
-    test('Tables & Seating section is expanded by default showing 4 table templates', () => {
-        render(
+    test('all sections start collapsed and tables expand on request', () => {
+        rtlRender(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
             />
         );
 
+        expect(screen.queryByText('Round')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Tables and Seating section'})).toHaveAttribute('aria-expanded', 'false');
+        fireEvent.click(screen.getByRole('button', {name: 'Tables and Seating section'}));
         expect(screen.getByText('Round')).toBeInTheDocument();
         expect(screen.getByText('Square')).toBeInTheDocument();
         expect(screen.getByText('Rectangle')).toBeInTheDocument();
@@ -110,7 +122,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('Venue Features section is collapsed by default', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -121,7 +133,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('clicking Tools header expands the section', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -135,7 +147,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('clicking Tools header again collapses the section', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -150,7 +162,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('clicking Venue Features header expands the section', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -166,7 +178,7 @@ describe('LibrarySidebar', () => {
     // ── Tools section content ──
 
     test('Tools section shows Select with active indicator and Draw as disabled', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -182,7 +194,7 @@ describe('LibrarySidebar', () => {
     // ── Tables & Seating content ──
 
     test('renders all 4 table type items with capacity badges', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -200,7 +212,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('each table item has correct aria-label', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -214,7 +226,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('clicking a table item calls onPlaceTable with correct shape', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -233,7 +245,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('clicking Square item passes correct params', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -251,7 +263,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('clicking Rectangle item passes correct params', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -269,7 +281,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('clicking VIP Booth item passes correct params', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -287,7 +299,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('is disabled when floorMapId is undefined', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId={undefined}
                 onPlaceTable={mockOnPlaceTable}
@@ -300,7 +312,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('clicking item does nothing when disabled', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId={undefined}
                 onPlaceTable={mockOnPlaceTable}
@@ -315,7 +327,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('renders SVG previews for each table type', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -332,7 +344,7 @@ describe('LibrarySidebar', () => {
     // ── Venue Features content ──
 
     test('Venue Features section shows 7 disabled items when expanded', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -351,7 +363,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('Venue Features and Basic Shapes show "coming soon" text', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -370,7 +382,7 @@ describe('LibrarySidebar', () => {
     // ── Basic Shapes content ──
 
     test('Basic Shapes section is collapsed by default', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -382,7 +394,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('clicking Basic Shapes header expands the section showing all 5 shapes', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -403,7 +415,7 @@ describe('LibrarySidebar', () => {
     });
 
     test('clicking Basic Shapes header again collapses the section', () => {
-        render(
+        renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
@@ -424,7 +436,7 @@ describe('LibrarySidebar', () => {
     describe('canCreateTable', () => {
         test('given no floorMapId, when canCreateTable is false, then templates are hidden and the caption is shown', () => {
             // Given: a floor without an id and a viewer that cannot create tables
-            render(
+            renderExpandedLibrary(
                 <LibrarySidebar
                     floorMapId={undefined}
                     onPlaceTable={mockOnPlaceTable}
@@ -442,7 +454,7 @@ describe('LibrarySidebar', () => {
 
         test('given canCreateTable is false, when the section is collapsed, then the caption is hidden with it', () => {
             // Given: a viewer without the tables CREATE bit
-            render(
+            renderExpandedLibrary(
                 <LibrarySidebar
                     floorMapId='floor-map-001'
                     onPlaceTable={mockOnPlaceTable}
@@ -461,7 +473,7 @@ describe('LibrarySidebar', () => {
         });
 
         test('given canCreateTable is false, when re-expanding the section, then templates never reappear', () => {
-            render(
+            renderExpandedLibrary(
                 <LibrarySidebar
                     floorMapId='floor-map-001'
                     onPlaceTable={mockOnPlaceTable}
@@ -479,7 +491,7 @@ describe('LibrarySidebar', () => {
         });
 
         test('given canCreateTable is false, when other sections are expanded, then their content is unaffected', () => {
-            render(
+            renderExpandedLibrary(
                 <LibrarySidebar
                     floorMapId='floor-map-001'
                     onPlaceTable={mockOnPlaceTable}
@@ -497,7 +509,7 @@ describe('LibrarySidebar', () => {
         });
 
         test('given canCreateTable is false, when onPlaceTable would be invoked, then it is never called', () => {
-            render(
+            renderExpandedLibrary(
                 <LibrarySidebar
                     floorMapId='floor-map-001'
                     onPlaceTable={mockOnPlaceTable}
@@ -510,7 +522,7 @@ describe('LibrarySidebar', () => {
         });
 
         test('given canCreateTable defaults to true, when no prop is passed, then templates are rendered and no caption appears', () => {
-            render(
+            renderExpandedLibrary(
                 <LibrarySidebar
                     floorMapId='floor-map-001'
                     onPlaceTable={mockOnPlaceTable}

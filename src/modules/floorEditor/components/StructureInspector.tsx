@@ -1,5 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {Box, Button, MenuItem, TextField, Typography} from '@mui/material';
+import {ContentCopyOutlined, DeleteOutlined, LockOutlined, CloseOutlined} from '@mui/icons-material';
 
 import type {StructureElement, StructureType} from '@/types/firestore';
 import {STRUCTURE_TYPES, structureLabel} from '@modules/floorEditor/components/StructureLibrary';
@@ -66,8 +67,8 @@ export function StructureInspector({selected, elements, layerControls, onChange,
         ['rotation', 'Rotation', -360, 360],
     ] as const;
 
-    return <Box sx={{p: 2, display: 'grid', alignContent: 'start', gap: 1.5, height: '100%', overflowY: 'auto',
-        bgcolor: 'background.paper', borderLeft: 1, borderColor: 'borderPrimary'}}>
+    return <Box sx={{p: 2, display: 'grid', alignContent: 'start', gap: 1.5,
+        bgcolor: 'background.paper'}}>
         <Typography variant='h6'>{structureLabel(selected.type)}</Typography>
         <TextField select size='small' label='Type' value={selected.type} disabled={selected.locked}
             onChange={(event) => change({type: event.target.value as StructureType})}>
@@ -92,9 +93,15 @@ export function StructureInspector({selected, elements, layerControls, onChange,
                 .map((wall, index) => <MenuItem key={wall.id} value={wall.id}>Wall {index + 1}</MenuItem>)}
         </TextField> : null}
         {layerControls}
-        <Button onClick={() => change({locked: !selected.locked})}>{selected.locked ? 'Unlock' : 'Lock'}</Button>
-        <Button disabled={selected.locked} onClick={() => onDuplicate(selected.id)}>Duplicate</Button>
-        <Button color='error' disabled={selected.locked} onClick={() => onDelete(selected.id)}>Delete</Button>
-        <Button onClick={onClose}>Close</Button>
+        <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1,
+            '& .MuiButton-root': {textTransform: 'none', minWidth: 0, px: 0.75}}}>
+            <Button variant='outlined' color='inherit' startIcon={<LockOutlined/>}
+                onClick={() => change({locked: !selected.locked})}>{selected.locked ? 'Unlock' : 'Lock'}</Button>
+            <Button variant='outlined' color='inherit' startIcon={<ContentCopyOutlined/>}
+                disabled={selected.locked} onClick={() => onDuplicate(selected.id)}>Duplicate</Button>
+            <Button variant='outlined' color='error' startIcon={<DeleteOutlined/>}
+                disabled={selected.locked} onClick={() => onDelete(selected.id)}>Delete</Button>
+            <Button variant='outlined' color='inherit' startIcon={<CloseOutlined/>} onClick={onClose}>Close</Button>
+        </Box>
     </Box>;
 }

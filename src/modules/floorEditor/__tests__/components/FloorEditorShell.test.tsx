@@ -1,7 +1,7 @@
 /* eslint-disable no-unused-vars */
 import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
-import {render, screen, fireEvent, act, within} from '@testing-library/react';
+import {render, screen, fireEvent, act, within, waitFor} from '@testing-library/react';
 
 // ── Mock child components ──
 
@@ -140,7 +140,7 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
         isPreviewMode,
         zoomLevel,
         saveState,
-        canRenameFloor,
+        canRenameFloor, onSave,
         onFloorNameChange,
         onGridToggle,
         onPreviewToggle,
@@ -157,6 +157,7 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
         zoomLevel: number;
         saveState: string;
         canRenameFloor?: boolean;
+        onSave?: () => void;
         onFloorNameChange: (name: string) => void;
         onGridToggle: () => void;
         onPreviewToggle: () => void;
@@ -177,6 +178,7 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
                 data-save-state={saveState}
                 data-can-rename-floor={String(!!canRenameFloor)}
             >
+                <button data-testid='mock-save' onClick={onSave}>Save</button>
                 <button data-testid='mock-grid-toggle' onClick={onGridToggle}>
                     Grid
                 </button>
@@ -257,7 +259,7 @@ vi.mock('@modules/floorEditor/hooks/useFloorEditorHistory', () => ({
     useFloorEditorHistory: () => ({
         create: mockCreateMutate, update: vi.fn(), remove: vi.fn(), updateFloor: mockFloorUpdate,
         undo: vi.fn(), redo: vi.fn(), canUndo: false, canRedo: false, history: [],
-        saveState: 'saved', error: null, clearError: vi.fn(), busy: false, importFile: vi.fn(), exportFile: vi.fn(),
+        saveState: 'saved', error: null, clearError: vi.fn(), busy: false, importFile: vi.fn(), exportFile: vi.fn(), settle: () => Promise.resolve(),
     }),
 }));
 
@@ -560,36 +562,26 @@ describe('FloorEditorShell', () => {
         expect(fitToScreen).toHaveBeenCalledTimes(1);
     });
 
-    test('persists floor changes through the autosave history handler', () => {
-        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
-        fireEvent.click(screen.getByTestId('mock-rename-floor'));
-        expect(mockFloorUpdate).toHaveBeenCalledWith({name: 'Renamed Floor'});
-        expect(screen.getByTestId('mock-undo')).toBeDisabled();
-        expect(screen.getByTestId('mock-redo')).toBeDisabled();
+    test('stages a floor name until Save is pressed', async () => {
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap}/>);
+        const name = screen.getByLabelText('Floor Name');
+        fireEvent.change(name, {target: {value: 'Renamed Floor'}});
+        fireEvent.blur(name);
+        expect(mockFloorUpdate).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByTestId('mock-save'));
+        await waitFor(() => expect(mockFloorUpdate).toHaveBeenCalledWith({name: 'Renamed Floor'}));
     });
 
     // ── Table placement ──
 
-    test('calls createTable.mutate when a table is placed via sidebar', () => {
-        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
-
-        const placeBtn = screen.getByTestId('place-table-btn');
-
-        fireEvent.click(placeBtn);
-
-        expect(mockCreateMutate).toHaveBeenCalledTimes(1);
-        const callArg = mockCreateMutate.mock.calls[0][0];
-
-        expect(callArg).toMatchObject({
-            venueId: 'dev-venue-001',
-            floorMapId: 'map-1',
-            shape: 'round',
-            capacity: 4,
-            width: 80,
-            height: 80,
-            positionX: expect.any(Number),
-            positionY: expect.any(Number),
-        });
+    test('stages a placed table until Save', async () => {
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap}/>);
+        fireEvent.click(screen.getByTestId('place-table-btn'));
+        expect(mockCreateMutate).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByTestId('mock-save'));
+        await waitFor(() => expect(mockCreateMutate).toHaveBeenCalledWith(expect.objectContaining({
+            venueId: 'dev-venue-001', floorMapId: 'map-1', shape: 'round', capacity: 4,
+        }), expect.any(Function)));
     });
 
     // ── Selection and properties panel ──
@@ -695,7 +687,7 @@ describe('FloorEditorShell', () => {
         expect(screen.getByTestId('mock-properties-panel')).toHaveAttribute('data-can-update-table', 'true');
         expect(screen.getByTestId('mock-properties-panel')).toHaveAttribute('data-can-delete-table', 'true');
         expect(screen.getByTestId('mock-properties-panel')).toHaveAttribute('data-can-update-floor', 'true');
-        expect(screen.getByTestId('mock-topbar')).toHaveAttribute('data-can-rename-floor', 'true');
+        expect(screen.getByLabelText('Floor Name')).toBeEnabled();
     });
 
     // Given the floors UPDATE bit is absent
@@ -790,16 +782,9 @@ describe('FloorEditorShell', () => {
     // Given the floors UPDATE bit
     // When the rename callback is invoked
     // Then the write goes through — the guard above is not a blanket denial
-    test('honours the rename callback when the floors UPDATE bit is present', () => {
-        const mutate = vi.fn();
-
-
-        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
-
-        fireEvent.click(screen.getByTestId('mock-rename-floor'));
-
-        expect(mockFloorUpdate).toHaveBeenCalledTimes(1);
-        expect(mockFloorUpdate).toHaveBeenCalledWith({name: 'Renamed Floor'});
+    test('allows editing the floor name in settings with permission', () => {
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap}/>);
+        expect(screen.getByLabelText('Floor Name')).toBeEnabled();
     });
 
     // ── FIX-2: the canvas write kill-switch ──

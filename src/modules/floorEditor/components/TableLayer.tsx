@@ -5,6 +5,7 @@ import {useQueryClient} from '@tanstack/react-query';
 import {useTablesByFloorMap, useUpdateTable} from '@/hooks/tables.hooks';
 import {tableKeys} from '@/hooks/queryKeys';
 import type {TableLayerProps} from '@modules/floorEditor/types';
+import {useDraftTables} from '@modules/floorEditor/hooks/useFloorDraft';
 
 import TableShape from './TableShape';
 
@@ -39,7 +40,11 @@ function TableLayer({
     panBoundsConfig,
     tableStatusOverride,
 }: TableLayerProps): React.JSX.Element | null {
-    const {data: tables, isLoading, isError} = useTablesByFloorMap(venueId, floorMapId);
+    const query = useTablesByFloorMap(venueId, floorMapId);
+    const draft = useDraftTables();
+    const tables = draft ?? query.data;
+    const isLoading = !draft && query.isLoading;
+    const isError = !draft && query.isError;
     const updateTable = useUpdateTable();
     const queryClient = useQueryClient();
 

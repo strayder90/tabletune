@@ -98,6 +98,10 @@ export interface PresetColor {
 }
 
 export interface FloorEditorTopBarProps {
+    onSave?: () => void;
+    onDiscard?: () => void;
+    dirty?: boolean;
+    partial?: boolean;
     drawing?: boolean;
     onExit?: () => void;
     onImport?: (file: File) => void;
@@ -334,6 +338,7 @@ export interface TableShapeProps {
 }
 
 export interface PropertiesPanelProps {
+    hideFloorSettings?: boolean;
     layerControls?: React.ReactNode;
     onUpdateTable?: (id: string, data: UpdateTableInput) => void;
     onUpdateFloor?: (data: UpdateFloorMapInput) => void;

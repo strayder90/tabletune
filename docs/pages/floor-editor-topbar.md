@@ -138,10 +138,11 @@ The zoom percentage display updates in real-time as the user zooms via mouse whe
 
 ### Save State Indicator
 
-The save state displays a text + icon indicator showing the current persistence status:
+The toolbar displays All changes saved, Unsaved changes or Saving... according to the draft state.
+Save is enabled when the editor has pending changes. Discard appears for a dirty draft and is disabled
+while saving or after a partial save. Done prompts before leaving with unsaved changes.
 
-| State       | Icon                       | Text        | Color     |
-|-------------|----------------------------|-------------|-----------|
+-------------|----------------------------|-------------|-----------|
 | `saved`     | `CheckCircleIcon`          | `Saved`     | Success   |
 | `saving`    | `CircularProgress` (16px)  | `Saving...` | —         |
 | `unsaved`   | `SaveIcon`                 | `Save`      | Action   |

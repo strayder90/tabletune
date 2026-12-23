@@ -57,11 +57,11 @@ where an operational view resolves the original floor.
 
 1. **Entry point:** `floor-maps/floors/:floorMapId/edit` renders `VenueFloorEditorPage`; `operations/events/:eventId/floors/:floorId` renders `EventFloorPage`.
 2. **Components:** `FloorEditorShell`, `FloorCanvas`, `GridLayer`, `TableLayer`, `TableShape`, `LibrarySidebar`, `PropertiesPanel`, `StatusBar`, `FloorEditorTopBar`, `ReservationFormDialog`.
-3. **Hooks / state:** `useFloorEditorHistory` serializes writes, tracks up to 50 reversible actions and exposes save/error state. `useCanvasZoom`, `useSelection` and `useContainerSize` manage canvas interaction. Query keys include `floorMapKeys` and `tableKeys`.
+3. **Hooks / state:** `useFloorDraft` stages edits in memory and supports undo/redo before saving. `useFloorEditorHistory` serializes permission-checked writes and exposes errors. `useCanvasZoom`, `useSelection` and `useContainerSize` manage canvas interaction. Query keys include `floorMapKeys` and `tableKeys`.
 4. **Services called:** `src/services/floorMaps.ts`, `src/services/tables.ts`, `src/services/eventFloorMaps.ts` (`createEventWithSnapshot`), `src/services/events.ts`, `src/services/reservations.ts`, `src/services/guests.ts` (`findOrCreateGuest`).
 5. **Collections accessed:** `floorMaps`, `tables`, `events`, `eventFloorMaps`, `reservations`, `guestProfiles`.
 6. **Authorization checks:** Venue editor requires `floors:UPDATE`; `EventFloorPage` requires `events:READ`; preview surfaces use `floorPreview.view` through `Can`.
-7. **Post-success behaviour:** Table edits are shown optimistically and rolled back on failure. Writes refresh the relevant query caches. Undo and redo check current values before replaying changes. Deletion is refused when a reservation references the table, and restoration retains its original ID.
+7. **Save behaviour:** Edits appear immediately in the local draft. Save writes the queued changes in order and refreshes query caches. Discard restores the last loaded state before saving starts. A failed save can leave some changes persisted; retry Save to finish the remaining commands. Deletion is refused when a reservation references the table.
 8. **Error handling:** `ReservationFormDialog` validates inline; `ErrorState`/`ErrorDialog` and normalized service errors surface canvas and save failures. `VenueFloorEditorPage` waits for the map query and shows `ErrorDialog` with a Back to Floor Maps action when the map is missing or fails to load.
 
 ## Good to know
@@ -71,7 +71,7 @@ where an operational view resolves the original floor.
 - "Real-time" status is opt-in 30-second polling, not `onSnapshot`.
 - The venue editor supports table placement, drag, resize and rotation handles, numeric properties, snapping, preview, and keyboard undo/redo. Zones and multi-select remain outside this phase.
 - Import and export use versioned TableTune JSON. Export validates the file before download. Import validates size (1 MB), geometry, unique labels and grid density, then creates a new inactive floor with new table IDs in one batch. Reservations and ownership IDs are never copied. Import requires floor and table creation permissions.
-- Undo/redo is local to the editor session. Table deletion checks existing reservation references before deleting. This client-side check is not atomic with concurrent reservation creation. History checks can also detect changes made elsewhere before replay, although the read and write are separate operations.
+- Drafts live in memory until Save. Leaving the editor with unsaved changes prompts for confirmation, and browser unload requests a warning. Import and export require a clean draft. While saving or after a partial save, editing controls are disabled. After a partial save, discard is unavailable and Save retries the remaining commands. Undo/redo is local to the editor session. Table deletion checks existing reservation references before deleting. This client-side check is not atomic with concurrent reservation creation. History checks can also detect changes made elsewhere before replay, although the read and write are separate operations.
 
 ## Constants
 

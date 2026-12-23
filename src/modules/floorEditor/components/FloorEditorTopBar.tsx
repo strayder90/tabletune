@@ -1,5 +1,5 @@
-import {useEffect, useRef, useState} from 'react';
-import {Box, Button, CircularProgress, Divider, IconButton, Menu, MenuItem, Stack, TextField, Tooltip, Typography} from '@mui/material';
+import {useRef, useState} from 'react';
+import {Box, Button, CircularProgress, Divider, IconButton, Menu, MenuItem, Stack, Tooltip, Typography} from '@mui/material';
 import {
     AddRounded, ArrowBackRounded, ChevronRightRounded, CloudDoneOutlined, FileDownloadOutlined,
     FitScreenRounded, GridOnRounded, MoreHorizRounded, NearMeOutlined, PanToolOutlined, RedoRounded,
@@ -9,23 +9,12 @@ import {
 import type {FloorEditorTopBarProps} from '@modules/floorEditor/types';
 
 function FloorEditorTopBar({
-    floorName, isGridVisible, isPreviewMode, zoomPercent, saveState, canRenameFloor = true,
-    onFloorNameChange, onGridToggle, onPreviewToggle, onZoomIn, onZoomOut, onFitToScreen,
+    floorName, isGridVisible, isPreviewMode, zoomPercent, saveState, onSave, onDiscard, dirty, partial,
+    onGridToggle, onPreviewToggle, onZoomIn, onZoomOut, onFitToScreen,
     onExit, onImport, onExport, onUndo, onRedo, onPanMode, panMode, drawing, onLibraryToggle, onInspectorToggle,
 }: FloorEditorTopBarProps) {
-    const [localName, setLocalName] = useState(floorName);
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     const file = useRef<HTMLInputElement>(null);
-
-    useEffect(() => { setLocalName(floorName); }, [floorName]);
-
-    function rename() {
-        const name = localName.trim();
-
-        setLocalName(name || floorName);
-
-        if (name && name !== floorName) onFloorNameChange(name);
-    }
 
     const busy = saveState === 'saving';
 
@@ -48,16 +37,11 @@ function FloorEditorTopBar({
                 <Typography sx={{whiteSpace: 'nowrap'}}>Floor editor</Typography>
                 <ChevronRightRounded color='action' />
             </Stack>
-            {canRenameFloor && !isPreviewMode ? <TextField value={localName} onChange={(e) => setLocalName(e.target.value)}
-                size='small' variant='standard' onBlur={rename} sx={{width: 200, minWidth: 75}}
-                onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.querySelector('input')?.blur(); }}
-                slotProps={{input: {disableUnderline: true, sx: {fontWeight: 600}},
-                    htmlInput: {'aria-label': 'Floor name', maxLength: 100}}} /> :
-                <Typography noWrap sx={{fontWeight: 600}}>{floorName}</Typography>}
+            <Typography noWrap sx={{fontWeight: 600}}>{floorName}</Typography>
             <Box sx={{flex: 1}} />
             <Stack direction='row' role='status' sx={{gap: 0.75, alignItems: 'center', whiteSpace: 'nowrap', fontSize: 13}}>
                 {busy ? <CircularProgress size={16}/> : saveState === 'saved' && <CloudDoneOutlined color='success' fontSize='small' />}
-                {busy ? 'Saving...' : saveState === 'saved' ? 'All changes saved' : 'Save failed'}
+                {busy ? 'Saving...' : saveState === 'saved' ? 'All changes saved' : 'Unsaved changes'}
             </Stack>
             <Button size='medium' variant='outlined' onClick={onPreviewToggle} aria-label={isPreviewMode ? 'Exit preview mode' : 'Toggle preview'}
                 sx={{textTransform: 'none', color: 'text.primary', borderColor: 'text.secondary', whiteSpace: 'nowrap', fontSize: 15}}
@@ -65,6 +49,10 @@ function FloorEditorTopBar({
                 {isPreviewMode ? 'Exit preview' : 'Preview'}
             </Button>
             {!isPreviewMode && <>
+                {dirty && <Button variant='text' disabled={busy || partial} onClick={onDiscard}
+                    sx={{textTransform: 'none'}}>Discard</Button>}
+                <Button variant='contained' disabled={!dirty || busy} onClick={onSave}
+                    sx={{textTransform: 'none'}}>Save</Button>
                 <Button size='medium' variant='contained' disabled={busy} onClick={onExit}
                     sx={{textTransform: 'none', px: 3, fontSize: 15, background: 'linear-gradient(110deg,#5B8CFF,#805AF4)'}}>Done</Button>
                 <IconButton aria-label='Floor menu' aria-haspopup='menu' aria-expanded={Boolean(anchor)}

@@ -62,6 +62,7 @@ export function useFloorEditorHistory({
     const future = useRef<Action[]>([]);
     const queue = useRef<Promise<void>>(Promise.resolve());
     const pending = useRef(0);
+    const failure = useRef<unknown>(null);
     const optimistic = useRef(new Map<number, {id: string; changes: UpdateTableInput}>());
     const nextEdit = useRef(0);
     const [busy, setBusy] = useState(false);
@@ -111,6 +112,7 @@ export function useFloorEditorHistory({
         setSaveState('saving');
         setError(null);
         queue.current = queue.current.then(task).catch((cause: unknown) => {
+            failure.current = cause;
             setError(getErrorMessage(cause));
             setSaveState('unsaved');
         }).finally(() => {
@@ -122,6 +124,16 @@ export function useFloorEditorHistory({
                 refreshHistory((n) => n + 1);
             }
         });
+    }, []);
+
+    const settle = useCallback(async () => {
+        await queue.current;
+
+        if (failure.current) {
+            const cause = failure.current;
+            failure.current = null;
+            throw cause;
+        }
     }, []);
 
     const record = useCallback((action: Action, reversible = true) => {
@@ -350,5 +362,5 @@ export function useFloorEditorHistory({
 
     return {create, update, remove, updateFloor, undo, redo, canUndo: !busy && past.current.length > 0,
         canRedo: !busy && future.current.length > 0, history: past.current.map((action) => action.label),
-        saveState, error, clearError: () => setError(null), busy, importFile, exportFile};
+        saveState, error, clearError: () => setError(null), busy, importFile, exportFile, settle};
 }

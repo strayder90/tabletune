@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useRef, useState, type DragEvent} from 'react';
-import {Alert, Box, IconButton, Tooltip, Typography, useMediaQuery} from '@mui/material';
-import {ArrowDown, ArrowDownToLine, ArrowUp, ArrowUpToLine} from 'lucide-react';
+import {Alert, Box, Button, Tooltip, Typography, useMediaQuery} from '@mui/material';
+import {ArrowDownToLine, ArrowUpToLine} from 'lucide-react';
 import type Konva from 'konva';
 
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
@@ -10,6 +10,7 @@ import {floorOrder, moveInStack} from '@/utils/floorOrder';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import type {FloorMap, StructureElement, StructureType, Table} from '@/types/firestore';
 import {useFloorEditorHistory} from '@modules/floorEditor/hooks/useFloorEditorHistory';
+import {DraftTablesContext, useFloorDraft} from '@modules/floorEditor/hooks/useFloorDraft';
 import {useSelection} from '@modules/floorEditor/hooks/useSelection';
 import {useCanvasZoom} from '@modules/floorEditor/hooks/useCanvasZoom';
 import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
@@ -27,6 +28,7 @@ import LibrarySidebar, {FLOOR_DRAG_TYPE} from './LibrarySidebar';
 import {STRUCTURE_DRAG_TYPE, STRUCTURE_TYPES} from './StructureLibrary';
 import {StructureInspector} from './StructureInspector';
 import FloorCanvas from './FloorCanvas';
+import {FloorSettings} from './FloorSettings';
 
 interface FloorEditorShellProps {
     floorMapId: string;
@@ -45,9 +47,12 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const canCreateFloor = can('floors', PermissionAction.CREATE);
     const readOnly = !canCreateTable && !canUpdateTable && !canDeleteTable && !canUpdateFloor;
     const venueId = activeMap?.venueId ?? '';
-    const {data: tables, isError, isLoading} = useTablesByFloorMap(venueId, floorMapId);
-    const edits = useFloorEditorHistory({floorMapId, venueId, organizationId: activeMap?.organizationId ?? '',
-        floor: activeMap, tables, canCreateTable, canUpdateTable, canDeleteTable, canUpdateFloor, canCreateFloor, onImported});
+    const {data: serverTables, isError, isLoading} = useTablesByFloorMap(venueId, floorMapId);
+    const persistence = useFloorEditorHistory({floorMapId, venueId, organizationId: activeMap?.organizationId ?? '',
+        floor: activeMap, tables: serverTables, canCreateTable, canUpdateTable, canDeleteTable, canUpdateFloor, canCreateFloor, onImported});
+    const edits = useFloorDraft(persistence, activeMap, serverTables);
+    const {tables} = edits;
+    const workingMap = edits.floor;
     const {undo: undoEdit, redo: redoEdit} = edits;
     const {selectedTableId, selectTable, deselect, handleCanvasClick} = useSelection();
     const selected = tables?.find((table) => table.id === selectedTableId);
@@ -55,7 +60,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const [pan, setPan] = useState(false);
     const [grid, setGrid] = useState(true);
     const [snap, setSnap] = useState(true);
-    const [structures, setStructures] = useState<StructureElement[]>(activeMap?.structureElements ?? []);
+    const [structures, setStructures] = useState<StructureElement[]>(workingMap?.structureElements ?? []);
     const structuresRef = useRef(structures);
     const [selectedStructureId, setSelectedStructureId] = useState<string | null>(null);
     const [drawStructureType, setDrawStructureType] = useState<StructureType | null>(null);
@@ -68,11 +73,11 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const [inspector, setInspector] = useState(!compact);
     const showLibrary = library && !preview && !readOnly;
     const showInspector = inspector && !preview;
-    const step = activeMap?.gridStep ?? DEFAULT_GRID_STEP;
+    const step = workingMap?.gridStep ?? DEFAULT_GRID_STEP;
     const snapStep = snap ? step : 1;
-    const roomWidth = activeMap?.canvasWidth ?? ROOM_WIDTH;
-    const roomHeight = activeMap?.canvasHeight ?? ROOM_HEIGHT;
-    const backgroundColor = activeMap?.backgroundColor ?? '#161D29';
+    const roomWidth = workingMap?.canvasWidth ?? ROOM_WIDTH;
+    const roomHeight = workingMap?.canvasHeight ?? ROOM_HEIGHT;
+    const backgroundColor = workingMap?.backgroundColor ?? '#161D29';
     const bounds = useMemo(() => ({roomWidth, roomHeight, padding: ROOM_BOUNDARY_PADDING}), [roomWidth, roomHeight]);
     const viewport = useRef<CanvasViewportRef>({scale: 1, position: {x: 0, y: 0}, containerSize: {width: 0, height: 0}});
     const stage = useRef<Konva.Stage | null>(null);
@@ -83,11 +88,11 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
 
     useEffect(() => {
         if (edits.busy) return;
-        const server = activeMap?.structureElements ?? [];
+        const server = workingMap?.structureElements ?? [];
 
         structuresRef.current = server;
         setStructures(server);
-    }, [activeMap?.structureElements, edits.busy, edits.error]);
+    }, [workingMap?.structureElements, edits.busy, edits.error]);
 
     function saveStructures(next: StructureElement[]) {
         structuresRef.current = next;
@@ -137,7 +142,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         const existing = structuresRef.current.find((item) => item.id === id);
 
         if (!canUpdateFloor || !existing || existing.locked || structuresRef.current.length >= MAX_STRUCTURES) return;
-        const {wallId: _wallId, ...copy} = existing;
+        const copy = existing;
         const position = boundTable({...copy, roomWidth, roomHeight, round: false, x: copy.x + snapStep, y: copy.y + snapStep});
         const duplicate = {...copy, ...position, id: crypto.randomUUID(), layer: copy.layer + 1};
 
@@ -270,46 +275,56 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const undo = edits.canUndo ? edits.undo : undefined;
     const redo = edits.canRedo ? edits.redo : undefined;
     const placed = getPositionedTables(tables ?? []);
-    const order = floorOrder(structures, placed.map(({id}) => id), activeMap?.objectOrder);
+    const order = floorOrder(structures, placed.map(({id}) => id), workingMap?.objectOrder);
     const currentKey = selectedStructure ? 'structure:' + selectedStructure.id : 'table:' + selectedTableId;
     const index = order.indexOf(currentKey);
     const last = order.length - 1;
     const layerControls = canUpdateFloor && (selectedStructure || canUpdateTable) && index >= 0 && (
         <Box role='group' aria-label='Layer order'>
             <Typography variant='body2' color='text.secondary'>Layer order · {index + 1} of {order.length}</Typography>
-            <Box sx={{display: 'flex', justifyContent: 'space-between', mt: 0.5}}>
+            <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1, mt: 1}}>
                 {([
                     ['Send to back', ArrowDownToLine, 0],
-                    ['Send backward', ArrowDown, index - 1],
-                    ['Bring forward', ArrowUp, index + 1],
                     ['Bring to front', ArrowUpToLine, last],
                 ] as const).map(([label, Icon, destination]) => (
                     <Tooltip key={label} title={label} placement='top' arrow>
-                        <span><IconButton aria-label={label} sx={{width: 44, height: 44}}
+                        <span><Button variant='outlined' color='inherit' startIcon={<Icon size={16}/>}
+                            sx={{textTransform: 'none', minWidth: 0, width: '100%', px: 0.5}}
                             disabled={edits.busy || isError || isLoading || selectedStructure?.locked ||
                                 destination < 0 || destination > last || destination === index}
                             onClick={() => edits.updateFloor({objectOrder: moveInStack(order, currentKey, destination)})}>
-                            <Icon size={19}/>
-                        </IconButton></span>
+                            {label}
+                        </Button></span>
                     </Tooltip>
                 ))}
             </Box>
         </Box>
     );
 
-    return <Box sx={{display: 'grid', height: '100dvh', overflow: 'hidden', bgcolor: 'background.default',
+    function exit() {
+        const message = edits.partial ? 'Some changes were saved. Leave before the remaining changes are saved?' :
+            'Discard unsaved floor changes and leave the editor?';
+
+        if (edits.dirty && !window.confirm(message)) return;
+
+        if (onExit) onExit();
+        else window.location.assign('/floor-maps');
+    }
+
+    return <DraftTablesContext.Provider value={tables}><Box sx={{display: 'grid', height: '100dvh', overflow: 'hidden', bgcolor: 'background.default',
         gridTemplateAreas: '"header header header" "notice notice notice" "library tools inspector" "library canvas inspector" "library footer inspector"',
         gridTemplateRows: 'auto auto auto minmax(0,1fr) auto',
         gridTemplateColumns: `${showLibrary ? 'clamp(195px,18vw,315px)' : '0px'} minmax(0,1fr) ${showInspector ? 'clamp(250px,21vw,350px)' : '0px'}`,
     }}>
-        <FloorEditorTopBar floorMapId={floorMapId} floorName={activeMap?.name ?? ''} isGridVisible={grid}
-            isPreviewMode={preview} zoomLevel={zoom.scale} zoomPercent={percent} saveState={edits.saveState}
-            canRenameFloor={canUpdateFloor} onFloorNameChange={(name) => {if (canUpdateFloor) edits.updateFloor({name});}}
+        <FloorEditorTopBar floorMapId={floorMapId} floorName={workingMap?.name ?? ''} isGridVisible={grid}
+            isPreviewMode={preview} zoomLevel={zoom.scale} zoomPercent={percent} saveState={edits.busy ? 'saving' : edits.dirty ? 'unsaved' : 'saved'}
+            onSave={edits.save} onDiscard={() => {edits.discard(); persistence.clearError();}} dirty={edits.dirty} partial={edits.partial}
+            canRenameFloor={false} onFloorNameChange={() => {}}
             onGridToggle={() => setGrid(!grid)} onPreviewToggle={() => {setDrawStructureType(null); setPreview(!preview);}}
             onZoomIn={zoom.zoomIn} onZoomOut={zoom.zoomOut} onFitToScreen={zoom.fitToScreen}
-            onExit={onExit ?? (() => window.location.assign('/floor-maps'))}
-            onExport={tables && !isError && !isLoading ? edits.exportFile : undefined}
-            onImport={canCreateFloor && canCreateTable && onImported ? edits.importFile : undefined}
+            onExit={exit}
+            onExport={!edits.dirty && tables && !isError && !isLoading ? persistence.exportFile : undefined}
+            onImport={!edits.dirty && canCreateFloor && canCreateTable && onImported ? persistence.importFile : undefined}
             panMode={pan} drawing={!!drawStructureType} onPanMode={(mode) => {setDrawStructureType(null); setPan(mode);}}
             onUndo={undo} onRedo={redo}
             onLibraryToggle={!showLibrary && !readOnly ? () => {
@@ -326,9 +341,11 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             {readOnly && <Alert severity='info' data-testid='floor-editor-read-only'>You are viewing this floor plan in read-only mode. Ask an administrator if you need to add, move or remove tables.</Alert>}
             {isError && <Alert severity='error'>Unable to load tables. Reopen this floor before editing.</Alert>}
             {error && <Alert severity='error' onClose={() => setError(null)}>{error}</Alert>}
-            {edits.error && <Alert severity='error' onClose={edits.clearError}>{edits.error}</Alert>}
+            {edits.error && <Alert severity='error'>{edits.error}</Alert>}
+            {edits.error && edits.partial && <Alert severity='warning'>Some changes were saved. Retry Save to finish the remaining changes.</Alert>}
+            {persistence.error && !edits.dirty && <Alert severity='error' onClose={persistence.clearError}>{persistence.error}</Alert>}
         </Box>
-        {showLibrary && <Box sx={{gridArea: 'library', minHeight: 0}}>
+        {showLibrary && <Box inert={edits.busy || edits.partial} sx={{gridArea: 'library', minHeight: 0}}>
             <LibrarySidebar floorMapId={floorMapId} onPlaceTable={place} canCreateTable={canCreateTable}
                 canUpdateFloor={canUpdateFloor} onPlaceStructure={placeStructure}
                 activeStructureTool={drawStructureType ? 'draw' : pan ? undefined : selectedStructure?.type}
@@ -342,11 +359,11 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 }}
                 onCollapse={() => setLibrary(false)} />
         </Box>}
-        <Box sx={{gridArea: 'canvas', minWidth: 0, minHeight: 0, overflow: 'hidden', position: 'relative'}}
+        <Box inert={edits.busy || edits.partial} sx={{gridArea: 'canvas', minWidth: 0, minHeight: 0, overflow: 'hidden', position: 'relative'}}
             onDragOver={(event) => {if (event.dataTransfer.types.includes(FLOOR_DRAG_TYPE) ||
                 event.dataTransfer.types.includes(STRUCTURE_DRAG_TYPE)) event.preventDefault();}} onDrop={drop}>
             <FloorCanvas editor eventId={eventId} floorMapId={floorMapId} venueId={venueId}
-                structureElements={structures} objectOrder={activeMap?.objectOrder} selectedStructureId={selectedStructureId}
+                structureElements={structures} objectOrder={workingMap?.objectOrder} selectedStructureId={selectedStructureId}
                 onStructureSelect={canUpdateFloor ? selectStructure : undefined}
                 onStructureChange={canUpdateFloor ? updateStructure : undefined} drawStructureType={drawStructureType} onDrawStructure={finishDrawing}
                 canvasViewportRef={viewport} gridStep={step} snapStep={snapStep} stageRef={stage}
@@ -361,19 +378,21 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         </Box>
         <StatusBar cursorPosition={cursor} zoomPercent={percent} floorName={activeMap?.name}
             tableCount={placed.length} snap={snap} onSnapChange={preview ? undefined : setSnap}/>
-        {showInspector && <Box sx={{gridArea: 'inspector', minHeight: 0}}>
+        {showInspector && <Box inert={edits.busy || edits.partial} sx={{gridArea: 'inspector', minWidth: 0, minHeight: 0, overflowX: 'hidden', overflowY: 'auto', bgcolor: 'background.paper', borderLeft: 1, borderColor: 'borderPrimary'}}>
+            {workingMap && <FloorSettings floor={workingMap} selected={!!selectedStructure || !!selectedTableId}
+                canEdit={canUpdateFloor} onChange={edits.updateFloor}/>}
             {selectedStructure && canUpdateFloor ?
                 <StructureInspector key={selectedStructureId} selected={selectedStructure} layerControls={layerControls}
                     elements={structures} onChange={updateStructure} onDelete={deleteStructure} onDuplicate={duplicateStructure}
                     onClose={() => setSelectedStructureId(null)} roomWidth={roomWidth} roomHeight={roomHeight}/> :
-            <PropertiesPanel tableId={selectedTableId ?? undefined} floorMapId={floorMapId} gridStep={snapStep} layerControls={layerControls}
+            <PropertiesPanel hideFloorSettings tableId={selectedTableId ?? undefined} floorMapId={floorMapId} gridStep={snapStep} layerControls={layerControls}
                 roomWidth={roomWidth} roomHeight={roomHeight} backgroundColor={backgroundColor} onClose={deselect}
                 canUpdateFloor={canUpdateFloor} canUpdateTable={canUpdateTable && !isError} canDeleteTable={canDeleteTable && !isError}
                 onUpdateTable={edits.update} onDeleteTable={edits.remove} onUpdateFloor={edits.updateFloor}
                 onDuplicate={duplicate} canDuplicate={canCreateTable && !!selected} history={edits.history}
                 busy={edits.busy} onUndo={undo} onRedo={redo}/>}
         </Box>}
-    </Box>;
+    </Box></DraftTablesContext.Provider>;
 }
 
 export default FloorEditorShell;
