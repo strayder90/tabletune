@@ -1,8 +1,15 @@
 import {describe, expect, it} from 'vitest';
 
 import {floorOrder, moveInStack} from '@/utils/floorOrder';
+import type {DecorElement} from '@/types/firestore';
 
 describe('floor stacking', () => {
+    it('places new areas behind tables while respecting explicit layer changes', () => {
+        const area: DecorElement = {id: 'vip', type: 'vipArea', x: 0, y: 0, width: 220, height: 160, rotation: 0, locked: false};
+
+        expect(floorOrder([], ['t1'], ['table:t1'], [area])).toEqual(['decor:vip', 'table:t1']);
+        expect(floorOrder([], ['t1'], ['table:t1', 'decor:vip'], [area])).toEqual(['table:t1', 'decor:vip']);
+    });
     it('adds new tables and discards stale and duplicate references', () => {
         expect(floorOrder([], ['a', 'b', 'c'], ['table:b', 'table:d', 'table:b', 'table:a']))
             .toEqual(['table:b', 'table:a', 'table:c']);

@@ -34,6 +34,7 @@ const structureSchema = z.object({
 
 const decorSchema = z.object({
     id: z.string().min(1).max(100), type: z.enum(DECOR_TYPES),
+    name: z.string().trim().min(1).max(80).optional(),
     ...elementGeometry,
 }).strict();
 

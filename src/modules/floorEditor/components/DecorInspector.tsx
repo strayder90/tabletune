@@ -16,6 +16,15 @@ export function DecorInspector({element, layerControls, roomWidth, roomHeight, o
 
     return <Box sx={{p: 2, display: 'grid', gap: 1.5}}>
         <Typography variant='h6'>{DECOR_CATALOG[element.type].label}</Typography>
+        {element.type === 'vipArea' && <TextField fullWidth size='small' label='Area name'
+            key={element.id + (element.name ?? '')} defaultValue={element.name || 'VIP Area'} disabled={element.locked}
+            slotProps={{htmlInput: {maxLength: 80}}} onBlur={(event) => {
+                const name = event.target.value.trim() || 'VIP Area';
+
+                event.target.value = name;
+
+                if (name !== (element.name || 'VIP Area')) onChange(element.id, {name});
+            }}/>}
         <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
             {fields.map(([key, label, min, max]) => <TextField key={key + element[key]} fullWidth size='small' type='number'
                 label={label} defaultValue={Math.round(element[key] * 100) / 100} disabled={element.locked}

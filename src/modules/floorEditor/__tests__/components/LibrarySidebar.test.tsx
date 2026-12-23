@@ -343,6 +343,32 @@ describe('LibrarySidebar', () => {
     });
 
     // ── Venue Features content ──
+    test('places VIP area as the last venue feature', () => {
+        const place = vi.fn();
+
+        renderExpandedLibrary(<LibrarySidebar floorMapId='main' onPlaceTable={mockOnPlaceTable}
+            onPlaceDecor={place} canUpdateFloor/>);
+        fireEvent.click(screen.getByLabelText('Venue Features section'));
+        const cabana = screen.getByRole('button', {name: 'Place Cabana'});
+        const area = screen.getByRole('button', {name: 'Place VIP Area'});
+
+        expect(cabana.compareDocumentPosition(area) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        fireEvent.click(area);
+        expect(place).toHaveBeenCalledWith('vipArea');
+    });
+
+    test('places Office and Rope Divider as independent venue features', () => {
+        const place = vi.fn();
+
+        renderExpandedLibrary(<LibrarySidebar floorMapId='main' onPlaceTable={mockOnPlaceTable}
+            onPlaceDecor={place} canUpdateFloor/>);
+        fireEvent.click(screen.getByLabelText('Venue Features section'));
+        fireEvent.click(screen.getByRole('button', {name: 'Place Office'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Place Rope Divider'}));
+
+        expect(place.mock.calls).toEqual([['office'], ['ropeDivider']]);
+        expect(mockOnPlaceTable).not.toHaveBeenCalled();
+    });
 
     test('Venue Features lets users place illustrated objects', () => {
         const place = vi.fn();

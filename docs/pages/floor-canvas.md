@@ -52,8 +52,11 @@ Existing maps without the array render with no structural elements.
 The Library offers chairs, sofas, bar stools and high tables under Tables & Seating. These are independent decorative
 objects and do not receive reservations or change a table's generated seats. Venue Features includes bars, DJ booths,
 dance floors, stages, reception desks, kitchens, restrooms, cloakrooms, storage, plants, palm trees, pools, sunbeds,
-parasols and cabanas. Place an item from the Library or drag it onto the canvas. Properties supports position, size,
+parasols, cabanas, offices and rope dividers. VIP area is the last Venue Features item. Place an item from the Library or drag it onto the canvas. Properties supports position, size,
 rotation, locking, duplication, deletion and layer ordering.
+
+A VIP area is a translucent, named zone placed behind other objects by default. Edit its Area name in Properties.
+Tables inside the area remain independently reservable. The name is saved with the decoration and round-trips through JSON.
 
 Decorations are stored in the optional `decorElements` array on the floor document. Existing floors without it remain
 valid. The shared canvas and dashboard preview render the same artwork. Event snapshots include decorations when
@@ -100,7 +103,7 @@ where an operational view resolves the original floor.
 - `createEventWithSnapshot` serializes canvas metadata and table geometry into `canvasData`; `originalFloorMapVersion` uses `Date.now()`, not a version counter.
 - Snapshots are immutable (`update: false` in rules); a new snapshot is created instead of editing one.
 - "Real-time" status is opt-in 30-second polling, not `onSnapshot`.
-- The venue editor supports table placement, drag, resize and rotation handles, numeric properties, snapping, preview, and keyboard undo/redo. Zones and multi-select remain outside this phase.
+- The venue editor supports table placement, drag, resize and rotation handles, numeric properties, snapping, preview, and keyboard undo/redo. General-purpose zones and multi-select remain outside this phase.
 - Import and export use versioned TableTune JSON. Export validates the file before download. Import validates size (1 MB), geometry, unique labels and grid density, then creates a new inactive floor with new table IDs in one batch. Reservations and ownership IDs are never copied. Import requires floor and table creation permissions.
 - Drafts live in memory until Save. Leaving the editor with unsaved changes prompts for confirmation, and browser unload requests a warning. Import and export require a clean draft. While saving or after a partial save, editing controls are disabled. After a partial save, discard is unavailable and Save retries the remaining commands. Undo/redo is local to the editor session. Table deletion checks existing reservation references before deleting. This client-side check is not atomic with concurrent reservation creation. History checks can also detect changes made elsewhere before replay, although the read and write are separate operations.
 

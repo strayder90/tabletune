@@ -24,6 +24,9 @@ export const DECOR_CATALOG: Record<DecorType, {label: string; width: number; hei
     sunbed: {label: 'Sunbed', width: 30, height: 65, category: 'venue'},
     parasol: {label: 'Parasol', width: 65, height: 65, category: 'venue'},
     cabana: {label: 'Cabana', width: 85, height: 75, category: 'venue'},
+    office: {label: 'Office', width: 110, height: 90, category: 'venue'},
+    ropeDivider: {label: 'Rope Divider', width: 100, height: 28, category: 'venue'},
+    vipArea: {label: 'VIP Area', width: 220, height: 160, category: 'venue'},
 };
 
 // Shared 100 × 100 view box for the canvas and library thumbnails.
@@ -32,7 +35,7 @@ export const ART_TONES = {
     dark: ['#536175', '#283344'], metal: ['#b2c0cc', '#617183'],
     water: ['#63c9dc', '#28789b'], leaf: ['#8cbe70', '#286646'],
     warm: ['#e1c59b', '#a8855e'], light: ['#e0e5e9', '#9caabc'],
-    purple: ['#9584d4', '#514783'], glass: ['#90b8bb', '#426b76'],
+    purple: ['#9584d4', '#514783'], glass: ['#90b8bb', '#426b76'], red: ['#e54e58', '#8d2031'],
 } as const;
 export type ArtTone = keyof typeof ART_TONES;
 export type ArtShape =
@@ -116,6 +119,15 @@ export function decorArtwork(type: DecorType): ArtShape[] {
     case 'cabana': return [rect(3, 3, 94, 94, 6, 'wood', true), rect(9, 9, 82, 82, 5, 'dark'),
         rect(16, 15, 68, 70, 7, 'fabric'), rect(20, 19, 60, 19, 5, 'light'),
         ...[8, 88].flatMap((x) => [rect(x, 4, 5, 20, 2, 'warm'), rect(x, 76, 5, 20, 2, 'warm')])];
+    case 'office': return [rect(2, 2, 96, 96, 5, 'dark', true), rect(5, 5, 90, 90, 3, 'wood'),
+        rect(10, 10, 18, 60, 3, 'warm'), ...range(3).map((i) => line([12, 24 + i * 15, 26, 24 + i * 15], '#765338')),
+        oval(61, 69, 13, 15, 'dark', true), rect(34, 30, 55, 30, 5, 'warm', true),
+        rect(48, 34, 29, 5, 2, 'dark'), rect(52, 41, 22, 7, 2, 'metal'), oval(81, 46, 3, 4, 'dark'),
+        rect(36, 34, 8, 11, 1, 'light')];
+    case 'ropeDivider': return [oval(9, 52, 8, 27, 'metal', true), oval(91, 52, 8, 27, 'metal', true),
+        {kind: 'path', tone: 'red', data: 'M9 34 Q50 91 91 34 L91 48 Q50 105 9 48Z'},
+        oval(9, 39, 5, 18, 'warm'), oval(91, 39, 5, 18, 'warm')];
+    case 'vipArea': return [];
     }
 }
 

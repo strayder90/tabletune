@@ -16,6 +16,22 @@ const table: Table = {
 };
 
 describe('portable floor plans', () => {
+    it('round trips offices and rope dividers as decorative objects', () => {
+        const office = {id: 'office', type: 'office' as const, x: 10, y: 20, width: 110, height: 90, rotation: 0, locked: false};
+        const divider = {id: 'divider', type: 'ropeDivider' as const, x: 150, y: 20, width: 100, height: 28, rotation: 90, locked: false};
+        const plan = serializeFloorPlan({...floor, decorElements: [office, divider]}, [table]);
+
+        expect(parseFloorPlanFile(JSON.stringify(plan)).floor.decorElements).toEqual([office, divider]);
+    });
+    it('preserves renamed areas and rejects oversized names', () => {
+        const area = {id: 'area-1', type: 'vipArea' as const, name: 'Terrace', x: 10, y: 20,
+            width: 220, height: 160, rotation: 30, locked: false};
+        const plan = serializeFloorPlan({...floor, decorElements: [area]}, [table]);
+
+        expect(parseFloorPlanFile(JSON.stringify(plan)).floor.decorElements).toEqual([area]);
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor,
+            decorElements: [{...area, name: 'x'.repeat(81)}]}}))).toThrow('not a valid');
+    });
     it('round trips independent furniture and its stacking without exporting table IDs', () => {
         const chair = {id: 'chair-1', type: 'chair' as const, x: 30, y: 40, width: 28, height: 28, rotation: 45, locked: false};
         const plan = serializeFloorPlan({...floor, decorElements: [chair], objectOrder: ['decor:chair-1', 'table:table-1']}, [table]);

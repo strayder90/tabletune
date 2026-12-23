@@ -168,7 +168,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             position: zoom.position, scale: zoom.scale});
         const position = boundTable({width, height, rotation: 0, round: false, roomWidth, roomHeight,
             x: snapToGrid(center.x - width / 2, snapStep), y: snapToGrid(center.y - height / 2, snapStep)});
-        const element: DecorElement = {id: crypto.randomUUID(), type, ...position, width, height, rotation: 0, locked: false};
+        const element: DecorElement = {id: crypto.randomUUID(), type, ...position, width, height, rotation: 0, locked: false,
+            ...(type === 'vipArea' ? {name: 'VIP Area'} : {})};
 
         setError(null);
         edits.updateFloor({decorElements: [...decor, element]});

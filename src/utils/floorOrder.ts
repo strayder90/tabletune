@@ -2,13 +2,15 @@ import type {DecorElement, StructureElement} from '@/types/firestore';
 
 /** Reconcile the saved stack with older layouts, newly placed objects and removed tables. */
 export function floorOrder(structures: StructureElement[], tableIds: Iterable<string>, saved: string[] = [], decor: DecorElement[] = []) {
+    const newAreas = decor.filter(({type, id}) => type === 'vipArea' && !saved.includes('decor:' + id))
+        .map(({id}) => 'decor:' + id);
     const remaining = new Set([...structures].sort((a, b) => a.layer - b.layer).map(({id}) => 'structure:' + id));
 
     for (const id of tableIds) remaining.add('table:' + id);
 
-    for (const {id} of decor) remaining.add('decor:' + id);
+    for (const {id} of decor) if (!newAreas.includes('decor:' + id)) remaining.add('decor:' + id);
 
-    return [...saved.filter((key) => remaining.delete(key)), ...remaining];
+    return [...newAreas, ...saved.filter((key) => remaining.delete(key)), ...remaining];
 }
 
 export function moveInStack(order: string[], key: string, destination: number) {

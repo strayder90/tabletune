@@ -255,7 +255,7 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                                 width: element.width * scale, height: element.height * scale,
                                 transform: `rotate(${element.rotation}deg)`, transformOrigin: 'top left',
                                 zIndex: stack.get('decor:' + element.id),
-                            }}><DecorThumbnail type={element.type} stretch/></Box>)}
+                            }}><DecorThumbnail type={element.type} name={element.name} stretch/></Box>)}
                             {/* Empty state gates on the on-floor set, not the raw
                                 doc count: a map with docs but zero tables intersecting
                                 the canvas renders the notice instead of a blank frame.

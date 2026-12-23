@@ -1,5 +1,5 @@
 import {useRef} from 'react';
-import {Group, Rect} from 'react-konva';
+import {Group, Rect, Text} from 'react-konva';
 import type Konva from 'konva';
 
 import type {DecorElement} from '@/types/firestore';
@@ -30,9 +30,17 @@ export function DecorObject({element, selected, editor, roomWidth, roomHeight, s
                 event.target.position(position);
                 onChange?.(id, position);
             }}>
-            <Rect width={width} height={height} fill='rgba(0,0,0,0)' stroke={selected && !movable ? '#5B8CFF' : undefined}
-                strokeWidth={2}/>
-            <DecorArtwork type={type} width={width} height={height}/>
+            {type === 'vipArea' ? <>
+                <Rect width={width} height={height} fill='rgba(139,92,246,0.12)' listening={editor}/>
+                <Rect width={width} height={height} stroke={selected ? '#5B8CFF' : '#A78BFA'}
+                    strokeWidth={2} dash={[7, 5]} hitStrokeWidth={12}/>
+                <Text x={8} y={7} width={Math.max(1, width - 16)} text={element.name || 'VIP Area'}
+                    fontSize={13} fontStyle='bold' fill='#C4B5FD' ellipsis wrap='none'/>
+            </> : <>
+                <Rect width={width} height={height} fill='rgba(0,0,0,0)' stroke={selected && !movable ? '#5B8CFF' : undefined}
+                    strokeWidth={2}/>
+                <DecorArtwork type={type} width={width} height={height}/>
+            </>}
         </Group>
         {selected && movable && <CanvasHandles target={target} freeRotation minSize={4} onCommit={(node) => {
             const nextWidth = Math.max(4, Math.round(width * node.scaleX()));
