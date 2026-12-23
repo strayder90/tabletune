@@ -781,6 +781,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                 eventId={eventId ?? ''}
                                 floorMapId={floorMapId}
                                 structureElements={floorMapData?.structureElements}
+                                decorElements={floorMapData?.decorElements}
                                 objectOrder={floorMapData?.objectOrder}
                                 venueId={venueId}
                                 selectedTableId={selectedTableId}

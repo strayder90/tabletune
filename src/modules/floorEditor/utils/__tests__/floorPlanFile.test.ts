@@ -16,6 +16,20 @@ const table: Table = {
 };
 
 describe('portable floor plans', () => {
+    it('round trips independent furniture and its stacking without exporting table IDs', () => {
+        const chair = {id: 'chair-1', type: 'chair' as const, x: 30, y: 40, width: 28, height: 28, rotation: 45, locked: false};
+        const plan = serializeFloorPlan({...floor, decorElements: [chair], objectOrder: ['decor:chair-1', 'table:table-1']}, [table]);
+        const imported = parseFloorPlanFile(JSON.stringify(plan));
+
+        expect(imported.floor.decorElements).toEqual([chair]);
+        expect(imported.floor.objectOrder).toEqual(['decor:chair-1', 'table:0']);
+        expect(imported.tables).toHaveLength(1);
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor, decorElements: [chair, chair]}})))
+            .toThrow('furniture IDs must be unique');
+        expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor, decorElements: [{...chair, type: 'unknown'}]}})))
+            .toThrow('not a valid');
+    });
+
     it('exports mixed stacking by table index and rejects missing or repeated references', () => {
         const plan = serializeFloorPlan({...floor, structureElements: [{id: 'w', type: 'wall', width: 100,
             height: 10, x: 10, y: 10, rotation: 13.7, locked: false, layer: 0, color: '#334455'}],

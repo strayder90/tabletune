@@ -81,11 +81,31 @@ export interface FloorMap {
     updatedAt: string | null;
     createdBy?: string;
     structureElements?: StructureElement[];
+    decorElements?: DecorElement[];
     /** Back to front. Unlisted objects follow in their original order. */
     objectOrder?: string[];
 }
 
 export type StructureType = 'wall' | 'door' | 'window' | 'column' | 'divider' | 'stairs' | 'entrance' | 'exit';
+
+export const DECOR_TYPES = [
+    'chair', 'sofa', 'lSofa', 'uSofa', 'barStool', 'highTable',
+    'straightBar', 'lBar', 'circularBar', 'djBooth', 'danceFloor', 'stage', 'reception',
+    'kitchen', 'restrooms', 'cloakroom', 'storage', 'plant', 'palmTree', 'swimmingPool', 'sunbed', 'parasol', 'cabana',
+] as const;
+export type DecorType = typeof DECOR_TYPES[number];
+
+/** Decorative objects are independent of reservable tables and their generated seats. */
+export interface DecorElement {
+    id: string;
+    type: DecorType;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    rotation: number;
+    locked: boolean;
+}
 
 /** Structure geometry is local to a floor and never carries reservation state. */
 export interface StructureElement {
@@ -185,6 +205,7 @@ export interface CreateFloorMapInput {
     backgroundColor?: string;
     createdBy?: string;
     structureElements?: StructureElement[];
+    decorElements?: DecorElement[];
     objectOrder?: string[];
 }
 
@@ -196,6 +217,7 @@ export interface UpdateFloorMapInput {
     gridStep?: number;
     backgroundColor?: string;
     structureElements?: StructureElement[];
+    decorElements?: DecorElement[];
     objectOrder?: string[];
 }
 

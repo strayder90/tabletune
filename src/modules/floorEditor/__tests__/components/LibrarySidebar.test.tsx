@@ -166,13 +166,14 @@ describe('LibrarySidebar', () => {
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
+                onPlaceDecor={vi.fn()}
             />
         );
 
         fireEvent.click(screen.getByLabelText('Venue Features section'));
 
-        expect(screen.getByText('Pool')).toBeInTheDocument();
-        expect(screen.getByText('Decoration')).toBeInTheDocument();
+        expect(screen.getByText('Swimming pool')).toBeInTheDocument();
+        expect(screen.getByText('Cloakroom')).toBeInTheDocument();
     });
 
     // ── Tools section content ──
@@ -343,30 +344,33 @@ describe('LibrarySidebar', () => {
 
     // ── Venue Features content ──
 
-    test('Venue Features section shows 7 disabled items when expanded', () => {
+    test('Venue Features lets users place illustrated objects', () => {
+        const place = vi.fn();
         renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
+                onPlaceDecor={place}
+                canUpdateFloor
             />
         );
 
         fireEvent.click(screen.getByLabelText('Venue Features section'));
 
-        expect(screen.getByText('Pool')).toBeInTheDocument();
-        expect(screen.getByText('Palm Tree')).toBeInTheDocument();
+        expect(screen.getByText('Palm tree')).toBeInTheDocument();
         expect(screen.getByText('Stage')).toBeInTheDocument();
-        expect(screen.getByText('DJ Booth')).toBeInTheDocument();
-        expect(screen.getByText('Bar')).toBeInTheDocument();
-        expect(screen.getByText('Fountain')).toBeInTheDocument();
-        expect(screen.getByText('Decoration')).toBeInTheDocument();
+        expect(screen.getByText('DJ booth')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Place Swimming pool'}));
+        expect(place).toHaveBeenCalledWith('swimmingPool');
+        expect(mockOnPlaceTable).not.toHaveBeenCalled();
     });
 
-    test('Venue Features and Basic Shapes show "coming soon" text', () => {
+    test('only Basic Shapes show "coming soon" text', () => {
         renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
+                onPlaceDecor={vi.fn()}
             />
         );
 
@@ -376,7 +380,7 @@ describe('LibrarySidebar', () => {
 
         const comingSoonTexts = screen.getAllByText('coming soon');
 
-        expect(comingSoonTexts).toHaveLength(12); // 5 basic shapes + 7 venue features
+        expect(comingSoonTexts).toHaveLength(5);
     });
 
     // ── Basic Shapes content ──
@@ -495,6 +499,7 @@ describe('LibrarySidebar', () => {
                 <LibrarySidebar
                     floorMapId='floor-map-001'
                     onPlaceTable={mockOnPlaceTable}
+                    onPlaceDecor={vi.fn()}
                     canCreateTable={false}
                 />
             );
@@ -503,7 +508,7 @@ describe('LibrarySidebar', () => {
             fireEvent.click(screen.getByLabelText('Venue Features section'));
             fireEvent.click(screen.getByLabelText('Basic Shapes section'));
 
-            expect(screen.getByText('Pool')).toBeInTheDocument();
+            expect(screen.getByText('Swimming pool')).toBeInTheDocument();
             expect(screen.getByText('Circle')).toBeInTheDocument();
             expect(screen.getByText('Tools')).toBeInTheDocument();
         });

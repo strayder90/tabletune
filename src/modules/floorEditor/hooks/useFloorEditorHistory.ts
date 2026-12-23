@@ -282,12 +282,15 @@ export function useFloorEditorHistory({
 
             if (changes.structureElements !== undefined) before.structureElements = floorRef.current.structureElements ?? [];
 
+            if (changes.decorElements !== undefined) before.decorElements = floorRef.current.decorElements ?? [];
+
             if (changes.objectOrder !== undefined) before.objectOrder = floorRef.current.objectOrder ?? [];
 
             await writeFloor(changes);
             record({kind: 'floor', before, after: changes,
                 label: changes.objectOrder ? 'Reordered floor objects' :
-                    changes.structureElements !== undefined ? 'Updated floor structure' : 'Updated floor settings'});
+                    changes.structureElements !== undefined ? 'Updated floor structure' :
+                    changes.decorElements !== undefined ? 'Updated floor furniture' : 'Updated floor settings'});
         });
     }, [enqueue, writeFloor, record]);
 

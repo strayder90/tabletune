@@ -50,6 +50,18 @@ beforeEach(() => {
 });
 
 describe('floor editor history', () => {
+    it('undoes adding furniture to a legacy floor with no decor field', async () => {
+        const {result} = setup();
+        const chair = {id: 'chair', type: 'chair' as const, x: 10, y: 20, width: 28, height: 28, rotation: 0, locked: false};
+
+        act(() => result.current.updateFloor({decorElements: [chair]}));
+        await waitFor(() => expect(result.current.canUndo).toBe(true));
+        mocks.getFloor.mockResolvedValue({...floor, decorElements: [chair]});
+        act(() => result.current.undo());
+        await waitFor(() => expect(result.current.canRedo).toBe(true));
+        expect(mocks.updateFloor).toHaveBeenLastCalledWith('floor', {decorElements: []});
+    });
+
     it('ignores Firestore field ordering on undo but detects a changed rotation', async () => {
         const {result} = setup();
         const wall = {id: 'w', type: 'wall' as const, width: 100, height: 10, x: 20, y: 20,

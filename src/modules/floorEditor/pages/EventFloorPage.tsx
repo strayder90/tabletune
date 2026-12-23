@@ -433,6 +433,7 @@ function EventFloorPage(): React.JSX.Element {
                         eventId={eventId ?? ''}
                         floorMapId={floorMapId}
                         structureElements={activeMap?.structureElements}
+                        decorElements={activeMap?.decorElements}
                         objectOrder={activeMap?.objectOrder}
                         venueId={venueId}
                         gridStep={gridStep}

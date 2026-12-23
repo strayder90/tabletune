@@ -5,6 +5,7 @@ import ChevronRight from '@mui/icons-material/ChevronRight';
 
 import type {EventFloorPreviewProps, FloorStatusCounts} from '@modules/dashboard/types';
 import StructurePreview from '@modules/floorEditor/components/StructurePreview';
+import {DecorThumbnail} from '@modules/floorEditor/components/DecorArtwork';
 import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
 import {MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
 import {
@@ -51,6 +52,7 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
     const counts = countFloorStatuses(tables, statusMap, canvasWidth, canvasHeight);
 
     const structures = floorMap?.structureElements;
+    const decor = floorMap?.decorElements;
 
     // Canvas-visible tables (anchor-corrected) + content bounding-box centering.
     // Memoized because the component re-renders on the dashboard's 30s tick.
@@ -108,6 +110,7 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
         const boxes = [
             ...rects.map((rect) => ({x: rect.x0, y: rect.y0, bounds: rect.bounds})),
             ...(structures ?? []).map((item) => ({x: item.x, y: item.y, bounds: tableFootprint({...item, round: false})})),
+            ...(decor ?? []).map((item) => ({x: item.x, y: item.y, bounds: tableFootprint({...item, round: false})})),
         ];
 
         if (boxes.length === 0) return empty;
@@ -141,9 +144,9 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
         }));
 
         return {positionedTables: placed, offsetX, offsetY};
-    }, [tables, structures, statusMap, scale, boxHeight, canvasWidth, canvasHeight]);
+    }, [tables, structures, decor, statusMap, scale, boxHeight, canvasWidth, canvasHeight]);
     const stack = new Map(floorOrder(structures ?? [], positionedTables.map(({id}) => id),
-        floorMap?.objectOrder).map((key, index) => [key, index]));
+        floorMap?.objectOrder, decor).map((key, index) => [key, index]));
 
     return (
         <Paper
@@ -246,12 +249,19 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                                     zIndex={stack.get('structure:' + element.id)}
                                 />
                             ))}
+                            {(decor ?? []).map((element) => <Box key={element.id} sx={{
+                                position: 'absolute', pointerEvents: 'none',
+                                left: element.x * scale + offsetX, top: element.y * scale + offsetY,
+                                width: element.width * scale, height: element.height * scale,
+                                transform: `rotate(${element.rotation}deg)`, transformOrigin: 'top left',
+                                zIndex: stack.get('decor:' + element.id),
+                            }}><DecorThumbnail type={element.type} stretch/></Box>)}
                             {/* Empty state gates on the on-floor set, not the raw
                                 doc count: a map with docs but zero tables intersecting
                                 the canvas renders the notice instead of a blank frame.
                                 The parent Dashboard only renders this component after
                                 loading resolves, so the notice never flashes mid-load. */}
-                            {getOnFloorMapTables(tables, canvasWidth, canvasHeight).length === 0 ? (
+                            {getOnFloorMapTables(tables, canvasWidth, canvasHeight).length === 0 && !decor?.length && !structures?.length ? (
                                 <Box
                                     sx={{
                                         position: 'absolute',

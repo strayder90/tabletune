@@ -186,7 +186,8 @@ export async function createEventWithSnapshot(
             gridStep: floorMap.gridStep,
             backgroundColor: floorMap.backgroundColor,
             structureElements: floorMap.structureElements ?? [],
-            ...portableOrder(floorMap.structureElements ?? [], tables, floorMap.objectOrder),
+            ...(floorMap.decorElements?.length ? {decorElements: floorMap.decorElements} : {}),
+            ...portableOrder(floorMap.structureElements ?? [], tables, floorMap.objectOrder, floorMap.decorElements),
             tables: tableSnapshots,
         });
 

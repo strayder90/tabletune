@@ -1,11 +1,17 @@
 import {z} from 'zod';
 
-import type {CreateTableInput, FloorMap, Table} from '@/types/firestore';
+import {DECOR_TYPES, type CreateTableInput, type FloorMap, type Table} from '@/types/firestore';
 import {floorOrder, portableOrder} from '@/utils/floorOrder';
 import {MAX_GRID_POINTS, MIN_GRID_STEP} from '@modules/floorEditor/utils/gridUtils';
 
 const dimension = z.number().finite().int().min(1).max(100000);
 const coordinate = z.number().finite().min(-100000).max(100000).nullable();
+const elementGeometry = {
+    x: coordinate.unwrap(), y: coordinate.unwrap(),
+    width: dimension, height: dimension,
+    rotation: z.number().finite().min(-360).max(360),
+    locked: z.boolean(),
+};
 const tableSchema = z.object({
     label: z.string().trim().min(1).max(100),
     shape: z.enum(['round', 'square', 'rectangle', 'vip_booth']),
@@ -18,17 +24,17 @@ const tableSchema = z.object({
 const structureSchema = z.object({
     id: z.string().min(1).max(100),
     type: z.enum(['wall', 'door', 'window', 'column', 'divider', 'stairs', 'entrance', 'exit']),
-    x: z.number().finite().min(-100000).max(100000),
-    y: z.number().finite().min(-100000).max(100000),
-    width: dimension,
-    height: dimension,
-    rotation: z.number().finite().min(-360).max(360),
+    ...elementGeometry,
     color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
-    locked: z.boolean(),
     layer: z.number().int().min(-10000).max(10000),
     wallId: z.string().min(1).max(100).optional(),
     hinge: z.enum(['left', 'right']).optional(),
     swing: z.enum(['up', 'down']).optional(),
+}).strict();
+
+const decorSchema = z.object({
+    id: z.string().min(1).max(100), type: z.enum(DECOR_TYPES),
+    ...elementGeometry,
 }).strict();
 
 const floorSchema = z.object({
@@ -41,7 +47,8 @@ const planSchema = z.object({
     format: z.literal('tabletune-floor-plan'),
     version: z.literal(2),
     floor: floorSchema.extend({structureElements: z.array(structureSchema).max(300),
-        objectOrder: z.array(z.string().max(110)).max(500).optional()}).strict(),
+        decorElements: z.array(decorSchema).max(300).optional(),
+        objectOrder: z.array(z.string().max(110)).max(800).optional()}).strict(),
     tables: z.array(tableSchema).max(200),
 }).strict();
 
@@ -98,6 +105,13 @@ export function parseFloorPlanFile(text: string): FloorPlanFile {
         ids.add(element.id);
     }
 
+    const decorIds = new Set<string>();
+
+    for (const element of plan.floor.decorElements ?? []) {
+        if (decorIds.has(element.id)) throw new Error('Floor furniture IDs must be unique.');
+        decorIds.add(element.id);
+    }
+
     for (const element of plan.floor.structureElements) {
         if (element.wallId && (!ids.has(element.wallId) || !plan.floor.structureElements.some((wall) =>
             wall.id === element.wallId && wall.type === 'wall'))) {
@@ -108,7 +122,7 @@ export function parseFloorPlanFile(text: string): FloorPlanFile {
     const {objectOrder, structureElements} = plan.floor;
 
     if (objectOrder) {
-        const valid = floorOrder(structureElements, plan.tables.map((_, i) => String(i)), objectOrder);
+        const valid = floorOrder(structureElements, plan.tables.map((_, i) => String(i)), objectOrder, plan.floor.decorElements);
 
         if (valid.length !== objectOrder.length || valid.some((key, i) => key !== objectOrder[i])) {
             throw new Error('The layer order must reference each floor object exactly once.');
@@ -123,7 +137,9 @@ export function serializeFloorPlan(floor: FloorMap, tables: Table[]): FloorPlanF
         format: 'tabletune-floor-plan', version: 2,
         floor: {name: floor.name || 'Floor plan', canvasWidth: floor.canvasWidth ?? 900, canvasHeight: floor.canvasHeight ?? 1305,
             gridStep: floor.gridStep ?? 20, backgroundColor: floor.backgroundColor || '#333333',
-            structureElements: floor.structureElements ?? [], ...portableOrder(floor.structureElements ?? [], tables, floor.objectOrder)},
+            structureElements: floor.structureElements ?? [],
+            ...(floor.decorElements?.length ? {decorElements: floor.decorElements} : {}),
+            ...portableOrder(floor.structureElements ?? [], tables, floor.objectOrder, floor.decorElements)},
         tables: tables.map(({label, shape, capacity, positionX, positionY, width, height, rotation, diameter}) =>
             ({label, shape, capacity, positionX: positionX ?? null, positionY: positionY ?? null,
                 width: width ?? null, height: height ?? null, rotation: rotation ?? null, diameter: diameter ?? null})),

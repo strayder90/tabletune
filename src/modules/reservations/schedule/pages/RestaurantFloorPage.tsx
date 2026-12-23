@@ -387,6 +387,7 @@ function RestaurantFloorPage() {
                         </Alert> : (
                             <FloorCanvas {...viewport} floorMapId={floor.data.id} venueId={active.id ?? ''}
                                 structureElements={floor.data.structureElements}
+                                decorElements={floor.data.decorElements}
                                 objectOrder={floor.data.objectOrder}
                                 gridStep={floor.data.gridStep ?? DEFAULT_GRID_STEP} canvasContainerRef={containerSize.ref}
                                 containerWidth={containerSize.width} containerHeight={containerSize.height}

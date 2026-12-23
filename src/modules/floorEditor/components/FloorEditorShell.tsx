@@ -9,7 +9,7 @@ import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import {floorOrder, moveInStack} from '@/utils/floorOrder';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
-import type {FloorMap, StructureElement, StructureType, Table} from '@/types/firestore';
+import {DECOR_TYPES, type DecorElement, type DecorType, type FloorMap, type StructureElement, type StructureType, type Table} from '@/types/firestore';
 import {useFloorEditorHistory} from '@modules/floorEditor/hooks/useFloorEditorHistory';
 import {DraftTablesContext, useFloorDraft} from '@modules/floorEditor/hooks/useFloorDraft';
 import {useSelection} from '@modules/floorEditor/hooks/useSelection';
@@ -21,16 +21,19 @@ import {getTableDimensions, getPositionedTables, LIBRARY_TABLE_TEMPLATES} from '
 import {boundTable, findPlacement, nextTableLabel} from '@modules/floorEditor/utils/editorGeometry';
 import {applyStructureChange, attachToWall, detachOpenings, drawWall, dropPosition, makeStructure, MAX_STRUCTURES} from '@modules/floorEditor/utils/structureGeometry';
 import type {CanvasViewportRef, CursorPosition, PlaceTableParams} from '@modules/floorEditor/types';
+import {DECOR_CATALOG} from '@modules/floorEditor/utils/decorArtwork';
+import {tableFootprint} from '@modules/floorEditor/utils/tableUtils';
 
 import StatusBar from './StatusBar';
 import FloorEditorTopBar from './FloorEditorTopBar';
 import PropertiesPanel from './PropertiesPanel';
-import LibrarySidebar, {FLOOR_DRAG_TYPE} from './LibrarySidebar';
+import LibrarySidebar, {DECOR_DRAG_TYPE, FLOOR_DRAG_TYPE} from './LibrarySidebar';
 import {STRUCTURE_DRAG_TYPE, STRUCTURE_TYPES} from './StructureLibrary';
 import {StructureInspector} from './StructureInspector';
 import FloorCanvas from './FloorCanvas';
 import {FloorSettings} from './FloorSettings';
 import {InspectorSection} from './InspectorSection';
+import {DecorInspector} from './DecorInspector';
 
 interface FloorEditorShellProps {
     floorMapId: string;
@@ -65,6 +68,9 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const [structures, setStructures] = useState<StructureElement[]>(workingMap?.structureElements ?? []);
     const structuresRef = useRef(structures);
     const [selectedStructureId, setSelectedStructureId] = useState<string | null>(null);
+    const [selectedDecorId, setSelectedDecorId] = useState<string | null>(null);
+    const decor = workingMap?.decorElements ?? [];
+    const selectedDecor = decor.find((item) => item.id === selectedDecorId);
     const [drawStructureType, setDrawStructureType] = useState<StructureType | null>(null);
     const selectedStructure = structures.find((item) => item.id === selectedStructureId);
     const showCursor = useMediaQuery('(min-width: 1536px)');
@@ -100,8 +106,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     }, [workingMap?.structureElements, edits.busy, edits.error]);
 
     useEffect(() => {
-        setPropertiesOpen(!!selectedStructureId || !!selectedTableId);
-    }, [selectedStructureId, selectedTableId]);
+        setPropertiesOpen(!!selectedStructureId || !!selectedTableId || !!selectedDecorId);
+    }, [selectedStructureId, selectedTableId, selectedDecorId]);
 
     function saveStructures(next: StructureElement[]) {
         structuresRef.current = next;
@@ -110,6 +116,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     }
 
     function selectStructure(id: string) {
+        setSelectedDecorId(null);
         setSelectedStructureId(id);
         deselect();
         setPan(false);
@@ -117,6 +124,74 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         setInspector(true);
 
         if (compact) setLibrary(false);
+    }
+
+    function selectDecor(id: string) {
+        setSelectedDecorId(id);
+        setSelectedStructureId(null);
+        deselect();
+        setPan(false);
+        setDrawStructureType(null);
+        setInspector(true);
+
+        if (compact) setLibrary(false);
+    }
+
+    function changeDecor(id: string, changes: Partial<DecorElement>) {
+        const element = decor.find((item) => item.id === id);
+
+        if (!canUpdateFloor || !element || (element.locked && changes.locked !== false)) return;
+        const next = {...element, ...changes};
+        const footprint = tableFootprint({...next, round: false});
+
+        if (footprint.width > roomWidth || footprint.height > roomHeight) {
+            setError('This object is too large for the floor.');
+
+            return;
+        }
+        setError(null);
+        const position = boundTable({...next, roomWidth, roomHeight, round: false});
+
+        edits.updateFloor({decorElements: decor.map((item) => item.id === id ? {...next, ...position} : item)});
+    }
+
+    function placeDecor(type: DecorType, point?: CursorPosition) {
+        if (!canUpdateFloor || preview || decor.length >= 300) return;
+        const {width, height} = DECOR_CATALOG[type];
+
+        if (width > roomWidth || height > roomHeight) {
+            setError('This object is too large for the floor.');
+
+            return;
+        }
+        const center = point ?? getViewportCenter({containerWidth: size.width, containerHeight: size.height,
+            position: zoom.position, scale: zoom.scale});
+        const position = boundTable({width, height, rotation: 0, round: false, roomWidth, roomHeight,
+            x: snapToGrid(center.x - width / 2, snapStep), y: snapToGrid(center.y - height / 2, snapStep)});
+        const element: DecorElement = {id: crypto.randomUUID(), type, ...position, width, height, rotation: 0, locked: false};
+
+        setError(null);
+        edits.updateFloor({decorElements: [...decor, element]});
+        selectDecor(element.id);
+    }
+
+    function duplicateDecor(id: string) {
+        const element = decor.find((item) => item.id === id);
+
+        if (!canUpdateFloor || !element || element.locked || decor.length >= 300) return;
+        const position = boundTable({...element, roomWidth, roomHeight, round: false, x: element.x + snapStep, y: element.y + snapStep});
+        const copy = {...element, ...position, id: crypto.randomUUID()};
+
+        edits.updateFloor({decorElements: [...decor, copy]});
+        selectDecor(copy.id);
+    }
+
+    function deleteDecor(id: string) {
+        const element = decor.find((item) => item.id === id);
+
+        if (!canUpdateFloor || !element || element.locked) return;
+        edits.updateFloor({decorElements: decor.filter((item) => item.id !== id)});
+        setSelectedDecorId(null);
     }
 
     function placeStructure(type: StructureType, point?: CursorPosition) {
@@ -193,6 +268,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 else if (drawStructureType) setDrawStructureType(null);
                 else {
                     setSelectedStructureId(null);
+                    setSelectedDecorId(null);
                     deselect();
                 }
             }
@@ -215,6 +291,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     function select(id: string) {
         selectTable(id);
         setSelectedStructureId(null);
+        setSelectedDecorId(null);
         setInspector(true);
 
         if (compact) setLibrary(false);
@@ -268,6 +345,14 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         const point = {x: (event.clientX - rect.left - zoom.position.x) / zoom.scale,
             y: (event.clientY - rect.top - zoom.position.y) / zoom.scale};
 
+        const decorType = event.dataTransfer.getData(DECOR_DRAG_TYPE) as DecorType;
+
+        if (DECOR_TYPES.includes(decorType)) {
+            placeDecor(decorType, point);
+
+            return;
+        }
+
         if (STRUCTURE_TYPES.includes(structure)) {
             placeStructure(structure, point);
 
@@ -284,11 +369,12 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const undo = edits.canUndo ? edits.undo : undefined;
     const redo = edits.canRedo ? edits.redo : undefined;
     const placed = getPositionedTables(tables ?? []);
-    const order = floorOrder(structures, placed.map(({id}) => id), workingMap?.objectOrder);
-    const currentKey = selectedStructure ? 'structure:' + selectedStructure.id : 'table:' + selectedTableId;
+    const order = floorOrder(structures, placed.map(({id}) => id), workingMap?.objectOrder, decor);
+    const currentKey = selectedDecor ? 'decor:' + selectedDecor.id :
+        selectedStructure ? 'structure:' + selectedStructure.id : 'table:' + selectedTableId;
     const index = order.indexOf(currentKey);
     const last = order.length - 1;
-    const layerControls = canUpdateFloor && (selectedStructure || canUpdateTable) && index >= 0 && (
+    const layerControls = canUpdateFloor && (selectedDecor || selectedStructure || canUpdateTable) && index >= 0 && (
         <Box role='group' aria-label='Layer order'>
             <Typography variant='body2' color='text.secondary'>Layer order</Typography>
             <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1, mt: 1}}>
@@ -300,7 +386,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                         <span><Button variant='outlined' color='inherit' startIcon={<Icon size={16}/>}
                             sx={{textTransform: 'none', minWidth: 0, width: '100%', px: 0.5}}
                             disabled={edits.busy || isError || isLoading || selectedStructure?.locked ||
-                                destination < 0 || destination > last || destination === index}
+                                selectedDecor?.locked || destination < 0 || destination > last || destination === index}
                             onClick={() => edits.updateFloor({objectOrder: moveInStack(order, currentKey, destination)})}>
                             {label}
                         </Button></span>
@@ -344,6 +430,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
 
                 if (mode) {
                     setSelectedStructureId(null);
+                    setSelectedDecorId(null);
                     deselect();
                 }
             }}
@@ -370,13 +457,14 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         {!preview && !readOnly && <Box inert={!library || edits.busy || edits.partial} aria-hidden={!library}
             sx={{gridArea: 'library', minWidth: 0, minHeight: 0, overflow: 'hidden'}}>
           <Box sx={{width: 'clamp(195px,18vw,315px)', height: '100%'}}>
-            <LibrarySidebar floorMapId={floorMapId} onPlaceTable={place} canCreateTable={canCreateTable}
+                <LibrarySidebar floorMapId={floorMapId} onPlaceTable={place} canCreateTable={canCreateTable} onPlaceDecor={placeDecor}
                 canUpdateFloor={canUpdateFloor} onPlaceStructure={placeStructure}
                 activeStructureTool={drawStructureType ? 'draw' : pan ? undefined : selectedStructure?.type}
                 onDrawStructure={(type) => {
                     setDrawStructureType(drawStructureType ? null : type);
                     setPan(false);
                     setSelectedStructureId(null);
+                    setSelectedDecorId(null);
                     deselect();
 
                     if (compact) setLibrary(false);
@@ -384,10 +472,12 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
           </Box>
         </Box>}
         <Box inert={edits.busy || edits.partial} sx={{gridArea: 'canvas', minWidth: 0, minHeight: 0, overflow: 'hidden', position: 'relative'}}
-            onDragOver={(event) => {if (event.dataTransfer.types.includes(FLOOR_DRAG_TYPE) ||
+            onDragOver={(event) => {if (event.dataTransfer.types.includes(FLOOR_DRAG_TYPE) || event.dataTransfer.types.includes(DECOR_DRAG_TYPE) ||
                 event.dataTransfer.types.includes(STRUCTURE_DRAG_TYPE)) event.preventDefault();}} onDrop={drop}>
             <FloorCanvas editor eventId={eventId} floorMapId={floorMapId} venueId={venueId}
-                structureElements={structures} objectOrder={workingMap?.objectOrder} selectedStructureId={selectedStructureId}
+                structureElements={structures} decorElements={decor} selectedDecorId={selectedDecorId}
+                onDecorSelect={canUpdateFloor ? selectDecor : undefined} onDecorChange={canUpdateFloor ? changeDecor : undefined}
+                objectOrder={workingMap?.objectOrder} selectedStructureId={selectedStructureId}
                 onStructureSelect={canUpdateFloor ? selectStructure : undefined}
                 onStructureChange={canUpdateFloor ? updateStructure : undefined} drawStructureType={drawStructureType} onDrawStructure={finishDrawing}
                 canvasViewportRef={viewport} gridStep={step} snapStep={snapStep} stageRef={stage}
@@ -395,7 +485,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 scale={zoom.scale} position={zoom.position} handleWheel={zoom.handleWheel}
                 handleDragEnd={zoom.handleDragEnd} handleDragStart={zoom.handleDragStart} isDragging={zoom.isDragging}
                 selectedTableId={pan ? undefined : selectedTableId ?? undefined} onTableClick={pan ? undefined : select}
-                onCanvasClick={(event) => {handleCanvasClick(event); setSelectedStructureId(null);}} panBoundsConfig={bounds} showGrid={grid} previewMode={preview}
+                onCanvasClick={(event) => {handleCanvasClick(event); setSelectedStructureId(null); setSelectedDecorId(null);}} panBoundsConfig={bounds} showGrid={grid} previewMode={preview}
                 backgroundColor={backgroundColor} onMouseMove={showCursor ? setCursor : undefined} onTableWriteError={(cause) => setError(getErrorMessage(cause))}
                 interactive={canUpdateTable && !isError} panMode={pan} onEditTable={edits.update}
                 roomWidth={roomWidth} roomHeight={roomHeight} transformRef={zoom.transformRef} commitTransform={zoom.commitTransform}/>
@@ -406,10 +496,14 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             sx={{gridArea: 'inspector', minWidth: 0, minHeight: 0, overflow: 'hidden'}}>
           <Box sx={{width: 'clamp(250px,21vw,350px)', height: '100%', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none',
             '&::-webkit-scrollbar': {display: 'none'}, bgcolor: 'background.paper', borderLeft: 1, borderColor: 'borderPrimary'}}>
-            {workingMap && <FloorSettings floor={workingMap} selected={!!selectedStructure || !!selectedTableId}
+            {workingMap && <FloorSettings floor={workingMap} selected={!!selectedStructure || !!selectedTableId || !!selectedDecor}
                 canEdit={canUpdateFloor} onChange={edits.updateFloor}/>}
             <InspectorSection title='Properties' open={propertiesOpen} onToggle={() => setPropertiesOpen(!propertiesOpen)}>
-            {selectedStructure && canUpdateFloor ?
+            {selectedDecor && canUpdateFloor ?
+                <DecorInspector key={selectedDecor.id} element={selectedDecor} layerControls={layerControls}
+                    roomWidth={roomWidth} roomHeight={roomHeight} onChange={changeDecor} onDuplicate={duplicateDecor}
+                    onDelete={deleteDecor} onClose={() => setSelectedDecorId(null)}/> :
+            selectedStructure && canUpdateFloor ?
                 <StructureInspector key={selectedStructureId} selected={selectedStructure} layerControls={layerControls}
                     elements={structures} onChange={updateStructure} onDelete={deleteStructure} onDuplicate={duplicateStructure}
                     onClose={() => setSelectedStructureId(null)} roomWidth={roomWidth} roomHeight={roomHeight}/> :

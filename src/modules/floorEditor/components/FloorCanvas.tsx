@@ -15,7 +15,7 @@ const DOUBLE_TAP_THRESHOLD = 300; // ms
 const DOUBLE_TAP_ZOOM_IN_FACTOR = 1.8;
 
 function FloorCanvas({
-    structureElements = [], objectOrder, selectedStructureId, onStructureSelect, onStructureChange,
+    structureElements = [], decorElements = [], selectedDecorId, onDecorSelect, onDecorChange, objectOrder, selectedStructureId, onStructureSelect, onStructureChange,
     drawStructureType, onDrawStructure,
     editor, panMode, onEditTable, snapStep,
     eventId,
@@ -416,7 +416,9 @@ function FloorCanvas({
             : 'grab';
 
     const renderScene = (tables?: Map<string, React.ReactElement>) => (
-        <StructureLayer elements={structureElements} tables={tables} objectOrder={objectOrder} selectedId={panMode ? null : selectedStructureId}
+        <StructureLayer elements={structureElements} decor={decorElements} selectedDecorId={panMode ? null : selectedDecorId}
+            onDecorSelect={panMode ? undefined : onDecorSelect} onDecorChange={onDecorChange}
+            tables={tables} objectOrder={objectOrder} selectedId={panMode ? null : selectedStructureId}
             editor={!!editor && !!onStructureChange && !previewMode && !drawStructureType}
             onSelect={panMode ? undefined : onStructureSelect} onChange={onStructureChange}
             roomWidth={roomWidth} roomHeight={roomHeight} snapStep={snapStep ?? gridStep}/>

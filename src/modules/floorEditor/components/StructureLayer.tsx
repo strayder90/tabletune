@@ -2,12 +2,13 @@ import {useRef} from 'react';
 import type Konva from 'konva';
 import {Circle, Group, Path, Rect, Text} from 'react-konva';
 
-import type {StructureElement, StructureType} from '@/types/firestore';
+import type {DecorElement, StructureElement, StructureType} from '@/types/firestore';
 import {floorOrder} from '@/utils/floorOrder';
 import {drawWall, dropPosition, transformedStructure, wallEndpoints} from '@modules/floorEditor/utils/structureGeometry';
 import {STRUCTURE_LABEL, structureAppearance} from '@modules/floorEditor/utils/structureAppearance';
 
 import {CanvasHandles} from './EditorTable';
+import {DecorObject} from './DecorObject';
 
 // Walls change length with their endpoint handles. Thin elements have no room for corner handles.
 const RESIZE_ANCHORS: Partial<Record<StructureType, string[]>> = {
@@ -28,6 +29,10 @@ interface Props {
     tables?: Map<string, React.ReactElement>;
     objectOrder?: string[];
     elements: StructureElement[];
+    decor?: DecorElement[];
+    selectedDecorId?: string | null;
+    onDecorSelect?: (id: string) => void;
+    onDecorChange?: (id: string, changes: Partial<DecorElement>) => void;
     selectedId?: string | null;
     editor?: boolean;
     onSelect?: (id: string) => void;
@@ -37,13 +42,20 @@ interface Props {
     snapStep: number;
 }
 
-export function StructureLayer({elements, tables, objectOrder, selectedId, editor = false, onSelect, onChange, roomWidth, roomHeight, snapStep}: Props) {
+export function StructureLayer({elements, decor = [], selectedDecorId, onDecorSelect, onDecorChange, tables, objectOrder, selectedId, editor = false, onSelect, onChange, roomWidth, roomHeight, snapStep}: Props) {
     const target = useRef<Konva.Group>(null);
     const room = {roomWidth, roomHeight};
     const active = editor && onChange && elements.find((item) => item.id === selectedId && !item.locked);
     const byKey = new Map(elements.map((element) => ['structure:' + element.id, element]));
 
-    return <>{floorOrder(elements, tables?.keys() ?? [], objectOrder).map((key) => {
+    const decorByKey = new Map(decor.map((element) => ['decor:' + element.id, element]));
+
+    return <>{floorOrder(elements, tables?.keys() ?? [], objectOrder, decor).map((key) => {
+        const decoration = decorByKey.get(key);
+
+        if (decoration) return <DecorObject key={key} element={decoration} selected={editor && selectedDecorId === decoration.id}
+            editor={editor} roomWidth={roomWidth} roomHeight={roomHeight} step={snapStep}
+            onSelect={onDecorSelect} onChange={onDecorChange}/>;
         const element = byKey.get(key);
 
         if (!element) return tables?.get(key.slice('table:'.length));

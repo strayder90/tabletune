@@ -47,6 +47,19 @@ relative to the unrotated door); doors without them hinge left and open up. The 
 The editor library and inspector provide placement, wall drawing, endpoint handles, property editing, locking, duplication and deletion.
 Existing maps without the array render with no structural elements.
 
+## Decorative furniture and venue features
+
+The Library offers chairs, sofas, bar stools and high tables under Tables & Seating. These are independent decorative
+objects and do not receive reservations or change a table's generated seats. Venue Features includes bars, DJ booths,
+dance floors, stages, reception desks, kitchens, restrooms, cloakrooms, storage, plants, palm trees, pools, sunbeds,
+parasols and cabanas. Place an item from the Library or drag it onto the canvas. Properties supports position, size,
+rotation, locking, duplication, deletion and layer ordering.
+
+Decorations are stored in the optional `decorElements` array on the floor document. Existing floors without it remain
+valid. The shared canvas and dashboard preview render the same artwork. Event snapshots include decorations when
+created, and version 2 JSON import/export supports up to 300 decorations. Furniture and structures have separate IDs
+and share the floor's `objectOrder` with tables.
+
 The library groups structural tools in a collapsible section with icons. Select a tool to place an element or draw a wall. Draw wall shows an inline drag instruction. One finger draws on touch
 screens, and a second finger cancels the wall and zooms instead.
 
@@ -61,14 +74,14 @@ Doors have Flip hinge and Flip side buttons. A colour is saved once, when the pi
 
 `utils/structureAppearance.ts` defines how each element looks. `StructureLayer` (Konva) and `StructurePreview` (SVG, on the
 dashboard) both draw from it, so change it there rather than in either component.
-The table and structure inspectors provide stacking controls to bring an object forward or to the front, or send it
-backward or to the back. The optional floor `objectOrder` records table and structure keys together. Older floors use
+The table, structure and decoration inspectors provide stacking controls to bring an object forward or to the front, or send it
+backward or to the back. The optional floor `objectOrder` records table, structure and decoration keys together. Older floors use
 the existing structure layer order as a fallback. JSON export replaces table IDs with positional keys and import
 remaps those keys to the new table IDs.
 
-The array is stored on the floor document under the existing floor update permission. Version 2 JSON includes
-structures and validates their IDs and wall references; version 1 imports remain supported. Event snapshot
-serialization includes the structures in `canvasData`. Snapshot contents and live floor rendering can differ
+The arrays are stored on the floor document under the existing floor update permission. Version 2 JSON includes
+structures and decorations and validates their IDs and wall references; version 1 imports remain supported. Event snapshot
+serialization includes structures and decorations in `canvasData`. Snapshot contents and live floor rendering can differ
 where an operational view resolves the original floor.
 
 ## How it works

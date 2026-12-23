@@ -4,13 +4,17 @@ import {Box, ButtonBase, InputAdornment, TextField, Typography} from '@mui/mater
 import {CategoryOutlined, ChairOutlined, InterestsOutlined, NearMeOutlined, Search} from '@mui/icons-material';
 
 import {LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
+import {DECOR_CATALOG} from '@modules/floorEditor/utils/decorArtwork';
+import {DECOR_TYPES, type DecorType} from '@/types/firestore';
 import type {LibrarySidebarProps} from '@modules/floorEditor/types';
 
 import {TableThumbnail} from './TableThumbnail';
 import {StructureLibrary, STRUCTURE_TYPES} from './StructureLibrary';
 import {InspectorSection} from './InspectorSection';
+import {DecorThumbnail} from './DecorArtwork';
 
 export const FLOOR_DRAG_TYPE = 'application/x-tabletune-template';
+export const DECOR_DRAG_TYPE = 'application/x-tabletune-decor';
 
 function Section({title, icon, children, expanded = false, forceOpen}: {
     title: string; icon: ReactNode; children: ReactNode; expanded?: boolean; forceOpen?: boolean;
@@ -24,15 +28,15 @@ function Section({title, icon, children, expanded = false, forceOpen}: {
     </InspectorSection>;
 }
 
-const features = ['Bar', 'Stage', 'DJ Booth', 'Pool', 'Palm Tree', 'Fountain', 'Decoration'];
 const shapes = ['Rectangle', 'Circle', 'Line', 'Arrow', 'Diamond'];
 
 function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpdateFloor = false,
-    onPlaceStructure, onDrawStructure, activeStructureTool}: LibrarySidebarProps) {
+    onPlaceDecor, onPlaceStructure, onDrawStructure, activeStructureTool}: LibrarySidebarProps) {
     const [search, setSearch] = useState('');
     const query = search.trim().toLowerCase();
     const matches = (name: string) => name.toLowerCase().includes(query);
     const tables = LIBRARY_TABLE_TEMPLATES.filter((template) => matches(template.label));
+    const decor = DECOR_TYPES.filter((type) => matches(DECOR_CATALOG[type].label));
 
     return <Box data-testid='library-sidebar' sx={{height: '100%', containerType: 'inline-size', bgcolor: 'background.paper', overflowY: 'auto', scrollbarWidth: 'none',
         borderRight: 1, borderColor: 'borderPrimary'}}>
@@ -65,14 +69,38 @@ function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpd
                             <Typography variant='caption' sx={{position: 'absolute', top: 3, right: 7, color: 'text.secondary'}}>{capacity}</Typography>
                         </ButtonBase>)}
                 </Box>}
-            {canCreateTable && !tables.length && <Typography variant='body2'>No matching tables</Typography>}
+            {canCreateTable && !tables.length && !decor.some((type) => DECOR_CATALOG[type].category === 'seating') &&
+                <Typography variant='body2'>No matching tables</Typography>}
+            {onPlaceDecor && <DecorChoices types={decor.filter((type) => DECOR_CATALOG[type].category === 'seating')}
+                canEdit={canUpdateFloor} onPlace={onPlaceDecor}/>}
         </Section>
+        {(!query || decor.some((type) => DECOR_CATALOG[type].category === 'venue') || matches('Venue Features')) &&
+            <Section title='Venue Features' icon={<InterestsOutlined fontSize='small'/>} forceOpen={!!query}>
+                {onPlaceDecor && <DecorChoices types={decor.filter((type) => DECOR_CATALOG[type].category === 'venue')}
+                    canEdit={canUpdateFloor} onPlace={onPlaceDecor}/>}
+            </Section>}
         {!query && <>
-            <Section title='Venue Features' icon={<InterestsOutlined fontSize='small'/>}><Upcoming items={features}/></Section>
             <Section title='Tools' icon={<NearMeOutlined fontSize='small'/>}>
                 <Typography variant='body2'>Select</Typography><Typography variant='body2' color='text.disabled'>Draw</Typography>
             </Section>
         </>}
+    </Box>;
+}
+
+function DecorChoices({types, canEdit, onPlace}: {types: readonly DecorType[]; canEdit: boolean; onPlace: (type: DecorType) => void}) {
+    if (!types.length) return null;
+
+    return <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1, mt: 1}}>
+        {types.map((type) => <ButtonBase key={type} aria-label={'Place ' + DECOR_CATALOG[type].label}
+            disabled={!canEdit} draggable={canEdit} onDragStart={(event) => {
+                event.dataTransfer.setData(DECOR_DRAG_TYPE, type);
+                event.dataTransfer.effectAllowed = 'copy';
+            }} onClick={() => onPlace(type)}
+            sx={{flexDirection: 'column', borderRadius: 1, border: 1, borderColor: 'borderPrimary', py: 0.75,
+                '&:hover': {borderColor: 'primary.main'}, '&:focus-visible': {outline: '2px solid #5B8CFF'}}}>
+            <DecorThumbnail type={type}/>
+            <Typography variant='caption' sx={{textAlign: 'center'}}>{DECOR_CATALOG[type].label}</Typography>
+        </ButtonBase>)}
     </Box>;
 }
 

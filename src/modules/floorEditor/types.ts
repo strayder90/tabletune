@@ -68,6 +68,7 @@ export interface LibrarySidebarProps {
     floorMapId: string | undefined;
 
     onPlaceTable: (params: PlaceTableParams) => void;
+    onPlaceDecor?: (type: import('@/types/firestore').DecorType) => void;
 
     /**
      * Phase 2 RBAC — when false the "Tables & Seating" templates are hidden.
@@ -166,6 +167,10 @@ export interface KonvaDragEvent {
 
 // ── Component Props ──
 export interface FloorCanvasProps {
+    decorElements?: import('@/types/firestore').DecorElement[];
+    selectedDecorId?: string | null;
+    onDecorSelect?: (id: string) => void;
+    onDecorChange?: (id: string, changes: Partial<import('@/types/firestore').DecorElement>) => void;
     objectOrder?: string[];
     structureElements?: import('@/types/firestore').StructureElement[];
     selectedStructureId?: string | null;

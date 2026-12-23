@@ -1,10 +1,12 @@
-import type {StructureElement} from '@/types/firestore';
+import type {DecorElement, StructureElement} from '@/types/firestore';
 
 /** Reconcile the saved stack with older layouts, newly placed objects and removed tables. */
-export function floorOrder(structures: StructureElement[], tableIds: Iterable<string>, saved: string[] = []) {
+export function floorOrder(structures: StructureElement[], tableIds: Iterable<string>, saved: string[] = [], decor: DecorElement[] = []) {
     const remaining = new Set([...structures].sort((a, b) => a.layer - b.layer).map(({id}) => 'structure:' + id));
 
     for (const id of tableIds) remaining.add('table:' + id);
+
+    for (const {id} of decor) remaining.add('decor:' + id);
 
     return [...saved.filter((key) => remaining.delete(key)), ...remaining];
 }
@@ -21,9 +23,9 @@ export function moveInStack(order: string[], key: string, destination: number) {
 }
 
 /** Portable files refer to tables by their index, never their Firestore ID. */
-export function portableOrder(structures: StructureElement[], tables: {id: string}[], order?: string[]) {
+export function portableOrder(structures: StructureElement[], tables: {id: string}[], order?: string[], decor: DecorElement[] = []) {
     if (!order?.length) return {};
     const keys = new Map(tables.map(({id}, i) => ['table:' + id, 'table:' + i]));
 
-    return {objectOrder: floorOrder(structures, tables.map(({id}) => id), order).map((key) => keys.get(key) ?? key)};
+    return {objectOrder: floorOrder(structures, tables.map(({id}) => id), order, decor).map((key) => keys.get(key) ?? key)};
 }
