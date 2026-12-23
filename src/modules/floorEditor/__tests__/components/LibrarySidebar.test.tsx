@@ -391,12 +391,14 @@ describe('LibrarySidebar', () => {
         expect(mockOnPlaceTable).not.toHaveBeenCalled();
     });
 
-    test('only Basic Shapes show "coming soon" text', () => {
+    test('places shapes and text independently of venue features', () => {
+        const place = vi.fn();
         renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
-                onPlaceDecor={vi.fn()}
+                onPlaceDecor={place}
+                canUpdateFloor
             />
         );
 
@@ -404,9 +406,9 @@ describe('LibrarySidebar', () => {
         fireEvent.click(screen.getByLabelText('Basic Shapes section'));
         fireEvent.click(screen.getByLabelText('Venue Features section'));
 
-        const comingSoonTexts = screen.getAllByText('coming soon');
-
-        expect(comingSoonTexts).toHaveLength(5);
+        fireEvent.click(screen.getByRole('button', {name: 'Place Polygon'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Place Text label'}));
+        expect(place.mock.calls).toEqual([['shapePolygon'], ['shapeText']]);
     });
 
     // ── Basic Shapes content ──
@@ -423,11 +425,12 @@ describe('LibrarySidebar', () => {
         expect(screen.queryByText('Circle')).not.toBeInTheDocument();
     });
 
-    test('clicking Basic Shapes header expands the section showing all 5 shapes', () => {
+    test('clicking Basic Shapes header expands the shape library', () => {
         renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
+                onPlaceDecor={vi.fn()}
             />
         );
 
@@ -441,7 +444,9 @@ describe('LibrarySidebar', () => {
         expect(within(basicShapesSection).getByText('Circle')).toBeInTheDocument();
         expect(within(basicShapesSection).getByText('Line')).toBeInTheDocument();
         expect(within(basicShapesSection).getByText('Arrow')).toBeInTheDocument();
-        expect(within(basicShapesSection).getByText('Diamond')).toBeInTheDocument();
+        expect(within(basicShapesSection).getByText('Polygon')).toBeInTheDocument();
+        expect(within(basicShapesSection).getByRole('button', {name: 'Place Text label'})).toBeInTheDocument();
+        expect(within(basicShapesSection).getByText('Direction indicator')).toBeInTheDocument();
     });
 
     test('clicking Basic Shapes header again collapses the section', async () => {
@@ -449,6 +454,7 @@ describe('LibrarySidebar', () => {
             <LibrarySidebar
                 floorMapId='floor-map-001'
                 onPlaceTable={mockOnPlaceTable}
+                onPlaceDecor={vi.fn()}
             />
         );
 

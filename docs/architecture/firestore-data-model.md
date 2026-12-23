@@ -249,7 +249,7 @@ decorative overlay labels on the canvas — they are not a separate database ent
     canvasHeight: number;  // Saved viewport height in pixels
     gridStep: number;      // Grid snap size in pixels (e.g. 24)
     structureElements?: StructureElement[]; // Walls, doors, etc. See src/types/firestore.ts
-    decorElements?: DecorElement[]; // Independent furniture and venue features; VIP areas may have a name
+    decorElements?: DecorElement[]; // Furniture, venue features and shapes; optional name, style and polygon points
     objectOrder?: string[]; // Stacking of tables, structures and decorations, back to front
     createdAt: Timestamp;
     updatedAt: Timestamp;

@@ -1,6 +1,6 @@
-import type {DecorType} from '@/types/firestore';
+import {SHAPE_TYPES, type DecorType, type ShapeType} from '@/types/firestore';
 
-export const DECOR_CATALOG: Record<DecorType, {label: string; width: number; height: number; category: 'seating' | 'venue'}> = {
+export const DECOR_CATALOG: Record<DecorType, {label: string; width: number; height: number; category: 'seating' | 'venue' | 'shapes'}> = {
     chair: {label: 'Chair', width: 28, height: 28, category: 'seating'},
     sofa: {label: 'Sofa', width: 100, height: 40, category: 'seating'},
     lSofa: {label: 'L-shaped sofa', width: 100, height: 85, category: 'seating'},
@@ -27,7 +27,18 @@ export const DECOR_CATALOG: Record<DecorType, {label: string; width: number; hei
     office: {label: 'Office', width: 110, height: 90, category: 'venue'},
     ropeDivider: {label: 'Rope Divider', width: 100, height: 28, category: 'venue'},
     vipArea: {label: 'VIP Area', width: 220, height: 160, category: 'venue'},
+    shapeRectangle: {label: 'Rectangle', width: 100, height: 65, category: 'shapes'},
+    shapeCircle: {label: 'Circle', width: 65, height: 65, category: 'shapes'},
+    shapeLine: {label: 'Line', width: 100, height: 20, category: 'shapes'},
+    shapeArrow: {label: 'Arrow', width: 100, height: 30, category: 'shapes'},
+    shapePolygon: {label: 'Polygon', width: 90, height: 90, category: 'shapes'},
+    shapeText: {label: 'Text label', width: 140, height: 35, category: 'shapes'},
+    shapeDirection: {label: 'Direction indicator', width: 45, height: 65, category: 'shapes'},
 };
+
+export function isShapeType(type: DecorType): type is ShapeType {
+    return (SHAPE_TYPES as readonly DecorType[]).includes(type);
+}
 
 // Shared 100 × 100 view box for the canvas and library thumbnails.
 export const ART_TONES = {
@@ -127,7 +138,14 @@ export function decorArtwork(type: DecorType): ArtShape[] {
     case 'ropeDivider': return [oval(9, 52, 8, 27, 'metal', true), oval(91, 52, 8, 27, 'metal', true),
         {kind: 'path', tone: 'red', data: 'M9 34 Q50 91 91 34 L91 48 Q50 105 9 48Z'},
         oval(9, 39, 5, 18, 'warm'), oval(91, 39, 5, 18, 'warm')];
-    case 'vipArea': return [];
+    case 'vipArea':
+    case 'shapeRectangle':
+    case 'shapeCircle':
+    case 'shapeLine':
+    case 'shapeArrow':
+    case 'shapePolygon':
+    case 'shapeText':
+    case 'shapeDirection': return [];
     }
 }
 

@@ -1,14 +1,17 @@
 import {useRef} from 'react';
-import {Group, Rect, Text} from 'react-konva';
+import {Circle, Group, Rect, Text} from 'react-konva';
 import type Konva from 'konva';
 
 import type {DecorElement} from '@/types/firestore';
 import {boundTable} from '@modules/floorEditor/utils/editorGeometry';
 import {snapToGrid} from '@modules/floorEditor/utils/snapUtils';
 import {tableFootprint} from '@modules/floorEditor/utils/tableUtils';
+import {isShapeType} from '@modules/floorEditor/utils/decorArtwork';
+import {regularPolygon} from '@modules/floorEditor/utils/shapeStyle';
 
 import {CanvasHandles} from './EditorTable';
 import {DecorArtwork} from './DecorArtwork';
+import {ShapeArtwork} from './ShapeArtwork';
 
 export function DecorObject({element, selected, editor, roomWidth, roomHeight, step, onSelect, onChange}: {
     element: DecorElement; selected: boolean; editor: boolean; roomWidth: number; roomHeight: number; step: number;
@@ -18,6 +21,7 @@ export function DecorObject({element, selected, editor, roomWidth, roomHeight, s
     const movable = editor && !element.locked && !!onChange;
     const {x, y, width, height, rotation, type, id} = element;
     const room = {roomWidth, roomHeight};
+    const points = element.points ?? regularPolygon();
 
     return <>
         <Group ref={target} x={x} y={y} rotation={rotation} draggable={movable} listening={editor}
@@ -36,13 +40,28 @@ export function DecorObject({element, selected, editor, roomWidth, roomHeight, s
                     strokeWidth={2} dash={[7, 5]} hitStrokeWidth={12}/>
                 <Text x={8} y={7} width={Math.max(1, width - 16)} text={element.name || 'VIP Area'}
                     fontSize={13} fontStyle='bold' fill='#C4B5FD' ellipsis wrap='none'/>
+            </> : isShapeType(type) ? <>
+                <Rect width={width} height={height} fill='rgba(0,0,0,0)'/>
+                <ShapeArtwork element={{...element, type}} width={width} height={height}/>
+                {type === 'shapePolygon' && selected && movable && points.filter((_, index) => index % 2 === 0).map((_, index) =>
+                    <Circle key={index} x={points[index * 2] * width / 100} y={points[index * 2 + 1] * height / 100}
+                        radius={5} fill='#5B8CFF' stroke='#FFFFFF' strokeWidth={2} draggable
+                        onDragStart={(event) => {event.cancelBubble = true;}}
+                        onDragEnd={(event) => {
+                            event.cancelBubble = true;
+                            const next = [...points];
+
+                            next[index * 2] = Math.max(0, Math.min(100, event.target.x() / width * 100));
+                            next[index * 2 + 1] = Math.max(0, Math.min(100, event.target.y() / height * 100));
+                            onChange?.(id, {points: next});
+                        }}/>)}
             </> : <>
                 <Rect width={width} height={height} fill='rgba(0,0,0,0)' stroke={selected && !movable ? '#5B8CFF' : undefined}
                     strokeWidth={2}/>
                 <DecorArtwork type={type} width={width} height={height}/>
             </>}
         </Group>
-        {selected && movable && <CanvasHandles target={target} freeRotation minSize={4} onCommit={(node) => {
+        {selected && movable && <CanvasHandles target={target} fixedRatio={type === 'shapeCircle'} freeRotation minSize={4} onCommit={(node) => {
             const nextWidth = Math.max(4, Math.round(width * node.scaleX()));
             const nextHeight = Math.max(4, Math.round(height * node.scaleY()));
             const nextRotation = ((node.rotation() % 360) + 360) % 360;

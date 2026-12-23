@@ -88,11 +88,25 @@ export interface FloorMap {
 
 export type StructureType = 'wall' | 'door' | 'window' | 'column' | 'divider' | 'stairs' | 'entrance' | 'exit';
 
+export const SHAPE_TYPES = ['shapeRectangle', 'shapeCircle', 'shapeLine', 'shapeArrow', 'shapePolygon', 'shapeText', 'shapeDirection'] as const;
+export type ShapeType = typeof SHAPE_TYPES[number];
+
+export interface ShapeStyle {
+    fill?: string;
+    stroke?: string;
+    strokeWidth?: number;
+    opacity?: number;
+    cornerRadius?: number;
+    fontSize?: number;
+    fontWeight?: 400 | 500 | 600 | 700;
+    textAlign?: 'left' | 'center' | 'right';
+}
+
 export const DECOR_TYPES = [
     'chair', 'sofa', 'lSofa', 'uSofa', 'barStool', 'highTable',
     'straightBar', 'lBar', 'circularBar', 'djBooth', 'danceFloor', 'stage', 'reception',
     'kitchen', 'restrooms', 'cloakroom', 'storage', 'plant', 'palmTree', 'swimmingPool', 'sunbed', 'parasol', 'cabana',
-    'office', 'ropeDivider', 'vipArea',
+    'office', 'ropeDivider', 'vipArea', ...SHAPE_TYPES,
 ] as const;
 export type DecorType = typeof DECOR_TYPES[number];
 
@@ -101,6 +115,9 @@ export interface DecorElement {
     id: string;
     type: DecorType;
     name?: string;
+    style?: ShapeStyle;
+    /** Polygon vertices in local coordinates, expressed as percentages of the bounding box. */
+    points?: number[];
     x: number;
     y: number;
     width: number;

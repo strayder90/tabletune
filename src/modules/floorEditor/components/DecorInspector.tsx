@@ -2,7 +2,9 @@ import {Box, Button, TextField, Typography} from '@mui/material';
 import {CloseOutlined, ContentCopyOutlined, DeleteOutlined, LockOutlined} from '@mui/icons-material';
 
 import type {DecorElement} from '@/types/firestore';
-import {DECOR_CATALOG} from '@modules/floorEditor/utils/decorArtwork';
+import {DECOR_CATALOG, isShapeType} from '@modules/floorEditor/utils/decorArtwork';
+
+import {ShapeInspector} from './ShapeInspector';
 
 export function DecorInspector({element, layerControls, roomWidth, roomHeight, onChange, onDuplicate, onDelete, onClose}: {
     element: DecorElement; layerControls: React.ReactNode; roomWidth: number; roomHeight: number;
@@ -39,6 +41,7 @@ export function DecorInspector({element, layerControls, roomWidth, roomHeight, o
                     } else if (value !== element[key]) onChange(element.id, {[key]: value});
                 }}/>)}
         </Box>
+        {isShapeType(element.type) && <ShapeInspector element={element} onChange={onChange}/>}
         {layerControls}
         <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1,
             '& .MuiButton-root': {textTransform: 'none', minWidth: 0, px: 0.75}}}>

@@ -16,6 +16,21 @@ const table: Table = {
 };
 
 describe('portable floor plans', () => {
+    it('round trips styled text and custom polygons and rejects invalid styling', () => {
+        const label = {id: 'label', type: 'shapeText' as const, name: 'Main Dining', x: 10, y: 20,
+            width: 140, height: 35, rotation: 15, locked: false,
+            style: {fill: '#AABBCC', fontSize: 24, fontWeight: 700 as const, textAlign: 'left' as const, opacity: 0.8}};
+        const polygon = {id: 'polygon', type: 'shapePolygon' as const, x: 50, y: 60, width: 80, height: 90,
+            rotation: 0, locked: false, points: [50, 0, 100, 100, 0, 100], style: {strokeWidth: 3}};
+        const plan = serializeFloorPlan({...floor, decorElements: [label, polygon]}, [table]);
+
+        expect(parseFloorPlanFile(JSON.stringify(plan)).floor.decorElements).toEqual([label, polygon]);
+        for (const invalid of [{...label, style: {opacity: 2}}, {...label, style: {fill: 'red'}},
+            {...polygon, points: [0, 0, 10, 10, 20]}, {...polygon, points: [0, 0, 100, 100, 101, 0]}]) {
+            expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor, decorElements: [invalid]}})))
+                .toThrow('not a valid');
+        }
+    });
     it('round trips offices and rope dividers as decorative objects', () => {
         const office = {id: 'office', type: 'office' as const, x: 10, y: 20, width: 110, height: 90, rotation: 0, locked: false};
         const divider = {id: 'divider', type: 'ropeDivider' as const, x: 150, y: 20, width: 100, height: 28, rotation: 90, locked: false};

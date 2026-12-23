@@ -35,6 +35,17 @@ const structureSchema = z.object({
 const decorSchema = z.object({
     id: z.string().min(1).max(100), type: z.enum(DECOR_TYPES),
     name: z.string().trim().min(1).max(80).optional(),
+    style: z.object({
+        fill: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+        stroke: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+        strokeWidth: z.number().finite().min(0).max(30).optional(),
+        opacity: z.number().finite().min(0).max(1).optional(),
+        cornerRadius: z.number().finite().min(0).max(1000).optional(),
+        fontSize: z.number().finite().min(6).max(300).optional(),
+        fontWeight: z.union([z.literal(400), z.literal(500), z.literal(600), z.literal(700)]).optional(),
+        textAlign: z.enum(['left', 'center', 'right']).optional(),
+    }).strict().optional(),
+    points: z.array(z.number().finite().min(0).max(100)).min(6).max(24).refine((points) => points.length % 2 === 0).optional(),
     ...elementGeometry,
 }).strict();
 

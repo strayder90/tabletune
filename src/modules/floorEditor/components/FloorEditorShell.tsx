@@ -142,6 +142,11 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
 
         if (!canUpdateFloor || !element || (element.locked && changes.locked !== false)) return;
         const next = {...element, ...changes};
+
+        if (element.type === 'shapeCircle') {
+            if (changes.width !== undefined) next.height = changes.width;
+            else if (changes.height !== undefined) next.width = changes.height;
+        }
         const footprint = tableFootprint({...next, round: false});
 
         if (footprint.width > roomWidth || footprint.height > roomHeight) {
@@ -169,7 +174,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         const position = boundTable({width, height, rotation: 0, round: false, roomWidth, roomHeight,
             x: snapToGrid(center.x - width / 2, snapStep), y: snapToGrid(center.y - height / 2, snapStep)});
         const element: DecorElement = {id: crypto.randomUUID(), type, ...position, width, height, rotation: 0, locked: false,
-            ...(type === 'vipArea' ? {name: 'VIP Area'} : {})};
+            ...(type === 'vipArea' ? {name: 'VIP Area'} : type === 'shapeText' ? {name: 'Text label'} :
+                type === 'shapeDirection' ? {name: 'N'} : {})};
 
         setError(null);
         edits.updateFloor({decorElements: [...decor, element]});

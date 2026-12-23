@@ -28,8 +28,6 @@ function Section({title, icon, children, expanded = false, forceOpen}: {
     </InspectorSection>;
 }
 
-const shapes = ['Rectangle', 'Circle', 'Line', 'Arrow', 'Diamond'];
-
 function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpdateFloor = false,
     onPlaceDecor, onPlaceStructure, onDrawStructure, activeStructureTool}: LibrarySidebarProps) {
     const [search, setSearch] = useState('');
@@ -51,7 +49,11 @@ function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpd
                 <StructureLibrary canEdit={canUpdateFloor} onPlace={onPlaceStructure} onStartDraw={onDrawStructure}
                     activeTool={activeStructureTool} query={matches('Structure') ? '' : query}/>
             </Section>}
-        {!query && <Section title='Basic Shapes' icon={<CategoryOutlined fontSize='small'/>}><Upcoming items={shapes}/></Section>}
+        {(!query || decor.some((type) => DECOR_CATALOG[type].category === 'shapes') || matches('Basic Shapes')) &&
+            <Section title='Basic Shapes' icon={<CategoryOutlined fontSize='small'/>} forceOpen={!!query}>
+                {onPlaceDecor && <DecorChoices types={decor.filter((type) => DECOR_CATALOG[type].category === 'shapes')}
+                    canEdit={canUpdateFloor} onPlace={onPlaceDecor}/>}
+            </Section>}
         <Section title='Tables & Seating' forceOpen={!!query} icon={<ChairOutlined fontSize='small'/>}>
             {!canCreateTable ? <Typography variant='caption'>You do not have permission to add tables.</Typography> :
                 <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
@@ -102,12 +104,6 @@ function DecorChoices({types, canEdit, onPlace}: {types: readonly DecorType[]; c
             <Typography variant='caption' sx={{textAlign: 'center'}}>{DECOR_CATALOG[type].label}</Typography>
         </ButtonBase>)}
     </Box>;
-}
-
-function Upcoming({items}: {items: string[]}) {
-    return items.map((item) => <Box key={item} sx={{display: 'flex', justifyContent: 'space-between', py: 0.5}}>
-        <Typography variant='body2'>{item}</Typography><Typography color='text.disabled' variant='caption'>coming soon</Typography>
-    </Box>);
 }
 
 export default LibrarySidebar;

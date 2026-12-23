@@ -2,7 +2,9 @@ import {useId} from 'react';
 import {Ellipse, Group, Line, Path, Rect} from 'react-konva';
 
 import type {DecorType} from '@/types/firestore';
-import {ART_TONES, DECOR_CATALOG, decorArtwork, type ArtTone} from '@modules/floorEditor/utils/decorArtwork';
+import {ART_TONES, DECOR_CATALOG, decorArtwork, isShapeType, type ArtTone} from '@modules/floorEditor/utils/decorArtwork';
+
+import {ShapeThumbnail} from './ShapeArtwork';
 
 const tones = Object.keys(ART_TONES) as ArtTone[];
 
@@ -30,9 +32,15 @@ export function DecorArtwork({type, width, height}: {type: DecorType; width: num
     </Group>;
 }
 
-export function DecorThumbnail({type, stretch = false, name}: {type: DecorType; stretch?: boolean; name?: string}) {
+export function DecorThumbnail({type, stretch = false, name, element}: {
+    type: DecorType; stretch?: boolean; name?: string; element?: import('@/types/firestore').DecorElement;
+}) {
     const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
     const {width, height} = DECOR_CATALOG[type];
+
+    if (isShapeType(type)) return <ShapeThumbnail element={{...element, type, name: element?.name ?? name}}
+        width={element?.width ?? width} height={element?.height ?? height} stretch={stretch}/>;
+
     const scale = 90 / Math.max(width, height);
     const w = width * scale;
     const h = height * scale;

@@ -63,6 +63,17 @@ valid. The shared canvas and dashboard preview render the same artwork. Event sn
 created, and version 2 JSON import/export supports up to 300 decorations. Furniture and structures have separate IDs
 and share the floor's `objectOrder` with tables.
 
+## Basic shapes and text
+
+Basic Shapes provides Rectangle, Circle, Line, Arrow, Polygon, Text label and Direction indicator. Place or drag them
+from the Library, then use Properties to adjust geometry, rotation and styling. Shape styles include fill, border,
+border thickness and opacity where applicable. Rectangles also support corner radius. Text labels and direction
+indicators support label text, font size, weight and alignment. Polygons support 3–12 sides and draggable vertex handles.
+Circles keep equal width and height when resized.
+
+Shapes use `decorElements` and share the same layer controls, undo/redo, event snapshots and version 2 JSON import/export
+as other decorations. Optional style and polygon point values preserve defaults for older floor maps.
+
 The library groups structural tools in a collapsible section with icons. Select a tool to place an element or draw a wall. Draw wall shows an inline drag instruction. One finger draws on touch
 screens, and a second finger cancels the wall and zooms instead.
 
