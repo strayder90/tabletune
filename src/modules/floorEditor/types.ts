@@ -112,6 +112,8 @@ export interface FloorEditorTopBarProps {
     onPanMode?: (enabled: boolean) => void;
     onLibraryToggle?: () => void;
     onInspectorToggle?: () => void;
+    libraryOpen?: boolean;
+    inspectorOpen?: boolean;
     floorMapId: string | undefined;
     floorName: string;
     isGridVisible: boolean;

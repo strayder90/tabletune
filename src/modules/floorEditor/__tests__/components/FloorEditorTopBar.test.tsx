@@ -51,6 +51,22 @@ function createProps(overrides: Partial<FloorEditorTopBarProps> = {}): FloorEdit
 }
 
 describe('FloorEditorTopBar', () => {
+    test('sidebar controls expose their current state and invoke the matching toggle', () => {
+        const onLibraryToggle = vi.fn();
+        const onInspectorToggle = vi.fn();
+        const props = createProps({onLibraryToggle, onInspectorToggle});
+        const {rerender} = render(<FloorEditorTopBar {...props} libraryOpen inspectorOpen/>);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Hide library'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Toggle properties'}));
+        expect(onLibraryToggle).toHaveBeenCalledOnce();
+        expect(onInspectorToggle).toHaveBeenCalledOnce();
+
+        rerender(<FloorEditorTopBar {...props} libraryOpen={false} inspectorOpen={false}/>);
+        expect(screen.getByRole('button', {name: 'Show library'})).toHaveAttribute('aria-pressed', 'false');
+        expect(screen.getByRole('button', {name: 'Toggle properties'})).toHaveAttribute('aria-pressed', 'false');
+    });
+
     test('renders with data-testid', () => {
         render(<FloorEditorTopBar {...createProps()} />);
 

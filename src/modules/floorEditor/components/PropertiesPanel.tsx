@@ -538,6 +538,7 @@ function PropertiesPanel({
                                     )}
                                 </Box>
 
+                                <Box sx={{display: 'grid', gridTemplateColumns: table.shape === 'round' ? 'repeat(2,minmax(0,1fr))' : '1fr', gap: 1}}>
                                 {table.shape === 'round' && (canUpdateTable ? <TextField
                                     label='Diameter' type='number' size='small' fullWidth disabled={busy}
                                     value={diameter} slotProps={{htmlInput: {min: 1}}}
@@ -572,10 +573,13 @@ function PropertiesPanel({
                                         if (normalized !== (table.rotation ?? 0)) updateTable.mutate({tableId, data: {rotation: normalized}});
                                     }}
                                 />}
+                                </Box>
                                 <Divider />
                                 {layerControls}
-                                <Box sx={{display: 'flex', alignItems: 'center', gap: 1.25, '& .MuiButton-root': {px: 0.75, minWidth: 0, fontSize: 13}}}>
-                                    {canDuplicate && onDuplicate && <Button variant='outlined' color='inherit' sx={{flex: 1.25}}
+                                <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', alignItems: 'start', gap: 1,
+                                    '& .MuiButton-root': {px: 0.5, minWidth: 0, fontSize: 13},
+                                    '& .MuiButton-startIcon': {ml: 0, mr: 0.5}}}>
+                                    {canDuplicate && onDuplicate && <Button variant='outlined' color='inherit' sx={{width: '100%'}}
                                         startIcon={<ContentCopyOutlined/>} disabled={busy} onClick={onDuplicate}>Duplicate</Button>}
 
                                     {/* ── Actions ── */}

@@ -39,7 +39,7 @@ export function FloorSettings({floor, selected, canEdit, onChange}: {
     }
 
     return <InspectorSection title='Floor Settings' open={expanded} onToggle={() => setExpanded(!expanded)}>
-        <Box sx={{display: 'grid', gap: 1.5, px: 2}}>
+        <Box sx={{display: 'grid', gap: 1.5, px: 2, pb: 1}}>
             <TextField label='Floor Name' size='small' value={name} disabled={!canEdit} onChange={(e) => setName(e.target.value)}
                 onBlur={() => {const next = name.trim();
 

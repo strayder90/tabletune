@@ -1,5 +1,6 @@
 import {useEffect, useMemo, useRef, useState, type DragEvent} from 'react';
-import {Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Tooltip, Typography, useMediaQuery} from '@mui/material';
+import {Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Tooltip, Typography, useMediaQuery} from '@mui/material';
+import {Close} from '@mui/icons-material';
 import {ArrowDownToLine, ArrowUpToLine} from 'lucide-react';
 import type Konva from 'konva';
 
@@ -325,6 +326,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         gridTemplateAreas: '"header header header" "notice notice notice" "library tools inspector" "library canvas inspector" "library footer inspector"',
         gridTemplateRows: 'auto auto auto minmax(0,1fr) auto',
         gridTemplateColumns: `${showLibrary ? 'clamp(195px,18vw,315px)' : '0px'} minmax(0,1fr) ${showInspector ? 'clamp(250px,21vw,350px)' : '0px'}`,
+        transition: 'grid-template-columns 220ms ease',
+        '@media (prefers-reduced-motion: reduce)': {transition: 'none'},
     }}>
         <FloorEditorTopBar floorMapId={floorMapId} floorName={workingMap?.name ?? ''} isGridVisible={grid}
             isPreviewMode={preview} zoomLevel={zoom.scale} zoomPercent={percent} saveState={edits.busy ? 'saving' : edits.dirty ? 'unsaved' : 'saved'}
@@ -345,15 +348,16 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 }
             }}
             onUndo={undo} onRedo={redo}
-            onLibraryToggle={!showLibrary && !readOnly ? () => {
-                setLibrary(true);
+            libraryOpen={showLibrary} inspectorOpen={showInspector}
+            onLibraryToggle={!preview && !readOnly ? () => {
+                setLibrary(!library);
 
-                if (compact) setInspector(false);
+                if (compact && !library) setInspector(false);
             } : undefined}
             onInspectorToggle={() => {
                 setInspector(!inspector);
 
-                if (compact) setLibrary(false);
+                if (compact && !inspector) setLibrary(false);
             }} />
         <Box sx={{gridArea: 'notice'}}>
             {readOnly && <Alert severity='info' data-testid='floor-editor-read-only'>You are viewing this floor plan in read-only mode. Ask an administrator if you need to add, move or remove tables.</Alert>}
@@ -363,7 +367,9 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             {edits.error && edits.partial && <Alert severity='warning'>Some changes were saved. Retry Save to finish the remaining changes.</Alert>}
             {persistence.error && !edits.dirty && <Alert severity='error' onClose={persistence.clearError}>{persistence.error}</Alert>}
         </Box>
-        {showLibrary && <Box inert={edits.busy || edits.partial} sx={{gridArea: 'library', minHeight: 0}}>
+        {!preview && !readOnly && <Box inert={!library || edits.busy || edits.partial} aria-hidden={!library}
+            sx={{gridArea: 'library', minWidth: 0, minHeight: 0, overflow: 'hidden'}}>
+          <Box sx={{width: 'clamp(195px,18vw,315px)', height: '100%'}}>
             <LibrarySidebar floorMapId={floorMapId} onPlaceTable={place} canCreateTable={canCreateTable}
                 canUpdateFloor={canUpdateFloor} onPlaceStructure={placeStructure}
                 activeStructureTool={drawStructureType ? 'draw' : pan ? undefined : selectedStructure?.type}
@@ -376,6 +382,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                     if (compact) setLibrary(false);
                 }}
                 onCollapse={() => setLibrary(false)} />
+          </Box>
         </Box>}
         <Box inert={edits.busy || edits.partial} sx={{gridArea: 'canvas', minWidth: 0, minHeight: 0, overflow: 'hidden', position: 'relative'}}
             onDragOver={(event) => {if (event.dataTransfer.types.includes(FLOOR_DRAG_TYPE) ||
@@ -396,7 +403,9 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         </Box>
         <StatusBar cursorPosition={cursor} zoomPercent={percent} floorName={activeMap?.name}
             tableCount={placed.length} snap={snap} onSnapChange={preview ? undefined : setSnap}/>
-        {showInspector && <Box inert={edits.busy || edits.partial} sx={{gridArea: 'inspector', minWidth: 0, minHeight: 0, overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none',
+        {!preview && <Box inert={!inspector || edits.busy || edits.partial} aria-hidden={!inspector}
+            sx={{gridArea: 'inspector', minWidth: 0, minHeight: 0, overflow: 'hidden'}}>
+          <Box sx={{width: 'clamp(250px,21vw,350px)', height: '100%', overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none',
             '&::-webkit-scrollbar': {display: 'none'}, bgcolor: 'background.paper', borderLeft: 1, borderColor: 'borderPrimary'}}>
             {workingMap && <FloorSettings floor={workingMap} selected={!!selectedStructure || !!selectedTableId}
                 canEdit={canUpdateFloor} onChange={edits.updateFloor}/>}
@@ -423,19 +432,31 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                         <Typography variant='body2' color='text.secondary'>No changes yet</Typography>}
                 </Box>
             </InspectorSection>
+          </Box>
         </Box>}
         <Dialog open={leaveDialog} onClose={() => setLeaveDialog(false)} aria-labelledby='unsaved-floor-title'
-            aria-describedby='unsaved-floor-description' maxWidth='xs' fullWidth>
-            <DialogTitle id='unsaved-floor-title'>Unsaved changes</DialogTitle>
+            aria-describedby='unsaved-floor-description' maxWidth='xs' fullWidth slotProps={{
+                backdrop: {sx: {backgroundColor: 'rgba(5, 8, 15, 0.72)', backdropFilter: 'blur(8px)'}},
+                paper: {sx: (theme) => ({
+                    borderRadius: 3, overflow: 'hidden', border: `1px solid ${theme.palette.glassBorder}`,
+                    background: `linear-gradient(180deg, rgba(255,255,255,0.025), rgba(255,255,255,0)), ${theme.palette.background.paper}`,
+                    boxShadow: '0 24px 70px rgba(0,0,0,0.55)',
+                })},
+            }}>
+            <DialogTitle id='unsaved-floor-title' sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
+                Unsaved changes
+                <IconButton size='small' aria-label='Close' onClick={() => setLeaveDialog(false)} sx={{color: 'text.disabled'}}><Close/></IconButton>
+            </DialogTitle>
+            <Divider/>
             <DialogContent>
-                <DialogContentText id='unsaved-floor-description'>
+                <Typography id='unsaved-floor-description' variant='body2' sx={{mt: 1, color: 'text.secondary', lineHeight: 1.6}}>
                     {edits.partial ? 'Some changes were already saved. Leave and lose the remaining unsaved changes?' :
                         'Leave the floor editor? Your unsaved changes will be lost.'}
-                </DialogContentText>
+                </Typography>
             </DialogContent>
             <DialogActions sx={{px: 3, pb: 2}}>
-                <Button variant='outlined' onClick={() => setLeaveDialog(false)}>No, stay</Button>
-                <Button variant='contained' color='error' onClick={leave}>Yes, leave</Button>
+                <Button size='small' variant='outlined' onClick={() => setLeaveDialog(false)}>No, stay</Button>
+                <Button size='small' variant='outlined' color='error' onClick={leave}>Yes, leave</Button>
             </DialogActions>
         </Dialog>
     </Box></DraftTablesContext.Provider>;

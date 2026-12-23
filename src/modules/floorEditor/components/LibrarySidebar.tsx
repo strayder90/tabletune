@@ -1,7 +1,7 @@
 import {useState, type ReactNode} from 'react';
 import {BrickWall} from 'lucide-react';
-import {Box, ButtonBase, IconButton, InputAdornment, TextField, Typography} from '@mui/material';
-import {CategoryOutlined, ChairOutlined, ChevronLeft, InterestsOutlined, NearMeOutlined, Search} from '@mui/icons-material';
+import {Box, ButtonBase, IconButton, InputAdornment, TextField, Tooltip, Typography} from '@mui/material';
+import {CategoryOutlined, ChairOutlined, InterestsOutlined, NearMeOutlined, Search, ViewSidebarOutlined} from '@mui/icons-material';
 
 import {LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
 import type {LibrarySidebarProps} from '@modules/floorEditor/types';
@@ -38,7 +38,8 @@ function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpd
         borderRight: 1, borderColor: 'borderPrimary'}}>
         <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: 1.75, py: 1.4}}>
             <Typography sx={{fontSize: 18, fontWeight: 650}}>Library</Typography>
-            {onCollapse && <IconButton size='small' aria-label='Collapse library' onClick={onCollapse}><ChevronLeft /></IconButton>}
+            {onCollapse && <Tooltip title='Hide library'><IconButton size='small' aria-label='Hide library' onClick={onCollapse}>
+                <ViewSidebarOutlined fontSize='small' sx={{transform: 'scaleX(-1)'}}/></IconButton></Tooltip>}
         </Box>
         <TextField fullWidth size='small' placeholder='Search elements' value={search} onChange={(e) => setSearch(e.target.value)}
             slotProps={{htmlInput: {'aria-label': 'Search elements'}, input: {startAdornment: <InputAdornment position='start'><Search fontSize='small'/></InputAdornment>}}}

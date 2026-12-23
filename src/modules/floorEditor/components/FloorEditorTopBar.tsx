@@ -11,7 +11,7 @@ import type {FloorEditorTopBarProps} from '@modules/floorEditor/types';
 function FloorEditorTopBar({
     floorName, isGridVisible, isPreviewMode, zoomPercent, saveState, onSave, onDiscard, dirty, partial,
     onGridToggle, onPreviewToggle, onZoomIn, onZoomOut, onFitToScreen,
-    onExit, onImport, onExport, onUndo, onRedo, onPanMode, panMode, drawing, onLibraryToggle, onInspectorToggle,
+    onExit, onImport, onExport, onUndo, onRedo, onPanMode, panMode, drawing, onLibraryToggle, onInspectorToggle, libraryOpen, inspectorOpen,
 }: FloorEditorTopBarProps) {
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     const file = useRef<HTMLInputElement>(null);
@@ -52,7 +52,8 @@ function FloorEditorTopBar({
             </Button>
             {!isPreviewMode && <>
                 {dirty && <Button size='small' variant='outlined' color='inherit' startIcon={<DeleteOutlined/>} disabled={busy || partial} onClick={onDiscard}
-                    sx={{textTransform: 'none', height: 32}}>Discard</Button>}
+                    sx={{textTransform: 'none', height: 32, color: 'primary.light', borderColor: 'primary.main',
+                        '&:hover': {borderColor: 'primary.light'}}}>Discard</Button>}
                 <Button size='small' variant='contained' startIcon={<SaveOutlined/>} disabled={!dirty || busy} onClick={onSave}
                     sx={{textTransform: 'none', height: 32}}>Save</Button>
                 <Button size='small' variant='contained' disabled={busy} onClick={onExit}
@@ -80,11 +81,14 @@ function FloorEditorTopBar({
         </Box>
         {!isPreviewMode && <Stack direction='row' role='toolbar' aria-label='Canvas tools' sx={{
             gridArea: 'tools', bgcolor: 'background.paper', alignItems: 'center', px: 1, gap: 0.5,
-            height: 52, overflowX: 'auto', scrollbarWidth: 'none', borderBottom: 1, borderColor: 'borderPrimary',
-            '& .MuiIconButton-root': {borderRadius: 1, p: 0.8},
+            height: 42, overflowX: 'auto', scrollbarWidth: 'none', borderBottom: 1, borderColor: 'borderPrimary',
+            '& .MuiIconButton-root': {borderRadius: 1, p: 0.65},
+            '& .MuiIconButton-root > svg': {fontSize: 19},
             '& [aria-pressed=true]': {color: '#fff', bgcolor: 'primary.main'},
         }}>
-            {onLibraryToggle && <IconButton aria-label='Show library' onClick={onLibraryToggle}><ViewSidebarOutlined sx={{transform: 'scaleX(-1)'}}/></IconButton>}
+            {onLibraryToggle && <Tooltip title={libraryOpen ? 'Hide library' : 'Show library'}><IconButton
+                aria-label={libraryOpen ? 'Hide library' : 'Show library'} aria-pressed={!!libraryOpen} onClick={onLibraryToggle}>
+                <ViewSidebarOutlined sx={{transform: 'scaleX(-1)'}}/></IconButton></Tooltip>}
             <IconButton aria-label='Undo' title='Undo' disabled={!onUndo} onClick={onUndo}><UndoRounded/></IconButton>
             <IconButton aria-label='Redo' title='Redo' disabled={!onRedo} onClick={onRedo}><RedoRounded/></IconButton>
             <Divider orientation='vertical' sx={{height: 22, mx: 0.5}}/>
@@ -98,7 +102,8 @@ function FloorEditorTopBar({
                 <IconButton aria-label='Zoom in' onClick={onZoomIn}><AddRounded fontSize='small'/></IconButton>
             </Stack>
             <Tooltip title='Fit to screen'><IconButton aria-label='Fit to screen' onClick={onFitToScreen}><FitScreenRounded/></IconButton></Tooltip>
-            <Tooltip title='Toggle properties'><IconButton aria-label='Toggle properties' onClick={onInspectorToggle}><ViewSidebarOutlined fontSize='small'/></IconButton></Tooltip>
+            <Tooltip title={inspectorOpen ? 'Hide properties' : 'Show properties'}><IconButton aria-label='Toggle properties'
+                aria-pressed={!!inspectorOpen} onClick={onInspectorToggle}><ViewSidebarOutlined fontSize='small'/></IconButton></Tooltip>
         </Stack>}
     </>;
 }

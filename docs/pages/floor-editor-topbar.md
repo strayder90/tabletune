@@ -139,7 +139,8 @@ The zoom percentage display updates in real-time as the user zooms via mouse whe
 ### Save State Indicator
 
 The compact toolbar displays All changes saved, Unsaved changes or Saving... in an outlined status chip.
-Preview, Discard, Save and Done use compact controls.
+Preview, Discard, Save and Done use compact controls. The canvas toolbar provides sidebar toggles with pressed states
+and tooltips, and the properties toggle shows or hides the inspector.
 Save is enabled when the editor has pending changes. Discard appears for a dirty draft and is disabled
 while saving or after a partial save. Done opens the Unsaved changes dialog when the draft is dirty.
 See [editor sidebars and navigation](floor-canvas.md#editor-sidebars-and-navigation) for the leave options.
