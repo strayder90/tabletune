@@ -1,4 +1,4 @@
-import {Box, MenuItem, TextField} from '@mui/material';
+import {Box, MenuItem, TextField, Typography} from '@mui/material';
 
 import type {DecorElement, ShapeStyle} from '@/types/firestore';
 import {regularPolygon, shapeStyle} from '@modules/floorEditor/utils/shapeStyle';
@@ -39,6 +39,7 @@ export function ShapeInspector({element, onChange}: {
     const line = element.type === 'shapeLine';
 
     return <Box sx={{display: 'grid', gap: 1.5}}>
+        <Typography component='h3' variant='body2' color='text.secondary' sx={{fontWeight: 600}}>Appearance</Typography>
         {text && <TextField key={element.id + (element.name ?? '')} fullWidth size='small' label='Label text'
             defaultValue={element.name || (element.type === 'shapeDirection' ? 'N' : 'Text label')} disabled={disabled}
             slotProps={{htmlInput: {maxLength: 80}}} onBlur={(event) => {
@@ -54,8 +55,6 @@ export function ShapeInspector({element, onChange}: {
             <NumberField label='Border thickness' value={style.strokeWidth} min={0} max={30} disabled={disabled}
                 onChange={(strokeWidth) => updateStyle({strokeWidth})}/>
         </Box>}
-        <NumberField label='Opacity (%)' value={Math.round(style.opacity * 100)} min={0} max={100} disabled={disabled}
-            onChange={(opacity) => updateStyle({opacity: opacity / 100})}/>
         {element.type === 'shapeRectangle' && <NumberField label='Corner radius' value={style.cornerRadius}
             min={0} max={1000} disabled={disabled} onChange={(cornerRadius) => updateStyle({cornerRadius})}/>}
         {text && <>
@@ -75,5 +74,7 @@ export function ShapeInspector({element, onChange}: {
                 onChange(element.id, {points: regularPolygon(Number(event.target.value))})}>
             {Array.from({length: 10}, (_, i) => i + 3).map((sides) => <MenuItem key={sides} value={sides}>{sides}</MenuItem>)}
         </TextField>}
+        <NumberField label='Opacity (%)' value={Math.round(style.opacity * 100)} min={0} max={100} disabled={disabled}
+            onChange={(opacity) => updateStyle({opacity: opacity / 100})}/>
     </Box>;
 }

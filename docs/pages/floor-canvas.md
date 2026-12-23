@@ -70,6 +70,8 @@ from the Library, then use Properties to adjust geometry, rotation and styling. 
 border thickness and opacity where applicable. Rectangles also support corner radius. Text labels and direction
 indicators support label text, font size, weight and alignment. Polygons support 3–12 sides and draggable vertex handles.
 Circles keep equal width and height when resized.
+Properties groups geometry under Position & size, with a divider after it for tables, structures and decorations.
+Structures and Basic Shapes have an Appearance section. For Basic Shapes, opacity is at the end of that section.
 
 Shapes use `decorElements` and share the same layer controls, undo/redo, event snapshots and version 2 JSON import/export
 as other decorations. Optional style and polygon point values preserve defaults for older floor maps.

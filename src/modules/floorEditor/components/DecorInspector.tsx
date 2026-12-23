@@ -1,4 +1,4 @@
-import {Box, Button, TextField, Typography} from '@mui/material';
+import {Box, Button, Divider, TextField, Typography} from '@mui/material';
 import {CloseOutlined, ContentCopyOutlined, DeleteOutlined, LockOutlined} from '@mui/icons-material';
 
 import type {DecorElement} from '@/types/firestore';
@@ -27,6 +27,7 @@ export function DecorInspector({element, layerControls, roomWidth, roomHeight, o
 
                 if (name !== (element.name || 'VIP Area')) onChange(element.id, {name});
             }}/>}
+        <Typography component='h3' variant='body2' color='text.secondary' sx={{fontWeight: 600}}>Position &amp; size</Typography>
         <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
             {fields.map(([key, label, min, max]) => <TextField key={key + element[key]} fullWidth size='small' type='number'
                 label={label} defaultValue={Math.round(element[key] * 100) / 100} disabled={element.locked}
@@ -41,7 +42,11 @@ export function DecorInspector({element, layerControls, roomWidth, roomHeight, o
                     } else if (value !== element[key]) onChange(element.id, {[key]: value});
                 }}/>)}
         </Box>
-        {isShapeType(element.type) && <ShapeInspector element={element} onChange={onChange}/>}
+        <Divider/>
+        {isShapeType(element.type) && <>
+            <ShapeInspector element={element} onChange={onChange}/>
+            <Divider/>
+        </>}
         {layerControls}
         <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1,
             '& .MuiButton-root': {textTransform: 'none', minWidth: 0, px: 0.75}}}>

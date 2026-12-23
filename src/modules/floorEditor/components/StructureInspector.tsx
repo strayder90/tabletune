@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {Box, Button, MenuItem, TextField, Typography} from '@mui/material';
+import {Box, Button, Divider, MenuItem, TextField, Typography} from '@mui/material';
 import {ContentCopyOutlined, DeleteOutlined, LockOutlined, CloseOutlined} from '@mui/icons-material';
 
 import type {StructureElement, StructureType} from '@/types/firestore';
@@ -73,16 +73,13 @@ export function StructureInspector({selected, elements, layerControls, onChange,
             onChange={(event) => change({type: event.target.value as StructureType})}>
             {STRUCTURE_TYPES.map((type) => <MenuItem key={type} value={type}>{structureLabel(type)}</MenuItem>)}
         </TextField>
+        <Typography component='h3' variant='body2' color='text.secondary' sx={{fontWeight: 600}}>Position &amp; size</Typography>
         <Box key={selected.id} sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
             {fields.map(([key, label, min, max]) => <NumberField key={key + '-' + selected[key]} label={label} value={selected[key]}
                 min={min} max={max} disabled={selected.locked} onCommit={(value) => change({[key]: value})}/>)}
         </Box>
-        <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
-            <NumberField key={`rotation-${selected.id}-${selected.rotation}`} label='Rotation' value={selected.rotation}
-                min={-360} max={360} disabled={selected.locked} onCommit={(rotation) => change({rotation})}/>
-            <ColorField key={selected.id + selected.color} value={selected.color} disabled={selected.locked}
-                onCommit={(color) => {if (color !== selected.color) change({color});}}/>
-        </Box>
+        <NumberField key={`rotation-${selected.id}-${selected.rotation}`} label='Rotation' value={selected.rotation}
+            min={-360} max={360} disabled={selected.locked} onCommit={(rotation) => change({rotation})}/>
         {selected.type === 'door' && <Box role='group' aria-label='Door opening' sx={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1}}>
             <Button variant='outlined' disabled={selected.locked}
                 onClick={() => change({hinge: selected.hinge === 'right' ? 'left' : 'right'})}>Flip hinge</Button>
@@ -95,6 +92,11 @@ export function StructureInspector({selected, elements, layerControls, onChange,
             {elements.filter((element) => element.type === 'wall' && element.id !== selected.id)
                 .map((wall, index) => <MenuItem key={wall.id} value={wall.id}>Wall {index + 1}</MenuItem>)}
         </TextField> : null}
+        <Divider/>
+        <Typography component='h3' variant='body2' color='text.secondary' sx={{fontWeight: 600}}>Appearance</Typography>
+        <ColorField key={selected.id + selected.color} value={selected.color} disabled={selected.locked}
+            onCommit={(color) => {if (color !== selected.color) change({color});}}/>
+        <Divider/>
         {layerControls}
         <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1,
             '& .MuiButton-root': {textTransform: 'none', minWidth: 0, px: 0.75}}}>

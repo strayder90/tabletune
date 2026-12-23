@@ -383,7 +383,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const last = order.length - 1;
     const layerControls = canUpdateFloor && (selectedDecor || selectedStructure || canUpdateTable) && index >= 0 && (
         <Box role='group' aria-label='Layer order'>
-            <Typography variant='body2' color='text.secondary'>Layer order</Typography>
+            <Typography component='h3' variant='body2' color='text.secondary' sx={{fontWeight: 600}}>Layer order</Typography>
             <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1, mt: 1}}>
                 {([
                     ['Send to back', ArrowDownToLine, 0],
