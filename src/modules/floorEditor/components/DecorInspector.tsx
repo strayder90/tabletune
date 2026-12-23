@@ -30,26 +30,25 @@ export function DecorInspector({element, layerControls, zoneControls, roomWidth,
 
                 if (name !== (element.name || area.name)) onChange(element.id, {name});
             }}/>}
-        <Typography component='h3' variant='body2' color='text.secondary' sx={{fontWeight: 600}}>Position &amp; size</Typography>
-        {element.zone?.tableIds.length ? <Typography variant='body2' color='text.secondary'>
-            Boundary follows assigned tables.
-        </Typography> : <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
-            {fields.map(([key, label, min, max]) => <TextField key={key + element[key]} fullWidth size='small' type='number'
-                label={label} defaultValue={Math.round(element[key] * 100) / 100} disabled={element.locked}
-                slotProps={{htmlInput: {min, max, step: key === 'rotation' ? 0.1 : 1}}}
-                onKeyDown={(event) => {if (event.key === 'Enter') event.currentTarget.querySelector('input')?.blur();}}
-                onBlur={(event) => {
-                    const input = event.target as HTMLInputElement;
-                    const value = Number(input.value);
+        {!area && <>
+            <Typography component='h3' variant='body2' color='text.secondary' sx={{fontWeight: 600}}>Position &amp; size</Typography>
+            <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
+                {fields.map(([key, label, min, max]) => <TextField key={key + element[key]} fullWidth size='small' type='number'
+                    label={label} defaultValue={Math.round(element[key] * 100) / 100} disabled={element.locked}
+                    slotProps={{htmlInput: {min, max, step: key === 'rotation' ? 0.1 : 1}}}
+                    onKeyDown={(event) => {if (event.key === 'Enter') event.currentTarget.querySelector('input')?.blur();}}
+                    onBlur={(event) => {
+                        const input = event.target as HTMLInputElement;
+                        const value = Number(input.value);
 
-                    if (!input.value.trim() || !Number.isFinite(value) || value < min || value > max) {
-                        input.value = String(element[key]);
-                    } else if (value !== element[key]) onChange(element.id, {[key]: value});
-                }}/>)}
-        </Box>}
-        <Divider/>
+                        if (!input.value.trim() || !Number.isFinite(value) || value < min || value > max) {
+                            input.value = String(element[key]);
+                        } else if (value !== element[key]) onChange(element.id, {[key]: value});
+                    }}/>) }
+            </Box>
+            <Divider/>
+        </>}
         {zoneControls && <>
-            <Typography component='h3' variant='body2' color='text.secondary' sx={{fontWeight: 600}}>Zone settings</Typography>
             {zoneControls}
             <Divider/>
         </>}

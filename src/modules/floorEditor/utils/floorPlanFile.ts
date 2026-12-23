@@ -48,7 +48,9 @@ export const decorSchema = z.object({
     }).strict().optional(),
     points: z.array(z.number().finite().min(0).max(100)).min(6).max(24).refine((points) => points.length % 2 === 0).optional(),
     zone: z.object({tableIds: z.array(z.string().min(1).max(100)).max(200),
-        color: z.string().regex(/^#[0-9a-fA-F]{6}$/), visible: z.boolean()}).strict().optional(),
+        color: z.string().regex(/^#[0-9a-fA-F]{6}$/), visible: z.boolean(),
+        labelPosition: z.enum(['top-left', 'top-center', 'top-right', 'center']).optional(),
+        boundsMode: z.literal('drawn').optional()}).strict().optional(),
     ...elementGeometry,
 }).strict();
 

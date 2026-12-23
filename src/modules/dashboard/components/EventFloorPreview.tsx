@@ -6,6 +6,7 @@ import ChevronRight from '@mui/icons-material/ChevronRight';
 import type {EventFloorPreviewProps, FloorStatusCounts} from '@modules/dashboard/types';
 import StructurePreview from '@modules/floorEditor/components/StructurePreview';
 import {DecorThumbnail} from '@modules/floorEditor/components/DecorArtwork';
+import {ZonePreview} from '@modules/floorEditor/components/ZonePreview';
 import {zoneBounds} from '@modules/floorEditor/utils/zoneGeometry';
 import {isAreaType} from '@/utils/floorAreas';
 import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
@@ -264,7 +265,8 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
                                 width: element.width * scale, height: element.height * scale,
                                 transform: `rotate(${element.rotation}deg)`, transformOrigin: 'top left',
                                 zIndex: stack.get('decor:' + element.id),
-                            }}><DecorThumbnail type={element.type} element={element} stretch/></Box>)}
+                            }}>{isAreaType(element.type) ? <ZonePreview element={element}/> :
+                                <DecorThumbnail type={element.type} element={element} stretch/>}</Box>)}
                             {/* Empty state gates on the on-floor set, not the raw
                                 doc count: a map with docs but zero tables intersecting
                                 the canvas renders the notice instead of a blank frame.

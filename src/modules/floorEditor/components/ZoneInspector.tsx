@@ -1,8 +1,12 @@
 import {useState} from 'react';
-import {Box, Button, Checkbox, FormControlLabel, TextField, Typography} from '@mui/material';
+import {Box, Button, Checkbox, Divider, FormControlLabel, TextField, ToggleButton, ToggleButtonGroup, Typography} from '@mui/material';
+import {FormatAlignLeft, FormatAlignCenter, FormatAlignRight, CenterFocusStrong, SelectAll, Check, Checklist} from '@mui/icons-material';
 
 import type {DecorElement, Table} from '@/types/firestore';
 import {tableZone, zoneData, zoneStats} from '@modules/floorEditor/utils/zoneGeometry';
+
+import {InspectorNumberField} from './InspectorNumberField';
+import {InspectorSection} from './InspectorSection';
 
 export function ZoneInspector({element, zones, tables, assigning, onChange, onToggleTable, onAssignMode}: {
     element: DecorElement; zones: DecorElement[]; tables: Table[]; assigning: boolean;
@@ -10,6 +14,7 @@ export function ZoneInspector({element, zones, tables, assigning, onChange, onTo
     onToggleTable: (id: string, tableId: string) => void; onAssignMode: (id: string | null) => void;
 }) {
     const [search, setSearch] = useState('');
+    const [tableListOpen, setTableListOpen] = useState(false);
     const data = zoneData(element);
     const stats = zoneStats(element, tables);
     const matching = tables.filter(({label}) => label.toLowerCase().includes(search.trim().toLowerCase()))
@@ -17,22 +22,42 @@ export function ZoneInspector({element, zones, tables, assigning, onChange, onTo
     const update = (changes: Partial<typeof data>) => onChange(element.id, {zone: {...data, ...changes}});
 
     return <Box sx={{display: 'grid', gap: 1.5}}>
+        <Typography variant='body2'>Area name position</Typography>
+        <ToggleButtonGroup exclusive fullWidth size='small' value={data.labelPosition ?? 'top-left'} disabled={element.locked}
+            onChange={(_, labelPosition: NonNullable<typeof data.labelPosition> | null) => {if (labelPosition) update({labelPosition});}}>
+            {([['top-left', 'Top left', FormatAlignLeft], ['top-center', 'Top center', FormatAlignCenter],
+                ['top-right', 'Top right', FormatAlignRight], ['center', 'Center of zone', CenterFocusStrong]] as const).map(([value, label, Icon]) =>
+                <ToggleButton key={value} value={value} aria-label={label} title={label}><Icon fontSize='small'/></ToggleButton>)}
+        </ToggleButtonGroup>
+        {([['Font size', 'fontSize', 6, 300, 13], ['Opacity (%)', 'opacity', 0, 100, 12]] as const).map(([label, key, min, max, fallback]) => {
+            const value = key === 'opacity' ? Math.round((element.style?.opacity ?? 0.12) * 100) : element.style?.fontSize ?? fallback;
+
+            return <InspectorNumberField key={key} label={label} value={value} min={min} max={max} disabled={element.locked}
+                onChange={(next) => onChange(element.id, {style: {...element.style, [key]: key === 'opacity' ? next / 100 : next}})}/>;
+        })}
         <TextField fullWidth size='small' type='color' label='Zone color' key={data.color} defaultValue={data.color}
             disabled={element.locked} slotProps={{inputLabel: {shrink: true}}} onBlur={(event) => {
                 const color = (event.target as HTMLInputElement).value;
 
                 if (/^#[0-9a-f]{6}$/i.test(color) && color.toLowerCase() !== data.color.toLowerCase()) update({color});
             }}/>
+        <Divider/>
         <FormControlLabel label='Show zone' control={<Checkbox checked={data.visible} disabled={element.locked}
             onChange={(_, visible) => update({visible})}/>}/>
-        <Typography variant='body2' color='text.secondary'>{stats.count} tables · {stats.capacity} seats</Typography>
+        <Typography variant='body1' sx={{color: (theme) => theme.palette.success.light, fontWeight: 600, fontSize: '1rem'}}>
+            {stats.count} {stats.count === 1 ? 'table' : 'tables'} · {stats.capacity} {stats.capacity === 1 ? 'seat' : 'seats'}
+        </Typography>
         <Typography component='h3' variant='body2' sx={{fontWeight: 600}}>Assign tables</Typography>
-        <Button variant='outlined' disabled={element.locked} onClick={() => onAssignMode(assigning ? null : element.id)}>
+        <Button variant='outlined' endIcon={assigning ? <Check/> : <SelectAll/>} disabled={element.locked}
+            onClick={() => onAssignMode(assigning ? null : element.id)}>
             {assigning ? 'Finish canvas selection' : 'Select tables on canvas'}
         </Button>
-        {assigning && <Typography variant='caption' color='text.secondary'>Click tables on the floor to add or remove them.</Typography>}
-        <TextField size='small' fullWidth label='Search tables' value={search} onChange={(event) => setSearch(event.target.value)}/>
-        <Box sx={{display: 'grid', maxHeight: 240, overflowY: 'auto'}}>
+        {assigning && <Typography variant='caption' color='text.secondary'>Drag on the floor to select tables within a rectangle, or click individual tables to add or remove them.</Typography>}
+        <InspectorSection title='Select tables from list' open={tableListOpen} onToggle={() => setTableListOpen(!tableListOpen)}
+            endIcon={<Checklist fontSize='small'/>}>
+          <Box sx={{display: 'grid', gap: 1, px: 1.5}}>
+            <TextField size='small' fullWidth label='Search tables' value={search} onChange={(event) => setSearch(event.target.value)}/>
+            <Box sx={{display: 'grid'}}>
             {matching.map((table) => {
                 const owner = tableZone(zones, table.id);
                 const other = !!owner && owner.id !== element.id;
@@ -42,6 +67,8 @@ export function ZoneInspector({element, zones, tables, assigning, onChange, onTo
                         onChange={() => onToggleTable(element.id, table.id)}/>}/>;
             })}
             {!matching.length && <Typography variant='body2' color='text.secondary'>No matching tables.</Typography>}
-        </Box>
+            </Box>
+          </Box>
+        </InspectorSection>
     </Box>;
 }

@@ -1,5 +1,5 @@
 import React, {useEffect, useState, useCallback, useLayoutEffect, useRef} from 'react';
-import {Stage, Layer, Line, useStrictMode} from 'react-konva';
+import {Stage, Layer, Line, Rect, useStrictMode} from 'react-konva';
 import type Konva from 'konva';
 import {Box} from '@mui/material';
 
@@ -9,12 +9,14 @@ import {StructureLayer} from '@modules/floorEditor/components/StructureLayer';
 import type {FloorCanvasProps, TransformState} from '@modules/floorEditor/types';
 import {MIN_ZOOM, MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
 import {clampPosition} from '@modules/floorEditor/utils/canvasGestures';
+import {zoneRectangle} from '@modules/floorEditor/utils/zoneGeometry';
 
 // ── Gesture constants ──
 const DOUBLE_TAP_THRESHOLD = 300; // ms
 const DOUBLE_TAP_ZOOM_IN_FACTOR = 1.8;
 
 function FloorCanvas({
+    zoneDrawing = false, inspectZoneDraw, onZoneDraw,
     layoutTables,
     structureElements = [], decorElements = [], selectedDecorId, onDecorSelect, onDecorChange, objectOrder, selectedStructureId, onStructureSelect, onStructureChange,
     drawStructureType, onDrawStructure,
@@ -123,7 +125,7 @@ function FloorCanvas({
         if (!stage) return;
 
         // One finger draws the wall. Two fingers still zoom and pan.
-        if (drawStructureType && e.touches.length === 1) return;
+        if ((drawStructureType || zoneDrawing) && e.touches.length === 1) return;
 
         if (editor && !panMode && e.touches.length === 1) {
             const pointer = stage.getPointerPosition();
@@ -206,7 +208,7 @@ function FloorCanvas({
             g.lastTapX = touchX;
             g.lastTapY = touchY;
         }
-    }, [editor, panMode, drawStructureType, stageRef, transformRef, clampAndCommit, containerWidth, containerHeight, roomWidth, roomHeight]);
+    }, [editor, panMode, drawStructureType, zoneDrawing, stageRef, transformRef, clampAndCommit, containerWidth, containerHeight, roomWidth, roomHeight]);
 
     const handleTouchMove = useCallback((e: TouchEvent) => {
         const g = gestureRef.current;
@@ -348,7 +350,7 @@ function FloorCanvas({
     }, [containerWidth, containerHeight, stageRef]);
 
     function startDrawing() {
-        if (drawStructureType) drawStart.current = stageRef.current?.getRelativePointerPosition() ?? null;
+        if (drawStructureType || zoneDrawing) drawStart.current = stageRef.current?.getRelativePointerPosition() ?? null;
     }
 
     const continueDrawing = useCallback(() => {
@@ -366,7 +368,20 @@ function FloorCanvas({
 
         cancelDrawing();
 
-        if (!start || !end || !drawStructureType) return;
+        if (!start || !end) return;
+
+        if (zoneDrawing) {
+            const rect = zoneRectangle(start, end, roomWidth, roomHeight);
+
+            if (rect.width < 8 || rect.height < 8) return;
+            justDrew.current = true;
+            setTimeout(() => {justDrew.current = false;});
+            onZoneDraw?.(rect);
+
+            return;
+        }
+
+        if (!drawStructureType) return;
         // Konva reports the same release as a click, which would deselect the new wall.
         justDrew.current = true;
         setTimeout(() => {justDrew.current = false;});
@@ -379,7 +394,7 @@ function FloorCanvas({
     }
 
     // A second finger means the gesture is a pinch, not a wall.
-    const touchDrawing = drawStructureType ? {
+    const touchDrawing = drawStructureType || zoneDrawing ? {
         onTouchStart: (event: {evt: TouchEvent}) => event.evt.touches.length > 1 ? cancelDrawing() : startDrawing(),
         onTouchMove: continueDrawing,
         onTouchEnd: finishDrawing,
@@ -388,7 +403,7 @@ function FloorCanvas({
 
     // Stage mouse move handler for cursor position tracking
     const handleStageMouseMove = useCallback((event: {evt: MouseEvent}) => {
-        if (drawStart.current && drawStructureType) {
+        if (drawStart.current && (drawStructureType || zoneDrawing)) {
             continueDrawing();
 
             return;
@@ -404,7 +419,7 @@ function FloorCanvas({
         const canvasX = (pointer.x - position.x) / scale;
         const canvasY = (pointer.y - position.y) / scale;
         onMouseMove({x: Math.round(canvasX), y: Math.round(canvasY)});
-    }, [editor, isDragging, isTableDragging, onMouseMove, position.x, position.y, scale, stageRef, drawStructureType, continueDrawing]);
+    }, [editor, isDragging, isTableDragging, onMouseMove, position.x, position.y, scale, stageRef, drawStructureType, zoneDrawing, continueDrawing]);
 
     const setContainer = useCallback((node: HTMLDivElement | null) => {
         localContainerRef.current = node;
@@ -421,7 +436,7 @@ function FloorCanvas({
         <StructureLayer elements={structureElements} decor={decorElements} selectedDecorId={panMode ? null : selectedDecorId}
             onDecorSelect={panMode ? undefined : onDecorSelect} onDecorChange={onDecorChange}
             tables={tables} tableData={tableData} objectOrder={objectOrder} selectedId={panMode ? null : selectedStructureId}
-            editor={!!editor && !!onStructureChange && !previewMode && !drawStructureType}
+            editor={!!editor && !!onStructureChange && !previewMode && !drawStructureType && !zoneDrawing}
             onSelect={panMode ? undefined : onStructureSelect} onChange={onStructureChange}
             roomWidth={roomWidth} roomHeight={roomHeight} snapStep={snapStep ?? gridStep}/>
     );
@@ -449,7 +464,7 @@ function FloorCanvas({
                     scaleY={scale}
                     x={position.x}
                     y={position.y}
-                    draggable={!isTableDragging && !drawStructureType}
+                    draggable={!isTableDragging && !drawStructureType && !zoneDrawing}
                     onMouseDown={startDrawing}
                     onMouseUp={finishDrawing}
                     {...touchDrawing}
@@ -459,7 +474,7 @@ function FloorCanvas({
                     onClick={handleStageClick}
                     onTap={handleStageClick}
                     onMouseMove={handleStageMouseMove}
-                    style={{cursor: drawStructureType ? 'crosshair' : editor && !panMode && !isDragging ? 'default' : cursorStyle}}
+                    style={{cursor: drawStructureType || zoneDrawing ? 'crosshair' : editor && !panMode && !isDragging ? 'default' : cursorStyle}}
                 >
                     {/* Bottom layer: Grid + room background */}
                     <Layer>
@@ -487,7 +502,7 @@ function FloorCanvas({
                             highlightSelectedTable={highlightSelectedTable}
                             visibleTableIds={visibleTableIds}
                             tableClickable={tableClickable}
-                            onTableClick={drawStructureType || panMode ? undefined : onTableClick}
+                            onTableClick={drawStructureType || panMode ? undefined : (id) => {if (!justDrew.current) onTableClick?.(id);}}
                             onTableDragStart={handleTableDragStart}
                             onTableDragEnd={handleTableDragEnd}
                             onFloorMapChange={onFloorMapChange}
@@ -498,6 +513,13 @@ function FloorCanvas({
                             tableStatusOverride={tableStatusOverride}
                         />
                     ) : <Layer>{renderScene()}</Layer>}
+                    {drawStart.current && drawEnd && zoneDrawing && (() => {
+                        const rect = zoneRectangle(drawStart.current, drawEnd, roomWidth, roomHeight);
+                        const invalid = inspectZoneDraw?.(rect);
+
+                        return <Layer listening={false}><Rect {...rect} fill={invalid ? '#EF4444' : '#6366F1'} opacity={0.25}/>
+                            <Rect {...rect} stroke={invalid ? '#EF4444' : '#5B8CFF'} strokeWidth={2}/></Layer>;
+                    })()}
                     {drawStart.current && drawEnd && drawStructureType && <Layer listening={false}>
                         <Line points={[drawStart.current.x, drawStart.current.y, drawEnd.x, drawEnd.y]}
                             stroke='#5B8CFF' strokeWidth={3} dash={[8, 5]}/>

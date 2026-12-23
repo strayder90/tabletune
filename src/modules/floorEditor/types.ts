@@ -173,6 +173,9 @@ export interface KonvaDragEvent {
 
 // ── Component Props ──
 export interface FloorCanvasProps {
+    zoneDrawing?: boolean;
+    inspectZoneDraw?: (rect: import('@modules/floorEditor/utils/zoneGeometry').ZoneRect) => boolean;
+    onZoneDraw?: (rect: import('@modules/floorEditor/utils/zoneGeometry').ZoneRect) => void;
     layoutTables?: import('@/types/firestore').Table[];
     decorElements?: import('@/types/firestore').DecorElement[];
     selectedDecorId?: string | null;

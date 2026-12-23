@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 
 import type {DecorElement, Table} from '@/types/firestore';
-import {tableZone, toggleZoneTable, zoneBounds, zoneStats} from '@modules/floorEditor/utils/zoneGeometry';
+import {inspectZoneRectangle, tableZone, toggleZoneTable, zoneBounds, zoneLabelLayout, zoneRectangle, zoneStats} from '@modules/floorEditor/utils/zoneGeometry';
 
 const zone: DecorElement = {id: 'z1', type: 'zone', name: 'Dining', x: 0, y: 0, width: 100, height: 80,
     rotation: 0, locked: false, zone: {tableIds: ['t1'], color: '#123456', visible: false}};
@@ -10,6 +10,28 @@ const table: Table = {id: 't1', venueId: 'v', floorMapId: 'f', label: 'T1', shap
     positionX: 100, positionY: 100, width: 80, height: 40, rotation: 90, createdAt: '', updatedAt: ''};
 
 describe('zone assignments', () => {
+    it('keeps drawn boundaries and applies label alignment, size and opacity', () => {
+        const drawn: DecorElement = {...zone, x: 20, y: 30, width: 250, height: 180,
+            style: {fontSize: 24, opacity: 0.4}, zone: {...zone.zone!, boundsMode: 'drawn', labelPosition: 'center'}};
+
+        expect(zoneBounds(drawn, [table], 900, 700)).toEqual({x: 20, y: 30, width: 250, height: 180});
+        expect(zoneLabelLayout(drawn, 250, 180)).toMatchObject({align: 'center', verticalAlign: 'middle', fontSize: 24, opacity: 0.4});
+        expect(zoneLabelLayout({...drawn, zone: {...drawn.zone!, labelPosition: 'top-right'}}, 250, 180))
+            .toMatchObject({align: 'right', verticalAlign: 'top'});
+    });
+    it('normalizes and clamps a rectangle drawn in either direction', () => {
+        expect(zoneRectangle({x: 150, y: 120}, {x: -10, y: 20}, 200, 100))
+            .toEqual({x: 0, y: 20, width: 150, height: 80});
+    });
+
+    it('selects enclosed table centers and rejects overlap with another zone, including hidden zones', () => {
+        const rect = {x: 60, y: 80, width: 100, height: 100};
+
+        expect(inspectZoneRectangle(rect, 'z2', [zone, second], [table], 900, 700))
+            .toEqual({tableIds: ['t1'], invalid: true});
+        expect(inspectZoneRectangle(rect, 'z1', [zone, second], [table], 900, 700))
+            .toEqual({tableIds: ['t1'], invalid: false});
+    });
     it('prevents assigning a table already owned by a hidden zone', () => {
         const zones = [zone, second];
 

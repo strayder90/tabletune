@@ -18,11 +18,14 @@ const table: Table = {
 describe('portable floor plans', () => {
     it('exports zone memberships by table index and rejects overlapping or missing assignments', () => {
         const zone = {id: 'zone', type: 'zone' as const, name: 'Dining', x: 10, y: 20, width: 100, height: 80,
-            rotation: 0, locked: false, zone: {tableIds: ['table-1', 'deleted'], color: '#123456', visible: true}};
+            rotation: 0, locked: false, style: {fontSize: 22, opacity: 0.35}, zone: {tableIds: ['table-1', 'deleted'],
+                color: '#123456', visible: true, labelPosition: 'center' as const, boundsMode: 'drawn' as const}};
         const plan = serializeFloorPlan({...floor, decorElements: [zone]}, [table]);
         const imported = parseFloorPlanFile(JSON.stringify(plan));
 
         expect(imported.floor.decorElements?.[0].zone?.tableIds).toEqual(['table:0']);
+        expect(imported.floor.decorElements?.[0]).toMatchObject({style: {fontSize: 22, opacity: 0.35},
+            zone: {labelPosition: 'center', boundsMode: 'drawn'}});
         const duplicate = {...imported.floor.decorElements![0], id: 'other'};
         expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor,
             decorElements: [...plan.floor.decorElements!, duplicate]}}))).toThrow('multiple zones');

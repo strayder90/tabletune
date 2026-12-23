@@ -118,7 +118,8 @@ export interface DecorElement {
     style?: ShapeStyle;
     /** Polygon vertices in local coordinates, expressed as percentages of the bounding box. */
     points?: number[];
-    zone?: {tableIds: string[]; color: string; visible: boolean};
+    zone?: {tableIds: string[]; color: string; visible: boolean;
+        labelPosition?: 'top-left' | 'top-center' | 'top-right' | 'center'; boundsMode?: 'drawn'};
     x: number;
     y: number;
     width: number;

@@ -23,7 +23,7 @@ import {boundTable, findPlacement, nextTableLabel} from '@modules/floorEditor/ut
 import {applyStructureChange, attachToWall, detachOpenings, drawWall, dropPosition, makeStructure, MAX_STRUCTURES} from '@modules/floorEditor/utils/structureGeometry';
 import type {CanvasViewportRef, CursorPosition, PlaceTableParams} from '@modules/floorEditor/types';
 import {DECOR_CATALOG} from '@modules/floorEditor/utils/decorArtwork';
-import {toggleZoneTable, zoneData} from '@modules/floorEditor/utils/zoneGeometry';
+import {inspectZoneRectangle, toggleZoneTable, zoneBounds, zoneData, type ZoneRect} from '@modules/floorEditor/utils/zoneGeometry';
 import {tableFootprint} from '@modules/floorEditor/utils/tableUtils';
 
 import StatusBar from './StatusBar';
@@ -189,6 +189,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         setError(null);
         edits.updateFloor({decorElements: [...decor, element]});
         selectDecor(element.id);
+
+        if (type === 'zone') setZoneAssignId(element.id);
     }
 
     function duplicateDecor(id: string) {
@@ -214,9 +216,55 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
 
     function toggleTableInZone(zoneId: string, tableId: string) {
         if (!canUpdateFloor || !tables?.some(({id}) => id === tableId)) return;
+
+        const zone = zones.find(({id}) => id === zoneId);
+
+        if (zone?.zone?.boundsMode === 'drawn' && !zone.zone.tableIds.includes(tableId)) {
+            const tableBounds = zoneBounds({...zone, zone: {...zone.zone, boundsMode: undefined, tableIds: [tableId]}}, tables, roomWidth, roomHeight);
+
+            if (tableBounds) {
+                const x = Math.min(zone.x, tableBounds.x), y = Math.min(zone.y, tableBounds.y);
+                const rect = {x, y, width: Math.max(zone.x + zone.width, tableBounds.x + tableBounds.width) - x,
+                    height: Math.max(zone.y + zone.height, tableBounds.y + tableBounds.height) - y};
+                const result = inspectZoneRectangle(rect, zoneId, zones, tables, roomWidth, roomHeight);
+
+                if (result.invalid) {
+                    setError('Zones cannot overlap or include tables assigned to another zone.');
+
+                    return;
+                }
+
+                if (rect.x !== zone.x || rect.y !== zone.y || rect.width !== zone.width || rect.height !== zone.height) {
+                    edits.updateFloor({decorElements: decor.map((item) => item.id === zoneId ? {...item, ...rect,
+                        zone: {...zone.zone!, tableIds: result.tableIds}} : item)});
+
+                    return;
+                }
+            }
+        }
         const next = toggleZoneTable(decor, zoneId, tableId);
 
         if (next !== decor) edits.updateFloor({decorElements: next});
+    }
+
+    function inspectDraw(rect: ZoneRect) {
+        return !!zoneAssignId && inspectZoneRectangle(rect, zoneAssignId, zones, tables ?? [], roomWidth, roomHeight).invalid;
+    }
+
+    function finishZoneDraw(rect: ZoneRect) {
+        const zone = zones.find(({id}) => id === zoneAssignId);
+
+        if (!zone || zone.locked || !canUpdateFloor) return;
+        const result = inspectZoneRectangle(rect, zone.id, zones, tables ?? [], roomWidth, roomHeight);
+
+        if (result.invalid) {
+            setError('Zones cannot overlap or include tables assigned to another zone.');
+
+            return;
+        }
+        setError(null);
+        edits.updateFloor({decorElements: decor.map((item) => item.id === zone.id ? {...item, ...rect, rotation: 0,
+            zone: {...zoneData(item), tableIds: result.tableIds, boundsMode: 'drawn'}} : item)});
     }
 
     function setZoneVisibility(id: string, visible: boolean) {
@@ -522,6 +570,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             onDragOver={(event) => {if (event.dataTransfer.types.includes(FLOOR_DRAG_TYPE) || event.dataTransfer.types.includes(DECOR_DRAG_TYPE) ||
                 event.dataTransfer.types.includes(STRUCTURE_DRAG_TYPE)) event.preventDefault();}} onDrop={drop}>
             <FloorCanvas editor eventId={eventId} floorMapId={floorMapId} venueId={venueId}
+                zoneDrawing={!!zoneAssignId} inspectZoneDraw={inspectDraw} onZoneDraw={finishZoneDraw}
                 structureElements={structures} decorElements={decor} selectedDecorId={selectedDecorId}
                 onDecorSelect={canUpdateFloor ? selectDecor : undefined} onDecorChange={canUpdateFloor ? changeDecor : undefined}
                 objectOrder={workingMap?.objectOrder} selectedStructureId={selectedStructureId}

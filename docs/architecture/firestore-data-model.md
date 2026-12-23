@@ -232,8 +232,9 @@ Saturday VIP", "New Year's Eve"), but only one can be active at a time. Tables r
 `floorMapId`.
 
 The floor map is a single canvas covering the entire venue. Zones are stored within `decorElements` on the floor
-document. Their optional `zone` data holds table IDs, color and visibility. Table membership is exclusive across
-zones. Boundaries are derived from assigned tables, and reservations continue to reference individual tables.
+document. Their optional `zone` data holds table IDs, color, visibility, label position and drawn-bounds mode.
+Table membership is exclusive across zones. Boundaries can be drawn or derived from assigned tables, and
+reservations continue to reference individual tables.
 
 **Firestore schema:**
 

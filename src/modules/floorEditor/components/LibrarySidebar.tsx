@@ -1,7 +1,7 @@
 import {useState, type ReactNode} from 'react';
 import {BrickWall} from 'lucide-react';
-import {Box, ButtonBase, InputAdornment, TextField, Typography} from '@mui/material';
-import {CategoryOutlined, ChairOutlined, InterestsOutlined, LayersOutlined, NearMeOutlined, Search} from '@mui/icons-material';
+import {Box, ButtonBase, TextField, Typography} from '@mui/material';
+import {CategoryOutlined, ChairOutlined, InterestsOutlined, LayersOutlined, NearMeOutlined} from '@mui/icons-material';
 
 import {LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
 import {DECOR_CATALOG} from '@modules/floorEditor/utils/decorArtwork';
@@ -43,9 +43,9 @@ function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpd
         <Box sx={{px: 1.75, py: 1.4}}>
             <Typography sx={{fontSize: 18, fontWeight: 650}}>Library</Typography>
         </Box>
-        <TextField fullWidth size='small' placeholder='Search elements' value={search} onChange={(e) => setSearch(e.target.value)}
-            slotProps={{htmlInput: {'aria-label': 'Search elements'}, input: {startAdornment: <InputAdornment position='start'><Search fontSize='small'/></InputAdornment>}}}
-            sx={{mb: 2, mx: 1.75, width: 'calc(100% - 28px)'}}/>
+        <Box sx={{px: 1.75, mb: 2}}>
+            <TextField fullWidth size='small' label='Search elements' value={search} onChange={(e) => setSearch(e.target.value)}/>
+        </Box>
         {onPlaceStructure && onDrawStructure && (matches('Structure') || matches('Draw wall') || STRUCTURE_TYPES.some(matches)) &&
             <Section title='Structure' icon={<BrickWall size={20} strokeWidth={1.8}/>} forceOpen={!!query}>
                 <StructureLibrary canEdit={canUpdateFloor} onPlace={onPlaceStructure} onStartDraw={onDrawStructure}

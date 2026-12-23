@@ -4,7 +4,7 @@ import {Circle, Group, Path, Rect, Text} from 'react-konva';
 
 import type {DecorElement, StructureElement, StructureType, Table} from '@/types/firestore';
 import {isAreaType} from '@/utils/floorAreas';
-import {zoneBounds} from '@modules/floorEditor/utils/zoneGeometry';
+import {inspectZoneRectangle, zoneBounds, zoneData, type ZoneRect} from '@modules/floorEditor/utils/zoneGeometry';
 import {floorOrder} from '@/utils/floorOrder';
 import {drawWall, dropPosition, transformedStructure, wallEndpoints} from '@modules/floorEditor/utils/structureGeometry';
 import {STRUCTURE_LABEL, structureAppearance} from '@modules/floorEditor/utils/structureAppearance';
@@ -60,9 +60,13 @@ export function StructureLayer({elements, decor = [], selectedDecorId, onDecorSe
         if (decoration && isAreaType(decoration.type)) {
             if (decoration.zone?.visible === false) return null;
             const bounds = zoneBounds(decoration, tableData, roomWidth, roomHeight);
+            const inspect = (rect: ZoneRect) => inspectZoneRectangle(rect, decoration.id, decor, tableData, roomWidth, roomHeight);
 
             if (bounds) return <ZoneBoundary key={key} element={decoration} bounds={bounds}
-                selected={editor && selectedDecorId === decoration.id} onSelect={editor ? onDecorSelect : undefined}/>;
+                selected={editor && selectedDecorId === decoration.id} onSelect={editor ? onDecorSelect : undefined}
+                roomWidth={roomWidth} roomHeight={roomHeight} inspectMove={(rect) => inspect(rect).invalid}
+                onMove={editor && onDecorChange ? (rect) => onDecorChange(decoration.id,
+                    {...rect, zone: {...zoneData(decoration), tableIds: inspect(rect).tableIds}}) : undefined}/>;
         }
 
         if (decoration) return <DecorObject key={key} element={decoration} selected={editor && selectedDecorId === decoration.id}

@@ -9,6 +9,7 @@ import {snapToGrid} from '@modules/floorEditor/utils/snapUtils';
 import {tableFootprint} from '@modules/floorEditor/utils/tableUtils';
 import {isShapeType} from '@modules/floorEditor/utils/decorArtwork';
 import {regularPolygon} from '@modules/floorEditor/utils/shapeStyle';
+import {zoneLabelLayout} from '@modules/floorEditor/utils/zoneGeometry';
 
 import {CanvasHandles} from './EditorTable';
 import {DecorArtwork} from './DecorArtwork';
@@ -24,6 +25,7 @@ export function DecorObject({element, selected, editor, roomWidth, roomHeight, s
     const room = {roomWidth, roomHeight};
     const points = element.points ?? regularPolygon();
     const area = zoneAppearance(element);
+    const label = zoneLabelLayout(element, width, height);
 
     if (area && element.zone?.visible === false) return null;
 
@@ -39,11 +41,12 @@ export function DecorObject({element, selected, editor, roomWidth, roomHeight, s
                 onChange?.(id, position);
             }}>
             {area ? <>
-                <Rect width={width} height={height} fill={area.fill} opacity={0.12} listening={editor}/>
+                <Rect width={width} height={height} fill={area.fill} opacity={label.opacity} listening={editor}/>
                 <Rect width={width} height={height} stroke={selected ? '#5B8CFF' : area.stroke}
-                    strokeWidth={2} dash={[7, 5]} hitStrokeWidth={12}/>
-                <Text x={8} y={7} width={Math.max(1, width - 16)} text={element.name || area.name}
-                    fontSize={13} fontStyle='bold' fill={area.text} ellipsis wrap='none'/>
+                    strokeWidth={selected ? 2 : 1} opacity={selected ? 1 : 0.65} hitStrokeWidth={12}/>
+                <Text x={label.x} y={label.y} width={label.width} height={label.height} align={label.align}
+                    verticalAlign={label.verticalAlign} text={element.name || area.name}
+                    fontSize={label.fontSize} fontStyle='bold' fill={area.text} ellipsis wrap='none'/>
             </> : isShapeType(type) ? <>
                 <Rect width={width} height={height} fill='rgba(0,0,0,0)'/>
                 <ShapeArtwork element={{...element, type}} width={width} height={height}/>

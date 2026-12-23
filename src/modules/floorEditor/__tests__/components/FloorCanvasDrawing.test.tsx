@@ -7,6 +7,8 @@ import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
 
 type TouchHandler = (event: {evt: {touches: unknown[]}}) => void;
 interface StageProps {
+    onMouseDown: () => void;
+    onMouseUp: () => void;
     onTouchStart: TouchHandler;
     onTouchMove: TouchHandler;
     onTouchEnd: TouchHandler;
@@ -30,23 +32,40 @@ vi.mock('react-konva', () => ({
 const stage = () => konva.stage as StageProps;
 const fingers = (count: number) => ({evt: {touches: Array.from({length: count})}});
 
-function setup() {
+function setup(zoneDrawing = false, invalid = false) {
     const onDrawStructure = vi.fn();
+    const onZoneDraw = vi.fn();
     const onCanvasClick = vi.fn();
     const transformRef = {current: {x: 0, y: 0, scale: 1}};
     const stageRef = {current: {draggable: vi.fn(), getRelativePointerPosition: () => konva.pointer,
         x: vi.fn(), y: vi.fn(), scaleX: vi.fn(), scaleY: vi.fn(), batchDraw: vi.fn(), width: vi.fn(), height: vi.fn(),
     } as unknown as Konva.Stage};
 
-    render(<FloorCanvas editor drawStructureType='wall' onDrawStructure={onDrawStructure} onCanvasClick={onCanvasClick} eventId='' gridStep={8}
+    render(<FloorCanvas editor zoneDrawing={zoneDrawing} inspectZoneDraw={() => invalid} onZoneDraw={onZoneDraw}
+        drawStructureType={zoneDrawing ? undefined : 'wall'} onDrawStructure={onDrawStructure} onCanvasClick={onCanvasClick} eventId='' gridStep={8}
         canvasViewportRef={{current: {scale: 1, position: {x: 0, y: 0}, containerSize: {width: 800, height: 600}}}}
         panBoundsConfig={{roomWidth: 900, roomHeight: 600, padding: 50}} roomWidth={900} roomHeight={600}
         stageRef={stageRef} canvasContainerRef={vi.fn()} containerWidth={800} containerHeight={600}
         scale={1} position={{x: 0, y: 0}} handleWheel={vi.fn()} handleDragStart={vi.fn()} handleDragEnd={vi.fn()}
         isDragging={false} transformRef={transformRef} commitTransform={vi.fn()}/>);
 
-    return {onDrawStructure, onCanvasClick, transformRef};
+    return {onDrawStructure, onZoneDraw, onCanvasClick, transformRef};
 }
+
+describe('drawing zone boundaries', () => {
+    it('sends a normalized rectangle on release and ignores clicks', () => {
+        const {onZoneDraw} = setup(true);
+
+        konva.pointer = {x: 150, y: 120};
+        act(() => stage().onMouseDown());
+        konva.pointer = {x: 30, y: 40};
+        act(() => stage().onMouseUp());
+        expect(onZoneDraw).toHaveBeenCalledExactlyOnceWith({x: 30, y: 40, width: 120, height: 80});
+
+        act(() => {stage().onMouseDown(); stage().onMouseUp();});
+        expect(onZoneDraw).toHaveBeenCalledOnce();
+    });
+});
 
 describe('drawing walls by touch', () => {
     beforeEach(() => {

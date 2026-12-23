@@ -63,9 +63,15 @@ Elevator and Service Station use illustrated artwork and the regular decoration 
 ## Zones and regions
 
 Use Zones & Regions to add a zone, rename it, change its color or hide its boundary. Assign tables in Properties
-by searching the table list or selecting them on the canvas. A table can belong to only one zone, including hidden
-zones. The boundary automatically fits the assigned tables' rotated footprints with padding. The library shows table
-and seat counts. Named area features can also contain table assignments.
+by opening Select tables from list or dragging a rectangle on the canvas. The list starts collapsed and supports search.
+Drawing selects tables whose visual centres fall
+inside the rectangle. Click individual tables to add or remove them. A table can belong to only one zone, including
+hidden zones. Drawing or moving a zone rejects overlaps with other zones and tables assigned elsewhere. A selected
+drawn zone can be moved on the canvas. Older zones without drawn bounds fit assigned tables' rotated footprints
+with padding. The library shows table and seat counts. Named area features can also contain table assignments.
+
+Properties provides top-left, top-centre, top-right and centre label positions, font size and opacity. Saved boundaries
+use solid borders. The table picker scrolls with the sidebar.
 
 Zones group tables for display and do not change individual reservations. Operational floor maps and the dashboard
 preview render zone boundaries. New event snapshots capture table IDs with the zone assignments so their layouts
@@ -84,7 +90,9 @@ from the Library, then use Properties to adjust geometry, rotation and styling. 
 border thickness and opacity where applicable. Rectangles also support corner radius. Text labels and direction
 indicators support label text, font size, weight and alignment. Polygons support 3–12 sides and draggable vertex handles.
 Circles keep equal width and height when resized.
-Properties groups geometry under Position & size, with a divider after it for tables, structures and decorations.
+Properties groups geometry under Position & size for tables, structures and decorations, with a divider after it.
+Zones use their boundary controls instead of numeric position fields. Zone color follows opacity, and a divider
+separates the appearance controls from Show zone.
 Structures and Basic Shapes have an Appearance section. For Basic Shapes, opacity is at the end of that section.
 
 Shapes use `decorElements` and share the same layer controls, undo/redo, event snapshots and version 2 JSON import/export
