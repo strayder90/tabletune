@@ -100,10 +100,6 @@ const NAV_SECTIONS: NavSection[] = [
     },
 ];
 
-const DEFAULT_EXPANDED_SECTIONS: Record<string, boolean> = Object.fromEntries(
-    NAV_SECTIONS.map(({id}) => [id, id === 'dashboard'])
-);
-
 function getIconForNavItem(item: NavItem): React.JSX.Element {
     switch (item.path) {
         case '/venues':
@@ -148,6 +144,13 @@ function isActiveNavPath(path: string, pathname: string): boolean {
     return pathname === path || pathname.startsWith(path + '/');
 }
 
+/** Only the current page's section starts open; pages outside the menu fall back to Dashboard. */
+function initialExpandedSections(pathname: string): Record<string, boolean> {
+    const current = NAV_SECTIONS.find(({items}) => items.some((item) => isActiveNavPath(item.path, pathname)));
+
+    return {[current?.id ?? 'dashboard']: true};
+}
+
 function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Element {
     const location = useLocation();
     const navigate = useNavigate();
@@ -157,7 +160,8 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const now = useMemo(() => new Date(), []);
     const {info: buildInfo, error: buildError} = useBuildInfo();
     const [buildErrorDismissed, setBuildErrorDismissed] = useState(false);
-    const [expanded, setExpanded] = useState<Record<string, boolean>>(() => ({...DEFAULT_EXPANDED_SECTIONS}));
+    const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+    const [shownFor, setShownFor] = useState<string | null>(null);
     const [languageExpanded, setLanguageExpanded] = useState(false);
     const [language, setLanguage] = useState<LanguagePreference>(() => readLanguagePreference(user?.uid));
     const permissions = usePermissionGate();
@@ -180,12 +184,17 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const displayName = (user?.name?.trim() || user?.email?.split('@')[0] || 'Operator')
         .replace(/^(\w)/, (c) => c.toUpperCase());
 
-    useEffect(() => {
-        if (open) {
-            setExpanded({...DEFAULT_EXPANDED_SECTIONS});
+    // Reset while rendering, not in an effect, so the drawer slides in with the right section already open.
+    const openedOn = open ? location.pathname : null;
+
+    if (openedOn !== shownFor) {
+        setShownFor(openedOn);
+
+        if (openedOn !== null) {
+            setExpanded(initialExpandedSections(openedOn));
             setLanguageExpanded(false);
         }
-    }, [open]);
+    }
 
     useEffect(() => {
         setLanguage(readLanguagePreference(user?.uid));
@@ -262,7 +271,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
             <Box sx={{flex: 1, minHeight: 0, overflowY: 'auto', px: 2, pb: 2, display: 'flex', flexDirection: 'column', gap: 1.5}}>
                 {visibleSections.map((section) => (
                 <DrawerSection key={section.id}>
-                    <DrawerSectionHeader aria-label={`Toggle ${section.title} section`} aria-expanded={expanded[section.id]}
+                    <DrawerSectionHeader aria-label={`Toggle ${section.title} section`} aria-expanded={!!expanded[section.id]}
                         onClick={() => setExpanded((previous) => ({...previous, [section.id]: !previous[section.id]}))}>
                         <Box sx={{display: 'flex', color: section.id === 'dashboard' ? 'primary.light' : 'text.secondary'}}>{sectionIcon(section.id)}</Box>
                         {section.title}
@@ -270,7 +279,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                             {expanded[section.id] ? <ExpandLessRounded /> : <ExpandMoreRounded />}
                         </Box>
                     </DrawerSectionHeader>
-                    <Collapse in={expanded[section.id]} timeout={200} unmountOnExit>
+                    <Collapse in={!!expanded[section.id]} timeout={200} unmountOnExit>
                     <List disablePadding sx={{borderTop: '1px solid', borderColor: 'borderPrimary', px: 0.75, py: 0.75}}>
                         {section.items.map((item) => (
                             <ListItemButton

@@ -115,7 +115,8 @@ after it opens.
 - **Closes on backdrop**: Clicking outside the drawer or pressing Escape closes it
 - **Active state**: The current route has a gradient highlight when its section is expanded.
 - **Sections**: Each visible section is a collapsible card with a header icon and an expanded-state indicator. Every time
-  the drawer opens, only Dashboard starts expanded. Other sections start collapsed, including the current route's section.
+  the drawer opens, only the section containing the current page is expanded, including on its subpages. Moving to a page
+  in another section expands that one instead. Pages outside the menu fall back to Dashboard.
 - **Language**: The collapsed Language section offers English, German, Serbian and Turkish. The selection is saved
   for the signed-in user on this device and defaults to English. Translations are pending, so selecting a language
   does not change the app's displayed text yet.

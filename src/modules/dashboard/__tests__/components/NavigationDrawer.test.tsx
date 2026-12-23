@@ -1,7 +1,7 @@
 import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter, useNavigate} from 'react-router-dom';
 
 // eslint-disable-next-line import/order
 import {ThemeProvider} from '@utils/mui';
@@ -150,6 +150,43 @@ describe('NavigationDrawer', () => {
         expect(screen.queryByText('Events')).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', {name: 'Toggle Operations section'}));
         expect(screen.getByText('Events')).toBeInTheDocument();
+    });
+
+    test('keeps the current page section open on reopening and switches it after moving to another section', () => {
+        function Harness() {
+            const [open, setOpen] = React.useState(true);
+            const navigate = useNavigate();
+
+            return <>
+                <button onClick={() => setOpen(true)}>Open menu</button>
+                <button onClick={() => navigate('/operations/events/e1/floors/f1')}>Open event floor</button>
+                <NavigationDrawer open={open} onClose={() => setOpen(false)} />
+            </>;
+        }
+
+        render(<MemoryRouter initialEntries={['/dashboard']}><ThemeProvider><Harness /></ThemeProvider></MemoryRouter>);
+
+        function expectOnlyOpen(title: string) {
+            const open = screen.getAllByRole('button', {name: /Toggle .+ section/})
+                .filter((section) => section.getAttribute('aria-expanded') === 'true');
+
+            expect(open).toHaveLength(1);
+            expect(open[0]).toHaveAccessibleName(`Toggle ${title} section`);
+        }
+
+        function visit(section: string, item: string) {
+            fireEvent.click(screen.getByRole('button', {name: `Toggle ${section} section`}));
+            fireEvent.click(screen.getByText(item));
+            fireEvent.click(screen.getByText('Open menu'));
+        }
+
+        expectOnlyOpen('Dashboard');
+        visit('Operations', 'Events');
+        expectOnlyOpen('Operations');
+        fireEvent.click(screen.getByText('Open event floor'));
+        expectOnlyOpen('Operations');
+        visit('Administration', 'Staff/Users');
+        expectOnlyOpen('Administration');
     });
 
     test('offers the four languages and remembers the selection on this device for the user', () => {
