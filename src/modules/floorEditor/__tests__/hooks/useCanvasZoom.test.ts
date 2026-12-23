@@ -947,7 +947,7 @@ describe('useCanvasZoom', () => {
     });
 
     describe('preview mode', () => {
-        test('centers room directly when container size changes in preview mode', () => {
+        test('preserves the viewport center as the preview container changes size', () => {
             const initialContainer = {width: 1200, height: 900};
 
             const {result, rerender} = renderHook(
@@ -1020,7 +1020,7 @@ describe('useCanvasZoom', () => {
             expect(result.current.position.y).not.toBeNaN();
         });
 
-        test('preview mode centers with container size change using fallback defaults', () => {
+        test('preserves the viewed point in preview without room dimensions', () => {
             const initialContainer = {width: 1200, height: 900};
 
             // No roomWidth/roomHeight or panBoundsConfig — falls back to 900x1305 defaults
@@ -1032,13 +1032,14 @@ describe('useCanvasZoom', () => {
 
             // Auto-fit doesn't fire without room dimensions
             expect(result.current.scale).toBe(1);
+            act(() => result.current.updatePanBy(25, -10));
+            const previous = result.current.position;
 
             const newContainer = {width: 1400, height: 1000};
             rerender({cs: newContainer, pm: true});
 
-            // Should use fallback defaults (900x1305) for centering
-            const expectedX = (1400 - 900) / 2;
-            const expectedY = (1000 - 1305) / 2;
+            const expectedX = previous.x + 100;
+            const expectedY = previous.y + 50;
 
             expect(result.current.position.x).toBeCloseTo(expectedX, 0);
             expect(result.current.position.y).toBeCloseTo(expectedY, 0);

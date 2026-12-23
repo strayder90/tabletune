@@ -53,9 +53,6 @@ function FloorEditorTopBar({
                 {isPreviewMode ? 'Exit preview' : 'Preview'}
             </Button>
             {!isPreviewMode && <>
-                {dirty && <Button size='small' variant='outlined' color='inherit' startIcon={<DeleteOutlined/>} disabled={busy || partial} onClick={onDiscard}
-                    sx={{textTransform: 'none', height: 32, color: 'primary.light', borderColor: 'primary.main',
-                        '&:hover': {borderColor: 'primary.light'}}}>Discard</Button>}
                 <Button size='small' variant='contained' startIcon={<SaveOutlined/>} disabled={!dirty || busy} onClick={onSave}
                     sx={{textTransform: 'none', height: 32}}>Save</Button>
                 <Button size='small' variant='contained' startIcon={<CheckRounded/>} disabled={busy} onClick={onExit}
@@ -93,6 +90,10 @@ function FloorEditorTopBar({
                 <ViewSidebarOutlined sx={{transform: 'scaleX(-1)'}}/></IconButton></Tooltip>}
             <IconButton aria-label='Undo' title='Undo' disabled={!onUndo} onClick={onUndo}><UndoRounded/></IconButton>
             <IconButton aria-label='Redo' title='Redo' disabled={!onRedo} onClick={onRedo}><RedoRounded/></IconButton>
+            <Divider orientation='vertical' sx={{height: 22, mx: 0.5}}/>
+            <Button size='small' variant='outlined' color='inherit' startIcon={<DeleteOutlined/>} disabled={!dirty || busy || partial} onClick={onDiscard}
+                sx={{textTransform: 'none', height: 30, color: 'primary.light', borderColor: 'primary.main', whiteSpace: 'nowrap',
+                    '&:hover': {borderColor: 'primary.light'}}}>Discard</Button>
             <Divider orientation='vertical' sx={{height: 22, mx: 0.5}}/>
             <Tooltip title='Select'><IconButton aria-label='Select' aria-pressed={!panMode && !drawing} onClick={() => onPanMode?.(false)}><NearMeOutlined sx={{transform: 'rotate(-90deg)'}}/></IconButton></Tooltip>
             <Tooltip title='Pan'><IconButton aria-label='Pan' aria-pressed={!!panMode} onClick={() => onPanMode?.(true)}><PanToolOutlined fontSize='small'/></IconButton></Tooltip>

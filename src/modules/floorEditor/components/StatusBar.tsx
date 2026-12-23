@@ -1,5 +1,5 @@
 import React from 'react';
-import {Box, Typography, Switch, FormControlLabel} from '@mui/material';
+import {Box, Typography, Switch, FormControlLabel, Tooltip} from '@mui/material';
 import {LayersOutlined, TableRestaurantOutlined} from '@mui/icons-material';
 
 import type {StatusBarProps} from '@modules/floorEditor/types';
@@ -35,9 +35,12 @@ function StatusBar({cursorPosition, zoomPercent, tableCount, floorName, snap, on
                     ? `x: ${cursorPosition.x}  y: ${cursorPosition.y}  |  Zoom: ${zoomPercent}%`
                     : `Zoom: ${zoomPercent}%`}
             </Typography>
-            {onSnapChange && <FormControlLabel labelPlacement='start' label='Snap to grid'
-                sx={{m: 0, gap: 1, whiteSpace: 'nowrap', '& .MuiTypography-root': {fontSize: 13}}}
-                control={<Switch size='small' checked={snap} onChange={(e) => onSnapChange(e.target.checked)}/>}/>}
+            {onSnapChange && <Tooltip title='When on, objects snap to grid lines as you place or move them.' describeChild arrow>
+                <FormControlLabel labelPlacement='start' label='Snap to grid'
+                    sx={{m: 0, gap: 1, whiteSpace: 'nowrap', '& .MuiTypography-root': {fontSize: 13}}}
+                    control={<Switch size='small' checked={snap} slotProps={{input: {'aria-label': 'Snap to grid'}}}
+                        onChange={(e) => onSnapChange(e.target.checked)}/>}/>
+            </Tooltip>}
         </Box>
     );
 }

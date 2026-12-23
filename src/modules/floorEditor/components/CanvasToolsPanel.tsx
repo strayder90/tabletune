@@ -1,4 +1,4 @@
-import {Box, Button, FormControlLabel, Switch, Typography} from '@mui/material';
+import {Box, Button, Switch, Tooltip, Typography} from '@mui/material';
 import {AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter, Lock, MousePointer2, Ruler} from 'lucide-react';
 
 import type {LayoutAction, ToolMode} from '@modules/floorEditor/utils/canvasTools';
@@ -48,7 +48,12 @@ export function CanvasToolsPanel({mode = 'select', count = 0, onMode, onLayout, 
         </Box>
         <Button size='small' variant='outlined' disabled={!canLock} startIcon={<Lock size={16}/>}
             onClick={onLock} sx={{textTransform: 'none'}}>Lock selection</Button>
-        <FormControlLabel control={<Switch size='small' checked={!!snap} onChange={(event) => onSnap?.(event.target.checked)}/>}
-            label='Snap to grid' sx={{m: 0}}/>
+        <Tooltip title='When on, objects snap to grid lines as you place or move them.' describeChild arrow>
+            <Box sx={{display: 'flex', alignItems: 'center', gap: 0.75}}>
+                <Typography variant='body2'>Snap to grid</Typography>
+                <Switch size='small' checked={!!snap} onChange={(event) => onSnap?.(event.target.checked)}
+                    slotProps={{input: {'aria-label': 'Snap to grid'}}}/>
+            </Box>
+        </Tooltip>
     </Box>;
 }

@@ -28,6 +28,7 @@ The inspector has collapsible Floor Settings, Properties and History sections, w
 Library and inspector sections share full-width headers and an animated collapse. Expanded content has inset spacing.
 Section headers highlight on hover. The toolbar controls library visibility from a single toggle.
 The canvas adjusts as the sidebars open and close, with transitions disabled when reduced motion is requested.
+Preview resizing retains the canvas viewport anchor. Selection changes preserve the objects' stack order.
 Selecting a table or structure opens Properties. History contains the draft changes and Undo/Redo controls.
 Round table diameter and rotation share a row in Properties. Duplicate and Delete actions use a two-column layout.
 Structure properties group Rotation and Color in a row. The stacking controls are labelled Layer order.
@@ -69,6 +70,7 @@ inside the rectangle. Click individual tables to add or remove them. A table can
 hidden zones. Drawing or moving a zone rejects overlaps with other zones and tables assigned elsewhere. A selected
 drawn zone can be moved on the canvas. Older zones without drawn bounds fit assigned tables' rotated footprints
 with padding. The library shows table and seat counts. Named area features can also contain table assignments.
+Closing Properties, pressing Escape or hiding the inspector cancels table assignment mode.
 
 Properties provides top-left, top-centre, top-right and centre label positions, font size and opacity. Saved boundaries
 use solid borders. The table picker scrolls with the sidebar.
@@ -118,6 +120,8 @@ Multi-select, tap tables, structures or decorations to toggle selection, then dr
 group. Zones and locked objects are excluded. Align requires two selected objects and Distribute requires three.
 Lock selection applies to structures and decorations. Group moves and arrangements form one draft undo/redo step.
 Measure takes two canvas points and displays their distance in canvas units; Clear measurement removes it.
+The Snap to grid switches in Tools and the status bar share an explanatory tooltip. In Tools, the tooltip covers
+the label and switch row.
 
 The library groups structural tools in a collapsible section with icons. Select a tool to place an element or draw a wall. Draw wall shows an inline drag instruction. One finger draws on touch
 screens, and a second finger cancels the wall and zooms instead.
@@ -152,6 +156,8 @@ where an operational view resolves the original floor.
 5. **Collections accessed:** `floorMaps`, `tables`, `events`, `eventFloorMaps`, `reservations`, `guestProfiles`.
 6. **Authorization checks:** Venue editor requires `floors:UPDATE`; `EventFloorPage` requires `events:READ`; preview surfaces use `floorPreview.view` through `Can`.
 7. **Save behaviour:** Edits appear immediately in the local draft. Save writes the queued changes in order and refreshes query caches. Discard restores the last loaded state before saving starts. A failed save can leave some changes persisted; retry Save to finish the remaining commands. Deletion is refused when a reservation references the table.
+   Discard is next to Undo and Redo in the canvas toolbar and is unavailable while saving or after a partial save.
+   Read-only and error notices use the shared information and error banners.
 8. **Error handling:** `ReservationFormDialog` validates inline; `ErrorState`/`ErrorDialog` and normalized service errors surface canvas and save failures. `VenueFloorEditorPage` waits for the map query and shows `ErrorDialog` with a Back to Floor Maps action when the map is missing or fails to load.
 
 ## Good to know

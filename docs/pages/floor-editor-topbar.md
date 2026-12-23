@@ -142,7 +142,7 @@ The compact toolbar displays No unsaved changes, Unsaved changes or Saving... in
 The saved state uses a green cloud icon on a neutral chip.
 Preview, Discard, Save and Done use compact controls. Done includes a check icon. The canvas toolbar provides sidebar toggles with pressed states
 and tooltips, and the properties toggle shows or hides the inspector.
-Save is enabled when the editor has pending changes. Discard appears for a dirty draft and is disabled
+Save is enabled when the editor has pending changes. Discard sits beside Undo and Redo and is disabled
 while saving or after a partial save. Done opens the Unsaved changes dialog when the draft is dirty.
 See [editor sidebars and navigation](floor-canvas.md#editor-sidebars-and-navigation) for the leave options.
 

@@ -86,6 +86,10 @@ export function useCanvasZoom(
         }
     }, []);
 
+    useLayoutEffect(() => {
+        cancelAnimations();
+    }, [isPreviewMode, cancelAnimations]);
+
     // ── Auto-fit room to viewport on initial load ──
     useLayoutEffect(() => {
         if (
@@ -134,20 +138,17 @@ export function useCanvasZoom(
         if (!prev || (prev.width === containerSize.width && prev.height === containerSize.height)) return;
         const {width, height} = containerSize;
         const {x, y, scale} = transformRef.current;
-        const next = isPreviewMode ? {
-            x: (width - (roomWidth ?? panBoundsConfig?.roomWidth ?? 900) * scale) / 2,
-            y: (height - (roomHeight ?? panBoundsConfig?.roomHeight ?? 1305) * scale) / 2,
-        } : {
+        // Preserve the world point at the viewport center through every sidebar animation frame.
+        // Clamping here would accumulate movement as the canvas grows and shrinks.
+        const position = {
             x: x + (width - prev.width) / 2,
             y: y + (height - prev.height) / 2,
         };
-        const position = panBoundsConfig ? clampPanBounds({...panBoundsConfig, position: next, scale,
-            containerWidth: width, containerHeight: height}) : next;
 
         transformRef.current = {...position, scale};
         applyTransform(transformRef.current);
         commitTransform();
-    }, [containerSize, panBoundsConfig, isPreviewMode, roomWidth, roomHeight, applyTransform, commitTransform]);
+    }, [containerSize, applyTransform, commitTransform]);
 
     // ── Mouse wheel zoom (immediate, no animation) ──
     const handleWheel = useCallback(

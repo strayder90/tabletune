@@ -1,4 +1,4 @@
-import {useRef} from 'react';
+import {useLayoutEffect, useRef} from 'react';
 import type Konva from 'konva';
 import {Circle, Group, Path, Rect, Text} from 'react-konva';
 
@@ -10,6 +10,7 @@ import {drawWall, dropPosition, transformedStructure, wallEndpoints} from '@modu
 import {STRUCTURE_LABEL, structureAppearance} from '@modules/floorEditor/utils/structureAppearance';
 import type {CanvasKey} from '@modules/floorEditor/utils/canvasTools';
 import {snapToGrid} from '@modules/floorEditor/utils/snapUtils';
+import {syncSceneOrder} from '@modules/floorEditor/utils/sceneOrder';
 
 import {CanvasHandles} from './EditorTable';
 import {DecorObject} from './DecorObject';
@@ -52,13 +53,23 @@ interface Props {
 
 export function StructureLayer({elements, decor = [], selectedDecorId, onDecorSelect, onDecorChange, tables, tableData = [], objectOrder, selectedId, editor = false, onSelect, onChange, roomWidth, roomHeight, snapStep, multiSelectedKeys, onGroupMove}: Props) {
     const target = useRef<Konva.Group>(null);
+    const scene = useRef<Konva.Group>(null);
     const room = {roomWidth, roomHeight};
     const active = editor && onChange && elements.find((item) => item.id === selectedId && !item.locked);
     const byKey = new Map(elements.map((element) => ['structure:' + element.id, element]));
 
     const decorByKey = new Map(decor.map((element) => ['decor:' + element.id, element]));
+    const order = floorOrder(elements, tables?.keys() ?? [], objectOrder, decor);
 
-    return <>{floorOrder(elements, tables?.keys() ?? [], objectOrder, decor).map((key) => {
+    // Keep Konva's actual child order in sync when React components gain or lose handles.
+    useLayoutEffect(() => {
+        const group = scene.current;
+
+        if (!group) return;
+        syncSceneOrder(group, order);
+    });
+
+    return <Group ref={scene}>{order.map((key) => {
         const decoration = decorByKey.get(key);
 
         if (decoration && isAreaType(decoration.type)) {
@@ -132,5 +143,5 @@ export function StructureLayer({elements, decor = [], selectedDecorId, onDecorSe
 
                 if (changes) onChange?.(active.id, changes);
             }}/>}
-    </>;
+    </Group>;
 }

@@ -5,6 +5,16 @@ import {ThemeProvider} from '@utils/mui';
 import {CanvasToolsPanel} from '@modules/floorEditor/components/CanvasToolsPanel';
 
 describe('CanvasToolsPanel', () => {
+    it('shows the snapping explanation when hovering the label and toggles snapping', async () => {
+        const onSnap = vi.fn();
+
+        render(<ThemeProvider><CanvasToolsPanel snap onSnap={onSnap}/></ThemeProvider>);
+        fireEvent.mouseOver(screen.getByText('Snap to grid'));
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('objects snap to grid lines');
+        fireEvent.click(screen.getByRole('switch', {name: 'Snap to grid'}));
+        expect(onSnap).toHaveBeenCalledWith(false);
+    });
+
     it('switches tools and only enables layout actions for a sufficient selection', () => {
         const onMode = vi.fn();
         const onLayout = vi.fn();

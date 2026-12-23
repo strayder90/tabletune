@@ -20,7 +20,7 @@ export function ZoneBoundary({element, bounds, selected, onSelect, inspectMove, 
     const clamp = (x: number, y: number): ZoneRect => ({...bounds,
         x: Math.max(0, Math.min(roomWidth - bounds.width, x)), y: Math.max(0, Math.min(roomHeight - bounds.height, y))});
 
-    return <Group x={bounds.x} y={bounds.y} listening={!!onSelect} draggable={movable}
+    return <Group id={'canvas-decor:' + element.id} x={bounds.x} y={bounds.y} listening={!!onSelect} draggable={movable}
         onDragMove={(event) => {
             const rect = clamp(event.target.x(), event.target.y());
 

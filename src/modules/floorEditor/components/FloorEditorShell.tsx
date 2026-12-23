@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type DragEvent} from 'react';
-import {Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Tooltip, Typography, useMediaQuery} from '@mui/material';
+import {Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Tooltip, Typography, useMediaQuery} from '@mui/material';
 import {Close, WarningAmberRounded} from '@mui/icons-material';
 import {ArrowDownToLine, ArrowUpToLine} from 'lucide-react';
 import type Konva from 'konva';
@@ -10,6 +10,8 @@ import {PermissionAction} from '@/utils/permission';
 import {floorOrder, moveInStack} from '@/utils/floorOrder';
 import {floorAreaStyle, isAreaType} from '@/utils/floorAreas';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
+import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import {DECOR_TYPES, type DecorElement, type DecorType, type FloorMap, type StructureElement, type StructureType, type Table} from '@/types/firestore';
 import {useFloorEditorHistory} from '@modules/floorEditor/hooks/useFloorEditorHistory';
 import {DraftTablesContext, useFloorDraft} from '@modules/floorEditor/hooks/useFloorDraft';
@@ -423,6 +425,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
 
             if (event.key === 'Escape') {
                 if (preview) setPreview(false);
+                else if (zoneAssignId) setZoneAssignId(null);
                 else if (toolMode !== 'select') changeToolMode('select');
                 else if (drawStructureType) setDrawStructureType(null);
                 else {
@@ -445,7 +448,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         window.addEventListener('keydown', keydown);
 
         return () => window.removeEventListener('keydown', keydown);
-    }, [preview, drawStructureType, toolMode, changeToolMode, deselect, undoEdit, redoEdit]);
+    }, [preview, zoneAssignId, drawStructureType, toolMode, changeToolMode, deselect, undoEdit, redoEdit]);
 
     function select(id: string) {
         if (!tables?.some((table) => table.id === id)) return;
@@ -605,17 +608,20 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 if (compact && !library) setInspector(false);
             } : undefined}
             onInspectorToggle={() => {
+                if (inspector) setZoneAssignId(null);
                 setInspector(!inspector);
 
                 if (compact && !inspector) setLibrary(false);
             }} />
         <Box sx={{gridArea: 'notice'}}>
-            {readOnly && <Alert severity='info' data-testid='floor-editor-read-only'>You are viewing this floor plan in read-only mode. Ask an administrator if you need to add, move or remove tables.</Alert>}
-            {isError && <Alert severity='error'>Unable to load tables. Reopen this floor before editing.</Alert>}
-            {error && <Alert severity='error' onClose={() => setError(null)}>{error}</Alert>}
-            {edits.error && <Alert severity='error'>{edits.error}</Alert>}
-            {edits.error && edits.partial && <Alert severity='warning'>Some changes were saved. Retry Save to finish the remaining changes.</Alert>}
-            {persistence.error && !edits.dirty && <Alert severity='error' onClose={persistence.clearError}>{persistence.error}</Alert>}
+            {readOnly && <Box data-testid='floor-editor-read-only'><PageInfoBanner>
+                You are viewing this floor plan in read-only mode. Ask an administrator if you need to add, move or remove tables.
+            </PageInfoBanner></Box>}
+            {isError && <ErrorBanner message='Unable to load tables. Reopen this floor before editing.'/>}
+            {error && <ErrorBanner message={error} onClose={() => setError(null)}/>}
+            {edits.error && <ErrorBanner message={edits.partial
+                ? edits.error + ' Some changes were saved. Retry Save to finish the remaining changes.' : edits.error}/>}
+            {persistence.error && !edits.dirty && <ErrorBanner message={persistence.error} onClose={persistence.clearError}/>}
         </Box>
         {!preview && !readOnly && <Box inert={!library || edits.busy || edits.partial} aria-hidden={!library}
             sx={{gridArea: 'library', minWidth: 0, minHeight: 0, overflow: 'hidden'}}>
@@ -691,7 +697,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                         tables={tables ?? []} assigning={zoneAssignId === selectedDecor.id} onChange={changeDecor}
                         onToggleTable={toggleTableInZone} onAssignMode={setZoneAssignId}/> : undefined}
                     roomWidth={roomWidth} roomHeight={roomHeight} onChange={changeDecor} onDuplicate={duplicateDecor}
-                    onDelete={deleteDecor} onClose={() => setSelectedDecorId(null)}/> :
+                    onDelete={deleteDecor} onClose={() => {setZoneAssignId(null); setSelectedDecorId(null);}}/> :
             selectedStructure && canUpdateFloor ?
                 <StructureInspector key={selectedStructureId} selected={selectedStructure} layerControls={layerControls}
                     elements={structures} onChange={updateStructure} onDelete={deleteStructure} onDuplicate={duplicateStructure}

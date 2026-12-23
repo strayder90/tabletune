@@ -1,10 +1,20 @@
 import React from 'react';
-import {describe, expect, test} from 'vitest';
-import {render, screen} from '@testing-library/react';
+import {describe, expect, test, vi} from 'vitest';
+import {fireEvent, render, screen} from '@testing-library/react';
 
 import StatusBar from '@modules/floorEditor/components/StatusBar';
 
 describe('StatusBar', () => {
+    test('explains snapping and forwards changes from the toggle', async () => {
+        const onSnapChange = vi.fn();
+
+        render(<StatusBar cursorPosition={null} zoomPercent={100} snap onSnapChange={onSnapChange}/>);
+        fireEvent.mouseOver(screen.getByText('Snap to grid'));
+        expect(await screen.findByRole('tooltip')).toHaveTextContent('objects snap to grid lines');
+        fireEvent.click(screen.getByRole('switch', {name: 'Snap to grid'}));
+        expect(onSnapChange).toHaveBeenCalledWith(false);
+    });
+
     test('renders with data-testid', () => {
         render(<StatusBar cursorPosition={null} zoomPercent={100} />);
 

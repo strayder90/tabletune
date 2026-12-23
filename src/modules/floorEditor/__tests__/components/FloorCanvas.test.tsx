@@ -42,6 +42,7 @@ const tableLayerHandlerMocks = vi.hoisted(() => ({
 
 // Mock react-konva with component mocks that render props as data attributes
 vi.mock('react-konva', () => ({
+    Group: ({children}: {children?: React.ReactNode}) => React.createElement(React.Fragment, null, children),
     Stage: ({children, ...props}: {children?: React.ReactNode; [key: string]: unknown}) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
         const {ref: _ref, onTap, ...rest} = props;

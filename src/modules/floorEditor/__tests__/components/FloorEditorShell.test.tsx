@@ -14,6 +14,7 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
         previewMode,
         scale,
         selectedTableId,
+        zoneDrawing,
         interactive,
         onTableWriteError,
     }: {
@@ -24,6 +25,7 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
         previewMode?: boolean;
         scale: number;
         selectedTableId?: string;
+        zoneDrawing?: boolean;
         interactive?: boolean;
         onTableWriteError?: (error: unknown) => void;
     }) {
@@ -37,6 +39,7 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
                 data-preview-mode={String(!!previewMode)}
                 data-scale={String(scale)}
                 data-selected-table-id={selectedTableId ?? ''}
+                data-zone-drawing={String(!!zoneDrawing)}
                 data-interactive={String(interactive ?? true)}
             >
                 {onTableWriteError && (
@@ -76,10 +79,12 @@ vi.mock('@modules/floorEditor/components/LibrarySidebar', () => ({
     default: function MockLibrarySidebar({
         floorMapId,
         onPlaceTable,
+        onCreateZone,
         canCreateTable,
     }: {
         floorMapId: string | undefined;
         onPlaceTable: (arg0: {shape: string; capacity: number; width: number; height: number}) => void;
+        onCreateZone?: () => void;
         canCreateTable?: boolean;
     }) {
         return (
@@ -94,6 +99,7 @@ vi.mock('@modules/floorEditor/components/LibrarySidebar', () => ({
                 >
                     Place Table
                 </button>
+                <button onClick={onCreateZone}>Create zone</button>
             </div>
         );
     },
@@ -660,6 +666,15 @@ describe('FloorEditorShell', () => {
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
 
         expect(screen.getByTestId('mock-properties-panel')).toHaveAttribute('data-grid-step', '24');
+    });
+
+    test('closing zone properties cancels canvas table selection', () => {
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
+        fireEvent.click(screen.getByRole('button', {name: 'Create zone'}));
+        expect(screen.getByTestId('mock-floor-canvas')).toHaveAttribute('data-zone-drawing', 'true');
+
+        fireEvent.click(screen.getByRole('button', {name: 'Close', exact: true}));
+        expect(screen.getByTestId('mock-floor-canvas')).toHaveAttribute('data-zone-drawing', 'false');
     });
 
     test('calls deselect when PropertiesPanel close button is clicked', () => {
