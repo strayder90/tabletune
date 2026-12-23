@@ -1,8 +1,19 @@
-import {applyStructureChange, attachToWall, drawWall, dropPosition, makeStructure, wallEndpoints} from '@modules/floorEditor/utils/structureGeometry';
+import {applyStructureChange, attachToWall, drawWall, dropPosition, makeStructure, moveStructures, wallEndpoints} from '@modules/floorEditor/utils/structureGeometry';
 
 const room = {roomWidth: 600, roomHeight: 400};
 
 describe('floor structure geometry', () => {
+    it('carries doors along with a moved wall and lets a door moved on its own leave it', () => {
+        const wall = {...makeStructure('wall', 200, 100, 10), id: 'wall', x: 100, y: 100, width: 200, rotation: 0};
+        const door = {...attachToWall({...makeStructure('door', 150, 100, 10), id: 'door', x: 150, y: 100}, [wall])};
+
+        expect(door.wallId).toBe('wall');
+        const [, carried] = moveStructures([wall, door], new Map([['wall', {x: 130, y: 160}]]));
+        expect(carried).toMatchObject({wallId: 'wall', x: door.x + 30, y: door.y + 60});
+        const [, alone] = moveStructures([wall, door], new Map([['door', {x: 400, y: 350}]]));
+        expect(alone.wallId).toBeUndefined();
+    });
+
     it('joins wall centre lines when a whole wall is dropped near another', () => {
         const fixed = {...makeStructure('wall', 100, 100, 10), width: 100};
         const moving = {...makeStructure('wall', 300, 300, 10), width: 80, rotation: 90};

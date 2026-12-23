@@ -202,6 +202,21 @@ export function applyStructureChange(elements: StructureElement[], id: string,
     return next;
 }
 
+/** Moves several elements. Doors and windows follow their wall, or join the wall they were moved to. */
+export function moveStructures(elements: StructureElement[], positions: Map<string, Point>): StructureElement[] {
+    const moved = elements.map((element) => {
+        const target = positions.get(element.id);
+
+        if (target) return {...element, x: target.x, y: target.y};
+        const wall = element.wallId ? elements.find(({id}) => id === element.wallId) : undefined;
+        const wallTarget = wall && positions.get(wall.id);
+
+        return wallTarget ? {...element, x: element.x + wallTarget.x - wall.x, y: element.y + wallTarget.y - wall.y} : element;
+    });
+
+    return moved.map((element) => positions.has(element.id) ? attachToWall(element, moved) : element);
+}
+
 export function detachOpenings(elements: StructureElement[], wallId: string) {
     return elements.map((item) => {
         if (item.wallId !== wallId) return item;

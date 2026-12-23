@@ -11,6 +11,10 @@ export const MAX_ZOOM = 2;
 export const ZOOM_FACTOR = 0.9;
 
 // ── Room / Boundary ──
+/** Limits per floor map. Tables count across both levels, furniture per level. */
+export const MAX_TABLES = 200;
+export const MAX_DECOR = 300;
+
 export const ROOM_WIDTH = 900;
 export const ROOM_HEIGHT = 1305;
 export const ROOM_BOUNDARY_PADDING = 50;

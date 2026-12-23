@@ -146,6 +146,14 @@ describe('floor editor history', () => {
         expect(result.current.canUndo).toBe(true);
     });
 
+    it('names the reserved table when checking a bulk deletion', async () => {
+        const {result} = setup();
+
+        await expect(result.current.verifyRemovals(['t1'])).resolves.toBeUndefined();
+        mocks.bookings.mockResolvedValue([{tableId: 't1'}]);
+        await expect(result.current.verifyRemovals(['other', 't1'])).rejects.toThrow('Table T1 is referenced by a reservation');
+    });
+
     it('refuses to delete a table referenced by a reservation', async () => {
         mocks.bookings.mockResolvedValue([{tableId: 't1'}]);
         const {result} = setup();

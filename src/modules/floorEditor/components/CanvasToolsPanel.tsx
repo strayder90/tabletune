@@ -22,7 +22,7 @@ export function CanvasToolsPanel({mode = 'select', count = 0, onMode, onLayout, 
                 aria-pressed={mode === 'measure'} onClick={() => onMode?.(mode === 'measure' ? 'select' : 'measure')}
                 sx={{textTransform: 'none', justifyContent: 'flex-start'}}>Measure</Button>
             {mode === 'multi' && <Typography variant='caption' color='text.secondary'>
-                {count} selected · Tap objects to select or deselect. Drag a selected object to move the group.
+                {count} selected · Tap objects to select or deselect. Drag a selected object to move them all.
             </Typography>}
             {mode === 'measure' && <>
                 <Typography variant='caption' color='text.secondary'>Pick two points on the canvas to measure distance in canvas units.</Typography>

@@ -7,7 +7,8 @@ import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
 
 type TouchHandler = (event: {evt: {touches: unknown[]}}) => void;
 interface StageProps {
-    onMouseDown: () => void;
+    draggable: boolean;
+    onMouseDown: (event?: unknown) => void;
     onMouseUp: () => void;
     onTouchStart: TouchHandler;
     onTouchMove: TouchHandler;
@@ -33,25 +34,66 @@ vi.mock('react-konva', () => ({
 const stage = () => konva.stage as StageProps;
 const fingers = (count: number) => ({evt: {touches: Array.from({length: count})}});
 
-function setup(zoneDrawing = false, invalid = false) {
+function setup(zoneDrawing = false, invalid = false, selecting = false) {
     const onDrawStructure = vi.fn();
     const onZoneDraw = vi.fn();
+    const onMarquee = vi.fn();
     const onCanvasClick = vi.fn();
     const transformRef = {current: {x: 0, y: 0, scale: 1}};
-    const stageRef = {current: {draggable: vi.fn(), getRelativePointerPosition: () => konva.pointer,
+    const startDrag = vi.fn();
+    const stageRef = {current: {draggable: vi.fn(), startDrag, getRelativePointerPosition: () => konva.pointer,
         x: vi.fn(), y: vi.fn(), scaleX: vi.fn(), scaleY: vi.fn(), batchDraw: vi.fn(), width: vi.fn(), height: vi.fn(),
     } as unknown as Konva.Stage};
 
     render(<FloorCanvas editor zoneDrawing={zoneDrawing} inspectZoneDraw={() => invalid} onZoneDraw={onZoneDraw}
-        drawStructureType={zoneDrawing ? undefined : 'wall'} onDrawStructure={onDrawStructure} onCanvasClick={onCanvasClick} eventId='' gridStep={8}
+        onMarquee={selecting ? onMarquee : undefined}
+        drawStructureType={zoneDrawing || selecting ? undefined : 'wall'} onDrawStructure={onDrawStructure} onCanvasClick={onCanvasClick} eventId='' gridStep={8}
         canvasViewportRef={{current: {scale: 1, position: {x: 0, y: 0}, containerSize: {width: 800, height: 600}}}}
         panBoundsConfig={{roomWidth: 900, roomHeight: 600, padding: 50}} roomWidth={900} roomHeight={600}
         stageRef={stageRef} canvasContainerRef={vi.fn()} containerWidth={800} containerHeight={600}
         scale={1} position={{x: 0, y: 0}} handleWheel={vi.fn()} handleDragStart={vi.fn()} handleDragEnd={vi.fn()}
         isDragging={false} transformRef={transformRef} commitTransform={vi.fn()}/>);
 
-    return {onDrawStructure, onZoneDraw, onCanvasClick, transformRef};
+    return {onDrawStructure, onZoneDraw, onMarquee, onCanvasClick, transformRef, startDrag};
 }
+
+describe('drag selection', () => {
+    const press = (button: number, target = 'stage') => act(() => stage().onMouseDown({evt: {button}, target, currentTarget: 'stage'}));
+
+    it('selects an area from the empty canvas, also when released outside it, and leaves clicks alone', () => {
+        const {onMarquee} = setup(false, false, true);
+
+        expect(stage().draggable).toBe(false);
+        konva.pointer = {x: 150, y: 120};
+        press(0);
+        act(() => stage().onMouseUp());
+        expect(onMarquee).not.toHaveBeenCalled();
+        press(0);
+        konva.pointer = {x: 30, y: 40};
+        fireEvent.mouseUp(window);
+        expect(onMarquee).toHaveBeenCalledExactlyOnceWith({x: 30, y: 40, width: 120, height: 80});
+    });
+
+    it('pans instead of selecting with the middle button', () => {
+        const {onMarquee, startDrag} = setup(false, false, true);
+
+        press(1);
+        konva.pointer = {x: 500, y: 500};
+        fireEvent.mouseUp(window);
+        expect(startDrag).toHaveBeenCalledOnce();
+        expect(onMarquee).not.toHaveBeenCalled();
+    });
+
+    it.each([['an object', 0, 'table'], ['the right button', 2, 'stage']])('does not start from %s', (_, button, target) => {
+        const {onMarquee} = setup(false, false, true);
+
+        konva.pointer = {x: 0, y: 0};
+        press(button, target);
+        konva.pointer = {x: 100, y: 100};
+        fireEvent.mouseUp(window);
+        expect(onMarquee).not.toHaveBeenCalled();
+    });
+});
 
 describe('drawing zone boundaries', () => {
     it('sends a normalized rectangle on release and ignores clicks', () => {

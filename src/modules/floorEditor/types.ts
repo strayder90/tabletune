@@ -155,6 +155,7 @@ export interface FloorEditorTopBarProps {
 }
 
 export interface StatusBarProps {
+    overlapCount?: number;
     tableCount?: number;
     floorName?: string;
     snap?: boolean;
@@ -184,7 +185,16 @@ export interface KonvaDragEvent {
 
 // ── Component Props ──
 export interface FloorCanvasProps {
-    multiObjects?: import('@modules/floorEditor/utils/canvasTools').CanvasObject[];
+    /** Objects that move with the given one: the selection it belongs to, or its group. Empty when it moves alone. */
+    dragObjects?: (key: import('@modules/floorEditor/utils/canvasTools').CanvasKey) => import('@modules/floorEditor/utils/canvasTools').CanvasObject[];
+    /** Members of saved groups. Dragging one moves its whole group. */
+    groupedKeys?: ReadonlySet<string>;
+    /** Everything a dragged object can line up with, including locked objects. */
+    guideObjects?: import('@modules/floorEditor/utils/canvasTools').CanvasObject[];
+    collisions?: import('@modules/floorEditor/utils/collisions').Solid[];
+    lockedTableIds?: string[];
+    /** Enables drag-selection on the empty canvas with the mouse. */
+    onMarquee?: (rect: import('@modules/floorEditor/utils/zoneGeometry').ZoneRect) => void;
     multiSelectedKeys?: import('@modules/floorEditor/utils/canvasTools').CanvasKey[];
     onGroupMove?: (key: import('@modules/floorEditor/utils/canvasTools').CanvasKey, x: number, y: number) => void;
     measureMode?: boolean;
@@ -299,6 +309,8 @@ export interface GridLayerProps {
 }
 
 export interface TableLayerProps {
+    groupedKeys?: ReadonlySet<string>;
+    lockedTableIds?: string[];
     multiSelectedKeys?: import('@modules/floorEditor/utils/canvasTools').CanvasKey[];
     onGroupMove?: (key: import('@modules/floorEditor/utils/canvasTools').CanvasKey, x: number, y: number) => void;
     layoutTables?: import('@/types/firestore').Table[];

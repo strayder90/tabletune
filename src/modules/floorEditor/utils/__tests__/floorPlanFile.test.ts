@@ -16,6 +16,18 @@ const table: Table = {
 };
 
 describe('portable floor plans', () => {
+    it('exports groups and table locks by table index, drops stale references and rejects broken ones', () => {
+        const chair = {id: 'c', type: 'chair' as const, x: 10, y: 20, width: 28, height: 28, rotation: 0, locked: false};
+        const plan = serializeFloorPlan({...floor, decorElements: [chair], lockedTableIds: ['table-1', 'deleted'],
+            objectGroups: [{id: 'g', keys: ['table:table-1', 'decor:c', 'table:deleted']}, {id: 'h', keys: ['decor:gone', 'table:deleted']}]}, [table]);
+        const parse = (changes: object) => () => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor, ...changes}}));
+
+        expect(parse({})().floor).toMatchObject({objectGroups: [{id: 'g', keys: ['table:0', 'decor:c']}], lockedTableIds: ['table:0']});
+        expect(parse({objectGroups: [{id: 'g', keys: ['table:0', 'decor:x']}]})).toThrow('missing object');
+        expect(parse({objectGroups: [{id: 'g', keys: ['table:0', 'decor:c']}, {id: 'h', keys: ['table:0', 'decor:c']}]})).toThrow('multiple groups');
+        expect(parse({lockedTableIds: ['table:4']})).toThrow('missing table');
+    });
+
     it('uses shared indexes for two layouts and rejects cross-level zone or layer references', () => {
         const upstairs = {...table, level: 2 as const, label: 'T2', id: 'upper-table'};
         const zone = {id: 'z', type: 'zone' as const, x: 0, y: 0, width: 100, height: 80, rotation: 0, locked: false,

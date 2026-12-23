@@ -4,7 +4,7 @@
 
 ## Overview
 
-`StatusBar` shows the table count, map name, snap control and, on wide screens, cursor position and zoom.
+`StatusBar` shows the table count, map name, number of overlapping tables, snap control and, on wide screens, cursor position and zoom.
 
 ### Display Format
 
@@ -29,6 +29,7 @@
 |------------------|--------------------------|---------|------------------------------------------------------|
 | `cursorPosition` | `CursorPosition \| null` | —       | Current cursor position in canvas coordinates (x, y) |
 | `zoomPercent`    | `number`                 | —       | Relative zoom percentage (0% = auto-fitted baseline) |
+| `overlapCount`   | `number`                 | `0`     | Tables that overlap something solid; hidden at 0     |
 
 **`CursorPosition` type:**
 ```typescript

@@ -87,6 +87,15 @@ export interface FloorMap {
     decorElements?: DecorElement[];
     /** Back to front. Unlisted objects follow in their original order. */
     objectOrder?: string[];
+    objectGroups?: ObjectGroup[];
+    /** Tables that cannot be moved, resized or deleted in the editor. Other elements carry their own lock. */
+    lockedTableIds?: string[];
+}
+
+/** Floor objects that are selected and moved together, by `objectOrder` key. */
+export interface ObjectGroup {
+    id: string;
+    keys: string[];
 }
 
 export type StructureType = 'wall' | 'door' | 'window' | 'column' | 'divider' | 'stairs' | 'entrance' | 'exit';
@@ -235,6 +244,8 @@ export interface CreateFloorMapInput {
     structureElements?: StructureElement[];
     decorElements?: DecorElement[];
     objectOrder?: string[];
+    objectGroups?: ObjectGroup[];
+    lockedTableIds?: string[];
 }
 
 export interface UpdateFloorMapInput {
@@ -248,11 +259,13 @@ export interface UpdateFloorMapInput {
     structureElements?: StructureElement[];
     decorElements?: DecorElement[];
     objectOrder?: string[];
+    objectGroups?: ObjectGroup[];
+    lockedTableIds?: string[];
 }
 
 // ── User Types ──
 export type FloorLevelLayout = Pick<FloorMap, 'canvasWidth' | 'canvasHeight' | 'gridStep' | 'backgroundColor' |
-    'structureElements' | 'decorElements' | 'objectOrder'>;
+    'structureElements' | 'decorElements' | 'objectOrder' | 'objectGroups' | 'lockedTableIds'>;
 
 export type UserRole = 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'staff';
 

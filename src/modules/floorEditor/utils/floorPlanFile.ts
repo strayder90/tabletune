@@ -2,6 +2,7 @@ import {z} from 'zod';
 
 import {DECOR_TYPES, type CreateTableInput, type FloorMap, type FloorLevelLayout, type Table} from '@/types/firestore';
 import {floorOrder, portableOrder} from '@/utils/floorOrder';
+import {leaveGroups, remapTableKeys} from '@/utils/objectGroups';
 import {isAreaType} from '@/utils/floorAreas';
 import {MAX_GRID_POINTS, MIN_GRID_STEP} from '@modules/floorEditor/utils/gridUtils';
 
@@ -65,6 +66,9 @@ const layoutSchema = floorSchema.omit({name: true}).extend({
     structureElements: z.array(structureSchema).max(300),
     decorElements: z.array(decorSchema).max(300).optional(),
     objectOrder: z.array(z.string().max(110)).max(800).optional(),
+    objectGroups: z.array(z.object({id: z.string().min(1).max(100),
+        keys: z.array(z.string().max(110)).min(2).max(800)}).strict()).max(400).optional(),
+    lockedTableIds: z.array(z.string().max(110)).max(200).optional(),
 }).strict();
 
 const planSchema = z.object({
@@ -166,6 +170,16 @@ function validateLayout(layout: z.infer<typeof layoutSchema>, tables: FloorPlanF
     }
 
     const {objectOrder, structureElements} = layout;
+    const objects = new Set(floorOrder(structureElements, indexes, [], layout.decorElements));
+    const grouped = (layout.objectGroups ?? []).flatMap(({keys}) => keys);
+
+    if (grouped.some((key) => !objects.has(key))) throw new Error('A group references a missing object.');
+
+    if (new Set(grouped).size !== grouped.length) throw new Error('An object cannot belong to multiple groups.');
+
+    if (layout.lockedTableIds?.some((key) => !key.startsWith('table:') || !indexes.has(key.slice(6)))) {
+        throw new Error('A lock references a missing table.');
+    }
 
     if (objectOrder) {
         const valid = floorOrder(structureElements, indexes, objectOrder, layout.decorElements);
@@ -182,10 +196,17 @@ export function serializeFloorPlan(floor: FloorMap, tables: Table[]): FloorPlanF
         const decor = map.decorElements?.map((element) => element.zone ? {...element, zone: {...element.zone,
             tableIds: element.zone.tableIds.flatMap((id) => indexes.has(id) ? [indexes.get(id)!] : [])}} : element);
 
+        const order = floorOrder(map.structureElements ?? [], indexes.keys(), [], map.decorElements);
+        const stale = (map.objectGroups ?? []).flatMap(({keys}) => keys).filter((key) => !order.includes(key));
+        const groups = remapTableKeys(leaveGroups(map.objectGroups, stale), (id) => indexes.get(id)!.slice(6));
+        const locked = (map.lockedTableIds ?? []).flatMap((id) => indexes.has(id) ? [indexes.get(id)!] : []);
+
         return {canvasWidth: map.canvasWidth ?? 900, canvasHeight: map.canvasHeight ?? 1305,
             gridStep: map.gridStep ?? 20, backgroundColor: map.backgroundColor || '#333333',
             structureElements: map.structureElements ?? [],
             ...(decor?.length ? {decorElements: decor} : {}),
+            ...(groups.length ? {objectGroups: groups} : {}),
+            ...(locked.length ? {lockedTableIds: locked} : {}),
             ...portableOrder(map.structureElements ?? [], tables, map.objectOrder, map.decorElements, level)};
     };
 

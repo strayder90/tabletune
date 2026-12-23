@@ -132,12 +132,50 @@ For selected tables, open Select tables from list to search and check entries. T
 selections when closed.
 
 The Tools section provides multi-select, measurement, alignment, distribution, locking and grid snapping. In
-Multi-select, tap tables, structures or decorations to toggle selection, then drag a selected object to move the
-group. Zones and locked objects are excluded. Align requires two selected objects and Distribute requires three.
-Lock selection applies to structures and decorations. Group moves and arrangements form one draft undo/redo step.
+Multi-select, tap tables, structures or decorations to toggle selection, then drag a selected object to move them all.
+Zones and locked objects are excluded. Align requires two selected objects and Distribute requires three.
+Lock selection applies to tables, structures and decorations. Moves and arrangements form one draft undo/redo step.
 Measure takes two canvas points and displays their distance in canvas units; Clear measurement removes it.
 The Snap to grid switches in Tools and the status bar share an explanatory tooltip. In Tools, the tooltip covers
 the label and switch row.
+
+### Selecting and editing several objects
+
+With the Select tool, Shift, Ctrl or Cmd and a click adds an object to the selection or removes it. Dragging with the mouse
+from an empty spot selects everything the rectangle touches. A locked object or a zone can only be selected on its own.
+Properties then offers Group, Ungroup, Send to back, Bring to front, Lock, Duplicate and Delete for the whole selection.
+Every action is one undo step.
+
+- **Groups** are saved in the floor's `objectGroups`. Clicking or dragging one member selects or moves the group. An object
+  belongs to one group at most. Locked members stay behind.
+- **Table locks** are saved in `lockedTableIds` and need `floors` UPDATE. Structures and decorations keep their own `locked` field.
+  A locked table can be selected, but not moved, resized, edited or deleted.
+- **Copies** get new IDs and the next free table labels, and are never locked. Doors, zones and groups are linked to the copied
+  walls and tables. The clipboard works between both floors of a map and is cleared when the editor closes. Tables are placed
+  in the nearest free space; other objects are offset by one grid step per copy.
+- **Doors and windows** follow a wall that is moved. Moved on their own, they join the nearest wall or leave theirs.
+- **Smart guides** appear while dragging when an edge or centre lines up with another object. The object snaps to the line, which
+  takes priority over the grid on that axis. A single wall joins other walls instead.
+- **Overlaps** are outlined in red and counted in the status bar. They compare true rotated outlines of tables with other tables,
+  walls, columns, dividers, stairs, bars and rooms such as a kitchen. Seating, zones and shapes are ignored. Overlaps never block saving.
+- **Layers** in the inspector lists every object, front first. Click to select, drag or use the arrows to reorder, and lock or unlock.
+
+| Shortcut | Action |
+|---|---|
+| Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z | Undo, redo |
+| Ctrl+C, Ctrl+V, Ctrl+D | Copy, paste, duplicate |
+| Ctrl+A | Select all |
+| Ctrl+G, Ctrl+Shift+G | Group, ungroup |
+| Delete or Backspace | Delete the selection |
+| Arrow keys, with Shift | Move by one grid step, by one unit |
+| Escape | Leave the current tool, then deselect |
+| Space and drag | Pan |
+
+On a Mac, Cmd replaces Ctrl. Shortcuts do nothing while typing in a field or while a dialog or menu is open. To pan with the mouse,
+use Space, the Pan tool or the middle button; one finger on an empty spot still pans on touch screens.
+
+Before a save that deletes tables along with other changes, the editor checks them all for reservations. If one is reserved,
+nothing is written.
 
 The library groups structural tools in a collapsible section with icons. Select a tool to place an element or draw a wall. Draw wall shows an inline drag instruction. One finger draws on touch
 screens, and a second finger cancels the wall and zooms instead.
@@ -156,7 +194,7 @@ dashboard) both draw from it, so change it there rather than in either component
 The table, structure and decoration inspectors provide stacking controls to bring an object forward or to the front, or send it
 backward or to the back. The optional floor `objectOrder` records table, structure and decoration keys together. Older floors use
 the existing structure layer order as a fallback. JSON export replaces table IDs with positional keys and import
-remaps those keys to the new table IDs.
+remaps those keys to the new table IDs. Groups and table locks are exported and remapped the same way.
 
 The arrays are stored on the floor document under the existing floor update permission. Version 2 JSON includes
 structures and decorations and validates their IDs and wall references; version 1 imports remain supported. Event snapshot
@@ -181,7 +219,7 @@ where an operational view resolves the original floor.
 - `createEventWithSnapshot` serializes canvas metadata and table geometry into `canvasData`; `originalFloorMapVersion` uses `Date.now()`, not a version counter.
 - Snapshots are immutable (`update: false` in rules); a new snapshot is created instead of editing one.
 - "Real-time" status is opt-in 30-second polling, not `onSnapshot`.
-- The venue editor supports table placement, drag, resize and rotation handles, numeric properties, snapping, preview, zones, multi-select and keyboard undo/redo.
+- The venue editor supports table placement, drag, resize and rotation handles, numeric properties, snapping, preview, zones, multi-select, groups, locks, layers and keyboard shortcuts.
 - Import and export use versioned TableTune JSON. Export validates the file before download. Import validates size (1 MB), geometry, unique labels and grid density, then creates a new inactive floor with new table IDs in one batch. Reservations and ownership IDs are never copied. Import requires floor and table creation permissions.
 - Drafts live in memory until Save. Leaving the editor with unsaved changes prompts for confirmation, and browser unload requests a warning. Import and export require a clean draft. While saving or after a partial save, editing controls are disabled. After a partial save, discard is unavailable and Save retries the remaining commands. Undo/redo is local to the editor session. Table deletion checks existing reservation references before deleting. This client-side check is not atomic with concurrent reservation creation. History checks can also detect changes made elsewhere before replay, although the read and write are separate operations.
 

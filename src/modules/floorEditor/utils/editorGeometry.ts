@@ -1,6 +1,7 @@
 import type {Table, UpdateTableInput} from '@/types/firestore';
 
 import {clampToRoomBounds, snapToGrid} from './snapUtils';
+import {boxesOverlap, type GuideBox} from './smartGuides';
 import {getTableDimensions, getPositionedTables, tableFootprint} from './tableUtils';
 
 export function nextTableLabel(tables: Pick<Table, 'label'>[], pending: Set<string>) {
@@ -32,7 +33,7 @@ export function boundTable(params: Geometry) {
 }
 
 // Search outward from the desired spot. Leave space for seats on both sides.
-export function findPlacement(params: Geometry, tables: Table[], step: number) {
+export function findPlacement(params: Geometry, tables: Table[], step: number, obstacles: GuideBox[] = []) {
     const seats = 28;
     const boxes = getPositionedTables(tables).map((table) => {
         const size = getTableDimensions(table.shape, table.capacity, table.width, table.height, table.diameter);
@@ -58,7 +59,7 @@ export function findPlacement(params: Geometry, tables: Table[], step: number) {
                 const free = boxes.every((other) => x + box.width + seats <= other.x || x >= other.x + other.width + seats ||
                     y + box.height + seats <= other.y || y >= other.y + other.height + seats);
 
-                if (free) return pos;
+                if (free && obstacles.every((other) => !boxesOverlap({left: x, top: y, width: box.width, height: box.height}, other))) return pos;
             }
         }
     }

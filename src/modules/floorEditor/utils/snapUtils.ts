@@ -16,6 +16,16 @@ export function snapToGrid(value: number, gridStep: number = DEFAULT_GRID_STEP):
     return Math.round(value / gridStep) * gridStep;
 }
 
+/** Marks a dragged node as lined up with a smart guide, so dropping it does not pull it back to the grid. */
+export const GUIDE_X = 'guideAlignedX';
+export const GUIDE_Y = 'guideAlignedY';
+
+/** Where a dragged node lands: on the grid, except along an axis where a smart guide holds it. */
+export function snapDropped(node: {x: () => number; y: () => number; getAttr?: (name: string) => unknown}, gridStep: number) {
+    return {x: node.getAttr?.(GUIDE_X) ? node.x() : snapToGrid(node.x(), gridStep),
+        y: node.getAttr?.(GUIDE_Y) ? node.y() : snapToGrid(node.y(), gridStep)};
+}
+
 /**
  * Computes the center of the viewport in canvas coordinates,
  * accounting for current pan position and zoom scale.

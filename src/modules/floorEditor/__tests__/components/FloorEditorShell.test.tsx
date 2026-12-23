@@ -683,7 +683,7 @@ describe('FloorEditorShell', () => {
     test('calls deselect when PropertiesPanel close button is clicked', () => {
         const deselect = vi.fn();
 
-        mockUseTablesByFloorMap.mockReturnValue({data: [{id: 'table-1'}], isLoading: false, isError: false});
+        mockUseTablesByFloorMap.mockReturnValue({data: [{id: 'table-1', shape: 'round', capacity: 4}], isLoading: false, isError: false});
 
         mockUseSelection.mockReturnValue({
             selectedTableId: 'table-1',

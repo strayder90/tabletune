@@ -257,6 +257,8 @@ reservations continue to reference individual tables.
     structureElements?: StructureElement[]; // Walls, doors, etc. See src/types/firestore.ts
     decorElements?: DecorElement[]; // Furniture, venue features, shapes and zones; optional zone membership and appearance
     objectOrder?: string[]; // Stacking of tables, structures and decorations, back to front
+    objectGroups?: { id: string; keys: string[] }[]; // Objects selected and moved together, by objectOrder key
+    lockedTableIds?: string[]; // Tables that cannot be edited on the canvas
     secondLevel?: FloorLevelLayout;
     createdAt: Timestamp;
     updatedAt: Timestamp;

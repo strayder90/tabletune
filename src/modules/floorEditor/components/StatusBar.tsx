@@ -1,10 +1,10 @@
 import React from 'react';
 import {Box, Typography, Switch, FormControlLabel, Tooltip} from '@mui/material';
-import {LayersOutlined, TableRestaurantOutlined} from '@mui/icons-material';
+import {LayersOutlined, TableRestaurantOutlined, WarningAmberRounded} from '@mui/icons-material';
 
 import type {StatusBarProps} from '@modules/floorEditor/types';
 
-function StatusBar({cursorPosition, zoomPercent, tableCount, floorName, snap, onSnapChange}: StatusBarProps): React.JSX.Element {
+function StatusBar({cursorPosition, zoomPercent, tableCount, floorName, snap, onSnapChange, overlapCount = 0}: StatusBarProps): React.JSX.Element {
     return (
         <Box
             sx={{
@@ -35,6 +35,12 @@ function StatusBar({cursorPosition, zoomPercent, tableCount, floorName, snap, on
                     ? `x: ${cursorPosition.x}  y: ${cursorPosition.y}  |  Zoom: ${zoomPercent}%`
                     : `Zoom: ${zoomPercent}%`}
             </Typography>
+            {overlapCount > 0 && <Tooltip title='Outlined in red on the floor. You can still save.' describeChild arrow>
+                <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5, color: 'warning.main'}}>
+                    <WarningAmberRounded fontSize='small'/>
+                    <Typography noWrap variant='body2'>{overlapCount} {overlapCount === 1 ? 'table overlaps' : 'tables overlap'}</Typography>
+                </Box>
+            </Tooltip>}
             {onSnapChange && <Tooltip title='When on, objects snap to grid lines as you place or move them.' describeChild arrow>
                 <FormControlLabel labelPlacement='start' label='Snap to grid'
                     sx={{m: 0, gap: 1, whiteSpace: 'nowrap', '& .MuiTypography-root': {fontSize: 13}}}

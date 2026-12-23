@@ -15,8 +15,11 @@ export interface CanvasObject {
     height: number;
 }
 
-/** Canvas coordinates use the center for round tables and the local origin for other objects. */
-export function canvasObjects(tables: Table[], structures: StructureElement[], decor: DecorElement[]): CanvasObject[] {
+/**
+ * Canvas coordinates use the center for round tables and the local origin for other objects.
+ * Locked elements and zones are left out unless `includeFixed` is set, because they cannot be arranged.
+ */
+export function canvasObjects(tables: Table[], structures: StructureElement[], decor: DecorElement[], includeFixed: boolean = false): CanvasObject[] {
     function object(key: CanvasKey, x: number, y: number, width: number, height: number, rotation: number, round: boolean = false): CanvasObject {
         const box = tableFootprint({width, height, rotation, round});
 
@@ -32,9 +35,9 @@ export function canvasObjects(tables: Table[], structures: StructureElement[], d
                     return [size.width, size.height] as const;
                 })(), table.rotation ?? 0, table.shape === 'round'),
         ]),
-        ...structures.filter((item) => !item.locked).map((item) =>
+        ...structures.filter((item) => includeFixed || !item.locked).map((item) =>
             object(`structure:${item.id}`, item.x, item.y, item.width, item.height, item.rotation)),
-        ...decor.filter((item) => !item.locked && !isAreaType(item.type)).map((item) =>
+        ...decor.filter((item) => includeFixed || (!item.locked && !isAreaType(item.type))).map((item) =>
             object(`decor:${item.id}`, item.x, item.y, item.width, item.height, item.rotation)),
     ];
 }

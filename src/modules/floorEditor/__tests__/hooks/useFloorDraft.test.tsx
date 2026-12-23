@@ -13,10 +13,60 @@ const table: Table = {id: 't', venueId: 'v', floorMapId: 'f', label: 'T1', shape
 
 function backend() {
     return {create: vi.fn((_, callback: (id: string) => void) => callback('real-id')),
-        update: vi.fn(), remove: vi.fn(), updateFloor: vi.fn(), settle: vi.fn().mockResolvedValue(undefined)};
+        update: vi.fn(), remove: vi.fn(), updateFloor: vi.fn(), verifyRemovals: vi.fn(), settle: vi.fn().mockResolvedValue(undefined)};
 }
 
 describe('floor draft', () => {
+    it('adds, changes and removes objects in one undo step and saves references to new tables under their real IDs', async () => {
+        const api = backend();
+        const other = {...table, id: 'u', label: 'T2'};
+        const {result} = renderHook(() => useFloorDraft(api as unknown as ReturnType<typeof useFloorEditorHistory>, floor, [table, other]));
+
+        act(() => result.current.applyEdit({
+            creates: [{id: 'draft-1', input: {venueId: 'v', floorMapId: 'f', label: 'T3', shape: 'round', capacity: 4}}],
+            updates: [{id: 't', changes: {capacity: 6}}], removes: ['u'],
+            floor: {objectGroups: [{id: 'g', keys: ['table:draft-1', 'table:t']}], lockedTableIds: ['draft-1']},
+        }, 'Changed several'));
+        expect(result.current.tables?.map(({id, capacity}) => [id, capacity])).toEqual([['t', 6], ['draft-1', 4]]);
+        act(() => result.current.undo());
+        expect(result.current.tables).toEqual([table, other]);
+        expect(result.current.dirty).toBe(false);
+        act(() => result.current.redo());
+        await act(async () => {await result.current.save();});
+        expect(api.verifyRemovals).toHaveBeenCalledWith(['u']);
+        expect(api.updateFloor).toHaveBeenCalledWith({objectGroups: [{id: 'g', keys: ['table:real-id', 'table:t']}], lockedTableIds: ['real-id']});
+    });
+
+    it('writes nothing when a bulk deletion includes a reserved table', async () => {
+        const api = backend();
+        api.verifyRemovals.mockRejectedValue(new Error('Table T1 is referenced by a reservation'));
+        const {result} = renderHook(() => useFloorDraft(api as unknown as ReturnType<typeof useFloorEditorHistory>, floor, [table]));
+
+        act(() => result.current.applyEdit({updates: [{id: 't', changes: {capacity: 6}}], removes: ['t'], floor: {canvasWidth: 800}}, 'Deleted'));
+        await act(async () => {await result.current.save();});
+        expect(result.current.error).toContain('referenced by a reservation');
+        expect(api.update).not.toHaveBeenCalled();
+        expect(api.updateFloor).not.toHaveBeenCalled();
+        expect(result.current.partial).toBe(false);
+    });
+
+    it('joins quick repeated nudges into one undo step but not separate ones', () => {
+        const now = vi.spyOn(Date, 'now').mockReturnValue(10_000);
+        const {result} = renderHook(() => useFloorDraft(backend() as unknown as ReturnType<typeof useFloorEditorHistory>, floor, [table]));
+        const nudge = (x: number) => act(() => result.current.applyCanvasPositions([{key: 'table:t', x, y: 50}], 'Moved', 'nudge'));
+
+        nudge(60);
+        nudge(70);
+        now.mockReturnValue(20_000);
+        nudge(80);
+        now.mockRestore();
+        act(() => result.current.undo());
+        expect(result.current.tables?.[0].positionX).toBe(70);
+        act(() => result.current.undo());
+        expect(result.current.tables?.[0].positionX).toBe(50);
+        expect(result.current.canUndo).toBe(false);
+    });
+
     it('isolates same-ID decorations across levels when arranging objects and discarding', () => {
         const api = backend();
         const chair = {id: 'chair', type: 'chair' as const, x: 25, y: 30, width: 20, height: 20, locked: false, rotation: 0};

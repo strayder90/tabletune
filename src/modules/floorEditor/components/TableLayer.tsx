@@ -6,6 +6,7 @@ import {useTablesByFloorMap, useUpdateTable} from '@/hooks/tables.hooks';
 import {tableKeys} from '@/hooks/queryKeys';
 import type {TableLayerProps} from '@modules/floorEditor/types';
 import {useDraftTables} from '@modules/floorEditor/hooks/useFloorDraft';
+import type {CanvasKey} from '@modules/floorEditor/utils/canvasTools';
 
 import TableShape from './TableShape';
 
@@ -21,7 +22,7 @@ import TableShape from './TableShape';
  * without the `tables` UPDATE bit cannot fire a write the rules will refuse.
  */
 function TableLayer({
-    layoutTables, multiSelectedKeys, onGroupMove,
+    layoutTables, multiSelectedKeys, groupedKeys, lockedTableIds, onGroupMove,
     editor, panMode, onEditTable, renderScene,
     floorMapId,
     venueId,
@@ -54,10 +55,10 @@ function TableLayer({
         (tableId: string, x: number, y: number) => {
             if (previewMode || !interactive) return;
 
-            if (multiSelectedKeys) {
-                if (multiSelectedKeys.includes('table:' + tableId as import('@modules/floorEditor/utils/canvasTools').CanvasKey)) {
-                    onGroupMove?.('table:' + tableId as import('@modules/floorEditor/utils/canvasTools').CanvasKey, x, y);
-                }
+            const key: CanvasKey = `table:${tableId}`;
+
+            if (multiSelectedKeys?.includes(key) || groupedKeys?.has(key)) {
+                onGroupMove?.(key, x, y);
                 onTableDragEnd?.(tableId);
 
                 return;
@@ -99,7 +100,7 @@ function TableLayer({
         },
         [
             onEditTable,
-            multiSelectedKeys, onGroupMove,
+            multiSelectedKeys, groupedKeys, onGroupMove,
             updateTable,
             onTableDragEnd,
             onFloorMapChange,
@@ -131,12 +132,12 @@ function TableLayer({
             onEditTable={onEditTable}
             table={table}
             gridStep={gridStep}
-            isSelected={!!multiSelectedKeys?.includes('table:' + table.id as import('@modules/floorEditor/utils/canvasTools').CanvasKey) ||
+            isSelected={!!multiSelectedKeys?.includes(`table:${table.id}`) ||
                 !!highlightedTableIds?.includes(table.id) || table.id === (highlightedTableId ?? (highlightSelectedTable ? selectedTableId : undefined))}
-            multiSelection={!!multiSelectedKeys}
+            multiSelection={!!multiSelectedKeys || !!groupedKeys?.has('table:' + table.id)}
             previewMode={previewMode}
             tableClickable={tableClickable}
-            interactive={interactive && (!multiSelectedKeys || multiSelectedKeys.includes('table:' + table.id as import('@modules/floorEditor/utils/canvasTools').CanvasKey))}
+            interactive={interactive && !lockedTableIds?.includes(table.id)}
             onTableClick={(!previewMode || tableClickable) ? onTableClick : undefined}
             onDragEnd={handleTableDragEnd}
             onDragStart={onTableDragStart ? (tableId: string) => onTableDragStart(tableId) : undefined}

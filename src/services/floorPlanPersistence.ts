@@ -2,6 +2,7 @@ import {collection, doc, runTransaction, serverTimestamp, Timestamp, writeBatch}
 
 import {db} from '@/firebase/firebase';
 import {mapToFirestoreServiceError} from '@/services/errors';
+import {remapTableKeys} from '@/utils/objectGroups';
 import type {CreateFloorMapInput, CreateTableInput, FloorLevelLayout, Table} from '@/types/firestore';
 
 export async function restoreFloorTable(table: Table): Promise<void> {
@@ -35,13 +36,15 @@ export async function importFloorPlan(floor: CreateFloorMapInput, tables: Omit<C
     const batch = writeBatch(db);
 
     const refs = tables.map(() => doc(collection(db, 'tables')));
-    const remap = (layout: Pick<FloorLevelLayout, 'objectOrder' | 'decorElements'>) => {
+    const remap = (layout: Pick<FloorLevelLayout, 'objectOrder' | 'decorElements' | 'objectGroups' | 'lockedTableIds'>) => {
         const order = layout.objectOrder?.map((key) => key.startsWith('table:')
             ? 'table:' + refs[Number(key.slice(6))].id : key);
         const decor = layout.decorElements?.map((element) => element.zone ? {...element, zone: {...element.zone,
             tableIds: element.zone.tableIds.map((key) => refs[Number(key.slice(6))].id)}} : element);
 
-        return {...(decor ? {decorElements: decor} : {}), ...(order ? {objectOrder: order} : {})};
+        return {...(decor ? {decorElements: decor} : {}), ...(order ? {objectOrder: order} : {}),
+            ...(layout.objectGroups ? {objectGroups: remapTableKeys(layout.objectGroups, (index) => refs[Number(index)].id)} : {}),
+            ...(layout.lockedTableIds ? {lockedTableIds: layout.lockedTableIds.map((key) => refs[Number(key.slice(6))].id)} : {})};
     };
 
     batch.set(floorRef, {...floor, ...remap(floor),

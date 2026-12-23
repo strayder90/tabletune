@@ -1,5 +1,5 @@
 import React, {useEffect, useState, useCallback, useLayoutEffect, useRef} from 'react';
-import {Stage, Layer, Line, Rect, Circle, Text, useStrictMode} from 'react-konva';
+import {Stage, Layer, Line, Rect, Circle, Shape, Text, useStrictMode} from 'react-konva';
 import type Konva from 'konva';
 import {Box} from '@mui/material';
 
@@ -10,14 +10,23 @@ import type {FloorCanvasProps, TransformState} from '@modules/floorEditor/types'
 import {MIN_ZOOM, MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
 import {clampPosition} from '@modules/floorEditor/utils/canvasGestures';
 import {zoneRectangle} from '@modules/floorEditor/utils/zoneGeometry';
-import {groupTranslation, type CanvasObject} from '@modules/floorEditor/utils/canvasTools';
+import {groupTranslation, type CanvasKey, type CanvasObject} from '@modules/floorEditor/utils/canvasTools';
+import {alignmentGuides, unionBox, type AxisGuide} from '@modules/floorEditor/utils/smartGuides';
+import {GUIDE_X, GUIDE_Y} from '@modules/floorEditor/utils/snapUtils';
 
 // ── Gesture constants ──
 const DOUBLE_TAP_THRESHOLD = 300; // ms
 const DOUBLE_TAP_ZOOM_IN_FACTOR = 1.8;
 
+// Screen pixels, so both feel the same at every zoom level.
+const GUIDE_TOLERANCE = 6;
+const MARQUEE_THRESHOLD = 4;
+
+const GUIDE_COLOR = '#F472B6';
+const COLLISION_COLOR = '#EF4444';
+
 function FloorCanvas({
-    multiSelectedKeys, multiObjects, onGroupMove, measureMode = false, measurePoints = [], onMeasurePoint,
+    multiSelectedKeys, dragObjects, groupedKeys, guideObjects, collisions, lockedTableIds, onMarquee, onGroupMove, measureMode = false, measurePoints = [], onMeasurePoint,
     zoneDrawing = false, inspectZoneDraw, onZoneDraw,
     layoutTables,
     structureElements = [], decorElements = [], selectedDecorId, onDecorSelect, onDecorChange, objectOrder, selectedStructureId, onStructureSelect, onStructureChange,
@@ -65,7 +74,13 @@ function FloorCanvas({
     const localContainerRef = useRef<HTMLDivElement | null>(null);
     const [isTableDragging, setTableIsDragging] = useState(false);
     const drawStart = useRef<{x: number; y: number} | null>(null);
-    const groupDrag = useRef<{anchor: CanvasObject; nodes: {object: CanvasObject; node: Konva.Node}[]} | null>(null);
+    const objectDrag = useRef<{anchor: CanvasObject; objects: CanvasObject[]; others: CanvasObject[];
+        nodes: {object: CanvasObject; node: Konva.Node}[]} | null>(null);
+    const guides = useRef<{vertical: AxisGuide | null; horizontal: AxisGuide | null}>({vertical: null, horizontal: null});
+    const guideShape = useRef<Konva.Shape>(null);
+    const marquee = !!editor && !!onMarquee && !panMode && !previewMode && !drawStructureType && !zoneDrawing && !measureMode;
+    const canDragStage = !drawStructureType && !zoneDrawing && !measureMode && !marquee;
+    const stageDraggable = useRef(canDragStage);
     const justDrew = useRef(false);
     const [drawEnd, setDrawEnd] = useState<{x: number; y: number} | null>(null);
 
@@ -87,6 +102,10 @@ function FloorCanvas({
     });
 
     const panBounds = panBoundsConfig;
+
+    useLayoutEffect(() => {
+        stageDraggable.current = canDragStage;
+    }, [canDragStage]);
 
     // ── Apply current transformRef to Konva stage ──
     const applyTransform = useCallback((t?: TransformState) => {
@@ -293,7 +312,7 @@ function FloorCanvas({
             clampAndCommit();
             g.isPanning = false;
             g.isPinching = false;
-            stageRef.current?.draggable(true);
+            stageRef.current?.draggable(stageDraggable.current);
         }
     }, [clampAndCommit, stageRef]);
 
@@ -321,7 +340,7 @@ function FloorCanvas({
     }, [stageRef]);
 
     const handleTableDragEnd = useCallback((_tableId: string) => {
-        stageRef.current?.draggable(true);
+        stageRef.current?.draggable(stageDraggable.current);
         setTableIsDragging(false);
     }, [stageRef]);
 
@@ -352,8 +371,18 @@ function FloorCanvas({
         }
     }, [containerWidth, containerHeight, stageRef]);
 
-    function startDrawing() {
-        if (drawStructureType || zoneDrawing) drawStart.current = stageRef.current?.getRelativePointerPosition() ?? null;
+    function startDrawing(event?: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
+        const button = marquee && event && 'button' in event.evt && event.target === event.currentTarget ? event.evt.button : null;
+        const selecting = button === 0;
+
+        // Drag selection takes the left button, so the middle one still pans.
+        if (button === 1) stageRef.current?.startDrag(event);
+
+        if (!drawStructureType && !zoneDrawing && !selecting) return;
+        drawStart.current = stageRef.current?.getRelativePointerPosition() ?? null;
+
+        // The button can be released outside the canvas. Inside it, the stage has already finished by then.
+        if (selecting) window.addEventListener('mouseup', () => finish.current(), {once: true});
     }
 
     const continueDrawing = useCallback(() => {
@@ -384,12 +413,27 @@ function FloorCanvas({
             return;
         }
 
+        if (marquee) {
+            if (Math.hypot(end.x - start.x, end.y - start.y) * scale < MARQUEE_THRESHOLD) return;
+            justDrew.current = true;
+            setTimeout(() => {justDrew.current = false;});
+            onMarquee?.(zoneRectangle(start, end, roomWidth, roomHeight));
+
+            return;
+        }
+
         if (!drawStructureType) return;
         // Konva reports the same release as a click, which would deselect the new wall.
         justDrew.current = true;
         setTimeout(() => {justDrew.current = false;});
         onDrawStructure?.(start, end);
     }
+
+    const finish = useRef(finishDrawing);
+
+    useLayoutEffect(() => {
+        finish.current = finishDrawing;
+    });
 
     function handleStageClick(event: Konva.KonvaEventObject<Event>) {
         if (measureMode) {
@@ -404,36 +448,58 @@ function FloorCanvas({
         onCanvasClick?.(event as unknown as {target: EventTarget; currentTarget: EventTarget});
     }
 
-    function startGroupDrag(event: Konva.KonvaEventObject<DragEvent>) {
-        const anchor = multiObjects?.find(({key}) => event.target.id() === 'canvas-' + key);
-        const stage = stageRef.current;
+    function showGuides(vertical: AxisGuide | null, horizontal: AxisGuide | null) {
+        guides.current = {vertical, horizontal};
+        guideShape.current?.getLayer()?.batchDraw();
+    }
 
-        if (anchor && stage && multiObjects) {
-            const nodes = multiObjects.flatMap((object) => {
+    function startObjectDrag(event: Konva.KonvaEventObject<DragEvent>) {
+        const stage = stageRef.current;
+        const anchor = guideObjects?.find(({key}) => event.target.id() === 'canvas-' + key);
+
+        if (anchor && stage) {
+            const together = dragObjects?.(anchor.key) ?? [];
+            // A wall on its own joins other walls end to end, which guides would work against.
+            const wall = structureElements.some(({id, type}) => type === 'wall' && anchor.key === 'structure:' + id);
+            const objects = together.length || wall ? together : [anchor];
+            const moving = new Set<CanvasKey>(objects.map(({key}) => key));
+            const nodes = objects.flatMap((object) => {
                 const node = stage.findOne((candidate: Konva.Node) => candidate.id() === 'canvas-' + object.key);
 
                 return node ? [{object, node}] : [];
             });
 
-            groupDrag.current = {anchor, nodes};
+            if (objects.length) objectDrag.current = {anchor, objects, nodes, others: guideObjects?.filter(({key}) => !moving.has(key)) ?? []};
         }
         handleDragStart(event);
     }
 
-    function moveGroupDrag(event: Konva.KonvaEventObject<DragEvent>) {
-        const drag = groupDrag.current;
+    function moveObjectDrag(event: Konva.KonvaEventObject<DragEvent>) {
+        const drag = objectDrag.current;
 
         if (!drag || event.target.id() !== 'canvas-' + drag.anchor.key) return;
-        const {dx, dy} = groupTranslation(drag.nodes.map(({object}) => object),
+        const {dx, dy} = groupTranslation(drag.objects,
             event.target.x() - drag.anchor.x, event.target.y() - drag.anchor.y, roomWidth, roomHeight);
+        const bounds = unionBox(drag.objects);
+        const {vertical, horizontal} = alignmentGuides({...bounds, left: bounds.left + dx, top: bounds.top + dy},
+            drag.others, GUIDE_TOLERANCE / scale);
+        const x = dx + (vertical?.delta ?? 0);
+        const y = dy + (horizontal?.delta ?? 0);
 
-        for (const {object, node} of drag.nodes) node.position({x: object.x + dx, y: object.y + dy});
+        for (const {object, node} of drag.nodes) node.position({x: object.x + x, y: object.y + y});
+        event.target.setAttrs({[GUIDE_X]: !!vertical, [GUIDE_Y]: !!horizontal});
+        showGuides(vertical, horizontal);
     }
 
-    function endGroupDrag(event: Konva.KonvaEventObject<DragEvent>) {
-        if (groupDrag.current) {
-            for (const {object, node} of groupDrag.current.nodes) node.position({x: object.x, y: object.y});
-            groupDrag.current = null;
+    function endObjectDrag(event: Konva.KonvaEventObject<DragEvent>) {
+        const drag = objectDrag.current;
+
+        if (drag) {
+            // The dragged object has reported the move. New positions arrive through props.
+            if (drag.nodes.length > 1) for (const {object, node} of drag.nodes) node.position({x: object.x, y: object.y});
+            event.target.setAttrs({[GUIDE_X]: false, [GUIDE_Y]: false});
+            objectDrag.current = null;
+            showGuides(null, null);
         }
         handleDragEnd(event);
     }
@@ -448,7 +514,7 @@ function FloorCanvas({
 
     // Stage mouse move handler for cursor position tracking
     const handleStageMouseMove = useCallback((event: {evt: MouseEvent}) => {
-        if (drawStart.current && (drawStructureType || zoneDrawing)) {
+        if (drawStart.current) {
             continueDrawing();
 
             return;
@@ -464,7 +530,7 @@ function FloorCanvas({
         const canvasX = (pointer.x - position.x) / scale;
         const canvasY = (pointer.y - position.y) / scale;
         onMouseMove({x: Math.round(canvasX), y: Math.round(canvasY)});
-    }, [editor, isDragging, isTableDragging, onMouseMove, position.x, position.y, scale, stageRef, drawStructureType, zoneDrawing, continueDrawing]);
+    }, [editor, isDragging, isTableDragging, onMouseMove, position.x, position.y, scale, stageRef, continueDrawing]);
 
     const setContainer = useCallback((node: HTMLDivElement | null) => {
         localContainerRef.current = node;
@@ -479,10 +545,10 @@ function FloorCanvas({
 
     const renderScene = (tables?: Map<string, React.ReactElement>, tableData?: import('@/types/firestore').Table[]) => (
         <StructureLayer elements={structureElements} decor={decorElements} selectedDecorId={panMode ? null : selectedDecorId}
-            multiSelectedKeys={multiSelectedKeys} onGroupMove={onGroupMove}
+            multiSelectedKeys={multiSelectedKeys} groupedKeys={groupedKeys} onGroupMove={onGroupMove}
             onDecorSelect={panMode ? undefined : onDecorSelect} onDecorChange={onDecorChange}
             tables={tables} tableData={tableData} objectOrder={objectOrder} selectedId={panMode ? null : selectedStructureId}
-            editor={!!editor && !!onStructureChange && !previewMode && !drawStructureType && !zoneDrawing && !measureMode}
+            editor={!!editor && !!onStructureChange && !previewMode && !panMode && !drawStructureType && !zoneDrawing && !measureMode}
             onSelect={panMode ? undefined : onStructureSelect} onChange={onStructureChange}
             roomWidth={roomWidth} roomHeight={roomHeight} snapStep={snapStep ?? gridStep}/>
     );
@@ -510,14 +576,14 @@ function FloorCanvas({
                     scaleY={scale}
                     x={position.x}
                     y={position.y}
-                    draggable={!isTableDragging && !drawStructureType && !zoneDrawing && !measureMode}
+                    draggable={!isTableDragging && canDragStage}
                     onMouseDown={startDrawing}
                     onMouseUp={finishDrawing}
                     {...touchDrawing}
                     onWheel={handleWheel}
-                    onDragStart={startGroupDrag}
-                    onDragMove={moveGroupDrag}
-                    onDragEnd={endGroupDrag}
+                    onDragStart={startObjectDrag}
+                    onDragMove={moveObjectDrag}
+                    onDragEnd={endObjectDrag}
                     onClick={handleStageClick}
                     onTap={handleStageClick}
                     onMouseMove={handleStageMouseMove}
@@ -537,7 +603,7 @@ function FloorCanvas({
 
                     {floorMapId ? (
                         <TableLayer
-                            multiSelectedKeys={multiSelectedKeys} onGroupMove={onGroupMove}
+                            multiSelectedKeys={multiSelectedKeys} groupedKeys={groupedKeys} lockedTableIds={lockedTableIds} onGroupMove={onGroupMove}
                             layoutTables={layoutTables}
                             renderScene={renderScene}
                             editor={editor} panMode={editor ? false : panMode} onEditTable={onEditTable}
@@ -557,7 +623,7 @@ function FloorCanvas({
                             onTableWriteError={onTableWriteError}
                             panBoundsConfig={panBoundsConfig}
                             previewMode={previewMode}
-                            interactive={interactive && !drawStructureType && !measureMode}
+                            interactive={interactive && !drawStructureType && !measureMode && !(editor && panMode)}
                             tableStatusOverride={tableStatusOverride}
                         />
                     ) : <Layer>{renderScene()}</Layer>}
@@ -569,6 +635,30 @@ function FloorCanvas({
                                 text={Math.hypot(measurePoints[1].x - measurePoints[0].x, measurePoints[1].y - measurePoints[0].y).toFixed(1) + ' units'}
                                 fontSize={14 / scale} fill='#FFFFFF' stroke='#151A25' strokeWidth={3 / scale} fillAfterStrokeEnabled/>
                         </>}
+                    </Layer>}
+                    {editor && !previewMode && <Layer listening={false}>
+                        {collisions?.map(({key, points}) => <Line key={key} points={points} closed stroke={COLLISION_COLOR}
+                            strokeWidth={2} strokeScaleEnabled={false} dash={[6, 4]}/>)}
+                        <Shape ref={guideShape} sceneFunc={(context) => {
+                            const {vertical, horizontal} = guides.current;
+
+                            context.beginPath();
+
+                            if (vertical) {
+                                context.moveTo(vertical.at, vertical.from);
+                                context.lineTo(vertical.at, vertical.to);
+                            }
+
+                            if (horizontal) {
+                                context.moveTo(horizontal.from, horizontal.at);
+                                context.lineTo(horizontal.to, horizontal.at);
+                            }
+                            context.setAttr('strokeStyle', GUIDE_COLOR);
+                            context.setAttr('lineWidth', 1.5 / scale);
+                            context.stroke();
+                        }}/>
+                        {marquee && drawStart.current && drawEnd && <Rect {...zoneRectangle(drawStart.current, drawEnd, roomWidth, roomHeight)}
+                            fill='rgba(91, 140, 255, 0.15)' stroke='#5B8CFF' strokeWidth={1} strokeScaleEnabled={false}/>}
                     </Layer>}
                     {drawStart.current && drawEnd && zoneDrawing && (() => {
                         const rect = zoneRectangle(drawStart.current, drawEnd, roomWidth, roomHeight);

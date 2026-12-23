@@ -5,7 +5,7 @@ import type Konva from 'konva';
 import type {DecorElement} from '@/types/firestore';
 import {zoneAppearance} from '@/utils/floorAreas';
 import {boundTable} from '@modules/floorEditor/utils/editorGeometry';
-import {snapToGrid} from '@modules/floorEditor/utils/snapUtils';
+import {snapDropped} from '@modules/floorEditor/utils/snapUtils';
 import {tableFootprint} from '@modules/floorEditor/utils/tableUtils';
 import {isShapeType} from '@modules/floorEditor/utils/decorArtwork';
 import {regularPolygon} from '@modules/floorEditor/utils/shapeStyle';
@@ -15,13 +15,13 @@ import {CanvasHandles} from './EditorTable';
 import {DecorArtwork} from './DecorArtwork';
 import {ShapeArtwork} from './ShapeArtwork';
 
-export function DecorObject({element, selected, editor, roomWidth, roomHeight, step, onSelect, onChange, multiSelection, onGroupMove}: {
+export function DecorObject({element, selected, editor, roomWidth, roomHeight, step, onSelect, onChange, multiSelection, movesTogether, onGroupMove}: {
     element: DecorElement; selected: boolean; editor: boolean; roomWidth: number; roomHeight: number; step: number;
     onSelect?: (id: string) => void; onChange?: (id: string, changes: Partial<DecorElement>) => void;
-    multiSelection?: boolean; onGroupMove?: (id: string, x: number, y: number) => void;
+    multiSelection?: boolean; movesTogether?: boolean; onGroupMove?: (id: string, x: number, y: number) => void;
 }) {
     const target = useRef<Konva.Group>(null);
-    const movable = editor && !element.locked && !!onChange && (!multiSelection || selected);
+    const movable = editor && !element.locked && !!onChange;
     const {x, y, width, height, rotation, type, id} = element;
     const room = {roomWidth, roomHeight};
     const points = element.points ?? regularPolygon();
@@ -36,11 +36,11 @@ export function DecorObject({element, selected, editor, roomWidth, roomHeight, s
             onDragEnd={(event) => {
                 if (!movable || event.target !== event.currentTarget) return;
                 const position = boundTable({...room, width, height, rotation, round: false,
-                    x: snapToGrid(event.target.x(), step), y: snapToGrid(event.target.y(), step)});
+                    ...snapDropped(event.target, step)});
 
-                event.target.position(multiSelection ? {x, y} : position);
+                event.target.position(movesTogether ? {x, y} : position);
 
-                if (multiSelection) onGroupMove?.(id, position.x, position.y);
+                if (movesTogether) onGroupMove?.(id, position.x, position.y);
                 else onChange?.(id, position);
             }}>
             {area ? <>

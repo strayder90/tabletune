@@ -190,6 +190,16 @@ export function useFloorEditorHistory({
         return table;
     }, [canDeleteTable, venueId, floorMapId, organizationId, client, syncTables]);
 
+    /** Refuses a bulk deletion before its first write, so it cannot stop half way at a reserved table. */
+    const verifyRemovals = useCallback(async (removals: string[]) => {
+        const bookings = await getVenueBookings(venueId, organizationId);
+        const reserved = removals.find((id) => bookings.some((booking) => booking.tableId === id));
+
+        if (reserved) {
+            throw new Error(`Table ${tablesRef.current.get(reserved)?.label ?? ''} is referenced by a reservation and cannot be deleted. Undo the deletion to save your other changes.`);
+        }
+    }, [venueId, organizationId]);
+
     const restore = useCallback(async (table: Table) => {
         requirePermission(canCreateTable);
         validateLabel(table.label, table.id);
@@ -283,11 +293,9 @@ export function useFloorEditorHistory({
             if (fieldsMatch(floorRef.current, changes)) return;
             const before = previousFields<FloorMap>(floorRef.current, changes) as FloorChanges;
 
-            if (changes.structureElements !== undefined) before.structureElements = floorRef.current.structureElements ?? [];
-
-            if (changes.decorElements !== undefined) before.decorElements = floorRef.current.decorElements ?? [];
-
-            if (changes.objectOrder !== undefined) before.objectOrder = floorRef.current.objectOrder ?? [];
+            for (const field of ['structureElements', 'decorElements', 'objectOrder', 'objectGroups', 'lockedTableIds'] as const) {
+                if (changes[field] !== undefined) Object.assign(before, {[field]: floorRef.current[field] ?? []});
+            }
 
             await writeFloor(changes);
             record({kind: 'floor', before, after: changes,
@@ -368,5 +376,5 @@ export function useFloorEditorHistory({
 
     return {create, update, remove, updateFloor, undo, redo, canUndo: !busy && past.current.length > 0,
         canRedo: !busy && future.current.length > 0, history: past.current.map((action) => action.label),
-        saveState, error, clearError: () => setError(null), busy, importFile, exportFile, settle};
+        saveState, error, clearError: () => setError(null), busy, importFile, exportFile, settle, verifyRemovals};
 }

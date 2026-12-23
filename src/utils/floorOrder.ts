@@ -25,6 +25,14 @@ export function moveInStack(order: string[], key: string, destination: number) {
     return next;
 }
 
+/** Moves several objects to one end of the stack and keeps their own order. */
+export function moveToEnd(order: string[], keys: string[], end: 'front' | 'back') {
+    const moving = order.filter((key) => keys.includes(key));
+    const rest = order.filter((key) => !keys.includes(key));
+
+    return end === 'front' ? [...rest, ...moving] : [...moving, ...rest];
+}
+
 /** Portable files refer to tables by their index, never their Firestore ID. */
 export function portableOrder(structures: StructureElement[], tables: {id: string; level?: 1 | 2}[], order?: string[], decor: DecorElement[] = [], level: 1 | 2 = 1) {
     if (!order?.length) return {};

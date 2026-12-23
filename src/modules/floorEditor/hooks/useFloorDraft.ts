@@ -3,6 +3,8 @@ import {createContext, useCallback, useContext, useEffect, useRef, useState} fro
 import type {CreateTableInput, FloorMap, Table, UpdateFloorMapInput, UpdateTableInput} from '@/types/firestore';
 import type {CanvasObject} from '@modules/floorEditor/utils/canvasTools';
 import {floorAtLevel, type FloorLevel} from '@/utils/floorLevels';
+import {remapTableKeys} from '@/utils/objectGroups';
+import {moveStructures} from '@modules/floorEditor/utils/structureGeometry';
 
 import type {useFloorEditorHistory} from './useFloorEditorHistory';
 
@@ -14,6 +16,25 @@ type Command = {kind: 'create'; id: string; input: CreateTableInput} |
 type Draft = {floor: FloorMap | null; tables: Table[]; commands: Command[]; history: string[]; level: FloorLevel};
 
 export type TableLayoutChanges = {creates: CreateTableInput[]; labels: {id: string; label: string}[]};
+
+/** One undoable step made of several edits. New tables bring their own draft ID, so `floor` can refer to them. */
+export interface DraftEdit {
+    creates?: {id: string; input: CreateTableInput}[];
+    updates?: {id: string; changes: UpdateTableInput}[];
+    removes?: string[];
+    floor?: UpdateFloorMapInput;
+}
+
+/** Repeated nudges within this time are one undo step. */
+const MERGE_WINDOW_MS = 1000;
+
+function draftTable(id: string, input: CreateTableInput): Table {
+    const now = new Date().toISOString();
+
+    return {...input, id, floorMapId: input.floorMapId ?? null, positionX: input.positionX ?? null,
+        positionY: input.positionY ?? null, width: input.width ?? null, height: input.height ?? null,
+        rotation: input.rotation ?? null, createdAt: now, updatedAt: now};
+}
 
 export const DraftTablesContext = createContext<Table[] | undefined>(undefined);
 export const useDraftTables = () => useContext(DraftTablesContext);
@@ -28,17 +49,26 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
     const completed = useRef(0);
     const ids = useRef(new Map<string, string>());
     const saving = useRef(false);
+    const lastMerge = useRef<{key: string; at: number} | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [partial, setPartial] = useState(false);
     const base = (): Draft => current.current ?? {floor, tables: tables ?? [], commands: [], history: [], level};
     const publish = (next: Draft | null) => {current.current = next; setDraft(next);};
 
-    function stage(command: Command | Command[], apply: (state: Draft) => Draft, label?: string) {
+    function stage(command: Command | Command[], apply: (state: Draft) => Draft, label?: string, mergeKey?: string) {
         if (saving.current || completed.current) return;
         const previous = base();
         const next = apply(previous);
-        past.current.push(previous);
+        const now = Date.now();
+        // A merged step replaces the previous one, so its commands must cover everything that one changed.
+        const merged = mergeKey && lastMerge.current?.key === mergeKey && now - lastMerge.current.at < MERGE_WINDOW_MS
+            ? past.current.at(-1) : undefined;
+        const before = merged ?? previous;
+
+        lastMerge.current = mergeKey ? {key: mergeKey, at: now} : null;
+
+        if (!merged) past.current.push(previous);
         future.current = [];
         setError(null);
         const commands = Array.isArray(command) ? command : [command];
@@ -46,22 +76,19 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
         const description = label ?? (first.kind === 'floor' ? 'Updated floor' : first.kind === 'create' ? 'Added table' :
             first.kind === 'remove' ? 'Deleted table' : 'Updated table');
 
-        publish({...next, commands: [...previous.commands, ...commands], history: [...previous.history, description], level});
+        publish({...next, commands: [...before.commands, ...commands], history: [...before.history, description], level});
     }
 
     function applyTableLayout(changes: TableLayoutChanges) {
         const commands: Command[] = [];
         const added: Table[] = [];
-        const now = new Date().toISOString();
 
         for (const source of changes.creates) {
             const input = atLevel(source);
             const id = 'draft-' + crypto.randomUUID();
 
             commands.push({kind: 'create', id, input});
-            added.push({...input, id, floorMapId: input.floorMapId ?? null, positionX: input.positionX ?? null,
-                positionY: input.positionY ?? null, width: input.width ?? null, height: input.height ?? null,
-                rotation: input.rotation ?? null, createdAt: now, updatedAt: now});
+            added.push(draftTable(id, input));
         }
         // Free all original labels first so swaps also pass the persistence layer's uniqueness check.
         const temporary = changes.labels.map(({id}) => ({kind: 'update' as const, id,
@@ -78,34 +105,46 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
         ]}), changes.creates.length ? 'Duplicated table layout' : 'Renumbered tables');
     }
 
-    function applyCanvasPositions(positions: Pick<CanvasObject, 'key' | 'x' | 'y'>[], label: string) {
-        const previous = base();
-
-        if (!previous.floor || !positions.length) return;
-        const commands: Command[] = [];
-        const tables = new Map(positions.filter(({key}) => key.startsWith('table:')).map((item) => [item.key.slice(6), item]));
-        const structures = new Map(positions.filter(({key}) => key.startsWith('structure:')).map((item) => [item.key.slice(10), item]));
-        const decor = new Map(positions.filter(({key}) => key.startsWith('decor:')).map((item) => [item.key.slice(6), item]));
-
-        for (const [id, {x, y}] of tables) commands.push({kind: 'update', id, changes: {positionX: x, positionY: y}});
-        const layout = floorAtLevel(previous.floor, level);
-        const geometry: UpdateFloorMapInput = {};
-
-        if (structures.size) geometry.structureElements = layout.structureElements?.map((item) =>
-            structures.has(item.id) ? {...item, x: structures.get(item.id)!.x, y: structures.get(item.id)!.y} : item);
-
-        if (decor.size) geometry.decorElements = layout.decorElements?.map((item) =>
-            decor.has(item.id) ? {...item, x: decor.get(item.id)!.x, y: decor.get(item.id)!.y} : item);
-
-        const floorChanges = scopedChanges(geometry);
-
-        if (structures.size || decor.size) commands.push({kind: 'floor', changes: floorChanges});
+    /** Applies several edits as one undo step. */
+    function applyEdit({creates = [], updates = [], removes = [], floor: geometry}: DraftEdit, label: string, mergeKey?: string) {
+        const inputs = creates.map(({id, input}) => ({id, input: atLevel(input)}));
+        const changes = geometry && Object.keys(geometry).length ? scopedChanges(geometry) : null;
+        const commands: Command[] = [
+            ...inputs.map((item) => ({kind: 'create' as const, ...item})),
+            ...updates.map((item) => ({kind: 'update' as const, ...item})),
+            ...removes.map((id) => ({kind: 'remove' as const, id})),
+            ...(changes ? [{kind: 'floor' as const, changes}] : []),
+        ];
 
         if (!commands.length) return;
+        const updated = new Map(updates.map(({id, changes: fields}) => [id, fields]));
 
-        stage(commands, (state) => ({...state, floor: state.floor ? {...state.floor, ...floorChanges} : null,
-            tables: state.tables.map((item) => tables.has(item.id)
-                ? {...item, positionX: tables.get(item.id)!.x, positionY: tables.get(item.id)!.y} : item)}), label);
+        stage(commands, (state) => ({...state, floor: state.floor && changes ? {...state.floor, ...changes} : state.floor,
+            tables: [...state.tables.filter(({id}) => !removes.includes(id)).map((table) => ({...table, ...updated.get(table.id)})),
+                ...inputs.map(({id, input}) => draftTable(id, input))]}), label, mergeKey);
+    }
+
+    function applyCanvasPositions(positions: Pick<CanvasObject, 'key' | 'x' | 'y'>[], label: string, mergeKey?: string) {
+        const map = base().floor;
+
+        if (!map || !positions.length) return;
+        const targets = (kind: string) => new Map(positions.filter(({key}) => key.startsWith(kind + ':'))
+            .map((item) => [item.key.slice(kind.length + 1), item]));
+        const structures = targets('structure');
+        const decor = targets('decor');
+        const layout = floorAtLevel(map, level);
+
+        applyEdit({
+            updates: [...targets('table')].map(([id, {x, y}]) => ({id, changes: {positionX: x, positionY: y}})),
+            floor: {
+                ...(structures.size && layout.structureElements ? {structureElements: moveStructures(layout.structureElements, structures)} : {}),
+                ...(decor.size && layout.decorElements ? {decorElements: layout.decorElements.map((item) => {
+                    const target = decor.get(item.id);
+
+                    return target ? {...item, x: target.x, y: target.y} : item;
+                })} : {}),
+            },
+        }, label, mergeKey);
     }
 
     function atLevel(input: CreateTableInput): CreateTableInput {
@@ -115,11 +154,8 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
     function create(source: CreateTableInput, onCreated?: (id: string) => void) {
         const input = atLevel(source);
         const id = 'draft-' + crypto.randomUUID();
-        const now = new Date().toISOString();
-        const table: Table = {...input, id, floorMapId: input.floorMapId ?? null, positionX: input.positionX ?? null,
-            positionY: input.positionY ?? null, width: input.width ?? null, height: input.height ?? null,
-            rotation: input.rotation ?? null, createdAt: now, updatedAt: now};
-        stage({kind: 'create', id, input}, (state) => ({...state, tables: [...state.tables, table]}));
+
+        stage({kind: 'create', id, input}, (state) => ({...state, tables: [...state.tables, draftTable(id, input)]}));
 
         if (current.current?.tables.some((item) => item.id === id)) onCreated?.(id);
     }
@@ -150,6 +186,7 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
 
     function undo() {
         if (saving.current || completed.current || !past.current.length) return;
+        lastMerge.current = null;
         const previous = past.current.pop()!;
         const undone = base();
         future.current.push(undone);
@@ -159,6 +196,7 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
 
     function redo() {
         if (saving.current || completed.current || !future.current.length) return;
+        lastMerge.current = null;
         past.current.push(base());
         const next = future.current.pop()!;
         publish(next);
@@ -167,18 +205,23 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
 
     const discard = useCallback(() => {
         if (saving.current || completed.current) return;
-        current.current = null; past.current = []; future.current = [];
+        current.current = null; past.current = []; future.current = []; lastMerge.current = null;
         setDraft(null); setError(null);
     }, []);
 
     async function save() {
         if (saving.current || !current.current) return;
         saving.current = true;
+        lastMerge.current = null;
         setBusy(true); setError(null);
 
         try {
             const commands = current.current.commands;
             const resolve = (id: string) => ids.current.get(id) ?? id;
+            const removals = commands.flatMap((command) => command.kind === 'remove' && !command.id.startsWith('draft-') ? [command.id] : []);
+
+            // A single deletion already checks itself before anything is written.
+            if (!completed.current && removals.length && commands.length > 1) await backend.verifyRemovals(removals);
 
             for (; completed.current < commands.length; completed.current++) {
                 const command = commands[completed.current];
@@ -195,6 +238,10 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
 
                     if (layout.objectOrder) layout.objectOrder = layout.objectOrder.map((key) =>
                         key.startsWith('table:') ? 'table:' + resolve(key.slice(6)) : key);
+
+                    if (layout.objectGroups) layout.objectGroups = remapTableKeys(layout.objectGroups, resolve);
+
+                    if (layout.lockedTableIds) layout.lockedTableIds = layout.lockedTableIds.map(resolve);
 
                     if (layout.decorElements) layout.decorElements = layout.decorElements.map((element) => element.zone
                         ? {...element, zone: {...element.zone, tableIds: element.zone.tableIds.map(resolve)}} : element);
@@ -220,7 +267,7 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
         return () => window.removeEventListener('beforeunload', warn);
     }, [draft]);
 
-    return {floor: draft?.floor ?? floor, tables: draft?.tables ?? tables, create, update, remove, updateFloor, applyTableLayout, applyCanvasPositions,
+    return {floor: draft?.floor ?? floor, tables: draft?.tables ?? tables, create, update, remove, updateFloor, applyTableLayout, applyCanvasPositions, applyEdit,
         undo, redo, save, discard, busy, error, partial, dirty: !!draft?.commands.length,
         canUndo: !busy && !partial && !!past.current.length, canRedo: !busy && !partial && !!future.current.length,
         history: draft?.history ?? []};

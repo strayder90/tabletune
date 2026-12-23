@@ -5,7 +5,7 @@ import {Group, Circle, Rect, Text} from 'react-konva';
 
 import type {KonvaDragEvent, TableShapeProps} from '@modules/floorEditor/types';
 import {TABLE_SURFACE, getTableStatusColors, getTableDimensions, getCircleDimensions, getCornerRadius} from '@modules/floorEditor/utils/tableUtils';
-import {snapToGrid} from '@modules/floorEditor/utils/snapUtils';
+import {snapDropped} from '@modules/floorEditor/utils/snapUtils';
 
 import {TableHandles, TableSeats} from './EditorTable';
 import {boundTable} from '../utils/editorGeometry';
@@ -225,16 +225,10 @@ function TableShape({
 
     const handleDragEnd = useCallback(
         (e: KonvaDragEvent) => {
-            const rawX = e.target.x();
-            const rawY = e.target.y();
-            const snappedX = snapToGrid(rawX, gridStep);
-            const snappedY = snapToGrid(rawY, gridStep);
-
             const isRound = shape === 'round';
 
             const clamped = boundTable({
-                x: snappedX,
-                y: snappedY,
+                ...snapDropped(e.target, gridStep),
                 width: tableWidth,
                 height: tableHeight,
                 round: isRound, rotation: rotation ?? 0,
