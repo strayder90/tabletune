@@ -4,17 +4,7 @@ import type {DecorElement, ShapeStyle} from '@/types/firestore';
 import {regularPolygon, shapeStyle} from '@modules/floorEditor/utils/shapeStyle';
 
 import {InspectorNumberField as NumberField} from './InspectorNumberField';
-
-function ColorField({label, value, disabled, onChange}: {
-    label: string; value: string; disabled: boolean; onChange: (value: string) => void;
-}) {
-    return <TextField key={label + value} fullWidth size='small' type='color' label={label}
-        defaultValue={value} disabled={disabled} onBlur={(event) => {
-            const next = (event.target as HTMLInputElement).value;
-
-            if (/^#[0-9a-f]{6}$/i.test(next) && next.toLowerCase() !== value.toLowerCase()) onChange(next);
-        }} slotProps={{inputLabel: {shrink: true}}}/>;
-}
+import {ColorPickerField} from './ColorPickerField';
 
 export function ShapeInspector({element, onChange}: {
     element: DecorElement; onChange: (id: string, changes: Partial<DecorElement>) => void;
@@ -36,9 +26,9 @@ export function ShapeInspector({element, onChange}: {
 
                 if (name !== element.name) onChange(element.id, {name});
             }}/>}
-        {!line && <ColorField label='Fill color' value={style.fill} disabled={disabled} onChange={(fill) => updateStyle({fill})}/>}
-        {element.type !== 'shapeText' && <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
-            <ColorField label='Border color' value={style.stroke} disabled={disabled} onChange={(stroke) => updateStyle({stroke})}/>
+        {!line && <ColorPickerField label='Fill color' value={style.fill} disabled={disabled} onChange={(fill) => updateStyle({fill})}/>}
+        {element.type !== 'shapeText' && <Box sx={{display: 'grid', gap: 1}}>
+            <ColorPickerField label='Border color' value={style.stroke} disabled={disabled} onChange={(stroke) => updateStyle({stroke})}/>
             <NumberField label='Border thickness' value={style.strokeWidth} min={0} max={30} disabled={disabled}
                 onChange={(strokeWidth) => updateStyle({strokeWidth})}/>
         </Box>}

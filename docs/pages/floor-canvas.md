@@ -34,6 +34,13 @@ Round table diameter and rotation share a row in Properties. Duplicate and Delet
 Structure properties group Rotation and Color in a row. The stacking controls are labelled Layer order.
 The sidebars scroll independently without visible scrollbars.
 
+Floor background, zone, structure and shape fill/border colors use a shared picker. Choose a color visually, enter
+HEX or RGB values, or select a preset or recent color. Recent colors are stored on the device. Supported browsers
+also offer a screen eyedropper. The picker popup hides during screen sampling and returns after selection or
+cancel. HEX Copy and Paste and RGB Copy use the device clipboard when available, with a
+green check icon for successful actions. Apply commits the picker selection; Cancel closes it without changing
+the color. HEX fields also commit valid values on blur.
+
 Pan mode clears the selection and allows dragging the canvas over tables or structures without moving them.
 Switch back to selection mode to edit objects. Leaving with unsaved changes opens an Unsaved changes dialog.
 The dialog shows a warning icon. Close or No returns to the editor. Yes exits and loses the remaining unsaved changes. If a partial save occurred,
@@ -133,7 +140,7 @@ across the thickness of their wall.
 Canvas handles resize the selected element. Walls use endpoint handles for length and side handles for thickness, and doors
 and windows only change width. A resize that does not fit in the room is discarded.
 The inspector exposes numeric geometry, color, wall attachment and lock controls. Free rotation supports arbitrary angles. Rotating a door or window detaches it from its wall.
-Doors have Flip hinge and Flip side buttons. A colour is saved once, when the picker closes.
+Doors have Flip hinge and Flip side buttons. Color changes are applied once when confirmed in the picker.
 
 `utils/structureAppearance.ts` defines how each element looks. `StructureLayer` (Konva) and `StructurePreview` (SVG, on the
 dashboard) both draw from it, so change it there rather than in either component.

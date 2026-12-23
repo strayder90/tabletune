@@ -1,9 +1,11 @@
-import {useEffect, useRef, useState} from 'react';
+import {useState} from 'react';
 import {Box, Button, Divider, MenuItem, TextField, Typography} from '@mui/material';
 import {ContentCopyOutlined, DeleteOutlined, LockOutlined, CloseOutlined} from '@mui/icons-material';
 
 import type {StructureElement, StructureType} from '@/types/firestore';
 import {STRUCTURE_TYPES, structureLabel} from '@modules/floorEditor/components/StructureLibrary';
+
+import {ColorPickerField} from './ColorPickerField';
 
 interface Props {
     layerControls?: React.ReactNode;
@@ -32,30 +34,6 @@ function NumberField({label, value, min, max, disabled, onCommit}: {
             if (!draft.trim() || !Number.isFinite(number) || number < min || number > max) setDraft(displayValue);
             else if (draft !== displayValue && number !== value) onCommit(number);
         }}/>;
-}
-
-/** Shows every shade while the picker is open, but saves once, when it closes. */
-function ColorField({value, disabled, onCommit}: {value: string; disabled: boolean; onCommit: (value: string) => void}) {
-    const [draft, setDraft] = useState(value);
-    const input = useRef<HTMLInputElement>(null);
-    const commit = useRef(onCommit);
-
-    useEffect(() => {
-        commit.current = onCommit;
-    });
-
-    useEffect(() => {
-        const node = input.current;
-        // React's onChange fires for every shade. Only the native event marks the final choice.
-        const save = () => {if (node) commit.current(node.value);};
-
-        node?.addEventListener('change', save);
-
-        return () => node?.removeEventListener('change', save);
-    }, []);
-
-    return <TextField fullWidth size='small' label='Color' type='color' value={draft} disabled={disabled} inputRef={input}
-        onChange={(event) => setDraft(event.target.value)}/>;
 }
 
 export function StructureInspector({selected, elements, layerControls, onChange, onDelete, onDuplicate, onClose, roomWidth, roomHeight}: Props) {
@@ -94,8 +72,8 @@ export function StructureInspector({selected, elements, layerControls, onChange,
         </TextField> : null}
         <Divider/>
         <Typography component='h3' variant='body2' color='text.secondary' sx={{fontWeight: 600}}>Appearance</Typography>
-        <ColorField key={selected.id + selected.color} value={selected.color} disabled={selected.locked}
-            onCommit={(color) => {if (color !== selected.color) change({color});}}/>
+        <ColorPickerField key={selected.id} label='Color' value={selected.color} disabled={selected.locked}
+            onChange={(color) => change({color})}/>
         <Divider/>
         {layerControls}
         <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1,

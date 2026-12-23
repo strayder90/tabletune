@@ -7,6 +7,7 @@ import {tableZone, zoneData, zoneStats} from '@modules/floorEditor/utils/zoneGeo
 
 import {InspectorNumberField} from './InspectorNumberField';
 import {InspectorSection} from './InspectorSection';
+import {ColorPickerField} from './ColorPickerField';
 
 export function ZoneInspector({element, zones, tables, assigning, onChange, onToggleTable, onAssignMode}: {
     element: DecorElement; zones: DecorElement[]; tables: Table[]; assigning: boolean;
@@ -35,12 +36,8 @@ export function ZoneInspector({element, zones, tables, assigning, onChange, onTo
             return <InspectorNumberField key={key} label={label} value={value} min={min} max={max} disabled={element.locked}
                 onChange={(next) => onChange(element.id, {style: {...element.style, [key]: key === 'opacity' ? next / 100 : next}})}/>;
         })}
-        <TextField fullWidth size='small' type='color' label='Zone color' key={data.color} defaultValue={data.color}
-            disabled={element.locked} slotProps={{inputLabel: {shrink: true}}} onBlur={(event) => {
-                const color = (event.target as HTMLInputElement).value;
-
-                if (/^#[0-9a-f]{6}$/i.test(color) && color.toLowerCase() !== data.color.toLowerCase()) update({color});
-            }}/>
+        <ColorPickerField key={element.id} label='Zone color' value={data.color}
+            disabled={element.locked} onChange={(color) => update({color})}/>
         <Divider/>
         <FormControlLabel label='Show zone' control={<Checkbox checked={data.visible} disabled={element.locked}
             onChange={(_, visible) => update({visible})}/>}/>
