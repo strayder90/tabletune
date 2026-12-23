@@ -346,7 +346,7 @@ function RestaurantFloorPage() {
                 onBack={() => routeState?.fromRestaurantList ? navigate('/operations/reservations?mode=restaurant')
                     : existing || routeState?.fromRestaurantSchedule ? returnToSchedule() : assignment ? returnToEditor() : onMobileNav('overview')} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0}
                 actions={<Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap'}}>
-                    {floor.data?.secondLevel && <FloorLevelSwitch level={level} onChange={setLevel} compact/>}
+                    {floor.data?.secondLevel && <FloorLevelSwitch level={level} onChange={setLevel}/>}
                 {!assignment && !existing && (
                     <Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', width: {xs: '100%', sm: 'auto'}}}>
                         <Button variant='outlined' sx={{flex: {xs: '1 1 auto', sm: '0 0 auto'}}} onClick={() => changeWorkingDate()}>Today</Button>

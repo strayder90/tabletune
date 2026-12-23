@@ -3,6 +3,7 @@ import {flushSync} from 'react-dom';
 import {Box, Button, ButtonBase, FormHelperText, IconButton, Popover, Slider, Stack, TextField, Tooltip, Typography} from '@mui/material';
 import {CheckCircleRounded, ContentCopyOutlined, ContentPasteOutlined, ColorizeRounded} from '@mui/icons-material';
 
+import {MOBILE_NAV_HEIGHT} from '@utils/layout/constants';
 import {hexToHsv, hexToRgb, hsvToHex, normalizeHex, rgbToHex, type HsvColor, type RgbColor} from '@/utils/colorPicker';
 
 const presets = ['#6366f1', '#456dff', '#58c7ef', '#50ce75', '#f4d94c', '#f39545', '#ef5590', '#9193b5', '#ffffff', '#64748b', '#111827'];
@@ -227,9 +228,12 @@ export function ColorPickerField({label, value, disabled = false, onChange, onDr
             feedback && !anchor ? <Feedback message={feedback}/> : null}
         <Popover open={!!anchor} anchorEl={anchor} onClose={() => {if (!samplingScreen) setAnchor(null);}}
             disableEnforceFocus={samplingScreen}
-            anchorOrigin={{vertical: 'bottom', horizontal: 'left'}}
+            anchorReference='none'
             slotProps={{paper: {sx: {visibility: samplingScreen ? 'hidden' : 'visible', p: 2, width: 340, maxWidth: 'calc(100vw - 32px)', borderRadius: 2,
-                border: 1, borderColor: 'borderPrimary', bgcolor: 'background.paper'}}}}>
+                border: 1, borderColor: 'borderPrimary', bgcolor: 'background.paper',
+                // Centered; on phones in the space above the bottom nav, which is drawn over popovers.
+                inset: {xs: `16px 16px ${MOBILE_NAV_HEIGHT + 16}px`, sm: '16px'}, m: 'auto', height: 'fit-content',
+                maxHeight: {xs: `calc(100dvh - ${MOBILE_NAV_HEIGHT + 32}px)`, sm: 'calc(100dvh - 32px)'}}}}}>
             <Stack spacing={1.5}>
                 <Typography variant='subtitle2'>{label}</Typography>
                 <Stack direction='row' spacing={1}>

@@ -593,18 +593,18 @@ function EventAllTablesPage(): React.JSX.Element {
                     {/* Tabs */}
                     <Container maxWidth='lg'>
                         <Box sx={{mb: 1.25}}>
-                            <Box sx={{display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: {xs: 1, sm: 1.5}}}>
+                            <Box sx={{display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: {xs: 0.5, sm: 1.5}}}>
                                 <Tabs                                    value={tabValue}
                                     onChange={(_e, val) => setTabValue(val)}
                                     sx={{
                                         '& .MuiTab-root': {
                                             textTransform: 'none',
                                             fontWeight: 600,
-                                            fontSize: '0.85rem',
+                                            fontSize: {xs: '0.8rem', sm: '0.85rem'},
                                             minHeight: 36,
                                             minWidth: {xs: 0, sm: 90},
                                             py: 0.5,
-                                            px: {xs: 1, sm: 2},
+                                            px: {xs: 0.5, sm: 2},
                                             color: 'text.secondary',
                                             '&.Mui-selected': {color: '#5B8CFF'},
                                         },
@@ -615,7 +615,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                     <Tab value='floor' label='Floor Plan' icon={<MapOutlined sx={{fontSize: 18}} />} iconPosition='start' />
                                 </Tabs>
                                 {hasSecondLevel && <Box sx={{ml: 'auto'}}>
-                                    <FloorLevelSwitch level={level} compact onChange={(next) => {
+                                    <FloorLevelSwitch level={level} onChange={(next) => {
                                         setSelectedTableId(undefined);
                                         setCardHighlightTableId(undefined);
                                         setLevel(next);

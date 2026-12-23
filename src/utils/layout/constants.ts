@@ -14,14 +14,17 @@ export const MOBILE_NAV_LIFT: string = 'max(80px, calc(64px + env(safe-area-inse
  */
 export const MOBILE_NAV_LIFT_FALLBACK: string = '80px';
 
+/** Height of the fixed bottom nav bar in px. Its inner padding covers the iOS home indicator. */
+export const MOBILE_NAV_HEIGHT = 64;
+
 /**
- * xs content height reserving the fixed bottom nav: 'calc(100vh - 80px)'
- * fallback for browsers without dvh support, then the dvh variant with the
- * full safe-area-aware clearance — last valid declaration wins.
+ * xs content height for full-bleed floor pages, which end exactly where the
+ * bottom nav starts. The breathing room in MOBILE_NAV_LIFT would show here as an
+ * empty strip. The vh value is a fallback for browsers without dvh support.
  */
 export const NAV_CONTENT_HEIGHT_XS: string[] = [
-    `calc(100vh - ${MOBILE_NAV_LIFT_FALLBACK})`,
-    `calc(100dvh - ${MOBILE_NAV_LIFT})`,
+    `calc(100vh - ${MOBILE_NAV_HEIGHT}px)`,
+    `calc(100dvh - ${MOBILE_NAV_HEIGHT}px)`,
 ];
 
 /**

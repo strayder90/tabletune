@@ -1316,8 +1316,8 @@ describe('EventAllTablesPage', () => {
 
         // Invariant: exactly ONE reserve mechanism — the parent height subtraction — never two.
         const contentCss = classScopedCss(contentBox);
-        expect(contentCss).toContain('height:calc(100vh - 80px)');
-        expect(contentCss).toContain('height:calc(100dvh - max(80px');
+        expect(contentCss).toContain('height:calc(100vh - 64px)');
+        expect(contentCss).toContain('height:calc(100dvh - 64px)');
     });
 
     test('clicking Floor Plan tab shows FloorCanvas', () => {

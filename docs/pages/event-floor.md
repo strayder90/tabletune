@@ -66,13 +66,12 @@ Venue staff who need to view and manage the floor layout, table assignments, and
 
 ### Mobile Layout
 
-On mobile (<600px, MUI `xs`), the page reserves bottom clearance for `MobileBottomNav`. The shared constant
-`MOBILE_NAV_LIFT` (`@utils/layout/constants`) encodes `max(80px, calc(64px + env(safe-area-inset-bottom)))` — an 80px
-floor (the flat 64px bar + 16px breathing room), growing to cover the safe-area inset on inset devices such as notched
-iPhones. The nav bar itself is a flat 64px (flush at the bottom, icons nudged up via 14px inner padding → 50px content
-box); it does not grow with the safe-area inset — only the reserved clearance does.
-The inner container uses the `NAV_CONTENT_HEIGHT_XS` fallback pair — `calc(100vh - 80px)` first (legacy Safari, no
-`env()`/`max()` support), then `calc(100dvh - ${MOBILE_NAV_LIFT})`. The sticky header is visible (arrow + title, no
+On mobile (<600px, MUI `xs`), the page ends exactly where `MobileBottomNav` starts. The bar is a flat 64px
+(`MOBILE_NAV_HEIGHT` in `@utils/layout/constants`), flush at the bottom, with 14px inner padding that covers the iOS
+home indicator. It does not grow with the safe-area inset.
+The inner container uses the `NAV_CONTENT_HEIGHT_XS` pair: `calc(100vh - 64px)` for browsers without `dvh`, then
+`calc(100dvh - 64px)`. Scrolling pages use the larger `MOBILE_NAV_LIFT` instead, whose extra breathing room would show
+as an empty strip under a floor map. The sticky header is visible (arrow + title, no
 burger), then the canvas gets the remaining viewport height.
 
 Tablet and desktop (≥600px, MUI `sm`+) use `NAV_CONTENT_HEIGHT_SM` (`height: 100vh`) for the inner container. The

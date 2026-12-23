@@ -8,6 +8,7 @@ import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
 import type {MobileBottomNavProps, MobileSection, NavItemGate} from '@modules/dashboard/types';
 import {crudReadGate, isNavGateSatisfied} from '@modules/dashboard/utils/navGating';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {MOBILE_NAV_HEIGHT} from '@utils/layout/constants';
 
 /**
  * Per-section visibility for the bottom bar.
@@ -91,7 +92,7 @@ function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps):
                     // bottom padding → 50px content box. Icons/labels center ~25px from the top,
                     // giving comfortable air above the icons while the bar's own dark bg covers
                     // the iOS home-indicator inset (no gray band under the bar).
-                    height: 64,
+                    height: MOBILE_NAV_HEIGHT,
                     paddingBottom: '14px',
                     // Keep label size identical for selected and unselected states
                     '& .MuiBottomNavigationAction-label': {

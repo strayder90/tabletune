@@ -18,13 +18,8 @@ describe('layout constants', () => {
         expect(MOBILE_NAV_LIFT_FALLBACK).not.toContain('max(');
     });
 
-    test('NAV_CONTENT_HEIGHT_XS pairs a 100vh fallback with the dvh nav clearance', () => {
-        expect(NAV_CONTENT_HEIGHT_XS).toHaveLength(2);
-        expect(NAV_CONTENT_HEIGHT_XS[0]).toBe('calc(100vh - 80px)');
-        expect(NAV_CONTENT_HEIGHT_XS[1]).toBe(
-            'calc(100dvh - max(80px, calc(64px + env(safe-area-inset-bottom))))'
-        );
-        expect(NAV_CONTENT_HEIGHT_XS[1]).toContain('100dvh');
+    test('NAV_CONTENT_HEIGHT_XS ends floor pages exactly at the 64px bar, leaving no empty strip', () => {
+        expect(NAV_CONTENT_HEIGHT_XS).toEqual(['calc(100vh - 64px)', 'calc(100dvh - 64px)']);
     });
 
     test('NAV_CONTENT_HEIGHT_SM is plain 100vh for sm+', () => {
