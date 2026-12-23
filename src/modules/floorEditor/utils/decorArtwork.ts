@@ -26,6 +26,10 @@ export const DECOR_CATALOG: Record<DecorType, {label: string; width: number; hei
     cabana: {label: 'Cabana', width: 85, height: 75, category: 'venue'},
     office: {label: 'Office', width: 110, height: 90, category: 'venue'},
     ropeDivider: {label: 'Rope Divider', width: 100, height: 28, category: 'venue'},
+    smokingArea: {label: 'Smoking Area', width: 180, height: 130, category: 'venue'},
+    elevator: {label: 'Elevator', width: 65, height: 70, category: 'venue'},
+    outdoorTerrace: {label: 'Outdoor Terrace', width: 250, height: 170, category: 'venue'},
+    serviceStation: {label: 'Service Station', width: 95, height: 45, category: 'venue'},
     vipArea: {label: 'VIP Area', width: 220, height: 160, category: 'venue'},
     shapeRectangle: {label: 'Rectangle', width: 100, height: 65, category: 'shapes'},
     shapeCircle: {label: 'Circle', width: 65, height: 65, category: 'shapes'},
@@ -138,6 +142,17 @@ export function decorArtwork(type: DecorType): ArtShape[] {
     case 'ropeDivider': return [oval(9, 52, 8, 27, 'metal', true), oval(91, 52, 8, 27, 'metal', true),
         {kind: 'path', tone: 'red', data: 'M9 34 Q50 91 91 34 L91 48 Q50 105 9 48Z'},
         oval(9, 39, 5, 18, 'warm'), oval(91, 39, 5, 18, 'warm')];
+    case 'elevator': return [rect(3, 3, 94, 94, 5, 'dark', true), rect(9, 8, 82, 72, 3, 'metal'),
+        rect(15, 13, 70, 60, 2, 'dark'), rect(17, 16, 66, 53, 2, 'metal'),
+        rect(17, 72, 32, 12, 1, 'light'), rect(51, 72, 32, 12, 1, 'light'),
+        line([50, 72, 50, 85], '#283344', 2), rect(87, 72, 6, 14, 2, 'dark'), oval(90, 77, 2, 2, 'purple')];
+    case 'serviceStation': return [rect(3, 8, 94, 84, 6, 'wood', true), rect(6, 12, 88, 52, 4, 'warm'),
+        rect(8, 69, 84, 16, 3, 'dark'), rect(13, 20, 27, 35, 3, 'metal'),
+        oval(21, 30, 5, 7, 'light'), oval(31, 30, 5, 7, 'light'),
+        rect(49, 22, 35, 29, 4, 'metal'), rect(53, 26, 27, 21, 3, 'dark'),
+        ...range(3).map((i) => oval(58 + i * 8, 36, 3, 5, 'light'))];
+    case 'smokingArea':
+    case 'outdoorTerrace':
     case 'vipArea':
     case 'shapeRectangle':
     case 'shapeCircle':

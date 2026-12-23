@@ -1,8 +1,9 @@
 import type {DecorElement, StructureElement} from '@/types/firestore';
+import {isAreaType} from '@/utils/floorAreas';
 
 /** Reconcile the saved stack with older layouts, newly placed objects and removed tables. */
 export function floorOrder(structures: StructureElement[], tableIds: Iterable<string>, saved: string[] = [], decor: DecorElement[] = []) {
-    const newAreas = decor.filter(({type, id}) => type === 'vipArea' && !saved.includes('decor:' + id))
+    const newAreas = decor.filter(({type, id}) => isAreaType(type) && !saved.includes('decor:' + id))
         .map(({id}) => 'decor:' + id);
     const remaining = new Set([...structures].sort((a, b) => a.layer - b.layer).map(({id}) => 'structure:' + id));
 

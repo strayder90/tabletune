@@ -106,7 +106,7 @@ export const DECOR_TYPES = [
     'chair', 'sofa', 'lSofa', 'uSofa', 'barStool', 'highTable',
     'straightBar', 'lBar', 'circularBar', 'djBooth', 'danceFloor', 'stage', 'reception',
     'kitchen', 'restrooms', 'cloakroom', 'storage', 'plant', 'palmTree', 'swimmingPool', 'sunbed', 'parasol', 'cabana',
-    'office', 'ropeDivider', 'vipArea', ...SHAPE_TYPES,
+    'office', 'ropeDivider', 'smokingArea', 'elevator', 'outdoorTerrace', 'serviceStation', 'vipArea', ...SHAPE_TYPES,
 ] as const;
 export type DecorType = typeof DECOR_TYPES[number];
 

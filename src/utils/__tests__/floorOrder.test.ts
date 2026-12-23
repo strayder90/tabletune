@@ -9,6 +9,8 @@ describe('floor stacking', () => {
 
         expect(floorOrder([], ['t1'], ['table:t1'], [area])).toEqual(['decor:vip', 'table:t1']);
         expect(floorOrder([], ['t1'], ['table:t1', 'decor:vip'], [area])).toEqual(['table:t1', 'decor:vip']);
+        expect(floorOrder([], ['t1'], ['table:t1'], [{...area, type: 'smokingArea'}, {...area, id: 'terrace', type: 'outdoorTerrace'}]))
+            .toEqual(['decor:vip', 'decor:terrace', 'table:t1']);
     });
     it('adds new tables and discards stale and duplicate references', () => {
         expect(floorOrder([], ['a', 'b', 'c'], ['table:b', 'table:d', 'table:b', 'table:a']))

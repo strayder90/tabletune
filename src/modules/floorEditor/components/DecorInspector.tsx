@@ -2,6 +2,7 @@ import {Box, Button, Divider, TextField, Typography} from '@mui/material';
 import {CloseOutlined, ContentCopyOutlined, DeleteOutlined, LockOutlined} from '@mui/icons-material';
 
 import type {DecorElement} from '@/types/firestore';
+import {floorAreaStyle, isAreaType} from '@/utils/floorAreas';
 import {DECOR_CATALOG, isShapeType} from '@modules/floorEditor/utils/decorArtwork';
 
 import {ShapeInspector} from './ShapeInspector';
@@ -15,17 +16,18 @@ export function DecorInspector({element, layerControls, roomWidth, roomHeight, o
         ['x', 'X', -100000, 100000], ['y', 'Y', -100000, 100000],
         ['width', 'Width', 4, roomWidth], ['height', 'Height', 4, roomHeight], ['rotation', 'Rotation', 0, 360],
     ] as const;
+    const area = isAreaType(element.type) ? floorAreaStyle(element.type) : null;
 
     return <Box sx={{p: 2, display: 'grid', gap: 1.5}}>
         <Typography variant='h6'>{DECOR_CATALOG[element.type].label}</Typography>
-        {element.type === 'vipArea' && <TextField fullWidth size='small' label='Area name'
-            key={element.id + (element.name ?? '')} defaultValue={element.name || 'VIP Area'} disabled={element.locked}
+        {area && <TextField fullWidth size='small' label='Area name'
+            key={element.id + (element.name ?? '')} defaultValue={element.name || area.name} disabled={element.locked}
             slotProps={{htmlInput: {maxLength: 80}}} onBlur={(event) => {
-                const name = event.target.value.trim() || 'VIP Area';
+                const name = event.target.value.trim() || area.name;
 
                 event.target.value = name;
 
-                if (name !== (element.name || 'VIP Area')) onChange(element.id, {name});
+                if (name !== (element.name || area.name)) onChange(element.id, {name});
             }}/>}
         <Typography component='h3' variant='body2' color='text.secondary' sx={{fontWeight: 600}}>Position &amp; size</Typography>
         <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>

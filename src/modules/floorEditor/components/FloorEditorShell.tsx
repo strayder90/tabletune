@@ -8,6 +8,7 @@ import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import {floorOrder, moveInStack} from '@/utils/floorOrder';
+import {floorAreaStyle, isAreaType} from '@/utils/floorAreas';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import {DECOR_TYPES, type DecorElement, type DecorType, type FloorMap, type StructureElement, type StructureType, type Table} from '@/types/firestore';
 import {useFloorEditorHistory} from '@modules/floorEditor/hooks/useFloorEditorHistory';
@@ -174,7 +175,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         const position = boundTable({width, height, rotation: 0, round: false, roomWidth, roomHeight,
             x: snapToGrid(center.x - width / 2, snapStep), y: snapToGrid(center.y - height / 2, snapStep)});
         const element: DecorElement = {id: crypto.randomUUID(), type, ...position, width, height, rotation: 0, locked: false,
-            ...(type === 'vipArea' ? {name: 'VIP Area'} : type === 'shapeText' ? {name: 'Text label'} :
+            ...(isAreaType(type) ? {name: floorAreaStyle(type).name} : type === 'shapeText' ? {name: 'Text label'} :
                 type === 'shapeDirection' ? {name: 'N'} : {})};
 
         setError(null);

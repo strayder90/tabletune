@@ -52,11 +52,13 @@ Existing maps without the array render with no structural elements.
 The Library offers chairs, sofas, bar stools and high tables under Tables & Seating. These are independent decorative
 objects and do not receive reservations or change a table's generated seats. Venue Features includes bars, DJ booths,
 dance floors, stages, reception desks, kitchens, restrooms, cloakrooms, storage, plants, palm trees, pools, sunbeds,
-parasols, cabanas, offices and rope dividers. VIP area is the last Venue Features item. Place an item from the Library or drag it onto the canvas. Properties supports position, size,
+parasols, cabanas, offices, rope dividers, elevators and service stations. Smoking Area, Outdoor Terrace and VIP Area
+are named zones. Place an item from the Library or drag it onto the canvas. Properties supports position, size,
 rotation, locking, duplication, deletion and layer ordering.
 
-A VIP area is a translucent, named zone placed behind other objects by default. Edit its Area name in Properties.
-Tables inside the area remain independently reservable. The name is saved with the decoration and round-trips through JSON.
+Areas are translucent, color-coded zones placed behind other objects by default. Edit Area name in Properties.
+Tables inside an area remain independently reservable. Names are saved with the decorations and round-trip through JSON.
+Elevator and Service Station use illustrated artwork and the regular decoration layer controls.
 
 Decorations are stored in the optional `decorElements` array on the floor document. Existing floors without it remain
 valid. The shared canvas and dashboard preview render the same artwork. Event snapshots include decorations when

@@ -370,6 +370,23 @@ describe('LibrarySidebar', () => {
         expect(mockOnPlaceTable).not.toHaveBeenCalled();
     });
 
+    test('places the new venue features and keeps VIP Area last', () => {
+        const place = vi.fn();
+
+        renderExpandedLibrary(<LibrarySidebar floorMapId='main' onPlaceTable={mockOnPlaceTable}
+            onPlaceDecor={place} canUpdateFloor/>);
+        fireEvent.click(screen.getByLabelText('Venue Features section'));
+        for (const label of ['Smoking Area', 'Elevator', 'Outdoor Terrace', 'Service Station']) {
+            fireEvent.click(screen.getByRole('button', {name: 'Place ' + label}));
+        }
+
+        expect(place.mock.calls).toEqual([['smokingArea'], ['elevator'], ['outdoorTerrace'], ['serviceStation']]);
+        const station = screen.getByRole('button', {name: 'Place Service Station'});
+        const vip = screen.getByRole('button', {name: 'Place VIP Area'});
+
+        expect(station.compareDocumentPosition(vip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
     test('Venue Features lets users place illustrated objects', () => {
         const place = vi.fn();
         renderExpandedLibrary(

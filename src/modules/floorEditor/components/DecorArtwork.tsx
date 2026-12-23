@@ -2,6 +2,7 @@ import {useId} from 'react';
 import {Ellipse, Group, Line, Path, Rect} from 'react-konva';
 
 import type {DecorType} from '@/types/firestore';
+import {floorAreaStyle, isAreaType} from '@/utils/floorAreas';
 import {ART_TONES, DECOR_CATALOG, decorArtwork, isShapeType, type ArtTone} from '@modules/floorEditor/utils/decorArtwork';
 
 import {ShapeThumbnail} from './ShapeArtwork';
@@ -48,11 +49,7 @@ export function DecorThumbnail({type, stretch = false, name, element}: {
 
     return <svg viewBox='0 0 100 100' width={stretch ? '100%' : 58} height={stretch ? '100%' : 58}
         preserveAspectRatio={stretch ? 'none' : 'xMidYMid meet'} aria-hidden='true'>
-        {type === 'vipArea' && <>
-            <rect x='3' y='3' width='94' height='94' rx='4' fill='#8B5CF6' fillOpacity='0.16'
-                stroke='#A78BFA' strokeWidth='2' strokeDasharray='5 4'/>
-            <text x='8' y='17' fontSize='10' fontWeight='bold' fill='#C4B5FD'>{name || 'VIP Area'}</text>
-        </>}
+        {isAreaType(type) && <AreaThumbnail type={type} name={element?.name ?? name}/>}
         <defs>
             {tones.map((tone) => <linearGradient key={tone} id={`${id}-${tone}`} x1='0%' y1='0%' x2='35%' y2='100%'>
                 <stop offset='0%' stopColor={ART_TONES[tone][0]}/><stop offset='100%' stopColor={ART_TONES[tone][1]}/>
@@ -75,5 +72,15 @@ export function DecorThumbnail({type, stretch = false, name, element}: {
             return <path key={i} d={shape.data} fill={fill}/>;
         })}</g>
     </svg>;
+}
+
+function AreaThumbnail({type, name}: {type: Parameters<typeof floorAreaStyle>[0]; name?: string}) {
+    const style = floorAreaStyle(type);
+
+    return <>
+        <rect x='3' y='3' width='94' height='94' rx='4' fill={style.fill} fillOpacity='0.16'
+            stroke={style.stroke} strokeWidth='2' strokeDasharray='5 4'/>
+        <text x='8' y='17' fontSize='10' fontWeight='bold' fill={style.text}>{name || style.name}</text>
+    </>;
 }
 

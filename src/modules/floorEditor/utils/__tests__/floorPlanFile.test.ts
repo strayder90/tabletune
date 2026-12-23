@@ -16,6 +16,17 @@ const table: Table = {
 };
 
 describe('portable floor plans', () => {
+    it('round trips the new named zones and illustrated fixtures', () => {
+        const elements = (['smokingArea', 'elevator', 'outdoorTerrace', 'serviceStation'] as const).map((type, i) => ({
+            id: type, type, name: type === 'outdoorTerrace' ? 'Garden' : undefined,
+            x: i * 30, y: 20, width: 100, height: 80, rotation: 0, locked: false,
+        }));
+        const plan = serializeFloorPlan({...floor, decorElements: elements}, [table]);
+        const imported = parseFloorPlanFile(JSON.stringify(plan));
+
+        expect(imported.floor.decorElements?.map(({type}) => type)).toEqual(elements.map(({type}) => type));
+        expect(imported.floor.decorElements?.[2].name).toBe('Garden');
+    });
     it('round trips styled text and custom polygons and rejects invalid styling', () => {
         const label = {id: 'label', type: 'shapeText' as const, name: 'Main Dining', x: 10, y: 20,
             width: 140, height: 35, rotation: 15, locked: false,
