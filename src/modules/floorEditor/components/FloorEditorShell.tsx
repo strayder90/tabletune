@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useMemo, useRef, useState, type DragEvent} from 'react';
 import {Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Tooltip, Typography, useMediaQuery} from '@mui/material';
 import {Close, WarningAmberRounded} from '@mui/icons-material';
-import {ArrowDownToLine, ArrowUpToLine, Lock, LockOpen} from 'lucide-react';
+import {ArrowDownToLine, ArrowUpToLine} from 'lucide-react';
 import type Konva from 'konva';
 
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
@@ -539,9 +539,6 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                         </Button></span>
                     </Tooltip>
                 ))}
-                {selectedTableId && <Button variant='outlined' color='inherit' startIcon={tableLocked ? <LockOpen size={16}/> : <Lock size={16}/>}
-                    sx={{textTransform: 'none', minWidth: 0, px: 0.5}} disabled={edits.busy || isError || isLoading}
-                    onClick={() => actions.setLocked([currentKey], !tableLocked)}>{tableLocked ? 'Unlock' : 'Lock'}</Button>}
             </Box>
         </Box>
     );
@@ -699,7 +696,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 roomWidth={roomWidth} roomHeight={roomHeight} backgroundColor={backgroundColor} onClose={deselect}
                 canUpdateFloor={canUpdateFloor} canUpdateTable={canUpdateTable && !isError && !tableLocked} canDeleteTable={canDeleteTable && !isError && !tableLocked}
                 onUpdateTable={edits.update} onDeleteTable={(id) => actions.remove([`table:${id}`])} onUpdateFloor={edits.updateFloor}
-                onDuplicate={actions.duplicate} canDuplicate={canCreateTable && !!selected}
+                onDuplicate={actions.duplicate} canDuplicate={canCreateTable && !!selected} locked={tableLocked}
+                onToggleLock={canUpdateFloor && canUpdateTable && !isError ? () => actions.setLocked([currentKey], !tableLocked) : undefined}
                 busy={edits.busy} onUndo={undo} onRedo={redo}/>
                 {!selectedTableId && <Typography variant='body2' color='text.secondary' sx={{px: 2}}>Select an element to view its properties.</Typography>}</>}
             </InspectorSection>

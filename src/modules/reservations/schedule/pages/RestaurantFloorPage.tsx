@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useState} from 'react';
-import {Alert, Box, Button, Chip, CircularProgress, Container, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Stack, Tooltip, Typography} from '@mui/material';
+import {Alert, Box, Button, Chip, Container, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Stack, Tooltip, Typography} from '@mui/material';
 import type {Theme} from '@mui/material/styles';
 import {CalendarMonthOutlined, ChevronLeft, ChevronRight, Close} from '@mui/icons-material';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
@@ -33,6 +33,7 @@ import FloorPlanPageShell from '@modules/floorEditor/components/FloorPlanPageShe
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import FloorPlanNotice from '@modules/floorEditor/components/FloorPlanNotice';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
+import FloorLoader from '@modules/floorEditor/components/FloorLoader';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
 import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
@@ -396,7 +397,7 @@ function RestaurantFloorPage() {
                 }}>Retry</Button>}>Unable to load the restaurant floor.</Alert>
                     : loading ? (
                         <Box sx={{position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none'}}>
-                            <CircularProgress aria-label='Loading restaurant floor' />
+                            <FloorLoader label='Loading restaurant floor'/>
                         </Box>
                     )
                         : !validFloor ? <Alert severity='error'>This floor does not belong to the selected venue.</Alert>

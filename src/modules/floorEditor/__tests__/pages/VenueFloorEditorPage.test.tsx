@@ -30,6 +30,12 @@ vi.mock('@/hooks/floorMaps.hooks', () => ({
     useFloorMap: (...args: unknown[]) => mockUseFloorMap(...args),
 }));
 
+const mockTablesLoading = vi.fn().mockReturnValue(false);
+
+vi.mock('@/hooks/tables.hooks', () => ({
+    useTablesByFloorMap: () => ({isLoading: mockTablesLoading()}),
+}));
+
 import VenueFloorEditorPage from '@modules/floorEditor/pages/VenueFloorEditorPage';
 
 function renderAtRoute(route: string) {
@@ -54,6 +60,7 @@ describe('VenueFloorEditorPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockUseMediaQuery.mockReturnValue(false);
+        mockTablesLoading.mockReturnValue(false);
         MockFloorEditorShell.mockClear();
         MockFloorEditorShell.mockReturnValue(<div data-testid='floor-editor-shell'>FloorEditorShell</div>);
     });
@@ -85,6 +92,16 @@ describe('VenueFloorEditorPage', () => {
         renderAtRoute('/floor-maps/floors/map-1/edit');
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByTestId('floor-editor-shell')).not.toBeInTheDocument();
+    });
+
+    test('keeps loading until the tables have arrived too', () => {
+        mockUseFloorMap.mockReturnValue({data: {id: 'map-1', venueId: 'v'}, isLoading: false, isError: false});
+        mockTablesLoading.mockReturnValue(true);
+
+        renderAtRoute('/floor-maps/floors/map-1/edit');
+
+        expect(screen.getByRole('progressbar', {name: 'Loading floor plan'})).toBeInTheDocument();
         expect(screen.queryByTestId('floor-editor-shell')).not.toBeInTheDocument();
     });
 

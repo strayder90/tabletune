@@ -1,6 +1,6 @@
 import React, {useMemo, useCallback, useEffect, useState} from 'react';
 import {useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
-import {Box, Button, CircularProgress, Typography} from '@mui/material';
+import {Box, Button, Typography} from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 
@@ -27,6 +27,7 @@ import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 import {buildReservationDisplayData, type ReservationDisplayData} from '@modules/reservations/types';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
+import FloorLoader from '@modules/floorEditor/components/FloorLoader';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import {useAutoCreateFloorMap} from '@modules/floorEditor/hooks/useAutoCreateFloorMap';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
@@ -367,11 +368,7 @@ function EventFloorPage(): React.JSX.Element {
 
     function renderContent(): React.ReactNode {
         if (isLoading) {
-            return (
-                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%'}}>
-                    <CircularProgress />
-                </Box>
-            );
+            return <FloorLoader/>;
         }
 
         // ── Error state ──
@@ -385,12 +382,7 @@ function EventFloorPage(): React.JSX.Element {
 
         // ── Creating floor map ──
         if (isCreating) {
-            return (
-                <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: 2}}>
-                    <CircularProgress />
-                    <Typography sx={{color: 'text.secondary'}}>Creating floor plan...</Typography>
-                </Box>
-            );
+            return <FloorLoader label='Creating floor plan'/>;
         }
 
         // ── No floor map fallback ──

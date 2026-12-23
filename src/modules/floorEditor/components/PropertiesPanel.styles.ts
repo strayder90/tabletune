@@ -27,7 +27,7 @@ export const sectionLabelSx = {
     fontWeight: 700, fontSize: '0.95rem', color: '#eef2f8', display: 'block', mb: 1.5,
 } as const;
 
-export const deleteButtonSx = {flex: 1, minWidth: 0} as const;
+export const deleteButtonSx = {flexBasis: '100%', minWidth: 0} as const;
 export const floorSettingsSectionSx = {display: 'flex', flexDirection: 'column', gap: 2} as const;
 export const presetColorGridSx = {display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 1} as const;
 export const colorSwatchSx = (hex: string, selected: boolean) => ({

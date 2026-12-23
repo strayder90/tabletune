@@ -1,4 +1,3 @@
-import type {ReactNode} from 'react';
 import {act, fireEvent, render, screen, within} from '@testing-library/react';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -26,8 +25,8 @@ vi.mock('@modules/floorEditor/components/LibrarySidebar', () => ({
 }));
 vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({default: () => null}));
 vi.mock('@modules/floorEditor/components/PropertiesPanel', () => ({
-    default: ({tableId, canDeleteTable, layerControls}: {tableId?: string; canDeleteTable?: boolean; layerControls?: ReactNode}) =>
-        <div data-testid='table-properties' data-deletable={String(!!canDeleteTable)}><input aria-label='Label'/>{tableId}{layerControls}</div>,
+    default: ({tableId, canDeleteTable, onToggleLock}: {tableId?: string; canDeleteTable?: boolean; onToggleLock?: () => void}) =>
+        <div data-testid='table-properties' data-deletable={String(!!canDeleteTable)}><input aria-label='Label'/>{tableId}<button onClick={onToggleLock}>Toggle lock</button></div>,
 }));
 vi.mock('@modules/floorEditor/hooks/useCanvasZoom', () => ({
     useCanvasZoom: () => ({scale: 1, position: {x: 0, y: 0}, relativeZoom: 0, transformRef: {current: {x: 0, y: 0, scale: 1}}}),
@@ -161,7 +160,7 @@ describe('floor editor interactions', () => {
         ctrl('a');
         expect(selected()).toEqual(['table:b', 'decor:c']);
         click('table:a');
-        fireEvent.click(screen.getByRole('button', {name: 'Unlock'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Toggle lock'}));
         press('Delete');
         expect(positions()).toEqual({b: 300});
     });

@@ -23,10 +23,10 @@ export function SelectionPanel({count, canEditFloor, canDuplicate, canDelete, ca
     onGroup, onUngroup, onDuplicate, onDelete, onLock, onReorder}: SelectionPanelProps) {
     function action(label: string, icon: ReactNode, onClick: () => void,
         {shortcut = '', disabled = false, danger = false}: {shortcut?: string; disabled?: boolean; danger?: boolean} = {}) {
-        return <Tooltip title={shortcut} placement='top' arrow>
-            <span><Button fullWidth variant='outlined' color={danger ? 'error' : 'inherit'} startIcon={icon} disabled={disabled} onClick={onClick}>
+        return <Tooltip title={shortcut} placement={danger ? 'bottom' : 'top'} arrow>
+            <Box component='span' sx={danger ? {gridColumn: '1 / -1'} : undefined}><Button fullWidth variant='outlined' color={danger ? 'error' : 'inherit'} startIcon={icon} disabled={disabled} onClick={onClick}>
                 {label}
-            </Button></span>
+            </Button></Box>
         </Tooltip>;
     }
 

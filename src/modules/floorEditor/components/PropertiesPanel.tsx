@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useMemo, useState, type JSX} from 'react';
 import {Alert, Box, Button, CircularProgress, Divider, MenuItem, Paper, TextField, Typography, Tabs, Tab} from '@mui/material';
-import {ContentCopyOutlined, DeleteOutlined} from '@mui/icons-material';
+import {ContentCopyOutlined, DeleteOutlined, LockOpenOutlined, LockOutlined} from '@mui/icons-material';
 
 import {useTable, useUpdateTable, useDeleteTable} from '@/hooks/tables.hooks';
 import {useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
@@ -65,7 +65,7 @@ function PropertiesPanel({
     canUpdateFloor = false,
     canUpdateTable = false,
     canDeleteTable = false,
-    onUpdateTable, onUpdateFloor, onDeleteTable, onDuplicate, history, canDuplicate, busy = false, onUndo, onRedo,
+    onUpdateTable, onUpdateFloor, onDeleteTable, onDuplicate, history, canDuplicate, locked = false, onToggleLock, busy = false, onUndo, onRedo,
 }: PropertiesPanelProps): JSX.Element {
     const {mutate: mutateFloor} = useUpdateFloorMap();
     const updateFloorMap = useMemo(() => ({mutate: (input: {mapId: string; data: UpdateFloorMapInput}, options?: Parameters<typeof mutateFloor>[1]) => {
@@ -576,10 +576,13 @@ function PropertiesPanel({
                                 </Box>
                                 <Divider />
                                 {layerControls}
-                                <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', alignItems: 'start', gap: 1,
+                                <Box sx={{display: 'flex', flexWrap: 'wrap', gap: 1,
                                     '& .MuiButton-root': {px: 0.5, minWidth: 0, fontSize: 13},
                                     '& .MuiButton-startIcon': {ml: 0, mr: 0.5}}}>
-                                    {canDuplicate && onDuplicate && <Button variant='outlined' color='inherit' sx={{width: '100%'}}
+                                    {onToggleLock && <Button variant='outlined' color='inherit' sx={{flex: 1}}
+                                        startIcon={locked ? <LockOpenOutlined/> : <LockOutlined/>} disabled={busy} onClick={onToggleLock}>
+                                        {locked ? 'Unlock' : 'Lock'}</Button>}
+                                    {canDuplicate && onDuplicate && <Button variant='outlined' color='inherit' sx={{flex: 1}}
                                         startIcon={<ContentCopyOutlined/>} disabled={busy} onClick={onDuplicate}>Duplicate</Button>}
 
                                     {/* ── Actions ── */}

@@ -398,6 +398,9 @@ export interface PropertiesPanelProps {
     onDuplicate?: () => void;
     history?: string[];
     canDuplicate?: boolean;
+    locked?: boolean;
+    /** Omitted when this user cannot lock tables. */
+    onToggleLock?: () => void;
     busy?: boolean;
     onUndo?: () => void;
     onRedo?: () => void;

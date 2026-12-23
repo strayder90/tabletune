@@ -1,15 +1,19 @@
 import React from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
-import {Box, Button, CircularProgress, Typography, useMediaQuery, useTheme} from '@mui/material';
+import {Box, Button, Typography, useMediaQuery, useTheme} from '@mui/material';
 import MapOutlined from '@mui/icons-material/MapOutlined';
 
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
+import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
+import FloorLoader from '@modules/floorEditor/components/FloorLoader';
 import FloorEditorShell from '@modules/floorEditor/components/FloorEditorShell';
 
 function VenueFloorEditorPage(): React.JSX.Element {
     const {floorMapId} = useParams<{floorMapId: string}>();
     const {data: activeMap, isLoading, isError} = useFloorMap(floorMapId);
+    // The editor reads the same query. Waiting for it here keeps the tables from appearing after the room.
+    const {isLoading: tablesLoading} = useTablesByFloorMap(activeMap?.venueId, activeMap?.id);
 
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -17,10 +21,10 @@ function VenueFloorEditorPage(): React.JSX.Element {
 
     // Missing documents resolve to null. Undefined data can still mean the
     // query is waiting, even when isLoading is false.
-    if (floorMapId && !isError && (isLoading || activeMap === undefined)) {
+    if (floorMapId && !isError && (isLoading || tablesLoading || activeMap === undefined)) {
         return (
-            <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh'}}>
-                <CircularProgress aria-label='Loading floor plan' />
+            <Box sx={{height: '100dvh'}}>
+                <FloorLoader/>
             </Box>
         );
     }
