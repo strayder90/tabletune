@@ -30,6 +30,7 @@ import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewpor
 import {useResolveFloorMapId} from '@modules/floorEditor/hooks/useResolveFloorMapId';
 import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
+import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 
 export type TableAction = 'add' | 'details' | 'edit';
@@ -82,12 +83,15 @@ function EventFloorPage(): React.JSX.Element {
     // floorId from URL takes highest priority, then existing resolution chain
     const floorMapId = floorId ?? originalFloorMapId ?? snapshotId ?? autoFloorMapId;
     const activeMap = snapshotFloorMap.data ?? directFloorMap.data ?? queryResult.data;
+    const zoneSnapshot = useMemo(() => floorId && floorId !== originalFloorMapId ? null
+        : readEventZoneSnapshot(eventFloorMapData?.canvasData, eventForFloor?.venueId ?? '', originalFloorMapId),
+    [floorId, eventFloorMapData?.canvasData, eventForFloor?.venueId, originalFloorMapId]);
 
     // Derived values
-    const roomWidth = activeMap?.canvasWidth ?? ROOM_WIDTH;
-    const roomHeight = activeMap?.canvasHeight ?? ROOM_HEIGHT;
-    const floorBgColor = activeMap?.backgroundColor ?? '#333333';
-    const gridStep = activeMap?.gridStep ?? DEFAULT_GRID_STEP;
+    const roomWidth = zoneSnapshot?.canvasWidth ?? activeMap?.canvasWidth ?? ROOM_WIDTH;
+    const roomHeight = zoneSnapshot?.canvasHeight ?? activeMap?.canvasHeight ?? ROOM_HEIGHT;
+    const floorBgColor = zoneSnapshot?.backgroundColor ?? activeMap?.backgroundColor ?? '#333333';
+    const gridStep = zoneSnapshot?.gridStep ?? activeMap?.gridStep ?? DEFAULT_GRID_STEP;
 
     // Canvas setup
     const {viewport, containerSize, fitToScreen} = useFloorMapViewport(roomWidth, roomHeight);
@@ -104,7 +108,8 @@ function EventFloorPage(): React.JSX.Element {
         isError: reservationsFailed,
     } = useReservationsByEvent(eventId, organizationId);
 
-    const {data: tables = []} = useTablesByFloorMap(venueId, floorMapId);
+    const {data: liveTables = []} = useTablesByFloorMap(venueId, floorMapId);
+    const tables = zoneSnapshot?.tables ?? liveTables;
 
     const tableStatusOverride = useTableStatusMap(reservations);
 
@@ -432,9 +437,10 @@ function EventFloorPage(): React.JSX.Element {
                         {...viewport}
                         eventId={eventId ?? ''}
                         floorMapId={floorMapId}
-                        structureElements={activeMap?.structureElements}
-                        decorElements={activeMap?.decorElements}
-                        objectOrder={activeMap?.objectOrder}
+                        structureElements={zoneSnapshot?.structureElements ?? activeMap?.structureElements}
+                        decorElements={zoneSnapshot?.decorElements ?? activeMap?.decorElements}
+                        objectOrder={zoneSnapshot?.objectOrder ?? activeMap?.objectOrder}
+                        layoutTables={zoneSnapshot?.tables}
                         venueId={venueId}
                         gridStep={gridStep}
                         canvasContainerRef={containerSize.ref}

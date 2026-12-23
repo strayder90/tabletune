@@ -15,6 +15,7 @@ import {useReservation, useReservationsByEvent, useUpdateReservation} from '@/ho
 import {useEvent} from '@/hooks/events.hooks';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
+import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
@@ -23,8 +24,6 @@ import ReservationMapPanel from '@modules/floorEditor/components/ReservationMapP
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
-import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
-import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 
 function AssignTablePage(): React.JSX.Element {
@@ -46,14 +45,15 @@ function AssignTablePage(): React.JSX.Element {
     const {data: event, isLoading: eventLoading} = useEvent(eventId);
     const floorMapSnapshotId = event?.floorMapSnapshotId;
 
-    const {data: eventFloorMap} = useEventFloorMap(floorMapSnapshotId);
+    const {data: eventFloorMap, isLoading: snapshotLoading} = useEventFloorMap(floorMapSnapshotId);
     const floorMapId = eventFloorMap?.originalFloorMapId ?? floorMapSnapshotId;
 
     const organizationId = event?.organizationId ?? activeVenue?.organizationId ?? '';
     const venueId = event?.venueId ?? activeVenue?.id ?? '';
 
-    const {data: tables, isLoading: tablesLoading} = useTablesByFloorMap(venueId, floorMapId);
+    const {data: liveTables, isLoading: tablesLoading} = useTablesByFloorMap(venueId, floorMapId);
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
+    const {tables, canvasProps} = useEventZoneLayout(eventFloorMap?.canvasData, venueId, floorMapId, floorMapData, liveTables);
 
     const {data: existingReservations} = useReservationsByEvent(eventId, organizationId);
     const tableStatusOverride = useTableStatusMap(existingReservations);
@@ -62,12 +62,9 @@ function AssignTablePage(): React.JSX.Element {
 
     const updateReservation = useUpdateReservation();
 
-    const roomWidth = floorMapData?.canvasWidth ?? ROOM_WIDTH;
-    const roomHeight = floorMapData?.canvasHeight ?? ROOM_HEIGHT;
-    const floorBgColor = floorMapData?.backgroundColor ?? '#333333';
-    const gridStep = floorMapData?.gridStep ?? DEFAULT_GRID_STEP;
+    const {roomWidth, roomHeight, gridStep} = canvasProps;
 
-    const isLoading = reservationLoading || eventLoading || tablesLoading;
+    const isLoading = reservationLoading || eventLoading || snapshotLoading || tablesLoading;
     const hasFloorMap = Boolean(floorMapSnapshotId);
 
     // ── Floor canvas state ──
@@ -173,15 +170,10 @@ function AssignTablePage(): React.JSX.Element {
                         viewport={{...viewport, gridStep}}
                         eventId={eventId ?? ''}
                         floorMapId={floorMapId}
-                        structureElements={floorMapData?.structureElements}
-                        decorElements={floorMapData?.decorElements}
-                        objectOrder={floorMapData?.objectOrder}
+                        {...canvasProps}
                         venueId={venueId}
                         selectedTableId={undefined}
                         visibleTableIds={undefined}
-                        backgroundColor={floorBgColor}
-                        roomWidth={roomWidth}
-                        roomHeight={roomHeight}
                         onTableClick={handleTableClick}
                         onCanvasClick={() => setSnackbarMessage(null)}
                         tableStatusOverride={tableStatusOverride}

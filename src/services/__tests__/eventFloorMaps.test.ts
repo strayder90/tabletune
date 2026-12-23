@@ -428,6 +428,26 @@ describe('eventFloorMaps service', () => {
             expect(canvasData.tables[1].label).toBe(mockTables[1].label);
         });
 
+        test('preserves zone assignments and table IDs in event snapshots', async () => {
+            const snapshotDocRef = {id: 'snap-id'};
+            const batch: MockedBatch = {set: vi.fn(), update: vi.fn(), commit: vi.fn().mockResolvedValue(undefined)};
+            const zone = {id: 'zone-1', type: 'zone' as const, name: 'Dining', x: 10, y: 20,
+                width: 100, height: 80, rotation: 0, locked: false,
+                zone: {tableIds: ['table-1'], color: '#123456', visible: true}};
+
+            vi.mocked(floorMapsService.getFloorMap).mockResolvedValue({...floorMapDoc, decorElements: [zone]});
+            vi.mocked(tablesService.getTablesByFloorMap).mockResolvedValue(mockTables);
+            firestoreModuleMocks.docMock.mockReturnValueOnce({id: 'evt-id'}).mockReturnValueOnce(snapshotDocRef);
+            firestoreModuleMocks.writeBatchMock.mockReturnValue(batch);
+
+            await createEventWithSnapshot(eventInput, floorMapId);
+
+            const snapshotCall = batch.set.mock.calls.find((call: unknown[]) => call[0] === snapshotDocRef);
+            const canvasData = JSON.parse(snapshotCall[1].canvasData);
+            expect(canvasData.decorElements).toEqual([zone]);
+            expect(canvasData.tables.map((table: {id: string}) => table.id)).toEqual(['table-1', 'table-2']);
+        });
+
         test('uses Date.now() for originalFloorMapVersion', async () => {
             const timestampToken = Symbol('server-timestamp');
             const eventDocRef = {id: 'new-event-id', kind: 'event-ref'};

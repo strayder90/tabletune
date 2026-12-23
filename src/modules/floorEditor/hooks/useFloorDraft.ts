@@ -102,6 +102,9 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
 
                     if (changes.objectOrder) changes.objectOrder = changes.objectOrder.map((key) =>
                         key.startsWith('table:') ? 'table:' + resolve(key.slice(6)) : key);
+
+                    if (changes.decorElements) changes.decorElements = changes.decorElements.map((element) => element.zone
+                        ? {...element, zone: {...element.zone, tableIds: element.zone.tableIds.map(resolve)}} : element);
                     backend.updateFloor(changes);
                 }
                 await backend.settle();

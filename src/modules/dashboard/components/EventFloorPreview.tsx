@@ -6,6 +6,8 @@ import ChevronRight from '@mui/icons-material/ChevronRight';
 import type {EventFloorPreviewProps, FloorStatusCounts} from '@modules/dashboard/types';
 import StructurePreview from '@modules/floorEditor/components/StructurePreview';
 import {DecorThumbnail} from '@modules/floorEditor/components/DecorArtwork';
+import {zoneBounds} from '@modules/floorEditor/utils/zoneGeometry';
+import {isAreaType} from '@/utils/floorAreas';
 import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
 import {MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
 import {
@@ -52,7 +54,14 @@ function EventFloorPreview({floorMap, tables, statusMap, onOpenFloor}: EventFloo
     const counts = countFloorStatuses(tables, statusMap, canvasWidth, canvasHeight);
 
     const structures = floorMap?.structureElements;
-    const decor = floorMap?.decorElements;
+    const decor = useMemo(() => floorMap?.decorElements?.flatMap((element) => {
+        if (!isAreaType(element.type)) return [element];
+
+        if (element.zone?.visible === false) return [];
+        const bounds = zoneBounds(element, tables, canvasWidth, canvasHeight);
+
+        return [bounds ? {...element, ...bounds, rotation: 0} : element];
+    }), [floorMap?.decorElements, tables, canvasWidth, canvasHeight]);
 
     // Canvas-visible tables (anchor-corrected) + content bounding-box centering.
     // Memoized because the component re-renders on the dashboard's 30s tick.

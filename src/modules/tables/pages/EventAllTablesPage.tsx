@@ -40,6 +40,7 @@ import {buildReservationDisplayData, type ReservationDisplayData} from '@modules
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
 import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
+import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
 import {getOnFloorMapTables} from '@modules/floorEditor/utils/tableUtils';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
@@ -140,7 +141,10 @@ function EventAllTablesPage(): React.JSX.Element {
     const {data: eventFloorMap, isLoading: floorMapLoading} = useEventFloorMap(floorMapSnapshotId);
     const floorMapId = eventFloorMap?.originalFloorMapId ?? floorMapSnapshotId;
 
-    const {data: tables, isLoading: tablesLoading} = useTablesByFloorMap(event?.venueId ?? '', floorMapId);
+    const {data: liveTables, isLoading: tablesLoading} = useTablesByFloorMap(event?.venueId ?? '', floorMapId);
+    const zoneSnapshot = useMemo(() => readEventZoneSnapshot(eventFloorMap?.canvasData, event?.venueId ?? '', floorMapId),
+        [eventFloorMap?.canvasData, event?.venueId, floorMapId]);
+    const tables = zoneSnapshot?.tables ?? liveTables;
     const {data: reservations} = useReservationsByEvent(eventId, event?.organizationId ?? '');
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
 
@@ -215,8 +219,8 @@ function EventAllTablesPage(): React.JSX.Element {
 
         return map;
     }, [reservations, tables]);
-    const roomWidth = floorMapData?.canvasWidth ?? ROOM_WIDTH;
-    const roomHeight = floorMapData?.canvasHeight ?? ROOM_HEIGHT;
+    const roomWidth = zoneSnapshot?.canvasWidth ?? floorMapData?.canvasWidth ?? ROOM_WIDTH;
+    const roomHeight = zoneSnapshot?.canvasHeight ?? floorMapData?.canvasHeight ?? ROOM_HEIGHT;
     const floorBgColor = floorMapData?.backgroundColor ?? '#333333';
     const gridStep = floorMapData?.gridStep ?? DEFAULT_GRID_STEP;
 
@@ -780,9 +784,10 @@ function EventAllTablesPage(): React.JSX.Element {
                                 viewport={{...viewport, gridStep}}
                                 eventId={eventId ?? ''}
                                 floorMapId={floorMapId}
-                                structureElements={floorMapData?.structureElements}
-                                decorElements={floorMapData?.decorElements}
-                                objectOrder={floorMapData?.objectOrder}
+                                structureElements={zoneSnapshot?.structureElements ?? floorMapData?.structureElements}
+                                decorElements={zoneSnapshot?.decorElements ?? floorMapData?.decorElements}
+                                objectOrder={zoneSnapshot?.objectOrder ?? floorMapData?.objectOrder}
+                                layoutTables={zoneSnapshot?.tables}
                                 venueId={venueId}
                                 selectedTableId={selectedTableId}
                                 highlightedTableId={cardHighlightTableId}

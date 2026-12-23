@@ -2,6 +2,7 @@ import {z} from 'zod';
 
 import {DECOR_TYPES, type CreateTableInput, type FloorMap, type Table} from '@/types/firestore';
 import {floorOrder, portableOrder} from '@/utils/floorOrder';
+import {isAreaType} from '@/utils/floorAreas';
 import {MAX_GRID_POINTS, MIN_GRID_STEP} from '@modules/floorEditor/utils/gridUtils';
 
 const dimension = z.number().finite().int().min(1).max(100000);
@@ -12,7 +13,7 @@ const elementGeometry = {
     rotation: z.number().finite().min(-360).max(360),
     locked: z.boolean(),
 };
-const tableSchema = z.object({
+export const tableSchema = z.object({
     label: z.string().trim().min(1).max(100),
     shape: z.enum(['round', 'square', 'rectangle', 'vip_booth']),
     capacity: z.number().int().min(1).max(100),
@@ -21,7 +22,7 @@ const tableSchema = z.object({
     rotation: z.number().finite().min(-360).max(360).nullable(),
 }).strict();
 
-const structureSchema = z.object({
+export const structureSchema = z.object({
     id: z.string().min(1).max(100),
     type: z.enum(['wall', 'door', 'window', 'column', 'divider', 'stairs', 'entrance', 'exit']),
     ...elementGeometry,
@@ -32,7 +33,7 @@ const structureSchema = z.object({
     swing: z.enum(['up', 'down']).optional(),
 }).strict();
 
-const decorSchema = z.object({
+export const decorSchema = z.object({
     id: z.string().min(1).max(100), type: z.enum(DECOR_TYPES),
     name: z.string().trim().min(1).max(80).optional(),
     style: z.object({
@@ -46,6 +47,8 @@ const decorSchema = z.object({
         textAlign: z.enum(['left', 'center', 'right']).optional(),
     }).strict().optional(),
     points: z.array(z.number().finite().min(0).max(100)).min(6).max(24).refine((points) => points.length % 2 === 0).optional(),
+    zone: z.object({tableIds: z.array(z.string().min(1).max(100)).max(200),
+        color: z.string().regex(/^#[0-9a-fA-F]{6}$/), visible: z.boolean()}).strict().optional(),
     ...elementGeometry,
 }).strict();
 
@@ -118,10 +121,22 @@ export function parseFloorPlanFile(text: string): FloorPlanFile {
     }
 
     const decorIds = new Set<string>();
+    const assignedTables = new Set<string>();
 
     for (const element of plan.floor.decorElements ?? []) {
         if (decorIds.has(element.id)) throw new Error('Floor furniture IDs must be unique.');
         decorIds.add(element.id);
+
+        if (element.zone && !isAreaType(element.type)) throw new Error('Only zones can contain tables.');
+
+        for (const id of element.zone?.tableIds ?? []) {
+            if (!/^table:(0|[1-9]\d*)$/.test(id) || Number(id.slice(6)) >= plan.tables.length) {
+                throw new Error('A zone references a missing table.');
+            }
+
+            if (assignedTables.has(id)) throw new Error('A table cannot belong to multiple zones.');
+            assignedTables.add(id);
+        }
     }
 
     for (const element of plan.floor.structureElements) {
@@ -145,12 +160,16 @@ export function parseFloorPlanFile(text: string): FloorPlanFile {
 }
 
 export function serializeFloorPlan(floor: FloorMap, tables: Table[]): FloorPlanFile {
+    const tableIndexes = new Map(tables.map(({id}, index) => [id, 'table:' + index]));
+    const decor = floor.decorElements?.map((element) => element.zone ? {...element, zone: {...element.zone,
+        tableIds: element.zone.tableIds.flatMap((id) => tableIndexes.has(id) ? [tableIndexes.get(id)!] : [])}} : element);
+
     return {
         format: 'tabletune-floor-plan', version: 2,
         floor: {name: floor.name || 'Floor plan', canvasWidth: floor.canvasWidth ?? 900, canvasHeight: floor.canvasHeight ?? 1305,
             gridStep: floor.gridStep ?? 20, backgroundColor: floor.backgroundColor || '#333333',
             structureElements: floor.structureElements ?? [],
-            ...(floor.decorElements?.length ? {decorElements: floor.decorElements} : {}),
+            ...(decor?.length ? {decorElements: decor} : {}),
             ...portableOrder(floor.structureElements ?? [], tables, floor.objectOrder, floor.decorElements)},
         tables: tables.map(({label, shape, capacity, positionX, positionY, width, height, rotation, diameter}) =>
             ({label, shape, capacity, positionX: positionX ?? null, positionY: positionY ?? null,

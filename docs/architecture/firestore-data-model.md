@@ -231,9 +231,9 @@ Floor maps are saved layout configurations for a venue. Each venue can have mult
 Saturday VIP", "New Year's Eve"), but only one can be active at a time. Tables reference their parent map via
 `floorMapId`.
 
-The floor map is a single canvas covering the entire venue. Zones (BAR, STAGE, DANCE FLOOR, DJ BOOTH, VIP) are
-decorative overlay labels on the canvas — they are not a separate database entity. This replaces the need for a
-`venue_sections/` collection.
+The floor map is a single canvas covering the entire venue. Zones are stored within `decorElements` on the floor
+document. Their optional `zone` data holds table IDs, color and visibility. Table membership is exclusive across
+zones. Boundaries are derived from assigned tables, and reservations continue to reference individual tables.
 
 **Firestore schema:**
 
@@ -249,7 +249,7 @@ decorative overlay labels on the canvas — they are not a separate database ent
     canvasHeight: number;  // Saved viewport height in pixels
     gridStep: number;      // Grid snap size in pixels (e.g. 24)
     structureElements?: StructureElement[]; // Walls, doors, etc. See src/types/firestore.ts
-    decorElements?: DecorElement[]; // Furniture, venue features and shapes; optional name, style and polygon points
+    decorElements?: DecorElement[]; // Furniture, venue features, shapes and zones; optional zone membership and appearance
     objectOrder?: string[]; // Stacking of tables, structures and decorations, back to front
     createdAt: Timestamp;
     updatedAt: Timestamp;

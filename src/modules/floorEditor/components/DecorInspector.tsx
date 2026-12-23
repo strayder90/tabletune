@@ -7,8 +7,9 @@ import {DECOR_CATALOG, isShapeType} from '@modules/floorEditor/utils/decorArtwor
 
 import {ShapeInspector} from './ShapeInspector';
 
-export function DecorInspector({element, layerControls, roomWidth, roomHeight, onChange, onDuplicate, onDelete, onClose}: {
+export function DecorInspector({element, layerControls, zoneControls, roomWidth, roomHeight, onChange, onDuplicate, onDelete, onClose}: {
     element: DecorElement; layerControls: React.ReactNode; roomWidth: number; roomHeight: number;
+    zoneControls?: React.ReactNode;
     onChange: (id: string, changes: Partial<DecorElement>) => void;
     onDuplicate: (id: string) => void; onDelete: (id: string) => void; onClose: () => void;
 }) {
@@ -30,7 +31,9 @@ export function DecorInspector({element, layerControls, roomWidth, roomHeight, o
                 if (name !== (element.name || area.name)) onChange(element.id, {name});
             }}/>}
         <Typography component='h3' variant='body2' color='text.secondary' sx={{fontWeight: 600}}>Position &amp; size</Typography>
-        <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
+        {element.zone?.tableIds.length ? <Typography variant='body2' color='text.secondary'>
+            Boundary follows assigned tables.
+        </Typography> : <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
             {fields.map(([key, label, min, max]) => <TextField key={key + element[key]} fullWidth size='small' type='number'
                 label={label} defaultValue={Math.round(element[key] * 100) / 100} disabled={element.locked}
                 slotProps={{htmlInput: {min, max, step: key === 'rotation' ? 0.1 : 1}}}
@@ -43,8 +46,13 @@ export function DecorInspector({element, layerControls, roomWidth, roomHeight, o
                         input.value = String(element[key]);
                     } else if (value !== element[key]) onChange(element.id, {[key]: value});
                 }}/>)}
-        </Box>
+        </Box>}
         <Divider/>
+        {zoneControls && <>
+            <Typography component='h3' variant='body2' color='text.secondary' sx={{fontWeight: 600}}>Zone settings</Typography>
+            {zoneControls}
+            <Divider/>
+        </>}
         {isShapeType(element.type) && <>
             <ShapeInspector element={element} onChange={onChange}/>
             <Divider/>

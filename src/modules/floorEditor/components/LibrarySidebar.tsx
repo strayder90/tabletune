@@ -1,7 +1,7 @@
 import {useState, type ReactNode} from 'react';
 import {BrickWall} from 'lucide-react';
 import {Box, ButtonBase, InputAdornment, TextField, Typography} from '@mui/material';
-import {CategoryOutlined, ChairOutlined, InterestsOutlined, NearMeOutlined, Search} from '@mui/icons-material';
+import {CategoryOutlined, ChairOutlined, InterestsOutlined, LayersOutlined, NearMeOutlined, Search} from '@mui/icons-material';
 
 import {LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
 import {DECOR_CATALOG} from '@modules/floorEditor/utils/decorArtwork';
@@ -12,6 +12,7 @@ import {TableThumbnail} from './TableThumbnail';
 import {StructureLibrary, STRUCTURE_TYPES} from './StructureLibrary';
 import {InspectorSection} from './InspectorSection';
 import {DecorThumbnail} from './DecorArtwork';
+import {ZoneLibrary} from './ZoneLibrary';
 
 export const FLOOR_DRAG_TYPE = 'application/x-tabletune-template';
 export const DECOR_DRAG_TYPE = 'application/x-tabletune-decor';
@@ -29,7 +30,8 @@ function Section({title, icon, children, expanded = false, forceOpen}: {
 }
 
 function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpdateFloor = false,
-    onPlaceDecor, onPlaceStructure, onDrawStructure, activeStructureTool}: LibrarySidebarProps) {
+    onPlaceDecor, onPlaceStructure, onDrawStructure, activeStructureTool, zones = [], zoneTables = [],
+    selectedZoneId, onCreateZone, onSelectZone, onZoneVisibility}: LibrarySidebarProps) {
     const [search, setSearch] = useState('');
     const query = search.trim().toLowerCase();
     const matches = (name: string) => name.toLowerCase().includes(query);
@@ -80,6 +82,12 @@ function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpd
             <Section title='Venue Features' icon={<InterestsOutlined fontSize='small'/>} forceOpen={!!query}>
                 {onPlaceDecor && <DecorChoices types={decor.filter((type) => DECOR_CATALOG[type].category === 'venue')}
                     canEdit={canUpdateFloor} onPlace={onPlaceDecor}/>}
+            </Section>}
+        {onCreateZone && onSelectZone && onZoneVisibility &&
+            (!query || zones.some((zone) => matches(zone.name || '')) || matches('Zones & Regions')) &&
+            <Section title='Zones & Regions' icon={<LayersOutlined fontSize='small'/>} forceOpen={!!query}>
+                <ZoneLibrary zones={zones} tables={zoneTables} selectedId={selectedZoneId} query={query}
+                    canEdit={canUpdateFloor} onCreate={onCreateZone} onSelect={onSelectZone} onVisibility={onZoneVisibility}/>
             </Section>}
         {!query && <>
             <Section title='Tools' icon={<NearMeOutlined fontSize='small'/>}>

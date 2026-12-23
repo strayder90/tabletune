@@ -106,7 +106,7 @@ export const DECOR_TYPES = [
     'chair', 'sofa', 'lSofa', 'uSofa', 'barStool', 'highTable',
     'straightBar', 'lBar', 'circularBar', 'djBooth', 'danceFloor', 'stage', 'reception',
     'kitchen', 'restrooms', 'cloakroom', 'storage', 'plant', 'palmTree', 'swimmingPool', 'sunbed', 'parasol', 'cabana',
-    'office', 'ropeDivider', 'smokingArea', 'elevator', 'outdoorTerrace', 'serviceStation', 'vipArea', ...SHAPE_TYPES,
+    'office', 'ropeDivider', 'smokingArea', 'elevator', 'outdoorTerrace', 'serviceStation', 'vipArea', 'zone', ...SHAPE_TYPES,
 ] as const;
 export type DecorType = typeof DECOR_TYPES[number];
 
@@ -118,6 +118,7 @@ export interface DecorElement {
     style?: ShapeStyle;
     /** Polygon vertices in local coordinates, expressed as percentages of the bounding box. */
     points?: number[];
+    zone?: {tableIds: string[]; color: string; visible: boolean};
     x: number;
     y: number;
     width: number;

@@ -60,6 +60,18 @@ Areas are translucent, color-coded zones placed behind other objects by default.
 Tables inside an area remain independently reservable. Names are saved with the decorations and round-trip through JSON.
 Elevator and Service Station use illustrated artwork and the regular decoration layer controls.
 
+## Zones and regions
+
+Use Zones & Regions to add a zone, rename it, change its color or hide its boundary. Assign tables in Properties
+by searching the table list or selecting them on the canvas. A table can belong to only one zone, including hidden
+zones. The boundary automatically fits the assigned tables' rotated footprints with padding. The library shows table
+and seat counts. Named area features can also contain table assignments.
+
+Zones group tables for display and do not change individual reservations. Operational floor maps and the dashboard
+preview render zone boundaries. New event snapshots capture table IDs with the zone assignments so their layouts
+remain consistent with the event. Older snapshots without table IDs use the existing floor resolution. JSON export
+uses table indexes for zone references and import remaps them to the new table IDs.
+
 Decorations are stored in the optional `decorElements` array on the floor document. Existing floors without it remain
 valid. The shared canvas and dashboard preview render the same artwork. Event snapshots include decorations when
 created, and version 2 JSON import/export supports up to 300 decorations. Furniture and structures have separate IDs
@@ -118,7 +130,7 @@ where an operational view resolves the original floor.
 - `createEventWithSnapshot` serializes canvas metadata and table geometry into `canvasData`; `originalFloorMapVersion` uses `Date.now()`, not a version counter.
 - Snapshots are immutable (`update: false` in rules); a new snapshot is created instead of editing one.
 - "Real-time" status is opt-in 30-second polling, not `onSnapshot`.
-- The venue editor supports table placement, drag, resize and rotation handles, numeric properties, snapping, preview, and keyboard undo/redo. General-purpose zones and multi-select remain outside this phase.
+- The venue editor supports table placement, drag, resize and rotation handles, numeric properties, snapping, preview, zones, and keyboard undo/redo. Multi-select remains outside this phase.
 - Import and export use versioned TableTune JSON. Export validates the file before download. Import validates size (1 MB), geometry, unique labels and grid density, then creates a new inactive floor with new table IDs in one batch. Reservations and ownership IDs are never copied. Import requires floor and table creation permissions.
 - Drafts live in memory until Save. Leaving the editor with unsaved changes prompts for confirmation, and browser unload requests a warning. Import and export require a clean draft. While saving or after a partial save, editing controls are disabled. After a partial save, discard is unavailable and Save retries the remaining commands. Undo/redo is local to the editor session. Table deletion checks existing reservation references before deleting. This client-side check is not atomic with concurrent reservation creation. History checks can also detect changes made elsewhere before replay, although the read and write are separate operations.
 

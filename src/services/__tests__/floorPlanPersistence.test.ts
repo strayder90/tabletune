@@ -36,6 +36,15 @@ beforeEach(() => {
 });
 
 describe('floor plan persistence', () => {
+    it('remaps imported zone assignments to the new table IDs', async () => {
+        const zone = {id: 'z', type: 'zone' as const, x: 0, y: 0, width: 100, height: 80, rotation: 0,
+            locked: false, zone: {tableIds: ['table:0'], color: '#123456', visible: true}};
+        const {id: _id, venueId: _venue, floorMapId: _floor, createdAt: _created, updatedAt: _updated, ...geometry} = table;
+
+        await importFloorPlan({...floor, decorElements: [zone]}, [geometry]);
+        expect(mocks.set).toHaveBeenNthCalledWith(1, {id: 'new-floor'},
+            expect.objectContaining({decorElements: [{...zone, zone: {...zone.zone, tableIds: ['new-table']}}]}));
+    });
     it('imports an inactive copy using fresh IDs in a single batch', async () => {
         const {id: _id, venueId: _venue, floorMapId: _floor, createdAt: _created, updatedAt: _updated, ...geometry} = table;
 

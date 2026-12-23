@@ -37,8 +37,10 @@ export async function importFloorPlan(floor: CreateFloorMapInput, tables: Omit<C
     const refs = tables.map(() => doc(collection(db, 'tables')));
     const order = floor.objectOrder?.map((key) => key.startsWith('table:')
         ? 'table:' + refs[Number(key.slice('table:'.length))].id : key);
+    const decor = floor.decorElements?.map((element) => element.zone ? {...element, zone: {...element.zone,
+        tableIds: element.zone.tableIds.map((key) => refs[Number(key.slice(6))].id)}} : element);
 
-    batch.set(floorRef, {...floor, ...(order ? {objectOrder: order} : {}), activeMap: false,
+    batch.set(floorRef, {...floor, ...(decor ? {decorElements: decor} : {}), ...(order ? {objectOrder: order} : {}), activeMap: false,
         createdAt: serverTimestamp(), updatedAt: serverTimestamp()});
 
     for (const [i, table] of tables.entries()) {

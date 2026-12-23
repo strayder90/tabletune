@@ -19,6 +19,7 @@ import {getFloorMap} from '@/services/floorMaps';
 import {getTablesByFloorMap} from '@/services/tables';
 import {formatDocumentDates} from '@/utils/date-utils';
 import {portableOrder} from '@/utils/floorOrder';
+import {isAreaType} from '@/utils/floorAreas';
 import type {
     EventFloorMap,
     CreateEventInput,
@@ -168,7 +169,9 @@ export async function createEventWithSnapshot(
         const eventDocRef = doc(eventsCollectionRef);
 
         // 3. Build snapshot canvasData: canvas metadata + full table definitions
+        const hasZones = floorMap.decorElements?.some(({type}) => isAreaType(type)) ?? false;
         const tableSnapshots = tables.map((table: Table) => ({
+            ...(hasZones ? {id: table.id} : {}),
             label: table.label,
             capacity: table.capacity,
             shape: table.shape,

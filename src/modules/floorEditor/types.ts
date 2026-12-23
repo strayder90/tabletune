@@ -69,6 +69,12 @@ export interface LibrarySidebarProps {
 
     onPlaceTable: (params: PlaceTableParams) => void;
     onPlaceDecor?: (type: import('@/types/firestore').DecorType) => void;
+    zones?: import('@/types/firestore').DecorElement[];
+    zoneTables?: import('@/types/firestore').Table[];
+    selectedZoneId?: string | null;
+    onCreateZone?: () => void;
+    onSelectZone?: (id: string) => void;
+    onZoneVisibility?: (id: string, visible: boolean) => void;
 
     /**
      * Phase 2 RBAC — when false the "Tables & Seating" templates are hidden.
@@ -167,6 +173,7 @@ export interface KonvaDragEvent {
 
 // ── Component Props ──
 export interface FloorCanvasProps {
+    layoutTables?: import('@/types/firestore').Table[];
     decorElements?: import('@/types/firestore').DecorElement[];
     selectedDecorId?: string | null;
     onDecorSelect?: (id: string) => void;
@@ -208,6 +215,7 @@ export interface FloorCanvasProps {
     selectedTableId?: string;
     /** Explicit visual target, independent of map interaction selection. */
     highlightedTableId?: string;
+    highlightedTableIds?: string[];
     /** Whether selection supplies a visual target when no explicit target is set. Defaults to true. */
     highlightSelectedTable?: boolean;
     /** When set, only these table IDs are rendered (used for status filtering in manage page) */
@@ -271,7 +279,9 @@ export interface GridLayerProps {
 }
 
 export interface TableLayerProps {
-    renderScene?: (tables: Map<string, React.ReactElement>) => React.ReactNode;
+    layoutTables?: import('@/types/firestore').Table[];
+    highlightedTableIds?: string[];
+    renderScene?: (tables: Map<string, React.ReactElement>, tableData: import('@/types/firestore').Table[]) => React.ReactNode;
     editor?: boolean;
     panMode?: boolean;
     onEditTable?: (id: string, changes: UpdateTableInput) => void;

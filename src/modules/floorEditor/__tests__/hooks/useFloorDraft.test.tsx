@@ -49,6 +49,21 @@ describe('floor draft', () => {
         expect(api.updateFloor).toHaveBeenCalledWith({objectOrder: ['table:real-id', 'table:t']});
     });
 
+    it('resolves newly created table IDs in zone assignments before saving', async () => {
+        const api = backend();
+        const {result} = renderHook(() => useFloorDraft(api as unknown as ReturnType<typeof useFloorEditorHistory>, floor, [table]));
+        let id = '';
+
+        act(() => result.current.create({venueId: 'v', floorMapId: 'f', label: 'T2', shape: 'round', capacity: 4},
+            (created) => {id = created;}));
+        const zone = {id: 'z', type: 'zone' as const, x: 0, y: 0, width: 100, height: 80, rotation: 0,
+            locked: false, zone: {tableIds: [id, 't'], color: '#123456', visible: true}};
+
+        act(() => result.current.updateFloor({decorElements: [zone]}));
+        await act(async () => {await result.current.save();});
+        expect(api.updateFloor).toHaveBeenCalledWith({decorElements: [{...zone, zone: {...zone.zone, tableIds: ['real-id', 't']}}]});
+    });
+
     it('retries only the unfinished commands after a partial save', async () => {
         const api = backend();
         api.settle.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('Permission denied'));

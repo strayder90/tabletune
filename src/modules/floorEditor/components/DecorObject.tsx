@@ -3,7 +3,7 @@ import {Circle, Group, Rect, Text} from 'react-konva';
 import type Konva from 'konva';
 
 import type {DecorElement} from '@/types/firestore';
-import {floorAreaStyle, isAreaType} from '@/utils/floorAreas';
+import {zoneAppearance} from '@/utils/floorAreas';
 import {boundTable} from '@modules/floorEditor/utils/editorGeometry';
 import {snapToGrid} from '@modules/floorEditor/utils/snapUtils';
 import {tableFootprint} from '@modules/floorEditor/utils/tableUtils';
@@ -23,7 +23,9 @@ export function DecorObject({element, selected, editor, roomWidth, roomHeight, s
     const {x, y, width, height, rotation, type, id} = element;
     const room = {roomWidth, roomHeight};
     const points = element.points ?? regularPolygon();
-    const area = isAreaType(type) ? floorAreaStyle(type) : null;
+    const area = zoneAppearance(element);
+
+    if (area && element.zone?.visible === false) return null;
 
     return <>
         <Group ref={target} x={x} y={y} rotation={rotation} draggable={movable} listening={editor}

@@ -23,9 +23,11 @@ import {boundTable, findPlacement, nextTableLabel} from '@modules/floorEditor/ut
 import {applyStructureChange, attachToWall, detachOpenings, drawWall, dropPosition, makeStructure, MAX_STRUCTURES} from '@modules/floorEditor/utils/structureGeometry';
 import type {CanvasViewportRef, CursorPosition, PlaceTableParams} from '@modules/floorEditor/types';
 import {DECOR_CATALOG} from '@modules/floorEditor/utils/decorArtwork';
+import {toggleZoneTable, zoneData} from '@modules/floorEditor/utils/zoneGeometry';
 import {tableFootprint} from '@modules/floorEditor/utils/tableUtils';
 
 import StatusBar from './StatusBar';
+import {ZoneInspector} from './ZoneInspector';
 import FloorEditorTopBar from './FloorEditorTopBar';
 import PropertiesPanel from './PropertiesPanel';
 import LibrarySidebar, {DECOR_DRAG_TYPE, FLOOR_DRAG_TYPE} from './LibrarySidebar';
@@ -70,8 +72,10 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const structuresRef = useRef(structures);
     const [selectedStructureId, setSelectedStructureId] = useState<string | null>(null);
     const [selectedDecorId, setSelectedDecorId] = useState<string | null>(null);
+    const [zoneAssignId, setZoneAssignId] = useState<string | null>(null);
     const decor = workingMap?.decorElements ?? [];
     const selectedDecor = decor.find((item) => item.id === selectedDecorId);
+    const zones = decor.filter((item) => isAreaType(item.type));
     const [drawStructureType, setDrawStructureType] = useState<StructureType | null>(null);
     const selectedStructure = structures.find((item) => item.id === selectedStructureId);
     const showCursor = useMediaQuery('(min-width: 1536px)');
@@ -117,6 +121,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     }
 
     function selectStructure(id: string) {
+        setZoneAssignId(null);
         setSelectedDecorId(null);
         setSelectedStructureId(id);
         deselect();
@@ -128,6 +133,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     }
 
     function selectDecor(id: string) {
+        setZoneAssignId(null);
         setSelectedDecorId(id);
         setSelectedStructureId(null);
         deselect();
@@ -178,6 +184,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             ...(isAreaType(type) ? {name: floorAreaStyle(type).name} : type === 'shapeText' ? {name: 'Text label'} :
                 type === 'shapeDirection' ? {name: 'N'} : {})};
 
+        if (type === 'zone') element.zone = {...zoneData(element)};
+
         setError(null);
         edits.updateFloor({decorElements: [...decor, element]});
         selectDecor(element.id);
@@ -188,7 +196,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
 
         if (!canUpdateFloor || !element || element.locked || decor.length >= 300) return;
         const position = boundTable({...element, roomWidth, roomHeight, round: false, x: element.x + snapStep, y: element.y + snapStep});
-        const copy = {...element, ...position, id: crypto.randomUUID()};
+        const copy = {...element, ...position, id: crypto.randomUUID(),
+            ...(isAreaType(element.type) ? {zone: {...zoneData(element), tableIds: []}} : {})};
 
         edits.updateFloor({decorElements: [...decor, copy]});
         selectDecor(copy.id);
@@ -199,7 +208,30 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
 
         if (!canUpdateFloor || !element || element.locked) return;
         edits.updateFloor({decorElements: decor.filter((item) => item.id !== id)});
+        setZoneAssignId(null);
         setSelectedDecorId(null);
+    }
+
+    function toggleTableInZone(zoneId: string, tableId: string) {
+        if (!canUpdateFloor || !tables?.some(({id}) => id === tableId)) return;
+        const next = toggleZoneTable(decor, zoneId, tableId);
+
+        if (next !== decor) edits.updateFloor({decorElements: next});
+    }
+
+    function setZoneVisibility(id: string, visible: boolean) {
+        const zone = zones.find((item) => item.id === id);
+
+        if (zone) changeDecor(id, {zone: {...zoneData(zone), visible}});
+    }
+
+    function removeTable(id: string) {
+        edits.remove(id);
+
+        if (decor.some((item) => item.zone?.tableIds.includes(id))) {
+            edits.updateFloor({decorElements: decor.map((item) => item.zone
+                ? {...item, zone: {...item.zone, tableIds: item.zone.tableIds.filter((tableId) => tableId !== id)}} : item)});
+        }
     }
 
     function placeStructure(type: StructureType, point?: CursorPosition) {
@@ -297,6 +329,11 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     }, [preview, drawStructureType, deselect, undoEdit, redoEdit]);
 
     function select(id: string) {
+        if (zoneAssignId) {
+            toggleTableInZone(zoneAssignId, id);
+
+            return;
+        }
         selectTable(id);
         setSelectedStructureId(null);
         setSelectedDecorId(null);
@@ -466,6 +503,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             sx={{gridArea: 'library', minWidth: 0, minHeight: 0, overflow: 'hidden'}}>
           <Box sx={{width: 'clamp(195px,18vw,315px)', height: '100%'}}>
                 <LibrarySidebar floorMapId={floorMapId} onPlaceTable={place} canCreateTable={canCreateTable} onPlaceDecor={placeDecor}
+                zones={zones} zoneTables={tables ?? []} selectedZoneId={selectedDecorId}
+                onCreateZone={() => placeDecor('zone')} onSelectZone={selectDecor} onZoneVisibility={setZoneVisibility}
                 canUpdateFloor={canUpdateFloor} onPlaceStructure={placeStructure}
                 activeStructureTool={drawStructureType ? 'draw' : pan ? undefined : selectedStructure?.type}
                 onDrawStructure={(type) => {
@@ -492,10 +531,12 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 canvasContainerRef={size.ref} containerWidth={size.width} containerHeight={size.height}
                 scale={zoom.scale} position={zoom.position} handleWheel={zoom.handleWheel}
                 handleDragEnd={zoom.handleDragEnd} handleDragStart={zoom.handleDragStart} isDragging={zoom.isDragging}
-                selectedTableId={pan ? undefined : selectedTableId ?? undefined} onTableClick={pan ? undefined : select}
-                onCanvasClick={(event) => {handleCanvasClick(event); setSelectedStructureId(null); setSelectedDecorId(null);}} panBoundsConfig={bounds} showGrid={grid} previewMode={preview}
+                selectedTableId={pan ? undefined : selectedTableId ?? undefined}
+                highlightedTableIds={zoneAssignId && selectedDecor ? zoneData(selectedDecor).tableIds : undefined}
+                onTableClick={pan ? undefined : select}
+                onCanvasClick={(event) => {if (zoneAssignId) return; handleCanvasClick(event); setSelectedStructureId(null); setSelectedDecorId(null);}} panBoundsConfig={bounds} showGrid={grid} previewMode={preview}
                 backgroundColor={backgroundColor} onMouseMove={showCursor ? setCursor : undefined} onTableWriteError={(cause) => setError(getErrorMessage(cause))}
-                interactive={canUpdateTable && !isError} panMode={pan} onEditTable={edits.update}
+                interactive={canUpdateTable && !isError && !zoneAssignId} panMode={pan} onEditTable={edits.update}
                 roomWidth={roomWidth} roomHeight={roomHeight} transformRef={zoom.transformRef} commitTransform={zoom.commitTransform}/>
         </Box>
         <StatusBar cursorPosition={cursor} zoomPercent={percent} floorName={activeMap?.name}
@@ -509,6 +550,9 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             <InspectorSection title='Properties' open={propertiesOpen} onToggle={() => setPropertiesOpen(!propertiesOpen)}>
             {selectedDecor && canUpdateFloor ?
                 <DecorInspector key={selectedDecor.id} element={selectedDecor} layerControls={layerControls}
+                    zoneControls={isAreaType(selectedDecor.type) ? <ZoneInspector element={selectedDecor} zones={zones}
+                        tables={tables ?? []} assigning={zoneAssignId === selectedDecor.id} onChange={changeDecor}
+                        onToggleTable={toggleTableInZone} onAssignMode={setZoneAssignId}/> : undefined}
                     roomWidth={roomWidth} roomHeight={roomHeight} onChange={changeDecor} onDuplicate={duplicateDecor}
                     onDelete={deleteDecor} onClose={() => setSelectedDecorId(null)}/> :
             selectedStructure && canUpdateFloor ?
@@ -518,7 +562,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             <><PropertiesPanel contentOnly hideFloorSettings tableId={selectedTableId ?? undefined} floorMapId={floorMapId} gridStep={snapStep} layerControls={layerControls}
                 roomWidth={roomWidth} roomHeight={roomHeight} backgroundColor={backgroundColor} onClose={deselect}
                 canUpdateFloor={canUpdateFloor} canUpdateTable={canUpdateTable && !isError} canDeleteTable={canDeleteTable && !isError}
-                onUpdateTable={edits.update} onDeleteTable={edits.remove} onUpdateFloor={edits.updateFloor}
+                onUpdateTable={edits.update} onDeleteTable={removeTable} onUpdateFloor={edits.updateFloor}
                 onDuplicate={duplicate} canDuplicate={canCreateTable && !!selected}
                 busy={edits.busy} onUndo={undo} onRedo={redo}/>
                 {!selectedTableId && <Typography variant='body2' color='text.secondary' sx={{px: 2}}>Select an element to view its properties.</Typography>}</>}

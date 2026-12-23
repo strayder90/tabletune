@@ -1,6 +1,6 @@
 import {SHAPE_TYPES, type DecorType, type ShapeType} from '@/types/firestore';
 
-export const DECOR_CATALOG: Record<DecorType, {label: string; width: number; height: number; category: 'seating' | 'venue' | 'shapes'}> = {
+export const DECOR_CATALOG: Record<DecorType, {label: string; width: number; height: number; category: 'seating' | 'venue' | 'shapes' | 'zones'}> = {
     chair: {label: 'Chair', width: 28, height: 28, category: 'seating'},
     sofa: {label: 'Sofa', width: 100, height: 40, category: 'seating'},
     lSofa: {label: 'L-shaped sofa', width: 100, height: 85, category: 'seating'},
@@ -31,6 +31,7 @@ export const DECOR_CATALOG: Record<DecorType, {label: string; width: number; hei
     outdoorTerrace: {label: 'Outdoor Terrace', width: 250, height: 170, category: 'venue'},
     serviceStation: {label: 'Service Station', width: 95, height: 45, category: 'venue'},
     vipArea: {label: 'VIP Area', width: 220, height: 160, category: 'venue'},
+    zone: {label: 'Zone', width: 220, height: 160, category: 'zones'},
     shapeRectangle: {label: 'Rectangle', width: 100, height: 65, category: 'shapes'},
     shapeCircle: {label: 'Circle', width: 65, height: 65, category: 'shapes'},
     shapeLine: {label: 'Line', width: 100, height: 20, category: 'shapes'},
@@ -153,6 +154,7 @@ export function decorArtwork(type: DecorType): ArtShape[] {
         ...range(3).map((i) => oval(58 + i * 8, 36, 3, 5, 'light'))];
     case 'smokingArea':
     case 'outdoorTerrace':
+    case 'zone':
     case 'vipArea':
     case 'shapeRectangle':
     case 'shapeCircle':

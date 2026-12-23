@@ -13,6 +13,7 @@ import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHe
 import CheckInReservationConfirmation from '@modules/reservations/components/CheckInReservationConfirmation';
 import {useEvent} from '@/hooks/events.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
+import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useGuest} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
@@ -22,8 +23,6 @@ import ReservationMapPanel from '@modules/floorEditor/components/ReservationMapP
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
-import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
-import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 
 function ReservationFloorPlanPage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -47,15 +46,14 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     // floorId from URL takes highest priority, then existing resolution chain
     const floorMapId = floorId ?? resolvedFloorMapId;
 
-    const {data: tables, isLoading: tablesLoading} = useTablesByFloorMap(venueId, floorMapId);
+    const {data: liveTables, isLoading: tablesLoading} = useTablesByFloorMap(venueId, floorMapId);
     const {data: reservations} = useReservationsByEvent(eventId, organizationId);
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
+    const {tables, canvasProps} = useEventZoneLayout(floorMapId === resolvedFloorMapId ? eventFloorMap?.canvasData : undefined,
+        venueId, floorMapId, floorMapData, liveTables);
 
     const tableStatusOverride = useTableStatusMap(reservations);
-    const roomWidth = floorMapData?.canvasWidth ?? ROOM_WIDTH;
-    const roomHeight = floorMapData?.canvasHeight ?? ROOM_HEIGHT;
-    const floorBgColor = floorMapData?.backgroundColor ?? '#333333';
-    const gridStep = floorMapData?.gridStep ?? DEFAULT_GRID_STEP;
+    const {roomWidth, roomHeight, gridStep} = canvasProps;
 
     // ── Disable table clicks when viewing checked-in reservation ──
     const isCheckedInView = useMemo(() => {
@@ -182,16 +180,11 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                         viewport={{...viewport, gridStep}}
                         eventId={eventId ?? ''}
                         floorMapId={floorMapId}
-                        structureElements={floorMapData?.structureElements}
-                        decorElements={floorMapData?.decorElements}
-                        objectOrder={floorMapData?.objectOrder}
+                        {...canvasProps}
                         venueId={venueId}
                         selectedTableId={tableSelection.selected}
                         highlightedTableId={tableSelection.card}
                         visibleTableIds={undefined}
-                        backgroundColor={floorBgColor}
-                        roomWidth={roomWidth}
-                        roomHeight={roomHeight}
                         onTableClick={handleTableClick}
                         onCanvasClick={handleCanvasClick}
                         tableStatusOverride={tableStatusOverride}

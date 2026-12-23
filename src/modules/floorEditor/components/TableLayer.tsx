@@ -21,12 +21,14 @@ import TableShape from './TableShape';
  * without the `tables` UPDATE bit cannot fire a write the rules will refuse.
  */
 function TableLayer({
+    layoutTables,
     editor, panMode, onEditTable, renderScene,
     floorMapId,
     venueId,
     gridStep,
     selectedTableId,
     highlightedTableId,
+    highlightedTableIds,
     highlightSelectedTable = true,
     visibleTableIds,
     previewMode = false,
@@ -42,9 +44,9 @@ function TableLayer({
 }: TableLayerProps): React.JSX.Element | null {
     const query = useTablesByFloorMap(venueId, floorMapId);
     const draft = useDraftTables();
-    const tables = draft ?? query.data;
-    const isLoading = !draft && query.isLoading;
-    const isError = !draft && query.isError;
+    const tables = layoutTables ?? draft ?? query.data;
+    const isLoading = !layoutTables && !draft && query.isLoading;
+    const isError = !layoutTables && !draft && query.isError;
     const updateTable = useUpdateTable();
     const queryClient = useQueryClient();
 
@@ -119,7 +121,7 @@ function TableLayer({
             onEditTable={onEditTable}
             table={table}
             gridStep={gridStep}
-            isSelected={table.id === (highlightedTableId ?? (highlightSelectedTable ? selectedTableId : undefined))}
+            isSelected={!!highlightedTableIds?.includes(table.id) || table.id === (highlightedTableId ?? (highlightSelectedTable ? selectedTableId : undefined))}
             previewMode={previewMode}
             tableClickable={tableClickable}
             interactive={interactive}
@@ -131,7 +133,7 @@ function TableLayer({
         />,
     ] as const));
 
-    return <Layer>{renderScene ? renderScene(nodes) : Array.from(nodes.values())}</Layer>;
+    return <Layer>{renderScene ? renderScene(nodes, tables ?? []) : Array.from(nodes.values())}</Layer>;
 }
 
 export default TableLayer;
