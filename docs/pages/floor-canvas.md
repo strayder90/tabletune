@@ -20,6 +20,18 @@ flowchart LR
 
 The venue editor composes `FloorEditorShell` with `FloorCanvas`, `GridLayer`, `TableLayer`, and `TableShape`. The event floor page uses the shared canvas for operational display. Gesture and snapping utilities live in `src/modules/floorEditor/utils/`. Table status is derived, not stored, through `useTableStatusMap`. Editor selection renders a static, non-red primary-blue ring (`#5B8CFF`) with no overlay or animation; the high-visibility red ring (`#F87171`) plus a body-matching red overlay pulsing from opacity 0.2 to 0.6 is reserved for the event-floor operational surfaces (`EventFloorPage`, `EventAllTablesPage`, `ReservationFloorPlanPage`, which pass `previewMode + tableClickable`). Status-body colors remain unchanged. The dashboard preview projects the shared table dimensions, seat geometry, surface colors, and floor structures into HTML. It retains its read-only layout and status strokes. On `EventFloorPage` the header includes a subtitle and an accessible `recenter floor map` control (`CenterFocusStrong` → `fitToScreen`), and the page applies the shared subtle radial background.
 
+## Editor sidebars and navigation
+
+The Library groups its tools into collapsible sections. Its chevron points right when collapsed and down when expanded.
+The inspector has collapsible Floor Settings, Properties and History sections, with the chevron before the label.
+Selecting a table or structure opens Properties. History contains the draft changes and Undo/Redo controls.
+The sidebars scroll independently without visible scrollbars.
+
+Pan mode clears the selection and allows dragging the canvas over tables or structures without moving them.
+Switch back to selection mode to edit objects. Leaving with unsaved changes opens an Unsaved changes dialog.
+No, stay returns to the editor. Yes, leave exits and loses the remaining unsaved changes. If a partial save occurred,
+already saved changes remain in place.
+
 ## Structural elements
 
 Floor maps can store an optional `structureElements` array for walls, doors, windows, columns, dividers, stairs,

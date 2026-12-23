@@ -338,6 +338,7 @@ export interface TableShapeProps {
 }
 
 export interface PropertiesPanelProps {
+    contentOnly?: boolean;
     hideFloorSettings?: boolean;
     layerControls?: React.ReactNode;
     onUpdateTable?: (id: string, data: UpdateTableInput) => void;

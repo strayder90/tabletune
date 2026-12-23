@@ -1,9 +1,9 @@
 import {useRef, useState} from 'react';
-import {Box, Button, CircularProgress, Divider, IconButton, Menu, MenuItem, Stack, Tooltip, Typography} from '@mui/material';
+import {Box, Button, Chip, CircularProgress, Divider, IconButton, Menu, MenuItem, Stack, Tooltip, Typography} from '@mui/material';
 import {
-    AddRounded, ArrowBackRounded, ChevronRightRounded, CloudDoneOutlined, FileDownloadOutlined,
+    AddRounded, ArrowBackRounded, ChevronRightRounded, CloudDoneOutlined, DeleteOutlined, EditNoteOutlined, FileDownloadOutlined,
     FitScreenRounded, GridOnRounded, MoreHorizRounded, NearMeOutlined, PanToolOutlined, RedoRounded,
-    RemoveRounded, UndoRounded, UploadFileOutlined, ViewSidebarOutlined, VisibilityOutlined, VisibilityOffOutlined,
+    RemoveRounded, SaveOutlined, UndoRounded, UploadFileOutlined, ViewSidebarOutlined, VisibilityOutlined, VisibilityOffOutlined,
 } from '@mui/icons-material';
 
 import type {FloorEditorTopBarProps} from '@modules/floorEditor/types';
@@ -39,19 +39,20 @@ function FloorEditorTopBar({
             </Stack>
             <Typography noWrap sx={{fontWeight: 600}}>{floorName}</Typography>
             <Box sx={{flex: 1}} />
-            <Stack direction='row' role='status' sx={{gap: 0.75, alignItems: 'center', whiteSpace: 'nowrap', fontSize: 13}}>
-                {busy ? <CircularProgress size={16}/> : saveState === 'saved' && <CloudDoneOutlined color='success' fontSize='small' />}
-                {busy ? 'Saving...' : saveState === 'saved' ? 'All changes saved' : 'Unsaved changes'}
-            </Stack>
+            <Box role='status' sx={{whiteSpace: 'nowrap'}}>
+                <Chip size='small' variant='outlined' color={busy ? 'default' : saveState === 'saved' ? 'success' : 'warning'}
+                    icon={busy ? <CircularProgress size={16}/> : saveState === 'saved' ? <CloudDoneOutlined/> : <EditNoteOutlined/>}
+                    label={busy ? 'Saving...' : saveState === 'saved' ? 'All changes saved' : 'Unsaved changes'}/>
+            </Box>
             <Button size='medium' variant='outlined' onClick={onPreviewToggle} aria-label={isPreviewMode ? 'Exit preview mode' : 'Toggle preview'}
                 sx={{textTransform: 'none', color: 'text.primary', borderColor: 'text.secondary', whiteSpace: 'nowrap', fontSize: 15}}
                 startIcon={isPreviewMode ? <VisibilityOffOutlined/> : <VisibilityOutlined/>}>
                 {isPreviewMode ? 'Exit preview' : 'Preview'}
             </Button>
             {!isPreviewMode && <>
-                {dirty && <Button variant='text' disabled={busy || partial} onClick={onDiscard}
+                {dirty && <Button variant='outlined' color='inherit' startIcon={<DeleteOutlined/>} disabled={busy || partial} onClick={onDiscard}
                     sx={{textTransform: 'none'}}>Discard</Button>}
-                <Button variant='contained' disabled={!dirty || busy} onClick={onSave}
+                <Button variant='contained' startIcon={<SaveOutlined/>} disabled={!dirty || busy} onClick={onSave}
                     sx={{textTransform: 'none'}}>Save</Button>
                 <Button size='medium' variant='contained' disabled={busy} onClick={onExit}
                     sx={{textTransform: 'none', px: 3, fontSize: 15, background: 'linear-gradient(110deg,#5B8CFF,#805AF4)'}}>Done</Button>

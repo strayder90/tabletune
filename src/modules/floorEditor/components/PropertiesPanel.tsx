@@ -51,6 +51,7 @@ const PRESET_COLORS = [
  * stays mounted and shows the values, minus the controls that would write.
  */
 function PropertiesPanel({
+    contentOnly = false,
     hideFloorSettings = false,
     layerControls,
     tableId,
@@ -366,12 +367,12 @@ function PropertiesPanel({
 
     return (
         <Paper sx={hideFloorSettings ? {...panelPaperSx, height: 'auto', borderLeft: 0} : panelPaperSx}>
-            <Box sx={panelHeaderSx}>
+            {!contentOnly && <Box sx={panelHeaderSx}>
                 <Tabs value={tab} onChange={(_, value: number) => setTab(value)} aria-label='Inspector tabs'>
                     <Tab label='Properties' />
                     <Tab label='History' />
                 </Tabs>
-            </Box>
+            </Box>}
             {tab === 1 ? (
                 <Box sx={panelContentSx}>
                     <Box sx={{display: 'flex', gap: 1}}>

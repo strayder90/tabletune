@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import {Accordion, AccordionDetails, AccordionSummary, Box, TextField, Typography} from '@mui/material';
-import {ExpandMore} from '@mui/icons-material';
+import {ChevronLeft, ExpandMore} from '@mui/icons-material';
 
 import type {FloorMap, UpdateFloorMapInput} from '@/types/firestore';
 
@@ -39,7 +39,10 @@ export function FloorSettings({floor, selected, canEdit, onChange}: {
 
     return <Accordion expanded={expanded} onChange={(_, open) => setExpanded(open)} disableGutters elevation={0}
         sx={{bgcolor: 'background.paper', '&:before': {display: 'none'}, borderBottom: 1, borderColor: 'borderPrimary'}}>
-        <AccordionSummary expandIcon={<ExpandMore/>} sx={{mx: 1, borderRadius: 1.5, '&:hover': {bgcolor: 'action.hover'}}}>
+        <AccordionSummary expandIcon={expanded ? <ExpandMore fontSize='small'/> : <ChevronLeft fontSize='small'/>}
+            sx={{mx: 1, borderRadius: 1.5, flexDirection: 'row-reverse', '&:hover': {bgcolor: 'action.hover'},
+                '& .MuiAccordionSummary-expandIconWrapper.Mui-expanded': {transform: 'none'},
+                '& .MuiAccordionSummary-content': {marginLeft: 1}}}>
             <Typography sx={{fontWeight: 600}}>Floor Settings</Typography>
         </AccordionSummary>
         <AccordionDetails sx={{display: 'grid', gap: 1.5, px: 2}}>

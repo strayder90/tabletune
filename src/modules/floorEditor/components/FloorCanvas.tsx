@@ -416,9 +416,9 @@ function FloorCanvas({
             : 'grab';
 
     const renderScene = (tables?: Map<string, React.ReactElement>) => (
-        <StructureLayer elements={structureElements} tables={tables} objectOrder={objectOrder} selectedId={selectedStructureId}
-            editor={!!editor && !!onStructureChange && !previewMode && !panMode && !drawStructureType}
-            onSelect={onStructureSelect} onChange={onStructureChange}
+        <StructureLayer elements={structureElements} tables={tables} objectOrder={objectOrder} selectedId={panMode ? null : selectedStructureId}
+            editor={!!editor && !!onStructureChange && !previewMode && !drawStructureType}
+            onSelect={panMode ? undefined : onStructureSelect} onChange={onStructureChange}
             roomWidth={roomWidth} roomHeight={roomHeight} snapStep={snapStep ?? gridStep}/>
     );
 
@@ -472,16 +472,16 @@ function FloorCanvas({
                     {floorMapId ? (
                         <TableLayer
                             renderScene={renderScene}
-                            editor={editor} panMode={panMode} onEditTable={onEditTable}
+                            editor={editor} panMode={editor ? false : panMode} onEditTable={onEditTable}
                             floorMapId={floorMapId}
                             venueId={venueId}
                             gridStep={snapStep ?? gridStep}
-                            selectedTableId={selectedTableId}
+                            selectedTableId={panMode ? undefined : selectedTableId}
                             highlightedTableId={highlightedTableId}
                             highlightSelectedTable={highlightSelectedTable}
                             visibleTableIds={visibleTableIds}
                             tableClickable={tableClickable}
-                            onTableClick={drawStructureType ? undefined : onTableClick}
+                            onTableClick={drawStructureType || panMode ? undefined : onTableClick}
                             onTableDragStart={handleTableDragStart}
                             onTableDragEnd={handleTableDragEnd}
                             onFloorMapChange={onFloorMapChange}

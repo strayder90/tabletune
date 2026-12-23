@@ -140,14 +140,8 @@ The zoom percentage display updates in real-time as the user zooms via mouse whe
 
 The toolbar displays All changes saved, Unsaved changes or Saving... according to the draft state.
 Save is enabled when the editor has pending changes. Discard appears for a dirty draft and is disabled
-while saving or after a partial save. Done prompts before leaving with unsaved changes.
-
--------------|----------------------------|-------------|-----------|
-| `saved`     | `CheckCircleIcon`          | `Saved`     | Success   |
-| `saving`    | `CircularProgress` (16px)  | `Saving...` | —         |
-| `unsaved`   | `SaveIcon`                 | `Save`      | Action   |
-
-The indicator is positioned at the far right of the toolbar with a minimum width of 90px to prevent layout shift when the state changes.
+while saving or after a partial save. Done opens the Unsaved changes dialog when the draft is dirty.
+See [editor sidebars and navigation](floor-canvas.md#editor-sidebars-and-navigation) for the leave options.
 
 ---
 

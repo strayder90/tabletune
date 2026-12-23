@@ -140,7 +140,7 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
         isPreviewMode,
         zoomLevel,
         saveState,
-        canRenameFloor, onSave,
+        canRenameFloor, onSave, onExit, onPanMode,
         onFloorNameChange,
         onGridToggle,
         onPreviewToggle,
@@ -158,6 +158,8 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
         saveState: string;
         canRenameFloor?: boolean;
         onSave?: () => void;
+        onExit?: () => void;
+        onPanMode?: (mode: boolean) => void;
         onFloorNameChange: (name: string) => void;
         onGridToggle: () => void;
         onPreviewToggle: () => void;
@@ -179,6 +181,8 @@ vi.mock('@modules/floorEditor/components/FloorEditorTopBar', () => ({
                 data-can-rename-floor={String(!!canRenameFloor)}
             >
                 <button data-testid='mock-save' onClick={onSave}>Save</button>
+                <button data-testid='mock-exit' onClick={onExit}>Exit</button>
+                <button data-testid='mock-pan' onClick={() => onPanMode?.(true)}>Pan</button>
                 <button data-testid='mock-grid-toggle' onClick={onGridToggle}>
                     Grid
                 </button>
@@ -349,6 +353,31 @@ describe('FloorEditorShell', () => {
 
     afterEach(() => {
         vi.clearAllMocks();
+    });
+
+    test('asks before leaving a dirty floor and lets the user stay or discard', () => {
+        const onExit = vi.fn();
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} onExit={onExit}/>);
+        const name = screen.getByLabelText('Floor Name');
+        fireEvent.change(name, {target: {value: 'Draft name'}});
+        fireEvent.blur(name);
+        fireEvent.click(screen.getByTestId('mock-exit'));
+        expect(screen.getByRole('dialog', {name: 'Unsaved changes'})).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'No, stay'}));
+        expect(onExit).not.toHaveBeenCalled();
+        fireEvent.click(screen.getByTestId('mock-exit'));
+        fireEvent.click(screen.getByRole('button', {name: 'Yes, leave'}));
+        expect(onExit).toHaveBeenCalledOnce();
+        expect(mockFloorUpdate).not.toHaveBeenCalled();
+    });
+
+    test('entering Pan clears selection without selecting another object', () => {
+        const deselect = vi.fn();
+        mockUseSelection.mockReturnValue({selectedTableId: 't1', selectTable: vi.fn(), deselect, handleCanvasClick: vi.fn()});
+        render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap}/>);
+        fireEvent.click(screen.getByTestId('mock-pan'));
+        expect(deselect).toHaveBeenCalled();
+        expect(screen.getByTestId('mock-floor-canvas')).toHaveAttribute('data-selected-table-id', '');
     });
 
     // ── Basic rendering ──

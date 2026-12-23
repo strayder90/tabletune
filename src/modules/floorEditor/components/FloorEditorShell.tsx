@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useRef, useState, type DragEvent} from 'react';
-import {Alert, Box, Button, Tooltip, Typography, useMediaQuery} from '@mui/material';
+import {Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Tooltip, Typography, useMediaQuery} from '@mui/material';
 import {ArrowDownToLine, ArrowUpToLine} from 'lucide-react';
 import type Konva from 'konva';
 
@@ -29,6 +29,7 @@ import {STRUCTURE_DRAG_TYPE, STRUCTURE_TYPES} from './StructureLibrary';
 import {StructureInspector} from './StructureInspector';
 import FloorCanvas from './FloorCanvas';
 import {FloorSettings} from './FloorSettings';
+import {InspectorSection} from './InspectorSection';
 
 interface FloorEditorShellProps {
     floorMapId: string;
@@ -71,6 +72,9 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const compact = useMediaQuery('(max-width: 979px)');
     const [library, setLibrary] = useState(!compact);
     const [inspector, setInspector] = useState(!compact);
+    const [propertiesOpen, setPropertiesOpen] = useState(false);
+    const [historyOpen, setHistoryOpen] = useState(false);
+    const [leaveDialog, setLeaveDialog] = useState(false);
     const showLibrary = library && !preview && !readOnly;
     const showInspector = inspector && !preview;
     const step = workingMap?.gridStep ?? DEFAULT_GRID_STEP;
@@ -93,6 +97,10 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         structuresRef.current = server;
         setStructures(server);
     }, [workingMap?.structureElements, edits.busy, edits.error]);
+
+    useEffect(() => {
+        setPropertiesOpen(!!selectedStructureId || !!selectedTableId);
+    }, [selectedStructureId, selectedTableId]);
 
     function saveStructures(next: StructureElement[]) {
         structuresRef.current = next;
@@ -301,14 +309,16 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         </Box>
     );
 
-    function exit() {
-        const message = edits.partial ? 'Some changes were saved. Leave before the remaining changes are saved?' :
-            'Discard unsaved floor changes and leave the editor?';
-
-        if (edits.dirty && !window.confirm(message)) return;
+    function leave() {
+        setLeaveDialog(false);
 
         if (onExit) onExit();
         else window.location.assign('/floor-maps');
+    }
+
+    function exit() {
+        if (edits.dirty) setLeaveDialog(true);
+        else leave();
     }
 
     return <DraftTablesContext.Provider value={tables}><Box sx={{display: 'grid', height: '100dvh', overflow: 'hidden', bgcolor: 'background.default',
@@ -325,7 +335,15 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             onExit={exit}
             onExport={!edits.dirty && tables && !isError && !isLoading ? persistence.exportFile : undefined}
             onImport={!edits.dirty && canCreateFloor && canCreateTable && onImported ? persistence.importFile : undefined}
-            panMode={pan} drawing={!!drawStructureType} onPanMode={(mode) => {setDrawStructureType(null); setPan(mode);}}
+            panMode={pan} drawing={!!drawStructureType} onPanMode={(mode) => {
+                setDrawStructureType(null);
+                setPan(mode);
+
+                if (mode) {
+                    setSelectedStructureId(null);
+                    deselect();
+                }
+            }}
             onUndo={undo} onRedo={redo}
             onLibraryToggle={!showLibrary && !readOnly ? () => {
                 setLibrary(true);
@@ -370,28 +388,56 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 canvasContainerRef={size.ref} containerWidth={size.width} containerHeight={size.height}
                 scale={zoom.scale} position={zoom.position} handleWheel={zoom.handleWheel}
                 handleDragEnd={zoom.handleDragEnd} handleDragStart={zoom.handleDragStart} isDragging={zoom.isDragging}
-                selectedTableId={selectedTableId ?? undefined} onTableClick={pan ? undefined : select}
+                selectedTableId={pan ? undefined : selectedTableId ?? undefined} onTableClick={pan ? undefined : select}
                 onCanvasClick={(event) => {handleCanvasClick(event); setSelectedStructureId(null);}} panBoundsConfig={bounds} showGrid={grid} previewMode={preview}
                 backgroundColor={backgroundColor} onMouseMove={showCursor ? setCursor : undefined} onTableWriteError={(cause) => setError(getErrorMessage(cause))}
-                interactive={canUpdateTable && !pan && !isError} panMode={pan} onEditTable={edits.update}
+                interactive={canUpdateTable && !isError} panMode={pan} onEditTable={edits.update}
                 roomWidth={roomWidth} roomHeight={roomHeight} transformRef={zoom.transformRef} commitTransform={zoom.commitTransform}/>
         </Box>
         <StatusBar cursorPosition={cursor} zoomPercent={percent} floorName={activeMap?.name}
             tableCount={placed.length} snap={snap} onSnapChange={preview ? undefined : setSnap}/>
-        {showInspector && <Box inert={edits.busy || edits.partial} sx={{gridArea: 'inspector', minWidth: 0, minHeight: 0, overflowX: 'hidden', overflowY: 'auto', bgcolor: 'background.paper', borderLeft: 1, borderColor: 'borderPrimary'}}>
+        {showInspector && <Box inert={edits.busy || edits.partial} sx={{gridArea: 'inspector', minWidth: 0, minHeight: 0, overflowX: 'hidden', overflowY: 'auto', scrollbarWidth: 'none',
+            '&::-webkit-scrollbar': {display: 'none'}, bgcolor: 'background.paper', borderLeft: 1, borderColor: 'borderPrimary'}}>
             {workingMap && <FloorSettings floor={workingMap} selected={!!selectedStructure || !!selectedTableId}
                 canEdit={canUpdateFloor} onChange={edits.updateFloor}/>}
+            <InspectorSection title='Properties' open={propertiesOpen} onToggle={() => setPropertiesOpen(!propertiesOpen)}>
             {selectedStructure && canUpdateFloor ?
                 <StructureInspector key={selectedStructureId} selected={selectedStructure} layerControls={layerControls}
                     elements={structures} onChange={updateStructure} onDelete={deleteStructure} onDuplicate={duplicateStructure}
                     onClose={() => setSelectedStructureId(null)} roomWidth={roomWidth} roomHeight={roomHeight}/> :
-            <PropertiesPanel hideFloorSettings tableId={selectedTableId ?? undefined} floorMapId={floorMapId} gridStep={snapStep} layerControls={layerControls}
+            <><PropertiesPanel contentOnly hideFloorSettings tableId={selectedTableId ?? undefined} floorMapId={floorMapId} gridStep={snapStep} layerControls={layerControls}
                 roomWidth={roomWidth} roomHeight={roomHeight} backgroundColor={backgroundColor} onClose={deselect}
                 canUpdateFloor={canUpdateFloor} canUpdateTable={canUpdateTable && !isError} canDeleteTable={canDeleteTable && !isError}
                 onUpdateTable={edits.update} onDeleteTable={edits.remove} onUpdateFloor={edits.updateFloor}
-                onDuplicate={duplicate} canDuplicate={canCreateTable && !!selected} history={edits.history}
-                busy={edits.busy} onUndo={undo} onRedo={redo}/>}
+                onDuplicate={duplicate} canDuplicate={canCreateTable && !!selected}
+                busy={edits.busy} onUndo={undo} onRedo={redo}/>
+                {!selectedTableId && <Typography variant='body2' color='text.secondary' sx={{px: 2}}>Select an element to view its properties.</Typography>}</>}
+            </InspectorSection>
+            <InspectorSection title='History' open={historyOpen} onToggle={() => setHistoryOpen(!historyOpen)}>
+                <Box sx={{px: 2, display: 'grid', gap: 1}}>
+                    <Box sx={{display: 'flex', gap: 1}}>
+                        <Button variant='outlined' disabled={!undo} onClick={undo}>Undo</Button>
+                        <Button variant='outlined' disabled={!redo} onClick={redo}>Redo</Button>
+                    </Box>
+                    {edits.history.length ? edits.history.map((entry, index) => <Typography key={index} variant='body2'>{entry}</Typography>) :
+                        <Typography variant='body2' color='text.secondary'>No changes yet</Typography>}
+                </Box>
+            </InspectorSection>
         </Box>}
+        <Dialog open={leaveDialog} onClose={() => setLeaveDialog(false)} aria-labelledby='unsaved-floor-title'
+            aria-describedby='unsaved-floor-description' maxWidth='xs' fullWidth>
+            <DialogTitle id='unsaved-floor-title'>Unsaved changes</DialogTitle>
+            <DialogContent>
+                <DialogContentText id='unsaved-floor-description'>
+                    {edits.partial ? 'Some changes were already saved. Leave and lose the remaining unsaved changes?' :
+                        'Leave the floor editor? Your unsaved changes will be lost.'}
+                </DialogContentText>
+            </DialogContent>
+            <DialogActions sx={{px: 3, pb: 2}}>
+                <Button variant='outlined' onClick={() => setLeaveDialog(false)}>No, stay</Button>
+                <Button variant='contained' color='error' onClick={leave}>Yes, leave</Button>
+            </DialogActions>
+        </Dialog>
     </Box></DraftTablesContext.Provider>;
 }
 

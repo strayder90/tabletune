@@ -1,7 +1,7 @@
 import {useState, type ReactNode} from 'react';
 import {BrickWall} from 'lucide-react';
 import {Box, ButtonBase, IconButton, InputAdornment, TextField, Typography} from '@mui/material';
-import {CategoryOutlined, ChairOutlined, ChevronLeft, ExpandMore, InterestsOutlined, NearMeOutlined, Search} from '@mui/icons-material';
+import {CategoryOutlined, ChairOutlined, ChevronLeft, ChevronRight, ExpandMore, InterestsOutlined, NearMeOutlined, Search} from '@mui/icons-material';
 
 import {LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
 import type {LibrarySidebarProps} from '@modules/floorEditor/types';
@@ -23,7 +23,7 @@ function Section({title, icon, children, expanded = false, forceOpen}: {
             sx={{width: '100%', py: 1.3, px: 0.75, borderRadius: 1.5, gap: 1, color: 'text.primary', fontSize: 15, fontWeight: 600, justifyContent: 'flex-start',
                 transition: 'background-color 160ms ease', '&:hover': {bgcolor: 'action.hover'},
                 '@container (max-width: 185px)': {fontSize: 13, gap: 0.5}}}>
-            {icon}{title}<ExpandMore fontSize='small' sx={{ml: 'auto', transform: visible ? 'rotate(180deg)' : 'none'}}/>
+            {icon}{title}{visible ? <ExpandMore fontSize='small' sx={{ml: 'auto'}}/> : <ChevronRight fontSize='small' sx={{ml: 'auto'}}/>}
         </ButtonBase>
         {visible && children}
     </Box>;
