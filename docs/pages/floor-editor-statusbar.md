@@ -5,7 +5,6 @@
 ## Overview
 
 `StatusBar` shows the table count, map name, snap control and, on wide screens, cursor position and zoom.
-On [two-floor maps](floor-canvas.md) it also offers a shortcut to the other floor.
 
 ### Display Format
 
@@ -29,7 +28,6 @@ On [two-floor maps](floor-canvas.md) it also offers a shortcut to the other floo
 | Prop             | Type                     | Default | Description                                          |
 |------------------|--------------------------|---------|------------------------------------------------------|
 | `cursorPosition` | `CursorPosition \| null` | —       | Current cursor position in canvas coordinates (x, y) |
-| `levels` | `FloorLevelSwitchProps` | omitted | Current level and callback for switching to the other floor |
 | `zoomPercent`    | `number`                 | —       | Relative zoom percentage (0% = auto-fitted baseline) |
 
 **`CursorPosition` type:**

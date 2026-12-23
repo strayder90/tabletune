@@ -5,19 +5,6 @@ import {fireEvent, render, screen} from '@testing-library/react';
 import StatusBar from '@modules/floorEditor/components/StatusBar';
 
 describe('StatusBar', () => {
-    test('offers the opposite floor in each direction only for a two-level map', () => {
-        const onChange = vi.fn();
-        const props = {cursorPosition: null, zoomPercent: 100};
-        const view = render(<StatusBar {...props}/>);
-
-        expect(screen.queryByRole('button', {name: /Go to floor/})).toBeNull();
-        view.rerender(<StatusBar {...props} levels={{level: 1, onChange}}/>);
-        fireEvent.click(screen.getByRole('button', {name: 'Go to floor 2'}));
-        view.rerender(<StatusBar {...props} levels={{level: 2, onChange}}/>);
-        fireEvent.click(screen.getByRole('button', {name: 'Go to floor 1'}));
-        expect(onChange.mock.calls).toEqual([[2], [1]]);
-    });
-
     test('explains snapping and forwards changes from the toggle', async () => {
         const onSnapChange = vi.fn();
 

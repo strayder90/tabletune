@@ -705,7 +705,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 interactive={canUpdateTable && !isError && !zoneAssignId && !layoutPreview} panMode={pan} onEditTable={edits.update}
                 roomWidth={roomWidth} roomHeight={roomHeight} transformRef={zoom.transformRef} commitTransform={zoom.commitTransform}/>
         </Box>
-        <StatusBar levels={levels} cursorPosition={cursor} zoomPercent={percent} floorName={activeMap?.name}
+        <StatusBar cursorPosition={cursor} zoomPercent={percent} floorName={activeMap?.name}
             tableCount={placed.length} snap={snap} onSnapChange={preview ? undefined : setSnap}/>
         {!preview && <Box inert={!inspector || edits.busy || edits.partial} aria-hidden={!inspector}
             sx={{gridArea: 'inspector', minWidth: 0, minHeight: 0, overflow: 'hidden'}}>

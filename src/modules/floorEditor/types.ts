@@ -155,7 +155,6 @@ export interface FloorEditorTopBarProps {
 }
 
 export interface StatusBarProps {
-    levels?: import('@/components/FloorLevelSwitch').FloorLevelSwitchProps;
     tableCount?: number;
     floorName?: string;
     snap?: boolean;

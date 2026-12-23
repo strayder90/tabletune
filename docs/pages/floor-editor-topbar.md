@@ -10,7 +10,7 @@
 
 ```
 [Map name] [Save status] [Preview] [Save] [Done] [Floor menu]
-[Library] [Undo] [Redo] | [Discard] | [Select] [Pan] [Toggle grid] | [2 Floors • Floor 1 / Floor 2] [Zoom] [Fit] [Properties]
+[Library] [Undo] [Redo] | [Discard] | [Select] [Pan] [Toggle grid]  …  [2 Floors • Floor 1 / Floor 2] | [Zoom] [Fit] [Properties]
 ```
 
 Only [two-floor maps](floor-canvas.md) show the level selector. Preview hides the canvas tools row.

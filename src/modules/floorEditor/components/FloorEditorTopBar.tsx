@@ -100,11 +100,11 @@ function FloorEditorTopBar({
             <Tooltip title='Select'><IconButton aria-label='Select' aria-pressed={!panMode && !drawing} onClick={() => onPanMode?.(false)}><NearMeOutlined sx={{transform: 'rotate(-90deg)'}}/></IconButton></Tooltip>
             <Tooltip title='Pan'><IconButton aria-label='Pan' aria-pressed={!!panMode} onClick={() => onPanMode?.(true)}><PanToolOutlined fontSize='small'/></IconButton></Tooltip>
             <Tooltip title='Toggle grid'><IconButton aria-label='Toggle grid' color={isGridVisible ? 'primary' : 'default'} onClick={onGridToggle}><GridOnRounded fontSize='small'/></IconButton></Tooltip>
-            {levels && <>
-                <Divider orientation='vertical' sx={{height: 22, mx: 0.75}}/>
-                <FloorLevelSwitch {...levels} dense/>
-            </>}
             <Box sx={{flex: 1}}/>
+            {levels && <>
+                <FloorLevelSwitch {...levels} dense/>
+                <Divider orientation='vertical' sx={{height: 22, mx: 0.75}}/>
+            </>}
             <Stack direction='row' sx={{alignItems: 'center', border: 1, borderColor: 'borderPrimary', borderRadius: 1}}>
                 <IconButton aria-label='Zoom out' onClick={onZoomOut}><RemoveRounded fontSize='small'/></IconButton>
                 <Typography variant='body2' sx={{minWidth: 55, textAlign: 'center'}}>{zoomPercent}%</Typography>

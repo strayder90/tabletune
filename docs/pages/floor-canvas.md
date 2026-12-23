@@ -22,8 +22,8 @@ The venue editor composes `FloorEditorShell` with `FloorCanvas`, `GridLayer`, `T
 
 ## Editor sidebars and navigation
 
-On two-floor maps, choose **Floor 1** or **Floor 2** beside **Toggle grid**, or use **Go to floor 2** /
-**Go to floor 1** in the status bar. Single-floor maps hide both controls. Switching keeps one unsaved draft
+On two-floor maps, choose **Floor 1** or **Floor 2** beside the zoom controls. Single-floor maps hide the switch,
+and so does preview, which shows the floor you were on. Switching keeps one unsaved draft
 and undo history for the map. Undo and Redo open the floor where the affected change was made. Each level has separate canvas settings, objects, zones and table positions.
 Table layout tools act on the displayed level and check labels across both levels.
 
