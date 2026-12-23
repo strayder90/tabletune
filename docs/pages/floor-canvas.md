@@ -98,6 +98,21 @@ Structures and Basic Shapes have an Appearance section. For Basic Shapes, opacit
 Shapes use `decorElements` and share the same layer controls, undo/redo, event snapshots and version 2 JSON import/export
 as other decorations. Optional style and polygon point values preserve defaults for older floor maps.
 
+## Table layout
+
+Open Table layout in the inspector and select a positioned table as the source for a horizontal or vertical row
+or a grid. The panel opens in Row mode, or Renumber when table creation is unavailable. The preview shows the new
+tables before applying the layout. Spacing is measured between rotated
+table footprints. The planner rejects overlaps, layouts outside the floor and layouts exceeding 200 tables.
+
+Renumber applies a prefix and starting number to selected tables or all tables. It orders tables by visual centre
+from top to bottom, then left to right, and rejects duplicate labels. Renumbering keeps existing table IDs and
+reservation references. Duplicated tables receive new IDs. Each applied layout is one local undo/redo step and
+uses the existing draft Save workflow.
+
+For selected tables, open Select tables from list to search and check entries. The list starts collapsed and retains
+selections when closed.
+
 The library groups structural tools in a collapsible section with icons. Select a tool to place an element or draw a wall. Draw wall shows an inline drag instruction. One finger draws on touch
 screens, and a second finger cancels the wall and zooms instead.
 

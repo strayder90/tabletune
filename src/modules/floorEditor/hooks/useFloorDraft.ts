@@ -8,7 +8,9 @@ type Backend = ReturnType<typeof useFloorEditorHistory>;
 type Command = {kind: 'create'; id: string; input: CreateTableInput} |
     {kind: 'update'; id: string; changes: UpdateTableInput} | {kind: 'remove'; id: string} |
     {kind: 'floor'; changes: UpdateFloorMapInput};
-type Draft = {floor: FloorMap | null; tables: Table[]; commands: Command[]};
+type Draft = {floor: FloorMap | null; tables: Table[]; commands: Command[]; history: string[]};
+
+export type TableLayoutChanges = {creates: CreateTableInput[]; labels: {id: string; label: string}[]};
 
 export const DraftTablesContext = createContext<Table[] | undefined>(undefined);
 export const useDraftTables = () => useContext(DraftTablesContext);
@@ -25,17 +27,50 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [partial, setPartial] = useState(false);
-    const base = () => current.current ?? {floor, tables: tables ?? [], commands: []};
+    const base = (): Draft => current.current ?? {floor, tables: tables ?? [], commands: [], history: []};
     const publish = (next: Draft | null) => {current.current = next; setDraft(next);};
 
-    function stage(command: Command, apply: (state: Draft) => Draft) {
+    function stage(command: Command | Command[], apply: (state: Draft) => Draft, label?: string) {
         if (saving.current || completed.current) return;
         const previous = base();
         const next = apply(previous);
         past.current.push(previous);
         future.current = [];
         setError(null);
-        publish({...next, commands: [...previous.commands, command]});
+        const commands = Array.isArray(command) ? command : [command];
+        const first = commands[0];
+        const description = label ?? (first.kind === 'floor' ? 'Updated floor' : first.kind === 'create' ? 'Added table' :
+            first.kind === 'remove' ? 'Deleted table' : 'Updated table');
+
+        publish({...next, commands: [...previous.commands, ...commands], history: [...previous.history, description]});
+    }
+
+    function applyTableLayout(changes: TableLayoutChanges) {
+        const commands: Command[] = [];
+        const added: Table[] = [];
+        const now = new Date().toISOString();
+
+        for (const input of changes.creates) {
+            const id = 'draft-' + crypto.randomUUID();
+
+            commands.push({kind: 'create', id, input});
+            added.push({...input, id, floorMapId: input.floorMapId ?? null, positionX: input.positionX ?? null,
+                positionY: input.positionY ?? null, width: input.width ?? null, height: input.height ?? null,
+                rotation: input.rotation ?? null, createdAt: now, updatedAt: now});
+        }
+        // Free all original labels first so swaps also pass the persistence layer's uniqueness check.
+        const temporary = changes.labels.map(({id}) => ({kind: 'update' as const, id,
+            changes: {label: '__layout_' + crypto.randomUUID()}}));
+
+        commands.push(...temporary, ...changes.labels.map(({id, label}) => ({kind: 'update' as const, id, changes: {label}})));
+
+        if (!commands.length) return;
+
+        const labels = new Map(changes.labels.map(({id, label}) => [id, label]));
+
+        stage(commands, (state) => ({...state, tables: [
+            ...state.tables.map((table) => labels.has(table.id) ? {...table, label: labels.get(table.id)!} : table), ...added,
+        ]}), changes.creates.length ? 'Duplicated table layout' : 'Renumbered tables');
     }
 
     function create(input: CreateTableInput, onCreated?: (id: string) => void) {
@@ -127,9 +162,8 @@ export function useFloorDraft(backend: Backend, floor: FloorMap | null, tables: 
         return () => window.removeEventListener('beforeunload', warn);
     }, [draft]);
 
-    return {floor: draft?.floor ?? floor, tables: draft?.tables ?? tables, create, update, remove, updateFloor,
+    return {floor: draft?.floor ?? floor, tables: draft?.tables ?? tables, create, update, remove, updateFloor, applyTableLayout,
         undo, redo, save, discard, busy, error, partial, dirty: !!draft?.commands.length,
         canUndo: !busy && !partial && !!past.current.length, canRedo: !busy && !partial && !!future.current.length,
-        history: draft?.commands.map((command) => command.kind === 'floor' ? 'Updated floor' :
-            command.kind === 'create' ? 'Added table' : command.kind === 'remove' ? 'Deleted table' : 'Updated table') ?? []};
+        history: draft?.history ?? []};
 }

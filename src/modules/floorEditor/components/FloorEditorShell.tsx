@@ -25,6 +25,7 @@ import type {CanvasViewportRef, CursorPosition, PlaceTableParams} from '@modules
 import {DECOR_CATALOG} from '@modules/floorEditor/utils/decorArtwork';
 import {inspectZoneRectangle, toggleZoneTable, zoneBounds, zoneData, type ZoneRect} from '@modules/floorEditor/utils/zoneGeometry';
 import {tableFootprint} from '@modules/floorEditor/utils/tableUtils';
+import type {LayoutPreview} from '@modules/floorEditor/utils/tableLayout';
 
 import StatusBar from './StatusBar';
 import {ZoneInspector} from './ZoneInspector';
@@ -37,6 +38,7 @@ import FloorCanvas from './FloorCanvas';
 import {FloorSettings} from './FloorSettings';
 import {InspectorSection} from './InspectorSection';
 import {DecorInspector} from './DecorInspector';
+import {TableLayoutPanel} from './TableLayoutPanel';
 
 interface FloorEditorShellProps {
     floorMapId: string;
@@ -45,6 +47,8 @@ interface FloorEditorShellProps {
     onExit?: () => void;
     onImported?: (id: string) => void;
 }
+
+const EMPTY_TABLES: Table[] = [];
 
 function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImported}: FloorEditorShellProps) {
     const {can} = usePermissionGate();
@@ -86,6 +90,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const [inspector, setInspector] = useState(!compact);
     const [propertiesOpen, setPropertiesOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
+    const [layoutPreview, setLayoutPreview] = useState<LayoutPreview | null>(null);
     const [leaveDialog, setLeaveDialog] = useState(false);
     const showLibrary = library && !preview && !readOnly;
     const showInspector = inspector && !preview;
@@ -377,6 +382,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     }, [preview, drawStructureType, deselect, undoEdit, redoEdit]);
 
     function select(id: string) {
+        if (!tables?.some((table) => table.id === id)) return;
+
         if (zoneAssignId) {
             toggleTableInZone(zoneAssignId, id);
 
@@ -570,6 +577,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             onDragOver={(event) => {if (event.dataTransfer.types.includes(FLOOR_DRAG_TYPE) || event.dataTransfer.types.includes(DECOR_DRAG_TYPE) ||
                 event.dataTransfer.types.includes(STRUCTURE_DRAG_TYPE)) event.preventDefault();}} onDrop={drop}>
             <FloorCanvas editor eventId={eventId} floorMapId={floorMapId} venueId={venueId}
+                layoutTables={layoutPreview?.tables}
                 zoneDrawing={!!zoneAssignId} inspectZoneDraw={inspectDraw} onZoneDraw={finishZoneDraw}
                 structureElements={structures} decorElements={decor} selectedDecorId={selectedDecorId}
                 onDecorSelect={canUpdateFloor ? selectDecor : undefined} onDecorChange={canUpdateFloor ? changeDecor : undefined}
@@ -581,11 +589,11 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 scale={zoom.scale} position={zoom.position} handleWheel={zoom.handleWheel}
                 handleDragEnd={zoom.handleDragEnd} handleDragStart={zoom.handleDragStart} isDragging={zoom.isDragging}
                 selectedTableId={pan ? undefined : selectedTableId ?? undefined}
-                highlightedTableIds={zoneAssignId && selectedDecor ? zoneData(selectedDecor).tableIds : undefined}
+                highlightedTableIds={zoneAssignId && selectedDecor ? zoneData(selectedDecor).tableIds : layoutPreview?.highlightedIds}
                 onTableClick={pan ? undefined : select}
                 onCanvasClick={(event) => {if (zoneAssignId) return; handleCanvasClick(event); setSelectedStructureId(null); setSelectedDecorId(null);}} panBoundsConfig={bounds} showGrid={grid} previewMode={preview}
                 backgroundColor={backgroundColor} onMouseMove={showCursor ? setCursor : undefined} onTableWriteError={(cause) => setError(getErrorMessage(cause))}
-                interactive={canUpdateTable && !isError && !zoneAssignId} panMode={pan} onEditTable={edits.update}
+                interactive={canUpdateTable && !isError && !zoneAssignId && !layoutPreview} panMode={pan} onEditTable={edits.update}
                 roomWidth={roomWidth} roomHeight={roomHeight} transformRef={zoom.transformRef} commitTransform={zoom.commitTransform}/>
         </Box>
         <StatusBar cursorPosition={cursor} zoomPercent={percent} floorName={activeMap?.name}
@@ -616,6 +624,9 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 busy={edits.busy} onUndo={undo} onRedo={redo}/>
                 {!selectedTableId && <Typography variant='body2' color='text.secondary' sx={{px: 2}}>Select an element to view its properties.</Typography>}</>}
             </InspectorSection>
+            {(canCreateTable || canUpdateTable) && <TableLayoutPanel tables={tables ?? EMPTY_TABLES} selectedId={selectedTableId}
+                roomWidth={roomWidth} roomHeight={roomHeight} canCreate={canCreateTable && !isError && !isLoading}
+                canUpdate={canUpdateTable && !isError && !isLoading} onPreview={setLayoutPreview} onApply={edits.applyTableLayout}/>}
             <InspectorSection title='History' open={historyOpen} onToggle={() => setHistoryOpen(!historyOpen)}>
                 <Box sx={{px: 2, display: 'grid', gap: 1}}>
                     <Box sx={{display: 'flex', gap: 1}}>

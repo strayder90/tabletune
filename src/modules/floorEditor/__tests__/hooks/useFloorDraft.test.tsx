@@ -16,6 +16,36 @@ function backend() {
 }
 
 describe('floor draft', () => {
+    it('undoes a whole layout operation in one step and keeps original table IDs on renumber', async () => {
+        const api = backend();
+        const second = {...table, id: 'u', label: 'T2'};
+        const {result} = renderHook(() => useFloorDraft(api as unknown as ReturnType<typeof useFloorEditorHistory>, floor, [table, second]));
+
+        act(() => result.current.applyTableLayout({creates: [], labels: [{id: 't', label: 'T2'}, {id: 'u', label: 'T1'}]}));
+        expect(result.current.tables?.map(({id, label}) => [id, label])).toEqual([['t', 'T2'], ['u', 'T1']]);
+        expect(result.current.history).toHaveLength(1);
+        act(() => result.current.undo());
+        expect(result.current.tables?.map(({label}) => label)).toEqual(['T1', 'T2']);
+        act(() => result.current.redo());
+        await act(async () => {await result.current.save();});
+        expect(api.update.mock.calls.map(([id]) => id)).toEqual(['t', 'u', 't', 'u']);
+        expect(api.update).toHaveBeenNthCalledWith(3, 't', {label: 'T2'});
+        expect(api.update).toHaveBeenNthCalledWith(4, 'u', {label: 'T1'});
+        expect(api.remove).not.toHaveBeenCalled();
+    });
+
+    it('stages all duplicate tables as one undoable step with distinct draft IDs', () => {
+        const api = backend();
+        const {result} = renderHook(() => useFloorDraft(api as unknown as ReturnType<typeof useFloorEditorHistory>, floor, [table]));
+        const input = {venueId: 'v', floorMapId: 'f', shape: 'round' as const, capacity: 4};
+
+        act(() => result.current.applyTableLayout({creates: [{...input, label: 'T2'}, {...input, label: 'T3'}], labels: []}));
+        expect(new Set(result.current.tables?.map(({id}) => id)).size).toBe(3);
+        act(() => result.current.undo());
+        expect(result.current.tables).toEqual([table]);
+        expect(api.create).not.toHaveBeenCalled();
+    });
+
     it('keeps edits local, supports undo and discard, and saves only on request', async () => {
         const api = backend();
         const {result} = renderHook(() => useFloorDraft(api as unknown as ReturnType<typeof useFloorEditorHistory>, floor, [table]));
