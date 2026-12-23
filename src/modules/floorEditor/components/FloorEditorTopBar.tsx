@@ -20,7 +20,7 @@ function FloorEditorTopBar({
 
     return <>
         <Box role='toolbar' data-testid='floor-editor-topbar' sx={[{
-            gridArea: 'header', display: 'flex', alignItems: 'center', px: 1.75, gap: 1.25, minWidth: 0,
+            gridArea: 'header', display: 'flex', alignItems: 'center', px: 1.75, gap: 0.75, minWidth: 0,
             height: 48, pt: 0, borderBottom: 1, borderColor: 'borderPrimary', bgcolor: 'background.paper',
         }, {height: 'calc(48px + env(safe-area-inset-top))', pt: 'env(safe-area-inset-top)'}, {
             '@media (min-width: 1000px)': {height: 'calc(64px + env(safe-area-inset-top))'},
@@ -42,20 +42,21 @@ function FloorEditorTopBar({
             <Box role='status' sx={{whiteSpace: 'nowrap'}}>
                 <Chip size='small' variant='outlined' color={busy ? 'default' : saveState === 'saved' ? 'success' : 'warning'}
                     icon={busy ? <CircularProgress size={16}/> : saveState === 'saved' ? <CloudDoneOutlined/> : <EditNoteOutlined/>}
-                    label={busy ? 'Saving...' : saveState === 'saved' ? 'All changes saved' : 'Unsaved changes'}/>
+                    label={busy ? 'Saving...' : saveState === 'saved' ? 'All changes saved' : 'Unsaved changes'}
+                    sx={{height: 32, fontSize: 13, '& .MuiChip-icon': {fontSize: 17}, '& .MuiChip-label': {px: 1}}}/>
             </Box>
-            <Button size='medium' variant='outlined' onClick={onPreviewToggle} aria-label={isPreviewMode ? 'Exit preview mode' : 'Toggle preview'}
-                sx={{textTransform: 'none', color: 'text.primary', borderColor: 'text.secondary', whiteSpace: 'nowrap', fontSize: 15}}
+            <Button size='small' variant='outlined' onClick={onPreviewToggle} aria-label={isPreviewMode ? 'Exit preview mode' : 'Toggle preview'}
+                sx={{textTransform: 'none', color: 'text.primary', borderColor: 'text.secondary', whiteSpace: 'nowrap', height: 32}}
                 startIcon={isPreviewMode ? <VisibilityOffOutlined/> : <VisibilityOutlined/>}>
                 {isPreviewMode ? 'Exit preview' : 'Preview'}
             </Button>
             {!isPreviewMode && <>
-                {dirty && <Button variant='outlined' color='inherit' startIcon={<DeleteOutlined/>} disabled={busy || partial} onClick={onDiscard}
-                    sx={{textTransform: 'none'}}>Discard</Button>}
-                <Button variant='contained' startIcon={<SaveOutlined/>} disabled={!dirty || busy} onClick={onSave}
-                    sx={{textTransform: 'none'}}>Save</Button>
-                <Button size='medium' variant='contained' disabled={busy} onClick={onExit}
-                    sx={{textTransform: 'none', px: 3, fontSize: 15, background: 'linear-gradient(110deg,#5B8CFF,#805AF4)'}}>Done</Button>
+                {dirty && <Button size='small' variant='outlined' color='inherit' startIcon={<DeleteOutlined/>} disabled={busy || partial} onClick={onDiscard}
+                    sx={{textTransform: 'none', height: 32}}>Discard</Button>}
+                <Button size='small' variant='contained' startIcon={<SaveOutlined/>} disabled={!dirty || busy} onClick={onSave}
+                    sx={{textTransform: 'none', height: 32}}>Save</Button>
+                <Button size='small' variant='contained' disabled={busy} onClick={onExit}
+                    sx={{textTransform: 'none', height: 32, px: 1.75, background: 'linear-gradient(110deg,#5B8CFF,#805AF4)'}}>Done</Button>
                 <IconButton aria-label='Floor menu' aria-haspopup='menu' aria-expanded={Boolean(anchor)}
                     onClick={(event) => setAnchor(event.currentTarget)}><MoreHorizRounded /></IconButton>
                 <input type='file' ref={file} hidden accept='.json,application/json' aria-label='Choose floor JSON'

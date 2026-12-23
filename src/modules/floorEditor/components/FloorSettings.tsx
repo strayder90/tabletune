@@ -1,8 +1,9 @@
 import {useEffect, useState} from 'react';
-import {Accordion, AccordionDetails, AccordionSummary, Box, TextField, Typography} from '@mui/material';
-import {ChevronLeft, ExpandMore} from '@mui/icons-material';
+import {Box, TextField, Typography} from '@mui/material';
 
 import type {FloorMap, UpdateFloorMapInput} from '@/types/firestore';
+
+import {InspectorSection} from './InspectorSection';
 
 const colors = ['#333333', '#ffffff', '#dddddd', '#aaaaaa', '#666666', '#1a1a1a', '#2d2d2d', '#8b795e',
     '#d5ad80', '#455657', '#1e3a5f', '#3d1e1e', '#1e3d1e', '#4a2d1e'];
@@ -37,15 +38,8 @@ export function FloorSettings({floor, selected, canEdit, onChange}: {
         } else setColor(floor.backgroundColor);
     }
 
-    return <Accordion expanded={expanded} onChange={(_, open) => setExpanded(open)} disableGutters elevation={0}
-        sx={{bgcolor: 'background.paper', '&:before': {display: 'none'}, borderBottom: 1, borderColor: 'borderPrimary'}}>
-        <AccordionSummary expandIcon={expanded ? <ExpandMore fontSize='small'/> : <ChevronLeft fontSize='small'/>}
-            sx={{mx: 1, borderRadius: 1.5, flexDirection: 'row-reverse', '&:hover': {bgcolor: 'action.hover'},
-                '& .MuiAccordionSummary-expandIconWrapper.Mui-expanded': {transform: 'none'},
-                '& .MuiAccordionSummary-content': {marginLeft: 1}}}>
-            <Typography sx={{fontWeight: 600}}>Floor Settings</Typography>
-        </AccordionSummary>
-        <AccordionDetails sx={{display: 'grid', gap: 1.5, px: 2}}>
+    return <InspectorSection title='Floor Settings' open={expanded} onToggle={() => setExpanded(!expanded)}>
+        <Box sx={{display: 'grid', gap: 1.5, px: 2}}>
             <TextField label='Floor Name' size='small' value={name} disabled={!canEdit} onChange={(e) => setName(e.target.value)}
                 onBlur={() => {const next = name.trim();
 
@@ -73,6 +67,6 @@ export function FloorSettings({floor, selected, canEdit, onChange}: {
                         border: '1px solid', borderColor: 'borderPrimary',
                         outline: color.toLowerCase() === hex ? '2px solid #5B8CFF' : 'none'}}/>)}
             </Box>
-        </AccordionDetails>
-    </Accordion>;
+        </Box>
+    </InspectorSection>;
 }

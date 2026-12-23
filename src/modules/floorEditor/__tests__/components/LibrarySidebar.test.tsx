@@ -1,6 +1,6 @@
 import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
-import {render as rtlRender, screen, fireEvent, within} from '@testing-library/react';
+import {render as rtlRender, screen, fireEvent, within, waitFor} from '@testing-library/react';
 
 import {LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
 import LibrarySidebar from '@modules/floorEditor/components/LibrarySidebar';
@@ -21,7 +21,7 @@ describe('LibrarySidebar', () => {
         mockOnPlaceTable.mockClear();
     });
 
-    test('expands Structure and lets users place objects or start drawing', () => {
+    test('expands Structure and lets users place objects or start drawing', async () => {
         const place = vi.fn();
         const draw = vi.fn();
 
@@ -35,7 +35,7 @@ describe('LibrarySidebar', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Draw wall', pressed: true}));
         expect(draw).toHaveBeenCalledWith('wall');
         fireEvent.click(toggle);
-        expect(screen.queryByRole('button', {name: 'Draw wall'})).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByRole('button', {name: 'Draw wall'})).not.toBeInTheDocument());
     });
 
     test('renders with correct data-testid', () => {
@@ -146,7 +146,7 @@ describe('LibrarySidebar', () => {
         expect(screen.getByText('Draw')).toBeInTheDocument();
     });
 
-    test('clicking Tools header again collapses the section', () => {
+    test('clicking Tools header again collapses the section', async () => {
         renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
@@ -158,7 +158,7 @@ describe('LibrarySidebar', () => {
         expect(screen.getByText('Select')).toBeInTheDocument();
 
         fireEvent.click(screen.getByLabelText('Tools section'));
-        expect(screen.queryByText('Select')).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByText('Select')).not.toBeInTheDocument());
     });
 
     test('clicking Venue Features header expands the section', () => {
@@ -414,7 +414,7 @@ describe('LibrarySidebar', () => {
         expect(within(basicShapesSection).getByText('Diamond')).toBeInTheDocument();
     });
 
-    test('clicking Basic Shapes header again collapses the section', () => {
+    test('clicking Basic Shapes header again collapses the section', async () => {
         renderExpandedLibrary(
             <LibrarySidebar
                 floorMapId='floor-map-001'
@@ -428,7 +428,7 @@ describe('LibrarySidebar', () => {
         expect(within(basicShapesSection).getByText('Rectangle')).toBeInTheDocument();
 
         fireEvent.click(screen.getByLabelText('Basic Shapes section'));
-        expect(within(basicShapesSection).queryByText('Rectangle')).not.toBeInTheDocument();
+        await waitFor(() => expect(within(basicShapesSection).queryByText('Rectangle')).not.toBeInTheDocument());
     });
 
     // ── RBAC: canCreateTable ──
@@ -452,7 +452,7 @@ describe('LibrarySidebar', () => {
             expect(screen.getByText('You do not have permission to add tables.')).toBeInTheDocument();
         });
 
-        test('given canCreateTable is false, when the section is collapsed, then the caption is hidden with it', () => {
+        test('given canCreateTable is false, when the section is collapsed, then the caption is hidden with it', async () => {
             // Given: a viewer without the tables CREATE bit
             renderExpandedLibrary(
                 <LibrarySidebar
@@ -469,7 +469,7 @@ describe('LibrarySidebar', () => {
             fireEvent.click(screen.getByLabelText('Tables and Seating section'));
 
             // Then: the caption is collapsed away too
-            expect(screen.queryByText('You do not have permission to add tables.')).not.toBeInTheDocument();
+            await waitFor(() => expect(screen.queryByText('You do not have permission to add tables.')).not.toBeInTheDocument());
         });
 
         test('given canCreateTable is false, when re-expanding the section, then templates never reappear', () => {

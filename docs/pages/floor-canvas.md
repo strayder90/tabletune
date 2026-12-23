@@ -24,6 +24,7 @@ The venue editor composes `FloorEditorShell` with `FloorCanvas`, `GridLayer`, `T
 
 The Library groups its tools into collapsible sections. Its chevron points right when collapsed and down when expanded.
 The inspector has collapsible Floor Settings, Properties and History sections, with the chevron before the label.
+Library and inspector sections share full-width headers and an animated collapse. Expanded content has inset spacing.
 Selecting a table or structure opens Properties. History contains the draft changes and Undo/Redo controls.
 The sidebars scroll independently without visible scrollbars.
 

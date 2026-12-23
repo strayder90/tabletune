@@ -1,13 +1,14 @@
 import {useState, type ReactNode} from 'react';
 import {BrickWall} from 'lucide-react';
 import {Box, ButtonBase, IconButton, InputAdornment, TextField, Typography} from '@mui/material';
-import {CategoryOutlined, ChairOutlined, ChevronLeft, ChevronRight, ExpandMore, InterestsOutlined, NearMeOutlined, Search} from '@mui/icons-material';
+import {CategoryOutlined, ChairOutlined, ChevronLeft, InterestsOutlined, NearMeOutlined, Search} from '@mui/icons-material';
 
 import {LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
 import type {LibrarySidebarProps} from '@modules/floorEditor/types';
 
 import {TableThumbnail} from './TableThumbnail';
 import {StructureLibrary, STRUCTURE_TYPES} from './StructureLibrary';
+import {InspectorSection} from './InspectorSection';
 
 export const FLOOR_DRAG_TYPE = 'application/x-tabletune-template';
 
@@ -17,16 +18,10 @@ function Section({title, icon, children, expanded = false, forceOpen}: {
     const [open, setOpen] = useState(expanded);
     const visible = forceOpen || open;
 
-    return <Box data-testid={`sidebar-section-${title.toLowerCase().replace('&', 'and').replaceAll(' ', '-')}`}
-        sx={{borderTop: 1, borderColor: 'borderPrimary', pb: visible ? 1.5 : 0}}>
-        <ButtonBase onClick={() => setOpen(!open)} aria-expanded={visible} aria-label={title.replace('&', 'and') + ' section'}
-            sx={{width: '100%', py: 1.3, px: 0.75, borderRadius: 1.5, gap: 1, color: 'text.primary', fontSize: 15, fontWeight: 600, justifyContent: 'flex-start',
-                transition: 'background-color 160ms ease', '&:hover': {bgcolor: 'action.hover'},
-                '@container (max-width: 185px)': {fontSize: 13, gap: 0.5}}}>
-            {icon}{title}{visible ? <ExpandMore fontSize='small' sx={{ml: 'auto'}}/> : <ChevronRight fontSize='small' sx={{ml: 'auto'}}/>}
-        </ButtonBase>
-        {visible && children}
-    </Box>;
+    return <InspectorSection title={title} open={!!visible} onToggle={() => setOpen(!open)} icon={icon} library
+        testId={`sidebar-section-${title.toLowerCase().replace('&', 'and').replaceAll(' ', '-')}`}>
+        {children}
+    </InspectorSection>;
 }
 
 const features = ['Bar', 'Stage', 'DJ Booth', 'Pool', 'Palm Tree', 'Fountain', 'Decoration'];
@@ -39,15 +34,15 @@ function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpd
     const matches = (name: string) => name.toLowerCase().includes(query);
     const tables = LIBRARY_TABLE_TEMPLATES.filter((template) => matches(template.label));
 
-    return <Box data-testid='library-sidebar' sx={{height: '100%', px: 1.75, containerType: 'inline-size', bgcolor: 'background.paper', overflowY: 'auto', scrollbarWidth: 'none',
+    return <Box data-testid='library-sidebar' sx={{height: '100%', containerType: 'inline-size', bgcolor: 'background.paper', overflowY: 'auto', scrollbarWidth: 'none',
         borderRight: 1, borderColor: 'borderPrimary'}}>
-        <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 1.4}}>
+        <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: 1.75, py: 1.4}}>
             <Typography sx={{fontSize: 18, fontWeight: 650}}>Library</Typography>
             {onCollapse && <IconButton size='small' aria-label='Collapse library' onClick={onCollapse}><ChevronLeft /></IconButton>}
         </Box>
         <TextField fullWidth size='small' placeholder='Search elements' value={search} onChange={(e) => setSearch(e.target.value)}
             slotProps={{htmlInput: {'aria-label': 'Search elements'}, input: {startAdornment: <InputAdornment position='start'><Search fontSize='small'/></InputAdornment>}}}
-            sx={{mb: 2}}/>
+            sx={{mb: 2, mx: 1.75, width: 'calc(100% - 28px)'}}/>
         <Section title='Tables & Seating' forceOpen={!!query} icon={<ChairOutlined fontSize='small'/>}>
             {!canCreateTable ? <Typography variant='caption'>You do not have permission to add tables.</Typography> :
                 <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
