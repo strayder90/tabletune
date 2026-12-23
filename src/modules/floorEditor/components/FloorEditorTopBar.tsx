@@ -1,7 +1,7 @@
 import {useRef, useState} from 'react';
 import {Box, Button, Chip, CircularProgress, Divider, IconButton, Menu, MenuItem, Stack, Tooltip, Typography} from '@mui/material';
 import {
-    AddRounded, ArrowBackRounded, ChevronRightRounded, CloudDoneOutlined, DeleteOutlined, EditNoteOutlined, FileDownloadOutlined,
+    AddRounded, ArrowBackRounded, CheckRounded, ChevronRightRounded, CloudDoneOutlined, DeleteOutlined, EditNoteOutlined, FileDownloadOutlined,
     FitScreenRounded, GridOnRounded, MoreHorizRounded, NearMeOutlined, PanToolOutlined, RedoRounded,
     RemoveRounded, SaveOutlined, UndoRounded, UploadFileOutlined, ViewSidebarOutlined, VisibilityOutlined, VisibilityOffOutlined,
 } from '@mui/icons-material';
@@ -40,10 +40,12 @@ function FloorEditorTopBar({
             <Typography noWrap sx={{fontWeight: 600}}>{floorName}</Typography>
             <Box sx={{flex: 1}} />
             <Box role='status' sx={{whiteSpace: 'nowrap'}}>
-                <Chip size='small' variant='outlined' color={busy ? 'default' : saveState === 'saved' ? 'success' : 'warning'}
+                <Chip size='small' variant='outlined' color={busy || saveState === 'saved' ? 'default' : 'warning'}
                     icon={busy ? <CircularProgress size={16}/> : saveState === 'saved' ? <CloudDoneOutlined/> : <EditNoteOutlined/>}
-                    label={busy ? 'Saving...' : saveState === 'saved' ? 'All changes saved' : 'Unsaved changes'}
-                    sx={{height: 32, fontSize: 13, '& .MuiChip-icon': {fontSize: 17}, '& .MuiChip-label': {px: 1}}}/>
+                    label={busy ? 'Saving...' : saveState === 'saved' ? 'No unsaved changes' : 'Unsaved changes'}
+                    sx={{height: 32, fontSize: 13, '& .MuiChip-icon': {
+                        fontSize: 17, ...(saveState === 'saved' ? {color: 'success.main'} : {}),
+                    }, '& .MuiChip-label': {px: 1}}}/>
             </Box>
             <Button size='small' variant='outlined' onClick={onPreviewToggle} aria-label={isPreviewMode ? 'Exit preview mode' : 'Toggle preview'}
                 sx={{textTransform: 'none', color: 'text.primary', borderColor: 'text.secondary', whiteSpace: 'nowrap', height: 32}}
@@ -56,7 +58,7 @@ function FloorEditorTopBar({
                         '&:hover': {borderColor: 'primary.light'}}}>Discard</Button>}
                 <Button size='small' variant='contained' startIcon={<SaveOutlined/>} disabled={!dirty || busy} onClick={onSave}
                     sx={{textTransform: 'none', height: 32}}>Save</Button>
-                <Button size='small' variant='contained' disabled={busy} onClick={onExit}
+                <Button size='small' variant='contained' startIcon={<CheckRounded/>} disabled={busy} onClick={onExit}
                     sx={{textTransform: 'none', height: 32, px: 1.75, background: 'linear-gradient(110deg,#5B8CFF,#805AF4)'}}>Done</Button>
                 <IconButton aria-label='Floor menu' aria-haspopup='menu' aria-expanded={Boolean(anchor)}
                     onClick={(event) => setAnchor(event.currentTarget)}><MoreHorizRounded /></IconButton>

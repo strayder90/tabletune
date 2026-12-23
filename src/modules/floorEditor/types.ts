@@ -65,7 +65,6 @@ export interface LibraryTableTemplate {
 }
 
 export interface LibrarySidebarProps {
-    onCollapse?: () => void;
     floorMapId: string | undefined;
 
     onPlaceTable: (params: PlaceTableParams) => void;

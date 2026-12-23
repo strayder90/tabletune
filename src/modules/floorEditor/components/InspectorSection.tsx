@@ -14,7 +14,8 @@ export function InspectorSection({title, open, onToggle, children, icon, library
     return <Box data-testid={testId} sx={{borderTop: 1, borderColor: 'borderPrimary'}}>
         <ButtonBase aria-expanded={open} aria-controls={id} aria-label={library ? title.replace('&', 'and') + ' section' : undefined} onClick={onToggle}
             sx={{display: 'flex', justifyContent: 'flex-start', alignItems: 'center', gap: 1, width: '100%',
-                px: 1.25, py: 1.15, borderRadius: 0, fontSize: 15, fontWeight: 600, color: 'text.primary'}}>
+                px: 1.25, py: 1.15, borderRadius: 0, fontSize: 15, fontWeight: 600, color: 'text.primary',
+                '&:hover': {bgcolor: 'action.hover'}}}>
             {!library && chevron}{icon}{title}{library && <Box sx={{display: 'flex', ml: 'auto'}}>{chevron}</Box>}
         </ButtonBase>
         <Collapse in={open} timeout={200} unmountOnExit={library}>

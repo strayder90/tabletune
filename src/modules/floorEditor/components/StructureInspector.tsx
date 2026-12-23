@@ -23,7 +23,7 @@ function NumberField({label, value, min, max, disabled, onCommit}: {
     const displayValue = String(Math.round(value * 100) / 100);
     const [draft, setDraft] = useState(displayValue);
 
-    return <TextField size='small' type='number' label={label} value={draft} disabled={disabled}
+    return <TextField fullWidth size='small' type='number' label={label} value={draft} disabled={disabled}
         slotProps={{htmlInput: {min, max, step: label === 'Rotation' ? 0.1 : 1}}} onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {if (event.key === 'Enter') event.currentTarget.querySelector('input')?.blur();}}
         onBlur={() => {
@@ -54,7 +54,7 @@ function ColorField({value, disabled, onCommit}: {value: string; disabled: boole
         return () => node?.removeEventListener('change', save);
     }, []);
 
-    return <TextField size='small' label='Color' type='color' value={draft} disabled={disabled} inputRef={input}
+    return <TextField fullWidth size='small' label='Color' type='color' value={draft} disabled={disabled} inputRef={input}
         onChange={(event) => setDraft(event.target.value)}/>;
 }
 
@@ -64,7 +64,6 @@ export function StructureInspector({selected, elements, layerControls, onChange,
     const fields = [
         ['x', 'X', 0, roomWidth], ['y', 'Y', 0, roomHeight],
         ['width', wall ? 'Length' : 'Width', 1, roomWidth], ['height', wall ? 'Thickness' : 'Height', 1, roomHeight],
-        ['rotation', 'Rotation', -360, 360],
     ] as const;
 
     return <Box sx={{p: 2, display: 'grid', alignContent: 'start', gap: 1.5,
@@ -78,8 +77,12 @@ export function StructureInspector({selected, elements, layerControls, onChange,
             {fields.map(([key, label, min, max]) => <NumberField key={key + '-' + selected[key]} label={label} value={selected[key]}
                 min={min} max={max} disabled={selected.locked} onCommit={(value) => change({[key]: value})}/>)}
         </Box>
-        <ColorField key={selected.id + selected.color} value={selected.color} disabled={selected.locked}
-            onCommit={(color) => {if (color !== selected.color) change({color});}}/>
+        <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
+            <NumberField key={`rotation-${selected.id}-${selected.rotation}`} label='Rotation' value={selected.rotation}
+                min={-360} max={360} disabled={selected.locked} onCommit={(rotation) => change({rotation})}/>
+            <ColorField key={selected.id + selected.color} value={selected.color} disabled={selected.locked}
+                onCommit={(color) => {if (color !== selected.color) change({color});}}/>
+        </Box>
         {selected.type === 'door' && <Box role='group' aria-label='Door opening' sx={{display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 1}}>
             <Button variant='outlined' disabled={selected.locked}
                 onClick={() => change({hinge: selected.hinge === 'right' ? 'left' : 'right'})}>Flip hinge</Button>

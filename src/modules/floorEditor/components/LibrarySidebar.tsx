@@ -1,7 +1,7 @@
 import {useState, type ReactNode} from 'react';
 import {BrickWall} from 'lucide-react';
-import {Box, ButtonBase, IconButton, InputAdornment, TextField, Tooltip, Typography} from '@mui/material';
-import {CategoryOutlined, ChairOutlined, InterestsOutlined, NearMeOutlined, Search, ViewSidebarOutlined} from '@mui/icons-material';
+import {Box, ButtonBase, InputAdornment, TextField, Typography} from '@mui/material';
+import {CategoryOutlined, ChairOutlined, InterestsOutlined, NearMeOutlined, Search} from '@mui/icons-material';
 
 import {LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
 import type {LibrarySidebarProps} from '@modules/floorEditor/types';
@@ -28,7 +28,7 @@ const features = ['Bar', 'Stage', 'DJ Booth', 'Pool', 'Palm Tree', 'Fountain', '
 const shapes = ['Rectangle', 'Circle', 'Line', 'Arrow', 'Diamond'];
 
 function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpdateFloor = false,
-    onPlaceStructure, onDrawStructure, activeStructureTool, onCollapse}: LibrarySidebarProps) {
+    onPlaceStructure, onDrawStructure, activeStructureTool}: LibrarySidebarProps) {
     const [search, setSearch] = useState('');
     const query = search.trim().toLowerCase();
     const matches = (name: string) => name.toLowerCase().includes(query);
@@ -36,14 +36,18 @@ function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpd
 
     return <Box data-testid='library-sidebar' sx={{height: '100%', containerType: 'inline-size', bgcolor: 'background.paper', overflowY: 'auto', scrollbarWidth: 'none',
         borderRight: 1, borderColor: 'borderPrimary'}}>
-        <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', px: 1.75, py: 1.4}}>
+        <Box sx={{px: 1.75, py: 1.4}}>
             <Typography sx={{fontSize: 18, fontWeight: 650}}>Library</Typography>
-            {onCollapse && <Tooltip title='Hide library'><IconButton size='small' aria-label='Hide library' onClick={onCollapse}>
-                <ViewSidebarOutlined fontSize='small' sx={{transform: 'scaleX(-1)'}}/></IconButton></Tooltip>}
         </Box>
         <TextField fullWidth size='small' placeholder='Search elements' value={search} onChange={(e) => setSearch(e.target.value)}
             slotProps={{htmlInput: {'aria-label': 'Search elements'}, input: {startAdornment: <InputAdornment position='start'><Search fontSize='small'/></InputAdornment>}}}
             sx={{mb: 2, mx: 1.75, width: 'calc(100% - 28px)'}}/>
+        {onPlaceStructure && onDrawStructure && (matches('Structure') || matches('Draw wall') || STRUCTURE_TYPES.some(matches)) &&
+            <Section title='Structure' icon={<BrickWall size={20} strokeWidth={1.8}/>} forceOpen={!!query}>
+                <StructureLibrary canEdit={canUpdateFloor} onPlace={onPlaceStructure} onStartDraw={onDrawStructure}
+                    activeTool={activeStructureTool} query={matches('Structure') ? '' : query}/>
+            </Section>}
+        {!query && <Section title='Basic Shapes' icon={<CategoryOutlined fontSize='small'/>}><Upcoming items={shapes}/></Section>}
         <Section title='Tables & Seating' forceOpen={!!query} icon={<ChairOutlined fontSize='small'/>}>
             {!canCreateTable ? <Typography variant='caption'>You do not have permission to add tables.</Typography> :
                 <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1}}>
@@ -63,14 +67,8 @@ function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpd
                 </Box>}
             {canCreateTable && !tables.length && <Typography variant='body2'>No matching tables</Typography>}
         </Section>
-        {onPlaceStructure && onDrawStructure && (matches('Structure') || matches('Draw wall') || STRUCTURE_TYPES.some(matches)) &&
-            <Section title='Structure' icon={<BrickWall size={20} strokeWidth={1.8}/>} forceOpen={!!query}>
-                <StructureLibrary canEdit={canUpdateFloor} onPlace={onPlaceStructure} onStartDraw={onDrawStructure}
-                    activeTool={activeStructureTool} query={matches('Structure') ? '' : query}/>
-            </Section>}
         {!query && <>
             <Section title='Venue Features' icon={<InterestsOutlined fontSize='small'/>}><Upcoming items={features}/></Section>
-            <Section title='Basic Shapes' icon={<CategoryOutlined fontSize='small'/>}><Upcoming items={shapes}/></Section>
             <Section title='Tools' icon={<NearMeOutlined fontSize='small'/>}>
                 <Typography variant='body2'>Select</Typography><Typography variant='body2' color='text.disabled'>Draw</Typography>
             </Section>

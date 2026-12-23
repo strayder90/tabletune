@@ -363,10 +363,10 @@ describe('FloorEditorShell', () => {
         fireEvent.blur(name);
         fireEvent.click(screen.getByTestId('mock-exit'));
         expect(screen.getByRole('dialog', {name: 'Unsaved changes'})).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', {name: 'No, stay'}));
+        fireEvent.click(screen.getByRole('button', {name: 'No'}));
         expect(onExit).not.toHaveBeenCalled();
         fireEvent.click(screen.getByTestId('mock-exit'));
-        fireEvent.click(screen.getByRole('button', {name: 'Yes, leave'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Yes'}));
         expect(onExit).toHaveBeenCalledOnce();
         expect(mockFloorUpdate).not.toHaveBeenCalled();
     });

@@ -179,7 +179,7 @@ describe('FloorEditorTopBar', () => {
         test('shows Saved with check icon when state is saved', () => {
             render(<FloorEditorTopBar {...createProps({saveState: 'saved' as SaveState})} />);
 
-            expect(screen.getByText('All changes saved')).toBeInTheDocument();
+            expect(screen.getByText('No unsaved changes')).toBeInTheDocument();
         });
 
         test('shows Saving with spinner when state is saving', () => {

@@ -23,16 +23,19 @@ The venue editor composes `FloorEditorShell` with `FloorCanvas`, `GridLayer`, `T
 ## Editor sidebars and navigation
 
 The Library groups its tools into collapsible sections. Its chevron points right when collapsed and down when expanded.
+Sections appear in this order when available: Structure, Basic Shapes, Tables & Seating, Venue Features, Tools.
 The inspector has collapsible Floor Settings, Properties and History sections, with the chevron before the label.
 Library and inspector sections share full-width headers and an animated collapse. Expanded content has inset spacing.
+Section headers highlight on hover. The toolbar controls library visibility from a single toggle.
 The canvas adjusts as the sidebars open and close, with transitions disabled when reduced motion is requested.
 Selecting a table or structure opens Properties. History contains the draft changes and Undo/Redo controls.
 Round table diameter and rotation share a row in Properties. Duplicate and Delete actions use a two-column layout.
+Structure properties group Rotation and Color in a row. The stacking controls are labelled Layer order.
 The sidebars scroll independently without visible scrollbars.
 
 Pan mode clears the selection and allows dragging the canvas over tables or structures without moving them.
 Switch back to selection mode to edit objects. Leaving with unsaved changes opens an Unsaved changes dialog.
-The dialog can be closed with its close icon or No, stay. Yes, leave exits and loses the remaining unsaved changes. If a partial save occurred,
+The dialog shows a warning icon. Close or No returns to the editor. Yes exits and loses the remaining unsaved changes. If a partial save occurred,
 already saved changes remain in place.
 
 ## Structural elements

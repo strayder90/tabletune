@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useRef, useState, type DragEvent} from 'react';
 import {Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Tooltip, Typography, useMediaQuery} from '@mui/material';
-import {Close} from '@mui/icons-material';
+import {Close, WarningAmberRounded} from '@mui/icons-material';
 import {ArrowDownToLine, ArrowUpToLine} from 'lucide-react';
 import type Konva from 'konva';
 
@@ -290,7 +290,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     const last = order.length - 1;
     const layerControls = canUpdateFloor && (selectedStructure || canUpdateTable) && index >= 0 && (
         <Box role='group' aria-label='Layer order'>
-            <Typography variant='body2' color='text.secondary'>Layer order · {index + 1} of {order.length}</Typography>
+            <Typography variant='body2' color='text.secondary'>Layer order</Typography>
             <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 1, mt: 1}}>
                 {([
                     ['Send to back', ArrowDownToLine, 0],
@@ -380,8 +380,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                     deselect();
 
                     if (compact) setLibrary(false);
-                }}
-                onCollapse={() => setLibrary(false)} />
+                }} />
           </Box>
         </Box>}
         <Box inert={edits.busy || edits.partial} sx={{gridArea: 'canvas', minWidth: 0, minHeight: 0, overflow: 'hidden', position: 'relative'}}
@@ -444,7 +443,10 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 })},
             }}>
             <DialogTitle id='unsaved-floor-title' sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                Unsaved changes
+                <Box component='span' sx={{display: 'inline-flex', alignItems: 'center', gap: 1}}>
+                    <WarningAmberRounded color='warning' aria-hidden='true'/>
+                    Unsaved changes
+                </Box>
                 <IconButton size='small' aria-label='Close' onClick={() => setLeaveDialog(false)} sx={{color: 'text.disabled'}}><Close/></IconButton>
             </DialogTitle>
             <Divider/>
@@ -455,8 +457,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
                 </Typography>
             </DialogContent>
             <DialogActions sx={{px: 3, pb: 2}}>
-                <Button size='small' variant='outlined' onClick={() => setLeaveDialog(false)}>No, stay</Button>
-                <Button size='small' variant='outlined' color='error' onClick={leave}>Yes, leave</Button>
+                <Button size='small' variant='outlined' onClick={() => setLeaveDialog(false)}>No</Button>
+                <Button size='small' variant='outlined' color='error' onClick={leave}>Yes</Button>
             </DialogActions>
         </Dialog>
     </Box></DraftTablesContext.Provider>;
