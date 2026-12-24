@@ -90,9 +90,6 @@ export interface SettingsSectionCardProps {
     children: ReactNode;
 }
 
-/** The three password inputs — one visibility flag per field. */
-export type PasswordFieldName = 'currentPassword' | 'newPassword' | 'confirmPassword';
-
 /** One read-only label/value pair of the Account overview card. */
 export interface OverviewRowProps {
     label: string;

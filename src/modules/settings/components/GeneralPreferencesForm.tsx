@@ -1,11 +1,18 @@
-import {Box, MenuItem, Stack, TextField} from '@mui/material';
+import {Box, MenuItem, Stack} from '@mui/material';
+import {CalendarMonthOutlined, PaymentsOutlined, PublicOutlined} from '@mui/icons-material';
 import {Controller} from 'react-hook-form';
 
+import FormField from '@modules/app/components/FormField';
 import SettingsFormActions from '@modules/settings/components/SettingsFormActions';
 import {CURRENCY_OPTIONS, DATE_FORMAT_OPTIONS, TIMEZONE_OPTIONS} from '@modules/settings/constants/preferencesOptions';
 import {useGeneralPreferencesForm} from '@modules/settings/hooks/useGeneralPreferencesForm';
-import {settingsFieldSx} from '@modules/settings/styles/Settings.styles';
 import type {GeneralPreferencesFormProps} from '@modules/settings/types';
+
+const PREFERENCE_FIELDS = [
+    {name: 'timezone', label: 'Timezone', Icon: PublicOutlined, options: TIMEZONE_OPTIONS},
+    {name: 'currency', label: 'Currency', Icon: PaymentsOutlined, options: CURRENCY_OPTIONS},
+    {name: 'dateFormat', label: 'Date format', Icon: CalendarMonthOutlined, options: DATE_FORMAT_OPTIONS},
+] as const;
 
 /**
  * General/Preferences surface (rendered inside a `SettingsSectionCard`).
@@ -28,77 +35,28 @@ function GeneralPreferencesForm({user}: GeneralPreferencesFormProps): React.JSX.
     return (
         <Box component='form' onSubmit={onSubmit} noValidate>
             <Stack spacing={1.5}>
-                <Controller
-                    name='timezone'
-                    control={control}
-                    render={({field}) => (
-                        <TextField
-                            label='Timezone'
-                            select
-                            fullWidth
-                            size='small'
-                            disabled={isPending}
-                            sx={(theme) => settingsFieldSx(theme)}
-                            error={Boolean(errors.timezone)}
-                            helperText={errors.timezone?.message}
-                            {...field}
-                        >
-                            {TIMEZONE_OPTIONS.map((option) => (
-                                <MenuItem key={option.value} value={option.value}>
-                                    {option.label}
-                                </MenuItem>
-                            ))}
-                        </TextField>
-                    )}
-                />
-
-                <Controller
-                    name='currency'
-                    control={control}
-                    render={({field}) => (
-                        <TextField
-                            label='Currency'
-                            select
-                            fullWidth
-                            size='small'
-                            disabled={isPending}
-                            sx={(theme) => settingsFieldSx(theme)}
-                            error={Boolean(errors.currency)}
-                            helperText={errors.currency?.message}
-                            {...field}
-                        >
-                            {CURRENCY_OPTIONS.map((option) => (
-                                <MenuItem key={option.value} value={option.value}>
-                                    {option.label}
-                                </MenuItem>
-                            ))}
-                        </TextField>
-                    )}
-                />
-
-                <Controller
-                    name='dateFormat'
-                    control={control}
-                    render={({field}) => (
-                        <TextField
-                            label='Date format'
-                            select
-                            fullWidth
-                            size='small'
-                            disabled={isPending}
-                            sx={(theme) => settingsFieldSx(theme)}
-                            error={Boolean(errors.dateFormat)}
-                            helperText={errors.dateFormat?.message}
-                            {...field}
-                        >
-                            {DATE_FORMAT_OPTIONS.map((option) => (
-                                <MenuItem key={option.value} value={option.value}>
-                                    {option.label}
-                                </MenuItem>
-                            ))}
-                        </TextField>
-                    )}
-                />
+                {PREFERENCE_FIELDS.map(({name, label, Icon, options}) => (
+                    <Controller
+                        key={name}
+                        name={name}
+                        control={control}
+                        render={({field}) => (
+                            <FormField
+                                select
+                                label={label}
+                                Icon={Icon}
+                                disabled={isPending}
+                                error={Boolean(errors[name])}
+                                helperText={errors[name]?.message}
+                                {...field}
+                            >
+                                {options.map((option) => (
+                                    <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
+                                ))}
+                            </FormField>
+                        )}
+                    />
+                ))}
 
                 <SettingsFormActions
                     pending={isPending}

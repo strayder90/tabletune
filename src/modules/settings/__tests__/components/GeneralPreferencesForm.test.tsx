@@ -207,20 +207,19 @@ describe('GeneralPreferencesForm', () => {
     test('given the select stack, when rendered, then controls sit on a 12px rhythm', () => {
         renderForm();
 
-        const stack = screen.getByLabelText('Timezone').closest('.MuiFormControl-root')?.parentElement;
+        const stack = screen.getByLabelText('Timezone').closest('form')?.firstElementChild ?? null;
 
         expect(classCss(stack)).toContain('margin-top:12px');
         expect(stack?.children).toHaveLength(4);
     });
 
-    test('given a select, when rendered, then its touch target stays 44px on mobile and 40px from md', () => {
+    test('given a select, when rendered, then its touch target is 44px at every width', () => {
         renderForm();
 
         const css = classCss(screen.getByLabelText('Timezone').closest('.MuiFormControl-root'));
 
         expect(css).toContain('min-height:44px');
-        expect(css).toContain('@media (min-width:900px)');
-        expect(css).toContain('min-height:40px');
+        expect(css).not.toContain('min-height:40px');
     });
 
     test('given the action bar, when rendered, then it is a divided right-aligned inline row', () => {
@@ -239,20 +238,19 @@ describe('GeneralPreferencesForm', () => {
         expect(css).not.toContain('flex-direction:column');
     });
 
-    test('given the bar button, when rendered, then it is small outlined primary with 44px mobile flex', () => {
+    test('given the bar button, when rendered, then it is a small filled submit button with 44px mobile flex', () => {
         renderForm();
 
         const button = screen.getByRole('button', {name: 'Save preferences'});
         const css = classCss(button);
 
         expect(button).toHaveAttribute('type', 'submit');
-        expect(button).toHaveClass('MuiButton-sizeSmall', 'MuiButton-outlined', 'MuiButton-colorPrimary');
+        expect(button).toHaveClass('MuiButton-sizeSmall', 'MuiButton-contained', 'MuiButton-colorPrimary');
         expect(button.parentElement).toBe(actionBar());
         expect(css).toContain('min-height:44px');
         expect(css).toContain('flex:1');
         expect(css).toContain('@media (min-width:600px)');
         expect(css).toContain('flex:0 0 auto');
-        expect(document.querySelector('.MuiButton-contained')).not.toBeInTheDocument();
     });
 
     test('given a failed save, when rendered, then the alert precedes the single action bar', async () => {

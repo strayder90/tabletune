@@ -1,6 +1,8 @@
 import {Box, Button, DialogActions} from '@mui/material';
 import {CheckRounded, DeleteOutlined} from '@mui/icons-material';
 
+import {formButtonSx, formSubmitButtonSx} from '@utils/mui/formButtonSx';
+
 interface EntityFormActionsProps {
     editing: boolean;
     submitting: boolean;
@@ -30,10 +32,10 @@ function EntityFormActions({
         }}>
             <Box sx={{
                 display: 'flex', gap: 1, width: {xs: '100%', sm: 'auto'},
-                '& .MuiButton-root': {minHeight: 44, minWidth: {sm: 130}, borderRadius: '12px', textTransform: 'none', fontWeight: 600, fontSize: '0.9rem'},
+                '& .MuiButton-root': {...formButtonSx, minWidth: {sm: 130}},
                 '& .MuiButton-outlined': {borderColor: 'borderLight'},
                 '& .MuiButton-outlined.MuiButton-colorPrimary': {color: 'text.primary'},
-                '& .MuiButton-contained:not(.Mui-disabled)': {background: ({palette}) => palette.gradientPrimary},
+                '& .MuiButton-contained': formSubmitButtonSx,
             }}>
                 {!readOnly && editing && onDelete && (
                     <Button onClick={onDelete} variant='outlined' color='error' size='small' fullWidth disabled={deleting || blocked} startIcon={<DeleteOutlined />}>

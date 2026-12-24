@@ -73,7 +73,7 @@ PageShell (default background)
 ### Fields
 
 All three are MUI `Select`s (controlled) wired through React Hook Form's `Controller` — the project's pattern for
-RHF + `TextField select`. Every persisted value is a member of the option array the schema is derived from, so no
+RHF + `FormField select`. Every persisted value is a member of the option array the schema is derived from, so no
 free-text value can ever be stored.
 
 | Field | Allow-list | Default when absent/unrecognised |
@@ -86,14 +86,14 @@ free-text value can ever be stored.
 
 ### Visual contract (shared settings geometry)
 
-- All three selects are `size='small'` inside a `Stack spacing={1.5}` (12px rhythm) and keep the shared field tokens
-  (`backgroundInput`, `borderPrimary`, `borderFocus`) — 44px mobile / 40px desktop tap targets, no hardcoded colours.
+- All three selects are the shared `FormField select` (icon and label above the input) inside a `Stack spacing={1.5}`
+  (12px rhythm), 44px tall at every width.
 - The stored-only caption remains plain `body2` text in the normal reading order, 12px below the form inside the same
   wrapper; it is not a field or a divider row.
 - The success/error alert is followed by one divided action bar (`borderTop: '1px solid'`, `borderColor: 'divider'`,
-  `mt: 1.5`, `pt: 1.5`, `gap: 1`): right-aligned and inline from `xs`. Its small outlined `primary` submit is
+  `mt: 1.5`, `pt: 1.5`, `gap: 1`): right-aligned and inline from `xs`. Its submit is filled with `gradientPrimary`, is
   `minHeight: 44px`, stretches to the row width below `sm` and takes a natural width from `sm`; it never stacks or
-  column-reverses. No `contained` button, `Cancel`, dialog, or extra action is introduced.
+  column-reverses. No `Cancel`, dialog, or extra action is introduced.
 - The geometry comes from the generic shared primitives in
   `src/modules/settings/styles/Settings.styles.ts` (`settingsActionBarSx`, `settingsActionButtonSx`), the same objects
   Account and Security use; no cross-module import or new token is involved.
@@ -146,14 +146,14 @@ free-text value can ever be stored.
 | Constants | `src/modules/settings/constants/preferencesOptions.ts` | `TIMEZONE_OPTIONS`, `CURRENCY_OPTIONS`, `DATE_FORMAT_OPTIONS`, `DEFAULT_USER_PREFERENCES` |
 | Utils | `src/modules/settings/utils/resolveUserPreferences.ts` | `resolveUserPreferences` — allow-list fallback resolver |
 | Types | `src/modules/settings/types.ts` | `GeneralPreferencesFormProps`, `GeneralPreferencesFormState`, `PreferenceOption` |
-| Styles | `src/modules/settings/styles/Settings.styles.ts` | Shared field tokens + generic settings action-bar/button primitives |
+| Styles | `src/modules/settings/styles/Settings.styles.ts` | Generic settings action-bar/button primitives |
 | Model | `src/types/firestore.ts` | `UserPreferences`, `TimezoneValue`, `CurrencyValue`, `DateFormatValue` |
 | Hook | `@/hooks/users.hooks` | `useUser`, `useUpdateUser` |
 | Route | `src/modules/routes.tsx` | `/admin/settings/general` |
 
 ## Accessibility
 
-- Each select is a labelled `TextField select` (`<Menu with role="listbox">` under MUI) with its error on
+- Each select is a labelled `FormField select` (`<Menu with role="listbox">` under MUI) with its error on
   `error` / `helperText`.
 - Sections are a real `section` landmark (`aria-labelledby` → heading).
 - The stored-only caption is plain body text in the normal reading order, so the caveat is not lost to assistive tech.

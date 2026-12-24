@@ -3,7 +3,6 @@ import {
     AdminPanelSettingsOutlined,
     BoltOutlined,
     EmailOutlined,
-    LockOutlined,
     PersonOutlined,
     PhoneOutlined,
 } from '@mui/icons-material';
@@ -13,6 +12,7 @@ import EntityFormActions from '@modules/app/components/EntityFormActions';
 import FormDialog from '@modules/app/components/FormDialog';
 import FormField from '@modules/app/components/FormField';
 import FormSwitch from '@modules/app/components/FormSwitch';
+import PasswordField from '@modules/app/components/PasswordField';
 import StaffAvatar from '@modules/staff/components/StaffAvatar';
 import StaffRoleLabel from '@modules/staff/components/StaffRoleLabel';
 import StaffVenuesField from '@modules/staff/components/StaffVenuesField';
@@ -86,7 +86,7 @@ function CreateStaffDialog({
 
                 {!isEditMode && (
                     // Inside a form, browsers would otherwise offer the signed-in user's own password.
-                    <FormField label='Password' Icon={LockOutlined} type='password' autoComplete='new-password' required {...textField('password')} />
+                    <PasswordField label='Password' autoComplete='new-password' required {...textField('password')} />
                 )}
 
                 <Grid container spacing={1.5}>

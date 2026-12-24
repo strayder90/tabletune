@@ -1,12 +1,14 @@
-import React, {useEffect, useState} from 'react';
-import {CircularProgress, IconButton, InputAdornment} from '@mui/material';
-import {Visibility, VisibilityOff} from '@mui/icons-material';
+import React, {useEffect} from 'react';
+import {CircularProgress} from '@mui/material';
+import {EmailOutlined} from '@mui/icons-material';
 import {useNavigate} from 'react-router-dom';
 import {z} from 'zod';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import ErrorState from '@modules/app/components/ErrorState';
+import FormField from '@modules/app/components/FormField';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import PasswordField from '@modules/app/components/PasswordField';
 import {loginSchema, type LoginFormValues} from '@modules/authorization/forms/loginSchema';
 import {useLoginForm} from '@modules/authorization/hooks/useLoginForm';
 import {useLoginActions} from '@modules/authorization/hooks/useLoginActions';
@@ -14,7 +16,7 @@ import {useOnboardingGate} from '@modules/authorization/hooks/useOnboardingGate'
 import {selectIsAuthenticated, selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectVenue} from '@redux/venue/VenueSlice';
-import {Form, StyledTextField, SubmitButton} from '@modules/authorization/styles/AuthorizationPage.styles';
+import {Form, SubmitButton} from '@modules/authorization/styles/AuthorizationPage.styles';
 import {useUser} from '@/hooks/users.hooks';
 import {isStaffRole} from '@utils/roleUtils';
 
@@ -38,8 +40,6 @@ function AuthorizationPage(): React.JSX.Element {
         formState: {errors, isSubmitting},
         setError,
     }: ReturnType<typeof useLoginForm> = useLoginForm();
-
-    const [showPassword, setShowPassword] = useState<boolean>(false);
 
     useEffect(() => {
         if (!authInitialized || !isAuthenticated) {
@@ -137,51 +137,29 @@ function AuthorizationPage(): React.JSX.Element {
     return (
         <Form onSubmit={handleSubmit(onSubmit)} noValidate>
             {serverError ?
-                <AppBanner
-                    severity='error'
-                    sx={{width: '100%', m: 1}}
-                >
-                    {serverError}
-                </AppBanner> : null
+                <AppBanner severity='error'>{serverError}</AppBanner> : null
             }
 
-            <StyledTextField
+            <FormField
                 label='Email Address'
+                Icon={EmailOutlined}
                 required
                 type='email'
                 {...register('email')}
                 autoComplete='email'
                 error={Boolean(errors.email)}
                 helperText={errors.email?.message}
-                fullWidth
                 disabled={isSubmitting}
             />
 
-            <StyledTextField
+            <PasswordField
                 label='Password'
                 required
-                type={showPassword ? 'text' : 'password'}
                 {...register('password')}
                 autoComplete='current-password'
                 error={Boolean(errors.password)}
                 helperText={errors.password?.message}
-                fullWidth
                 disabled={isSubmitting}
-                slotProps={{
-                    input: {
-                        endAdornment: (
-                            <InputAdornment position='end'>
-                                <IconButton
-                                    onClick={() => setShowPassword(prev => !prev)}
-                                    edge='end'
-                                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                                >
-                                    {showPassword ? <VisibilityOff/> : <Visibility/>}
-                                </IconButton>
-                            </InputAdornment>
-                        ),
-                    },
-                }}
             />
 
             <SubmitButton

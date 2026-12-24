@@ -205,13 +205,14 @@ describe('AccountProfileForm', () => {
         }
     });
 
-    test('given the field stack, when rendered, then fields are separated by 12px with no per-field margins', () => {
+    test('given the field stack, when rendered, then its rows are separated by 12px', () => {
         renderForm();
 
-        const fieldStack = screen.getByLabelText(/First name/).closest('.MuiFormControl-root')?.parentElement;
+        const fieldStack = screen.getByLabelText(/First name/).closest('form')?.firstElementChild ?? null;
 
         expect(classCss(fieldStack)).toContain('margin-top:12px');
-        expect(fieldStack?.children).toHaveLength(4);
+        // Names share a row, then phone and the action bar.
+        expect(fieldStack?.children).toHaveLength(3);
     });
 
     test('given the action bar, when rendered, then it is divided with a token-coloured top border', () => {
@@ -236,7 +237,7 @@ describe('AccountProfileForm', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
-    test('given the two actions, when rendered, then both are small outlined buttons with reset warning and save primary', () => {
+    test('given the two actions, when rendered, then Reset is an outlined warning button and Save a filled primary one', () => {
         renderForm();
 
         const reset = screen.getByRole('button', {name: 'Reset'});
@@ -245,8 +246,7 @@ describe('AccountProfileForm', () => {
         expect(reset).toHaveAttribute('type', 'button');
         expect(reset).toHaveClass('MuiButton-sizeSmall', 'MuiButton-outlined', 'MuiButton-colorWarning');
         expect(save).toHaveAttribute('type', 'submit');
-        expect(save).toHaveClass('MuiButton-sizeSmall', 'MuiButton-outlined', 'MuiButton-colorPrimary');
-        expect(document.querySelectorAll('.MuiButton-contained')).toHaveLength(0);
+        expect(save).toHaveClass('MuiButton-sizeSmall', 'MuiButton-contained', 'MuiButton-colorPrimary');
     });
 
     test('given a mobile viewport, when rendered, then Reset and Save share one inline row with 44px tall buttons', () => {

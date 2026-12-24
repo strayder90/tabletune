@@ -65,7 +65,7 @@ of their states or alerts are outputs of this page.
 - **Form hook** — `useChangePasswordForm` wires the `useChangePassword` bridge to React Hook Form and button state.
 - **Schema** — `changePasswordSchema` (Zod 4).
 - **Error attribution** — `mapAuthErrorToField` / `resolveAuthFieldProps` (`utils/authErrorMapping.ts`) collapse RHF
-  schema errors and attributed auth errors into the `error` / `helperText` a `TextField` expects, keeping no second copy
+  schema errors and attributed auth errors into the `error` / `helperText` a `FormField` expects, keeping no second copy
   of the service's error-message table.
 
 ## Layout
@@ -85,14 +85,14 @@ gone. The Password card remains the single labelled `section` landmark in the re
 
 ### Visual contract (shared settings geometry)
 
-- Fields are `size='small'` inside a `Stack spacing={1.5}` (12px rhythm) and keep the shared field tokens
-  (`backgroundInput`, `borderPrimary`, `borderFocus`) — 44px mobile / 40px desktop tap targets, no hardcoded colours.
+- Fields are the shared `PasswordField` (a `FormField` with a lock icon and a show/hide button) inside a
+  `Stack spacing={1.5}` (12px rhythm), 44px tall at every width.
 - The result alert is followed by one divided action bar (`borderTop: '1px solid'`, `borderColor: 'divider'`,
   `mt: 1.5`, `pt: 1.5`, `gap: 1`): a single inline row from `xs`, right-aligned from `sm`. Its button is
   `minHeight: 44px`, stretches to the row width below `sm` and takes a natural width from `sm`; the bar never stacks or
   column-reverses.
-- The button is small and **outlined**; **Update password** is the `primary` submit. No `contained` button, `Cancel`,
-  dialog, or extra action is introduced.
+- **Update password** is the only button, filled with `gradientPrimary`. No `Cancel`, dialog, or extra action is
+  introduced.
 - The geometry comes from the generic shared primitives in
   `src/modules/settings/styles/Settings.styles.ts` (`settingsActionBarSx`, `settingsActionButtonSx`), the same objects
   Account uses; no cross-module import or new token is involved.
@@ -161,13 +161,13 @@ gone. The Password card remains the single labelled `section` landmark in the re
 | Utils | `src/modules/settings/utils/authErrorMapping.ts` | `mapAuthErrorToField`, `resolveAuthFieldProps` |
 | Utils | `src/modules/settings/utils/submitErrorMessage.ts` | Normalises a rejected mutation into alert copy |
 | Types | `src/modules/settings/types.ts` | `ChangePasswordFormState`, `AuthFieldError` |
-| Styles | `src/modules/settings/styles/Settings.styles.ts` | Shared field tokens + generic settings action-bar/button primitives |
+| Styles | `src/modules/settings/styles/Settings.styles.ts` | Generic settings action-bar/button primitives |
 | Hook | `@/hooks/users.hooks` | `useUser` (page render gate) |
 | Route | `src/modules/routes.tsx` | `/admin/settings/security` |
 
 ## Accessibility
 
-- Every input is a labelled `TextField` with the correct `autoComplete` (`current-password`, `new-password`), and
+- Every input is a labelled `PasswordField` with the correct `autoComplete` (`current-password`, `new-password`), and
   errors land on `error` / `helperText` on the field the user must fix.
 - Show/hide password toggles are `IconButton`s with dynamic `aria-label`s ("Show current password" / "Hide …"), one per
   field.

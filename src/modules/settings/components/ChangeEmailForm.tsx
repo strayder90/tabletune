@@ -1,11 +1,11 @@
-import {useState} from 'react';
-import {Box, IconButton, InputAdornment, Stack, TextField, Typography} from '@mui/material';
-import {Visibility, VisibilityOff} from '@mui/icons-material';
+import {Box, Stack, Typography} from '@mui/material';
+import {EmailOutlined} from '@mui/icons-material';
 
+import FormField from '@modules/app/components/FormField';
+import PasswordField from '@modules/app/components/PasswordField';
 import SettingsFormActions from '@modules/settings/components/SettingsFormActions';
 import {useChangeEmailForm} from '@modules/settings/hooks/useChangeEmailForm';
 import {resolveAuthFieldProps} from '@modules/settings/utils/authErrorMapping';
-import {settingsFieldSx} from '@modules/settings/styles/Settings.styles';
 import type {ChangeEmailFormProps} from '@modules/settings/types';
 
 /**
@@ -21,7 +21,6 @@ import type {ChangeEmailFormProps} from '@modules/settings/types';
 function ChangeEmailForm({user}: ChangeEmailFormProps): React.JSX.Element {
     const {register, errors, onSubmit, isPending, submitError, isSaved, authFieldError} =
         useChangeEmailForm(user);
-    const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
     return (
         <Box component='form' onSubmit={onSubmit} noValidate>
@@ -30,45 +29,24 @@ function ChangeEmailForm({user}: ChangeEmailFormProps): React.JSX.Element {
                     Current address: {user.email}
                 </Typography>
 
-                <TextField
+                <FormField
                     label='New email address'
+                    Icon={EmailOutlined}
                     type='email'
                     required
-                    fullWidth
-                    size='small'
                     autoComplete='email'
                     disabled={isPending}
-                    sx={(theme) => settingsFieldSx(theme)}
                     {...register('newEmail')}
                     {...resolveAuthFieldProps('email', errors.newEmail?.message, authFieldError)}
                 />
 
-                <TextField
+                <PasswordField
                     label='Current password'
-                    type={isPasswordVisible ? 'text' : 'password'}
                     required
-                    fullWidth
-                    size='small'
                     autoComplete='current-password'
                     disabled={isPending}
-                    sx={(theme) => settingsFieldSx(theme)}
                     {...register('currentPassword')}
                     {...resolveAuthFieldProps('currentPassword', errors.currentPassword?.message, authFieldError)}
-                    slotProps={{
-                        input: {
-                            endAdornment: (
-                                <InputAdornment position='end'>
-                                    <IconButton
-                                        onClick={() => setIsPasswordVisible((previous) => !previous)}
-                                        edge='end'
-                                        aria-label={isPasswordVisible ? 'Hide password' : 'Show password'}
-                                    >
-                                        {isPasswordVisible ? <VisibilityOff /> : <Visibility />}
-                                    </IconButton>
-                                </InputAdornment>
-                            ),
-                        },
-                    }}
                 />
 
                 <SettingsFormActions

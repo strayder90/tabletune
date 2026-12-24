@@ -34,6 +34,11 @@ function FormField({label, Icon, id: givenId, slotProps, ...props}: FormFieldPro
                 sx={{
                     '& .MuiOutlinedInput-root': {minHeight: 44, borderRadius: '12px'},
                     '& .MuiSelect-select .MuiTypography-root': {color: 'text.primary'},
+                    // Browsers paint saved values on a bright background otherwise.
+                    '& input:-webkit-autofill': {
+                        WebkitBoxShadow: ({palette}) => `0 0 0 100px ${palette.backgroundInput} inset`,
+                        WebkitTextFillColor: ({palette}) => palette.text.primary,
+                    },
                 }}
                 slotProps={{
                     ...slotProps,

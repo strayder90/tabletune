@@ -114,4 +114,4 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
 | Redux thunks | `authenticationActions.ts`      | `loginWithEmailThunk`                |
 | Selectors    | `authenticationSelectors.ts`    | `selectIsAuthenticated`              |
 | Styles       | `AuthorizationLayout.styles.ts` | LayoutRoot, Logo, Content components |
-| Styles       | `AuthorizationPage.styles.ts`   | Form, StyledTextField, SubmitButton  |
+| Styles       | `AuthorizationPage.styles.ts`   | Form, SubmitButton                   |
