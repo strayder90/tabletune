@@ -6,7 +6,7 @@ import type {SvgIconComponent} from '@mui/icons-material';
 import FormFieldLabel from '@modules/app/components/FormFieldLabel';
 import {scrollableMenuPaper} from '@utils/mui/thinScrollbar';
 
-type FormFieldProps = Omit<TextFieldProps, 'label' | 'sx'> & {
+export type FormFieldProps = Omit<TextFieldProps, 'label' | 'sx'> & {
     label: string;
     Icon: SvgIconComponent;
 };

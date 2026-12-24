@@ -420,7 +420,7 @@ The shared `ReservationFormDialog` collects **Phone Number** and an optional **E
 Below `sm` (<600px) they stack as separate full-width rows, Phone Number first then Email, with the 12px gutter from
 `spacing={1.5}`; from `sm` (600px) up they sit side-by-side as equal halves on tablet and desktop. The phone input is
 `fullWidth`, `size='small'`, keeps
-the exact label `Phone Number` and placeholder `+1 (555) 000-0000`, shrinks its label in edit mode, and is disabled while
+the exact label `Phone Number`, has no placeholder, shows its icon and label above the input (`FormField`), and is disabled while
 submitting or in read-only mode. Blank/whitespace-only phone input is valid and creates a guest with `phoneNumber: null`;
 a non-blank value is trimmed for dedup lookup. Email follows the same geometry: blank/whitespace-only input is valid and
 normalized to `''`; a non-empty value is validated with Zod's `z.email()` and shown inline as `Enter a valid email address`;

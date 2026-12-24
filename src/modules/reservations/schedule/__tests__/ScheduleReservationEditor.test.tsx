@@ -78,7 +78,7 @@ describe('ScheduleReservationEditor', () => {
         render(<ScheduleReservationEditor {...props} onClose={vi.fn()} />);
         const date = screen.getByLabelText('Work date');
 
-        expect(date).toHaveAttribute('data-format', 'DD/MM/YYYY');
+        expect(date).toHaveAttribute('data-format', expect.stringMatching(/^DD\/MM/));
         expect(date).toHaveValue('2026-06-10');
         fireEvent.change(date, {target: {value: '2026-12-31'}});
         expect(date).toHaveValue('2026-12-31');

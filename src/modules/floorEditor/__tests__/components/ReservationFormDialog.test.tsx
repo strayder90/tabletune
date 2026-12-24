@@ -873,9 +873,9 @@ describe('ReservationFormDialog', () => {
         expect(guestsCount.compareDocumentPosition(reservedBy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(tag.compareDocumentPosition(reservedBy) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-        // Guests (xs=4 narrow) and Tag (xs=8 wide) share the same Grid row
-        const guestsWrapper = guestsCount.closest('.MuiGrid-grid-xs-4');
-        const tagWrapper = tag.closest('.MuiGrid-grid-xs-8');
+        // Guests and Tag share the same Grid row
+        const guestsWrapper = guestsCount.closest('.MuiGrid-grid-xs-6');
+        const tagWrapper = tag.closest('.MuiGrid-grid-xs-6');
         expect(guestsWrapper).not.toBeNull();
         expect(tagWrapper).not.toBeNull();
         expect(guestsWrapper?.parentElement).toBe(tagWrapper?.parentElement);
@@ -1086,7 +1086,6 @@ describe('ReservationFormDialog', () => {
         renderDialog({existingReservation: undefined});
 
         expect(screen.getAllByLabelText(/^Email$/)).toHaveLength(1);
-        expect(screen.getByLabelText(/^Phone Number$/)).toHaveAttribute('placeholder', '+1 (555) 000-0000');
         expect(screen.getByLabelText(/^Email$/)).not.toBeRequired();
         expect(screen.getByLabelText(/^Email$/)).not.toHaveAttribute('placeholder');
         expect(screen.queryByText('Optional')).not.toBeInTheDocument();
@@ -1225,19 +1224,12 @@ describe('ReservationFormDialog', () => {
         renderDialog();
 
         expect(screen.getByLabelText(/^Phone Number$/)).toHaveValue('+1-555-0100');
-        const phoneLabel = screen.getByLabelText(/^Phone Number$/).closest('.MuiTextField-root')
-            ?.querySelector('.MuiInputLabel-shrink');
-
-        expect(phoneLabel).not.toBeNull();
     });
 
-    test('edit shrinks the Email label when the stored address is blank', () => {
+    test('edit leaves Email empty when the guest has no stored address', () => {
         renderDialog();
 
-        const emailLabel = screen.getByLabelText(/^Email$/).closest('.MuiTextField-root')
-            ?.querySelector('.MuiInputLabel-shrink');
-
-        expect(emailLabel).not.toBeNull();
+        expect(screen.getByLabelText(/^Email$/)).toHaveValue('');
     });
 
     test('edit sends a changed email in the guest update', async () => {

@@ -1,9 +1,9 @@
 import type {FormEvent, ReactNode} from 'react';
 import {Box, DialogContent, Stack} from '@mui/material';
 
-import AppBanner from '@modules/app/components/AppBanner';
 import AppDialog from '@modules/app/components/AppDialog';
 import DialogHeader from '@modules/app/components/DialogHeader';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 import {thinScrollbar} from '@utils/mui/thinScrollbar';
 
 interface FormDialogProps {
@@ -16,6 +16,8 @@ interface FormDialogProps {
     closeDisabled?: boolean;
     /** Failed save. Stays in view above the fields. */
     error?: string | null;
+    /** Lets the user dismiss the error. */
+    onErrorClose?: () => void;
     onClose: () => void;
     onSubmit: (event: FormEvent<HTMLFormElement>) => void;
     /** Button row, usually `EntityFormActions`; it stays in view while the fields scroll. */
@@ -25,7 +27,7 @@ interface FormDialogProps {
 
 /** Dialog with a header, a scrolling column of fields and a fixed button row. */
 function FormDialog({
-    open, title, description, avatar, maxWidth = 600, busy, closeDisabled, error, onClose, onSubmit, actions, children,
+    open, title, description, avatar, maxWidth = 600, busy, closeDisabled, error, onErrorClose, onClose, onSubmit, actions, children,
 }: FormDialogProps) {
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -37,7 +39,7 @@ function FormDialog({
         <AppDialog open={open} onClose={onClose} maxWidth={maxWidth} busy={busy}>
             <DialogHeader title={title} detail={description} avatar={avatar} closeDisabled={closeDisabled} onClose={onClose} />
             <Box component='form' onSubmit={handleSubmit} noValidate sx={{display: 'flex', flexDirection: 'column', minHeight: 0}}>
-                {error && <Box sx={{px: 2, pb: 1.5}}><AppBanner severity='error'>{error}</AppBanner></Box>}
+                {error && <Box sx={{px: 2, pb: 1.5}}><ErrorBanner message={error} onClose={onErrorClose} /></Box>}
                 <DialogContent
                     dividers
                     // Focusable, so the fields can also be scrolled with the keyboard.

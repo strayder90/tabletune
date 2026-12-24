@@ -1,24 +1,32 @@
 import {useMemo, useRef, useState} from 'react';
-import {Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, FormControlLabel, Grid, MenuItem, Stack, Switch, TextField, Tooltip, Typography} from '@mui/material';
-import {TableRestaurantOutlined} from '@mui/icons-material';
-import {DatePicker} from '@mui/x-date-pickers/DatePicker';
-import dayjs from 'dayjs';
+import {Autocomplete, Button, Grid, MenuItem} from '@mui/material';
+import {
+    BadgeOutlined, EventAvailableOutlined, EventSeatOutlined, FlagOutlined, GroupsOutlined, NotesOutlined, PersonSearchOutlined, ScheduleOutlined,
+    TableRestaurantOutlined,
+} from '@mui/icons-material';
 import {z} from 'zod';
 
-import FormDialogTitle from '@modules/app/components/FormDialogTitle';
-import ErrorBanner from '@modules/app/components/ErrorBanner';
+import ConfirmDeleteDialog from '@modules/app/components/ConfirmDeleteDialog';
+import EntityFormActions from '@modules/app/components/EntityFormActions';
+import FormDatePicker from '@modules/app/components/FormDatePicker';
+import FormDialog from '@modules/app/components/FormDialog';
+import FormField from '@modules/app/components/FormField';
+import FormSection from '@modules/app/components/FormSection';
+import FormSwitch from '@modules/app/components/FormSwitch';
 import FormTimePicker from '@modules/app/components/FormTimePicker';
-import {dialogSlotProps} from '@constants';
-import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
+import GradientAvatar from '@modules/app/components/GradientAvatar';
 import {useFindOrCreateGuest, useUpdateGuest} from '@/hooks/guests.hooks';
 import {useCreateServiceReservation, useDeleteServiceReservation, useServiceReservations, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 import {instantToVenueParts, venueLocalToInstant} from '@/utils/venue-time';
 import type {FloorMap, GuestProfile, ReservationStatus, ReservationTag, ServiceReservation, TableStatus} from '@/types/firestore';
 import type {RestaurantEditorDraft, ScheduleTable} from '@modules/reservations/schedule/types';
+import {localInput, resolveInputInstant, sameBookingInstant, validBookingTimes} from '@modules/reservations/schedule/utils/bookingTimes';
+import type {KnownInstants} from '@modules/reservations/schedule/utils/bookingTimes';
 import {shiftScheduleDate} from '@modules/reservations/schedule/utils/scheduleLayout';
 import GuestContactFields from '@modules/reservations/components/GuestContactFields';
-import {RESERVATION_TAG_OPTIONS} from '@modules/reservations/tagOptions';
+import ReservationDialogDetail from '@modules/reservations/components/ReservationDialogDetail';
+import ReservationTagField from '@modules/reservations/components/ReservationTagField';
 
 interface ScheduleReservationEditorProps {
     reservation?: ServiceReservation;
@@ -54,48 +62,6 @@ function tableStatusForReservation(status: ReservationStatus): TableStatus {
     if (ACTIVE_RESERVATION_STATUSES.includes(status)) return 'reserved';
 
     return 'free';
-}
-
-function localInput(instant: string, timeZone: string): string {
-    const {date, time} = instantToVenueParts(instant, timeZone);
-
-    return `${date}T${time}`;
-}
-
-type KnownInstants = {start: string | null; end: string | null};
-
-function resolveInputInstant(input: string, timeZone: string, known: string | null): string {
-    if (known && localInput(known, timeZone) === input) return new Date(known).toISOString();
-    const [date, time] = input.split('T');
-
-    return venueLocalToInstant(date, time, timeZone);
-}
-
-function validBookingTimes(date: string, start: string, end: string, timeZone: string, known: KnownInstants): boolean {
-    try {
-        if (!date || !start) return false;
-        const [startDate] = start.split('T');
-
-        if (startDate !== date && startDate !== shiftScheduleDate(date, 1)) return false;
-        const from = resolveInputInstant(start, timeZone, known.start);
-
-        if (!end) return Number.isFinite(Date.parse(from));
-        const through = resolveInputInstant(end, timeZone, known.end);
-
-        return Date.parse(through) > Date.parse(from);
-    } catch {
-        return false;
-    }
-}
-
-function sameBookingInstant(input: string, timeZone: string, known: string | null, initial: string): boolean {
-    try {
-        const minute = (instant: string) => Math.floor(Date.parse(instant) / 60_000);
-
-        return minute(resolveInputInstant(input, timeZone, known)) === minute(initial);
-    } catch {
-        return false;
-    }
 }
 
 function ScheduleReservationEditor({
@@ -139,7 +105,6 @@ function ScheduleReservationEditor({
     const [tag, setTag] = useState<ReservationTag | null>(() => restoredDraft ? restoredDraft.tag ?? null : reservation?.tag ?? null);
     const [notes, setNotes] = useState(restoredDraft?.notes ?? reservation?.notes ?? '');
     const [error, setError] = useState('');
-    const [errorRevision, setErrorRevision] = useState(0);
     const [initialValues] = useState(() => restoredDraft?.initialValues ?? ({
         firstName, lastName, phoneNumber, email, date, count: Number(count), status, tag, reservedBy, notes,
     }));
@@ -321,7 +286,6 @@ function ScheduleReservationEditor({
             else onClose();
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : 'Unable to save reservation.');
-            setErrorRevision((revision) => revision + 1);
         } finally {
             submitting.current = false;
         }
@@ -388,12 +352,6 @@ function ScheduleReservationEditor({
         setEnd(`${endDate}T${time}`);
     }
 
-    const tagField = <TextField select size='small' label='Tag' value={tag ?? ''}
-        onChange={(event) => setTag((event.target.value as ReservationTag) || null)} fullWidth>
-        <MenuItem value=''>No tag</MenuItem>
-        {RESERVATION_TAG_OPTIONS.map((option) => <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>)}
-    </TextField>;
-
     async function confirmDelete() {
         if (!reservation || !canDelete || pending) return;
         setDeleteError('');
@@ -407,124 +365,148 @@ function ScheduleReservationEditor({
         }
     }
 
+    const handleClose = () => {
+        if (!pending) onClose();
+    };
+
+    const tagField = (
+        <ReservationTagField clearable value={tag ?? ''} disabled={pending}
+            onChange={(event) => setTag((event.target.value as ReservationTag) || null)} />
+    );
+    const pickerOptions = {disabled: pending, error: false};
+    const canAssignTable = bookingSource === 'schedule' && reservation && canSelectTable && onPickTable;
+
     return (
         <>
-        <Dialog open onClose={pending ? undefined : onClose} fullWidth maxWidth='xs' slotProps={dialogSlotProps}
-            sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}>
-            <Stack component='form' onSubmit={handleSubmit} noValidate sx={{minHeight: 0}}>
-                <FormDialogTitle title={reservation ? 'Edit Reservation' : addToWaitList ? 'Add to Wait List' : 'New Reservation'} onClose={onClose} closeDisabled={pending}
-                    detail={addToWaitList ? (
-                        <Typography variant='body2' sx={{mt: 0.25, color: '#7C5CFC', fontWeight: 600}}>Wait List — No table assigned</Typography>
-                    ) : tableLabel ? (
-                        <Typography variant='body2' sx={{mt: 0.25}}>
-                            <Typography component='span' variant='body2' color='text.secondary'>Table{' — '}</Typography>
-                            <Typography component='span' variant='body2' sx={{color: '#7C5CFC', fontWeight: 600}}>{tableLabel}</Typography>
-                        </Typography>
-                    ) : undefined} />
-                <DialogContent sx={{px: 1.5, py: 1}}>
-                    <Stack spacing={1.5} sx={{pt: 1}}>
-                        {error && <ErrorBanner message={error} onClose={() => setError('')} resetKey={errorRevision} />}
-                        {floorMode && !reservation && (
-                            <Stack spacing={1}>
-                                <FormControlLabel labelPlacement='start' sx={{justifyContent: 'space-between', ml: 0, mr: 0}}
-                                    control={<Switch size='small' checked={useScheduled} disabled={pending || assignmentCommitted}
-                                        onChange={(event) => {
-                                            setUseScheduled(event.target.checked);
+            <FormDialog
+                open
+                title={reservation ? 'Edit Reservation' : addToWaitList ? 'Add to Wait List' : 'New Reservation'}
+                description={<ReservationDialogDetail waitList={addToWaitList} tableLabel={tableLabel} />}
+                avatar={<GradientAvatar><EventSeatOutlined /></GradientAvatar>}
+                busy={pending}
+                closeDisabled={pending}
+                error={error}
+                onErrorClose={() => setError('')}
+                onClose={handleClose}
+                onSubmit={(event) => { void handleSubmit(event); }}
+                actions={(
+                    <EntityFormActions
+                        editing={Boolean(reservation)}
+                        submitting={pending}
+                        saveDisabled={!canSubmit}
+                        onClose={handleClose}
+                        onDelete={canDelete ? () => { setDeleteError(''); setDeleteOpen(true); } : undefined}
+                    />
+                )}
+            >
+                {floorMode && !reservation && (
+                    <FormSwitch
+                        title='Add scheduled reservation'
+                        description='Seat a guest who is already booked for this day.'
+                        Icon={EventAvailableOutlined}
+                        checked={useScheduled}
+                        disabled={pending || assignmentCommitted}
+                        onChange={(checked) => {
+                            setUseScheduled(checked);
 
-                                            if (!event.target.checked) selectScheduled(null);
-                                        }} />}
-                                    label='Add scheduled reservation' />
-                                {useScheduled && <Autocomplete<ServiceReservation> size='small' value={scheduled}
-                                    options={scheduled && !scheduledOptions.some((item) => item.id === scheduled.id) ? [...scheduledOptions, scheduled] : scheduledOptions}
-                                    isOptionEqualToValue={(option, value) => option.id === value.id} getOptionLabel={scheduledLabel}
-                                    loading={scheduledQuery.isLoading} disabled={pending || assignmentCommitted} onChange={(_, value) => selectScheduled(value)}
-                                    renderInput={(params) => <TextField {...params} required label='Guest name' placeholder='Search scheduled reservations'
-                                        error={scheduledQuery.isError} helperText={scheduledQuery.isError ? 'Unable to load scheduled reservations.' : undefined} />} />}
-                            </Stack>
+                            if (!checked) selectScheduled(null);
+                        }}
+                    >
+                        {useScheduled && (
+                            <Autocomplete<ServiceReservation>
+                                value={scheduled}
+                                options={scheduled && !scheduledOptions.some((item) => item.id === scheduled.id) ? [...scheduledOptions, scheduled] : scheduledOptions}
+                                isOptionEqualToValue={(option, value) => option.id === value.id}
+                                getOptionLabel={scheduledLabel}
+                                loading={scheduledQuery.isLoading}
+                                disabled={pending || assignmentCommitted}
+                                onChange={(_, value) => selectScheduled(value)}
+                                renderInput={(params) => (
+                                    <FormField {...params} label='Guest name' Icon={PersonSearchOutlined} required placeholder='Search scheduled reservations'
+                                        error={scheduledQuery.isError}
+                                        helperText={scheduledQuery.isError ? 'Unable to load scheduled reservations.' : undefined} />
+                                )}
+                            />
                         )}
-                        <GuestContactFields hideNames={useScheduled}
-                            firstName={{value: firstName, onChange: (event) => setFirstName(event.target.value), disabled: pending}}
-                            lastName={{value: lastName, onChange: (event) => setLastName(event.target.value), disabled: pending}}
-                            phoneNumber={{value: phoneNumber, onChange: (event) => setPhoneNumber(event.target.value), disabled: pending}}
-                            email={{value: email, onChange: (event) => setEmail(event.target.value), disabled: pending}}
-                        />
-                        <Grid container spacing={1.5}>
-                            <Grid size={{xs: 6}}>
-                                <DatePicker label='Work date' value={date ? dayjs(date) : null} format='DD/MM/YYYY' closeOnSelect
-                                    slotProps={compactPickerSlotProps({disabled: pending, error: false, shrinkLabel: true})}
-                                    onChange={(value) => changeServiceDate(value?.isValid() ? value.format('YYYY-MM-DD') : '')} />
-                            </Grid>
-                            <Grid size={{xs: 6}}>
-                                <TextField label='Guests' size='small' type='number' value={count} onChange={(event) => setCount(event.target.value)} slotProps={{htmlInput: {min: 1}}} fullWidth />
-                            </Grid>
-                        </Grid>
-                        <Grid container spacing={1.5}>
-                            <Grid size={{xs: 6}}>
-                                <FormTimePicker label='Starts' value={start.slice(11)} closeOnAccept
-                                    onChange={changeStartTime}
-                                    options={{disabled: pending, error: false, shrinkLabel: true}} />
-                            </Grid>
-                            <Grid size={{xs: 6}}>
-                                <FormTimePicker label='Ends' value={end.slice(11)} onChange={changeEndTime} closeOnAccept
-                                    options={{disabled: pending, error: false, shrinkLabel: true}} />
-                            </Grid>
-                        </Grid>
-                        {floorMode && tagField}
-                        <Grid container spacing={1.5}>
-                            <Grid size={{xs: 12, sm: 6}}>
-                                {scheduleMode || listMode ? tagField : <TextField select size='small' label='Status' value={tableStatusForReservation(status)}
-                                    onChange={(event) => changeTableStatus(event.target.value as TableStatus)} fullWidth>
-                                    <MenuItem value='free' disabled={!canRelease}>Free</MenuItem>
-                                    <MenuItem value='reserved'>Reserved</MenuItem>
-                                    <MenuItem value='occupied' disabled={!tableId}>Occupied</MenuItem>
-                                </TextField>}
-                            </Grid>
-                            <Grid size={{xs: 12, sm: 6}}>
-                                <TextField label='Reserved by' size='small' select value={reservedBy} onChange={(event) => setReservedBy(event.target.value)} fullWidth>
-                                    {!operators.some((operator) => operator.id === reservedBy) && <MenuItem value={reservedBy}>{reservedBy === userId ? 'Me' : 'Current assignee'}</MenuItem>}
-                                    {operators.map((operator) => <MenuItem key={operator.id} value={operator.id}>{operator.label}</MenuItem>)}
-                                </TextField>
-                            </Grid>
-                        </Grid>
-                        <TextField label='Notes' size='small' value={notes} onChange={(event) => setNotes(event.target.value)} multiline rows={2} fullWidth />
-                    </Stack>
-                </DialogContent>
-                <DialogActions sx={{px: 1.5, pb: 2, pt: 1.5, borderTop: '1px solid', borderColor: 'rgba(255, 255, 255, 0.22)'}}>
-                    {bookingSource === 'schedule' && reservation && canSelectTable && onPickTable && (
-                        <Tooltip title='Assign reservation to a table' arrow placement='top-end'>
-                            <span style={{marginRight: 'auto'}}>
-                                <Button variant='outlined' aria-label='Assign table' disabled={pending || !floorMap || !timesValid || !Number.isInteger(guestsCount) || guestsCount < 1}
-                                    onClick={openTableMap} size='small'
-                                    sx={{mr: 'auto', minWidth: 44, px: 1, py: 0.5, textTransform: 'none', fontWeight: 600,
-                                        borderColor: 'rgba(255,255,255,0.5)', color: 'text.secondary', '&:hover': {borderColor: 'primary.main', color: 'primary.main'}}}>
-                                    <TableRestaurantOutlined sx={{fontSize: 22}} />
-                                </Button>
-                            </span>
-                        </Tooltip>
-                    )}
-                    <Box sx={{display: 'flex', gap: 1, flex: {xs: '1 1 auto', sm: '0 0 auto'}}}>
-                        {reservation && canDelete && <Button type='button' onClick={() => { setDeleteError(''); setDeleteOpen(true); }}
-                            variant='outlined' color='error' disabled={pending} size='small' fullWidth>Delete</Button>}
-                        <Button onClick={onClose} variant='outlined' disabled={pending} size='small' fullWidth>Cancel</Button>
-                        <Button type='submit' variant='contained' disabled={!canSubmit} size='small' fullWidth>{pending ? 'Saving...' : reservation ? 'Save' : 'Create'}</Button>
-                    </Box>
-                </DialogActions>
-            </Stack>
-        </Dialog>
-        <Dialog open={deleteOpen} onClose={pending ? undefined : () => setDeleteOpen(false)} maxWidth='xs' fullWidth slotProps={dialogSlotProps}>
-            <DialogTitle>Delete Reservation?</DialogTitle>
-            <Divider />
-            <DialogContent>
-                <Typography variant='body2' sx={{color: 'text.secondary'}}>Are you sure you want to delete this reservation?</Typography>
-                {deleteError && <ErrorBanner message={deleteError} onClose={() => setDeleteError('')} />}
-            </DialogContent>
-            <DialogActions sx={{px: 3, pb: 2}}>
-                <Button onClick={() => setDeleteOpen(false)} variant='outlined' size='small' disabled={pending}>Cancel</Button>
-                <Button onClick={() => { void confirmDelete(); }} variant='outlined' color='error' size='small' disabled={pending}>
-                    {remove.isPending ? 'Deleting...' : 'Delete'}
-                </Button>
-            </DialogActions>
-        </Dialog>
+                    </FormSwitch>
+                )}
+
+                {canAssignTable && (
+                    <FormSection
+                        title='Table'
+                        description={tableLabel ? `Assigned to ${tableLabel}` : 'Not assigned yet'}
+                        Icon={TableRestaurantOutlined}
+                        action={(
+                            <Button variant='outlined' aria-label='Assign table' onClick={openTableMap}
+                                disabled={pending || !floorMap || !timesValid || !Number.isInteger(guestsCount) || guestsCount < 1}
+                                sx={{minHeight: 44, borderRadius: '12px', textTransform: 'none', fontWeight: 600}}>
+                                {tableLabel ? 'Change' : 'Assign'}
+                            </Button>
+                        )}
+                    />
+                )}
+
+                <GuestContactFields hideNames={useScheduled}
+                    firstName={{value: firstName, onChange: (event) => setFirstName(event.target.value), disabled: pending}}
+                    lastName={{value: lastName, onChange: (event) => setLastName(event.target.value), disabled: pending}}
+                    phoneNumber={{value: phoneNumber, onChange: (event) => setPhoneNumber(event.target.value), disabled: pending}}
+                    email={{value: email, onChange: (event) => setEmail(event.target.value), disabled: pending}}
+                />
+
+                <Grid container spacing={1.5}>
+                    <Grid size={{xs: 6}}>
+                        <FormDatePicker label='Work date' value={date} onChange={changeServiceDate} options={pickerOptions} />
+                    </Grid>
+                    <Grid size={{xs: 6}}>
+                        <FormField label='Guests' Icon={GroupsOutlined} type='number' value={count} disabled={pending}
+                            onChange={(event) => setCount(event.target.value)} slotProps={{htmlInput: {min: 1}}} />
+                    </Grid>
+                    <Grid size={{xs: 6}}>
+                        <FormTimePicker label='Starts' Icon={ScheduleOutlined} value={start.slice(11)} onChange={changeStartTime} closeOnAccept
+                            options={pickerOptions} />
+                    </Grid>
+                    <Grid size={{xs: 6}}>
+                        <FormTimePicker label='Ends' Icon={ScheduleOutlined} value={end.slice(11)} onChange={changeEndTime} closeOnAccept
+                            options={{...pickerOptions, required: false}} />
+                    </Grid>
+                </Grid>
+
+                {floorMode && tagField}
+
+                <Grid container spacing={1.5}>
+                    <Grid size={{xs: 12, sm: 6}}>
+                        {scheduleMode || listMode ? tagField : (
+                            <FormField select label='Status' Icon={FlagOutlined} value={tableStatusForReservation(status)} disabled={pending}
+                                onChange={(event) => changeTableStatus(event.target.value as TableStatus)}>
+                                <MenuItem value='free' disabled={!canRelease}>Free</MenuItem>
+                                <MenuItem value='reserved'>Reserved</MenuItem>
+                                <MenuItem value='occupied' disabled={!tableId}>Occupied</MenuItem>
+                            </FormField>
+                        )}
+                    </Grid>
+                    <Grid size={{xs: 12, sm: 6}}>
+                        <FormField select label='Reserved by' Icon={BadgeOutlined} value={reservedBy} disabled={pending}
+                            onChange={(event) => setReservedBy(event.target.value)}>
+                            {!operators.some((operator) => operator.id === reservedBy) && <MenuItem value={reservedBy}>{reservedBy === userId ? 'Me' : 'Current assignee'}</MenuItem>}
+                            {operators.map((operator) => <MenuItem key={operator.id} value={operator.id}>{operator.label}</MenuItem>)}
+                        </FormField>
+                    </Grid>
+                </Grid>
+
+                <FormField label='Notes' Icon={NotesOutlined} multiline rows={2} value={notes} disabled={pending}
+                    onChange={(event) => setNotes(event.target.value)} />
+            </FormDialog>
+
+            <ConfirmDeleteDialog
+                open={deleteOpen}
+                title='Delete Reservation?'
+                deleting={pending}
+                error={deleteError}
+                onClose={() => setDeleteOpen(false)}
+                onConfirm={() => { void confirmDelete(); }}
+            >
+                Are you sure you want to delete this reservation?
+            </ConfirmDeleteDialog>
         </>
     );
 }

@@ -1,30 +1,18 @@
 import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useForm, Controller} from 'react-hook-form';
-import {z} from 'zod';
+import {Grid, MenuItem} from '@mui/material';
 import {
-    Box,
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle, Divider,
-    Grid,
-    IconButton,
-    LinearProgress,
-    MenuItem,
-    Stack,
-    TextField,
-    Typography,
-} from '@mui/material';
-import {Close as CloseIcon} from '@mui/icons-material';
+    BadgeOutlined, EventOutlined, EventSeatOutlined, FlagOutlined, GroupsOutlined, NotesOutlined, ScheduleOutlined,
+} from '@mui/icons-material';
 import dayjs from 'dayjs';
-import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 
-import AppBanner from '@modules/app/components/AppBanner';
+import ConfirmDeleteDialog from '@modules/app/components/ConfirmDeleteDialog';
+import EntityFormActions from '@modules/app/components/EntityFormActions';
+import FormDatePicker from '@modules/app/components/FormDatePicker';
+import FormDialog from '@modules/app/components/FormDialog';
+import FormField from '@modules/app/components/FormField';
 import FormTimePicker from '@modules/app/components/FormTimePicker';
-import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
-import FormDialogTitle from '@modules/app/components/FormDialogTitle';
-import {dialogSlotProps} from '@constants';
+import GradientAvatar from '@modules/app/components/GradientAvatar';
 import {zodResolver} from '@utils/zodResolver';
 import {useFindOrCreateGuest, useGuest, useUpdateGuest} from '@/hooks/guests.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
@@ -38,71 +26,19 @@ import type {CreateReservationInput, Event, ReservationStatus, ReservationTag, U
 import type {ReservationFormDialogProps} from '@modules/floorEditor/types';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {formatEventOptionLabel, selectDefaultEventId} from '@modules/floorEditor/utils/eventSelection';
+import {
+    createReservationFormSchema, LIFECYCLE_STATUS, RESERVATION_FORM_DEFAULTS, toReservationFormValues,
+} from '@modules/floorEditor/utils/reservationForm';
+import type {ReservationFormValues as FormValues} from '@modules/floorEditor/utils/reservationForm';
 import GuestContactFields from '@modules/reservations/components/GuestContactFields';
-import {RESERVATION_TAG_OPTIONS} from '@modules/reservations/tagOptions';
+import ReservationDialogDetail from '@modules/reservations/components/ReservationDialogDetail';
+import ReservationTagField from '@modules/reservations/components/ReservationTagField';
 
 function createUserId(user: {uid: string} | null): string {
     return user?.uid ?? '';
 }
 
 const EMPTY_EVENTS: Event[] = [];
-
-const formSchema = z.object({
-    firstName: z.string().min(1, 'Required field'),
-    lastName: z.string().min(1, 'Required field'),
-    phoneNumber: z.string().default(''),
-    email: z
-        .string()
-        .trim()
-        .pipe(z.union([z.email('Enter a valid email address'), z.literal('')]))
-        .default(''),
-    date: z.string().min(1, 'Required field'),
-    time: z.string().min(1, 'Required field'),
-    guestsCount: z.coerce.number().int().min(1, 'Required field'),
-    notes: z.string().optional().default(''),
-    status: z.enum(['free', 'reserved', 'occupied']).default('reserved'),
-    tag: z.string().optional().default(''),
-    reservedBy: z.string().min(1, 'Required field'),
-    eventId: z.string().default(''),
-});
-
-// Dialog-local form schema only — NOT a Firestore/data-layer schema change.
-// The gate lives inside the factory so validation is never on while the field is hidden.
-function createFormSchema(requireEvent: boolean) {
-    return formSchema.superRefine((values, ctx) => {
-        if (requireEvent && !values.eventId) {
-            ctx.addIssue({code: 'custom', path: ['eventId'], message: 'Required field'});
-        }
-    });
-}
-
-// Map form status to reservation lifecycle status
-// free → completed applies ONLY when the edited reservation is terminal
-// (completed/cancelled/no_show) — live reservations edited to Free go through
-// moveReservationToWaitingList() instead (table mode).
-// reserved → confirmed, occupied → checked_in
-const LIFECYCLE_STATUS: Record<string, ReservationStatus> = {
-    free: 'completed',
-    reserved: 'confirmed',
-    occupied: 'checked_in',
-};
-
-type FormValues = z.infer<typeof formSchema>;
-
-const CREATE_DEFAULTS: FormValues = {
-    firstName: '',
-    lastName: '',
-    phoneNumber: '',
-    email: '',
-    date: '',
-    time: '',
-    guestsCount: 1,
-    notes: '',
-    status: 'reserved',
-    tag: '',
-    reservedBy: '',
-    eventId: '',
-};
 
 function ReservationFormDialog({
     open,
@@ -215,39 +151,13 @@ function ReservationFormDialog({
     const {can} = usePermissionGate();
     const canDelete = can('reservations', PermissionAction.DELETE);
 
-    const editFormValues = useMemo(() => {
-        if (!effectiveReservation) return undefined;
-
-        const statusMap: Record<string, 'free' | 'reserved' | 'occupied'> = {
-            pending: 'reserved',
-            confirmed: 'reserved',
-            arrived: 'occupied',
-            checked_in: 'occupied',
-            cancelled: 'free',
-            no_show: 'free',
-            completed: 'free',
-        };
-
-        const tableStatus = statusMap[effectiveReservation.status] ?? 'free';
-
-        return {
-            firstName: guestProfile?.firstName ?? '',
-            lastName: guestProfile?.lastName ?? '',
-            phoneNumber: guestProfile?.phoneNumber ?? '',
-            email: guestProfile?.email ?? '',
-            date: effectiveReservation.date || '',
-            time: effectiveReservation.time || '',
-            guestsCount: effectiveReservation.guestsCount,
-            notes: effectiveReservation.notes || '',
-            status: tableStatus,
-            tag: effectiveReservation.tag || '',
-            reservedBy: effectiveReservation.reservedBy || '',
-            eventId: effectiveReservation.eventId ?? '',
-        };
-    }, [effectiveReservation, guestProfile]);
+    const editFormValues = useMemo(
+        () => effectiveReservation && toReservationFormValues(effectiveReservation, guestProfile),
+        [effectiveReservation, guestProfile]
+    );
 
     const resolver = useMemo(
-        () => zodResolver(createFormSchema(isEventSelectionEnabled)),
+        () => zodResolver(createReservationFormSchema(isEventSelectionEnabled)),
         [isEventSelectionEnabled]
     );
 
@@ -263,7 +173,7 @@ function ReservationFormDialog({
     } = useForm<FormValues>({
         resolver,
         mode: 'onChange',
-        defaultValues: CREATE_DEFAULTS,
+        defaultValues: RESERVATION_FORM_DEFAULTS,
         values: editFormValues,
     });
 
@@ -277,7 +187,7 @@ function ReservationFormDialog({
     useLayoutEffect(() => {
         if (open && !prevOpenRef.current && !cachedReservationRef.current) {
             reset({
-                ...CREATE_DEFAULTS,
+                ...RESERVATION_FORM_DEFAULTS,
                 reservedBy: venueUsers.some((u) => u.id === userId) ? userId : '',
                 date: initialDate ?? dayjs().format('YYYY-MM-DD'),
                 time: initialTime ?? '00:00',
@@ -495,30 +405,22 @@ function ReservationFormDialog({
         onSaved,
     ]);
 
-    const handleDelete = useCallback(() => {
-        setDeleteConfirmOpen(true);
-    }, []);
+    const disabled = isSubmitting || isRO;
+    const fieldState = (name: keyof FormValues) => ({
+        disabled,
+        error: Boolean(errors[name]),
+        helperText: errors[name]?.message,
+    });
 
-    // Field JSX (shared single definitions — reused across modes so there is
-    // exactly ONE Guests and ONE Tag field on every render path).
     const guestsCountField = (
-        <TextField
+        <FormField
             label='Guests'
+            Icon={GroupsOutlined}
             type='number'
-            {...register('guestsCount', {setValueAs: (v) => (v === '' ? '' : Number(v))})}
-            fullWidth
             required
-            size='small'
-            error={!!errors.guestsCount}
-            helperText={errors.guestsCount?.message}
-            disabled={isSubmitting || isRO}
-            slotProps={{
-                htmlInput: {min: 1},
-                inputLabel: {
-                    ...(isEditMode ? {shrink: true} : {}),
-                    sx: {fontSize: {xs: '0.8125rem', sm: '1rem'}},
-                },
-            }}
+            slotProps={{htmlInput: {min: 1}}}
+            {...register('guestsCount', {setValueAs: (v) => (v === '' ? '' : Number(v))})}
+            {...fieldState('guestsCount')}
         />
     );
 
@@ -526,56 +428,7 @@ function ReservationFormDialog({
         <Controller
             name='tag'
             control={control}
-            render={({field}) => (
-                <TextField
-                    label='Tag'
-                    select
-                    {...field}
-                    fullWidth
-                    size='small'
-                    disabled={isSubmitting || isRO}
-                    slotProps={{
-                        select: {
-                            MenuProps: {
-                                anchorOrigin: {vertical: 'top', horizontal: 'left'},
-                                transformOrigin: {vertical: 'bottom', horizontal: 'left'},
-                                slotProps: {paper: {sx: {maxHeight: 220}}},
-                            },
-                        },
-                        ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
-                    }}
-                >
-                    {RESERVATION_TAG_OPTIONS.map((opt) => (
-                        <MenuItem key={opt.value} value={opt.value}>
-                            {opt.label}
-                        </MenuItem>
-                    ))}
-                </TextField>
-            )}
-        />
-    );
-
-    const statusField = (
-        <Controller
-            name='status'
-            control={control}
-            render={({field}) => (
-                <TextField
-                    label='Status'
-                    select
-                    {...field}
-                    fullWidth
-                    size='small'
-                    disabled={isSubmitting || isRO}
-                    error={!!errors.status}
-                    helperText={errors.status?.message}
-                    slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
-                >
-                    <MenuItem value='free'>Free</MenuItem>
-                    <MenuItem value='reserved'>Reserved</MenuItem>
-                    <MenuItem value='occupied'>Occupied</MenuItem>
-                </TextField>
-            )}
+            render={({field}) => <ReservationTagField {...field} {...fieldState('tag')} />}
         />
     );
 
@@ -584,74 +437,18 @@ function ReservationFormDialog({
             name='reservedBy'
             control={control}
             render={({field}) => (
-                <>
-                    <TextField
-                        label='Reserved by'
-                        select
-                        {...field}
-                        fullWidth
-                        required
-                        size='small'
-                        disabled={isSubmitting || isRO || venueUsers.length === 0}
-                        error={!!errors.reservedBy}
-                        helperText={errors.reservedBy?.message || (venueUsers.length === 0 ? 'Add team members to enable this field.' : '')}
-                        slotProps={{
-                            select: {
-                                MenuProps: {
-                                    anchorOrigin: {vertical: 'top', horizontal: 'left'},
-                                    transformOrigin: {vertical: 'bottom', horizontal: 'left'},
-                                    slotProps: {paper: {sx: {maxHeight: 220}}},
-                                },
-                            },
-                            ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
-                        }}
-                    >
-                        {venueUsers.map((u) => (
-                            <MenuItem key={u.id} value={u.id}>
-                                {u.firstName} {u.lastName}
-                            </MenuItem>
-                        ))}
-                    </TextField>
-                </>
-            )}
-        />
-    );
-
-    const eventField = (
-        <Controller
-            name='eventId'
-            control={control}
-            render={({field}) => (
-                <TextField
-                    label='Event'
+                <FormField
                     select
-                    {...field}
-                    onChange={(event) => field.onChange(event.target.value as string)}
-                    fullWidth
+                    label='Reserved by'
+                    Icon={BadgeOutlined}
                     required
-                    size='small'
-                    disabled={isSubmitting || isRO || !isEventQueryReady}
-                    error={!!errors.eventId}
-                    helperText={errors.eventId?.message || eventStateMessage}
-                    slotProps={{
-                        select: {
-                            // Closed field is name-only; the date stays in the open menu options.
-                            renderValue: (value) => events.find((event) => event.id === value)?.name ?? '',
-                            MenuProps: {
-                                anchorOrigin: {vertical: 'top', horizontal: 'left'},
-                                transformOrigin: {vertical: 'bottom', horizontal: 'left'},
-                                slotProps: {paper: {sx: {maxHeight: 220}}},
-                            },
-                        },
-                        ...(isEditMode ? {inputLabel: {shrink: true}} : {}),
-                    }}
+                    {...field}
+                    {...fieldState('reservedBy')}
+                    disabled={disabled || venueUsers.length === 0}
+                    helperText={errors.reservedBy?.message || (venueUsers.length === 0 ? 'Add team members to enable this field.' : '')}
                 >
-                    {events.map((event) => (
-                        <MenuItem key={event.id} value={event.id}>
-                            {formatEventOptionLabel(event)}
-                        </MenuItem>
-                    ))}
-                </TextField>
+                    {venueUsers.map((u) => <MenuItem key={u.id} value={u.id}>{u.firstName} {u.lastName}</MenuItem>)}
+                </FormField>
             )}
         />
     );
@@ -683,253 +480,136 @@ function ReservationFormDialog({
         }
     }, [existingReservation, deleteReservation, onClose, canDelete, isRO]);
 
+    const handleClose = () => {
+        if (!isSubmitting) onClose();
+    };
+
     return (
         <>
-        <Dialog
-            open={open}
-            onClose={onClose}
-            maxWidth='xs'
-            fullWidth
-            slotProps={dialogSlotProps}
-            sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}
-        >
-            {isSubmitting && (
-                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
-            )}
-
-            <FormDialogTitle
+            <FormDialog
+                open={open}
                 title={isEditMode ? 'Edit Reservation' : (effectiveIsWaitListMode ? 'Add to Wait List' : 'New Reservation')}
-                onClose={onClose}
-                detail={effectiveTableId ? (
-                            <Typography variant='body2' sx={{mt: 0.25}}>
-                                <Typography component='span' variant='body2' color='text.secondary'>
-                                    Table{' — '}
-                                </Typography>
-                                <Typography component='span' variant='body2' sx={{color: '#7C5CFC', fontWeight: 600}}>
-                                    {tableLabel}
-                                </Typography>
-                            </Typography>
-                        ) : effectiveIsWaitListMode ? (
-                            <Typography variant='body2' sx={{mt: 0.25, color: '#8B5CF6', fontWeight: 600}}>
-                                Wait List — No table assigned
-                            </Typography>
-                        ) : null}
+                description={<ReservationDialogDetail waitList={effectiveIsWaitListMode} tableLabel={tableLabel} />}
+                avatar={<GradientAvatar><EventSeatOutlined /></GradientAvatar>}
+                busy={isSubmitting}
                 closeDisabled={isSubmitting}
-            />
+                error={submitError}
+                onErrorClose={() => setSubmitError(null)}
+                onClose={handleClose}
+                onSubmit={handleSubmit(onSubmit)}
+                actions={(
+                    <EntityFormActions
+                        editing={isEditMode}
+                        submitting={isSubmitting}
+                        saveDisabled={isSubmitting || (isEditMode ? !isDirty : !isValid)}
+                        readOnly={isRO}
+                        onClose={handleClose}
+                        // Hidden, not disabled: nobody is offered a delete they may not perform.
+                        onDelete={canDelete ? () => setDeleteConfirmOpen(true) : undefined}
+                    />
+                )}
+            >
+                <GuestContactFields
+                    firstName={{...register('firstName'), ...fieldState('firstName'), autoFocus: !isEditMode}}
+                    lastName={{...register('lastName'), ...fieldState('lastName')}}
+                    phoneNumber={{...register('phoneNumber'), ...fieldState('phoneNumber')}}
+                    email={{...register('email'), ...fieldState('email')}}
+                />
 
-            <form onSubmit={handleSubmit(onSubmit)} noValidate>
-                <DialogContent sx={{px: 1.5, py: 1}}>
-                    {submitError && (
-                        <AppBanner
-                            severity='error'
-                            sx={{mb: 4}}
-                            onClose={() => setSubmitError(null)}
-                        >
-                            {submitError}
-                        </AppBanner>
-                    )}
-
-                    <Stack spacing={1.5}>
-                        <GuestContactFields
-                            firstName={{...register('firstName'), error: !!errors.firstName, helperText: errors.firstName?.message,
-                                autoFocus: !isEditMode, slotProps: isEditMode ? {inputLabel: {shrink: true}} : undefined, disabled: isSubmitting || isRO}}
-                            lastName={{...register('lastName'), error: !!errors.lastName, helperText: errors.lastName?.message,
-                                slotProps: isEditMode ? {inputLabel: {shrink: true}} : undefined, disabled: isSubmitting || isRO}}
-                            phoneNumber={{...register('phoneNumber'), slotProps: isEditMode ? {inputLabel: {shrink: true}} : undefined, disabled: isSubmitting || isRO}}
-                            email={{...register('email'), error: !!errors.email, helperText: errors.email?.message,
-                                slotProps: isEditMode ? {inputLabel: {shrink: true}} : undefined, disabled: isSubmitting || isRO}}
+                <Grid container spacing={1.5}>
+                    <Grid size={{xs: 6}}>
+                        <Controller
+                            name='date'
+                            control={control}
+                            render={({field}) => (
+                                <FormDatePicker label='Date' value={field.value} onChange={field.onChange} options={fieldState('date')} />
+                            )}
                         />
+                    </Grid>
+                    <Grid size={{xs: 6}}>
+                        <Controller
+                            name='time'
+                            control={control}
+                            render={({field}) => (
+                                <FormTimePicker label='Time' Icon={ScheduleOutlined} value={field.value} onChange={field.onChange}
+                                    options={fieldState('time')} />
+                            )}
+                        />
+                    </Grid>
+                </Grid>
 
-                        {/* Date + Time — grouped row */}
-                        <Grid container spacing={1.5} sx={{flexWrap: 'nowrap'}}>
-                            <Grid size={{xs: 7}} sx={{minWidth: 0, overflow: 'visible'}}>
+                {effectiveIsWaitListMode ? (
+                    <Grid container spacing={1.5}>
+                        <Grid size={{xs: 6}}>{guestsCountField}</Grid>
+                        <Grid size={{xs: 6}}>{tagField}</Grid>
+                    </Grid>
+                ) : (
+                    <>
+                        <Grid container spacing={1.5}>
+                            <Grid size={{xs: 6}}>
                                 <Controller
-                                    name='date'
+                                    name='status'
                                     control={control}
                                     render={({field}) => (
-                                        <DatePicker
-                                            label='Date'
-                                            value={field.value ? dayjs(field.value, 'YYYY-MM-DD') : null}
-                                            onChange={(newValue) => {
-                                                field.onChange(newValue ? newValue.format('YYYY-MM-DD') : '');
-                                            }}
-                                            format='DD/MMM/YYYY'
-                                            closeOnSelect
-                                            slotProps={compactPickerSlotProps({
-                                                disabled: isSubmitting || isRO,
-                                                error: !!errors.date,
-                                                helperText: errors.date?.message,
-                                                shrinkLabel: isEditMode,
-                                            })}
-                                        />
+                                        <FormField select label='Status' Icon={FlagOutlined} {...field} {...fieldState('status')}>
+                                            <MenuItem value='free'>Free</MenuItem>
+                                            <MenuItem value='reserved'>Reserved</MenuItem>
+                                            <MenuItem value='occupied'>Occupied</MenuItem>
+                                        </FormField>
                                     )}
                                 />
                             </Grid>
-                            <Grid size={{xs: 5}} sx={{minWidth: 0, overflow: 'visible'}}>
-                                <Controller
-                                    name='time'
-                                    control={control}
-                                    render={({field}) => (
-                                        <FormTimePicker
-                                            label='Time'
-                                            value={field.value}
-                                            onChange={field.onChange}
-                                            options={{
-                                                disabled: isSubmitting || isRO,
-                                                error: !!errors.time,
-                                                helperText: errors.time?.message,
-                                                shrinkLabel: isEditMode,
-                                            }}
-                                        />
-                                    )}
-                                />
-                            </Grid>
+                            <Grid size={{xs: 6}}>{guestsCountField}</Grid>
                         </Grid>
+                        {tagField}
+                    </>
+                )}
 
-                        {/* Wait-list mode: Guests + Tag inline (Tag wider); table mode: Tag full-width */}
-                        {effectiveIsWaitListMode ? (
-                            <Grid container spacing={1.5}>
-                                <Grid size={{xs: 4}}>
-                                    {guestsCountField}
-                                </Grid>
-                                <Grid size={{xs: 8}}>
-                                    {tagField}
-                                </Grid>
-                            </Grid>
-                        ) : (
-                            tagField
-                        )}
+                {isEventSelectionEnabled ? (
+                    <Grid container spacing={1.5}>
+                        <Grid size={{xs: 12, sm: 6}}>
+                            <Controller
+                                name='eventId'
+                                control={control}
+                                render={({field}) => (
+                                    <FormField
+                                        select
+                                        label='Event'
+                                        Icon={EventOutlined}
+                                        required
+                                        {...field}
+                                        {...fieldState('eventId')}
+                                        disabled={disabled || !isEventQueryReady}
+                                        helperText={errors.eventId?.message || eventStateMessage}
+                                        // Closed field is name-only; the date stays in the open menu options.
+                                        slotProps={{select: {renderValue: (value) => events.find((event) => event.id === value)?.name ?? ''}}}
+                                    >
+                                        {events.map((event) => (
+                                            <MenuItem key={event.id} value={event.id}>{formatEventOptionLabel(event)}</MenuItem>
+                                        ))}
+                                    </FormField>
+                                )}
+                            />
+                        </Grid>
+                        <Grid size={{xs: 12, sm: 6}}>{reservedByField}</Grid>
+                    </Grid>
+                ) : reservedByField}
 
-                        {/* Normal mode (has table): Status + Guests — UNCHANGED */}
-                        {!effectiveIsWaitListMode && (
-                            <Grid container spacing={1.5}>
-                                <Grid size={{xs: 6}}>
-                                    {statusField}
-                                </Grid>
-                                <Grid size={{xs: 6}}>
-                                    {guestsCountField}
-                                </Grid>
-                            </Grid>
-                        )}
+                <FormField label='Special request' Icon={NotesOutlined} multiline rows={2} {...register('notes')} {...fieldState('notes')} />
+            </FormDialog>
 
-                        {/* Event + Reserved By — Event left at sm+, stacked at xs */}
-                        {isEventSelectionEnabled ? (
-                            <Grid container spacing={1.5}>
-                                <Grid size={{xs: 12, sm: 6}}>{eventField}</Grid>
-                                <Grid size={{xs: 12, sm: 6}}>{reservedByField}</Grid>
-                            </Grid>
-                        ) : (
-                            reservedByField
-                        )}
-
-                        <TextField
-                            label='Special request'
-                            {...register('notes')}
-                            fullWidth
-                            multiline
-                            rows={2}
-                            size='small'
-                            disabled={isSubmitting || isRO}
-                            slotProps={isEditMode ? {inputLabel: {shrink: true}} : undefined}
-                        />
-                    </Stack>
-                </DialogContent>
-
-                <DialogActions
-                    sx={{
-                        justifyContent: {xs: 'stretch', sm: 'flex-end'},
-                        px: 1.5,
-                        pb: 2,
-                        pt: 1.5,
-                        borderTop: '1px solid',
-                        borderColor: 'rgba(255, 255, 255, 0.22)',
-                    }}
-                >
-                    <Box sx={{display: 'flex', gap: 1, width: {xs: '100%', sm: 'auto'}}}>
-                        {/* Hidden, not disabled — a read-only viewer is never offered a
-                            delete they may not perform. */}
-                        {isEditMode && canDelete && !isRO && (
-                            <Button
-                                onClick={handleDelete}
-                                variant='outlined'
-                                color='error'
-                                disabled={isSubmitting}
-                                size='small'
-                                fullWidth
-                            >
-                                Delete
-                            </Button>
-                        )}
-                        <Button onClick={onClose} variant='outlined' disabled={isSubmitting} size='small' fullWidth>
-                            Cancel
-                        </Button>
-                        {!isRO && (
-                            <Button
-                                type='submit'
-                                variant='contained'
-                                disabled={isSubmitting || (isEditMode ? !isDirty : !isValid)}
-                                size='small'
-                                fullWidth
-                            >
-                                {isSubmitting ? 'Saving...' : isEditMode ? 'Save' : 'Create'}
-                            </Button>
-                        )}
-                    </Box>
-                </DialogActions>
-            </form>
-        </Dialog>
-
-        {/* ── Delete Confirmation Dialog ── */}
-        <Dialog
-            open={deleteConfirmOpen}
-            onClose={() => { if (!isSubmitting) setDeleteConfirmOpen(false); }}
-            maxWidth='xs'
-            fullWidth
-            slotProps={dialogSlotProps}
-        >
-            <DialogTitle>
-                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                    Delete Reservation?
-                    <IconButton
-                        onClick={() => { if (!isSubmitting) setDeleteConfirmOpen(false); }}
-                        size='small'
-                        disabled={isSubmitting}
-                        sx={{color: 'text.disabled'}}
-                    >
-                        <CloseIcon />
-                    </IconButton>
-                </Box>
-            </DialogTitle>
-            <Divider />
-            <DialogContent>
-                <Typography variant='body2' sx={{color: 'text.disabled'}}>
-                    Are you sure you want to delete a reservation for
-                    {effectiveTableId ? <> the table <strong>{tableLabel}</strong></>
-                        : guestProfile ? <> <strong>{guestProfile?.firstName} {guestProfile?.lastName}</strong></> : '-'}
-                    ?
-                </Typography>
-                {submitError ? <AppBanner severity='error'>{submitError}</AppBanner> : null}
-            </DialogContent>
-            <DialogActions sx={{px: 3, pb: 2}}>
-                <Button
-                    onClick={() => setDeleteConfirmOpen(false)}
-                    variant='outlined'
-                    size='small'
-                    disabled={isSubmitting}
-                >
-                    Cancel
-                </Button>
-                <Button
-                    onClick={handleConfirmDelete}
-                    variant='outlined'
-                    color='error'
-                    size='small'
-                    disabled={isSubmitting}
-                >
-                    {isSubmitting ? 'Deleting...' : 'Delete'}
-                </Button>
-            </DialogActions>
-        </Dialog>
+            <ConfirmDeleteDialog
+                open={deleteConfirmOpen}
+                title='Delete Reservation?'
+                deleting={isSubmitting}
+                onClose={() => setDeleteConfirmOpen(false)}
+                onConfirm={() => { void handleConfirmDelete(); }}
+            >
+                Are you sure you want to delete a reservation for
+                {effectiveTableId ? <> the table <strong>{tableLabel}</strong></>
+                    : guestProfile ? <> <strong>{guestProfile.firstName} {guestProfile.lastName}</strong></> : ' this guest'}
+                ?
+            </ConfirmDeleteDialog>
         </>
     );
 }

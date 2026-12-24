@@ -44,8 +44,7 @@ export function useExampleForm() {
 ## Dialog
 
 - `<FormDialog onSubmit={handleSubmit(submit)} busy={isSubmitting} error={submitError} actions={<EntityFormActions … />}>` supplies
-  the frame, header, `<form noValidate>`, scrolling, progress bar and error banner, and ignores a submit while busy. `FormDialogTitle` is
-  the old header; don't use it in new forms.
+  the frame, header, `<form noValidate>`, scrolling, progress bar and error banner, and ignores a submit while busy.
 - Fields are `FormField` (label and icon above the input, also for selects and as an `Autocomplete` input), dates are
   `FormDatePicker`, times are `FormTimePicker` with an `Icon`, switches are `FormSwitch`, grouped controls go in a
   `FormSection`. Confirm deleting with `ConfirmDeleteDialog`, other losses such as unsaved changes with `ConfirmDialog`,

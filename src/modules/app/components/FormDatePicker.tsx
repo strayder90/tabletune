@@ -1,5 +1,4 @@
-import {useMediaQuery} from '@mui/material';
-import type {Theme} from '@mui/material/styles';
+import {useMediaQuery, useTheme} from '@mui/material';
 import {CalendarMonthOutlined} from '@mui/icons-material';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
@@ -18,13 +17,13 @@ interface FormDatePickerProps {
 
 /** Date field in the style of `FormField`. */
 function FormDatePicker({label, value, onChange, options}: FormDatePickerProps) {
-    const isMobile = useMediaQuery<Theme>(({breakpoints}) => breakpoints.down('sm'));
+    const isMobile = useMediaQuery(useTheme().breakpoints.down('sm'));
 
     return (
         <DatePicker
             label={label}
             value={value ? dayjs(value, DATE_VALUE) : null}
-            onChange={(date) => onChange(date ? date.format(DATE_VALUE) : '')}
+            onChange={(date) => onChange(date?.isValid() ? date.format(DATE_VALUE) : '')}
             format={isMobile ? 'DD/MM/YY' : 'DD/MMM/YYYY'}
             closeOnSelect
             slotProps={formPickerSlotProps(CalendarMonthOutlined, options)}

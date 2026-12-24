@@ -1,3 +1,4 @@
+import type {ReactNode} from 'react';
 import {Switch} from '@mui/material';
 import type {SvgIconComponent} from '@mui/icons-material';
 
@@ -12,10 +13,12 @@ interface FormSwitchProps {
     /** Name for screen readers when the title alone is not clear. */
     ariaLabel?: string;
     onChange: (_checked: boolean) => void;
+    /** Fields that belong to the switch, shown below it inside the panel. */
+    children?: ReactNode;
 }
 
 /** Panel with an on/off switch at its right end. */
-function FormSwitch({title, description, Icon, checked, disabled, ariaLabel = title, onChange}: FormSwitchProps) {
+function FormSwitch({title, description, Icon, checked, disabled, ariaLabel = title, onChange, children}: FormSwitchProps) {
     return (
         <FormSection
             title={title}
@@ -29,7 +32,9 @@ function FormSwitch({title, description, Icon, checked, disabled, ariaLabel = ti
                     slotProps={{input: {'aria-label': ariaLabel}}}
                 />
             )}
-        />
+        >
+            {children}
+        </FormSection>
     );
 }
 

@@ -59,6 +59,9 @@ The selector offers event IDs only. The schedule guard allows an active event or
 
 ## Booking editor
 
+The editor and the event `ReservationFormDialog` share their parts: `FormDialog`, `GuestContactFields`,
+`ReservationTagField`, `ReservationDialogDetail` (table or wait list under the title) and `EntityFormActions`.
+
 The compact editor pairs Work date with Guests at equal widths directly above Starts and Ends. Floor and schedule
 edits pair Status with Reserved by. Floor status offers Free, Reserved and Occupied, saving completed, confirmed and checked-in respectively.
 The new schedule reservation form instead displays an optional Tag using the shared reservation tag options. New
@@ -83,7 +86,7 @@ name while requiring a booking selection. Phone and email remain visible. Changi
 in the venue timezone when an existing end is present, including overnight rollover. New bookings may leave Ends
 blank. Create and Save require valid names or a scheduled selection, a work date, a positive guest count and a valid
 arrival time. Notes follow these fields. The schedule
-opens the existing restaurant floor from the Table action in edit mode. New reservations hide that action. Selecting a table returns to the draft, and Back
+opens the existing restaurant floor from the Table panel (Assign or Change) in edit mode. New reservations hide that action. Selecting a table returns to the draft, and Back
 leaves the draft unchanged. The floor displays daily statuses and checks date conflicts and table capacity.
 
 ## Assigning a table

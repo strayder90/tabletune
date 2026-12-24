@@ -2,6 +2,7 @@ interface CompactPickerOptions {
     disabled: boolean;
     error: boolean;
     helperText?: string;
+    required?: boolean;
     mobileFontSize?: '0.7rem' | '0.75rem';
     clipText?: boolean;
     shrinkLabel?: boolean;
@@ -12,6 +13,7 @@ export function compactPickerSlotProps({
     disabled,
     error,
     helperText,
+    required = true,
     mobileFontSize = '0.75rem',
     clipText = false,
     shrinkLabel = false,
@@ -22,7 +24,7 @@ export function compactPickerSlotProps({
             disabled,
             size: 'small' as const,
             fullWidth: true,
-            required: true,
+            required,
             error,
             helperText,
             sx: {

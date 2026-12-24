@@ -1,0 +1,46 @@
+import {shiftScheduleDate} from '@modules/reservations/schedule/utils/scheduleLayout';
+import {instantToVenueParts, venueLocalToInstant} from '@/utils/venue-time';
+
+/** Venue-local `YYYY-MM-DDTHH:mm` of an instant, as the form's time fields use it. */
+export function localInput(instant: string, timeZone: string): string {
+    const {date, time} = instantToVenueParts(instant, timeZone);
+
+    return `${date}T${time}`;
+}
+
+/** Exact instants behind the shown times; they settle hours that occur twice when the clocks change. */
+export type KnownInstants = {start: string | null; end: string | null};
+
+export function resolveInputInstant(input: string, timeZone: string, known: string | null): string {
+    if (known && localInput(known, timeZone) === input) return new Date(known).toISOString();
+    const [date, time] = input.split('T');
+
+    return venueLocalToInstant(date, time, timeZone);
+}
+
+export function validBookingTimes(date: string, start: string, end: string, timeZone: string, known: KnownInstants): boolean {
+    try {
+        if (!date || !start) return false;
+        const [startDate] = start.split('T');
+
+        if (startDate !== date && startDate !== shiftScheduleDate(date, 1)) return false;
+        const from = resolveInputInstant(start, timeZone, known.start);
+
+        if (!end) return Number.isFinite(Date.parse(from));
+        const through = resolveInputInstant(end, timeZone, known.end);
+
+        return Date.parse(through) > Date.parse(from);
+    } catch {
+        return false;
+    }
+}
+
+export function sameBookingInstant(input: string, timeZone: string, known: string | null, initial: string): boolean {
+    try {
+        const minute = (instant: string) => Math.floor(Date.parse(instant) / 60_000);
+
+        return minute(resolveInputInstant(input, timeZone, known)) === minute(initial);
+    } catch {
+        return false;
+    }
+}

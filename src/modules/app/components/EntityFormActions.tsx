@@ -8,6 +8,8 @@ interface EntityFormActionsProps {
     saveDisabled: boolean;
     /** Blocks the other buttons too, for example while required data loads. */
     disabled?: boolean;
+    /** Nothing can be changed, so only the cancel button is shown. */
+    readOnly?: boolean;
     onClose: () => void;
     onReset?: () => void;
     onDelete?: () => void;
@@ -15,7 +17,7 @@ interface EntityFormActionsProps {
 
 /** Button row of a form dialog. The main button submits the surrounding form. */
 function EntityFormActions({
-    editing, submitting, deleting = false, saveDisabled, disabled = false, onClose, onReset, onDelete,
+    editing, submitting, deleting = false, saveDisabled, disabled = false, readOnly = false, onClose, onReset, onDelete,
 }: EntityFormActionsProps) {
     const blocked = submitting || disabled;
 
@@ -33,18 +35,20 @@ function EntityFormActions({
                 '& .MuiButton-outlined.MuiButton-colorPrimary': {color: 'text.primary'},
                 '& .MuiButton-contained:not(.Mui-disabled)': {background: ({palette}) => palette.gradientPrimary},
             }}>
-                {editing && onDelete && (
+                {!readOnly && editing && onDelete && (
                     <Button onClick={onDelete} variant='outlined' color='error' size='small' fullWidth disabled={deleting || blocked} startIcon={<DeleteOutlined />}>
                         {deleting ? 'Deleting...' : 'Delete'}
                     </Button>
                 )}
                 <Button onClick={onClose} variant='outlined' size='small' fullWidth disabled={blocked}>Cancel</Button>
-                {onReset && (
+                {!readOnly && onReset && (
                     <Button onClick={onReset} variant='outlined' color='warning' size='small' fullWidth disabled={blocked}>Reset</Button>
                 )}
-                <Button type='submit' variant='contained' size='small' fullWidth disabled={saveDisabled} startIcon={<CheckRounded />}>
-                    {submitting ? 'Saving...' : editing ? 'Save' : 'Create'}
-                </Button>
+                {!readOnly && (
+                    <Button type='submit' variant='contained' size='small' fullWidth disabled={saveDisabled} startIcon={<CheckRounded />}>
+                        {submitting ? 'Saving...' : editing ? 'Save' : 'Create'}
+                    </Button>
+                )}
             </Box>
         </DialogActions>
     );
