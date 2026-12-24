@@ -151,11 +151,11 @@ shell. Page-specific header values:
 
 ### Table (`StaffTable`) — Desktop/Tablet (≥600px)
 
-- Built on the shared `DataTable`. Columns: Name, Role, Venues, Created at, Updated at, Status, then the edit button and an arrow
-- Venues and Updated at show from 900px
+- Built on the shared `DataTable`. Columns: Name, Email, Role, Venues, Created at, Updated at, Status, then the edit button and an arrow
+- Email and Venues show from 900px, Updated at from 1200px; a long email wraps inside its column
 - **Role:** `STAFF_ROLE_LABELS` display (Manager, Hostess, Staff)
 - **Status:** `StaffStatusPill`; its colour also draws the row's left edge
-- Clicking a row opens the details; the round `EditOutlined` button ("Edit user") needs the staff UPDATE bit
+- Clicking a row opens the details, except on the email, which can be selected (`copyable` column) or copied with the icon beside it (`CopyButton`); the round `EditOutlined` button ("Edit user") needs the staff UPDATE bit
 
 ### Mobile Cards (`StaffCard`) — Mobile (<600px)
 

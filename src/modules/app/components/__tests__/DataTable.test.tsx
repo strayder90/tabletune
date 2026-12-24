@@ -34,4 +34,17 @@ describe('DataTable', () => {
 
         expect(onRowClick).toHaveBeenCalledWith(rows[1]);
     });
+
+    test('does not open the row when the click ends a text selection', () => {
+        const onRowClick = vi.fn();
+        render(<DataTable columns={columns} rows={rows} getRowKey={(row) => row.id} onRowClick={onRowClick} />);
+
+        window.getSelection()?.selectAllChildren(screen.getByText('Bob'));
+        fireEvent.click(screen.getByText('Bob'));
+        expect(onRowClick).not.toHaveBeenCalled();
+
+        window.getSelection()?.removeAllRanges();
+        fireEvent.click(screen.getByText('Bob'));
+        expect(onRowClick).toHaveBeenCalledTimes(1);
+    });
 });

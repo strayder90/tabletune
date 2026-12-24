@@ -615,7 +615,7 @@ describe('StaffPage', () => {
         // "Maria Schmidt" appears in both table row and modal — use getAllByText
         const nameElements = screen.getAllByText('Maria Schmidt');
         expect(nameElements.length).toBeGreaterThanOrEqual(2);
-        expect(screen.getByText('maria@luminus.org')).toBeInTheDocument();
+        expect(within(screen.getByRole('dialog')).getByText('maria@luminus.org')).toBeInTheDocument();
     });
 
     test('closes details modal and navigates back on close', () => {
@@ -1985,7 +1985,7 @@ describe('StaffPage', () => {
 
             // READ is intact — the viewer may inspect a user, just not change it
             expect(screen.queryByText('Edit User')).not.toBeInTheDocument();
-            expect(screen.getByText('maria@luminus.org')).toBeInTheDocument();
+            expect(within(screen.getByRole('dialog')).getByText('maria@luminus.org')).toBeInTheDocument();
         });
 
         test('given no staff write bits, when a details URL is opened, then no bounce to the list is requested', async () => {

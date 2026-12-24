@@ -23,6 +23,8 @@ export interface DataColumn<Row> {
     /** Smallest screen with room for the column; every size when left out. */
     from?: 'md' | 'lg';
     sort?: DataColumnSort;
+    /** For a value people copy: text cursor, and a click on it does not open the row. */
+    copyable?: boolean;
 }
 
 interface DataTableProps<Row> {
@@ -49,6 +51,11 @@ function rowEdgeSx(color: string) {
             content: '""', position: 'absolute', left: 0, top: 3, bottom: 3, width: 4, borderRadius: '0 4px 4px 0', bgcolor: color,
         },
     };
+}
+
+/** A drag that starts in one cell and ends in another still clicks the row, but selected text means it was no click. */
+function isSelectingText() {
+    return window.getSelection()?.isCollapsed === false;
 }
 
 function CellValue<Row>({column: {Icon, render}, row}: {column: DataColumn<Row>; row: Row}) {
@@ -102,13 +109,17 @@ function DataTable<Row>({columns, rows, getRowKey, onRowClick, getRowColor, isRo
                             key={getRowKey(row)}
                             hover
                             selected={isRowSelected?.(row)}
-                            onClick={onRowClick && (() => onRowClick(row))}
+                            onClick={onRowClick && (() => { if (!isSelectingText()) onRowClick(row); })}
                             sx={{cursor: onRowClick ? 'pointer' : 'default'}}
                         >
                             {columns.map((column, index) => (
                                 <TableCell
                                     key={column.label}
-                                    sx={{...visibilitySx(column.from), ...(index === 0 && getRowColor && rowEdgeSx(getRowColor(row)))}}
+                                    onClick={column.copyable ? (event) => event.stopPropagation() : undefined}
+                                    sx={{
+                                        ...visibilitySx(column.from), ...(column.copyable && {cursor: 'text'}),
+                                        ...(index === 0 && getRowColor && rowEdgeSx(getRowColor(row))),
+                                    }}
                                 >
                                     <CellValue column={column} row={row} />
                                 </TableCell>

@@ -44,6 +44,7 @@ function ScheduleAssignmentPicker({bookings, matchedIds, onSelect}: ScheduleAssi
             <Button variant='outlined' startIcon={<ChecklistRounded />} aria-haspopup='dialog' aria-expanded={Boolean(anchor)}
                 aria-controls={anchor ? id : undefined} onClick={(event) => setAnchor(event.currentTarget)} sx={{
                     minHeight: {xs: 44, sm: 40}, px: 2, borderRadius: '999px', borderColor: 'glassBorder', bgcolor: 'glassBackground', textTransform: 'none',
+                    color: 'beige.main',
                 }}>
                 Assign reservations
             </Button>

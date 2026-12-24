@@ -1,0 +1,62 @@
+import {useEffect, useState} from 'react';
+import {IconButton, Tooltip} from '@mui/material';
+import {CheckRounded, ContentCopyRounded, ErrorOutlineRounded} from '@mui/icons-material';
+
+const RESULT_MS = 2000;
+
+const RESULTS = {
+    copied: {title: 'Copied', Icon: CheckRounded, color: 'success.main'},
+    failed: {title: 'Could not copy', Icon: ErrorOutlineRounded, color: 'error.main'},
+};
+
+interface CopyButtonProps {
+    value: string;
+    /** What the button does, such as "Copy email". */
+    label: string;
+}
+
+/** Small icon beside a value that copies it and shows for a moment whether that worked. */
+function CopyButton({value, label}: CopyButtonProps) {
+    const [result, setResult] = useState<keyof typeof RESULTS | null>(null);
+
+    useEffect(() => {
+        if (!result) return undefined;
+
+        const timer = setTimeout(() => setResult(null), RESULT_MS);
+
+        return () => clearTimeout(timer);
+    }, [result]);
+
+    async function copy() {
+        try {
+            await navigator.clipboard.writeText(value);
+            setResult('copied');
+        } catch {
+            // The browser can refuse, and offers no clipboard at all without https.
+            setResult('failed');
+        }
+    }
+
+    const {title, Icon, color} = result ? RESULTS[result] : {title: label, Icon: ContentCopyRounded, color: 'text.secondary'};
+
+    return (
+        <Tooltip title={title}>
+            <IconButton
+                onClick={(event) => {
+                    // The row or card around it opens on click.
+                    event.stopPropagation();
+                    void copy();
+                }}
+                sx={{
+                    width: 32, height: 32, flexShrink: 0, color, '&:hover': {color: result ? color : 'text.primary'},
+                    // Keeps the icon small and the touch area 44px.
+                    '&::after': {content: '""', position: 'absolute', inset: -6},
+                }}
+            >
+                <Icon sx={{fontSize: 17}} />
+            </IconButton>
+        </Tooltip>
+    );
+}
+
+export default CopyButton;

@@ -80,6 +80,15 @@ describe('StaffTable', () => {
         expect(screen.getByText('Sarah Chen')).toBeInTheDocument();
     });
 
+    test('shows the email of each user, which can be copied without opening the details', () => {
+        const onViewDetails = vi.fn();
+        renderComponent({onViewDetails});
+
+        expect(screen.getByText('john@luminus.org')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('maria@luminus.org'));
+        expect(onViewDetails).not.toHaveBeenCalled();
+    });
+
     test('renders role labels', () => {
         renderComponent();
 
@@ -114,7 +123,7 @@ describe('StaffTable', () => {
         expect(screen.getByText('Status')).toBeInTheDocument();
         expect(screen.getByText('Created at')).toBeInTheDocument();
         expect(screen.getByText('Updated at')).toBeInTheDocument();
-        expect(screen.queryByText('Email')).not.toBeInTheDocument();
+        expect(screen.getByText('Email')).toBeInTheDocument();
         expect(screen.queryByText('Created by')).not.toBeInTheDocument();
         expect(screen.queryByText('Updated by')).not.toBeInTheDocument();
     });
