@@ -80,6 +80,7 @@ export function useEventsCrud(): EventsCrudReturn {
     // ── Mutations ──
     const createMutation = useCreateEvent();
     const updateMutation = useUpdateEvent();
+    const categoryMutation = useUpdateEvent();
     const deleteMutation = useDeleteEvent();
     const setActiveMutation = useSetActiveEvent();
     const queryClient = useQueryClient();
@@ -102,6 +103,7 @@ export function useEventsCrud(): EventsCrudReturn {
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
     const clearSuccessMessage = useCallback(() => setSuccessMessage(null), []);
+    const clearCreateError = useCallback(() => setCreateError(null), []);
 
     // ── Dialog handlers ──
 
@@ -171,6 +173,15 @@ export function useEventsCrud(): EventsCrudReturn {
         },
         [editingEvent, updateMutation, createMutation, organizationId, venueId]
     );
+
+    const {mutate: saveCategory} = categoryMutation;
+    const handleCategoryChange = useCallback((eventId: string, category: string) => {
+        setCreateError(null);
+        saveCategory({eventId, data: {category}}, {
+            onSuccess: () => setSuccessMessage('Category updated'),
+            onError: (error) => setCreateError(error.message),
+        });
+    }, [saveCategory]);
 
     // ── Delete handlers ──
 
@@ -337,6 +348,9 @@ export function useEventsCrud(): EventsCrudReturn {
         closeDeleteDialog,
         handleDeleteConfirm,
         handleSetActive,
+        handleCategoryChange,
+        savingCategoryId: categoryMutation.isPending ? categoryMutation.variables.eventId : null,
+        clearCreateError,
         pendingActivateEventId,
         activeEventToReplace,
         newEventToActivate,

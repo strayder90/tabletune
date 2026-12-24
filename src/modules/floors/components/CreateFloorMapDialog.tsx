@@ -163,8 +163,8 @@ function CreateFloorMapDialog({
                 </Grid>
             </Grid>
 
-            <Stack spacing={0.75}>
-                <FormFieldLabel label='Background color' Icon={PaletteOutlined} />
+            <Stack>
+                <FormFieldLabel Icon={PaletteOutlined}>Background color</FormFieldLabel>
                 <FloorBackgroundField hideLabel label='Background color' value={backgroundColor} disabled={isSubmitting}
                     onChange={setBackgroundColor} onDraftChange={setBackgroundColor} />
             </Stack>

@@ -189,18 +189,14 @@ shell. Page-specific header values:
    - **No control-count or contract change:** neither tab gained a field or control; both keep their existing test ids,
      placeholders/labels, predicates, and display rules, with no new button test id, normalization, or debounce.
 6. **RoleFormDialog** — the edit dialog for the three fixed default roles: name, description, permission groups.
-   **The name field is editable** — there are no locked system roles anymore. v3 dialog design (2026-09-13): glass
-   20px-radius paper that is near-full-width on mobile with 16px viewport-capped margins instead of `fullScreen`;
-   fields styled with the shared `dialogFieldSx` token set with name placeholder "Enter role name" and description
-   `minRows={3}`, placeholder "Describe this role...". Header = title "Edit Role" + live `N actions` counter chip
-   (`aria-live='polite'`). The dedicated scroll region (`permissions-scroll`) — the only scrolling area — holds a
-   **single-column** `Stack` of collapsible group cards (`PermissionGroupCard`): colored tinted icon containers,
-   group-colored checkboxes, capability flag rows (label left, checkbox right),
-   and an `ExpandMoreRounded` chevron that rotates on expand (`aria-expanded` / `aria-controls`), with
-   `overflowX: 'hidden'` on the scroll region so cards never overflow horizontally. Groups **auto-expand** when the
-   group has any selected permission. Footer follows the house action-row pattern: one `Box` row with
-   `size='small'` `fullWidth` buttons and **no icons**, ordered **Cancel → Save** (Save disabled until the form is
-   dirty). There are no create, delete, duplicate, or reset flows. (The old system-role **Reset** affordance,
+   **The name field is editable** — there are no locked system roles anymore. Built from the shared `FormDialog`,
+   `FormField` and `EntityFormActions`: title "Edit Role" with a live `N actions` counter chip (`aria-live='polite'`) in the
+   header, then the fields and the permission groups in **one scrolling column**, and Cancel / Save fixed below (Save stays
+   disabled until the form is dirty). A failed save or "Select at least one permission" shows an error banner under the
+   header. The groups (`permission-groups` region) are collapsible cards (`PermissionGroupCard`): colored tinted icon
+   containers, group-colored checkboxes, capability flag rows (label left, checkbox right), and an `ExpandMoreRounded`
+   chevron that rotates on expand (`aria-expanded` / `aria-controls`). Groups **auto-expand** when the group has any selected
+   permission. There are no create, delete, duplicate, or reset flows. (The old system-role **Reset** affordance,
    `ResetRoleDialog`, `DeleteRoleDialog`, and the create path were removed with the system-role model.)
 
    **CRUD row layout (2026-12, UI-only):** the five full-width vertical CRUD rows apply to the five resource groups

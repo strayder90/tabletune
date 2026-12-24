@@ -5,6 +5,7 @@ import {KeyboardArrowDown, KeyboardArrowUp, LinkRounded, LockOpenOutlined, LockO
 import type {DecorElement, StructureElement, Table} from '@/types/firestore';
 import type {CanvasKey} from '@modules/floorEditor/utils/canvasTools';
 import {DECOR_CATALOG} from '@modules/floorEditor/utils/decorArtwork';
+import {thinScrollbar} from '@utils/mui/thinScrollbar';
 
 import {structureLabel} from './StructureLibrary';
 
@@ -38,7 +39,7 @@ export function LayersPanel({order, tables, structures, decor, selection, groupe
     if (!order.length) return <Typography variant='body2' color='text.secondary' sx={{px: 2}}>This floor is empty.</Typography>;
 
     return <Box component='ul' aria-label='Layers, front to back' sx={{listStyle: 'none', m: 0, px: 1, py: 0, maxHeight: 360, overflowY: 'auto',
-        scrollbarWidth: 'thin', scrollbarColor: ({palette}) => `${palette.borderLight} transparent`,
+        ...thinScrollbar,
         '@media (pointer: coarse)': {'& .MuiButtonBase-root': {minHeight: 44, minWidth: 44}}}}>
         {order.map((key, index) => {
             const name = names.get(key) ?? '';

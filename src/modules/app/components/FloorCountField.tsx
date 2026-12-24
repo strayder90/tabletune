@@ -1,7 +1,8 @@
-import {IconButton, Stack, ToggleButton, ToggleButtonGroup, Tooltip} from '@mui/material';
-import {InfoOutlined, LayersOutlined} from '@mui/icons-material';
+import {Stack, ToggleButton, ToggleButtonGroup} from '@mui/material';
+import {LayersOutlined} from '@mui/icons-material';
 
 import FormSection from '@modules/app/components/FormSection';
+import InfoTooltip from '@modules/app/components/InfoTooltip';
 
 interface FloorCountFieldProps {
     label: string;
@@ -37,9 +38,7 @@ function FloorCountField({label, description, value, onChange, disabled, info}: 
                         <ToggleButton value={2}>2 floors</ToggleButton>
                     </ToggleButtonGroup>
                     {info && (
-                        <Tooltip title={info} placement='top-end' arrow describeChild enterTouchDelay={0} leaveTouchDelay={6000}>
-                            <IconButton size='small' aria-label={`About ${label.toLowerCase()}`}><InfoOutlined fontSize='small' /></IconButton>
-                        </Tooltip>
+                        <InfoTooltip label={`About ${label.toLowerCase()}`}>{info}</InfoTooltip>
                     )}
                 </Stack>
             )}

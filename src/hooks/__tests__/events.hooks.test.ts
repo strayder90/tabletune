@@ -626,6 +626,28 @@ describe('useUpdateEvent', () => {
         expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
     });
 
+    test('reports success only after the list was read again', async () => {
+        vi.mocked(eventService.updateEvent).mockResolvedValue(undefined);
+        vi.mocked(eventService.getEventsByVenue).mockResolvedValue([mockEvent]);
+        const {Wrapper} = createTestContext();
+        const {result} = renderHook(
+            () => ({list: useEventsByVenue('venue-1', 'org-1'), update: useUpdateEvent()}), {wrapper: Wrapper}
+        );
+        await waitFor(() => expect(result.current.list.isSuccess).toBe(true));
+
+        let finishRead = (_events: Event[]) => {};
+        vi.mocked(eventService.getEventsByVenue).mockReturnValue(new Promise((resolve) => { finishRead = resolve; }));
+        const onSuccess = vi.fn();
+        act(() => result.current.update.mutate({eventId: 'event-1', data: {category: 'Wedding'}}, {onSuccess}));
+
+        await waitFor(() => expect(eventService.getEventsByVenue).toHaveBeenCalledTimes(2));
+        expect(onSuccess).not.toHaveBeenCalled();
+
+        finishRead([{...mockEvent, category: 'Wedding'}]);
+        await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+        expect(result.current.list.data?.[0].category).toBe('Wedding');
+    });
+
     test('invalidates specific event detail and all events on success', async () => {
         vi.mocked(eventService.updateEvent).mockResolvedValue(undefined);
         vi.mocked(eventService.getEvent).mockResolvedValue(mockEvent);

@@ -3,7 +3,6 @@ export {eventToFormValues, formValuesToCreate, formValuesToUpdate} from './event
 export {
     statusDisplayLabels,
     statusColors,
-    statusBackgroundColors,
     accentColorValues,
     filterEventsByTab,
     filterEventsBySearch,

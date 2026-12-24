@@ -35,6 +35,8 @@ export interface EventDisplayData {
     status: EventDisplayStatus;
     guestsConfirmed: number;
     guestsTotal: number;
+    /** Part of `guestsTotal` that is on the wait list. */
+    guestsWaiting: number;
     hasFloorMap: boolean;
     floorMapName: string;
     isActive: boolean;
@@ -55,10 +57,12 @@ export interface FilterButtonProps {
 
 export interface EventCardProps {
     event: EventDisplayData;
+    savingCategory?: boolean;
     onClick?: () => void;
     onEdit?: () => void;
     onSetActive?: () => void;
     onDelete?: () => void;
+    onCategoryChange?: (category: string) => void;
 }
 
 export interface LoadMoreButtonProps {
@@ -143,6 +147,10 @@ export interface EventsCrudReturn {
     closeDeleteDialog: () => void;
     handleDeleteConfirm: () => void;
     handleSetActive: (eventId: string) => void;
+    handleCategoryChange: (eventId: string, category: string) => void;
+    /** Event whose category is being saved from its card. */
+    savingCategoryId: string | null;
+    clearCreateError: () => void;
     pendingActivateEventId: string | null;
     activeEventToReplace: string;
     newEventToActivate: string;

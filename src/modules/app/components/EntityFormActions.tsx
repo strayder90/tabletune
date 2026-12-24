@@ -6,13 +6,19 @@ interface EntityFormActionsProps {
     submitting: boolean;
     deleting?: boolean;
     saveDisabled: boolean;
+    /** Blocks the other buttons too, for example while required data loads. */
+    disabled?: boolean;
     onClose: () => void;
     onReset?: () => void;
     onDelete?: () => void;
 }
 
 /** Button row of a form dialog. The main button submits the surrounding form. */
-function EntityFormActions({editing, submitting, deleting = false, saveDisabled, onClose, onReset, onDelete}: EntityFormActionsProps) {
+function EntityFormActions({
+    editing, submitting, deleting = false, saveDisabled, disabled = false, onClose, onReset, onDelete,
+}: EntityFormActionsProps) {
+    const blocked = submitting || disabled;
+
     return (
         <DialogActions sx={{
             justifyContent: {xs: 'stretch', sm: 'flex-end'},
@@ -28,13 +34,13 @@ function EntityFormActions({editing, submitting, deleting = false, saveDisabled,
                 '& .MuiButton-contained:not(.Mui-disabled)': {background: ({palette}) => palette.gradientPrimary},
             }}>
                 {editing && onDelete && (
-                    <Button onClick={onDelete} variant='outlined' color='error' size='small' fullWidth disabled={deleting || submitting} startIcon={<DeleteOutlined />}>
+                    <Button onClick={onDelete} variant='outlined' color='error' size='small' fullWidth disabled={deleting || blocked} startIcon={<DeleteOutlined />}>
                         {deleting ? 'Deleting...' : 'Delete'}
                     </Button>
                 )}
-                <Button onClick={onClose} variant='outlined' size='small' fullWidth disabled={submitting}>Cancel</Button>
+                <Button onClick={onClose} variant='outlined' size='small' fullWidth disabled={blocked}>Cancel</Button>
                 {onReset && (
-                    <Button onClick={onReset} variant='outlined' color='warning' size='small' fullWidth disabled={submitting}>Reset</Button>
+                    <Button onClick={onReset} variant='outlined' color='warning' size='small' fullWidth disabled={blocked}>Reset</Button>
                 )}
                 <Button type='submit' variant='contained' size='small' fullWidth disabled={saveDisabled} startIcon={<CheckRounded />}>
                     {submitting ? 'Saving...' : editing ? 'Save' : 'Create'}

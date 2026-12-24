@@ -1,39 +1,37 @@
-import React, {useCallback, useLayoutEffect, useRef, useState} from 'react';
+import React, {useLayoutEffect, useState} from 'react';
 import {useForm, Controller} from 'react-hook-form';
+import {Grid, MenuItem} from '@mui/material';
 import {
-    Box,
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Stack,
-    TextField,
-    Typography,
-    Grid,
-    FormControl,
-    LinearProgress,
-    IconButton,
-    MenuItem,
-    useMediaQuery,
-    useTheme, Divider,
-} from '@mui/material';
-import {Close as CloseIcon, CloudUpload as CloudUploadIcon} from '@mui/icons-material';
+    EventOutlined,
+    FlagOutlined,
+    GroupsOutlined,
+    MapOutlined,
+    NotesOutlined,
+    PersonOutlined,
+    ScheduleOutlined,
+    SellOutlined,
+} from '@mui/icons-material';
 import dayjs from 'dayjs';
-import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 
+import ConfirmDialog from '@modules/app/components/ConfirmDialog';
+import EntityFormActions from '@modules/app/components/EntityFormActions';
+import FormDatePicker from '@modules/app/components/FormDatePicker';
+import FormDialog from '@modules/app/components/FormDialog';
+import FormField from '@modules/app/components/FormField';
 import FormTimePicker from '@modules/app/components/FormTimePicker';
-import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
-import FormDialogTitle from '@modules/app/components/FormDialogTitle';
-import {dialogSlotProps} from '@constants';
+import GradientAvatar from '@modules/app/components/GradientAvatar';
 import {zodResolver} from '@utils/zodResolver';
 import type {Event} from '@/types/firestore';
+import EventCoverField from '@modules/events/components/EventCoverField';
 import type {EventFormDialogProps} from '@modules/events/types';
 import {
     eventFormSchema,
     type EventFormValues,
 } from '@modules/events/validation/eventFormSchema';
+import {eventCategoryOptions, NO_CATEGORY_LABEL} from '@modules/events/utils/eventCategories';
+import {eventFloorMapOptions} from '@modules/events/utils/eventFloorMapOptions';
 import {eventToFormValues} from '@modules/events/utils/eventMapper';
+import {useConfirmation} from '@/hooks/useConfirmation';
 import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 
@@ -50,6 +48,17 @@ const DEFAULT_VALUES: EventFormValues = {
     floorMapId: '',
 };
 
+/** An empty field means "no limit", not zero. */
+const OPTIONAL_NUMBER = {setValueAs: (value: string) => (value === '' ? null : Number(value))};
+
+function initialValues(event: Event | null): EventFormValues {
+    return event ? eventToFormValues(event) : {
+        ...DEFAULT_VALUES,
+        startDate: dayjs().format('YYYY-MM-DD'),
+        startTime: '00:00',
+    };
+}
+
 function EventFormDialog({
     open,
     event,
@@ -63,9 +72,6 @@ function EventFormDialog({
     const [eventSnapshot, setEventSnapshot] = useState<Event | null>(null);
     const isEditMode = Boolean(eventSnapshot || event);
     const shownEvent = eventSnapshot ?? event;
-    const fileInputRef = useRef<HTMLInputElement>(null);
-    const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     const {
         control,
@@ -84,80 +90,26 @@ function EventFormDialog({
     useLayoutEffect(() => {
         if (open) {
             setEventSnapshot(event);
-
-            if (event) {
-                reset(eventToFormValues(event));
-            } else {
-                reset({
-                    ...DEFAULT_VALUES,
-                    startDate: dayjs().format('YYYY-MM-DD'),
-                    startTime: '00:00',
-                });
-            }
+            reset(initialValues(event));
         }
     }, [open, event, reset]);
 
-    // Watch mandatory fields to disable Create button until filled
+    // Create and Save stay disabled until every mandatory field is filled
     const watchName = watch('name');
     const watchStartDate = watch('startDate');
     const watchStartTime = watch('startTime');
     const watchFloorMap = watch('floorMapId');
-    const isCreateDisabled = !watchName || !watchStartDate || !watchStartTime || !watchFloorMap;
+    const isIncomplete = !watchName || !watchStartDate || !watchStartTime || !watchFloorMap;
 
-    const [pendingClose, setPendingClose] = useState(false);
+    const closeConfirmation = useConfirmation(open);
 
-    const handleClose = useCallback(() => {
+    const handleClose = () => {
         if (isDirty) {
-            setPendingClose(true);
+            closeConfirmation.ask();
         } else if (!isSubmitting) {
             onClose();
         }
-    }, [isDirty, isSubmitting, onClose]);
-
-    const handleConfirmClose = useCallback(() => {
-        setPendingClose(false);
-        onClose();
-    }, [onClose]);
-
-    const handleFormSubmit = useCallback(
-        (values: EventFormValues) => {
-            onSubmit(values);
-        },
-        [onSubmit]
-    );
-
-    const handleFileSelect = useCallback(
-        (e: React.ChangeEvent<HTMLInputElement>, onChange: (value: string) => void) => {
-            const file = e.target.files?.[0];
-
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = () => {
-                onChange(reader.result as string);
-            };
-            reader.readAsDataURL(file);
-            // Reset input so same file can be re-selected
-            e.target.value = '';
-        },
-        []
-    );
-
-    const handleFileDrop = useCallback(
-        (e: React.DragEvent, onChange: (value: string) => void) => {
-            e.preventDefault();
-            const file = e.dataTransfer.files?.[0];
-
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = () => {
-                onChange(reader.result as string);
-            };
-            reader.readAsDataURL(file);
-        },
-        []
-    );
+    };
 
     const {id: activeVenueId, organizationId: activeOrgId} = useActiveVenue();
     const effectiveVenueId = shownEvent?.venueId || venueId || activeVenueId;
@@ -167,410 +119,150 @@ function EventFormDialog({
         isLoading: floorMapsLoading,
         isError: floorMapsError,
     } = useFloorMapsByVenue(effectiveVenueId, effectiveOrgId);
-    const activeFloorMaps = floorMaps.filter((fm) => fm.activeMap);
+    const floorMapOptions = floorMapsLoading ? [] : eventFloorMapOptions(floorMaps, shownEvent);
+    const floorMapHint = floorMapOptions.length === 0 && !floorMapsLoading
+        ? 'Create a floor map or activate the existing one to enable this field.'
+        : undefined;
+    const floorMapField = {
+        label: 'Select floor map',
+        Icon: MapOutlined,
+        required: true,
+        error: floorMapsError,
+        helperText: floorMapsError ? 'Error loading floor maps' : floorMapHint,
+    };
+
+    // An event cannot be saved without a floor map, so the whole form waits for the list.
+    const disabled = isSubmitting || floorMapsLoading;
+    const fieldState = (name: keyof EventFormValues) => ({
+        disabled,
+        error: Boolean(errors[name]),
+        helperText: errors[name]?.message,
+    });
+    const pickerOptions = (name: 'startDate' | 'startTime') => ({
+        ...fieldState(name),
+        clipText: true,
+        disablePickerButton: disabled,
+    });
 
     return (
-        <Dialog
-            open={open}
-            onClose={handleClose}
-            maxWidth='xs'
-            fullWidth
-            slotProps={dialogSlotProps}
-            sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}
-        >
-            {(isSubmitting || isDeleting || floorMapsLoading) && (
-                <LinearProgress
-                    sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}}
-                />
-            )}
-
-            <FormDialogTitle
+        <>
+            <FormDialog
+                open={open}
                 title={isEditMode ? 'Edit Event' : 'Create New Event'}
                 description={isEditMode ? `Update details for ${shownEvent?.name}.` : 'Set up a new event with all the details.'}
+                avatar={<GradientAvatar><EventOutlined /></GradientAvatar>}
+                busy={isSubmitting || isDeleting || floorMapsLoading}
+                error={submitError}
                 onClose={handleClose}
-            />
+                onSubmit={rhfHandleSubmit((values) => onSubmit(values))}
+                actions={(
+                    <EntityFormActions
+                        editing={isEditMode}
+                        submitting={isSubmitting}
+                        disabled={floorMapsLoading}
+                        saveDisabled={disabled || isIncomplete || (isEditMode && !isDirty)}
+                        onClose={handleClose}
+                        onReset={() => reset(initialValues(shownEvent))}
+                    />
+                )}
+            >
+                <FormField label='Event Name' Icon={EventOutlined} required autoFocus {...register('name')} {...fieldState('name')} />
 
-            <form onSubmit={rhfHandleSubmit(handleFormSubmit)} noValidate>
-                <DialogContent sx={{px: 1.5, py: 1}}>
-                    {/* ── Submit Error ── */}
-                    {submitError && (
-                        <Typography
-                            variant='body2'
-                            color='error'
-                            sx={{mb: 1.5, fontWeight: 600}}
-                        >
-                            {submitError}
-                        </Typography>
-                    )}
+                <FormField label='Description' Icon={NotesOutlined} multiline rows={2} {...register('description')} {...fieldState('description')} />
 
-                    <Stack spacing={1.5}>
-                        {/* Event Name */}
-                        <TextField
-                            label='Event Name'
-                            {...register('name')}
-                            fullWidth
-                            required
-                            size='small'
-                            error={!!errors.name}
-                            helperText={errors.name?.message}
-                            disabled={isSubmitting || floorMapsLoading}
-                            autoFocus
-                        />
-
-                        {/* Description */}
-                        <TextField
-                            label='Description'
-                            {...register('description')}
-                            fullWidth
-                            disabled={isSubmitting || floorMapsLoading}
-                            multiline
-                            rows={2}
-                            size='small'
-                            error={!!errors.description}
-                            helperText={errors.description?.message}
-                        />
-
-                        {/* Date + Time */}
-                        <Grid container spacing={1.5} sx={{flexWrap: 'nowrap'}}>
-                            <Grid size={{xs: 6}} sx={{minWidth: 0, overflow: 'visible'}}>
-                                <Controller
-                                    name='startDate'
-                                    control={control}
-                                    render={({field}) => (
-                                        <DatePicker
-                                            label='Event Date'
-                                            value={field.value ? dayjs(field.value, 'YYYY-MM-DD') : null}
-                                            onChange={(newValue) => {
-                                                field.onChange(newValue ? newValue.format('YYYY-MM-DD') : '');
-                                            }}
-                                            format={isMobile ? 'DD/MM/YY' : 'DD/MMM/YYYY'}
-                                            closeOnSelect
-                                            slotProps={compactPickerSlotProps({
-                                                disabled: isSubmitting || floorMapsLoading,
-                                                error: !!errors.startDate,
-                                                helperText: errors.startDate?.message,
-                                                mobileFontSize: '0.7rem',
-                                                clipText: true,
-                                                disablePickerButton: isSubmitting || floorMapsLoading,
-                                            })}
-                                        />
-                                    )}
-                                />
-                            </Grid>
-                            <Grid size={{xs: 6}} sx={{minWidth: 0, overflow: 'visible'}}>
-                                <Controller
-                                    name='startTime'
-                                    control={control}
-                                    render={({field}) => (
-                                        <FormTimePicker
-                                            label='Event Time'
-                                            value={field.value}
-                                            onChange={field.onChange}
-                                            options={{
-                                                disabled: isSubmitting || floorMapsLoading,
-                                                error: !!errors.startTime,
-                                                helperText: errors.startTime?.message,
-                                                clipText: true,
-                                                disablePickerButton: isSubmitting || floorMapsLoading,
-                                            }}
-                                        />
-                                    )}
-                                />
-                            </Grid>
-                        </Grid>
-
-                        {/* Status + Category */}
-                        <Grid container spacing={1.5}>
-                            <Grid size={{xs: 6}}>
-                                <FormControl fullWidth size='small' error={!!errors.status}>
-                                    <Controller
-                                        name='status'
-                                        control={control}
-                                        render={({field}) => (
-                                            <TextField
-                                                select
-                                                label='Event Status'
-                                                size='small'
-                                                {...field}
-                                                fullWidth
-                                                disabled={isSubmitting || floorMapsLoading}
-                                                error={!!errors.status}
-                                                helperText={errors.status?.message}
-                                                slotProps={{
-                                                    select: {
-                                                        MenuProps: {
-                                                            disablePortal: true,
-                                                            anchorOrigin: {vertical: 'top', horizontal: 'left'},
-                                                            transformOrigin: {vertical: 'bottom', horizontal: 'left'},
-                                                        },
-                                                    },
-                                                }}
-                                            >
-                                                <MenuItem value='draft'>Draft</MenuItem>
-                                                <MenuItem value='confirmed'>Confirmed</MenuItem>
-                                                <MenuItem value='completed'>Completed</MenuItem>
-                                                <MenuItem value='cancelled'>Cancelled</MenuItem>
-                                            </TextField>
-                                        )}
-                                    />
-                                </FormControl>
-                            </Grid>
-                            <Grid size={{xs: 6}}>
-                                <TextField
-                                    label='Category'
-                                    {...register('category')}
-                                    fullWidth
-                                    disabled={isSubmitting || floorMapsLoading}
-                                    size='small'
-                                    placeholder='e.g. Wedding, Special Event'
-                                    error={!!errors.category}
-                                    helperText={errors.category?.message}
-                                />
-                            </Grid>
-                        </Grid>
-
-                        {/* Capacity */}
-                        <Grid container spacing={1.5}>
-                            <Grid size={{xs: 6}}>
-                                <TextField
-                                    label='Min Capacity'
-                                    type='number'
-                                    {...register('capacityMin', {setValueAs: (v: string) => (v === '' ? null : Number(v))})}
-                                    fullWidth
-                                    disabled={isSubmitting || floorMapsLoading}
-                                    size='small'
-                                    slotProps={{htmlInput: {min: 0}}}
-                                    error={!!errors.capacityMin}
-                                    helperText={errors.capacityMin?.message}
-                                />
-                            </Grid>
-                            <Grid size={{xs: 6}}>
-                                <TextField
-                                    label='Max Capacity'
-                                    type='number'
-                                    {...register('capacityMax', {setValueAs: (v: string) => (v === '' ? null : Number(v))})}
-                                    fullWidth
-                                    disabled={isSubmitting || floorMapsLoading}
-                                    size='small'
-                                    slotProps={{htmlInput: {min: 0}}}
-                                    error={!!errors.capacityMax}
-                                    helperText={errors.capacityMax?.message}
-                                />
-                            </Grid>
-                        </Grid>
-
-                        {/* Cover Image — compact upload zone */}
+                <Grid container spacing={1.5}>
+                    <Grid size={{xs: 6}}>
                         <Controller
-                            name='coverImageUrl'
+                            name='startDate'
                             control={control}
                             render={({field}) => (
-                                <Box>
-                                    <Box
-                                        sx={{
-                                            border: '2px dashed',
-                                            borderColor: field.value ? 'primary.main' : 'divider',
-                                            borderRadius: 2,
-                                            p: 1.5,
-                                            textAlign: 'center',
-                                            cursor: 'pointer',
-                                            bgcolor: field.value ? 'action.selected' : 'action.hover',
-                                            transition: 'border-color 0.2s, background-color 0.2s',
-                                            '&:hover': {borderColor: 'primary.main'},
-                                            pointerEvents: floorMapsLoading ? 'none' : 'auto',
-                                            position: 'relative',
-                                            minHeight: 60,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                        }}
-                                        onClick={() => fileInputRef.current?.click()}
-                                        onDragOver={(e) => e.preventDefault()}
-                                        onDrop={(e) => handleFileDrop(e, field.onChange)}
-                                    >
-                                        {field.value ? (
-                                            <Box sx={{position: 'relative', width: '100%'}}>
-                                                <Box
-                                                    component='img'
-                                                    src={field.value}
-                                                    alt='Event background'
-                                                    sx={{
-                                                        maxHeight: 80,
-                                                        maxWidth: '100%',
-                                                        objectFit: 'contain',
-                                                        borderRadius: 1,
-                                                        display: 'block',
-                                                        mx: 'auto',
-                                                    }}
-                                                />
-                                                <Button
-                                                    size='small'
-                                                    variant='outlined'
-                                                    color='error'
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        field.onChange('');
-                                                    }}
-                                                    sx={{mt: 0.5}}
-                                                >
-                                                    Remove
-                                                </Button>
-                                            </Box>
-                                        ) : (
-                                            <Box>
-                                                <CloudUploadIcon
-                                                    sx={{fontSize: 24, color: 'text.secondary', mb: 0.5}}
-                                                />
-                                                <Typography variant='caption' color='text.secondary' sx={{display: 'block'}}>
-                                                    Cover image
-                                                </Typography>
-                                            </Box>
-                                        )}
-                                        <input
-                                            ref={fileInputRef}
-                                            type='file'
-                                            accept='image/*'
-                                            style={{display: 'none'}}
-                                            onChange={(e) => handleFileSelect(e, field.onChange)}
-                                        />
-                                    </Box>
-                                </Box>
+                                <FormDatePicker label='Event Date' value={field.value} onChange={field.onChange} options={pickerOptions('startDate')} />
                             )}
                         />
-
-                        {/* Floor Plan */}
+                    </Grid>
+                    <Grid size={{xs: 6}}>
                         <Controller
-                            name='floorMapId'
+                            name='startTime'
                             control={control}
-                            render={({field}) => {
-                                const noActiveFloorMaps = !floorMapsLoading && !floorMapsError && activeFloorMaps.length === 0;
-
-                                if (noActiveFloorMaps) {
-                                    return (
-                                        <TextField
-                                            label='Select floor map *'
-                                            size='small'
-                                            fullWidth
-                                            disabled={isSubmitting || true}
-                                            value=''
-                                            helperText='Create a floor map or activate the existing one to enable this field.'
-                                        />
-                                    );
-                                }
-
-                                return (
-                                    <TextField
-                                        select
-                                        label='Select floor map *'
-                                        size='small'
-                                        {...field}
-                                        fullWidth
-                                        disabled={isSubmitting || floorMapsLoading || floorMapsError}
-                                        error={floorMapsError}
-                                        helperText={floorMapsError ? 'Error loading floor maps' : undefined}
-                                        slotProps={{
-                                            select: {
-                                                MenuProps: {
-                                                    disablePortal: true,
-                                                    anchorOrigin: {vertical: 'top', horizontal: 'left'},
-                                                    transformOrigin: {vertical: 'bottom', horizontal: 'left'},
-                                                },
-                                            },
-                                        }}
-                                    >
-                                        {!floorMapsLoading && activeFloorMaps.map((fm) => (
-                                            <MenuItem key={fm.id} value={fm.id}>
-                                                {fm.name}
-                                            </MenuItem>
-                                        ))}
-                                    </TextField>
-                                );
-                            }}
+                            render={({field}) => (
+                                <FormTimePicker label='Event Time' Icon={ScheduleOutlined} value={field.value} onChange={field.onChange}
+                                    options={pickerOptions('startTime')} />
+                            )}
                         />
-                    </Stack>
-                </DialogContent>
+                    </Grid>
+                    <Grid size={{xs: 6}}>
+                        <Controller
+                            name='status'
+                            control={control}
+                            render={({field}) => (
+                                <FormField select label='Event Status' Icon={FlagOutlined} {...field} {...fieldState('status')}>
+                                    <MenuItem value='draft'>Draft</MenuItem>
+                                    <MenuItem value='confirmed'>Confirmed</MenuItem>
+                                    <MenuItem value='completed'>Completed</MenuItem>
+                                    <MenuItem value='cancelled'>Cancelled</MenuItem>
+                                </FormField>
+                            )}
+                        />
+                    </Grid>
+                    <Grid size={{xs: 6}}>
+                        <Controller
+                            name='category'
+                            control={control}
+                            render={({field}) => (
+                                <FormField select label='Category' Icon={SellOutlined} {...field} {...fieldState('category')} slotProps={{select: {displayEmpty: true}}}>
+                                    <MenuItem value=''>{NO_CATEGORY_LABEL}</MenuItem>
+                                    {eventCategoryOptions(shownEvent?.category).map((category) => (
+                                        <MenuItem key={category} value={category}>{category}</MenuItem>
+                                    ))}
+                                </FormField>
+                            )}
+                        />
+                    </Grid>
+                    <Grid size={{xs: 6}}>
+                        <FormField label='Min Capacity' Icon={PersonOutlined} type='number' slotProps={{htmlInput: {min: 0}}}
+                            {...register('capacityMin', OPTIONAL_NUMBER)} {...fieldState('capacityMin')} />
+                    </Grid>
+                    <Grid size={{xs: 6}}>
+                        <FormField label='Max Capacity' Icon={GroupsOutlined} type='number' slotProps={{htmlInput: {min: 0}}}
+                            {...register('capacityMax', OPTIONAL_NUMBER)} {...fieldState('capacityMax')} />
+                    </Grid>
+                </Grid>
 
-                <DialogActions
-                    sx={{
-                        justifyContent: {xs: 'stretch', sm: 'flex-end'},
-                        px: 1.5,
-                        pb: 2,
-                        pt: 1.5,
-                        borderTop: '1px solid',
-                        borderColor: 'rgba(255, 255, 255, 0.22)',
-                    }}
-                >
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            gap: 1,
-                            width: {xs: '100%', sm: 'auto'},
-                        }}
-                    >
-                        <Button
-                            onClick={handleClose}
-                            variant='outlined'
-                            disabled={isSubmitting || floorMapsLoading}
-                            size='small'
-                            fullWidth
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            onClick={() => reset({
-                                ...DEFAULT_VALUES,
-                                startDate: dayjs().format('YYYY-MM-DD'),
-                                startTime: '00:00',
-                            })}
-                            variant='outlined'
-                            color='warning'
-                            disabled={isSubmitting || floorMapsLoading}
-                            size='small'
-                            fullWidth
-                        >
-                            Reset
-                        </Button>
-                        <Button type='submit' variant='contained' disabled={isSubmitting || floorMapsLoading || (isEditMode ? !isDirty : isCreateDisabled)} size='small' fullWidth>
-                            {isSubmitting
-                                ? 'Saving...'
-                                : isEditMode
-                                    ? 'Save'
-                                    : 'Create'}
-                        </Button>
-                    </Box>
-                </DialogActions>
-            </form>
+                <Controller
+                    name='floorMapId'
+                    control={control}
+                    render={({field}) => floorMapOptions.length === 0 ? (
+                        <FormField {...floorMapField} disabled value='' />
+                    ) : (
+                        <FormField select {...floorMapField} {...field} disabled={disabled || floorMapsError}>
+                            {floorMapOptions.map(({id, name}) => (
+                                <MenuItem key={id} value={id}>{name}</MenuItem>
+                            ))}
+                        </FormField>
+                    )}
+                />
 
-            {/* Unsaved Changes Confirmation Dialog */}
-            <Dialog open={pendingClose} onClose={() => setPendingClose(false)} maxWidth='xs' slotProps={dialogSlotProps}>
-                <DialogTitle sx={{fontSize: '1rem', fontWeight: 600}}>
-                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                        Unsaved Changes
-                        <IconButton
-                            onClick={() => setPendingClose(false)}
-                            size='small'
-                            disabled={isSubmitting}
-                            sx={{color: 'text.disabled'}}
-                        >
-                            <CloseIcon />
-                        </IconButton>
-                    </Box>
-                </DialogTitle>
-                <Divider />
-                <DialogContent>
-                    <Typography variant='body2' sx={{color: 'text.disabled'}}>
-                        You have unsaved changes. Are you sure you want to close?
-                    </Typography>
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setPendingClose(false)} variant='outlined' size='small'>
-                        No
-                    </Button>
-                    <Button onClick={handleConfirmClose} color='error' variant='outlined' size='small'>
-                        Yes
-                    </Button>
-                </DialogActions>
-            </Dialog>
-        </Dialog>
+                <Controller
+                    name='coverImageUrl'
+                    control={control}
+                    render={({field}) => <EventCoverField value={field.value} disabled={floorMapsLoading} onChange={field.onChange} />}
+                />
+            </FormDialog>
+
+            <ConfirmDialog
+                open={closeConfirmation.isOpen}
+                title='Unsaved Changes'
+                confirmLabel='Yes'
+                cancelLabel='No'
+                onClose={closeConfirmation.close}
+                onConfirm={() => {
+                    closeConfirmation.close();
+                    onClose();
+                }}
+            >
+                You have unsaved changes. Are you sure you want to close?
+            </ConfirmDialog>
+        </>
     );
 }
 

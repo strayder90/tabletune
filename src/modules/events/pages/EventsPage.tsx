@@ -15,7 +15,8 @@ import {
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
-import {BoltOutlined, EventOutlined, HistoryOutlined, StarBorder} from '@mui/icons-material';
+import {alpha} from '@mui/material/styles';
+import {BoltOutlined, CalendarTodayOutlined, EventOutlined, HistoryOutlined} from '@mui/icons-material';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
@@ -23,6 +24,7 @@ import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import {searchFieldStyles} from '@utils/mui/searchFieldStyles';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 import SuccessBanner from '@modules/app/components/SuccessBanner';
 import {dialogSlotProps} from '@constants';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
@@ -98,6 +100,7 @@ function EventsPage(): React.JSX.Element {
         isActivating,
         isDeleting,
         deleteTarget,
+        deleteError,
         isFormOpen,
         editingEvent: localEditingEvent,
         openEditForm,
@@ -109,6 +112,9 @@ function EventsPage(): React.JSX.Element {
         closeDeleteDialog,
         handleDeleteConfirm,
         handleSetActive,
+        handleCategoryChange,
+        savingCategoryId,
+        clearCreateError,
         pendingActivateEventId,
         activeEventToReplace,
         newEventToActivate,
@@ -158,17 +164,19 @@ function EventsPage(): React.JSX.Element {
     );
 
     // Compute guest counts per event from reservations
-    const guestCountMap = useMemo<Record<string, {confirmed: number; total: number}>>(() => {
-        const map: Record<string, {confirmed: number; total: number}> = {};
+    const guestCountMap = useMemo(() => {
+        const map: Record<string, {confirmed: number; total: number; waiting: number}> = {};
 
         for (const res of reservations) {
             if (res.status === 'cancelled' || res.status === 'no_show') continue;
 
-            const entry = map[res.eventId] ?? {confirmed: 0, total: 0};
+            const entry = map[res.eventId] ?? {confirmed: 0, total: 0, waiting: 0};
             entry.total += res.guestsCount;
 
             if (res.status === 'checked_in') {
                 entry.confirmed += res.guestsCount;
+            } else if (res.status === 'waiting') {
+                entry.waiting += res.guestsCount;
             }
 
             map[res.eventId] = entry;
@@ -199,6 +207,7 @@ function EventsPage(): React.JSX.Element {
             if (counts) {
                 evt.guestsConfirmed = counts.confirmed;
                 evt.guestsTotal = counts.total;
+                evt.guestsWaiting = counts.waiting;
             }
 
             // Resolve floor map name: from Event doc (createEventWithSnapshot) or from floorMapSnapshotId via floor maps
@@ -298,6 +307,7 @@ function EventsPage(): React.JSX.Element {
     );
 
     const isEmpty = searchedEvents.length === 0;
+    const tabColor = activeTab === 'active' ? 'success.light' : 'primary.main';
 
     // ── Error state ──
     //
@@ -434,20 +444,38 @@ function EventsPage(): React.JSX.Element {
                         <Tabs
                             value={eventTabs.indexOf(activeTab)}
                             onChange={handleTabChange}
-                            textColor='primary'
-                            indicatorColor='primary'
+                            textColor='inherit'
+                            slotProps={{indicator: {sx: {height: 3, borderRadius: 2, bgcolor: tabColor}}}}
                             sx={{
-                                minHeight: 36,
+                                minHeight: 44,
                                 '& .MuiTab-root': {
                                     textTransform: 'none',
                                     fontWeight: 600,
-                                    minHeight: 36,
+                                    minHeight: 44,
                                     py: 0.5,
-                                    px: 2,
+                                    px: {xs: 1.25, sm: 2},
+                                    color: 'text.secondary',
+                                    opacity: 1,
+                                    '&.Mui-selected': {color: tabColor},
                                 },
                             }}
                         >
-                            <Tab label='Active' icon={<StarBorder sx={{fontSize: 16}} />} iconPosition='start' />
+                            <Tab
+                                label='Active'
+                                iconPosition='start'
+                                icon={(
+                                    <Box component='span' sx={{display: 'inline-flex', alignItems: 'center', gap: 1.25}}>
+                                        <Box
+                                            component='span'
+                                            sx={{
+                                                width: 8, height: 8, ml: 0.5, borderRadius: '50%', bgcolor: 'success.light',
+                                                boxShadow: ({palette}) => `0 0 0 5px ${alpha(palette.success.main, 0.18)}`,
+                                            }}
+                                        />
+                                        <CalendarTodayOutlined sx={{fontSize: 16}} />
+                                    </Box>
+                                )}
+                            />
                             <Tab label='Upcoming' icon={<BoltOutlined sx={{fontSize: 16}} />} iconPosition='start' />
                             {!hidePastTab && (
                                 <Tab label='Past' icon={<HistoryOutlined sx={{fontSize: 16}} />} iconPosition='start' />
@@ -461,6 +489,13 @@ function EventsPage(): React.JSX.Element {
             {successMessage && (
                 <Container maxWidth='lg' sx={{pt: 2.5}}>
                     <SuccessBanner message={successMessage} onClose={clearSuccessMessage} />
+                </Container>
+            )}
+
+            {/* A failed card action; a failed save shows inside the form instead. */}
+            {createError && !dialogOpen && (
+                <Container maxWidth='lg' sx={{pt: 2.5}}>
+                    <ErrorBanner message={createError} onClose={clearCreateError} />
                 </Container>
             )}
 
@@ -494,6 +529,8 @@ function EventsPage(): React.JSX.Element {
                                     onEdit={() => handleEditEvent(eventItem)}
                                     onSetActive={() => handleSetActiveFromCard(eventItem)}
                                     onDelete={() => handleDeleteFromCard(eventItem)}
+                                    savingCategory={savingCategoryId === eventItem.id}
+                                    onCategoryChange={(category) => handleCategoryChange(eventItem.id, category)}
                                 />
                             ))}
                         </Box>
@@ -524,7 +561,7 @@ function EventsPage(): React.JSX.Element {
                 })}
                 onClose={() => {
                     if (isAddMode || isEditMode) closeRouteDialog();
-                    else closeForm();
+                    closeForm();
                 }}
                 isDeleting={isDeleting}
                 submitError={createError}
@@ -535,7 +572,7 @@ function EventsPage(): React.JSX.Element {
                 open={Boolean(deleteTarget)}
                 eventName={deleteTarget?.name ?? ''}
                 isSubmitting={isDeleting}
-                submitError={null}
+                submitError={deleteError}
                 onClose={closeDeleteDialog}
                 onConfirm={handleDeleteConfirm}
             />

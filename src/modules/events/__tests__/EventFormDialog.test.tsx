@@ -317,6 +317,30 @@ describe('EventFormDialog', () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
+    test('asks before closing a changed form and closes only after Yes', async () => {
+        const onClose = vi.fn();
+        renderDialog({event: mockEvent, onClose});
+        fireEvent.change(screen.getByRole('textbox', {name: /event name/i}), {target: {value: 'New name'}});
+
+        fireEvent.click(screen.getByText('Cancel'));
+        expect(screen.getByText(/You have unsaved changes/)).toBeInTheDocument();
+        expect(onClose).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Yes'}));
+        expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    test('Reset brings back the saved values of an existing event', async () => {
+        renderDialog({event: mockEvent});
+        const nameInput = screen.getByRole('textbox', {name: /event name/i});
+        fireEvent.change(nameInput, {target: {value: 'New name'}});
+
+        fireEvent.click(screen.getByText('Reset'));
+
+        expect(nameInput).toHaveValue('Test Night');
+        await waitFor(() => expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled());
+    });
+
     test('does not show delete button in create mode', () => {
         renderDialog();
 
@@ -356,6 +380,57 @@ describe('EventFormDialog', () => {
         expect(screen.getByText('Create a floor map or activate the existing one to enable this field.')).toBeInTheDocument();
     });
 
+    test('submits the category picked from the list and keeps an older typed one selectable', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({event: {...mockEvent, category: 'club-night', floorMapSnapshotId: 'fm-1'}, onSubmit});
+
+        const select = screen.getByRole('combobox', {name: /category/i});
+        expect(select).toHaveTextContent('club-night');
+
+        fireEvent.mouseDown(select);
+        expect(screen.getByRole('option', {name: 'club-night'})).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('option', {name: 'Wedding'}));
+        fireEvent.click(screen.getByText('Save'));
+
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({category: 'Wedding'})));
+    });
+
+    test('keeps the floor map of an existing event selected after it was deactivated', async () => {
+        const onSubmit = vi.fn();
+        mockUseFloorMapsByVenue.mockReturnValue({
+            data: [{id: 'fm-1', name: 'Main Floor', activeMap: false}, {id: 'fm-2', name: 'Old Floor', activeMap: false}],
+        });
+        renderDialog({event: {...mockEvent, floorMapSnapshotId: 'fm-1'}, onSubmit});
+
+        const select = screen.getByLabelText('Select floor map *');
+        expect(select).toHaveTextContent('Main Floor (inactive)');
+        expect(select).not.toHaveAttribute('aria-disabled', 'true');
+
+        fireEvent.mouseDown(select);
+        expect(screen.getAllByRole('option')).toHaveLength(1);
+
+        fireEvent.change(screen.getByRole('textbox', {name: /event name/i, hidden: true}), {target: {value: 'New name'}});
+        fireEvent.click(screen.getByText('Save'));
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({name: 'New name', floorMapId: 'fm-1'})));
+    });
+
+    test('shows the floor map of an event that uses its own copy', () => {
+        mockUseFloorMapsByVenue.mockReturnValue({data: []});
+        renderDialog({event: {...mockEvent, floorMapSnapshotId: 'copy-1', floorMapName: 'Summer Terrace'}});
+
+        expect(screen.getByLabelText('Select floor map *')).toHaveTextContent('Summer Terrace');
+    });
+
+    test('keeps Save disabled for an existing event while a mandatory field is empty', () => {
+        mockUseFloorMapsByVenue.mockReturnValue({data: []});
+        renderDialog({event: mockEvent});
+
+        fireEvent.change(screen.getByRole('textbox', {name: /event name/i}), {target: {value: 'New name'}});
+
+        expect(screen.getByLabelText('Select floor map *')).toBeDisabled();
+        expect(screen.getByText('Save').closest('button')).toBeDisabled();
+    });
+
     test('hides inactive floor maps from dropdown', () => {
         mockUseFloorMapsByVenue.mockReturnValue({
             data: [
@@ -381,7 +456,7 @@ describe('EventFormDialog', () => {
 
         // Text fields disabled
         expect(screen.getByRole('textbox', {name: /event name/i})).toBeDisabled();
-        expect(screen.getByRole('textbox', {name: /category/i})).toBeDisabled();
+        expect(screen.getByRole('combobox', {name: /category/i})).toHaveAttribute('aria-disabled', 'true');
         expect(getPickerInput('Event Date')).toBeDisabled();
         expect(getPickerInput('Event Time')).toBeDisabled();
 

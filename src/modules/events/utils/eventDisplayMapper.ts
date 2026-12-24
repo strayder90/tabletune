@@ -56,6 +56,7 @@ export function mapFirestoreEventToDisplayData(
         status: EVENT_STATUS_DISPLAY_MAP[event.status] || 'draft',
         guestsConfirmed: 0,
         guestsTotal: 0,
+        guestsWaiting: 0,
         hasFloorMap: !!event.floorMapSnapshotId,
         floorMapName: event.floorMapName ?? '',
         isActive: event.isActive ?? false,

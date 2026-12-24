@@ -46,9 +46,10 @@ export function useExampleForm() {
 - `<FormDialog onSubmit={handleSubmit(submit)} busy={isSubmitting} error={submitError} actions={<EntityFormActions … />}>` supplies
   the frame, header, `<form noValidate>`, scrolling, progress bar and error banner, and ignores a submit while busy. `FormDialogTitle` is
   the old header; don't use it in new forms.
-- Fields are `FormField` (label and icon above the input, also for selects and as an `Autocomplete` input), switches are
-  `FormSwitch`, grouped controls go in a `FormSection`. Confirm deleting with `ConfirmDeleteDialog` and `useConfirmation`,
-  rendered next to the form dialog rather than inside it.
+- Fields are `FormField` (label and icon above the input, also for selects and as an `Autocomplete` input), dates are
+  `FormDatePicker`, times are `FormTimePicker` with an `Icon`, switches are `FormSwitch`, grouped controls go in a
+  `FormSection`. Confirm deleting with `ConfirmDeleteDialog`, other losses such as unsaved changes with `ConfirmDialog`,
+  both with `useConfirmation` and rendered next to the form dialog rather than inside it.
 - Text fields: `{...register('name')}` with `error` and `helperText`. Pickers, `Select`, `Switch`, `Autocomplete`:
   `Controller`, or `setValue` with `shouldDirty: true`.
 - Field errors go in `helperText`; server errors go in an `ErrorBanner` (never MUI's `Alert`).

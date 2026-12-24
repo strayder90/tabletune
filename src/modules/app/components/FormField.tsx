@@ -4,6 +4,7 @@ import type {TextFieldProps} from '@mui/material';
 import type {SvgIconComponent} from '@mui/icons-material';
 
 import FormFieldLabel from '@modules/app/components/FormFieldLabel';
+import {scrollableMenuPaper} from '@utils/mui/thinScrollbar';
 
 type FormFieldProps = Omit<TextFieldProps, 'label' | 'sx'> & {
     label: string;
@@ -20,9 +21,11 @@ function FormField({label, Icon, id: givenId, slotProps, ...props}: FormFieldPro
     const labelId = `${id}-label`;
 
     return (
-        <Stack spacing={0.75} sx={{minWidth: 0}}>
+        <Stack sx={{minWidth: 0}}>
             {/* A select is not a labelable element; it is named through `labelId` instead. */}
-            <FormFieldLabel label={label} Icon={Icon} id={labelId} htmlFor={props.select ? undefined : id} required={props.required} />
+            <FormFieldLabel Icon={Icon} id={labelId} htmlFor={props.select ? undefined : id} required={props.required}>
+                {label}
+            </FormFieldLabel>
             <TextField
                 {...props}
                 id={id}
@@ -40,6 +43,7 @@ function FormField({label, Icon, id: givenId, slotProps, ...props}: FormFieldPro
                         MenuProps: {
                             anchorOrigin: {vertical: 'top', horizontal: 'left'},
                             transformOrigin: {vertical: 'bottom', horizontal: 'left'},
+                            slotProps: {paper: {sx: scrollableMenuPaper}},
                         },
                         ...slotProps?.select,
                     },

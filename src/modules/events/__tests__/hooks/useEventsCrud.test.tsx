@@ -1033,6 +1033,17 @@ describe('useEventsCrud', () => {
         expect(result.current.isFormOpen).toBe(true);
     });
 
+    test('handleCategoryChange writes only the category and surfaces a failure', () => {
+        const {result} = renderHook(() => useEventsCrud(), {wrapper: createWrapper()});
+
+        act(() => result.current.handleCategoryChange('evt-1', 'Wedding'));
+        const [payload, options] = mockUpdateMutate.mock.calls.at(-1) as [unknown, {onError: (error: Error) => void}];
+        expect(payload).toEqual({eventId: 'evt-1', data: {category: 'Wedding'}});
+
+        act(() => options.onError(new Error('Update failed')));
+        expect(result.current.createError).toBe('Update failed');
+    });
+
     test('handleSubmit on create error surfaces the message', () => {
         const {result} = renderHook(() => useEventsCrud(), {wrapper: createWrapper()});
 

@@ -29,15 +29,6 @@ export const statusColors: Record<EventDisplayStatus, string> = {
     completed: '#94A3B8',
 };
 
-// ── Status background colors (soft) ──
-
-export const statusBackgroundColors: Record<EventDisplayStatus, string> = {
-    draft: 'rgba(245, 158, 11, 0.12)',
-    confirmed: 'rgba(34, 197, 94, 0.12)',
-    cancelled: 'rgba(239, 68, 68, 0.12)',
-    completed: 'rgba(148, 163, 184, 0.12)',
-};
-
 // ── Accent color hex values ──
 
 export const accentColorValues: Record<EventAccentColor, string> = {

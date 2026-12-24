@@ -87,7 +87,7 @@ loaded, or the venues read failed) a create is a no-op rather than a write again
 | Component           | File                                                  | Purpose                                                                                                  |
 |---------------------|-------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
 | `EventsPage`        | `src/modules/events/pages/EventsPage.tsx`             | Page orchestrator — header, tabs, search, card list, load more, floor map dialog, CRUD dialogs, snackbar |
-| `EventCard`         | `src/modules/events/components/EventCard.tsx`         | Rich card with date block, metadata, category pill, guest count, status badge, 3-dot menu (Edit/Activate/Delete) |
+| `EventCard`         | `src/modules/events/components/EventCard.tsx`         | Rich card with date block, metadata, category dropdown, guest count, status badge, 3-dot menu (Edit/Activate/Delete) |
 | `EventFormDialog`   | `src/modules/events/components/EventFormDialog.tsx`   | Combined create/edit dialog with compact single-stack layout (RHF + Zod, manual validation)              |
 | `DeleteEventDialog` | `src/modules/events/components/DeleteEventDialog.tsx` | Confirmation dialog for delete                                                                           |
 | `SegmentedTabs`     | `src/modules/events/components/SegmentedTabs.tsx`     | Three-tab toggle: Upcoming / All Events / Past Events                                                    |
@@ -99,19 +99,22 @@ loaded, or the venues read failed) a create is a no-op rather than a write again
 ### Create
 
 - **Add Event** button opens `EventFormDialog` in create mode
-- Compact layout (no section headers, spacing 1.5):
-    - **Name** (required)
-    - **Status** dropdown: defaults to Draft (orange), options: Draft → Confirmed → Completed → Cancelled
-    - **Category** free-text (optional, e.g. "Special Event", "Wedding")
-    - **Venue** dropdown (filtered to user's assigned venues)
-    - **Start Date / Start Time** (side-by-side on mobile)
-    - **End Date / End Time** (side-by-side on mobile)
-    - **Min / Max Capacity** (side-by-side number inputs, optional 0+)
-    - **Description** (multiline, optional)
-    - **Cover Image URL** (optional, compact zone)
-- Venue dropdown in EventFormDialog is filtered to venues the current user has access to (via `currentAppUser.venueIds`)
-- Footer: Cancel (outlined) | Reset (warning orange) | Save/Create (contained)
-- Unsaved changes protection via `window.confirm` on close with dirty form
+- Built from the shared form parts in `src/modules/app/components/` (`FormDialog`, `FormField`, `FormDatePicker`,
+  `FormTimePicker`, `EntityFormActions`), with the label above each field. Fields, in order:
+    - **Event Name** (required) and **Description** (multiline, optional)
+    - **Event Date / Event Time** side by side (required; today and 00:00 for a new event)
+    - **Event Status**: defaults to Draft, options Draft, Confirmed, Completed, Cancelled
+    - **Category** dropdown (optional; the list is `EVENT_CATEGORIES` in `utils/eventCategories.ts`, and an older typed
+      category stays selectable for its event)
+    - **Min / Max Capacity** (optional, 0 or more)
+    - **Floor map** (required; active floor maps of the event's venue, plus the one an existing event already uses, marked
+      "(inactive)" when it was deactivated)
+    - **Cover image** (optional; `EventCoverField`, choose a file or drop it)
+- Footer: Cancel | Reset | Create, or Save when editing. **Reset** brings back the starting values: the defaults for a new
+  event, the saved values for an existing one
+- Create and Save stay disabled until every required field is filled; Save also needs a change
+- Closing a changed form asks first ("Unsaved Changes", No / Yes)
+- A failed save shows an error banner under the header
 - Success: Snackbar "Event created successfully"
 
 #### Loading & Full-Form Disable Behavior
@@ -124,17 +127,13 @@ loaded, or the venues read failed) a create is a no-op rather than a write again
 
 - 3-dot menu → Edit → opens `EventFormDialog` in edit mode, pre-populated with existing values
 - Same compact layout as create
-- Footer: Cancel (outlined) | Reset (warning orange) | Save (contained) — house action-row pattern (size `small`, no icons)
 - Save triggers partial update via `formValuesToUpdate` mapper
 - Success: Snackbar "Event updated successfully"
 
 ### Delete
 
-- Two paths:
-    1. EventCard 3-dot menu → Delete → opens `DeleteEventDialog`
-    2. Edit dialog → Delete Event button → closes form, then opens `DeleteEventDialog`
-- Confirmation shows event name, "cannot be undone" warning
-- Error state: Alert inside dialog for mutation failures
+- EventCard 3-dot menu → Delete → opens `DeleteEventDialog` (the shared `ConfirmDeleteDialog`)
+- The confirmation shows the event name; a failed delete shows an error banner inside the dialog
 - Success: Snackbar "Event deleted successfully"
 - Query invalidation: `eventKeys.all` on success
 
@@ -198,20 +197,19 @@ Rendered via the shared `PageHeader` component; the shell, header rhythm, and sc
 - **Tabs:** Active (active events), Upcoming (today or later, inactive events), Past (earlier, inactive events).
   Staff and Hostess do not see the Past tab.
 
-### EventCard Layout (Desktop)
+### EventCard Layout
 
-The EventCard is structured as a vertical column with distinct sections:
+Same on phones and desktop (`EventCard`, with `EventCardMenu`, `EventCategoryPicker` and `EventCardDetail`). The status
+colour draws the left edge and the status badge.
 
-**Top row (flex row, `gap: 20px`):**
-- **Date block** (left): 70×70px rounded rectangle with month abbreviation (10px, uppercase) and day number (22px, bold), colored by event date accent
-- **Center info** (flex: 1): Title + metadata
-  - **Title:** Single line with `whiteSpace: 'nowrap'`, `overflow: 'hidden'`, `textOverflow: 'ellipsis'`. Font size: 14px mobile / 16px desktop, weight 700
-  - **Metadata row:** Date with calendar icon + Start time with clock icon (no end time, which always showed `23:59`). No venue row. Stacked vertically on mobile, horizontal on desktop
-- **MoreVert button** (top right): `IconButton` with 3-dot menu (Edit/Activate/Delete)
+- **Top:** date block (month and day; red when an active event is in the past), name, date and start time, an "Active" badge
+  for the active event, and the round 3-dot menu
+- **Middle:** category (left) and floor map name (right). With `events` UPDATE the category is a dropdown that saves at once
+  ("Category updated"); without it, and always for the floor map, it is plain text
+- **Bottom:** checked-in / total guests and the status badge. The total includes the wait list and leaves out cancelled
+  bookings and no-shows; the info icon shows the breakdown (`EventGuestCount`)
 
-**Bottom section** (separated by divider with `pt: 12px`):
-- **Row 1:** Category chip (left, 11px font, small padding `3px 10px`) + Guest count (right, `ml: auto`, 17px bold number)
-- **Row 2:** Status badge (right, `justifyContent: flex-end`, 11px font, small padding `3px 10px`)
+A failed card action (category or activation) shows an error banner above the list.
 
 ### Active Tab — Info Banner
 

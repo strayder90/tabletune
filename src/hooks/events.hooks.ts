@@ -130,7 +130,9 @@ export function useUpdateEvent(): UseMutationResult<
         mutationFn: ({eventId, data}) => eventService.updateEvent(eventId, data),
         onSuccess: (_data, variables) => {
             queryClient.invalidateQueries({queryKey: eventKeys.detail(variables.eventId)});
-            queryClient.invalidateQueries({queryKey: eventKeys.all});
+
+            // Waiting for the refetch keeps a form open until the page shows the new values.
+            return queryClient.invalidateQueries({queryKey: eventKeys.all});
         },
     });
 }

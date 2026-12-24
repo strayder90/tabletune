@@ -1,23 +1,12 @@
 import React from 'react';
-import {
-    Box,
-    Button,
-    Chip,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Divider,
-    IconButton,
-    LinearProgress,
-    Stack,
-    TextField, type Theme,
-    Typography,
-} from '@mui/material';
-import {Close as CloseIcon} from '@mui/icons-material';
-import {alpha, useTheme} from '@mui/material/styles';
+import {Chip, Stack, Typography} from '@mui/material';
+import {AdminPanelSettingsOutlined, BadgeOutlined, NotesOutlined} from '@mui/icons-material';
+import {alpha} from '@mui/material/styles';
 
-import {dialogPaperSx, dialogSlotProps} from '@constants';
+import EntityFormActions from '@modules/app/components/EntityFormActions';
+import FormDialog from '@modules/app/components/FormDialog';
+import FormField from '@modules/app/components/FormField';
+import GradientAvatar from '@modules/app/components/GradientAvatar';
 import {
     CAPABILITY_DEFS,
     CRUD_RESOURCE_DEFS,
@@ -62,7 +51,6 @@ function RoleFormDialog({
     onClose,
     onSubmit,
 }: RoleFormDialogProps): React.JSX.Element {
-    const theme = useTheme();
     const isEditMode = Boolean(role);
 
     const {
@@ -99,225 +87,101 @@ function RoleFormDialog({
 
     const selectedCount = isEditMode ? totalSelected() : 0;
 
+    const handleClose = () => {
+        if (!isSubmitting) onClose();
+    };
+
     return (
-        <Dialog
+        <FormDialog
             open={open}
-            onClose={onClose}
-            maxWidth='sm'
-            fullWidth
-            data-testid='role-form-dialog'
-            slotProps={{
-                ...dialogSlotProps,
-                paper: {
-                    sx: (theme: Theme) => ({
-                        ...dialogPaperSx(theme),
-                        borderRadius: 2,
-                        bgcolor: 'background.paper',
-                        maxHeight: {xs: '82dvh', sm: '82dvh'},
-                        m: {xs: 1, sm: 2},
-                    }),
-                },
-            }}
-        >
-            {isSubmitting && (
-                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
-            )}
-
-            <DialogTitle sx={{px: 3, pt: 2.5}}>
-                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5}}>
-                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0}}>
-                        <Box sx={{minWidth: 0}}>
-                            <Box sx={{display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap'}}>
-                                <Typography
-                                    variant='h5'
-                                    sx={{fontWeight: 700, fontSize: {xs: '1.125rem', sm: '1.25rem'}, letterSpacing: '-0.02em'}}
-                                >
-                                    Edit Role
-                                </Typography>
-                                <Chip
-                                    size='small'
-                                    label={`${selectedCount} actions`}
-                                    data-testid='permissions-counter'
-                                    aria-live='polite'
-                                    aria-label={`${selectedCount} actions selected`}
-                                    sx={{
-                                        height: 22,
-                                        fontWeight: 600,
-                                        fontSize: '0.75rem',
-                                        bgcolor: alpha(theme.palette.primary.main, 0.12),
-                                        color: 'primary.main',
-                                        '& .MuiChip-label': {px: 1},
-                                    }}
-                                />
-                            </Box>
-                            <Typography variant='body2' sx={{mt: '5px', color: 'text.disabled'}}>
-                                Update the role details and permissions.
-                            </Typography>
-                        </Box>
-                    </Box>
-                    <IconButton
-                        onClick={onClose}
+            title='Edit Role'
+            description={(
+                <>
+                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                        Update the role details and permissions.
+                    </Typography>
+                    <Chip
                         size='small'
+                        label={`${selectedCount} actions`}
+                        data-testid='permissions-counter'
+                        aria-live='polite'
+                        aria-label={`${selectedCount} actions selected`}
                         sx={{
-                            color: 'text.disabled',
-                            '&:hover': {color: 'text.primary'},
-                            transition: 'color 0.2s ease',
+                            alignSelf: 'flex-start',
+                            height: 22,
+                            fontWeight: 600,
+                            fontSize: '0.75rem',
+                            bgcolor: ({palette}) => alpha(palette.primary.main, 0.12),
+                            color: 'primary.main',
+                            '& .MuiChip-label': {px: 1},
                         }}
-                        aria-label='Close dialog'
-                    >
-                        <CloseIcon />
-                    </IconButton>
-                </Box>
-            </DialogTitle>
+                    />
+                </>
+            )}
+            avatar={<GradientAvatar><AdminPanelSettingsOutlined /></GradientAvatar>}
+            busy={isSubmitting}
+            closeDisabled={isSubmitting}
+            error={submitError ?? permissionError}
+            onClose={handleClose}
+            onSubmit={handleSubmit(onSubmit)}
+            actions={(
+                <EntityFormActions
+                    editing
+                    submitting={isSubmitting}
+                    saveDisabled={isSubmitting || !formState.isDirty}
+                    onClose={handleClose}
+                />
+            )}
+        >
+            <FormField
+                label='Role Name'
+                Icon={BadgeOutlined}
+                {...register('name')}
+                required
+                placeholder='Enter role name'
+                error={Boolean(formState.errors.name)}
+                helperText={formState.errors.name?.message}
+                disabled={isSubmitting}
+                autoFocus
+            />
 
-            <Box
-                component='form'
-                onSubmit={handleSubmit(onSubmit)}
-                noValidate
-                sx={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    flex: '1 1 auto',
-                    minHeight: 0,
-                }}
-            >
-                <DialogContent
-                    sx={{
-                        px: {xs: 2, sm: 3},
-                        pt: 1,
-                        pb: {xs: 2, sm: 1},
-                        flex: 1,
-                        minHeight: 0,
-                        display: 'flex',
-                        flexDirection: 'column',
-                        overflowY: 'visible',
-                    }}
-                >
-                    {submitError && (
-                        <Typography variant='body2' color='error' sx={{mb: 1.5, fontWeight: 600}}>
-                            {submitError}
-                        </Typography>
-                    )}
+            <FormField
+                label='Description'
+                Icon={NotesOutlined}
+                {...register('description')}
+                disabled={isSubmitting}
+                multiline
+                minRows={2}
+                placeholder='Describe this role...'
+                error={Boolean(formState.errors.description)}
+                helperText={formState.errors.description?.message}
+            />
 
-                    <Stack spacing={2} sx={{flexShrink: 0}}>
-                        {/* Name */}
-                        <TextField
-                            label='Role Name'
-                            {...register('name')}
-                            fullWidth
-                            required
-                            size='small'
-                            placeholder='Enter role name'
-                            error={!!formState.errors.name}
-                            helperText={formState.errors.name?.message}
-                            disabled={isSubmitting}
-                            autoFocus
+            <Stack data-testid='permission-groups' role='region' aria-label='Permission groups' spacing={1.5}>
+                {groupRows.map(({group, crudRows, capRows, visibleActions}) => {
+                    // Auto-expand in edit mode when the group has any selection
+                    const {selected} = groupCounts(crudRows, capRows, visibleActions);
+
+                    return (
+                        <PermissionGroupCard
+                            key={group.id}
+                            groupId={group.id}
+                            crudRows={crudRows}
+                            capRows={capRows}
+                            permissions={permissions}
+                            capabilities={capabilities}
+                            isSubmitting={isSubmitting}
+                            defaultOpen={isEditMode && selected > 0}
+                            visibleActions={visibleActions}
+                            onToggleCrudAction={toggleCrudAction}
+                            onToggleCrudAll={toggleCrudAll}
+                            onToggleCapability={toggleCapability}
+                            onToggleGroup={() => toggleGroup(crudRows, capRows, visibleActions)}
                         />
-
-                        {/* Description */}
-                        <TextField
-                            label='Description'
-                            {...register('description')}
-                            fullWidth
-                            disabled={isSubmitting}
-                            multiline
-                            minRows={3}
-                            size='small'
-                            placeholder='Describe this role...'
-                            error={!!formState.errors.description}
-                            helperText={formState.errors.description?.message}
-                        />
-                    </Stack>
-
-                    <Divider sx={{borderColor: 'divider', my: 1}} />
-
-                    {/* Permissions error */}
-                    {permissionError && (
-                        <Typography variant='body2' color='error' sx={{mb: 0.5, fontWeight: 600, flexShrink: 0}}>
-                            {permissionError}
-                        </Typography>
-                    )}
-
-                    {/* Scroll container — the ONLY scroll area inside the dialog */}
-                    <Box
-                        data-testid='permissions-scroll'
-                        role='region'
-                        aria-label='Permission groups'
-                        sx={(scrollTheme) => ({
-                            flex: 1,
-                            minHeight: 0,
-                            overflowY: 'auto',
-                            overflowX: 'hidden',
-                            '&::-webkit-scrollbar': {width: 6, height: 6},
-                            '&::-webkit-scrollbar-track': {backgroundColor: 'transparent'},
-                            '&::-webkit-scrollbar-thumb': {
-                                backgroundColor: scrollTheme.palette.borderLight,
-                                borderRadius: 3,
-                                '&:hover': {backgroundColor: scrollTheme.palette.borderPrimary},
-                            },
-                            scrollbarWidth: 'thin',
-                            scrollbarColor: `${scrollTheme.palette.borderLight} transparent`,
-                        })}
-                    >
-                        <Stack spacing={1.5}>
-                            {groupRows.map(({group, crudRows, capRows, visibleActions}) => {
-                                // Auto-expand in edit mode when the group has any selection
-                                const {selected} = groupCounts(crudRows, capRows, visibleActions);
-
-                                return (
-                                    <PermissionGroupCard
-                                        key={group.id}
-                                        groupId={group.id}
-                                        crudRows={crudRows}
-                                        capRows={capRows}
-                                        permissions={permissions}
-                                        capabilities={capabilities}
-                                        isSubmitting={isSubmitting}
-                                        defaultOpen={isEditMode && selected > 0}
-                                        visibleActions={visibleActions}
-                                        onToggleCrudAction={toggleCrudAction}
-                                        onToggleCrudAll={toggleCrudAll}
-                                        onToggleCapability={toggleCapability}
-                                        onToggleGroup={() => toggleGroup(crudRows, capRows, visibleActions)}
-                                    />
-                                );
-                            })}
-                        </Stack>
-                    </Box>
-                </DialogContent>
-
-                <DialogActions
-                    sx={{
-                        justifyContent: {xs: 'stretch', sm: 'flex-end'},
-                        flexShrink: 0,
-                        px: {xs: 2, sm: 3},
-                        pb: 2,
-                        pt: 1.5,
-                        borderTop: '1px solid',
-                        borderColor: 'rgba(255, 255, 255, 0.22)',
-                    }}
-                >
-                        <Button
-                            onClick={onClose}
-                            variant='outlined'
-                            disabled={isSubmitting}
-                            size='small'
-                            fullWidth
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            type='submit'
-                            variant='contained'
-                            disabled={isSubmitting || !formState.isDirty}
-                            size='small'
-                            fullWidth
-                        >
-                            {isSubmitting ? 'Saving...' : 'Save'}
-                        </Button>
-                </DialogActions>
-            </Box>
-        </Dialog>
+                    );
+                })}
+            </Stack>
+        </FormDialog>
     );
 }
 

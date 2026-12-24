@@ -4,6 +4,7 @@ import {Box, DialogContent, Stack} from '@mui/material';
 import AppBanner from '@modules/app/components/AppBanner';
 import AppDialog from '@modules/app/components/AppDialog';
 import DialogHeader from '@modules/app/components/DialogHeader';
+import {thinScrollbar} from '@utils/mui/thinScrollbar';
 
 interface FormDialogProps {
     open: boolean;
@@ -43,7 +44,10 @@ function FormDialog({
                     role='region'
                     aria-label={`${title} fields`}
                     tabIndex={0}
-                    sx={{px: 2, py: 1.5, borderColor: 'borderPrimary', borderBottom: 0}}
+                    sx={{
+                        px: 2, py: 1.5, borderColor: 'borderPrimary', borderBottom: 0,
+                        ...thinScrollbar,
+                    }}
                 >
                     <Stack spacing={1.5}>{children}</Stack>
                 </DialogContent>

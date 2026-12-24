@@ -1,20 +1,24 @@
 import {useState} from 'react';
 import dayjs from 'dayjs';
+import type {SvgIconComponent} from '@mui/icons-material';
 import {TimePicker} from '@mui/x-date-pickers/TimePicker';
 
+import {formPickerSlotProps} from '@modules/app/components/formPickerSlotProps';
 import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
 
 interface FormTimePickerProps {
     label: string;
+    /** Puts the label above the field, as in `FormField`. Without it the label floats inside, for tight rows. */
+    Icon?: SvgIconComponent;
     value: string;
     onChange: (value: string) => void;
     options: Parameters<typeof compactPickerSlotProps>[0];
     closeOnAccept?: boolean;
 }
 
-function FormTimePicker({label, value, onChange, options, closeOnAccept = false}: FormTimePickerProps) {
+function FormTimePicker({label, Icon, value, onChange, options, closeOnAccept = false}: FormTimePickerProps) {
     const [open, setOpen] = useState(false);
-    const slotProps = compactPickerSlotProps(options);
+    const slotProps = Icon ? formPickerSlotProps(Icon, options) : compactPickerSlotProps(options);
 
     return (
         <TimePicker

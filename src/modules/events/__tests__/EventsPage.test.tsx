@@ -947,6 +947,8 @@ describe('EventsPage', () => {
                 {id: 'r1', eventId: event.id, venueId: event.venueId, guestsCount: 2, status: 'checked_in'},
                 {id: 'r2', eventId: event.id, venueId: event.venueId, guestsCount: 5, status: 'cancelled'},
                 {id: 'r3', eventId: event.id, venueId: event.venueId, guestsCount: 9, status: 'no_show'},
+                {id: 'r4', eventId: event.id, venueId: event.venueId, guestsCount: 4, status: 'confirmed'},
+                {id: 'r5', eventId: event.id, venueId: event.venueId, guestsCount: 1, status: 'waiting'},
             ],
             isLoading: false,
             isError: false,
@@ -962,7 +964,7 @@ describe('EventsPage', () => {
 
         renderEventsPage();
 
-        expect(screen.getByText('/ 2')).toBeInTheDocument();
+        expect(screen.getByText('/ 7')).toBeInTheDocument();
         expect(screen.getByText('Main Floor')).toBeInTheDocument();
 
         fireEvent.click(screen.getByText('Mapped Event'));

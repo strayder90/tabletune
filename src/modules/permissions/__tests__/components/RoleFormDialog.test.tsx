@@ -309,7 +309,7 @@ describe('RoleFormDialog', () => {
     test('exposes a labelled scroll region for the permission groups', () => {
         renderDialog();
 
-        const region = screen.getByTestId('permissions-scroll');
+        const region = screen.getByTestId('permission-groups');
         expect(region).toHaveAttribute('role', 'region');
         expect(region).toHaveAttribute('aria-label', 'Permission groups');
     });

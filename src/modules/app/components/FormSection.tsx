@@ -27,7 +27,7 @@ function FormSection({title, description, Icon, action, collapsible = false, chi
                 <Typography variant='caption' noWrap={collapsible} sx={{display: 'block', color: 'text.secondary'}}>{description}</Typography>
             </Box>
             {action}
-            {collapsible && <ExpandMore sx={{color: 'text.primary', transition: 'transform 0.2s', transform: expanded ? 'rotate(180deg)' : 'none'}} />}
+            {collapsible && <ExpandMore sx={{color: 'text.primary', transition: 'transform 0.2s', transform: expanded ? 'none' : 'rotate(-90deg)'}} />}
         </Stack>
     );
     const content = children && <Box sx={{px: 1.75, pb: 1.5}}>{children}</Box>;

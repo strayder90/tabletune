@@ -27,6 +27,7 @@ const mockEvent: EventDisplayData = {
     status: 'confirmed',
     guestsConfirmed: 45,
     guestsTotal: 200,
+    guestsWaiting: 12,
     hasFloorMap: false,
     isActive: false,
 };
@@ -44,6 +45,7 @@ const mockEventDraft: EventDisplayData = {
     status: 'draft',
     guestsConfirmed: 10,
     guestsTotal: 80,
+    guestsWaiting: 0,
     hasFloorMap: true,
     isActive: false,
 };
@@ -61,6 +63,7 @@ const mockEventCancelled: EventDisplayData = {
     status: 'cancelled',
     guestsConfirmed: 5,
     guestsTotal: 50,
+    guestsWaiting: 0,
     hasFloorMap: false,
     isActive: false,
 };
@@ -330,6 +333,57 @@ describe('EventCard', () => {
 
         const block = screen.getByTestId('event-date-block');
         expect(getComputedStyle(block).boxShadow).toBe('');
+    });
+
+    test('explains the guest count on tap without opening the event', async () => {
+        const onClick = vi.fn();
+        renderEventCard(mockEvent, onClick);
+        const info = screen.getByRole('button', {name: 'About guests'});
+
+        fireEvent.mouseOver(info);
+        fireEvent.click(info);
+
+        const tooltip = await screen.findByRole('tooltip');
+        expect(tooltip).toHaveTextContent('Checked in:45 guests');
+        expect(tooltip).toHaveTextContent('Booked, not here yet:143 guests');
+        expect(tooltip).toHaveTextContent('Wait list:12 guests');
+        expect(onClick).not.toHaveBeenCalled();
+    });
+
+    describe('changing the category', () => {
+        function renderWithCategory(onCategoryChange = vi.fn()) {
+            const onClick = vi.fn();
+            render(<ThemeProvider><EventCard event={mockEvent} onClick={onClick} onCategoryChange={onCategoryChange} /></ThemeProvider>);
+
+            return {onClick, onCategoryChange};
+        }
+
+        test('reports the picked category without opening the event', () => {
+            const {onClick, onCategoryChange} = renderWithCategory();
+
+            fireEvent.click(screen.getByRole('button', {name: /change category/i}));
+            fireEvent.click(screen.getByRole('menuitem', {name: 'Wedding'}));
+
+            expect(onCategoryChange).toHaveBeenCalledWith('Wedding');
+            expect(onClick).not.toHaveBeenCalled();
+        });
+
+        test('does not save when the current category is picked again', () => {
+            const {onCategoryChange} = renderWithCategory();
+
+            fireEvent.click(screen.getByRole('button', {name: /change category/i}));
+            fireEvent.click(screen.getByRole('menuitem', {name: 'Entertainment'}));
+
+            expect(onCategoryChange).not.toHaveBeenCalled();
+        });
+
+        test('only shows the category to a role without events UPDATE', () => {
+            mockUsePermissionGate.mockReturnValue(createRoleGate({}));
+            renderWithCategory();
+
+            expect(screen.getByText('Entertainment')).toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /change category/i})).not.toBeInTheDocument();
+        });
     });
 
     describe('event mutation gates', () => {
