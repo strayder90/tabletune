@@ -1,5 +1,6 @@
-import type {CreateStaffInput, StaffMember, StaffRole} from '@modules/staff/types';
+import type {CreateStaffInput, StaffMember} from '@modules/staff/types';
 import {normalizePhoneNumber} from '@modules/staff/utils/phoneNumber';
+import {getRoleKey, toRoleAssignment} from '@modules/staff/utils/staffRole';
 
 const EMAIL_DOMAIN = '@luminus.org';
 
@@ -9,7 +10,8 @@ export interface StaffFormState {
     email: string;
     password: string;
     phoneNumber: string;
-    role: StaffRole | '';
+    /** See `getRoleKey`. */
+    role: string;
     venueIds: string[];
     isActive: boolean;
 }
@@ -111,7 +113,7 @@ export function toStaffFormState(staff: StaffMember): StaffFormState {
         email: staff.email.replace(EMAIL_DOMAIN, ''),
         password: '',
         phoneNumber: staff.phoneNumber ?? '',
-        role: staff.role,
+        role: getRoleKey(staff),
         venueIds: staff.venueIds ?? [],
         isActive: staff.status === 'active',
     };
@@ -125,7 +127,7 @@ export function toCreateStaffInput(form: StaffFormState): CreateStaffInput {
         email: `${form.email.trim()}${EMAIL_DOMAIN}`,
         password: form.password,
         phoneNumber: normalizePhoneNumber(form.phoneNumber),
-        role: form.role as StaffRole,
+        ...toRoleAssignment(form.role),
         // Sorted like the comparison in `computeEditDirty`, so a different click order never counts as a change.
         venueIds: [...form.venueIds].sort(),
         isActive: form.isActive,

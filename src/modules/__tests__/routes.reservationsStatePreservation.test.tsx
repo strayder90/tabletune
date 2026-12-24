@@ -15,7 +15,7 @@ import type {Event, Reservation} from '@/types/firestore';
 const mockUsePermissionGate = vi.hoisted(() => vi.fn());
 const mockUseReservation = vi.hoisted(() => vi.fn());
 const mockUseEvent = vi.hoisted(() => vi.fn());
-const mockUseEventVisibilityRole = vi.hoisted(() => vi.fn());
+const mockUseEventVisibility = vi.hoisted(() => vi.fn());
 const mountTracker = vi.hoisted(() => ({count: 0}));
 
 vi.mock('@/hooks/permissions.hooks', () => ({
@@ -41,7 +41,7 @@ vi.mock('@/hooks/events.hooks', async () => {
 });
 
 vi.mock('@/hooks/useEventVisibility', () => ({
-    useEventVisibilityRole: mockUseEventVisibilityRole,
+    useEventVisibility: mockUseEventVisibility,
 }));
 
 vi.mock('@/hooks/users.hooks', async () => {
@@ -257,7 +257,7 @@ describe('reservations routes — state preservation', () => {
         vi.clearAllMocks();
         mountTracker.count = 0;
         mockUsePermissionGate.mockReturnValue(createPermissionGate());
-        mockUseEventVisibilityRole.mockReturnValue({role: 'manager', isResolved: true});
+        mockUseEventVisibility.mockReturnValue({hidesDrafts: false, isResolved: true});
         mockUseReservation.mockReturnValue(settledReservation);
         mockUseEvent.mockReturnValue(settledEvent);
         signIn();
@@ -297,7 +297,7 @@ describe('reservations routes — state preservation', () => {
     });
 
     test('a hidden draft event still redirects details to the reservations list', () => {
-        mockUseEventVisibilityRole.mockReturnValue({role: 'hostess', isResolved: true});
+        mockUseEventVisibility.mockReturnValue({hidesDrafts: true, isResolved: true});
         mockUseEvent.mockReturnValue({data: null, isPending: false, isSuccess: true, isError: false});
 
         renderRoutes(['/operations/reservations/res-1/details']);

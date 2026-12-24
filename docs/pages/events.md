@@ -43,8 +43,9 @@ preserves the tab across route changes without adding a tab parameter to the URL
   edit events but **not** delete them; only a mask of 15 (or `super_admin` / `venue_owner`) can.
 - Full enforcement story: [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
 
-- **UI draft visibility:** `staff` and `hostess` never see event documents whose `status` is `draft`, and the Past tab
-  is hidden for those roles. For every other role, drafts are visible only on `/operations/events` in the Upcoming tab;
+- **UI draft visibility:** `staff` and `hostess`, and so everyone with a custom role, see no event whose `status` is
+  `draft` and no Past tab, unless their role holds events CREATE or UPDATE (`useEventVisibility`): whoever creates an event
+  must be able to find it again. For everyone else, drafts are visible only on `/operations/events` in the Upcoming tab;
   Active/Past tabs, detail routes, dropdowns, dashboard, analytics, reservations, tables, floor maps, snapshots, and
   activity surfaces exclude drafts. This is a centralized UI projection: it does not alter Firestore documents, rules,
   or schemas. Event-linked reservations, snapshots, and activity entries are filtered through the shared hooks.
@@ -196,7 +197,7 @@ Rendered via the shared `PageHeader` component; the shell, header rhythm, and sc
   still resets `visibleCount` to `EVENTS_PER_PAGE` on every search change, so clearing through the new button behaves
   exactly like typing an empty query (a previously expanded list returns to the first page).
 - **Tabs:** Active (active events), Upcoming (today or later, inactive events), Past (earlier, inactive events).
-  Staff and Hostess do not see the Past tab.
+  Whoever doesn't see drafts doesn't see the Past tab either.
 
 ### EventCard Layout
 

@@ -13,6 +13,8 @@ import SettingsPage from '@modules/settings/pages/SettingsPage';
 import AccountSettingsPage from '@modules/settings/pages/AccountSettingsPage';
 import SecuritySettingsPage from '@modules/settings/pages/SecuritySettingsPage';
 import GeneralSettingsPage from '@modules/settings/pages/GeneralSettingsPage';
+import BillingPage from '@modules/settings/pages/BillingPage';
+import SupportPage from '@modules/settings/pages/SupportPage';
 import EventsPage from '@modules/events/pages/EventsPage';
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
 import DashboardGuard from '@modules/authorization/components/DashboardGuard';
@@ -350,6 +352,7 @@ export const RoutesConfig: RouteObject[] = [
                                 element: <PermissionGuard capability='roles.manage' roles={['manager']}/>,
                                 children: [
                                     {path: 'admin/roles', element: <PermissionsPage />},
+                                    {path: 'admin/roles/add', element: <PermissionsPage />},
                                     {path: 'admin/roles/:roleId/edit', element: <PermissionsPage />},
                                 ],
                             },
@@ -379,6 +382,16 @@ export const RoutesConfig: RouteObject[] = [
                             {
                                 path: 'admin/settings/general',
                                 element: <GeneralSettingsPage />,
+                            },
+                            {
+                                // For the owner, who pays. Nobody else has this level, so only the owner bypass passes.
+                                element: <PermissionGuard capability='roles.manage' roles={['venue_owner']}/>,
+                                children: [{path: 'admin/settings/billing', element: <BillingPage />}],
+                            },
+                            {
+                                // Ungated: everybody may ask for help.
+                                path: 'support',
+                                element: <SupportPage />,
                             },
                             {
                                 // Legacy placeholder URL — preserve bookmarks with a replace-redirect so

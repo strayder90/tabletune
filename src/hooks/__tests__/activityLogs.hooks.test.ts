@@ -17,7 +17,7 @@ vi.mock('@/hooks/events.hooks', () => ({
 }));
 
 vi.mock('@/hooks/useEventVisibility', () => ({
-    useEventVisibilityRole: vi.fn(() => ({role: null, isResolved: true})),
+    useEventVisibility: vi.fn(() => ({hidesDrafts: false, isResolved: true})),
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({
@@ -25,7 +25,7 @@ vi.mock('@/hooks/useActiveVenue', () => ({
 }));
 
 import * as activityLogService from '@/services/activityLogs';
-import {useEventVisibilityRole} from '@/hooks/useEventVisibility';
+import {useEventVisibility} from '@/hooks/useEventVisibility';
 import {FirestoreServiceError} from '@/services/errors';
 import type {ActivityLog} from '@/types/firestore';
 
@@ -66,7 +66,7 @@ const mockLogs = [
 ] as ActivityLog[];
 
 test.each(['venue', 'organization'] as const)('filters hidden event logs by %s for staff', async (scope) => {
-    vi.mocked(useEventVisibilityRole).mockReturnValue({role: 'staff', isResolved: true});
+    vi.mocked(useEventVisibility).mockReturnValue({hidesDrafts: true, isResolved: true});
     const hidden = {...mockLogs[0], id: 'hidden', entityId: 'draft-event'};
 
     vi.mocked(activityLogService.getActivityLogsByVenue).mockResolvedValue([...mockLogs, hidden]);
@@ -78,7 +78,7 @@ test.each(['venue', 'organization'] as const)('filters hidden event logs by %s f
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(result.current.data).toEqual(mockLogs);
     } finally {
-        vi.mocked(useEventVisibilityRole).mockReturnValue({role: null, isResolved: true});
+        vi.mocked(useEventVisibility).mockReturnValue({hidesDrafts: false, isResolved: true});
     }
 });
 

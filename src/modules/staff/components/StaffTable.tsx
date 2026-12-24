@@ -8,7 +8,7 @@ import RowEditAction from '@modules/app/components/RowEditAction';
 import StaffStatusPill from '@modules/staff/components/StaffStatusPill';
 import {STATUS_STYLE} from '@modules/staff/styles/staffColors';
 import type {StaffMember, StaffTableProps} from '@modules/staff/types';
-import {STAFF_ROLE_LABELS} from '@modules/staff/types';
+import {getRoleName} from '@modules/staff/utils/staffRole';
 import {formatDateTime} from '@utils/date-utils';
 
 const DATA_COLUMNS: DataColumn<StaffMember>[] = [
@@ -25,7 +25,7 @@ const DATA_COLUMNS: DataColumn<StaffMember>[] = [
             </Stack>
         ),
     },
-    {label: 'Role', Icon: AdminPanelSettingsOutlined, render: (member) => STAFF_ROLE_LABELS[member.role]},
+    {label: 'Role', Icon: AdminPanelSettingsOutlined, render: getRoleName},
     {label: 'Venues', from: 'md', Icon: StorefrontOutlined, render: (member) => member.venueNames?.join(', ')},
     {label: 'Created at', Icon: CalendarTodayRounded, render: (member) => formatDateTime(member.createdAt)},
     {label: 'Updated at', from: 'lg', Icon: CalendarTodayRounded, render: (member) => formatDateTime(member.updatedAt)},

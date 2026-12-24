@@ -233,6 +233,29 @@ service cloud.firestore {
             && after.get('roleId', null) == before.get('roleId', null)));
     }
 
+    // Whoever manages staff but is not the owner can only hand out a role that
+    // grants no venue CREATE / UPDATE / DELETE they lack themselves: otherwise
+    // they could make an account that has more power than they do. Only the owner
+    // or a manager makes managers, because managers edit roles. Saving somebody
+    // who already has the role is always fine. Needs `roleIdIsOrgOwned` first, so
+    // that the role document exists.
+    function assignedRole(roleId) {
+      return get(/databases/$(database)/documents/roles/$(roleId)).data;
+    }
+
+    function mayAssignRole(before, after) {
+      let roleId = after.get('roleId', null);
+      return getUserRole() == 'venue_owner' || (
+        (after.get('role', null) != 'manager'
+          || before.get('role', null) == 'manager'
+          || getUserRole() == 'manager')
+        && (roleId == null
+          || roleId == before.get('roleId', null)
+          || ((assignedRole(roleId).get('kind', null) != 'manager' || getUserRole() == 'manager')
+            && mayChangeVenueBits(0, venueMaskOf(assignedRole(roleId)))))
+      );
+    }
+
     match /users/{userId} {
       allow get: if isSuperAdmin()
         || (isAuthenticated() && (
@@ -289,6 +312,7 @@ service cloud.firestore {
           && request.resource.data.role in ['venue_owner', 'manager', 'hostess', 'staff']
           && (request.resource.data.role != 'venue_owner' || getUserRole() == 'venue_owner')
           && roleIdIsOrgOwned(request.resource.data)
+          && mayAssignRole({}, request.resource.data)
         );
 
       // ── Update — P0+HARDENED, P2 pivot parity ─────────────────────────────
@@ -313,6 +337,7 @@ service cloud.firestore {
           && request.resource.data.role != 'super_admin'
           && (getUserRole() == 'venue_owner' || keepsOwnerPowersWithOwner(userId))
           && roleIdIsOrgOwned(request.resource.data)
+          && mayAssignRole(resource.data, request.resource.data)
         )
         || (
           userId == request.auth.uid
@@ -516,7 +541,8 @@ service cloud.firestore {
         || resource.data.organizationId == getUserOrgId();
       allow create: if isSuperAdmin()
         || (
-          roleIn(['venue_owner', 'manager'])
+          // Saved together with a new event, so it needs the same permission.
+          can('events', 2)
           && request.resource.data.organizationId == getUserOrgId()
           && getVenueOrg(request.resource.data.venueId)
              == request.resource.data.organizationId
@@ -753,12 +779,16 @@ service cloud.firestore {
     // == getUserOrgId()) — never on role name or role id. venue_admins
     // (venue_owner / manager) manage their own org's roles.
     //
-    // Create is the org-default SEED path (`ensureOrgDefaultRoles`): allowed
-    // for org admins ONLY when the document's `kind` is one of the three
-    // fixed seeded defaults (manager / hostess / staff). This keeps the
-    // client-side role bootstrap working while blocking arbitrary custom-role
-    // creation at the rule layer. `organizationId` is immutable on update;
-    // delete is super_admin-only (roles are never user-deletable).
+    // Two kinds of create:
+    //   • the SEED path (`ensureOrgDefaultRoles`): org admins, only for the three
+    //     default kinds (manager / hostess / staff) and only under their own id;
+    //   • a CUSTOM role: the owner only, and never with a `kind`. Default roles
+    //     are the only ones with a colon in their id (`<orgId>:<kind>`), so a
+    //     custom role can't take the id of a default one.
+    // `organizationId` and `kind` are immutable, so a role can't pose as a
+    // default one, or stop being one to become deletable. Only the owner deletes,
+    // and only custom roles. Rules can't count who still has a role: the app
+    // checks that, and a person left with a deleted role has no permissions.
     //
     // VENUE WRITE BITS are the owner's to give: a manager may only turn on or
     // off a venue CREATE / UPDATE / DELETE bit that their own role holds.
@@ -780,6 +810,14 @@ service cloud.firestore {
         && mayChangeVenueBit(before, after, 8);
     }
 
+    function isOwnCustomRole(roleId, roleDoc) {
+      return getUserRole() == 'venue_owner'
+        && getUserOrgId() != null
+        && roleDoc.get('organizationId', null) == getUserOrgId()
+        && roleDoc.get('kind', null) == null
+        && !roleId.matches('.*:.*');
+    }
+
     match /roles/{roleId} {
       allow get: if isSuperAdmin()
         || resource == null
@@ -796,17 +834,21 @@ service cloud.firestore {
         || (
           request.resource.data.kind in ['manager', 'hostess', 'staff']
           && request.resource.data.organizationId == getUserOrgId()
+          && roleId == request.resource.data.organizationId + ':' + request.resource.data.kind
           && roleIn(['venue_owner', 'manager'])
           && mayChangeVenueBits(0, venueMaskOf(request.resource.data))
-        );
+        )
+        || (isAuthenticated() && isOwnCustomRole(roleId, request.resource.data));
       allow update: if isSuperAdmin()
         || (
           roleIn(['venue_owner', 'manager'])
           && resource.data.organizationId == getUserOrgId()
           && request.resource.data.organizationId == resource.data.organizationId
+          && request.resource.data.get('kind', null) == resource.data.get('kind', null)
           && mayChangeVenueBits(venueMaskOf(resource.data), venueMaskOf(request.resource.data))
         );
-      allow delete: if isSuperAdmin();
+      allow delete: if isSuperAdmin()
+        || (isAuthenticated() && isOwnCustomRole(roleId, resource.data));
     }
 
     // ── permissions — global reference catalog ──────────────────────────────

@@ -211,6 +211,25 @@ describe('NavigationDrawer', () => {
             .compareDocumentPosition(logoutButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeGreaterThan(0);
     });
 
+    test('opens Contact Support for every role and closes the drawer', () => {
+        mockUsePermissionGate.mockReturnValue(createDenyAllGate());
+        const onClose = vi.fn();
+        render(
+            <MemoryRouter>
+                <ThemeProvider>
+                    <NavigationDrawer open onClose={onClose} />
+                </ThemeProvider>
+            </MemoryRouter>
+        );
+        const support = screen.getByRole('button', {name: 'Contact Support'});
+        expect(support).not.toHaveAttribute('aria-current');
+
+        fireEvent.click(support);
+
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(support).toHaveAttribute('aria-current', 'page');
+    });
+
     test('shows all section items', () => {
         renderDrawer(true, vi.fn());
 

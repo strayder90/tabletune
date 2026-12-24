@@ -8,6 +8,9 @@
  *     it to them. Existing venues can never be self-assigned.
  *   • A manager can only hand out venue write bits their own role holds.
  *     Nor can they get them by making anybody an owner or changing their own role.
+ *   • Only the owner adds and deletes custom roles; managers adjust them. The
+ *     default roles can't be deleted, and no role changes its `kind`.
+ *   • The floor copy of a new event needs the same permission as the event.
  *   • Reservations accept the `reservations` OR the `schedule` bit; `schedule`
  *     CREATE also moves bookings, but changes nothing else about them.
  *   • A role without a `schedule` key falls back to `reservations`.
@@ -121,8 +124,13 @@ async function roleGrants() {
     await deny(setVenues(manager, 0), 'a manager without Can create cannot take it away');
     await allow(manager.doc(`roles/${ORG}:target`).update({permissions: {venues: 3, reservations: 1}}), 'other permissions stay editable while venue bits are unchanged');
     await allow(setVenues(as(OWNER), 15), 'the owner gives everything');
-    await deny(manager.doc(`roles/${ORG}:seeded`).set({name: 'S', permissions: {venues: 15}, capabilities: {}, organizationId: ORG, kind: 'staff'}),
+    await deny(manager.doc(`roles/${ORG}:staff`).set({name: 'S', permissions: {venues: 15}, capabilities: {}, organizationId: ORG, kind: 'staff'}),
         'a new role cannot carry them either');
+
+    const seeded = {name: 'S', permissions: {venues: 1}, capabilities: {}, organizationId: ORG, kind: 'staff'};
+    await deny(manager.doc('roles/0').set(seeded), 'a default role needs its own id, so nothing can pose as one');
+    await deny(manager.doc(`roles/${OTHER_ORG}:staff`).set(seeded), 'and nobody takes the id of another organization');
+    await allow(manager.doc(`roles/${ORG}:staff`).set(seeded), 'a manager still seeds a default role');
 
     await seed((fs) => fs.doc(`roles/${ORG}:legacy`).set({name: 'Legacy', permissions: ['old.list'], organizationId: ORG, kind: 'staff'}));
     await allow(setVenues(manager, 0, 'legacy'), 'a manager can still upgrade a role stored in the old list form');
@@ -149,6 +157,32 @@ async function selfPromotion() {
     await allow(as(OWNER).doc('users/vs-colleague').delete(), 'and remove one');
     await member('vs-leaver', {venues: 0}, {role: 'staff'});
     await allow(manager.doc('users/vs-leaver').delete(), 'a manager with the delete bit still removes a colleague');
+}
+
+async function roleAssignment() {
+    console.log('\n3d — users: nobody hands out more than they may');
+    const manager = await member('vs-assigner', {venues: 1, staff: 7});
+    const role = (name, permissions, kind) => seed((fs) => fs.doc(`roles/${name}`)
+        .set({name, permissions, capabilities: {}, organizationId: ORG, ...(kind ? {kind} : {})}));
+    await role('vsplanner', {events: 7, venues: 1});
+    await role('vslead', {venues: 15});
+    await role('vshr', {staff: 7});
+    const hr = await member('vs-hr', {}, {role: 'staff'});
+    await seed((fs) => fs.doc('users/vs-hr').update({roleId: 'vshr'}));
+    const user = (roleId, role = 'staff') => ({role, roleId, organizationId: ORG, venueIds: [VENUE], isActive: true});
+
+    await allow(manager.doc('users/vs-new-planner').set(user('vsplanner')), 'a manager gives a custom role');
+    await deny(manager.doc('users/vs-new-lead').set(user('vslead')), 'but not one with venue actions they lack');
+    await deny(manager.doc('users/vs-new-planner').update({roleId: 'vslead'}), 'nor by changing somebody\'s role');
+    await allow(as(OWNER).doc('users/vs-new-planner').update({roleId: 'vslead'}), 'the owner gives it');
+    await allow(manager.doc('users/vs-new-planner').update({firstName: 'New'}), 'a manager still edits somebody who has it');
+    await allow(manager.doc('users/vs-new-manager').set(user(`${ORG}:vs-assigner`, 'manager')), 'a manager adds a manager');
+
+    await allow(hr.doc('users/vs-hr-made').set(user('vsplanner')), 'a custom role with staff rights adds people');
+    await deny(hr.doc('users/vs-hr-manager').set(user(null, 'manager')), 'but no managers');
+    await deny(hr.doc('users/vs-hr-manager').set(user(`${ORG}:vs-assigner`)), 'nor staff with the Manager role');
+    await deny(hr.doc('users/vs-hr-made').update({role: 'manager'}), 'nor by promoting somebody');
+    await allow(hr.doc('users/vs-new-manager').update({firstName: 'New'}), 'other details of a manager stay editable');
 }
 
 /** Writes a booking together with the lock of its table, as the app does. */
@@ -187,6 +221,40 @@ async function moveService(fs) {
     batch.update(fs.doc(`reservations/${id}`), {tableId: 'vs-to', startsAt: new Date('2030-01-01T20:00:00Z'), endsAt: new Date('2030-01-01T21:00:00Z'), updatedAt: new Date()});
 
     await batch.commit();
+}
+
+async function customRoles() {
+    console.log('\n3c — roles: the owner adds and deletes custom roles, managers adjust them');
+    const owner = as(OWNER);
+    const manager = await member('vs-role-manager', {venues: 1, staff: 15, events: 5});
+    const custom = {name: 'Event Planner', permissions: {events: 3, venues: 2}, capabilities: {}, organizationId: ORG};
+
+    await allow(owner.doc('roles/vscustom').set(custom), 'the owner adds a custom role');
+    await deny(manager.doc('roles/vsmanagermade').set({...custom, permissions: {events: 1}}), 'a manager cannot add one');
+    await deny(owner.doc('roles/vsforeign').set({...custom, organizationId: OTHER_ORG}), 'nor the owner for another organization');
+    await deny(owner.doc(`roles/${OTHER_ORG}:manager`).set(custom), 'nor under the id of a default role');
+    await deny(owner.doc('roles/vskind').set({...custom, kind: 'boss'}), 'nor with a made-up kind');
+
+    await allow(manager.doc('roles/vscustom').update({permissions: {events: 7, venues: 2}}), 'a manager adjusts a custom role');
+    await deny(manager.doc('roles/vscustom').update({permissions: {events: 7, venues: 10}}), 'but gives it no venue action they lack');
+    await deny(manager.doc('roles/vscustom').update({kind: 'manager'}), 'a custom role cannot pose as a default one');
+    await seed((fs) => fs.doc('roles/vsdefault').set({...custom, kind: 'staff'}));
+    await deny(owner.doc('roles/vsdefault').set(custom), 'nor can a default role become a custom one');
+
+    const planner = await member('vs-planner', {}, {role: 'staff'});
+    await seed((fs) => fs.doc('users/vs-planner').update({roleId: 'vscustom'}));
+    const snapshot = {organizationId: ORG, venueId: VENUE, name: 'Copy'};
+    await allow(planner.doc('eventFloorMaps/vs-copy').set(snapshot), 'whoever may create events saves the floor copy');
+    await deny(manager.doc('eventFloorMaps/vs-copy-2').set(snapshot), 'without that permission nobody does');
+    await deny(planner.doc('eventFloorMaps/vs-copy-3').set({...snapshot, venueId: 'vs-foreign-venue'}), 'nor for a venue of another organization');
+    await deny(planner.doc('roles/vscustom').update({permissions: {events: 15}}), 'someone with a custom role cannot change roles');
+
+    await deny(manager.doc('roles/vscustom').delete(), 'a manager cannot delete a custom role');
+    await deny(owner.doc('roles/vsdefault').delete(), 'the owner cannot delete a default role');
+    await seed((fs) => fs.doc('roles/vsforeign').set({...custom, organizationId: OTHER_ORG}));
+    await deny(owner.doc('roles/vsforeign').delete(), 'nor a role of another organization');
+    await allow(owner.doc('roles/vscustom').delete(), 'the owner deletes a custom role');
+    await deny(planner.doc('eventFloorMaps/vs-copy-4').set(snapshot), 'a deleted role grants nothing any more');
 }
 
 async function scheduler() {
@@ -246,6 +314,8 @@ async function main() {
     await venueCreation();
     await roleGrants();
     await selfPromotion();
+    await customRoles();
+    await roleAssignment();
     await scheduler();
     console.log(`\n✓ venue and scheduler rules test run finished (exitCode=${process.exitCode ?? '0'})`);
 }

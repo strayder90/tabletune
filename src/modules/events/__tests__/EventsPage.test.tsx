@@ -47,10 +47,10 @@ const mockUseActiveVenue = vi.fn();
 const mockReservationsByVenue = vi.fn();
 const mockFloorMapsByVenue = vi.fn();
 const mockUsePermissionGate = vi.hoisted(() => vi.fn());
-const mockUseEventVisibilityRole = vi.hoisted(() => vi.fn());
+const mockUseEventVisibility = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/useEventVisibility', () => ({
-    useEventVisibilityRole: () => mockUseEventVisibilityRole(),
+    useEventVisibility: () => mockUseEventVisibility(),
 }));
 
 vi.mock('@/hooks/permissions.hooks', () => ({
@@ -254,7 +254,7 @@ describe('EventsPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockUsePermissionGate.mockReturnValue(createPermissionGate());
-        mockUseEventVisibilityRole.mockReturnValue({role: 'manager', isResolved: true});
+        mockUseEventVisibility.mockReturnValue({hidesDrafts: false, isResolved: true});
         mockUseParams.mockReturnValue({});
         mockUseLocation.mockReturnValue({
             pathname: '/operations/events',
@@ -312,8 +312,8 @@ describe('EventsPage', () => {
         expect(screen.getByRole('tab', {name: 'Upcoming'})).toBeInTheDocument();
     });
 
-    test.each(['staff', 'hostess'] as const)('hides the Past tab for %s', (role) => {
-        mockUseEventVisibilityRole.mockReturnValue({role, isResolved: true});
+    test('hides the Past tab from people who do not see drafts', () => {
+        mockUseEventVisibility.mockReturnValue({hidesDrafts: true, isResolved: true});
         renderEventsPage();
 
         expect(screen.queryByRole('tab', {name: 'Past'})).not.toBeInTheDocument();

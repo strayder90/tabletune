@@ -422,6 +422,16 @@ export interface RoleDefinition {
     capabilities: CapabilityMap;
 }
 
+/** A custom role: unlike the seeded defaults it has no `kind`. */
+export interface CreateRoleInput {
+    name: string;
+    description: string;
+    permissions: CrudPermissionMap;
+    capabilities: CapabilityMap;
+    organizationId: string;
+    createdBy: string | null;
+}
+
 export interface UpdateRoleInput {
     name?: string;
     description?: string;

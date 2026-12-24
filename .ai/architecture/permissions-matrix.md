@@ -26,14 +26,13 @@
   `AppUser.role` enum is no longer an assignment signal for role documents — it remains the coarse authorization
   pivot (`venue_owner | manager | hostess | staff`). `roleId` must reference an **existing role document in the
   user's own organization** (Firestore rules enforce via `roleIdIsOrgOwned`; dangling/cross-org/self-set are denied).
-- **`/admin/roles` manages definitions only — EDIT only**: rename/re-permission of the seeded defaults / existing
-  custom docs (e.g. `/admin/roles/org-1:manager/edit`). There is NO create role / delete role / add-role UI —
-  the model is the fixed three defaults. The page itself performs no permission enforcement; it is *gated* by
+- **`/admin/roles` manages definitions only**: rename/re-permission of every role; the **owner** also adds custom roles
+  (`/admin/roles/add`) and deletes those that nobody has. The page itself performs no permission enforcement; it is *gated* by
   `PermissionGuard capability='roles.manage'`.
 - **The `roles` match block IS enforced by Firestore rules** (deny-all root, org-scoped): reads = org match; create =
-  **seed-only** — `venue_owner`/`manager` + org match + `request.resource.data.kind in ['manager','hostess','staff']`
-  (arbitrary custom-role create denied); update = org match + `organizationId` immutable (no `type` clause — the
-  field no longer exists); delete = **`isSuperAdmin()` only**. `users` create/update branches require
+  the **seed** (`venue_owner`/`manager` + org match + `request.resource.data.kind in ['manager','hostess','staff']` + id `<orgId>:<kind>`) or a
+  **custom role by the owner** (`isOwnCustomRole`: org match, no `kind`, no colon in the id); update = org match +
+  `organizationId` and `kind` immutable; delete = the owner, custom roles only. `users` create/update branches require
   `roleIdIsOrgOwned`; self-update keeps `roleId` pivot-immutable. **Verified with the Firestore rules emulator:
   users suite + roles suite pass** (`npm run test:rules`). See `.ai/rules/firebase-rules.md` +
   `docs/security/roles-refactor.md`.
@@ -45,9 +44,10 @@
   (organization-document branch only), `reservations`**. Every pre-existing tenant/owner predicate is preserved and
   ANDed on top, so a wide mask can never widen access across organizations. `super_admin` and `venue_owner` bypass.
   Legacy branches are deliberately unchanged: `floorMaps` `ownerId`-only documents, `users`
-  self-register / owner-bootstrap / self-update, `guestProfiles/*`, `eventFloorMaps/*`, `roles/*`, `permissions/*`,
+  self-register / owner-bootstrap / self-update, `guestProfiles/*`, `roles/*`, `permissions/*`,
   `organizations/*`, `activity_logs/*` — the last four remain gated on the coarse `users.role` allow-list, a
-  documented scope decision, not an oversight. New emulator suite:
+  documented scope decision, not an oversight. `eventFloorMaps` create needs `events` CREATE, like the event it is saved
+  with. New emulator suite:
   `scripts/rules-tests/resource-permissions-rules.test.mjs` (appended to `npm run test:rules`).
 - **Scheduler and venue permissions (2026-12-24).** `schedule` is its own resource; reservation writes accept
   `reservations` **or** `schedule`, a role without the key falls back to `reservations`, and `schedule` CREATE also moves
@@ -92,17 +92,19 @@
 |------------|:---:|:---:|:---:|:---:|
 | Read / list org roles | ✅ | ✅ | ✅ | ✅ |
 | Create a seeded default role (`kind in manager\|hostess\|staff`) | ✅ | ✅ | ✅ | ❌ |
-| Create a custom role (`kind` absent) | ✅ | ❌ | ❌ | ❌ |
+| Create a custom role (`kind` absent) | ✅ | ✅ | ❌ | ❌ |
 | Edit role (rename, re-permission, masks/caps) | ✅ | ✅ | ✅ | ❌ |
-| Delete role (incl. seed defaults) | ✅ | ❌ | ❌ | ❌ |
-| Assign `roleId` (own org, existing doc) via user create/update | ✅ | ✅ | ✅ | ❌ |
+| Delete a custom role | ✅ | ✅ | ❌ | ❌ |
+| Delete a seeded default role | ✅ | ❌ | ❌ | ❌ |
+| Assign `roleId` (own org, existing doc) via user create/update | ✅ | ✅ | ✅, unless it holds venue write bits they lack (`mayAssignRole`) | only with `staff` CREATE / UPDATE, same limit, never the Manager role |
 | Change a role's `organizationId` on update | ❌ | ❌ | ❌ | ❌ |
 
-- The `kind` marker carries **no** authorization weight — the create gate uses it only to bound *what* can be
-  created (the three seeded defaults), keeping the client `useRoleSeed` bootstrap working.
+- The `kind` marker says nothing about what a person may do. The rules use it only to tell the seeded defaults from
+  custom roles.
+- Someone with a custom role has `users.role: 'staff'`; only `users.roleId` decides their permissions.
 - Deleting a role does not cascade to `users.roleId`; dangling `roleId`s are denied on the *next* user write by
-  `roleIdIsOrgOwned`. In the current model delete is super_admin-only (roles are never user-deletable) and the app
-  still exposes no delete affordance on `/admin/roles`, so the delete rule stays operator-only.
+  `roleIdIsOrgOwned`, and grant nothing. The app refuses to delete a role that somebody still has (`deleteRole`); rules
+  can't count users.
 
 ## Terminology
 
@@ -162,8 +164,8 @@ enforced by `usePermissionGate()` in-app (reads + UI) and by `can(...)` in the r
   `venues.switch` key until migration/backfill prunes it (`scripts/migrate-role-bitmasks.mjs --apply`).
 - **"Manage staff"** — manager can manage staff (hostess, staff) within their own venue only. venue_owner manages managers across their venues.
 - **"Manage venues"** — super_admin can create/delete venues and venue_owners. venue_owner can create/edit/delete their own venues and profile.
-- **"Manage roles & permissions"** — create (seeded defaults) + edit for venue_owner + manager; **delete is
-  super_admin-only** (per the enforced matrix above). In the app the page is reached through the `roles.manage`
+- **"Manage roles & permissions"** — edit for venue_owner + manager; adding and deleting custom roles is for the owner
+  (per the enforced matrix above). In the app the page is reached through the `roles.manage`
   capability; in the rules the write itself is still authorized by the caller's `users.role` — see the
   `roles.manage` model split in "Enforcement Reality".
 - **"View activity logs" — staff row corrected (Phase 2).** The old ❌ is gone: all three seeded kinds now carry

@@ -13,10 +13,12 @@ interface CopyButtonProps {
     value: string;
     /** What the button does, such as "Copy email". */
     label: string;
+    /** Colour of the icon at rest. */
+    color?: string;
 }
 
 /** Small icon beside a value that copies it and shows for a moment whether that worked. */
-function CopyButton({value, label}: CopyButtonProps) {
+function CopyButton({value, label, color: restColor = 'text.secondary'}: CopyButtonProps) {
     const [result, setResult] = useState<keyof typeof RESULTS | null>(null);
 
     useEffect(() => {
@@ -37,7 +39,7 @@ function CopyButton({value, label}: CopyButtonProps) {
         }
     }
 
-    const {title, Icon, color} = result ? RESULTS[result] : {title: label, Icon: ContentCopyRounded, color: 'text.secondary'};
+    const {title, Icon, color} = result ? RESULTS[result] : {title: label, Icon: ContentCopyRounded, color: restColor};
 
     return (
         <Tooltip title={title}>

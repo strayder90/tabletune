@@ -1,6 +1,6 @@
 # Page: Roles & Permissions
 
-> Last verified: 2026-12-24 (Scheduler permission added; venue create / update / delete can be granted; catalog 12 docs / 5 capabilities / 33 actions)
+> Last verified: 2026-12-24 (custom roles: the owner adds and deletes them; Scheduler permission added; venue create / update / delete can be granted; catalog 12 docs / 5 capabilities / 33 actions)
 > 2026-11-29 additive check: Roles search and permission-catalog search now share the `Clear search` end adornment;
 > no field/control count or filtering predicate changed.
 > 2026-12-12 (`venues.switch` retired): the Venue group no longer exposes a Switch Venues toggle; `/venues` is gated on
@@ -17,9 +17,9 @@ permissions, and lifecycle. There are **no global/system roles**: Manager, Hoste
 organization** as independent copies, so editing one company's Manager can never touch another's.
 
 The page owns the **idempotent seed** of the 12-document global permission catalog (7 CRUD resources + 5 capability
-flags — see `src/modules/permissions/constants/roleCatalog.ts`) and the organization's default roles on the first authenticated render. The UI is **edit-only**: the role model
-is fixed at the three seeded defaults (Manager / Hostess / Staff) and the page lets a venue owner rename and
-re-permission them — there are no create, delete, duplicate, or reset flows in the app.
+flags — see `src/modules/permissions/constants/roleCatalog.ts`) and the organization's default roles on the first authenticated render. Beside the three seeded defaults
+(Manager / Hostess / Staff), which can be renamed and re-permissioned but not deleted, the **owner** can add
+**custom roles**. Managers see and adjust custom roles, but don't add or delete them.
 
 > **Definitions managed here; assignment and enforcement elsewhere.** The page manages role *definitions*.
 > Assignment happens on the Staff page (`AppUser.roleId`). Enforcement shipped with **Phase 2 RBAC** and now lives in
@@ -47,7 +47,7 @@ re-permission them — there are no create, delete, duplicate, or reset flows in
 
 | Property   | Value                                                                                 |
 |------------|---------------------------------------------------------------------------------------|
-| **URL**    | `/admin/roles`; the edit dialog mounts at `/admin/roles/:roleId/edit` (same page element — the route decides the dialog state). There is no `/admin/roles/add` route (no create flow) |
+| **URL**    | `/admin/roles`; the edit dialog mounts at `/admin/roles/:roleId/edit` and the add dialog at `/admin/roles/add` (same page element — the route decides the dialog state). `/admin/roles/add` returns to the list for anyone but the owner |
 | **Guard**  | `AuthorizationGuard` + `DashboardGuard` (venue-existence gate first: `hasVenues === null` → spinner, or ErrorState + retry on first-run query failure; then requires venue context; bounces to `/onboarding` when venue is missing and onboarding incomplete) |
 | **Permission** | `PermissionGuard capability='roles.manage'` (Phase 2) — both URLs; a role without the flag gets the inline "No access" state. The drawer entry is hidden by the same flag |
 | **Layout** | `DashboardLayout` (same as all authenticated routes)                                  |
@@ -59,7 +59,7 @@ re-permission them — there are no create, delete, duplicate, or reset flows in
 The role form dialog is **route-driven**, not local state: the active URL decides whether it is open.
 
 - `/admin/roles` → base view, no dialog.
-- `/admin/roles/:roleId/edit` → edit dialog pre-filled for one of the three org-scoped default roles. `:roleId` is the
+- `/admin/roles/:roleId/edit` → edit dialog pre-filled for a default or custom role. `:roleId` is the
   org-scoped document id, e.g. `/admin/roles/org-1:manager/edit` for organization 1's seeded Manager. **Default roles
   are fully editable** — the name field is open and the same Save flow applies (a `venue_owner` loading
   `/admin/roles/org-1:manager/edit` can rename and re-permission the org's Manager without touching any other org).
@@ -85,7 +85,7 @@ Firestore (roles, permissions)
                    →  invalidate roleKeys.all + permissionKeys.all
 ```
 
-- **`useRoles(orgId)`** — fetches the **only** role query shape in the app: a single-field `where` on
+- **`useRoles(orgId)`** — sorted: default roles first, then custom ones by name. It fetches the **only** role query shape in the app: a single-field `where` on
   `organizationId == orgId`. Default and custom roles come back in one list. No composite index required.
 - **`usePermissions()`** — fetches the whole `permissions` collection (the 11-doc catalog) and sorts by id with
   `localeCompare` (client-side; no `orderBy`, so no composite index). It feeds the Permissions stat card; the
@@ -103,10 +103,10 @@ Firestore (roles, permissions)
   Manager / Hostess / Staff copies. The retired `venues.switch` capability is pruned from role/capability docs by
   `scripts/migrate-role-bitmasks.mjs` (see its `--apply` mode); until migration/backfill, a legacy doc may still carry
   the inert key harmlessly.
-- **Mutation** — the only write path is `useUpdateRole` → `updateRole(roleId, data)` (invalidates `roleKeys.all` on
+- **Mutations** — `useCreateRole`, `useUpdateRole` and `useDeleteRole` (each invalidates `roleKeys.all` on
   success; the page refetches automatically). `formToRoleUpdate` never emits `organizationId` (immutable both
-  client-side and in rules). There is no create/delete hook — the model and the UI are edit-only; role deletion is a
-  super_admin-only rules operation outside the app (see `docs/security/roles-refactor.md`).
+  client-side and in rules). Both form mappers always write a `schedule` value, because a role without one would get its
+  `reservations` value for the Scheduler (see below).
 - **Assigned-user counts** — derived client-side from the org's users query via
   `user.roleId === role.id` (the **only** assignment predicate — see `roleStats.ts`). The legacy `AppUser.role` enum
   is no longer an assignment signal; it remains the coarse rules pivot (`venue_owner | manager | hostess | staff`)
@@ -145,8 +145,8 @@ shell. Page-specific header values:
 
 - **Title:** "Roles & Permissions"; **helper:** "Manage user roles and permissions."
 - **Header controls:** back arrow (`navigate(-1)`) and desktop-only burger (`toggleDrawer`).
-- **Tools row:** `PermissionsStatCards` below the divider. Role search lives in the scroll area, not the header — the
-  role set is fixed at the three seeded defaults.
+- **Tools row:** `PermissionsStatCards` below the divider. Role search and **Add Role** live in the scroll area,
+  not the header.
 - **Scroll area:** `PageScrollArea` with the standard mobile-nav bottom reserve; `MobileBottomNav` is a sibling on
   mobile with its "menu" entry wired to `toggleDrawer`.
 
@@ -162,16 +162,15 @@ shell. Page-specific header values:
    (`defaultRoles` = roles carrying a `kind` marker, `customRoles` = the rest).
 3. **Tabs** — **Roles** | **Permissions** (scrollable, compact 36px, mirrors ReservationTabs).
 4. **Roles tab**:
-   - Toolbar: role search only (dual-field: full width mobile / 300px desktop) — there is **no Add Role button**; the
-     role set is fixed at the three seeded defaults.
+   - Role search over the full width. **Add Role** (owner only) sits beside the tabs; below 380px it shows only its icon.
    - `RolesSearch` (`src/modules/permissions/components/RolesSearch.tsx`) now uses `renderClearSearchAdornment` from
      `src/utils/mui/clearSearchAdornment.tsx`: one native `IconButton` named `Clear search` appears only for a strict
      `value !== ''` (whitespace is non-empty), calls the existing `onChange('')`, and disappears when empty. The
      44px mobile / ~24px `sm+` target sits inside the same field; `search-input`, `Search roles...`,
      `aria-label='Search roles'`, role filtering, and the responsive width rules are unchanged.
    - **Role cards** grid on the shared `CardFrame` — round icon and left edge in the role's accent colour, **DEFAULT**/CUSTOM badge (a `kind` marker on the
-     document drives the DEFAULT badge + kind label "Manager/Hostess/Staff"; role docs without `kind` show CUSTOM /
-     "Custom Role" — legacy leftovers, 0 expected in the fixed-three model), name, full description,
+     document drives the DEFAULT badge + kind label "Manager/Hostess/Staff"; custom roles have no `kind` and show CUSTOM /
+     "Custom Role"), name, full description,
      `N of M actions` (enabled permissions out of the catalog's 33 selectable actions), assigned-user count. Whole
      card opens the edit dialog.
 5. **Permissions tab** (`PermissionComparison`) — who can do what: one card per `PERMISSION_GROUPS` entry, a row per
@@ -181,17 +180,19 @@ shell. Page-specific header values:
    - Search (`permissions-search`, shared `SearchInput`) matches the group, the action and a capability's description.
    - A button per role, with its number of users from 600px, opens the same edit dialog as its card. The marks
      themselves are read-only. Venue owners have no column: they bypass every check.
+   - With many roles a group scrolls sideways, while the names of the permissions stay in view.
    - The load error and the "No roles yet" state cover both tabs.
-6. **RoleFormDialog** — the edit dialog for the three fixed default roles: name, description, permission groups.
+6. **RoleFormDialog** — adds a custom role ("Add Role") or edits any role ("Edit Role"): name, description, permission
+   groups. A new role starts without any permission and needs at least one to be created.
    **The name field is editable** — there are no locked system roles anymore. Built from the shared `FormDialog`,
-   `FormField` and `EntityFormActions`: title "Edit Role" with a live `N actions` counter chip (`aria-live='polite'`) in the
+   `FormField` and `EntityFormActions`: a title with a live `N actions` counter chip (`aria-live='polite'`) in the
    header, then the fields and the permission groups in **one scrolling column**, and Cancel / Save fixed below (Save stays
    disabled until the form is dirty). A failed save or "Select at least one permission" shows an error banner under the
    header. The groups (`permission-groups` region) are collapsible cards (`PermissionGroupCard`): colored tinted icon
-   containers, group-colored checkboxes, capability flag rows (label left, checkbox right), and an `ExpandMoreRounded`
-   chevron that rotates on expand (`aria-expanded` / `aria-controls`). Groups **auto-expand** when the group has any selected
-   permission. There are no create, delete, duplicate, or reset flows. (The old system-role **Reset** affordance,
-   `ResetRoleDialog`, `DeleteRoleDialog`, and the create path were removed with the system-role model.)
+   containers, group-colored checkboxes, capability flag rows (label left, checkbox right), and a
+   chevron that points right, or down when the group is open (`aria-expanded` / `aria-controls`). Groups **auto-expand** when the group has any selected
+   permission. **Manage Roles & Permissions** is not offered for custom roles: only the owner and people with the Manager
+   role can change roles, so there it would do nothing.
 
    **CRUD row layout (2026-12, UI-only):** the five full-width vertical CRUD rows apply to the resource groups
    (Venue, Floor Maps, Tables, Events, Reservations, Scheduler, Staff) in fixed order — **Can view** (READ/1), **Can create** (CREATE/2),
@@ -207,9 +208,10 @@ shell. Page-specific header values:
    while something is locked. `mayChangeVenueBits()` in the rules enforces the same. So that nobody gets
    around it, a staff manager who is not the owner cannot make anybody a venue owner, change or delete
    an owner's account, or change their own role
-   (`keepsOwnerPowersWithOwner()`); on the Staff page their own Role field is locked.
-7. **No delete/error dialogs** — role deletion is **not** part of the app: the rules allow `delete` on `roles/*` for
-   `super_admin` only, and the UI exposes no delete affordance (see `docs/security/roles-refactor.md`).
+   (`keepsOwnerPowersWithOwner()`); on the Staff page their own Role field is locked. They also can't give anybody a role
+   with venue actions they lack (`mayAssignRole()`).
+7. **Deleting** — the owner has a **Delete** button in the form of a custom role, followed by a confirmation. See
+   [Delete flow](#delete-flow).
 8. **Inline error text** — mutation failures render as an error `Typography` inside the dialog (`submitError`); seed
    failures render as an `Alert` banner under the tabs.
 
@@ -267,6 +269,7 @@ flag is required.
 | Every role has exactly one owning org | `organizationId` set on every document; reads/list queries filter on it; rules compare it to the caller's org |
 | Same name may exist independently in many orgs | Default ids are org-namespaced (`<orgId>:<kind>`); custom ids are auto-generated; org-scoped queries never cross boundaries |
 | `organizationId` immutable on update | `formToRoleUpdate` never emits it + rules require `request.resource.data.organizationId == resource.data.organizationId` |
+| `kind` immutable on update | Rules; a custom role can't pose as a default one, and a default one can't become deletable |
 | No `type` field | The legacy `type: 'system' \| 'custom'` field was removed with the bitmask refactor; the only role-kind marker is `kind` (display-only) |
 | Defaults are org-owned, not global | Manager/Hostess/Staff seeded per org with `organizationId: orgId` and a `kind` marker for badges/stats only |
 | `venue_owner` is not a role document | Stays on `users.role` (user-level `UserRole`) as the org-admin pivot — never a seedable role `kind`; rules give it full role admin in its own org |
@@ -276,23 +279,28 @@ flag is required.
 | Capability | venue_owner (own org) | manager | hostess / staff |
 |------------|:---:|:---:|:---:|
 | Read / list roles (own org) | ✅ | ✅ | ✅ |
-| Create role — seed path only (`kind` must be one of the three defaults) | ✅ | ✅ | ❌ |
+| Create a default role — seed path only (`kind` is one of the three, id is `<orgId>:<kind>`) | ✅ | ✅ | ❌ |
 | Edit role (rename, re-permission) | ✅ | ✅ | ❌ |
 | Change a role's venue create / update / delete | ✅ | only the actions their own role holds | ❌ |
-| Delete any role | ❌ | ❌ | ❌ |
+| Add a custom role (no `kind`, id without a colon) | ✅ | ❌ | ❌ |
+| Delete a custom role | ✅ | ❌ | ❌ |
+| Delete a default role | ❌ | ❌ | ❌ |
 
 - Role **reads** are open to any authenticated member of the org; **writes** are gated by the caller's `users.role`
   pivot. Cross-org reads/writes are denied everywhere, and assigning a `roleId` (Staff page) that is dangling or
-  references another org is denied by `roleIdIsOrgOwned()`. **Super admin** bypasses every role rule; `delete` is
-  super_admin-only. `create` exists solely so the idempotent seed (`ensureOrgDefaultRoles`) can materialize the three
-  defaults for a new org — the app's UI never creates roles.
+  references another org is denied by `roleIdIsOrgOwned()`. **Super admin** bypasses every role rule.
+- **Someone with a custom role** has `users.role: 'staff'` and `users.roleId` of the custom role. The masks of that role
+  decide what they can do; `staff` only stands for "team member". See [Staff](staff.md).
 
 ### Delete flow
 
-There is **no delete flow in the app**: the roles model is fixed at the three seeded defaults, and the Firestore rules
-allow `delete` on `roles/*` for `super_admin` only. Pre-refactor tools that removed roles (custom-role purge) live in
-the migration script (`scripts/migrate-role-bitmasks.mjs --apply --purge-custom`) — see
-`docs/security/roles-refactor.md`.
+Only the owner deletes, and only custom roles that nobody has. While people have the role, the form says how many and
+asks to give them another role on the Users page first; `deleteRole` counts them again before deleting. Rules can't count,
+so they only check the owner, the organization and that the role is a custom one. If a role is deleted some other way,
+whoever had it has no permissions any more until they get another role.
+
+> `scripts/migrate-role-bitmasks.mjs --apply --purge-custom` deletes **every** role without a `kind`, so also the custom
+> roles of owners. Don't use that option where custom roles exist.
 
 ### Validation (Zod 4, `roleFormSchema`)
 
@@ -373,7 +381,7 @@ model and are no longer asserted anywhere.
 
 | Field | Type | Notes |
 |-------|------|-------|
-| document id | string | Deterministic `<orgId>:<kind>` for the three seeded defaults (custom docs created before the refactor keep their auto-generated ids; the model is fixed at the three defaults) |
+| document id | string | Deterministic `<orgId>:<kind>` for the three seeded defaults; custom roles have an auto-generated id |
 | `name` | string | Display name — editable (defaults included) |
 | `description` | string | Display description |
 | `kind?` | `'manager' \| 'hostess' \| 'staff'` (`RoleKind`) | Marks a seeded default — badges/stats only, zero authorization weight |
@@ -451,7 +459,7 @@ field — it remains the coarse authorization pivot on `users.role`.
 |---------|------------------|--------------|--------------|
 | Stat cards | 2 columns (`xs: 6`), icon floats right | 2 columns | 4 columns (`md: 3`) |
 | Role cards | 1 column (`xs: 12`) | 1 column, 2 from 900px (`md: 6`) | 3 columns (`lg: 4`) |
-| Search | Full width | Fixed 300px | Fixed 300px |
+| Search | Full width | Full width | Full width |
 | Bottom nav | `MobileBottomNav` rendered (fixed bottom; content padded with `MOBILE_NAV_LIFT`) | Hidden | Hidden |
 | Header burger | Hidden | Hidden | Inline (drawer toggle) |
 

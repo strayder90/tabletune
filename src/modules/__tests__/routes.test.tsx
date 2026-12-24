@@ -1,7 +1,7 @@
 import React from 'react';
 import {MemoryRouter, useLocation, useRoutes} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import {act, render, screen} from '@testing-library/react';
+import {act, cleanup, render, screen} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
@@ -124,6 +124,18 @@ vi.mock('@modules/settings/pages/SecuritySettingsPage', () => ({
 vi.mock('@modules/settings/pages/GeneralSettingsPage', () => ({
     default: function MockGeneralSettingsPage(): React.JSX.Element {
         return <div>General Settings Page</div>;
+    },
+}));
+
+vi.mock('@modules/settings/pages/BillingPage', () => ({
+    default: function MockBillingPage(): React.JSX.Element {
+        return <div>Billing Page</div>;
+    },
+}));
+
+vi.mock('@modules/settings/pages/SupportPage', () => ({
+    default: function MockSupportPage(): React.JSX.Element {
+        return <div>Support Page</div>;
     },
 }));
 
@@ -365,6 +377,28 @@ describe('RoutesConfig route tree', () => {
 
         expect(screen.getByText('General Settings Page')).toBeInTheDocument();
         expect(screen.queryByText('No access')).not.toBeInTheDocument();
+    });
+
+    test('the owner opens billing and a manager who manages roles does not', () => {
+        mockUsePermissionGate.mockReturnValue(createPermissionGate({userRole: 'venue_owner'}));
+        renderRoutes(['/admin/settings/billing']);
+        expect(screen.getByText('Billing Page')).toBeInTheDocument();
+        cleanup();
+
+        mockUsePermissionGate.mockReturnValue(
+            createPermissionGate({userRole: 'manager', hasCapability: (key) => key === 'roles.manage'})
+        );
+        renderRoutes(['/admin/settings/billing']);
+        expect(screen.queryByText('Billing Page')).not.toBeInTheDocument();
+        expect(screen.getByText('No access')).toBeInTheDocument();
+    });
+
+    test('a deny-all user still reaches the support page', () => {
+        mockUsePermissionGate.mockReturnValue(createDenyAllGate());
+
+        renderRoutes(['/support']);
+
+        expect(screen.getByText('Support Page')).toBeInTheDocument();
     });
 
     test('the legacy /admin/venue URL replaces-redirects to the settings hub', () => {

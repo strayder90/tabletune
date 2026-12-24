@@ -118,7 +118,9 @@
 
 ### `settings/`
 - `pages/SettingsPage.tsx` -> Settings hub (route `/admin/settings`; shared shell + MUI Grid + `MobileBottomNav`; per-card gating)
-- `components/SettingsCard.tsx` -> catalogue card (navigable / coming-soon / wide)
+- `pages/BillingPage.tsx` -> plans, payment and current billing (owner only); plans in `constants/billingPlans.ts`
+- `pages/SupportPage.tsx` -> `/support`; address in `constants/support.ts`
+- `components/SettingsCard.tsx` -> catalogue card (navigable / coming-soon)
 - `components/SecurityCard.tsx` -> static security reassurance strip
 - `constants/settingsCategories.ts` -> `SETTINGS_CATEGORIES` (card order, copy, icons, gates, destinations)
 - `utils/settingsGates.ts` -> `isSettingsGateSatisfied()` fail-closed gate evaluation

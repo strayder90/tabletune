@@ -1,14 +1,15 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {useNavigate, useParams} from 'react-router-dom';
+import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {
     Box,
+    Button,
     Grid,
     Stack,
     Typography,
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {ShieldOutlined} from '@mui/icons-material';
+import {Add, ShieldOutlined} from '@mui/icons-material';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
@@ -17,7 +18,7 @@ import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
 import {useRoles} from '@/hooks/roles.hooks';
-import {usePermissions} from '@/hooks/permissions.hooks';
+import {usePermissionGate, usePermissions} from '@/hooks/permissions.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
@@ -26,6 +27,7 @@ import {useRoleSeed} from '@/modules/permissions/hooks/useRoleSeed';
 import {usePermissionsCrud} from '@/modules/permissions/hooks/usePermissionsCrud';
 import {deriveRoleStats, filterRolesBySearch} from '@/modules/permissions/utils/roleStats';
 import {CATALOG_TOTAL_ACTIONS} from '@/modules/permissions/constants/roleCatalog';
+import {formButtonSx, formSubmitButtonSx} from '@utils/mui/formButtonSx';
 import type {Role} from '@/types/firestore';
 import type {PermissionsTab} from '@/modules/permissions/types';
 import PermissionsStatCards from '@/modules/permissions/components/PermissionsStatCards';
@@ -40,6 +42,9 @@ function PermissionsPage(): React.JSX.Element {
     const navigate = useNavigate();
     const {roleId} = useParams<{roleId?: string}>();
     const isEditMode = Boolean(roleId);
+    // Only the owner adds and deletes roles; managers adjust the ones there are. The rules enforce the same.
+    const {isBypass: canAddRoles} = usePermissionGate();
+    const isAddMode = useLocation().pathname.endsWith('/admin/roles/add');
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const {isDrawerOpen, toggleDrawer} = useDrawer();
@@ -63,7 +68,7 @@ function PermissionsPage(): React.JSX.Element {
     const [activeTab, setActiveTab] = useState<PermissionsTab>('roles');
     const [rolesSearch, setRolesSearch] = useState('');
 
-    const crud = usePermissionsCrud(roles);
+    const crud = usePermissionsCrud(roles, orgId);
 
     const stats = useMemo(
         () => deriveRoleStats(roles ?? [], permissions, users),
@@ -84,7 +89,7 @@ function PermissionsPage(): React.JSX.Element {
     // for an unknown/mismatched role id (and never mount+immediately close the
     // dialog, which stalls the modal exit animation in jsdom).
     const editRole = isEditMode ? (roles ?? []).find((r) => r.id === roleId) : undefined;
-    const dialogOpen = isEditMode && !rolesLoading && Boolean(editRole);
+    const dialogOpen = isAddMode ? canAddRoles : isEditMode && !rolesLoading && Boolean(editRole);
 
     const handleEditRole = useCallback((role: Role) => navigate(`/admin/roles/${role.id}/edit`), [navigate]);
     const handleCloseDialog = closeRouteDialog;
@@ -99,9 +104,16 @@ function PermissionsPage(): React.JSX.Element {
             crud.closeForm();
 
             // Edit route with no resolvable role (unknown id) → bounce to base.
-            if (isEditMode && !rolesLoading) {
+            // So does adding a role without being the owner.
+            if (isAddMode || (isEditMode && !rolesLoading)) {
                 navigate('/admin/roles', {replace: true});
             }
+
+            return;
+        }
+
+        if (isAddMode) {
+            if (!crud.isFormOpen || crud.editTarget) crud.openCreateForm();
 
             return;
         }
@@ -114,7 +126,7 @@ function PermissionsPage(): React.JSX.Element {
         if (!crud.isFormOpen || crud.editTarget?.id !== editRole.id) {
             crud.openEditForm(editRole);
         }
-    }, [dialogOpen, isEditMode, rolesLoading, editRole, navigate, crud]);
+    }, [dialogOpen, isAddMode, isEditMode, rolesLoading, editRole, navigate, crud]);
 
     // ── Loading state: header + divider + spinner, nothing else ──
     if (isLoading) {
@@ -143,9 +155,26 @@ function PermissionsPage(): React.JSX.Element {
 
             {/* Scrollable content */}
             <PageScrollArea>
-                    <Box sx={{mt: 2, mb: 1}}>
-                        <PermissionsTabs value={activeTab} onChange={setActiveTab} />
-                    </Box>
+                    <Stack direction='row' spacing={1.5} sx={{mt: 2, mb: 1.5, alignItems: 'center', justifyContent: 'space-between'}}>
+                        <Box sx={{minWidth: 0}}>
+                            <PermissionsTabs value={activeTab} onChange={setActiveTab} />
+                        </Box>
+                        {canAddRoles && !isError && (
+                            <Button
+                                variant='contained'
+                                startIcon={<Add />}
+                                aria-label='Add Role'
+                                onClick={() => navigate('/admin/roles/add')}
+                                sx={{
+                                    ...formButtonSx, ...formSubmitButtonSx, flexShrink: 0, px: 2, whiteSpace: 'nowrap',
+                                    // Beside the tabs, the smallest phones only have room for the icon.
+                                    [theme.breakpoints.down(380)]: {minWidth: 44, px: 0, fontSize: 0, '& .MuiButton-startIcon': {m: 0}},
+                                }}
+                            >
+                                Add Role
+                            </Button>
+                        )}
+                    </Stack>
 
                     {seedError && (
                         <AppBanner severity='error' sx={{mb: 2}}>
@@ -204,14 +233,17 @@ function PermissionsPage(): React.JSX.Element {
                 />
             )}
 
-            {/* Edit role dialog */}
+            {/* Add / edit role dialog */}
             <RoleFormDialog
                 open={dialogOpen}
-                role={editRole ?? crud.editTarget}
+                role={isAddMode ? null : editRole ?? crud.editTarget}
+                assignedCount={stats.usersPerRole[roleId ?? ''] ?? 0}
                 isSubmitting={crud.isSubmitting}
+                isDeleting={crud.isDeleting}
                 submitError={crud.formError}
                 onClose={handleCloseDialog}
                 onSubmit={(values) => crud.handleSubmit(values, navigateToBase)}
+                onDelete={canAddRoles && editRole && !editRole.kind ? () => crud.handleDelete(navigateToBase) : undefined}
             />
         </PageShell>
     );

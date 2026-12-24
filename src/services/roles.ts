@@ -1,16 +1,17 @@
-import {collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where} from 'firebase/firestore';
+import {addDoc, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where} from 'firebase/firestore';
 import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {mapToFirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, isFirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
-import type {Role, RoleKind, UpdateRoleInput} from '@/types/firestore';
+import type {CreateRoleInput, Role, RoleKind, UpdateRoleInput} from '@/types/firestore';
 import {
     DEFAULT_ROLE_KIND_DESCRIPTIONS,
     DEFAULT_ROLE_KIND_LABELS,
     DEFAULT_ROLE_KINDS,
     DEFAULT_ROLE_MASK_BY_KIND,
     defaultRoleDocId,
+    roleInUseMessage,
 } from '@/modules/permissions/constants/roleCatalog';
 
 const COLLECTION_NAME = 'roles' as const;
@@ -100,9 +101,51 @@ export async function getRolesByOrganization(orgId: string): Promise<Role[]> {
         );
         const snapshot = await getDocs(q);
 
-        return snapshot.docs.map((docItem) => normalizeRoleDoc(docItem.id, docItem.data()));
+        return snapshot.docs
+            .map((docItem) => normalizeRoleDoc(docItem.id, docItem.data()))
+            // Custom roles come after the default ones, by name; their ids are random.
+            .sort((a, b) => Number(!a.kind) - Number(!b.kind) || (a.kind ? 0 : a.name.localeCompare(b.name)));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to get roles for organization ${orgId}`);
+    }
+}
+
+/** Creates a custom role. The rules allow this only for the owner of the organization. */
+export async function createRole(data: CreateRoleInput): Promise<string> {
+    try {
+        const docRef = await addDoc(collection(db, COLLECTION_NAME), {
+            ...data,
+            updatedBy: data.createdBy,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+        });
+
+        return docRef.id;
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, 'Failed to create role');
+    }
+}
+
+/**
+ * Deletes a custom role that nobody has any more. The rules can't look up who
+ * has a role, so that is checked here: without their role people lose all access.
+ */
+export async function deleteRole(roleId: string, orgId: string): Promise<void> {
+    try {
+        const {size} = await getDocs(query(
+            collection(db, 'users'),
+            where('organizationId', '==', orgId),
+            where('roleId', '==', roleId)
+        ));
+
+        if (size > 0) {
+            throw new FirestoreServiceError('role-in-use', roleInUseMessage(size));
+        }
+
+        await deleteDoc(roleDocRef(roleId));
+    } catch (error: unknown) {
+        if (isFirestoreServiceError(error)) throw error;
+        throw mapToFirestoreServiceError(error, `Failed to delete role ${roleId}`);
     }
 }
 

@@ -278,6 +278,8 @@ src/
 | `/admin/settings/account` | Settings — Account | Yes | AuthorizationGuard → DashboardGuard (self-service, ungated) |
 | `/admin/settings/security` | Settings — Security | Yes | AuthorizationGuard → DashboardGuard (self-service, ungated) |
 | `/admin/settings/general` | Settings — General | Yes | AuthorizationGuard → DashboardGuard (self-service, ungated) |
+| `/admin/settings/billing` | Settings — Billing | Yes | … + `roles.manage` capability **and** `venue_owner` allow-list (owner only) |
+| `/support` | Contact Support | Yes | AuthorizationGuard → DashboardGuard (ungated) |
 | `/admin/venue` | Redirect to `/admin/settings` | Yes | AuthorizationGuard → DashboardGuard |
 | `*` | Redirect to `/` | — | — |
 
@@ -341,6 +343,8 @@ npm run typecheck:prod # tsc --noEmit
 | Settings — Account   | `/admin/settings/account` | [Settings — Account](pages/settings-account.md)                                            |
 | Settings — Security  | `/admin/settings/security` | [Settings — Security](pages/settings-security.md)                                         |
 | Settings — General   | `/admin/settings/general` | [Settings — General](pages/settings-general.md)                                            |
+| Settings — Billing   | `/admin/settings/billing` | [Settings — Billing](pages/settings-billing.md)                                            |
+| Contact Support      | `/support`               | [Contact Support](pages/support.md)                                                         |
 | Lessons Learned      | —                        | [Lessons Learned](../.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
 | Navigation Drawer    | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |
 | Roles & Permissions  | `/admin/roles`           | [Roles & Permissions](pages/permissions.md)                                                 |

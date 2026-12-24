@@ -3,6 +3,12 @@ export type StaffRole = 'venue_owner' | 'manager' | 'hostess' | 'staff';
 
 export type StaffStatus = 'active' | 'pending' | 'disabled';
 
+/** A role the owner added. Whoever has it is stored as `staff` with this role's id, so the id decides what they can do. */
+export interface CustomRole {
+    id: string;
+    name: string;
+}
+
 export interface StaffMember {
     id: string;
     firstName: string;
@@ -10,6 +16,8 @@ export interface StaffMember {
     email: string;
     phoneNumber: string | null;
     role: StaffRole;
+    roleId?: string;
+    customRole?: CustomRole;
     organizationId: string;
     venueIds: string[];
     venueNames?: string[];
@@ -27,6 +35,8 @@ export interface CreateStaffInput {
     password: string;
     phoneNumber: string | null;
     role: StaffRole;
+    /** Set for a custom role. */
+    roleId?: string;
     venueIds: string[];
     isActive: boolean;
 }
@@ -51,6 +61,9 @@ export interface CreateStaffDialogProps {
     isSubmitting: boolean;
     venues?: Array<{id: string; name: string}>;
     venuesError?: boolean;
+    customRoles?: CustomRole[];
+    /** Roles (see `getRoleKey`) that the signed-in person may not give to anybody. */
+    unavailableRoles?: readonly string[];
     /** Existing staff data for edit mode. Omit for create mode. */
     staff?: StaffMember;
     /** Shows the role without letting it change: only the owner may change their own. */
@@ -67,8 +80,10 @@ export interface StaffSearchProps {
 export interface StaffFiltersProps {
     searchValue: string;
     onSearchChange: (_value: string) => void;
-    roleFilter: StaffRole | '';
-    onRoleFilterChange: (_role: StaffRole | '') => void;
+    /** A `StaffRole`, the id of a custom role, or '' for all. */
+    roleFilter: string;
+    onRoleFilterChange: (_role: string) => void;
+    customRoles?: CustomRole[];
     venueFilter: string;
     onVenueFilterChange: (_venueId: string) => void;
     venues: Array<{id: string; name: string}>;

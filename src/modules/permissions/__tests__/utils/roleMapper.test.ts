@@ -45,7 +45,8 @@ describe('roleMapper', () => {
         expect(input).toEqual({
             name: 'Manager',
             description: 'New description',
-            permissions: {reservations: 15, events: 0},
+            // Always stored: without it, the reservations permission would count for the Scheduler too.
+            permissions: {schedule: 0, reservations: 15, events: 0},
             capabilities: {'dashboard.view': true, 'roles.manage': false},
             updatedBy: 'user-1',
         });

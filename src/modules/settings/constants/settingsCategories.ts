@@ -1,14 +1,21 @@
-import {LockOutlined, PersonOutlineOutlined, Settings} from '@mui/icons-material';
+import {
+    CreditCardOutlined,
+    GppGoodOutlined,
+    LanguageOutlined,
+    LockOutlined,
+    PersonOutlineOutlined,
+    ReceiptLongOutlined,
+    SellOutlined,
+    SettingsOutlined,
+} from '@mui/icons-material';
 
 import type {SettingsCategory} from '@modules/settings/types';
 
 /**
  * The settings catalogue — ONE source of truth for the hub's DOM order and copy.
  *
- * MVP scope (see `docs/settingsProgress.md`): the hub renders exactly the three
- * self-service surfaces that actually exist — Account, Security and General —
- * each of which is a navigable, UNGATED card (every operator manages their own
- * profile, so there is no permission to check). The remaining eight categories
+ * Account, Security and General are UNGATED (every operator manages their own
+ * profile). Billing is for the owner, who pays. The remaining seven categories
  * are commented out below, verbatim and in their original order, so Tier 2 can
  * re-enable them with a single uncomment.
  *
@@ -18,11 +25,10 @@ import type {SettingsCategory} from '@modules/settings/types';
  * The commented-out entries need the imports below (icons + `PermissionAction`),
  * so those are commented out too — an unused import is a lint failure.
  */
-// Tier 2 icons: CalendarMonth, CreditCard, Link as LinkIcon, Notifications,
+// Tier 2 icons: CalendarMonth, Link as LinkIcon, Notifications,
 // Palette, People, Storefront, TableRestaurant.
 // import {
 //     CalendarMonth,
-//     CreditCard,
 //     Link as LinkIcon,
 //     Notifications,
 //     Palette,
@@ -38,8 +44,9 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
         title: 'Account',
         description: 'Manage your personal details and view your account information.',
         meta: 'Name, phone, email, role, venues',
+        metaIcon: SellOutlined,
         icon: PersonOutlineOutlined,
-        accentToken: 'purple',
+        accentToken: 'blue',
         to: '/admin/settings/account',
     },
     {
@@ -47,6 +54,7 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
         title: 'Security',
         description: 'Update your password and email address.',
         meta: 'Password, email, password reset',
+        metaIcon: GppGoodOutlined,
         icon: LockOutlined,
         accentToken: 'orange',
         to: '/admin/settings/security',
@@ -56,13 +64,26 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
         title: 'General',
         description: 'Set timezone, currency and date format preferences.',
         meta: 'Timezone, currency, date format',
-        icon: Settings,
-        accentToken: 'blue',
+        metaIcon: LanguageOutlined,
+        icon: SettingsOutlined,
+        accentToken: 'purple',
         to: '/admin/settings/general',
+    },
+    {
+        id: 'billing',
+        title: 'Billing',
+        description: 'Compare plans, subscribe and see what you use now.',
+        meta: 'Plan, payment, usage',
+        metaIcon: ReceiptLongOutlined,
+        icon: CreditCardOutlined,
+        accentToken: 'green',
+        to: '/admin/settings/billing',
+        // Route parity: only an owner passes both, because nobody else has this level.
+        gate: {kind: 'any', gates: [{capability: 'roles.manage', roles: ['venue_owner']}]},
     },
 
     // ── Tier 2 — commented out (D4) so they can be re-enabled later. Each entry
-    // is preserved verbatim; uncommenting one also needs its icon back in the
+    // is preserved verbatim; uncommenting one also needs a `metaIcon` and its icon back in the
     // import list above (and `PermissionAction` for the gated ones).
     //
     // {
@@ -125,14 +146,5 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
     //     meta: 'Calendars, email, POS, webhooks',
     //     icon: LinkIcon,
     //     accentToken: 'cyan',
-    // },
-    // {
-    //     id: 'subscription-billing',
-    //     title: 'Subscription & Billing',
-    //     description: 'View your plan, billing information and manage subscription.',
-    //     meta: 'Plan details, billing, invoices, payments',
-    //     icon: CreditCard,
-    //     accentToken: 'gold',
-    //     fullWidth: true,
     // },
 ];

@@ -12,7 +12,9 @@ import {FirestoreServiceError} from '@/services/errors';
 import {createPermissionGate} from '@/testing/permissionGate';
 import type {AppUser, Permission, Role} from '@/types/firestore';
 
-const {mockUpdateMutate} = vi.hoisted(() => ({
+const {mockCreateMutate, mockUpdateMutate, mockDeleteMutate} = vi.hoisted(() => ({
+    mockCreateMutate: vi.fn(),
+    mockDeleteMutate: vi.fn(),
     mockUpdateMutate: vi.fn(),
 }));
 
@@ -33,7 +35,9 @@ vi.mock('@redux/authentication/authenticationSelectors', () => ({
 
 vi.mock('@/hooks/roles.hooks', () => ({
     useRoles: (...args: unknown[]) => mockUseRoles(...args),
+    useCreateRole: () => ({mutate: mockCreateMutate, isPending: false}),
     useUpdateRole: () => ({mutate: mockUpdateMutate, isPending: false}),
+    useDeleteRole: () => ({mutate: mockDeleteMutate, isPending: false}),
 }));
 
 vi.mock('@/hooks/permissions.hooks', () => ({
@@ -113,6 +117,7 @@ function renderPage(initialEntries: string[] = ['/admin/roles']) {
             <Provider store={store}>
                 <ThemeProvider>
                     <Routes>
+                        <Route path='admin/roles/add' element={<PermissionsPage />} />
                         <Route path='admin/roles/:roleId/edit' element={<PermissionsPage />} />
                         <Route path='admin/roles' element={<PermissionsPage />} />
                         <Route path='admin/settings' element={<div>settings-target</div>} />
@@ -291,12 +296,52 @@ describe('PermissionsPage', () => {
         expect(mockUseUsersByOrganization).not.toHaveBeenCalledWith('auth-uid-999');
     });
 
-    test('is edit-only — exposes no create or delete affordances', () => {
-        renderPage();
+    describe('custom roles', () => {
+        const customRole: Role = {...hostessRole, id: 'custom-1', name: 'Event Planner', kind: undefined};
+        const addButton = () => screen.queryByRole('button', {name: 'Add Role'});
 
-        expect(screen.queryByRole('button', {name: /add role/i})).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: /create role/i})).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: /delete role/i})).not.toBeInTheDocument();
+        beforeEach(() => {
+            mockUseRoles.mockReturnValue({data: [managerRole, customRole], isLoading: false, isError: false});
+        });
+
+        test('the owner adds one, and the list is back afterwards', async () => {
+            mockPermissionGate.mockReturnValue(createPermissionGate({isBypass: true}));
+            mockCreateMutate.mockImplementation((_data, options: {onSuccess: () => void}) => options.onSuccess());
+            renderPage();
+
+            fireEvent.click(addButton()!);
+            fireEvent.change(roleNameInput(), {target: {value: 'Bar Staff'}});
+            fireEvent.click(within(screen.getByTestId('crud-action-reservations-read')).getByRole('checkbox', {hidden: true}));
+            fireEvent.click(screen.getByRole('button', {name: 'Create'}));
+
+            await waitFor(() => expect(mockCreateMutate).toHaveBeenCalledTimes(1));
+            expect(mockCreateMutate.mock.calls[0][0]).toMatchObject({name: 'Bar Staff', organizationId: 'org-1', permissions: {reservations: 1, schedule: 0}});
+            await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        });
+
+        test('a manager adjusts one, but cannot add or delete it, also not through the address', async () => {
+            mockPermissionGate.mockReturnValue(createPermissionGate({isBypass: false}));
+            const page = renderPage(['/admin/roles/custom-1/edit']);
+
+            expect(roleNameInput()).toHaveValue('Event Planner');
+            expect(screen.queryByRole('button', {name: 'Delete'})).not.toBeInTheDocument();
+            page.unmount();
+
+            renderPage(['/admin/roles/add']);
+            expect(addButton()).not.toBeInTheDocument();
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+        });
+
+        test('the owner can delete a custom role, but not a default one', () => {
+            mockPermissionGate.mockReturnValue(createPermissionGate({isBypass: true}));
+            const page = renderPage(['/admin/roles/custom-1/edit']);
+            expect(screen.getByRole('button', {name: 'Delete'})).toBeInTheDocument();
+            page.unmount();
+
+            renderPage(['/admin/roles/org-1:manager/edit']);
+            expect(saveButton()).toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Delete'})).not.toBeInTheDocument();
+        });
     });
 
     test('degrades gracefully when the users query fails (counts read 0)', () => {

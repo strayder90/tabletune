@@ -39,7 +39,7 @@ vi.mock('@/services/reservations', () => ({
 const mockUseEventsByVenue = vi.hoisted(() => vi.fn());
 const mockUseEventsByOrganization = vi.hoisted(() => vi.fn());
 const mockUseEvent = vi.hoisted(() => vi.fn());
-const mockUseEventVisibilityRole = vi.hoisted(() => vi.fn());
+const mockUseEventVisibility = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/events.hooks', () => ({
     useEventsByVenue: (...args: unknown[]) =>
@@ -50,7 +50,7 @@ vi.mock('@/hooks/events.hooks', () => ({
 }));
 
 vi.mock('@/hooks/useEventVisibility', () => ({
-    useEventVisibilityRole: () => mockUseEventVisibilityRole() ?? {role: null, isResolved: true},
+    useEventVisibility: () => mockUseEventVisibility() ?? {hidesDrafts: false, isResolved: true},
 }));
 
 import * as reservationService from '@/services/reservations';
@@ -314,7 +314,7 @@ describe('useReservationsByEventWithStatus', () => {
 describe('useReservationsByVenue', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mockUseEventVisibilityRole.mockReturnValue({role: null, isResolved: true});
+        mockUseEventVisibility.mockReturnValue({hidesDrafts: false, isResolved: true});
         mockUseEventsByVenue.mockReturnValue({data: undefined, isLoading: false, isSuccess: false});
     });
 
@@ -329,7 +329,7 @@ describe('useReservationsByVenue', () => {
     });
 
     test('hides reservations linked to draft events for staff', async () => {
-        mockUseEventVisibilityRole.mockReturnValue({role: 'staff', isResolved: true});
+        mockUseEventVisibility.mockReturnValue({hidesDrafts: true, isResolved: true});
         mockUseEventsByVenue.mockReturnValue({
             data: [{id: 'event-1', status: 'confirmed'}],
             isLoading: false,

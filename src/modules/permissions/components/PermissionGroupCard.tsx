@@ -137,7 +137,7 @@ function PermissionGroupCard({
                         sx={{
                             fontSize: 20,
                             color: 'text.disabled',
-                            transform: open ? 'rotate(180deg)' : 'none',
+                            transform: open ? 'none' : 'rotate(-90deg)',
                             transition: theme.transitions.create('transform', {
                                 duration: theme.transitions.duration.shortest,
                             }),

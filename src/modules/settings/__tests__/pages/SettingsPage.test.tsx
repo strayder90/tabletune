@@ -1,6 +1,6 @@
 import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
-import {fireEvent, render, screen, within} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {Storefront} from '@mui/icons-material';
 
@@ -17,9 +17,7 @@ const mockRetry = vi.fn();
 
 /**
  * The catalogue is mocked at its own module boundary so a single test can
- * re-enable the Tier-2 full-width strip (Subscription & Billing) that the MVP
- * keeps commented out — the one thing the real three-card catalogue cannot
- * exercise. The exported array is seeded from the REAL module and only ever
+ * add a full-width card, the one thing the real catalogue cannot exercise. The exported array is seeded from the REAL module and only ever
  * extended, so every other test still asserts the shipped copy verbatim.
  */
 const catalogState = vi.hoisted(() => ({list: [] as SettingsCategory[]}));
@@ -98,6 +96,7 @@ describe('SettingsPage', () => {
 
     /** The shipped MVP catalogue: Account / Security / General. */
     const TIER_ONE_CARDS = 3;
+    const CATALOGUE_SIZE = catalogState.list.length;
 
     function setMatchMedia(matches: boolean): void {
         window.matchMedia = vi.fn().mockImplementation((query: string) => ({
@@ -122,7 +121,7 @@ describe('SettingsPage', () => {
     afterEach(() => {
         window.matchMedia = originalMatchMedia;
         // Drop any Tier-2 category a test re-enabled at the catalogue boundary.
-        catalogState.list.length = TIER_ONE_CARDS;
+        catalogState.list.length = CATALOGUE_SIZE;
     });
 
     // ── Header chrome ──
@@ -186,20 +185,12 @@ describe('SettingsPage', () => {
     test('given the MVP catalogue, when the page renders, then no placeholder or static security strip appears', () => {
         renderPage();
 
-        // The eight Tier-2 placeholders are commented out of the catalogue and
+        // The seven Tier-2 placeholders are commented out of the catalogue and
         // the static SecurityCard is deliberately not rendered (settingsProgress
         // D4), so every card on the hub is a navigable Tier-1 destination.
         expect(screen.queryByText('Coming soon')).not.toBeInTheDocument();
         expect(screen.queryByText('Your data is secure and encrypted')).not.toBeInTheDocument();
         expect(screen.queryByRole('button', {name: 'Learn more'})).not.toBeInTheDocument();
-
-        const cards = Array.from(document.querySelectorAll('.MuiCard-root'));
-
-        expect(cards).toHaveLength(3);
-
-        for (const card of cards) {
-            expect(within(card as HTMLElement).getByRole('link')).toBeInTheDocument();
-        }
 
         expect(screen.getAllByRole('link')).toHaveLength(3);
     });
@@ -246,21 +237,34 @@ describe('SettingsPage', () => {
         expect(screen.queryByRole('link')).not.toBeInTheDocument();
     });
 
-    test('given a deny-all role, when the page renders, then every Tier-1 card survives because no card is gated', () => {
+    test('given a deny-all role, when the page renders, then the self-service cards survive because they have no gate', () => {
         mockPermissionGate.mockReturnValue(createDenyAllGate());
 
         renderPage();
 
         // The hub is deliberately ungated and the three Tier-1 destinations
-        // carry no gate, so even a deny-all role sees the full catalogue.
+        // carry no gate, so even a deny-all role sees them.
         expect(screen.getByRole('heading', {name: 'Account'})).toBeInTheDocument();
         expect(screen.getByRole('heading', {name: 'Security'})).toBeInTheDocument();
         expect(screen.getByRole('heading', {name: 'General'})).toBeInTheDocument();
         expect(screen.getAllByRole('link')).toHaveLength(3);
-        // The eight Tier-2 entries live only as comments in the catalogue.
+        // The seven Tier-2 entries live only as comments in the catalogue.
         expect(screen.queryByRole('heading', {name: 'Reservations'})).not.toBeInTheDocument();
-        expect(screen.queryByRole('heading', {name: 'Subscription & Billing'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', {name: 'Billing'})).not.toBeInTheDocument();
         expect(screen.queryByText('Coming soon')).not.toBeInTheDocument();
+    });
+
+    test('shows Billing to the owner and not to a manager who manages roles', () => {
+        mockPermissionGate.mockReturnValue(createPermissionGate({userRole: 'venue_owner'}));
+        const {unmount} = renderPage();
+        expect(screen.getByRole('link', {name: /^Billing/})).toHaveAttribute('href', '/admin/settings/billing');
+        unmount();
+
+        mockPermissionGate.mockReturnValue(
+            createPermissionGate({userRole: 'manager', hasCapability: (key) => key === 'roles.manage'})
+        );
+        renderPage();
+        expect(screen.queryByRole('link', {name: /^Billing/})).not.toBeInTheDocument();
     });
 
     // ── Responsive grid ──
@@ -293,6 +297,7 @@ describe('SettingsPage', () => {
             title: 'Subscription & Billing',
             description: 'Manage your plan, billing details and invoices.',
             meta: 'Plan, billing, invoices',
+            metaIcon: Storefront,
             icon: Storefront,
             accentToken: 'gold',
             fullWidth: true,

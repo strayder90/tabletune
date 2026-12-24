@@ -38,13 +38,10 @@ import SettingsCard from '@modules/settings/components/SettingsCard';
 /**
  * Settings hub — renders the catalogue of settings destinations.
  *
- * MVP scope (see `docs/settingsProgress.md`): the hub renders exactly the three
- * self-service surfaces that exist — Account, Security and General — each a
- * navigable, UNGATED card, because every operator manages their own profile.
- * The remaining eight categories stay commented out in the catalogue constant
- * (kept verbatim so Tier 2 re-enables them with a single uncomment); the
- * full-width strip layout below is the slot the Subscription & Billing card
- * re-occupies when that happens.
+ * Account, Security and General are UNGATED, because every operator manages
+ * their own profile; Billing shows for the owner. The remaining seven categories
+ * stay commented out in the catalogue constant (kept verbatim so Tier 2
+ * re-enables them with a single uncomment).
  */
 function SettingsPage(): React.JSX.Element {
     const navigate = useNavigate();
@@ -98,30 +95,17 @@ function SettingsPage(): React.JSX.Element {
             <PageScrollArea>
                 <Grid container spacing={{xs: 1.5, md: 2}} sx={{mt: {xs: 1.5, md: 2}, alignItems: 'stretch'}}>
                     {visibleCategories.map((category) => (
-                        category.fullWidth ? (
-                            <Grid key={category.id} size={12}>
-                                <SettingsCard
-                                    title={category.title}
-                                    description={category.description}
-                                    meta={category.meta}
-                                    icon={category.icon}
-                                    accentToken={category.accentToken}
-                                    to={category.to}
-                                    wide
-                                />
-                            </Grid>
-                        ) : (
-                            <Grid key={category.id} size={{xs: 12, sm: 6, md: 6}}>
-                                <SettingsCard
-                                    title={category.title}
-                                    description={category.description}
-                                    meta={category.meta}
-                                    icon={category.icon}
-                                    accentToken={category.accentToken}
-                                    to={category.to}
-                                />
-                            </Grid>
-                        )
+                        <Grid key={category.id} size={category.fullWidth ? 12 : {xs: 12, sm: 6, md: 6}}>
+                            <SettingsCard
+                                title={category.title}
+                                description={category.description}
+                                meta={category.meta}
+                                metaIcon={category.metaIcon}
+                                icon={category.icon}
+                                accentToken={category.accentToken}
+                                to={category.to}
+                            />
+                        </Grid>
                     ))}
                 </Grid>
             </PageScrollArea>

@@ -42,6 +42,8 @@ across mobile and desktop.
 │  ▾ Analytics / Reports       │
 │  • Analytics & Reports       │
 ├──────────────────────────────┤
+│  Contact Support           › │  ← opens a page, no accordion
+├──────────────────────────────┤
 │  [EN]            [Log Out]   │  ← fixed footer
 └──────────────────────────────┘
 ```
@@ -64,7 +66,7 @@ across mobile and desktop.
 
 - **Staff / Users** → `/admin/staff` — Create staff users, manage roles (Manager, Hostess, Staff)
 - **Roles & Permissions** → `/admin/roles` — Role-based access control, UI restrictions
-- **Settings** → `/admin/settings` — Settings hub: venue, reservations, operations, team & access, notifications, appearance, general, integrations, subscription & billing (per-card gating; **ungated entry** so it is visible to every role)
+- **Settings** → `/admin/settings` — Settings hub: account, security, general and, for the owner, billing (**ungated entry** so it is visible to every role)
 
 ### 4. Analytics / Reports
 
@@ -74,6 +76,11 @@ across mobile and desktop.
   reads — see [Analytics & Reports](analytics-reports.md).
 - **Mobile:** there is still no fifth `MobileBottomNav` tab; `/analytics` uses the standard four-section bottom bar
   (Overview / Events / Reservations / Menu) on mobile. Reach this page through Menu → drawer → Analytics & Reports.
+
+### Contact Support
+
+A single entry under the sections that opens [`/support`](support.md) directly. It has no accordion and no gate, so every
+role sees it.
 
 ## Permissions (Phase 2 RBAC)
 
@@ -95,6 +102,7 @@ after it opens.
 | Roles & Permissions  | `roles.manage` capability                                       |
 | Settings             | **no gate** — the hub is visible to every role; per-card destinations are gated on the page |
 | Analytics & Reports  | `analytics.view` capability — the same gate as the `/analytics` route   |
+| Contact Support      | **no gate** — everybody may ask for help |
 
 - `crudReadGate(resource)` (in `src/modules/dashboard/utils/navGating.ts`) is the shorthand for a READ gate; every gated
   destination is a page the user must be able to READ, so READ is the correct bit. The union also carries

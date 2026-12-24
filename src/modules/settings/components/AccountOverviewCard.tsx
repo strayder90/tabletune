@@ -41,11 +41,11 @@ function OverviewRow({label, value, divided = false}: OverviewRowProps): React.J
  * read-only and no settings page currently changes it; role / organization /
  * venues are never self-service.
  */
-function AccountOverviewCard({user, organizationName, venueNames}: AccountOverviewCardProps): React.JSX.Element {
+function AccountOverviewCard({user, customRoleName, organizationName, venueNames}: AccountOverviewCardProps): React.JSX.Element {
     return (
         <Stack spacing={1.5}>
             <OverviewRow label='Email' value={displayText(user.email)} />
-            <OverviewRow divided label='Role' value={resolveRoleLabel(user.role)} />
+            <OverviewRow divided label='Role' value={customRoleName ?? resolveRoleLabel(user.role)} />
             <OverviewRow divided label='Organization' value={displayText(organizationName)} />
             <OverviewRow
                 divided

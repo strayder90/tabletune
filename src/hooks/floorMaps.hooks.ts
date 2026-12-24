@@ -1,4 +1,4 @@
-import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
+import {useQueries, useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
 import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as floorMapService from '@/services/floorMaps';
@@ -48,6 +48,19 @@ export function useFloorMapsByVenue(
         queryKey: floorMapKeys.byVenue(venueId!, organizationId!),
         queryFn: () => floorMapService.getFloorMapsByVenue(venueId!, organizationId!),
         enabled: !!venueId && !!organizationId,
+    });
+}
+
+/** Number of floor maps of all these venues together. Undefined until every venue is read. */
+export function useFloorMapCount(venues: readonly {id: string; organizationId: string}[] | undefined): number | undefined {
+    return useQueries({
+        queries: (venues ?? []).map(({id, organizationId}) => ({
+            queryKey: floorMapKeys.byVenue(id, organizationId),
+            queryFn: () => floorMapService.getFloorMapsByVenue(id, organizationId),
+        })),
+        combine: (results) => venues && results.every(({isSuccess}) => isSuccess)
+            ? results.reduce((total, {data}) => total + (data?.length ?? 0), 0)
+            : undefined,
     });
 }
 

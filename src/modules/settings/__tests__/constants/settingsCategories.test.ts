@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'vitest';
-import {LockOutlined, PersonOutlineOutlined, Settings} from '@mui/icons-material';
+import {CreditCardOutlined, LockOutlined, PersonOutlineOutlined, SettingsOutlined} from '@mui/icons-material';
 
 import {SETTINGS_CATEGORIES} from '@modules/settings/constants/settingsCategories';
 import type {AccentToken} from '@modules/settings/types';
@@ -8,7 +8,7 @@ import type {AccentToken} from '@modules/settings/types';
  * The Tier 2 entries that ship COMMENTED OUT in `settingsCategories.ts` (see
  * `docs/settingsProgress.md` D4). They are preserved verbatim in the source for
  * a one-line re-enable, but they must never leak into the exported catalogue
- * this MVP renders — the hub shows exactly three self-service destinations.
+ * the hub renders.
  */
 const TIER_2_IDS: readonly string[] = [
     'venue',
@@ -18,13 +18,12 @@ const TIER_2_IDS: readonly string[] = [
     'notifications',
     'appearance',
     'integrations',
-    'subscription-billing',
 ];
 
 describe('SETTINGS_CATEGORIES', () => {
     // The catalogue order is the DOM order — never re-sort without a UI change.
-    test('exposes the three MVP categories in the exact hub order', () => {
-        expect(SETTINGS_CATEGORIES.map((category) => category.id)).toEqual(['account', 'security', 'general']);
+    test('exposes the categories in the exact hub order', () => {
+        expect(SETTINGS_CATEGORIES.map((category) => category.id)).toEqual(['account', 'security', 'general', 'billing']);
     });
 
     test('carries the verbatim title, description and meta copy per card', () => {
@@ -58,10 +57,11 @@ describe('SETTINGS_CATEGORIES', () => {
     });
 
     test('maps each card to its catalogue icon and accent token', () => {
-        const expected: ReadonlyArray<{id: string; icon: typeof Settings; accentToken: AccentToken}> = [
-            {id: 'account', icon: PersonOutlineOutlined, accentToken: 'purple'},
+        const expected: ReadonlyArray<{id: string; icon: typeof SettingsOutlined; accentToken: AccentToken}> = [
+            {id: 'account', icon: PersonOutlineOutlined, accentToken: 'blue'},
             {id: 'security', icon: LockOutlined, accentToken: 'orange'},
-            {id: 'general', icon: Settings, accentToken: 'blue'},
+            {id: 'general', icon: SettingsOutlined, accentToken: 'purple'},
+            {id: 'billing', icon: CreditCardOutlined, accentToken: 'green'},
         ];
 
         for (const {id, icon, accentToken} of expected) {
@@ -75,19 +75,20 @@ describe('SETTINGS_CATEGORIES', () => {
 
     // ── MVP invariants ──
     //
-    // The three Tier-1 surfaces are SELF-SERVICE: every operator manages their
+    // Account, Security and General are SELF-SERVICE: every operator manages their
     // own profile, so there is nothing to gate and no placeholder to show.
 
-    test('routes all three cards and gates none of them', () => {
+    test('routes every card and gates only Billing', () => {
         expect(SETTINGS_CATEGORIES.map((category) => category.to)).toEqual([
             '/admin/settings/account',
             '/admin/settings/security',
             '/admin/settings/general',
+            '/admin/settings/billing',
         ]);
 
         const gated = SETTINGS_CATEGORIES.filter((category) => category.gate !== undefined);
 
-        expect(gated).toHaveLength(0);
+        expect(gated.map(({id}) => id)).toEqual(['billing']);
     });
 
     test('contains no coming-soon placeholder and no full-width strip', () => {
@@ -98,12 +99,12 @@ describe('SETTINGS_CATEGORIES', () => {
         expect(fullWidth).toHaveLength(0);
     });
 
-    // The eight Tier-2 entries are preserved verbatim in the source but
+    // The seven Tier-2 entries are preserved verbatim in the source but
     // COMMENTED OUT, so they must not appear in the runtime catalogue. Removing
     // one from the file entirely would defeat the single-uncomment path without
     // failing this suite — the source-preservation check lives in the module's
     // doc comment and `docs/settingsProgress.md` §4.
-    test('excludes the eight preserved Tier-2 categories from the runtime catalogue', () => {
+    test('excludes the seven preserved Tier-2 categories from the runtime catalogue', () => {
         const ids = new Set(SETTINGS_CATEGORIES.map((category) => category.id));
 
         for (const tierTwoId of TIER_2_IDS) {

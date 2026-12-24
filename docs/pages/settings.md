@@ -1,26 +1,26 @@
 # Page: Settings
 
-> Last verified: 2026-11-26 (3-card self-service hub + one card per row below 600px + Account / Security / General sub-routes)
+> Last verified: 2026-12-24 (Account / Security / General for everyone, Billing for the owner; one card per row below 600px)
 
 ---
 
 ## Purpose
 
 The Settings hub (`/admin/settings`) is the entry point for self-service account configuration. It presents a **card
-catalogue** that contains exactly **three** cards — **Account**, **Security**, and **General** — each navigating to a
+catalogue** of four cards — **Account**, **Security**, **General** and, for the owner, **Billing** — each navigating to a
 dedicated sub-page. On mobile (<600px) the cards stack **one per row** so every title, description, and meta line stays
 fully readable.
 
 The hub itself remains a **navigation surface, not a form**: it owns no Firestore reads or writes, no local form state,
 and no dialogs. Each card links to a sibling sub-route under the same `DashboardGuard → DashboardLayout` stack.
 
-> **Ungated entry, self-service destinations.** The hub route and all three sub-routes are deliberately **ungated**
+> **Ungated entry, self-service destinations.** The hub route and the Account, Security and General sub-routes are **ungated**
 > beyond the standard auth + dashboard stack — every operator who can open the dashboard (owner, manager, hostess,
 > staff) may open the hub and manage their **own** account. There is no permission bit to check for a self-service
-> surface, so none of the three cards carries a gate. The per-card gate machinery is retained (see
-> [Card catalogue](#card-catalogue)) for the categories that are parked until a later phase.
+> surface, so these three cards carry no gate. **Billing** is the exception: only the owner sees the card and may open the
+> page.
 
-**Route configuration:** `src/modules/routes.tsx` (`admin/settings` + its three sibling sub-routes under
+**Route configuration:** `src/modules/routes.tsx` (`admin/settings` + its four sibling sub-routes under
 `DashboardGuard` → `DashboardLayout`)
 
 ---
@@ -29,13 +29,13 @@ and no dialogs. Each card links to a sibling sub-route under the same `Dashboard
 
 | Property   | Value                                                                                     |
 |------------|-------------------------------------------------------------------------------------------|
-| **URLs**   | `/admin/settings` (hub) · `/admin/settings/account` · `/admin/settings/security` · `/admin/settings/general` |
+| **URLs**   | `/admin/settings` (hub) · `/admin/settings/account` · `/admin/settings/security` · `/admin/settings/general` · `/admin/settings/billing` |
 | **Guard**  | `AuthorizationGuard` + `DashboardGuard` — venue-existence gate first (`hasVenues === null` → spinner, or ErrorState + retry on first-run query failure); redirects to `/onboarding` when no venue is selected and onboarding is incomplete, otherwise to `/venues`. Org-assigned staff (`manager` / `hostess` / `staff`) skip the owner-centric gate and are admitted directly |
-| **Permission** | **None at the route level** — the hub and all three sub-routes are ungated so every dashboard user (incl. hostess/staff) can manage their own account |
+| **Permission** | **None** for the hub, Account, Security and General, so every dashboard user (incl. hostess/staff) can manage their own account. **Billing:** `roles.manage` with the `venue_owner` allow-list, which only an owner passes |
 | **Layout** | `DashboardLayout` (provides `DrawerContextProvider`, renders the `NavigationDrawer`) |
 | **Nav**    | Dashboard drawer → Administration → **Settings** (visible to all roles — no gate)          |
 
-The four URLs are **siblings** inside the `DashboardGuard → DashboardLayout` group, i.e. outside the `dashboard.view`
+The five URLs are **siblings** inside the `DashboardGuard → DashboardLayout` group, i.e. outside the `dashboard.view`
 guarded group. `/admin/venue` is retained as a redirect to `/admin/settings` (see
 [Redirect from `/admin/venue`](#redirect-from-adminvenue)).
 
@@ -44,22 +44,22 @@ guarded group. `/admin/venue` is retained as a redirect to `/admin/settings` (se
 ## Card Catalogue
 
 `SETTINGS_CATEGORIES` (`src/modules/settings/constants/settingsCategories.ts`) is the single source of truth for the
-catalogue order, copy, icons, accents, and destinations. For this MVP it exports exactly three entries:
+catalogue order, copy, icons, accents, and destinations. It exports four entries:
 
 | Card         | Destination                 | Gate        | Accent   |
 |--------------|-----------------------------|-------------|----------|
-| Account      | `/admin/settings/account`   | none        | `purple`  |
+| Account      | `/admin/settings/account`   | none        | `blue`   |
 | Security     | `/admin/settings/security`  | none (navigable — not the static strip) | `orange` |
-| General      | `/admin/settings/general`   | none        | `blue`    |
+| General      | `/admin/settings/general`   | none        | `purple` |
+| Billing      | `/admin/settings/billing`   | owner only (`roles.manage` + `venue_owner`) | `green` |
 
-- All three cards are **navigable and ungated** — every operator manages their own profile, so there is no card the
-  hub needs to hide. The per-card gating pipeline is still wired (see [Business Rules](#business-rules)) so re-enabling
-  a gated card in a later phase needs no code change beyond uncommenting its entry.
+- All four cards are **navigable**. Billing goes through the per-card gate (see [Business Rules](#business-rules)) and is
+  described in [Settings — Billing](settings-billing.md).
 - The **General** card is the former "Coming soon" placeholder, now a live, navigable card.
 
 ### Parked categories (commented out, preserved)
 
-Eight former categories are **commented out in `settingsCategories.ts`** — kept verbatim (icon, copy, accent, and the
+Seven former categories are **commented out in `settingsCategories.ts`** — kept verbatim (icon, copy, accent, and the
 gate expressions for the gated ones) so a later phase re-enables each with a single uncomment plus its icon back in the
 import list. They are **not** part of `SETTINGS_CATEGORIES` and do **not** render:
 
@@ -72,7 +72,6 @@ import list. They are **not** part of `SETTINGS_CATEGORIES` and do **not** rende
 | Notifications            | —                           | none (coming-soon placeholder)             |
 | Appearance               | —                           | none (coming-soon placeholder)             |
 | Integrations             | —                           | none (coming-soon placeholder)             |
-| Subscription & Billing   | —                           | none (coming-soon placeholder, `fullWidth`) |
 
 > **No destination is lost.** Commenting out Venue and Team & Access removes their links from the *hub* only —
 > `/venues` and `/admin/staff` stay reachable from the Administration drawer.
@@ -108,36 +107,31 @@ PageShell (gradientDark background)
 
 Every catalogue card (`SettingsCard`) shares one surface and layout:
 
-- **Translucent circular icon tile** — `borderRadius: '50%'`, background `alpha(accent, 0.12)`, category icon tinted
-  in the resolved accent color.
-- **Title** (`h6`, semibold, single-line ellipsis) with the full title exposed via the `title` attribute.
-- **Description** (`body2`, muted, clamped to 2 lines).
-- **Accent meta line** (`caption`, colored with the resolved accent) — e.g. "Name, phone, email, role, venues" — plus a
-  chevron on navigable cards.
-- **Coming soon chip** — shown only for a placeholder entry (no `to`). None of the three shipped cards shows it.
+- Built on the shared `CardFrame` in the accent colour, like the role and reservation cards.
+- **Icon tile** (rounded square), **title** (`h2`), **description**, and a **pill** with a small icon (`metaIcon`) and the
+  topics of the page, e.g. "Name, phone, email, role, venues". All text wraps; nothing is cut off.
+- **Round arrow** (`CardArrow`) in the top right corner of a card that opens a page.
 
-### Card treatment
+| Variant     | When                        | Behaviour                                                         |
+|-------------|-----------------------------|-------------------------------------------------------------------|
+| Navigable   | Card has a `to` destination | The whole card is one `Link`; hover lifts the card                |
+| Coming soon | Card has no `to`            | "Coming soon" chip instead of the arrow; no link, not focusable   |
 
-| Variant     | When                                    | Behaviour                                                            |
-|-------------|-----------------------------------------|----------------------------------------------------------------------|
-| Navigable   | Card has a `to` destination             | Whole card is a `CardActionArea` + `Link`; hover lifts border + shadow; chevron in the meta row |
-| Coming soon | Card has no `to`                        | Same layout **minus** link/chevron/hover; **not focusable**; muted "Coming soon" chip |
-| Wide        | `fullWidth` (Subscription & Billing, parked) | Horizontal strip at every breakpoint; chip vertically centered; no chevron |
-
-All three shipped cards are **navigable**. The coming-soon and wide variants remain implemented for the parked entries.
+All shipped cards are **navigable**. An entry with `fullWidth` takes the whole row; none uses it today.
 
 ### Accent tokens
 
 Accents resolve through the existing theme palette (`resolveAccent` in `styles/Settings.styles.ts`); no new palette
-tokens were introduced. Only three tokens are exercised by the shipped catalogue:
+tokens were introduced. The shipped catalogue uses four:
 
 | Token    | Theme source   | Used by           |
 |----------|----------------|-------------------|
-| `purple` | `accentPurple` | Account           |
 | `orange` | `accentOrange` | Security          |
-| `blue`   | `accentBlue`   | General           |
+| `blue`   | `accentBlue`   | Account           |
+| `purple` | `accentPurple` | General           |
+| `green`  | `accentGreen`  | Billing           |
 
-`green` (`accentGreen`), `pink` (`roleHostess`), `cyan` (`info.main`), and `gold` (`goldAccent`) remain defined in the
+`pink` (`roleHostess`), `cyan` (`info.main`), and `gold` (`goldAccent`) remain defined in the
 token vocabulary and are used only by the parked entries. Accents are **UI-only** and carry no permission meaning.
 
 ---
@@ -163,14 +157,13 @@ token vocabulary and are used only by the parked entries. Accents are **UI-only*
 
 1. **The hub is read-only.** It performs no Firestore reads or writes of its own and stores no business data. The only
    server interaction is `usePermissionGate()`'s cached role document (used for card visibility) — never Redux.
-2. **Per-card gating is retained but currently inert.** `SETTINGS_CATEGORIES` filters through `isSettingsGateSatisfied`
+2. **Cards are filtered by their gate.** `SETTINGS_CATEGORIES` filters through `isSettingsGateSatisfied`
    fail-closed: an unresolved role hides gated cards, a settled gate read that fails surfaces a retryable `ErrorState`,
-   and a card with no `gate` is always visible. All three shipped cards are ungated, so nothing is filtered today; the
-   machinery exists for the parked gated entries.
-3. **The shipped cards are self-service and ungated.** Account, Security, and General are visible to every operator who
+   and a card with no `gate` is always visible. Billing is the only shipped card with a gate.
+3. **The other cards are self-service and ungated.** Account, Security, and General are visible to every operator who
    can open the dashboard, matching their ungated routes.
-4. **Navigable cards link to real destinations** — `/admin/settings/account`, `/admin/settings/security`, and
-   `/admin/settings/general`. Cards with **no `to`** (coming-soon placeholders) are never navigable.
+4. **Navigable cards link to real destinations** — `/admin/settings/account`, `/admin/settings/security`,
+   `/admin/settings/general` and `/admin/settings/billing`. Cards with **no `to`** (coming-soon placeholders) are never navigable.
 5. **The route is ungated** so no dashboard role can be locked out of the settings surface.
 6. **Back uses browser history** (`navigate(-1)`), matching the shell pattern of other admin pages.
 7. **The sub-routes are siblings of the hub**, not nested children — they live directly under
@@ -182,7 +175,7 @@ token vocabulary and are used only by the parked entries. Accents are **UI-only*
 
 - **Loading (gate unresolved):** `PageHeader` + `LoadingSpinner` while `permissions.isReady` is false.
 - **Error (settled gate read fails):** full-page `ErrorState` with retry (`permissions.retry`) instead of a dead grid.
-- **Default:** the catalogue grid with the three cards.
+- **Default:** the catalogue grid with the cards this person may open.
 
 ---
 
@@ -230,7 +223,7 @@ The former `VenueSettings` placeholder module (`src/modules/venueSettings/`) and
 | Type       | File                                                    | Purpose                                                          |
 |------------|---------------------------------------------------------|------------------------------------------------------------------|
 | **Page**   | `src/modules/settings/pages/SettingsPage.tsx`           | Shell, grid, per-card gating, mobile bottom nav                   |
-| **Component** | `src/modules/settings/components/SettingsCard.tsx`   | Catalogue card (navigable / coming-soon / wide)                   |
+| **Component** | `src/modules/settings/components/SettingsCard.tsx`   | Catalogue card (navigable / coming-soon)                          |
 | **Component** | `src/modules/settings/components/SecurityCard.tsx`   | Static security strip — **kept in repo, not rendered on the hub** |
 | **Constants** | `src/modules/settings/constants/settingsCategories.ts` | Catalogue data (order, copy, icons, gates, destinations); 8 entries commented out |
 | **Utils**  | `src/modules/settings/utils/settingsGates.ts`           | `isSettingsGateSatisfied()` fail-closed gate evaluation           |

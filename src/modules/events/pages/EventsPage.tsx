@@ -53,8 +53,7 @@ import {
 import type {EventDisplayData, EventTab} from '@modules/events/types';
 import type {Event} from '@/types/firestore';
 import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
-import {useEventVisibilityRole} from '@/hooks/useEventVisibility';
-import {isDraftHiddenRole} from '@/utils/eventVisibility';
+import {useEventVisibility} from '@/hooks/useEventVisibility';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {setEventTab} from '@redux/events/EventsSlice';
 import {selectEventTab} from '@redux/events/eventsSelectors';
@@ -76,8 +75,7 @@ function EventsPage(): React.JSX.Element {
     const [floorMapDialogEvent, setFloorMapDialogEvent] = useState<EventDisplayData | null>(null);
 
     const theme = useTheme();
-    const {role} = useEventVisibilityRole();
-    const hidePastTab = isDraftHiddenRole(role);
+    const {hidesDrafts: hidePastTab} = useEventVisibility();
     const eventTabs = useMemo<EventTab[]>(
         () => hidePastTab ? ['active', 'upcoming'] : ['active', 'upcoming', 'past'],
         [hidePastTab]

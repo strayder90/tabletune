@@ -2,7 +2,7 @@ import type {BaseSyntheticEvent, ComponentType, ReactNode} from 'react';
 import type {Control, FieldErrors, FieldValues, UseFormHandleSubmit, UseFormRegister} from 'react-hook-form';
 import type {SvgIconProps} from '@mui/material';
 
-import type {AppUser, CrudResourceKey} from '@/types/firestore';
+import type {AppUser, CrudResourceKey, Organization} from '@/types/firestore';
 import type {PermissionActionValue, PermissionExpression} from '@/utils/permission';
 import type {AccountFormValues} from '@modules/settings/forms/accountSchema';
 import type {ChangeEmailFormValues} from '@modules/settings/forms/changeEmailSchema';
@@ -34,13 +34,15 @@ export interface SettingsCategory {
     title: string;
     description: string;
     meta: string;
+    /** Small icon in front of `meta`. */
+    metaIcon: ComponentType<SvgIconProps>;
     icon: ComponentType<SvgIconProps>;
     accentToken: AccentToken;
     /** Navigation destination — absent means the entry is a coming-soon placeholder. */
     to?: string;
     /** Visibility requirement — absent means visible to every operator. */
     gate?: SettingsGate;
-    /** Full-width strip card (subscription/billing), spanning all breakpoints. */
+    /** Full-width card, spanning all breakpoints. */
     fullWidth?: boolean;
 }
 
@@ -48,13 +50,13 @@ export interface SettingsCardProps {
     title: string;
     description: string;
     meta: string;
+    /** Small icon in front of `meta`. */
+    metaIcon: ComponentType<SvgIconProps>;
     icon: ComponentType<SvgIconProps>;
     accentToken: AccentToken;
     /** Navigation destination. Present renders the navigable (link) variant;
      *  absent means the coming-soon placeholder variant (derived, never passed). */
     to?: string;
-    /** Wide horizontal strip layout (subscription/billing). */
-    wide?: boolean;
 }
 
 /**
@@ -111,6 +113,8 @@ export interface AccountProfileFormProps {
  */
 export interface AccountOverviewCardProps {
     user: AppUser;
+    /** Set when the owner gave this person a role of their own making. */
+    customRoleName?: string;
     organizationName?: string | null;
     venueNames?: readonly string[];
 }
@@ -201,4 +205,49 @@ export interface PasswordResetState {
     error: string | null;
     /** True once the last send settled without a failure. */
     isSent: boolean;
+}
+
+// ── Billing ──
+
+export type PlanLimit = 'venues' | 'users' | 'floorPlans';
+
+export interface BillingPlan {
+    id: 'basic' | 'pro';
+    name: string;
+    tagline: string;
+    /** In euros. */
+    monthlyPrice: number;
+    accentToken: AccentToken;
+    recommended?: boolean;
+    /** `null` means unlimited. */
+    limits: Record<PlanLimit, number | null>;
+    features: readonly string[];
+}
+
+/** What the organization uses now. Undefined while a number is not known. */
+export type PlanUsage = Record<PlanLimit, number | undefined>;
+
+export interface PlanCardProps {
+    plan: BillingPlan;
+    selected: boolean;
+    onSelect: () => void;
+}
+
+export interface PaymentSectionProps {
+    plan: BillingPlan;
+    usage: PlanUsage;
+}
+
+export interface CurrentBillingProps {
+    organization: Organization | null;
+    /** The plan that the use is compared with. */
+    plan: BillingPlan;
+    usage: PlanUsage;
+}
+
+export interface BillingPanelProps {
+    title: string;
+    helper: string;
+    Icon: ComponentType<SvgIconProps>;
+    children: ReactNode;
 }

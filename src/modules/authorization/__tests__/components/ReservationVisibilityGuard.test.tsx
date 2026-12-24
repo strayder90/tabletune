@@ -10,7 +10,7 @@ import type {Reservation} from '@/types/firestore';
 
 const mockUseReservation = vi.hoisted(() => vi.fn());
 const mockUseEvent = vi.hoisted(() => vi.fn());
-const mockUseEventVisibilityRole = vi.hoisted(() => vi.fn());
+const mockUseEventVisibility = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/reservations.hooks', () => ({
     useReservation: mockUseReservation,
@@ -21,7 +21,7 @@ vi.mock('@/hooks/events.hooks', () => ({
 }));
 
 vi.mock('@/hooks/useEventVisibility', () => ({
-    useEventVisibilityRole: mockUseEventVisibilityRole,
+    useEventVisibility: mockUseEventVisibility,
 }));
 
 const pendingReservation = {
@@ -94,7 +94,7 @@ const rawReservation: Reservation = {
 describe('ReservationVisibilityGuard', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mockUseEventVisibilityRole.mockReturnValue({role: 'manager', isResolved: true});
+        mockUseEventVisibility.mockReturnValue({hidesDrafts: false, isResolved: true});
         mockUseReservation.mockReturnValue(pendingReservation);
         mockUseEvent.mockReturnValue(pendingEvent);
     });
@@ -152,7 +152,7 @@ describe('ReservationVisibilityGuard', () => {
     });
 
     test('renders the child route while the role/profile is unresolved (no redirect)', () => {
-        mockUseEventVisibilityRole.mockReturnValue({role: null, isResolved: false});
+        mockUseEventVisibility.mockReturnValue({hidesDrafts: false, isResolved: false});
         mockUseReservation.mockReturnValue({data: null, isSuccess: true, isError: false});
 
         renderGuard();
@@ -162,7 +162,7 @@ describe('ReservationVisibilityGuard', () => {
     });
 
     test('does not redirect during the hidden-role projection window while the event resolves', () => {
-        mockUseEventVisibilityRole.mockReturnValue({role: 'hostess', isResolved: true});
+        mockUseEventVisibility.mockReturnValue({hidesDrafts: true, isResolved: true});
         mockUseReservation.mockReturnValue({data: null, isSuccess: true, isError: false});
         mockUseEvent.mockReturnValue(pendingEvent);
 
@@ -177,7 +177,7 @@ describe('ReservationVisibilityGuard', () => {
     });
 
     test('redirects once the projected reservation is settled hidden by a null event', () => {
-        mockUseEventVisibilityRole.mockReturnValue({role: 'hostess', isResolved: true});
+        mockUseEventVisibility.mockReturnValue({hidesDrafts: true, isResolved: true});
         mockUseReservation.mockReturnValue({data: null, isSuccess: true, isError: false});
         mockUseEvent.mockReturnValue({data: null, isSuccess: true, isError: false});
 
@@ -190,7 +190,7 @@ describe('ReservationVisibilityGuard', () => {
     });
 
     test('redirects projected data to the list once the linked event settles hidden', () => {
-        mockUseEventVisibilityRole.mockReturnValue({role: 'hostess', isResolved: true});
+        mockUseEventVisibility.mockReturnValue({hidesDrafts: true, isResolved: true});
         mockUseReservation.mockReturnValue({data: null, isSuccess: true, isError: false});
         mockUseEvent.mockReturnValue(pendingEvent);
 
@@ -208,7 +208,7 @@ describe('ReservationVisibilityGuard', () => {
     });
 
     test('renders the child route when the linked event resolves visible over a masked reservation', () => {
-        mockUseEventVisibilityRole.mockReturnValue({role: 'hostess', isResolved: true});
+        mockUseEventVisibility.mockReturnValue({hidesDrafts: true, isResolved: true});
         mockUseReservation.mockReturnValue({data: null, isSuccess: true, isError: false});
         mockUseEvent.mockReturnValue({data: {id: 'event-1', status: 'confirmed'}, isSuccess: true, isError: false});
 

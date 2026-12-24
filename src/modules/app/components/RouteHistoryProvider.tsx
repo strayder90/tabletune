@@ -15,7 +15,7 @@ const DIALOG_PATHS = [
     '/operations/reservations/floor/:floorId/tables/:tableId/details',
     '/operations/reservations/floor/:floorId/tables/:tableId/reservations/:reservationId/edit',
     '/admin/staff/add', '/admin/staff/:staffId/edit', '/admin/staff/:staffId/details',
-    '/admin/roles/:roleId/edit', '/venues/add', '/venues/:venueId/edit',
+    '/admin/roles/add', '/admin/roles/:roleId/edit', '/venues/add', '/venues/:venueId/edit',
     '/floor-maps/add', '/floor-maps/:floorMapId/edit',
 ];
 

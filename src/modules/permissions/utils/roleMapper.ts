@@ -22,6 +22,18 @@ export function roleToFormValues(role: Role): RoleFormValues {
     };
 }
 
+/** The fields that a new and an edited role have in common. */
+export function formToRoleFields({name, description, permissions, capabilities}: RoleFormValues) {
+    return {
+        name: name.trim(),
+        description: description.trim(),
+        // Without a `schedule` value a role counts as one from before the Scheduler had its own permission, and
+        // would quietly get its `reservations` value there.
+        permissions: {schedule: 0, ...permissions},
+        capabilities: {...capabilities},
+    };
+}
+
 /**
  * Maps form values to an update payload.
  *
@@ -32,10 +44,7 @@ export function formToRoleUpdate(
     userId: string | null | undefined
 ): UpdateRoleInput {
     return {
-        name: values.name.trim(),
-        description: values.description.trim(),
-        permissions: {...values.permissions},
-        capabilities: {...values.capabilities},
+        ...formToRoleFields(values),
         updatedBy: userId ?? undefined,
     };
 }

@@ -14,14 +14,13 @@ function RolesSearch({value, onChange}: RolesSearchProps): React.JSX.Element {
     return (
         <TextField
             size='small'
+            fullWidth
             placeholder='Search roles...'
             value={value}
             onChange={(e) => onChange(e.target.value)}
             data-testid='search-input'
             aria-label='Search roles'
             sx={{
-                flex: {xs: '1 1 0', sm: 'none'},
-                minWidth: {xs: 0, md: 300},
                 ...searchFieldSx(theme),
             }}
             slotProps={{

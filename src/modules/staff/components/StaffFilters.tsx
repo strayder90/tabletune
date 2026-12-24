@@ -2,12 +2,14 @@ import {Box, Button, InputAdornment, MenuItem, TextField, Typography, useTheme} 
 import {Add, SearchRounded} from '@mui/icons-material';
 
 import {sheetNativeSelectStyles} from '@utils/mui/sheetNativeSelectStyles';
-import type {StaffFiltersProps, StaffRole} from '@modules/staff/types';
+import type {StaffFiltersProps} from '@modules/staff/types';
 import {STAFF_ROLE_LABELS} from '@modules/staff/types';
 import {searchFieldStyles as searchFieldSx} from '@utils/mui/searchFieldStyles';
 import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 
-const ROLE_OPTIONS = (Object.keys(STAFF_ROLE_LABELS) as StaffRole[]).filter((r) => r !== 'venue_owner');
+const DEFAULT_ROLE_OPTIONS = Object.entries(STAFF_ROLE_LABELS)
+    .filter(([role]) => role !== 'venue_owner')
+    .map(([id, name]) => ({id, name}));
 
 function StaffFilters({
     searchValue,
@@ -17,11 +19,13 @@ function StaffFilters({
     venueFilter,
     onVenueFilterChange,
     venues,
+    customRoles = [],
     onAddUser,
     showAddUser = true,
     sheetMode = false,
 }: StaffFiltersProps): React.JSX.Element {
     const showVenueFilter = venues.length > 1;
+    const roleOptions = [...DEFAULT_ROLE_OPTIONS, ...customRoles];
 
     const theme = useTheme();
     const desktopSelectSx = {
@@ -38,6 +42,20 @@ function StaffFilters({
         },
     };
 
+    const renderSelected = (selected: unknown, options: {id: string; name: string}[], allLabel: string) => {
+        const value = String(selected ?? '');
+        const label = value ? options.find(({id}) => id === value)?.name ?? value : allLabel;
+
+        return (
+            <Typography
+                variant='body2'
+                sx={{color: theme.palette.text.primary, fontWeight: 500, fontSize: '14px', lineHeight: 1.5}}
+            >
+                {label}
+            </Typography>
+        );
+    };
+
     const venueControl = (
         <TextField
             select
@@ -49,27 +67,7 @@ function StaffFilters({
             slotProps={{
                 select: {
                     displayEmpty: true,
-                    renderValue: (selected) => {
-                        const value = String(selected ?? '');
-
-                        if (!value) {
-                            return (
-                                <Typography
-                                    variant='body2'
-                                    sx={{color: theme.palette.text.primary, fontWeight: 500, fontSize: '14px', lineHeight: 1.5}}
-                                >
-                                    All Venues
-                                </Typography>
-                            );
-                        }
-                        const venue = venues.find((v) => v.id === value);
-
-                        return (
-                            <Typography variant='body2' sx={{fontWeight: 500, color: theme.palette.text.primary}}>
-                                {venue?.name ?? value}
-                            </Typography>
-                        );
-                    },
+                    renderValue: (selected) => renderSelected(selected, venues, 'All Venues'),
                 },
                 inputLabel: {shrink: true},
             }}
@@ -93,30 +91,11 @@ function StaffFilters({
             id='staff-role-filter-desktop'
             label='Role'
             value={roleFilter}
-            onChange={(e) => onRoleFilterChange(e.target.value as StaffRole | '')}
+            onChange={(e) => onRoleFilterChange(e.target.value)}
             slotProps={{
                 select: {
                     displayEmpty: true,
-                    renderValue: (selected) => {
-                        const value = String(selected ?? '') as StaffRole | '';
-
-                        if (!value) {
-                            return (
-                                <Typography
-                                    variant='body2'
-                                    sx={{color: theme.palette.text.primary, fontWeight: 500, fontSize: '14px', lineHeight: 1.5}}
-                                >
-                                    All Roles
-                                </Typography>
-                            );
-                        }
-
-                        return (
-                            <Typography variant='body2' sx={{fontWeight: 500, color: theme.palette.text.primary}}>
-                                {STAFF_ROLE_LABELS[value]}
-                            </Typography>
-                        );
-                    },
+                    renderValue: (selected) => renderSelected(selected, roleOptions, 'All Roles'),
                 },
                 inputLabel: {shrink: true},
             }}
@@ -125,9 +104,9 @@ function StaffFilters({
             <MenuItem value=''>
                 <Typography color='text.disabled' variant='body2'>All Roles</Typography>
             </MenuItem>
-            {ROLE_OPTIONS.map((role) => (
-                <MenuItem key={role} value={role}>
-                    {STAFF_ROLE_LABELS[role]}
+            {roleOptions.map((role) => (
+                <MenuItem key={role.id} value={role.id}>
+                    {role.name}
                 </MenuItem>
             ))}
         </TextField>
@@ -161,7 +140,7 @@ function StaffFilters({
             id='staff-role-filter'
             label='Role'
             value={roleFilter}
-            onChange={(e) => onRoleFilterChange(e.target.value as StaffRole | '')}
+            onChange={(e) => onRoleFilterChange(e.target.value)}
             slotProps={{
                 select: {native: true, inputProps: {'data-testid': 'staff-role-filter'}},
                 inputLabel: {shrink: true},
@@ -169,8 +148,8 @@ function StaffFilters({
             sx={sheetNativeSelectStyles}
         >
             <option value=''>All Roles</option>
-            {ROLE_OPTIONS.map((role) => (
-                <option key={role} value={role}>{STAFF_ROLE_LABELS[role]}</option>
+            {roleOptions.map((role) => (
+                <option key={role.id} value={role.id}>{role.name}</option>
             ))}
         </TextField>
     );

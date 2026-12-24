@@ -19,6 +19,7 @@ import StaffVenuesField from '@modules/staff/components/StaffVenuesField';
 import {useStaffForm} from '@modules/staff/hooks/useStaffForm';
 import type {CreateStaffDialogProps, StaffRole} from '@modules/staff/types';
 import {STAFF_ROLE_LABELS} from '@modules/staff/types';
+import {getRoleKey} from '@modules/staff/utils/staffRole';
 import {useConfirmation} from '@/hooks/useConfirmation';
 
 const ROLES = Object.keys(STAFF_ROLE_LABELS) as StaffRole[];
@@ -30,6 +31,8 @@ function CreateStaffDialog({
     isSubmitting,
     venues,
     venuesError,
+    customRoles = [],
+    unavailableRoles = [],
     staff,
     roleLocked = false,
     onDelete,
@@ -38,6 +41,15 @@ function CreateStaffDialog({
     const {form, errors, isEditMode, shownStaff, canSubmit, setField, toggleVenue, reset, submit} = useStaffForm({open, staff, onSubmit});
     const deleteConfirmation = useConfirmation(open);
     const fullName = shownStaff ? `${shownStaff.firstName} ${shownStaff.lastName}` : '';
+
+    // The role somebody already has is always listed, or the field would be empty.
+    const currentRole = shownStaff && getRoleKey(shownStaff);
+    const currentCustomRole = shownStaff?.customRole;
+    const isOffered = (key: string) => key === currentRole || !unavailableRoles.includes(key);
+    const offeredCustomRoles = [
+        ...customRoles.filter(({id}) => isOffered(id)),
+        ...(currentCustomRole && !customRoles.some(({id}) => id === currentCustomRole.id) ? [currentCustomRole] : []),
+    ];
 
     const handleClose = () => {
         if (!isSubmitting) onClose();
@@ -98,12 +110,17 @@ function CreateStaffDialog({
                         <FormField select name='role' label='Role' Icon={AdminPanelSettingsOutlined} required {...textField('role')} {...(roleLocked ? {disabled: true} : {})}>
                             {ROLES
                                 // Owner cannot be assigned here; it is listed only so an owner's own role shows.
-                                .filter((role) => role !== 'venue_owner' || shownStaff?.role === 'venue_owner')
+                                .filter((role) => isOffered(role) && (role !== 'venue_owner' || shownStaff?.role === 'venue_owner'))
                                 .map((role) => (
                                     <MenuItem key={role} value={role}>
                                         <StaffRoleLabel role={role} />
                                     </MenuItem>
                                 ))}
+                            {offeredCustomRoles.map((customRole) => (
+                                <MenuItem key={customRole.id} value={customRole.id}>
+                                    <StaffRoleLabel customRole={customRole} />
+                                </MenuItem>
+                            ))}
                         </FormField>
                     </Grid>
                 </Grid>

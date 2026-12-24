@@ -2,28 +2,28 @@ import {useCallback, useState} from 'react';
 
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
-import {useUpdateRole} from '@/hooks/roles.hooks';
+import {useCreateRole, useDeleteRole, useUpdateRole} from '@/hooks/roles.hooks';
 import {getErrorMessage} from '@/modules/app/utils/errorMessages';
 import type {Role} from '@/types/firestore';
 import type {RoleFormValues} from '@/modules/permissions/forms/roleFormSchema';
-import {formToRoleUpdate} from '@/modules/permissions/utils/roleMapper';
+import {formToRoleFields, formToRoleUpdate} from '@/modules/permissions/utils/roleMapper';
 import type {PermissionsCrudReturn} from '@/modules/permissions/types';
 
 /**
- * Dialog state + update-mutation orchestrator for the Roles & Permissions
- * page.
+ * Dialog state and mutations of the Roles & Permissions page. An open form
+ * without an edit target creates a custom role.
  *
- * The roles model is FIXED at exactly three per-organization defaults
- * (Manager / Hostess / Staff) with permission-edit only — there is no create /
- * delete / duplicate flow, so this hook only wires the edit dialog.
- * Edit-target stays alive during the dialog exit animation (prevents a blank
- * form flash) and is cleared once the success handler fires.
+ * Edit-target stays alive during the dialog exit animation, which prevents a
+ * blank form flash.
  */
 export function usePermissionsCrud(
-    roles: Role[] | undefined
+    roles: Role[] | undefined,
+    orgId: string | null
 ): PermissionsCrudReturn {
     const user = useAppSelector(selectUser);
+    const createMutation = useCreateRole();
     const updateMutation = useUpdateRole();
+    const deleteMutation = useDeleteRole();
 
     // ── Dialog state ──
     const [isFormOpen, setIsFormOpen] = useState(false);
@@ -32,11 +32,12 @@ export function usePermissionsCrud(
     // ── Error state ──
     const [formError, setFormError] = useState<string | null>(null);
 
-    const openEditForm = useCallback((role: Role) => {
+    const openForm = useCallback((role: Role | null) => {
         setFormError(null);
         setEditTarget(role);
         setIsFormOpen(true);
     }, []);
+    const openCreateForm = useCallback(() => openForm(null), [openForm]);
 
     const closeForm = useCallback(() => {
         setIsFormOpen(false);
@@ -50,7 +51,7 @@ export function usePermissionsCrud(
         (values: RoleFormValues, onSuccess?: () => void) => {
             setFormError(null);
 
-            if (!editTarget) {
+            if (!isFormOpen || !orgId) {
                 setFormError('No role selected.');
 
                 return;
@@ -60,7 +61,7 @@ export function usePermissionsCrud(
             // excluding the role being edited.
             const duplicate = (roles ?? []).some(
                 (role) => (
-                    role.id !== editTarget.id &&
+                    role.id !== editTarget?.id &&
                     role.name.toLowerCase() === values.name.trim().toLowerCase()
                 )
             );
@@ -71,32 +72,47 @@ export function usePermissionsCrud(
                 return;
             }
 
-            const data = formToRoleUpdate(values, user?.uid);
+            const callbacks = {
+                onSuccess: () => {
+                    setIsFormOpen(false);
+                    // Keep editTarget during the exit animation.
+                    onSuccess?.();
+                },
+                onError: (error: Error) => setFormError(getErrorMessage(error)),
+            };
 
-            updateMutation.mutate(
-                {roleId: editTarget.id, data},
-                {
-                    onSuccess: () => {
-                        setIsFormOpen(false);
-                        // Keep editTarget during the exit animation.
-                        onSuccess?.();
-                    },
-                    onError: (error) => {
-                        setFormError(getErrorMessage(error));
-                    },
-                }
-            );
+            if (editTarget) {
+                updateMutation.mutate({roleId: editTarget.id, data: formToRoleUpdate(values, user?.uid)}, callbacks);
+            } else {
+                createMutation.mutate({...formToRoleFields(values), organizationId: orgId, createdBy: user?.uid ?? null}, callbacks);
+            }
         },
-        [roles, editTarget, user?.uid, updateMutation]
+        [roles, orgId, isFormOpen, editTarget, user?.uid, createMutation, updateMutation]
+    );
+
+    const handleDelete = useCallback(
+        (onSuccess: () => void) => {
+            if (!editTarget || !orgId) return;
+
+            setFormError(null);
+            deleteMutation.mutate({roleId: editTarget.id, orgId}, {
+                onSuccess,
+                onError: (error) => setFormError(getErrorMessage(error)),
+            });
+        },
+        [editTarget, orgId, deleteMutation]
     );
 
     return {
         isFormOpen,
         editTarget,
         formError,
-        isSubmitting: updateMutation.isPending,
-        openEditForm,
+        isSubmitting: createMutation.isPending || updateMutation.isPending,
+        isDeleting: deleteMutation.isPending,
+        openCreateForm,
+        openEditForm: openForm,
         closeForm,
         handleSubmit,
+        handleDelete,
     };
 }

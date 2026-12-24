@@ -308,13 +308,46 @@ describe('RoleFormDialog', () => {
         expect(roleNameInput()).toBeDisabled();
     });
 
-    test('is edit-only — exposes no create, delete or reset affordances', () => {
-        renderDialog();
+    describe('custom roles', () => {
+        const customRole: Role = {...managerRole, id: 'custom-1', name: 'Event Planner', kind: undefined};
+        const deleteButton = () => screen.getByRole('button', {name: 'Delete'});
 
-        expect(screen.queryByRole('button', {name: /create/i})).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: /delete/i})).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: /reset/i})).not.toBeInTheDocument();
-        expect(screen.queryByText('Create New Role')).not.toBeInTheDocument();
+        test('a new role starts without any permission', () => {
+            renderDialog({role: null});
+
+            expect(screen.getByText('Add Role')).toBeInTheDocument();
+            expect(screen.getByTestId('permissions-counter')).toHaveTextContent('0 actions');
+            expect(screen.getAllByRole('checkbox', {hidden: true}).filter((box) => (box as HTMLInputElement).checked)).toEqual([]);
+            expect(screen.getByRole('button', {name: 'Create'})).toBeDisabled();
+        });
+
+        test('does not offer managing roles, which only a manager can use', () => {
+            renderDialog({role: customRole});
+
+            expect(screen.queryByTestId('cap-toggle-roles.manage')).not.toBeInTheDocument();
+        });
+
+        test('deletes a role that nobody has after a confirmation', () => {
+            const onDelete = vi.fn();
+            renderDialog({role: customRole, onDelete});
+
+            fireEvent.click(deleteButton());
+            expect(onDelete).not.toHaveBeenCalled();
+
+            fireEvent.click(within(screen.getByRole('dialog', {name: 'Delete Role?'})).getByRole('button', {name: 'Delete'}));
+            expect(onDelete).toHaveBeenCalledTimes(1);
+        });
+
+        test('explains why a role that people have cannot be deleted', () => {
+            const onDelete = vi.fn();
+            renderDialog({role: customRole, assignedCount: 2, onDelete});
+
+            fireEvent.click(deleteButton());
+
+            expect(screen.getByText('2 people have this role. Give them another role on the Users page first.')).toBeInTheDocument();
+            expect(screen.queryByText('Delete Role?')).not.toBeInTheDocument();
+            expect(onDelete).not.toHaveBeenCalled();
+        });
     });
 
     test('exposes a labelled scroll region for the permission groups', () => {

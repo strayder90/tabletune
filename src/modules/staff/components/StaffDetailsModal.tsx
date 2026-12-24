@@ -44,7 +44,7 @@ function StaffDetails({staff}: {staff: StaffMember}) {
                         px: 1.25, py: 0.25, borderRadius: '999px',
                         bgcolor: alpha(palette.primary.main, 0.18), border: `1px solid ${alpha(palette.primary.main, 0.45)}`,
                     })}>
-                        <StaffRoleLabel role={staff.role} iconColor='primary.main' />
+                        <StaffRoleLabel role={staff.role} customRole={staff.customRole} iconColor='primary.main' />
                     </Box>
                 </DetailRow>
                 <DetailRow label={staff.venueNames && staff.venueNames.length > 1 ? 'Venues' : 'Venue'} Icon={StorefrontOutlined}>
@@ -71,7 +71,7 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
         <DetailsDialog
             open={open}
             title={staff ? `${staff.firstName} ${staff.lastName}` : 'Staff details'}
-            detail={staff && <StaffRoleLabel role={staff.role} iconColor='primary.main' />}
+            detail={staff && <StaffRoleLabel role={staff.role} customRole={staff.customRole} iconColor='primary.main' />}
             avatar={staff && <StaffAvatar firstName={staff.firstName} lastName={staff.lastName} />}
             onClose={onClose}
             actions={<Button size='small' onClick={onClose} variant='outlined'>Close</Button>}

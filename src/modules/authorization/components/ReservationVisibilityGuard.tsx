@@ -2,7 +2,7 @@ import React from 'react';
 import {Navigate, Outlet, useParams} from 'react-router-dom';
 import {useQueryClient} from '@tanstack/react-query';
 
-import {useEventVisibilityRole} from '@/hooks/useEventVisibility';
+import {useEventVisibility} from '@/hooks/useEventVisibility';
 import {useReservation} from '@/hooks/reservations.hooks';
 import {useEvent} from '@/hooks/events.hooks';
 import {reservationKeys} from '@/hooks/queryKeys';
@@ -19,11 +19,11 @@ import type {Reservation} from '@/types/firestore';
  */
 function ReservationVisibilityGuard(): React.JSX.Element {
     const {reservationId} = useParams<{reservationId?: string}>();
-    const {isResolved} = useEventVisibilityRole();
+    const {isResolved} = useEventVisibility();
     const reservationQuery = useReservation(reservationId);
     const queryClient = useQueryClient();
 
-    // `useReservation` projects `data` to `null` for draft-hidden roles until the
+    // `useReservation` projects `data` to `null` for people who don't see drafts until the
     // linked event resolves, which hides the raw `eventId` this decision needs.
     // Read the RAW cached reservation under the same detail key (read-only — no
     // extra fetch, no second cache entry) to recover it during that window.
@@ -50,7 +50,7 @@ function ReservationVisibilityGuard(): React.JSX.Element {
         if (guardEventId) {
             const isEventSettled = eventQuery.isSuccess || eventQuery.isError;
 
-            // Still resolving the linked event: this is the staff/hostess
+            // Still resolving the linked event: this is the hidden-draft
             // projection window, NOT a missing reservation document.
             if (!isEventSettled) return <Outlet />;
 

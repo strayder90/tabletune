@@ -32,13 +32,14 @@ import {useRoles} from '@/hooks/roles.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import {findDefaultRoleByKind} from '@/services/roles';
-import type {CreateAppUserInput, RoleKind, UpdateAppUserInput, UserRole} from '@/types/firestore';
+import type {AppUser, CreateAppUserInput, RoleKind, UpdateAppUserInput, UserRole} from '@/types/firestore';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import type {CreateStaffInput, StaffMember, StaffRole} from '@modules/staff/types';
+import type {CreateStaffInput, CustomRole, StaffMember} from '@modules/staff/types';
+import {getRoleKey, mayAssignRole} from '@modules/staff/utils/staffRole';
 import StaffCard from '@modules/staff/components/StaffCard';
 import StaffDetailsModal from '@modules/staff/components/StaffDetailsModal';
 import StaffFilters from '@modules/staff/components/StaffFilters';
@@ -83,13 +84,25 @@ function StaffPage(): React.JSX.Element {
     // The organization's role documents — used to resolve the default role
     // (Manager / Hostess / Staff) so staff creation/editing also writes the
     // org-scoped `roleId` assignment (in addition to the coarse `role` pivot).
-    const {data: orgRoles} = useRoles(activeOrganizationId);
+    const {data: orgRoles, isLoading: rolesLoading} = useRoles(activeOrganizationId);
+    const customRoles = useMemo(
+        () => (orgRoles ?? []).filter(({kind}) => !kind).map(({id, name}) => ({id, name})),
+        [orgRoles]
+    );
+
+    // Owners have no role document that counts. A role that can't be found (deleted, or added after
+    // the roles were loaded) must not pass for plain Staff.
+    const customRoleOf = useCallback(({role, roleId}: Pick<AppUser, 'role' | 'roleId'>): CustomRole | undefined => {
+        if (!orgRoles || !roleId || role === 'venue_owner' || orgRoles.some(({id, kind}) => id === roleId && kind)) return undefined;
+
+        return customRoles.find(({id}) => id === roleId) ?? {id: roleId, name: 'Unknown role'};
+    }, [orgRoles, customRoles]);
 
     // Search text — applied live as it is typed, shared by both filter instances
     const [searchQuery, setSearchQuery] = useState('');
 
     // Role and venue filters — applied immediately (no split)
-    const [roleFilter, setRoleFilter] = useState<StaffRole | ''>('');
+    const [roleFilter, setRoleFilter] = useState('');
     // Default to the currently active venue (the venue the user is working in)
     // when one is known. This is an initial default only: once the user makes
     // any manual selection (including "All venues", stored as '') it wins and
@@ -159,6 +172,8 @@ function StaffPage(): React.JSX.Element {
             email: u.email,
             phoneNumber: u.phoneNumber ?? null,
             role: u.role as StaffMember['role'],
+            roleId: u.roleId,
+            customRole: customRoleOf(u),
             organizationId: u.organizationId,
             venueIds: u.venueIds ?? [],
             venueNames: (u.venueIds ?? []).map((id) => venueNameMap.get(id) ?? 'Unknown venue'),
@@ -168,7 +183,7 @@ function StaffPage(): React.JSX.Element {
             createdBy: u.createdBy ? (userNameMap.get(u.createdBy) || u.createdBy) : '',
             updatedBy: u.updatedBy ? (userNameMap.get(u.updatedBy) || u.updatedBy) : '',
         }));
-    }, [users, venueNameMap, userNameMap]);
+    }, [users, venueNameMap, userNameMap, customRoleOf]);
 
     const {staffId} = useParams<{staffId?: string}>();
     const location = useLocation();
@@ -177,10 +192,16 @@ function StaffPage(): React.JSX.Element {
     // add / edit URLs are deep-linkable by a read-only viewer. The dialog and
     // the bounce below re-assert the finer bit: a missing CREATE/UPDATE must
     // never open a form the viewer may not submit.
-    const {can, isBypass} = usePermissionGate();
+    const gate = usePermissionGate();
+    const {can, isBypass} = gate;
     const canCreateStaff = can('staff', PermissionAction.CREATE);
     const canUpdateStaff = can('staff', PermissionAction.UPDATE);
     const canDeleteStaff = can('staff', PermissionAction.DELETE);
+
+    const unavailableRoles = [
+        {id: 'manager', kind: 'manager' as const, permissions: {}},
+        ...(orgRoles ?? []),
+    ].filter((role) => !mayAssignRole(role, gate)).map(({id, kind}) => kind ?? id);
 
     const isAddMode = location.pathname.endsWith('/add');
     const isDetailsMode = location.pathname.endsWith('/details');
@@ -234,7 +255,7 @@ function StaffPage(): React.JSX.Element {
             }
 
             // Role filter
-            if (roleFilter && member.role !== roleFilter) return false;
+            if (roleFilter && getRoleKey(member) !== roleFilter) return false;
 
             // Venue filter
             return !(effectiveVenueFilter && !member.venueIds.includes(effectiveVenueFilter));
@@ -264,7 +285,7 @@ function StaffPage(): React.JSX.Element {
         setPage(1);
     }, []);
 
-    const handleRoleFilterChange = useCallback((nextRole: StaffRole | '') => {
+    const handleRoleFilterChange = useCallback((nextRole: string) => {
         setRoleFilter(nextRole);
         setPage(1);
     }, []);
@@ -297,14 +318,15 @@ function StaffPage(): React.JSX.Element {
         (data: CreateStaffInput) => {
             if (!user?.uid) return;
 
-            // The coarse role enum is kept as the rules pivot; the org's seeded
+            // A custom role brings its own id. Otherwise the coarse role enum is
+            // kept as the rules pivot; the org's seeded
             // default role document (if present) becomes the `roleId`
             // assignment. venue_owner is the org-admin pivot and never maps to
             // an org role document. When the org's role list isn't available
             // yet or the matching default was deleted, roleId is simply omitted.
             const resolvedRoleId = data.role === 'venue_owner'
                 ? undefined
-                : findDefaultRoleByKind(orgRoles, data.role as RoleKind)?.id;
+                : data.roleId ?? findDefaultRoleByKind(orgRoles, data.role as RoleKind)?.id;
 
             // No org resolved → the active venue has not loaded (or failed). Refusing is
             // the fail-closed answer: creating a user against the signed-in
@@ -313,16 +335,18 @@ function StaffPage(): React.JSX.Element {
 
             // Edit mode
             if (editingStaff) {
+                // Written only when it changes: what this page knows about roles can be out of date.
+                const keepsRole = Boolean(editingStaff.roleId) && (data.roleId ?? data.role) === getRoleKey(editingStaff);
                 const input: UpdateAppUserInput = {
                     firstName: data.firstName,
                     lastName: data.lastName,
                     email: data.email,
                     phoneNumber: data.phoneNumber,
-                    role: data.role as UserRole,
                     venueIds: data.venueIds,
                     isActive: data.isActive,
                     updatedBy: user.uid,
-                    ...(resolvedRoleId ? {roleId: resolvedRoleId} : {}),
+                    ...(keepsRole ? {} : {role: data.role as UserRole}),
+                    ...(!keepsRole && resolvedRoleId ? {roleId: resolvedRoleId} : {}),
                 };
 
                 updateUser.mutate(
@@ -385,7 +409,8 @@ function StaffPage(): React.JSX.Element {
     const isSubmitting = createUser.isPending || updateUser.isPending;
     const isDeleting = deleteUser.isPending;
 
-    const isLoading = usersLoading || venuesLoading;
+    // Without the roles, someone with a custom role would show, and be saved, as plain Staff.
+    const isLoading = usersLoading || venuesLoading || rolesLoading;
 
     // ── Error state ──
     //
@@ -473,6 +498,7 @@ function StaffPage(): React.JSX.Element {
                         onSearchChange={handleSearchChange}
                         roleFilter={roleFilter}
                         onRoleFilterChange={handleRoleFilterChange}
+                        customRoles={customRoles}
                         venueFilter={effectiveVenueFilter}
                         onVenueFilterChange={handleVenueFilterChange}
                         venues={activeVenues}
@@ -570,6 +596,7 @@ function StaffPage(): React.JSX.Element {
                                 onSearchChange={handleSearchChange}
                                 roleFilter={roleFilter}
                                 onRoleFilterChange={handleRoleFilterChange}
+                                customRoles={customRoles}
                                 venueFilter={effectiveVenueFilter}
                                 onVenueFilterChange={handleVenueFilterChange}
                                 venues={activeVenues}
@@ -599,6 +626,8 @@ function StaffPage(): React.JSX.Element {
                 isSubmitting={isSubmitting}
                 venues={activeVenues}
                 venuesError={venuesError}
+                customRoles={customRoles}
+                unavailableRoles={unavailableRoles}
                 staff={editingStaff}
                 roleLocked={!isBypass && Boolean(editingStaff) && editingStaff?.id === user?.uid}
                 onDelete={canDeleteStaff ? handleDeleteStaff : undefined}

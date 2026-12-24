@@ -22,7 +22,7 @@ export interface RoleStats {
     totalRoles: number;
     /** Seeded per-organization defaults (Manager / Hostess / Staff). */
     defaultRoles: number;
-    /** Any role documents without a `kind` (0 in the fixed-three-role model). */
+    /** Roles the owner added: they have no `kind`. */
     customRoles: number;
     totalPermissions: number;
     usersPerRole: Record<string, number>;
@@ -98,12 +98,16 @@ export interface PermissionGroupCardProps {
 
 export interface RoleFormDialogProps {
     open: boolean;
-    /** The role being edited (edit-only dialog — no create mode). */
+    /** The role being edited, or null to add a custom one. */
     role: Role | null;
+    /** People who have the role. It can only be deleted when there are none. */
+    assignedCount?: number;
     isSubmitting: boolean;
+    isDeleting?: boolean;
     submitError: string | null;
     onClose: () => void;
     onSubmit: (values: RoleFormValues) => void;
+    onDelete?: () => void;
 }
 
 // ── Hooks ──
@@ -127,7 +131,11 @@ export interface PermissionsCrudReturn {
     editTarget: Role | null;
     formError: string | null;
     isSubmitting: boolean;
+    isDeleting: boolean;
+    openCreateForm: () => void;
     openEditForm: (role: Role) => void;
     closeForm: () => void;
     handleSubmit: (values: RoleFormValues, onSuccess?: () => void) => void;
+    /** Deletes the role that is being edited. */
+    handleDelete: (onSuccess: () => void) => void;
 }

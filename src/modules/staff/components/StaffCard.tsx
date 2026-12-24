@@ -49,7 +49,7 @@ function StaffCard({member, onEdit, onViewDetails}: StaffCardProps): React.JSX.E
                 <StaffAvatar firstName={member.firstName} lastName={member.lastName} />
                 <Stack spacing={0.5} sx={{flex: 1, minWidth: 0}}>
                     <Typography sx={{fontWeight: 700, fontSize: '1.15rem', lineHeight: 1.3, overflowWrap: 'anywhere'}}>{name}</Typography>
-                    <StaffRoleLabel role={member.role} />
+                    <StaffRoleLabel role={member.role} customRole={member.customRole} />
                 </Stack>
                 {/* No handler of its own: the click bubbles to the card. */}
                 <IconButton

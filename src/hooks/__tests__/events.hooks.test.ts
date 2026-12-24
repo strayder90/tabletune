@@ -50,10 +50,10 @@ vi.mock('@redux/authentication/authenticationSelectors', () => ({
 }));
 
 vi.mock('@/hooks/useEventVisibility', () => ({
-    useEventVisibilityRole: () => {
+    useEventVisibility: () => {
         const profile = mockUseUser();
         return {
-            role: profile.data?.role ?? null,
+            hidesDrafts: ['staff', 'hostess'].includes(profile.data?.role),
             isResolved: true,
         };
     },

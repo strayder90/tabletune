@@ -1,6 +1,8 @@
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {
+    createRole,
+    deleteRole,
     ensureOrgDefaultRoles,
     findDefaultRoleByKind,
     getRole,
@@ -242,6 +244,41 @@ describe('roles service', () => {
             });
 
             await expect(getRolesByOrganization(orgId)).rejects.toThrow(FirestoreServiceError);
+        });
+    });
+
+    test('creates a custom role with timestamps', async () => {
+        firestoreModuleMocks.collectionMock.mockReturnValue(colRef);
+        firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+        firestoreModuleMocks.addDocMock.mockResolvedValue({id: 'custom-1'});
+        const data = {name: 'Bouncer', description: '', permissions: {events: 1}, capabilities: {}, organizationId: orgId, createdBy: 'owner'};
+
+        await expect(createRole(data)).resolves.toBe('custom-1');
+        expect(firestoreModuleMocks.addDocMock).toHaveBeenCalledWith(colRef, {
+            ...data, updatedBy: 'owner', createdAt: timestampToken, updatedAt: timestampToken,
+        });
+    });
+
+    describe('deleteRole', () => {
+        test('deletes a role that nobody has', async () => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({size: 0});
+
+            await deleteRole('custom-1', orgId);
+
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('roleId', '==', 'custom-1');
+            expect(firestoreModuleMocks.deleteDocMock).toHaveBeenCalledWith(docRef);
+        });
+
+        test('refuses while somebody still has it, because they would lose all access', async () => {
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({size: 1});
+
+            await expect(deleteRole('custom-1', orgId)).rejects.toMatchObject({
+                code: 'role-in-use',
+                message: '1 person has this role. Give them another role on the Users page first.',
+            });
+            expect(firestoreModuleMocks.deleteDocMock).not.toHaveBeenCalled();
         });
     });
 

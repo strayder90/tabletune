@@ -25,7 +25,7 @@ export function resolveAccent(token: AccentToken, theme: Theme): string {
     return accentColors[token];
 }
 
-/** Shared card surface — every settings card (navigable, coming-soon, wide, security). */
+/** Shared surface of the section cards on the settings sub-pages. */
 export const settingsCardSx = {
     bgcolor: 'background.paper',
     borderRadius: 2.5,
@@ -34,16 +34,6 @@ export const settingsCardSx = {
     height: '100%',
     transition: 'border-color 0.2s, box-shadow 0.2s',
 };
-
-/** Hover affordance — applied ONLY to the navigable variant (never to coming-soon). */
-export function settingsCardHoverSx(theme: Theme) {
-    return {
-        '&:hover': {
-            borderColor: 'primary.main',
-            boxShadow: `0 4px 20px ${alpha(theme.palette.primary.main, 0.15)}`,
-        },
-    };
-}
 
 /**
  * Inner padding of a section card's content — shared by `SettingsSectionCard`
@@ -56,7 +46,7 @@ export const settingsSectionContentSx = {
 };
 
 /**
- * "Coming soon" chip — shared by SettingsCard (below the meta row) and
+ * "Coming soon" chip — shared by SettingsCard (top right corner) and
  * SecurityCard (in the actions stack). Callers add layout offsets (mt,
  * alignSelf) where their placement needs them.
  */

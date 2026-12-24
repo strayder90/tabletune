@@ -5,8 +5,10 @@ import {renderHook, act} from '@testing-library/react';
 import {usePermissionsCrud} from '@/modules/permissions/hooks/usePermissionsCrud';
 import type {Role} from '@/types/firestore';
 
-const {mockUpdateMutate, pending} = vi.hoisted(() => ({
+const {mockCreateMutate, mockUpdateMutate, mockDeleteMutate, pending} = vi.hoisted(() => ({
+    mockCreateMutate: vi.fn(),
     mockUpdateMutate: vi.fn(),
+    mockDeleteMutate: vi.fn(),
     pending: {update: false},
 }));
 
@@ -21,7 +23,9 @@ vi.mock('@redux/authentication/authenticationSelectors', () => ({
 }));
 
 vi.mock('@/hooks/roles.hooks', () => ({
+    useCreateRole: () => ({mutate: mockCreateMutate, isPending: false}),
     useUpdateRole: () => ({mutate: mockUpdateMutate, isPending: pending.update}),
+    useDeleteRole: () => ({mutate: mockDeleteMutate, isPending: false}),
 }));
 
 vi.mock('@/modules/app/utils/errorMessages', () => ({
@@ -57,7 +61,7 @@ const hostessRole: Role = {
 };
 
 function renderCrud(roles: Role[] | undefined) {
-    return renderHook(() => usePermissionsCrud(roles));
+    return renderHook(() => usePermissionsCrud(roles, 'org-1'));
 }
 
 interface MutateOptions {
@@ -192,7 +196,7 @@ describe('usePermissionsCrud', () => {
                     data: {
                         name: 'Manager',
                         description: 'Renamed manager',
-                        permissions: {reservations: 15, staff: 0},
+                        permissions: {schedule: 0, reservations: 15, staff: 0},
                         capabilities: {'dashboard.view': true, 'roles.manage': false},
                         updatedBy: 'user-1',
                     },
@@ -256,21 +260,59 @@ describe('usePermissionsCrud', () => {
             expect(result.current.formError).toBe('update boom');
         });
 
-        test('never creates or deletes roles — the model is edit-only', () => {
+        test('creates a custom role for the organization when no role is being edited', () => {
+            const onSuccess = vi.fn();
             const {result} = renderCrud([managerRole]);
 
             act(() => {
                 result.current.openEditForm(managerRole);
+                result.current.openCreateForm();
             });
             act(() => {
-                result.current.handleSubmit(formValues);
+                result.current.handleSubmit({...formValues, name: ' Event Planner '}, onSuccess);
             });
 
-            expect(mockUpdateMutate).toHaveBeenCalledTimes(1);
-            // No createPath/deletePath keys exist on the hook anymore.
-            expect('openCreateForm' in result.current).toBe(false);
-            expect('handleDeleteConfirm' in result.current).toBe(false);
+            expect(mockUpdateMutate).not.toHaveBeenCalled();
+            const [payload, options] = mockCreateMutate.mock.calls[0] as [Record<string, unknown>, MutateOptions];
+            expect(payload).toMatchObject({name: 'Event Planner', organizationId: 'org-1', createdBy: 'user-1'});
+            expect(payload).not.toHaveProperty('kind');
+
+            act(() => options.onSuccess?.());
+            expect(onSuccess).toHaveBeenCalledTimes(1);
         });
+
+        test('a new role cannot take the name of another one', () => {
+            const {result} = renderCrud([managerRole]);
+
+            act(() => {
+                result.current.openCreateForm();
+            });
+            act(() => {
+                result.current.handleSubmit({...formValues, name: 'manager'});
+            });
+
+            expect(result.current.formError).toBe('A role with this name already exists.');
+            expect(mockCreateMutate).not.toHaveBeenCalled();
+        });
+    });
+
+    test('keeps the form open with the reason when a role cannot be deleted', () => {
+        const onSuccess = vi.fn();
+        const {result} = renderCrud([managerRole]);
+
+        act(() => {
+            result.current.openEditForm({...managerRole, id: 'custom-1', kind: undefined});
+        });
+        act(() => {
+            result.current.handleDelete(onSuccess);
+        });
+
+        const [payload, options] = mockDeleteMutate.mock.calls[0] as [unknown, MutateOptions];
+        expect(payload).toEqual({roleId: 'custom-1', orgId: 'org-1'});
+
+        act(() => options.onError?.(new Error('2 people have this role.')));
+        expect(result.current.formError).toBe('2 people have this role.');
+        expect(onSuccess).not.toHaveBeenCalled();
     });
 
     describe('pending state', () => {

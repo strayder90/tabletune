@@ -456,7 +456,7 @@ describe('Dashboard', () => {
         // r1c2) and the Recent Activity wrapper (5th DOM child, 4th rendered,
         // r2c2) carry NO explicit grid-column rule (an explicit rule would
         // break the mobile single-column stack). The mobile feed heading (2nd
-        // DOM child) is display:none at sm+ — it generates no box, occupies no
+        // DOM child) is display:none at lg+ — it generates no box, occupies no
         // grid cell, and CSS auto-placement skips it.
         expect(getMediaRuleStyle(floorItem, 'grid-column', 0)).toBe('1');
         expect(getMediaRuleStyle(liveStatusItem, 'grid-column', 0)).toBeNull();
@@ -467,12 +467,12 @@ describe('Dashboard', () => {
         expect(grid.children[3]).toBe(floorItem);
         expect(grid.lastElementChild).toBe(recentActivityItem);
 
-        // Dual responsive instances: the mobile wrapper shows only below sm,
-        // the desktop wrapper only from sm up; both allow track shrink.
+        // Dual responsive instances: the one inside the grid shows below lg, where
+        // LIVE STATUS is stacked, the one in the header row from lg up.
         expect(getMediaRuleStyle(mobileFeedWrapper, 'display', 0)).toBe('block');
-        expect(getMediaRuleStyle(mobileFeedWrapper, 'display', 600)).toBe('none');
+        expect(getMediaRuleStyle(mobileFeedWrapper, 'display', 1200)).toBe('none');
         expect(getMediaRuleStyle(desktopFeedWrapper, 'display', 0)).toBe('none');
-        expect(getMediaRuleStyle(desktopFeedWrapper, 'display', 600)).toBe('block');
+        expect(getMediaRuleStyle(desktopFeedWrapper, 'display', 1200)).toBe('block');
         expect(getMediaRuleStyle(desktopFeedWrapper, 'min-width', 0)).toBe('0');
         expect(getMediaRuleStyle(mobileFeedWrapper, 'min-width', 0)).toBe('0');
 
@@ -824,14 +824,12 @@ describe('Dashboard', () => {
         const feedTitle = within(headerRow).getByText('Live Operations Feed');
         expect(overviewHeading.compareDocumentPosition(feedTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
-        // Designer ruling: h5 tops align on tablet+ (flex-start, not center)
-        expect(getMediaRuleStyle(headerRow, 'align-items', 600)).toBe('flex-start');
-
-        // Designer ruling: the flex header row pushes the two heading blocks apart
-        expect(getMediaRuleStyle(headerRow, 'justify-content', 0)).toBe('space-between');
+        // The heading row has the columns of the cards, so the feed title sits right above LIVE STATUS
+        expect(getMediaRuleStyle(headerRow, 'grid-template-columns', 1200))
+            .toBe(getMediaRuleStyle(screen.getByTestId('dashboard-active-grid'), 'grid-template-columns', 1200));
 
         // Both heading blocks must be allowed to shrink (min-width 0) so long
-        // titles truncate instead of overflowing the flex row
+        // titles don't widen their column
         const overviewBlock = overviewHeading.parentElement;
 
         if (!overviewBlock) {
@@ -848,7 +846,7 @@ describe('Dashboard', () => {
 
         expect(getMediaRuleStyle(feedHeaderRoot, 'min-width', 0)).toBe('0');
 
-        // The desktop wrapper Box is the direct flex item of dashboard-header-row
+        // The desktop wrapper Box is a direct child of dashboard-header-row
         const desktopFeedWrapper = screen.getByTestId('dashboard-feed-header-desktop');
 
         expect(headerRow.contains(desktopFeedWrapper)).toBe(true);
@@ -857,7 +855,7 @@ describe('Dashboard', () => {
             throw new Error('Feed header Stack has no wrapper Box');
         }
 
-        // The wrapper (new flex item) keeps min-width 0 so long titles truncate
+        // The wrapper keeps min-width 0 so long titles truncate
         expect(getMediaRuleStyle(feedHeaderRoot.parentElement, 'min-width', 0)).toBe('0');
     });
 

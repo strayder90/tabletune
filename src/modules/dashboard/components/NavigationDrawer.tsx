@@ -18,6 +18,7 @@ import {
     BarChart as BarChartIcon,
     BookOnline as BookOnlineIcon,
     CalendarMonthOutlined,
+    ChevronRightRounded,
     CloseRounded,
     Dashboard as DashboardIcon,
     Event as EventIcon,
@@ -29,6 +30,7 @@ import {
     People as PeopleIcon,
     Security as SecurityIcon,
     Settings as SettingsIcon,
+    SupportAgentOutlined,
     TableRestaurant as TableRestaurantIcon,
 } from '@mui/icons-material';
 
@@ -93,6 +95,8 @@ const NAV_SECTIONS: NavSection[] = [
     },
 ];
 
+const SUPPORT_PATH = '/support';
+
 function getIconForNavItem(item: NavItem): React.JSX.Element {
     switch (item.path) {
         case '/venues':
@@ -152,6 +156,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const [shownFor, setShownFor] = useState<string | null>(null);
     const permissions = usePermissionGate();
     const {canOpenSchedule} = useReservationMode();
+    const isSupportOpen = isActiveNavPath(SUPPORT_PATH, location.pathname);
 
     // Permission-filtered navigation. A section whose items are ALL filtered
     // out is dropped entirely — an orphaned section title with nothing under
@@ -306,6 +311,17 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                     </Collapse>
                 </DrawerSection>
             ))}
+                <DrawerSection>
+                    <DrawerSectionHeader
+                        aria-current={isSupportOpen ? 'page' : undefined}
+                        onClick={() => handleNavClick(SUPPORT_PATH)}
+                        sx={{bgcolor: isSupportOpen ? 'action.selected' : undefined}}
+                    >
+                        <SupportAgentOutlined sx={{color: 'primary.light'}} />
+                        Contact Support
+                        <ChevronRightRounded sx={{ml: 'auto', color: 'text.secondary'}} />
+                    </DrawerSectionHeader>
+                </DrawerSection>
             </Box>
 
             <DrawerFooterBox>

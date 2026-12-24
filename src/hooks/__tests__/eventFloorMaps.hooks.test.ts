@@ -15,7 +15,7 @@ vi.mock('@/hooks/events.hooks', () => ({
 }));
 
 vi.mock('@/hooks/useEventVisibility', () => ({
-    useEventVisibilityRole: () => ({role: null, isResolved: true}),
+    useEventVisibility: () => ({hidesDrafts: false, isResolved: true}),
 }));
 
 import * as eventFloorMapService from '@/services/eventFloorMaps';

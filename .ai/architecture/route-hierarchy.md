@@ -79,10 +79,12 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
   /admin/roles                      ← PermissionsPage (base view — roles grid)
   /admin/roles/add                  ← PermissionsPage (create-role dialog open)
   /admin/roles/:roleId/edit         ← PermissionsPage (edit-role dialog open)
-  /admin/settings                   ← SettingsPage (ungated hub; 3-card catalogue)
+  /admin/settings                   ← SettingsPage (ungated hub)
   /admin/settings/account           ← AccountSettingsPage (ungated, self-service)
   /admin/settings/security          ← SecuritySettingsPage (ungated, self-service)
   /admin/settings/general           ← GeneralSettingsPage (ungated, self-service)
+  /admin/settings/billing           ← BillingPage (owner only: roles.manage + venue_owner)
+  /support                          ← SupportPage (ungated)
   /admin/venue                      ← Navigate to /admin/settings (replace; legacy placeholder URL)
 *                                   ← Navigate to /
 ```
@@ -135,6 +137,8 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 | `/admin/settings/account`                        | `AccountSettingsPage`            | Auth + Dashboard                        | No          |
 | `/admin/settings/security`                       | `SecuritySettingsPage`           | Auth + Dashboard                        | No          |
 | `/admin/settings/general`                        | `GeneralSettingsPage`            | Auth + Dashboard                        | No          |
+| `/admin/settings/billing`                        | `BillingPage`                    | Auth + Dashboard + owner only           | No          |
+| `/support`                                       | `SupportPage`                    | Auth + Dashboard                        | No          |
 | `/admin/venue`                                   | `Navigate to /admin/settings`    | Auth + Dashboard                        | No          |
 | `*`                                              | `Navigate to /`                  | —                                       | No          |
 
@@ -146,7 +150,7 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 > `ReservationsPage` instance — and its local event/status-card/search/page/sheet state — mounted across list↔details.
 > The guard is **non-blocking**: it renders `<Outlet/>` for every pending/unresolved read (reservation, role/profile,
 > linked event) and redirects to `/operations/reservations` (`replace`) only on a settled hidden decision (missing
-> reservation, draft/deleted event, event read error). The windows where it must not decide early — the staff/hostess
+> reservation, draft/deleted event, event read error). The windows where it must not decide early — the hidden-draft
 > projection window — are covered by reading the RAW cached detail document for its `eventId`.
 >
 > The UPDATE `reservations` `PermissionGuard` keeps its own nested `ReservationVisibilityGuard` around
@@ -216,10 +220,12 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
           ├── /admin/roles               → PermissionsPage (base view — roles grid)
           │   ├── /admin/roles/add       → PermissionsPage (create-role dialog open)
           │   └── /admin/roles/:roleId/edit → PermissionsPage (edit-role dialog open)
-          ├── /admin/settings            → SettingsPage (ungated hub; 3-card catalogue)
+          ├── /admin/settings            → SettingsPage (ungated hub)
           ├── /admin/settings/account    → AccountSettingsPage (ungated, self-service)
           ├── /admin/settings/security   → SecuritySettingsPage (ungated, self-service)
           ├── /admin/settings/general    → GeneralSettingsPage (ungated, self-service)
+          ├── /admin/settings/billing    → BillingPage (owner only)
+          ├── /support                   → SupportPage (ungated)
           └── /admin/venue               → Navigate to /admin/settings (replace)
 ```
 

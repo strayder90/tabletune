@@ -221,14 +221,14 @@ async function main() {
     console.log('\n2 — Create: org admins seed the 3 default kinds only (no custom roles)');
     // ────────────────────────────────────────────────────────────────────────
     await allow(
-        ownerA.firestore().doc('roles/org-a:manager-seed').set(roleData(ORG_A, {
+        ownerA.firestore().doc('roles/org-a:manager').set(roleData(ORG_A, {
             name: 'Manager',
             kind: 'manager',
         })),
         'venue_owner seeds a manager default role in own org',
     );
     await allow(
-        managerA.firestore().doc('roles/org-a:hostess-seed').set(roleData(ORG_A, {
+        managerA.firestore().doc('roles/org-a:hostess').set(roleData(ORG_A, {
             name: 'Hostess',
             kind: 'hostess',
         })),
@@ -242,7 +242,7 @@ async function main() {
     );
     await deny(
         ownerA.firestore().doc('roles/org-a:new-custom').set(roleData(ORG_A, {name: 'Greeter'})),
-        'venue_owner creates a custom role (no kind) ← denied — fixed three defaults only',
+        'venue_owner creates a custom role under a default-style id (with a colon) ← denied',
     );
     await deny(
         managerA.firestore().doc('roles/org-a:manager-made').set(roleData(ORG_A, {name: 'Vibe Check'})),

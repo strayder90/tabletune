@@ -13,6 +13,8 @@ import {getRoleLook} from '@/modules/permissions/utils/roleLook';
 import {filterPermissionsBySearch} from '@/modules/permissions/utils/roleStats';
 
 const ROLE_COLUMN_SX = {width: 44, flexShrink: 0, display: 'grid', placeItems: 'center'} as const;
+/** With many roles a group scrolls sideways; the names of the permissions stay in view. */
+const LABEL_SX = {position: 'sticky', left: 0, zIndex: 1, flex: '1 0 116px', width: 0, pl: 1.5, py: 0.75, bgcolor: 'inherit'} as const;
 
 interface PermissionComparisonProps {
     roles: Role[];
@@ -55,10 +57,12 @@ function GroupCard({group, rows, roles}: {group: PermissionGroup; rows: Permissi
     const {icon: Icon, color} = permissionGroupMeta[group.id];
 
     return (
-        <SectionCard role='region' aria-label={group.label} sx={{breakInside: 'avoid', mb: {xs: 1.5, md: 2}}}>
-            <Stack direction='row' sx={{alignItems: 'center', px: 1.5, py: 1, bgcolor: 'glassBackground'}}>
-                <Icon sx={{fontSize: 20, mr: 1, color}} />
-                <Typography component='h3' variant='body2' sx={{flex: 1, minWidth: 0, fontWeight: 700}}>{group.label}</Typography>
+        <SectionCard role='region' aria-label={group.label} sx={{breakInside: 'avoid', mb: {xs: 1.5, md: 2}, overflowX: 'auto'}}>
+            <Stack direction='row' sx={{alignItems: 'center', minWidth: 'fit-content', pr: 1.5, py: 0.25, bgcolor: 'backgroundSurfaceLight'}}>
+                <Stack direction='row' spacing={1} sx={{...LABEL_SX, alignItems: 'center'}}>
+                    <Icon sx={{fontSize: 20, color}} />
+                    <Typography component='h3' variant='body2' sx={{minWidth: 0, fontWeight: 700}}>{group.label}</Typography>
+                </Stack>
                 {roles.map((role) => (
                     <Tooltip key={role.id} title={role.name}>
                         <Box sx={ROLE_COLUMN_SX}><RoleAvatar role={role} size={28} /></Box>
@@ -70,9 +74,9 @@ function GroupCard({group, rows, roles}: {group: PermissionGroup; rows: Permissi
                     key={row.id}
                     direction='row'
                     data-testid={`perm-row-${row.id}`}
-                    sx={{alignItems: 'center', minHeight: 40, px: 1.5, borderTop: 1, borderColor: 'glassBorder'}}
+                    sx={{alignItems: 'center', minWidth: 'fit-content', minHeight: 40, pr: 1.5, borderTop: 1, borderColor: 'glassBorder', bgcolor: 'backgroundSurface'}}
                 >
-                    <Typography variant='body2' sx={{flex: 1, minWidth: 0, color: 'text.secondary'}}>{row.label}</Typography>
+                    <Typography variant='body2' sx={{...LABEL_SX, color: 'text.secondary'}}>{row.label}</Typography>
                     {roles.map((role) => <AccessMark key={role.id} role={role} allowed={row.isAllowed(role)} />)}
                 </Stack>
             ))}

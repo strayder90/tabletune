@@ -38,6 +38,7 @@ import type {FloorMap} from '@/types/firestore';
 import {createWrapper, createTestContext} from './testUtils';
 import {
     useFloorMap,
+    useFloorMapCount,
     useFloorMapsByVenue,
     useActiveFloorMap,
     useCreateFloorMap,
@@ -690,5 +691,24 @@ describe('mutation cache invalidation', () => {
         const venueState = queryClient.getQueryState(['floorMaps', 'venue', 'venue-1']);
         expect(detailState?.isInvalidated).toBe(true);
         expect(venueState?.isInvalidated).toBe(true);
+    });
+});
+
+describe('useFloorMapCount', () => {
+    const venues = [{id: 'venue-1', organizationId: 'org-1'}, {id: 'venue-2', organizationId: 'org-1'}];
+
+    test('adds up the floor maps of every venue', async () => {
+        vi.mocked(floorMapService.getFloorMapsByVenue)
+            .mockResolvedValueOnce([mockFloorMap, mockFloorMap] as FloorMap[])
+            .mockResolvedValueOnce([mockFloorMap] as FloorMap[]);
+        const {result} = renderHook(() => useFloorMapCount(venues), {wrapper: createWrapper()});
+
+        expect(result.current).toBeUndefined();
+        await waitFor(() => expect(result.current).toBe(3));
+    });
+
+    test('is zero without venues and unknown while the venues are', () => {
+        expect(renderHook(() => useFloorMapCount([]), {wrapper: createWrapper()}).result.current).toBe(0);
+        expect(renderHook(() => useFloorMapCount(undefined), {wrapper: createWrapper()}).result.current).toBeUndefined();
     });
 });

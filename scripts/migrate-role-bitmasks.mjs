@@ -23,8 +23,9 @@
  *     entry" reason.
  *     In-app pruning is denied by the rules (super_admin-only), which is why
  *     this operator script owns it.
- *   • `--purge-custom` also DELETES role docs without `kind` (the model is
- *     the fixed three seeded defaults; custom roles are no longer creatable).
+ *   • `--purge-custom` also DELETES role docs without `kind`. Since 2026-12-24
+ *     these are the custom roles that owners add themselves: whoever has one
+ *     loses all access. Don't use it on an organization that has custom roles.
  *
  * CONVERSION SEMANTICS (mirrors the pre-refactor catalog):
  *   • `X.manage` → full CRUD mask on resource X (15).
@@ -315,7 +316,7 @@ if (!APPLY) {
     console.log('Pass --apply to write changes.');
 }
 if (PURGE_CUSTOM) {
-    console.log('--purge-custom: custom role docs (no kind) will be DELETED');
+    console.log('--purge-custom: custom role docs (no kind) will be DELETED, and people who have one lose all access');
 }
 console.log('');
 

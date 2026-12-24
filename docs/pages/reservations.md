@@ -238,11 +238,11 @@ renders its `<Outlet/>` — no full-page `LoadingSpinner`. Only a **settled-and-
 | Role/profile unresolved | Outlet — a disabled event query is not read as "hidden" |
 | Reservation or linked event not settled | Outlet — no spinner, no premature redirect |
 | Reservation settled with data, linked event visible | Outlet |
-| Reservation settled with no projected data while its linked event resolves | Outlet — the staff/hostess projection window |
+| Reservation settled with no projected data while its linked event resolves | Outlet — the projection window for people who don't see drafts |
 | Reservation has no linked `eventId` | Outlet (unchanged prior behaviour) |
 | Settled hidden: missing reservation, draft/deleted event, or event read error | `Navigate` to the list (`replace`) — fail closed |
 
-Deep-link draft visibility is unchanged: staff/hostess are still redirected away from a reservation whose event is a draft
+Deep links: people who don't see drafts (see [Events](events.md)) are redirected away from a reservation whose event is a draft
 on `details`, `edit` and `assign`. For the window in which `useReservation` projects `data` to `null`, the guard recovers
 the raw `eventId` from the already-cached detail document (read-only — no extra fetch and no second cache entry).
 

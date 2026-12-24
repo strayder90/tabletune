@@ -5,8 +5,8 @@ import * as eventService from '@/services/events';
 import {FirestoreServiceError} from '@/services/errors';
 import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
 import {eventKeys, eventFloorMapKeys} from '@/hooks/queryKeys';
-import {useEventVisibilityRole} from '@/hooks/useEventVisibility';
-import {filterEventForRole, filterEventsForRole} from '@/utils/eventVisibility';
+import {useEventVisibility} from '@/hooks/useEventVisibility';
+import {filterVisibleEvents, hideDraftEvent} from '@/utils/eventVisibility';
 
 /**
  * Fetches a single event by ID.
@@ -15,13 +15,13 @@ import {filterEventForRole, filterEventsForRole} from '@/utils/eventVisibility';
  * Disabled when `eventId` is `undefined` or `null`.
  */
 export function useEvent(eventId: string | undefined | null): UseQueryResult<Event | null, FirestoreServiceError> {
-    const {role, isResolved} = useEventVisibilityRole();
+    const {isResolved} = useEventVisibility();
 
     return useQuery<Event | null, FirestoreServiceError>({
         queryKey: eventKeys.detail(eventId!),
         queryFn: () => eventService.getEvent(eventId!),
         enabled: !!eventId && isResolved,
-        select: (event) => filterEventForRole(event, role),
+        select: hideDraftEvent,
     });
 }
 
@@ -43,16 +43,16 @@ export function useEventsByVenue(
     organizationId: string | undefined | null,
     options?: {refetchInterval?: number; includeDraftEvents?: boolean}
 ): UseQueryResult<Event[], FirestoreServiceError> {
-    const {role, isResolved} = useEventVisibilityRole();
+    const {hidesDrafts, isResolved} = useEventVisibility();
 
     return useQuery<Event[], FirestoreServiceError>({
         queryKey: eventKeys.byVenue(venueId!, organizationId!),
         queryFn: () => eventService.getEventsByVenue(venueId!, organizationId!),
         enabled: !!venueId && !!organizationId && isResolved,
         refetchInterval: options?.refetchInterval,
-        select: (events) => filterEventsForRole(
+        select: (events) => filterVisibleEvents(
             events,
-            role,
+            hidesDrafts,
             options?.includeDraftEvents ? 'events-upcoming' : 'default'
         ),
     });
@@ -65,13 +65,13 @@ export function useEventsByVenue(
  * Disabled when `orgId` is `undefined` or `null`.
  */
 export function useEventsByOrganization(orgId: string | undefined | null): UseQueryResult<Event[], FirestoreServiceError> {
-    const {role, isResolved} = useEventVisibilityRole();
+    const {hidesDrafts, isResolved} = useEventVisibility();
 
     return useQuery<Event[], FirestoreServiceError>({
         queryKey: eventKeys.byOrganization(orgId!),
         queryFn: () => eventService.getEventsByOrganization(orgId!),
         enabled: !!orgId && isResolved,
-        select: (events) => filterEventsForRole(events, role),
+        select: (events) => filterVisibleEvents(events, hidesDrafts),
     });
 }
 

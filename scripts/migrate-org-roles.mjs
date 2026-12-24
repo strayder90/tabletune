@@ -24,8 +24,9 @@
  *   • GLOBAL ROLE DOCS ARE NEVER DELETED WITHOUT CONSENT AND SAFETY CHECKS.
  *     Pass `--delete-global` (with `--apply`) to remove them AFTER verifying
  *     no user (in any org) still references a global role id via `roleId`.
- *   • Idempotent — safe to re-run; existing org docs and correct roleId
- *     bindings are left untouched.
+ *   • Idempotent — safe to re-run; existing org docs are left untouched, and so
+ *     is everybody whose roleId already names a role of their own organization
+ *     (a custom role is stored as `role: 'staff'` plus its roleId).
  *
  * USAGE:
  *   GOOGLE_APPLICATION_CREDENTIALS=service-account.json \
@@ -205,6 +206,10 @@ for (const userDoc of users) {
     // No rebind needed: already points at the org's default role (or is a
     // non-configurable level like venue_owner / super_admin with no roleId).
     if (userDoc.roleId === newRoleId) {
+        continue;
+    }
+
+    if (roles.some((role) => role.id === userDoc.roleId && role.organizationId === orgId)) {
         continue;
     }
 

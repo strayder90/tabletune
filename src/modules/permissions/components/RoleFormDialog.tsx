@@ -3,6 +3,7 @@ import {Chip, Stack, Typography} from '@mui/material';
 import {AdminPanelSettingsOutlined, BadgeOutlined, NotesOutlined} from '@mui/icons-material';
 import {alpha} from '@mui/material/styles';
 
+import ConfirmDeleteDialog from '@modules/app/components/ConfirmDeleteDialog';
 import EntityFormActions from '@modules/app/components/EntityFormActions';
 import FormDialog from '@modules/app/components/FormDialog';
 import FormField from '@modules/app/components/FormField';
@@ -11,11 +12,13 @@ import {
     CAPABILITY_DEFS,
     CRUD_RESOURCE_DEFS,
     PERMISSION_GROUPS,
+    roleInUseMessage,
 } from '@/modules/permissions/constants/roleCatalog';
 import {useRoleForm} from '@/modules/permissions/hooks/useRoleForm';
 import type {RoleFormDialogProps} from '@/modules/permissions/types';
 import PermissionGroupCard from '@/modules/permissions/components/PermissionGroupCard';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {useConfirmation} from '@/hooks/useConfirmation';
 import {CRUD_ACTION_BITS, PermissionAction} from '@/utils/permission';
 import type {PermissionActionValue} from '@/utils/permission';
 
@@ -38,22 +41,24 @@ function getPermissionError(errors: Record<string, unknown> | undefined): string
 }
 
 /**
- * Edit dialog for the three fixed organization-owned roles.
- *
- * Edit-only by design: the org-role model is exactly Manager / Hostess /
- * Staff with permission-edit — no create, delete, duplicate or reset
- * affordances. Permissions are edited per group via `PermissionGroupCard`
- * (CRUD checkboxes + All toggles + capability flags).
+ * Adds a custom role, which starts without any permission, or edits a role.
+ * Permissions are edited per group via `PermissionGroupCard` (CRUD checkboxes +
+ * All toggles + capability flags).
  */
 function RoleFormDialog({
     open,
     role,
+    assignedCount = 0,
     isSubmitting,
+    isDeleting = false,
     submitError,
     onClose,
     onSubmit,
+    onDelete,
 }: RoleFormDialogProps): React.JSX.Element {
     const isEditMode = Boolean(role);
+    const deletion = useConfirmation(open);
+    const isInUse = assignedCount > 0;
     const {can} = usePermissionGate();
     // Nobody can hand out a venue permission they don't have themselves; firestore.rules enforces the same.
     const lockedVenueActions = VENUE_WRITE_ACTIONS.filter((action) => !can('venues', action));
@@ -85,56 +90,60 @@ function RoleFormDialog({
             .filter((def) => def.groupId === group.id)
             .map(({key, name, description}) => ({key, name, description})),
         capRows: CAPABILITY_DEFS
-            .filter((def) => def.groupId === group.id)
+            // Managing roles takes the Manager role itself (firestore.rules), so elsewhere this would do nothing.
+            .filter((def) => def.groupId === group.id && (role?.kind || def.key !== 'roles.manage'))
             .map(({key, name, description}) => ({key, name, description})),
         lockedActions: group.id === 'venue' ? lockedVenueActions : NO_LOCKED_ACTIONS,
     })).filter(({crudRows, capRows}) => crudRows.length > 0 || capRows.length > 0);
 
-    const selectedCount = isEditMode ? totalSelected() : 0;
+    const selectedCount = totalSelected();
 
     const handleClose = () => {
         if (!isSubmitting) onClose();
     };
 
     return (
-        <FormDialog
-            open={open}
-            title='Edit Role'
-            description={(
-                <>
-                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                        Update the role details and permissions.
-                    </Typography>
-                    <Chip
-                        size='small'
-                        label={`${selectedCount} actions`}
-                        data-testid='permissions-counter'
-                        aria-live='polite'
-                        aria-label={`${selectedCount} actions selected`}
-                        sx={{
-                            alignSelf: 'flex-start',
-                            height: 22,
-                            fontWeight: 600,
-                            fontSize: '0.75rem',
-                            bgcolor: ({palette}) => alpha(palette.primary.main, 0.12),
-                            color: 'primary.main',
-                            '& .MuiChip-label': {px: 1},
-                        }}
-                    />
+        <>
+            <FormDialog
+                open={open}
+                title={isEditMode ? 'Edit Role' : 'Add Role'}
+                description={(
+                    <>
+                        <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                            {isEditMode ? 'Update the role details and permissions.' : 'Name the role and choose what it can do.'}
+                        </Typography>
+                        <Chip
+                            size='small'
+                            label={`${selectedCount} actions`}
+                            data-testid='permissions-counter'
+                            aria-live='polite'
+                            aria-label={`${selectedCount} actions selected`}
+                            sx={{
+                                alignSelf: 'flex-start',
+                                height: 22,
+                                fontWeight: 600,
+                                fontSize: '0.75rem',
+                                bgcolor: ({palette}) => alpha(palette.primary.main, 0.12),
+                                color: 'primary.main',
+                                '& .MuiChip-label': {px: 1},
+                            }}
+                        />
                 </>
             )}
             avatar={<GradientAvatar><AdminPanelSettingsOutlined /></GradientAvatar>}
-            busy={isSubmitting}
+            busy={isSubmitting || isDeleting}
             closeDisabled={isSubmitting}
-            error={submitError ?? permissionError}
+            error={submitError ?? permissionError ?? (deletion.isOpen && isInUse ? roleInUseMessage(assignedCount) : undefined)}
             onClose={handleClose}
             onSubmit={handleSubmit(onSubmit)}
             actions={(
                 <EntityFormActions
-                    editing
+                    editing={isEditMode}
                     submitting={isSubmitting}
-                    saveDisabled={isSubmitting || !formState.isDirty}
+                    deleting={isDeleting}
+                    saveDisabled={isSubmitting || isDeleting || !formState.isDirty}
                     onClose={handleClose}
+                    onDelete={onDelete && deletion.ask}
                 />
             )}
         >
@@ -189,6 +198,19 @@ function RoleFormDialog({
                 })}
             </Stack>
         </FormDialog>
+        <ConfirmDeleteDialog
+            open={deletion.isOpen && !isInUse}
+            title='Delete Role?'
+            deleting={isDeleting}
+            onClose={deletion.close}
+            onConfirm={() => {
+                onDelete?.();
+                deletion.close();
+            }}
+        >
+            Are you sure you want to delete the role {role?.name}?
+        </ConfirmDeleteDialog>
+        </>
     );
 }
 

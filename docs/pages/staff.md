@@ -42,6 +42,13 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 - **In-page controls:** the "Add User" button (mobile: header tools row beside Filters; desktop/tablet: filter bar),
   the per-row edit affordance and the row actions are omitted when the matching bit is absent; the details modal
   (read-only) stays available to any role with `staff` READ.
+- **Custom roles:** the Role list, the role filter and every place that shows a role include the organization's custom
+  roles by name (`utils/staffRole.ts`). Someone with one is stored with `role: 'staff'` and the custom role's id as `roleId`;
+  the id decides what they can do. The page waits for the roles to load, shows a role it can't find as "Unknown role", and
+  writes the role only when it was changed, so nobody is saved as plain Staff by mistake.
+- **Roles you may give:** someone who isn't an owner can't give a role with venue create, update or delete that they don't
+  have themselves, and only owners and managers can make managers. The form leaves those roles out (`mayAssignRole` in
+  `utils/staffRole.ts`), except the one a person already has; the rules enforce the same.
 - **Owner accounts:** only an owner can edit or delete an owner. For everybody else the owner's row has no edit button,
   the card opens the details, and the edit address returns to the list. People other than the owner also see their own
   Role locked. The rules enforce both (`keepsOwnerPowersWithOwner`).
@@ -108,7 +115,7 @@ shell. Page-specific header values:
   (`aria-label='Clear search'`, 16px `ClearRounded`, `theme.palette.textMuted`) appears only for strict
   `searchValue !== ''` (whitespace is non-empty), calls `onSearchChange('')`, and disappears once the value is empty.
   Its touch target is 44×44px below `sm` and about 24×24px from `sm`; the `SearchRounded` start adornment stays.
-- **Role dropdown:** MUI `Select` with All Roles + all staff roles except `venue_owner`, placeholder "Role" in muted 14px text (non-italic)
+- **Role dropdown:** MUI `Select` with All Roles + all staff roles except `venue_owner` + custom roles, placeholder "Role" in muted 14px text (non-italic)
 - **Venue dropdown:** All Venues sentinel + venues from the role-aware list, placeholder "Venue", **hidden when only 1 venue**
 - **Add User:** Gradient button in the filter row (far right at md+, beside Role at sm), shown only with the `staff`
   CREATE bit. There are no Reset or separate Search buttons — search, role and venue all apply immediately
@@ -156,7 +163,7 @@ shell. Page-specific header values:
 
 - Built on the shared `DataTable`. Columns: Name, Email, Role, Venues, Created at, Updated at, Status, then the edit button and an arrow
 - Email and Venues show from 900px, Updated at from 1200px; a long email wraps inside its column
-- **Role:** `STAFF_ROLE_LABELS` display (Manager, Hostess, Staff)
+- **Role:** `getRoleName` (Manager, Hostess, Staff, or the name of a custom role)
 - **Status:** `StaffStatusPill`; its colour also draws the row's left edge
 - Clicking a row opens the details, except on the email, which can be selected (`copyable` column) or copied with the icon beside it (`CopyButton`); the round `EditOutlined` button ("Edit user") needs the staff UPDATE bit
 

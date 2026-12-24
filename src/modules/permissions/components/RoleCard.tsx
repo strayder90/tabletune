@@ -1,7 +1,8 @@
 import {Box, Divider, Stack, Typography, useTheme} from '@mui/material';
-import {BoltOutlined, ChevronRight, PeopleOutlined, StarRounded} from '@mui/icons-material';
+import {BoltOutlined, PeopleOutlined, StarRounded} from '@mui/icons-material';
 
 import type {RoleCardProps} from '@/modules/permissions/types';
+import CardArrow from '@modules/app/components/CardArrow';
 import CardFrame from '@modules/app/components/CardFrame';
 import CardMeta from '@modules/app/components/CardMeta';
 import StatusPill from '@modules/app/components/StatusPill';
@@ -35,15 +36,7 @@ function RoleCard({role, assignedCount, totalActions, onEdit}: RoleCardProps): R
                     <Typography variant='body2' sx={{color: 'text.secondary'}}>{role.description}</Typography>
                 </Stack>
             </Stack>
-            <Box
-                aria-hidden
-                sx={{
-                    position: 'absolute', top: 14, right: 14, width: 34, height: 34, display: 'grid', placeItems: 'center', borderRadius: '50%',
-                    border: 1, borderColor: 'glassBorder', bgcolor: 'glassBackground', color: 'text.primary',
-                }}
-            >
-                <ChevronRight sx={{fontSize: 22}} />
-            </Box>
+            <CardArrow />
             <Stack
                 direction='row'
                 spacing={2}

@@ -122,7 +122,7 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
   (`bookingType: 'service'`, `serviceDate`, `startsAt`). Handle or exclude both deliberately.
 - An active event takes precedence over a venue's day-to-day mode (`useReservationMode()`).
 - `eventFloorMaps` are immutable snapshots taken when an event is created.
-- Draft events are filtered by surface and role. Use `utils/eventVisibility.ts`.
+- Draft events are filtered by surface and event permission. Use `useEventVisibility()` and `utils/eventVisibility.ts`.
 - Service dates are in the venue's time zone and may cross midnight. Use `utils/venue-time.ts`, not raw `Date` maths.
 
 ## UI

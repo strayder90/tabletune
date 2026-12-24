@@ -238,10 +238,8 @@ All venue staff who need to monitor and manage table and event operations for th
   wrapper stretches (`alignSelf: 'stretch'`) to match the floor preview's natural scale-derived height
   (`PREVIEW_MAX_HEIGHT` 600), so the card bottoms align in one line (the normal case where the recent activity
   card is shorter than the floor preview)
-- **Below `lg`:** single column (`xs: '1fr'`) — the page stacks in DOM order. At `sm`–`lg` the desktop feed heading
-  (header row) is visible: Overview → Live Operations Feed heading → metric cards → LIVE STATUS card → floor preview →
-  Recent Activity card. At `xs` the mobile grid copy replaces the header-row heading visually: Overview → metric cards →
-  Live Operations Feed heading (mobile grid copy) → LIVE STATUS card → floor preview → Recent Activity card
+- **Below `lg`:** single column (`xs: '1fr'`) — the page stacks in DOM order: Overview → metric cards → Live Operations
+  Feed heading (copy inside the grid) → LIVE STATUS card → floor preview → Recent Activity card
 - **Gap:** 24px (`gap: 3`) below `lg`, 16px (`gap: 2`) at `lg+`
 - **Header row stays full-width above the grid:** `dashboard-header-row` (Overview block + desktop
   `LiveOperationsFeedHeader` instance) renders before the grid Box and is not a grid child — the desktop feed heading
@@ -251,12 +249,12 @@ All venue staff who need to monitor and manage table and event operations for th
     `minWidth: 0`, `alignSelf: 'stretch'`) — auto-placed at row 1, column 1; stretches so row 1 is equal-height
     (row height = max(metrics grid, LIVE STATUS card), no dead space below the shorter item)
   - Mobile feed heading wrapper (`data-testid='dashboard-feed-header-mobile'`, `Box`,
-    `display: {xs: 'block', sm: 'none'}`, `minWidth: 0`) — 2nd DOM child; **NO `gridColumn`** (at `xs` it stacks
-    between the metrics grid and LIVE STATUS in the single-column stack). At `sm+` it is `display: none` — it
+    `display: {xs: 'block', lg: 'none'}`, `minWidth: 0`) — 2nd DOM child; **NO `gridColumn`** (below `lg` it stacks
+    between the metrics grid and LIVE STATUS in the single-column stack). At `lg+` it is `display: none` — it
     generates no box, occupies no grid cell, and CSS auto-placement skips it, so the four rendered children place
     exactly as before
   - LIVE STATUS wrapper (`data-testid='dashboard-live-status'`, `Box`, `minWidth: 0`, `alignSelf: 'stretch'`):
-    `LiveStatusCard` — 3rd DOM child (2nd *rendered* — the mobile feed heading above is `display:none` at `sm+`),
+    `LiveStatusCard` — 3rd DOM child (2nd *rendered* — the mobile feed heading above is `display:none` at `lg+`),
     auto-placed at row 1, column 2; stretches alongside the metrics grid to fill the
     equal-height row 1 at `lg+`.
     See [Live Status Card](../features/live-status-card.md) for row semantics and derivation formulas
@@ -353,7 +351,7 @@ All venue staff who need to monitor and manage table and event operations for th
 ### LIVE STATUS Card (`LiveStatusCard`)
 
 - Compact six-row ops snapshot for the active event — **rendered only when `hasActiveEvent` is true**; 3rd DOM child
-  (2nd *rendered* — the mobile feed heading is `display:none` at `sm+`) auto-placing at r1c2 at `lg+` (right column,
+  (2nd *rendered* — the mobile feed heading is `display:none` at `lg+`) auto-placing at r1c2 at `lg+` (right column,
   stretched beside the metrics grid), full-width after the metrics grid below `lg`
 - Data derived entirely from the existing `useDashboardOverview` result (`activeEvent`, `tables`, `statusMap`) plus a
   direct `useReservationsByEvent(activeEvent.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})` subscription — the
@@ -374,17 +372,18 @@ All venue staff who need to monitor and manage table and event operations for th
 
 - Static heading block (`Stack`, `spacing: 0.2`, `minWidth: 0`): title (`h5`, bold `text.primary`) + description (`body2`,
   `text.secondary`) — both passed via the `{title, description}` props
-- Renders on the right side of `dashboard-header-row`, top-aligned with the Overview `h5` from `sm` up
-- **Gated on `hasActiveEvent`** — renders in **two responsive instances**: a desktop copy on the right side of
-  `dashboard-header-row` (`display: {xs: 'none', sm: 'block'}`) and a mobile-only grid copy
-  (`data-testid='dashboard-feed-header-mobile'`, `display: {xs: 'block', sm: 'none'}`, 2nd DOM child of
+- Centred right above the LIVE STATUS card at every width. `dashboard-header-row` uses the same columns as the cards
+  (`DASHBOARD_COLUMNS_SX`)
+- **Gated on `hasActiveEvent`** — renders in **two responsive instances**: one in the second column of
+  `dashboard-header-row` (`display: {xs: 'none', lg: 'block'}`) and, below `lg`, one inside the grid
+  (`data-testid='dashboard-feed-header-mobile'`, `display: {xs: 'block', lg: 'none'}`, 2nd DOM child of
   `dashboard-active-grid`); hidden entirely without an active event
 
 ### Recent Activity Card (`RecentActivityCard`)
 
 - Single "Recent Activity" panel (`Paper`, `elevation: 0`, `p: 2`, `height: '100%'`, `borderRadius: 2.5`,
   `borderPrimary` border, `backgroundSurface`) — fed by `feedItems` from `useDashboardOverview`
-- **Placement (lg+):** 5th DOM child (4th *rendered* — the mobile feed heading is `display:none` at `sm+`) auto-placing
+- **Placement (lg+):** 5th DOM child (4th *rendered* — the mobile feed heading is `display:none` at `lg+`) auto-placing
   at **r2c2** (right column, below the LIVE STATUS card) with no explicit `gridColumn` — the wrapper carries
   `minWidth: 0` and `alignSelf: 'stretch'`, so the Paper's
   `height: '100%'` resolves against the stretched wrapper and fills the row-2 height set by the floor preview
@@ -468,7 +467,7 @@ All venue staff who need to monitor and manage table and event operations for th
 10. **Logout:** Dispatches `logoutThunk` via `handleLogout`; error alert on failure; button reflects "Logging out..."
 11. **Mobile navigation targets:** Events → `/operations/events`, Reservations → `/operations/reservations`,
     Menu → drawer toggle, Overview → stay on dashboard
-12. **LIVE STATUS card:** 3rd DOM child (2nd *rendered* — the mobile feed heading is `display:none` at `sm+`)
+12. **LIVE STATUS card:** 3rd DOM child (2nd *rendered* — the mobile feed heading is `display:none` at `lg+`)
     auto-placing at r1c2 (`lg+`, right column); the wrapper is **fully auto
     with no explicit `gridColumn`**, `minWidth: 0`, and `alignSelf: 'stretch'`. All six rows derive from the
     `useDashboardOverview` result + a direct

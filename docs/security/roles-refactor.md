@@ -1,5 +1,9 @@
 # Roles & Permissions — Refactor & Deploy Runbook
 
+> **Update 2026-12-24:** owners can add custom roles again, and delete those that nobody has. Statements below that
+> custom roles can't be created, or that only `super_admin` deletes roles, describe the refactor and no longer apply; see
+> [Roles & Permissions](../pages/permissions.md). `--purge-custom` now deletes roles that owners use.
+
 > **Status (2026-09-28)**: org-scoped roles + bitmask CRUD permissions refactor is complete in code — model,
 > catalog, services, edit-only UI, rules, and emulator tests all green. Migrations are **ready, not yet executed
 > against production data**. Deployment to the live Firebase project pending.
@@ -93,6 +97,8 @@ Migrated production from the global model to per-org docs. **DRY-RUN by default*
 GOOGLE_APPLICATION_CREDENTIALS=service-account.json \
   node scripts/migrate-org-roles.mjs [--project <id>] [--apply] [--delete-global]
 ```
+
+People whose `roleId` already names a role of their own organization are skipped, so a re-run keeps custom roles.
 
 ## 4. Migration 2 — `scripts/migrate-role-bitmasks.mjs` (bitmask CRUD)
 

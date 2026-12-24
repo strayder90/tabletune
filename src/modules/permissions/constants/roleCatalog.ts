@@ -350,3 +350,8 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
  */
 export const CATALOG_TOTAL_ACTIONS: number =
     CRUD_RESOURCE_KEYS.length * CRUD_ACTION_BITS.length + CAPABILITY_KEYS.length;
+
+/** Why a role can't be deleted yet. */
+export function roleInUseMessage(users: number): string {
+    return `${users} ${users === 1 ? 'person has' : 'people have'} this role. Give them another role on the Users page first.`;
+}

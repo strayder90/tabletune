@@ -1,32 +1,36 @@
-import type {Event, UserRole} from '@/types/firestore';
-
-export function isDraftHiddenRole(role: UserRole | null | undefined): boolean {
-    return role === 'staff' || role === 'hostess';
-}
+import type {Event} from '@/types/firestore';
 
 export type EventVisibilitySurface = 'default' | 'events-upcoming';
 
-export function filterEventsForRole(
+export function filterVisibleEvents(
     events: readonly Event[],
-    role: UserRole | null | undefined,
+    hidesDrafts: boolean,
     surface: EventVisibilitySurface = 'default'
 ): Event[] {
-    if (surface === 'events-upcoming' && !isDraftHiddenRole(role)) {
+    if (surface === 'events-upcoming' && !hidesDrafts) {
         return [...events];
     }
 
     return events.filter((event) => event.status !== 'draft');
 }
 
-export function filterEventForRole(event: Event | null | undefined, _role: UserRole | null | undefined): Event | null {
+export function hideDraftEvent(event: Event | null | undefined): Event | null {
     if (!event) return null;
 
     return event.status === 'draft' ? null : event;
 }
 
-export function filterEventLinkedItemsForVisibleEvents<T extends {eventId: string}>(
-    items: readonly T[],
-    visibleEventIds: ReadonlySet<string>
+/** Drops bookings, snapshots and the like of events the person can't see, and everything while the events load. */
+export function filterItemsOfVisibleEvents<T extends {eventId: string}>(
+    items: T[],
+    hidesDrafts: boolean,
+    events: {isSuccess: boolean; data?: readonly Event[]}
 ): T[] {
-    return items.filter((item) => visibleEventIds.has(item.eventId));
+    if (!hidesDrafts) return items;
+
+    if (!events.isSuccess) return [];
+
+    const visibleEventIds = new Set((events.data ?? []).map(({id}) => id));
+
+    return items.filter(({eventId}) => visibleEventIds.has(eventId));
 }

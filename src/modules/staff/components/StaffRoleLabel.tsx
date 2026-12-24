@@ -1,9 +1,9 @@
 import {Stack, Typography} from '@mui/material';
-import {ConciergeBell, Crown, ShieldHalf, UserRound} from 'lucide-react';
+import {ConciergeBell, Crown, ShieldHalf, Star, UserRound} from 'lucide-react';
 import type {LucideIcon} from 'lucide-react';
 
-import type {StaffRole} from '@modules/staff/types';
-import {STAFF_ROLE_LABELS} from '@modules/staff/types';
+import type {StaffMember, StaffRole} from '@modules/staff/types';
+import {getRoleName} from '@modules/staff/utils/staffRole';
 
 const ROLE_ICONS: Record<StaffRole, LucideIcon> = {
     venue_owner: Crown,
@@ -12,13 +12,15 @@ const ROLE_ICONS: Record<StaffRole, LucideIcon> = {
     staff: UserRound,
 };
 
-function StaffRoleLabel({role, iconColor = 'text.primary'}: {role: StaffRole; iconColor?: string}) {
-    const Icon = ROLE_ICONS[role] ?? UserRound;
+type StaffRoleLabelProps = Partial<Pick<StaffMember, 'role' | 'customRole'>> & {iconColor?: string};
+
+function StaffRoleLabel({role = 'staff', customRole, iconColor = 'text.primary'}: StaffRoleLabelProps) {
+    const Icon = customRole ? Star : ROLE_ICONS[role] ?? UserRound;
 
     return (
         <Stack direction='row' spacing={1} sx={{alignItems: 'center', color: iconColor}}>
             <Icon size={18} aria-hidden />
-            <Typography variant='body2' sx={{color: 'text.secondary', whiteSpace: 'nowrap'}}>{STAFF_ROLE_LABELS[role]}</Typography>
+            <Typography variant='body2' sx={{color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere'}}>{getRoleName({role, customRole})}</Typography>
         </Stack>
     );
 }

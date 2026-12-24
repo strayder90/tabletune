@@ -14,13 +14,25 @@ import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler'
 interface SettingsPageLayoutProps {
     title: string;
     helper: string;
-    isLoading: boolean;
-    hasError: boolean;
-    onRetry: () => void;
+    isLoading?: boolean;
+    hasError?: boolean;
+    onRetry?: () => void;
+    backTo?: string;
+    /** For content that needs more room than a form. */
+    wide?: boolean;
     children: React.ReactNode;
 }
 
-function SettingsPageLayout({title, helper, isLoading, hasError, onRetry, children}: SettingsPageLayoutProps) {
+function SettingsPageLayout({
+    title,
+    helper,
+    isLoading = false,
+    hasError = false,
+    onRetry,
+    backTo = '/admin/settings',
+    wide = false,
+    children,
+}: SettingsPageLayoutProps) {
     const navigate = useNavigate();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
@@ -30,7 +42,7 @@ function SettingsPageLayout({title, helper, isLoading, hasError, onRetry, childr
         <PageHeader
             title={title}
             helper={helper}
-            onBack={() => navigate('/admin/settings')}
+            onBack={() => navigate(backTo)}
             onToggleDrawer={toggleDrawer}
         />
     );
@@ -46,7 +58,7 @@ function SettingsPageLayout({title, helper, isLoading, hasError, onRetry, childr
                 <>
                     <PageScrollArea>
                         <Grid container sx={{justifyContent: 'center', mt: 2}}>
-                            <Grid size={{xs: 12, sm: 10, md: 8, lg: 6}}>
+                            <Grid size={wide ? {xs: 12, lg: 9} : {xs: 12, sm: 10, md: 8, lg: 6}}>
                                 <Stack spacing={2}>{children}</Stack>
                             </Grid>
                         </Grid>

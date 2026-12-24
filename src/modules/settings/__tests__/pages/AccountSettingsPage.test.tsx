@@ -15,6 +15,7 @@ const mockRefetch = vi.fn();
 const mockUseUser = vi.fn();
 const mockUseOrganization = vi.fn();
 const mockUseVenuesByIds = vi.fn();
+const mockUseRole = vi.fn();
 
 vi.mock('react-router-dom', async () => {
     const actual = await vi.importActual('react-router-dom');
@@ -36,6 +37,10 @@ vi.mock('@/hooks/users.hooks', () => ({
 
 vi.mock('@/hooks/organizations.hooks', () => ({
     useOrganization: (...args: unknown[]) => mockUseOrganization(...args),
+}));
+
+vi.mock('@/hooks/roles.hooks', () => ({
+    useRole: (...args: unknown[]) => mockUseRole(...args),
 }));
 
 vi.mock('@/hooks/venues.hooks', () => ({
@@ -112,10 +117,21 @@ describe('AccountSettingsPage', () => {
         mockUseUser.mockReturnValue({data: baseUser, isLoading: false, isError: false, refetch: mockRefetch});
         mockUseOrganization.mockReturnValue({data: {name: 'Table Tune Ltd'}});
         mockUseVenuesByIds.mockReturnValue({data: [{id: 'venue-1', name: 'The Ivy'}]});
+        mockUseRole.mockReturnValue({data: {name: 'Manager', kind: 'manager'}});
     });
 
     afterEach(() => {
         window.matchMedia = originalMatchMedia;
+    });
+
+    test('shows the name of a custom role instead of the level it is stored with', () => {
+        mockUseUser.mockReturnValue({data: {...baseUser, role: 'staff', roleId: 'custom-1'}, isLoading: false, isError: false, refetch: mockRefetch});
+        mockUseRole.mockReturnValue({data: {name: 'Event Planner'}});
+
+        renderPage();
+
+        expect(screen.getByText('Event Planner')).toBeInTheDocument();
+        expect(screen.queryByText('Staff')).not.toBeInTheDocument();
     });
 
     test('given the profile is loading, when the page renders, then only header + spinner show', () => {

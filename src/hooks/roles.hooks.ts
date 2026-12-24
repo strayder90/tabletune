@@ -4,7 +4,7 @@ import type {UseMutationResult, UseQueryResult} from '@tanstack/react-query';
 import * as roleService from '@/services/roles';
 import {FirestoreServiceError} from '@/services/errors';
 import {roleKeys} from '@/hooks/queryKeys';
-import type {Role, UpdateRoleInput} from '@/types/firestore';
+import type {CreateRoleInput, Role, UpdateRoleInput} from '@/types/firestore';
 
 /**
  * Fetches all roles belonging to the organization (every role is
@@ -43,6 +43,30 @@ export function useUpdateRole(): UseMutationResult<void, FirestoreServiceError, 
 
     return useMutation<void, FirestoreServiceError, {roleId: string; data: UpdateRoleInput}>({
         mutationFn: ({roleId, data}) => roleService.updateRole(roleId, data),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: roleKeys.all});
+        },
+    });
+}
+
+/** Creates a custom role. Resolves to its id. */
+export function useCreateRole(): UseMutationResult<string, FirestoreServiceError, CreateRoleInput> {
+    const queryClient = useQueryClient();
+
+    return useMutation<string, FirestoreServiceError, CreateRoleInput>({
+        mutationFn: roleService.createRole,
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: roleKeys.all});
+        },
+    });
+}
+
+/** Deletes a custom role that nobody has. */
+export function useDeleteRole(): UseMutationResult<void, FirestoreServiceError, {roleId: string; orgId: string}> {
+    const queryClient = useQueryClient();
+
+    return useMutation<void, FirestoreServiceError, {roleId: string; orgId: string}>({
+        mutationFn: ({roleId, orgId}) => roleService.deleteRole(roleId, orgId),
         onSuccess: () => {
             queryClient.invalidateQueries({queryKey: roleKeys.all});
         },

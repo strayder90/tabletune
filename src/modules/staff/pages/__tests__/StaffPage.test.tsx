@@ -46,12 +46,14 @@ vi.mock('@/hooks/useActiveVenue', () => ({
 const mockGate = vi.hoisted(() => ({
     revoked: new Set<string>(),
     isBypass: false,
+    userRole: 'manager',
 }));
 
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: () => ({
         isReady: true,
         isBypass: mockGate.isBypass,
+        userRole: mockGate.userRole,
         can: (resource: string, action: number) => !mockGate.revoked.has(`${resource}:${action}`),
         hasCapability: () => true,
     }),
@@ -427,6 +429,7 @@ describe('StaffPage', () => {
 
         // Nothing revoked unless a test revokes a bit.
         mockGate.revoked = new Set<string>();
+        mockGate.userRole = 'manager';
     });
 
     // ── List view (default route) ──
@@ -761,7 +764,7 @@ describe('StaffPage', () => {
     }, 10000);
 
     test('writes the org-scoped roleId when creating staff with a default role', async () => {
-        const orgRole = {id: 'test-user:manager', name: 'Manager', kind: 'manager' as const};
+        const orgRole = {id: 'test-user:manager', name: 'Manager', kind: 'manager' as const, permissions: {}};
         mockUseRoles.mockReturnValue({data: [orgRole]});
         mockFindDefaultRoleByKind.mockImplementation(
             (_roles: unknown, kind: string) => (kind === 'manager' ? orgRole : null)
@@ -806,8 +809,74 @@ describe('StaffPage', () => {
         expect(mockFindDefaultRoleByKind).toHaveBeenCalledWith([orgRole], 'manager');
     }, 10000);
 
+    describe('custom roles', () => {
+        beforeEach(() => {
+            mockUseRoles.mockReturnValue({data: [{id: 'custom-1', name: 'Event Planner', permissions: {events: 3}}]});
+            mockUseUsersByOrganization.mockReturnValue({
+                data: [{...mockUsers[0], id: 'planner', role: 'staff', roleId: 'custom-1'}], isLoading: false, isError: false,
+            });
+        });
+
+        test('a custom role shows by its name and survives an unrelated edit', async () => {
+            const list = renderComponent();
+            expect(screen.getAllByText('Event Planner').length).toBeGreaterThan(0);
+            list.unmount();
+
+            setupEditMode('planner');
+            renderComponent();
+            fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Renamed'}});
+            fireEvent.click(screen.getByRole('button', {name: /save/i}));
+
+            await waitFor(() => expect(mockUpdateMutate).toHaveBeenCalledTimes(1));
+            const {userId, data} = mockUpdateMutate.mock.calls[0][0];
+            expect(userId).toBe('planner');
+            expect(data).toMatchObject({firstName: 'Renamed'});
+            expect(data).not.toHaveProperty('role');
+            expect(data).not.toHaveProperty('roleId');
+        });
+
+        test('a role this page does not know is not shown or saved as plain Staff', async () => {
+            const staffRole = {id: 'org:staff', name: 'Staff', kind: 'staff', permissions: {}};
+            mockUseRoles.mockReturnValue({data: [staffRole]});
+            mockFindDefaultRoleByKind.mockReturnValue(staffRole);
+            setupEditMode('planner');
+            renderComponent();
+
+            expect(within(screen.getByRole('dialog')).getByText('Unknown role')).toBeInTheDocument();
+            fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Renamed'}});
+            fireEvent.click(screen.getByRole('button', {name: /save/i}));
+
+            await waitFor(() => expect(mockUpdateMutate).toHaveBeenCalledTimes(1));
+            expect(mockUpdateMutate.mock.calls[0][0].data).not.toHaveProperty('roleId');
+        });
+
+        test('offers only the roles this person may give', () => {
+            mockUseRoles.mockReturnValue({data: [
+                {id: 'custom-1', name: 'Event Planner', permissions: {events: 3}},
+                {id: 'custom-2', name: 'Area Lead', permissions: {venues: 15}},
+            ]});
+            mockGate.revoked = new Set(['venues:8']);
+            mockGate.userRole = 'staff';
+            setupAddMode();
+            renderComponent();
+            fireEvent.mouseDown(screen.getByRole('combobox', {name: /role/i}));
+
+            const options = within(screen.getByRole('listbox')).getAllByRole('option').map((option) => option.textContent);
+            expect(options).toEqual(['Hostess', 'Staff', 'Event Planner']);
+        });
+
+        test('waits for the roles, so nobody with a custom role is shown as plain Staff', () => {
+            mockUseRoles.mockReturnValue({data: undefined, isLoading: true});
+            setupEditMode('planner');
+            renderComponent();
+
+            expect(screen.getByRole('progressbar')).toBeInTheDocument();
+            expect(screen.queryByText('Edit User')).not.toBeInTheDocument();
+        });
+    });
+
     test('writes the org-scoped roleId when editing a staff member', async () => {
-        const orgRole = {id: 'test-user:hostess', name: 'Hostess', kind: 'hostess' as const};
+        const orgRole = {id: 'test-user:hostess', name: 'Hostess', kind: 'hostess' as const, permissions: {}};
         mockUseRoles.mockReturnValue({data: [orgRole]});
         mockFindDefaultRoleByKind.mockImplementation(
             (_roles: unknown, kind: string) => (kind === 'hostess' ? orgRole : null)
