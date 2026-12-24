@@ -120,12 +120,11 @@ describe('RestaurantSchedulePage', () => {
             mocks.schedule.mockReturnValue({data: [{id: 'b', bookingType: 'service', serviceDate: '2026-06-10',
                 startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z', tableId: 'upper', guestId: 'g', guestsCount: 2, status: 'confirmed'}]});
             render(<ScheduleTestApp />);
-            fireEvent.click(screen.getByRole('button', {name: 'Search reservations'}));
-            fireEvent.change(screen.getByRole('textbox', {name: 'Search guest name'}), {target: {value: 'alex'}});
+            fireEvent.change(screen.getByPlaceholderText('Search guest name...'), {target: {value: 'alex'}});
             expect(screen.getByText('1 match on Floor 2')).toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', {name: 'Show floor 2'}));
             expect(screen.getByTestId('grid-tables').textContent).toBe('upper');
-            expect(screen.getByRole('textbox', {name: 'Search guest name'})).toHaveValue('alex');
+            expect(screen.getByPlaceholderText('Search guest name...')).toHaveValue('alex');
             expect(screen.queryByText(/match on Floor/)).not.toBeInTheDocument();
         } finally {
             clock.mockRestore();
@@ -295,8 +294,7 @@ describe('RestaurantSchedulePage', () => {
             mocks.schedule.mockReturnValue({data: [{...base, id: 'a', guestId: 'g', tableId: 't'},
                 {...base, id: 'b', guestId: 'g', tableId: null}, {...base, id: 'c', guestId: 'h', tableId: 'other-floor'}]});
             render(<ScheduleTestApp />);
-            fireEvent.click(screen.getByRole('button', {name: 'Search reservations'}));
-            fireEvent.change(screen.getByRole('textbox', {name: 'Search guest name'}), {target: {value: 'alex'}});
+            fireEvent.change(screen.getByPlaceholderText('Search guest name...'), {target: {value: 'alex'}});
             expect(screen.getByTestId('grid-bookings')).toHaveTextContent('a');
             expect(screen.getByTestId('grid-matches')).toHaveTextContent('a,b');
             expect(screen.getByText(/2 matching reservations/)).toHaveAttribute('role', 'status');
@@ -312,53 +310,28 @@ describe('RestaurantSchedulePage', () => {
         }
     });
 
-    it('opens search beside the date and clears or closes it without changing the schedule', () => {
-        render(<ScheduleTestApp />);
-        const open = screen.getByRole('button', {name: 'Search reservations'});
+    it('opens the guests and the reservations of the selected day from the cards, and a reservation from the list', () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T08:00:00Z'));
+        try {
+            const base = {bookingType: 'service', guestId: 'g', tableId: 't', status: 'confirmed', createdAt: '2026-06-01T10:00:00Z'};
+            mocks.guests.mockReturnValue([{id: 'g', firstName: 'Alex', lastName: 'Lee'}]);
+            mocks.schedule.mockReturnValue({data: [
+                {...base, id: 'today', serviceDate: '2026-06-10', startsAt: '2026-06-10T12:00:00Z', guestsCount: 5},
+                {...base, id: 'other-day', serviceDate: '2026-06-11', startsAt: '2026-06-11T13:00:00Z', guestsCount: 3},
+            ]});
+            render(<ScheduleTestApp />);
 
-        fireEvent.click(open);
-        const search = screen.getByRole('textbox', {name: 'Search guest name'});
+            fireEvent.click(screen.getByRole('button', {name: /^Total Guests/}));
+            expect(screen.getByRole('dialog')).toHaveTextContent('12:00 · Alex Lee · 5 guests');
+            fireEvent.click(screen.getByRole('button', {name: 'Close guests'}));
 
-        const panel = document.getElementById('scheduler-guest-search');
-
-        expect(panel?.parentElement).toBe(open.parentElement);
-        expect(panel).toHaveAttribute('aria-hidden', 'false');
-        expect(window.getComputedStyle(panel!).paddingTop).toBe('12px');
-        expect(window.getComputedStyle(panel!).paddingBottom).toBe('12px');
-        expect(search).toHaveFocus();
-        fireEvent.change(search, {target: {value: 'Alex'}});
-        fireEvent.click(screen.getByRole('button', {name: 'Clear guest search'}));
-        expect(search).toHaveValue('');
-        fireEvent.change(search, {target: {value: 'Sam'}});
-        fireEvent.keyDown(search, {key: 'Escape'});
-        expect(screen.queryByRole('textbox', {name: 'Search guest name'})).not.toBeInTheDocument();
-        expect(panel).toHaveAttribute('aria-hidden', 'true');
-        expect(panel).toHaveAttribute('inert');
-        expect(screen.getByRole('button', {name: 'Search reservations'})).toHaveFocus();
-        fireEvent.click(screen.getByRole('button', {name: 'Search reservations'}));
-        expect(screen.getByRole('textbox', {name: 'Search guest name'})).toHaveValue('');
-        fireEvent.click(screen.getByRole('button', {name: 'Close guest search'}));
-        expect(screen.queryByRole('textbox', {name: 'Search guest name'})).not.toBeInTheDocument();
-    });
-
-    it('closes search on outside click without taking focus from the clicked control', () => {
-        render(<ScheduleTestApp />);
-        fireEvent.click(screen.getByRole('button', {name: 'Search reservations'}));
-        const search = screen.getByRole('textbox', {name: 'Search guest name'});
-
-        fireEvent.change(search, {target: {value: 'Alex'}});
-        fireEvent.click(search);
-        expect(search).toHaveValue('Alex');
-        fireEvent.click(screen.getByRole('button', {name: 'Clear guest search'}));
-        expect(search).toHaveValue('');
-        const outside = screen.getByRole('button', {name: 'Week'});
-
-        outside.focus();
-        fireEvent.click(outside);
-        expect(screen.queryByRole('textbox', {name: 'Search guest name'})).not.toBeInTheDocument();
-        expect(outside).toHaveFocus();
-        fireEvent.click(screen.getByRole('button', {name: 'Search reservations'}));
-        expect(screen.getByRole('textbox', {name: 'Search guest name'})).toHaveValue('');
+            fireEvent.click(screen.getByRole('button', {name: /^Reservations/}));
+            expect(screen.queryByRole('button', {name: 'Alex Lee, 3 guests, 13:00'})).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Alex Lee, 5 guests, 12:00'}));
+            expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+        } finally {
+            clock.mockRestore();
+        }
     });
 
     it('opens details for an unassigned booking and routes its table action to the restaurant floor', () => {

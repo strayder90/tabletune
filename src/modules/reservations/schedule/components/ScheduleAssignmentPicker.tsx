@@ -42,10 +42,13 @@ function ScheduleAssignmentPicker({bookings, matchedIds, onSelect}: ScheduleAssi
     return (
         <>
             <Button variant='outlined' startIcon={<ChecklistRounded />} aria-haspopup='dialog' aria-expanded={Boolean(anchor)}
-                aria-controls={anchor ? id : undefined} onClick={(event) => setAnchor(event.currentTarget)} sx={{alignSelf: 'flex-start', textTransform: 'none'}}>
+                aria-controls={anchor ? id : undefined} onClick={(event) => setAnchor(event.currentTarget)} sx={{
+                    minHeight: {xs: 44, sm: 40}, px: 2, borderRadius: '999px', borderColor: 'glassBorder', bgcolor: 'glassBackground', textTransform: 'none',
+                }}>
                 Assign reservations
             </Button>
-            <Popover open={Boolean(anchor)} anchorEl={anchor} onClose={close} anchorOrigin={{vertical: 'bottom', horizontal: 'left'}}
+            <Popover open={Boolean(anchor)} anchorEl={anchor} onClose={close} anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
+                transformOrigin={{vertical: 'top', horizontal: 'center'}}
                 slotProps={{paper: {id, role: 'dialog', 'aria-label': 'Assign reservations'}}}>
                 <Box sx={{p: 1.5, width: {xs: 'min(320px, 85vw)', sm: 340}}}>
                     <TextField autoFocus size='small' fullWidth label='Search reservations' value={query}

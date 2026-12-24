@@ -63,6 +63,6 @@ export function formatScheduleTime(instant: number, timeZone: string): string {
 }
 
 export function formatScheduleDate(date: string, options: Intl.DateTimeFormatOptions): string {
-    return new Intl.DateTimeFormat('en-GB', {...options, timeZone: 'UTC'})
+    return new Intl.DateTimeFormat('en-US', {...options, timeZone: 'UTC'})
         .format(new Date(`${date}T12:00:00Z`));
 }

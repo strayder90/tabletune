@@ -11,6 +11,9 @@ const MINUTE_MS = 60_000;
 const PIXELS_PER_MINUTE = 1.5;
 const HEADER_HEIGHT = 64;
 const TABLE_COLUMN_WIDTH = 128;
+const TIME_COLUMN_WIDTH = 84;
+/** Nearer than this, the current time would be drawn over the label of a slot. */
+const LABEL_CLEARANCE_MINUTES = 16;
 const tableLabelCollator = new Intl.Collator('en', {numeric: true, sensitivity: 'base'});
 
 interface ScheduleGridProps {
@@ -70,7 +73,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
     const height = duration * PIXELS_PER_MINUTE;
     const slots = Array.from({length: Math.ceil(duration / intervalMinutes)}, (_, index) => index * intervalMinutes);
     const currentPosition = scheduleBlockPosition(now, now + 1, windowStart, windowEnd);
-    const columns = tables.length ? `76px repeat(${tables.length}, minmax(${TABLE_COLUMN_WIDTH}px, 1fr))` : '76px';
+    const columns = tables.length ? `${TIME_COLUMN_WIDTH}px repeat(${tables.length}, minmax(${TABLE_COLUMN_WIDTH}px, 1fr))` : `${TIME_COLUMN_WIDTH}px`;
     const firstMatch = bookings.filter((booking) => matchedIds?.has(booking.id) && tables.some((table) => table.id === booking.tableId) &&
         scheduleBlockPosition(booking.startsAt, booking.endsAt, windowStart, windowEnd))
         .sort((a, b) => a.startsAt - b.startsAt)[0]?.id;
@@ -93,6 +96,12 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
             HEADER_HEIGHT + (now - windowStart) / MINUTE_MS * PIXELS_PER_MINUTE - scrollArea.current.clientHeight / 3);
         positionedWindow.current = key;
     }, [now, windowStart, windowEnd]);
+
+    function isCoveredByNow(minute: number): boolean {
+        const minutesToLabel = currentPosition ? currentPosition.top - minute - 8 : Infinity;
+
+        return Math.abs(minutesToLabel) < LABEL_CLEARANCE_MINUTES;
+    }
 
     function handleDrop(event: React.DragEvent<HTMLDivElement>, tableId: string) {
         event.preventDefault();
@@ -143,29 +152,32 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
         <Box ref={scrollArea} role='region' aria-label='Reservation schedule grid' tabIndex={0}
             onPointerDown={startPan} onPointerMove={movePan} onPointerUp={stopPan}
             onPointerCancel={stopPan} onLostPointerCapture={stopPan}
-            sx={{overflow: 'auto', flex: 1, minWidth: 0, border: '1px solid', borderColor: 'borderPrimary', borderRadius: 2,
+            sx={{overflow: 'auto', flex: 1, minWidth: 0, border: '1px solid', borderColor: (theme) => alpha(theme.palette.primary.main, 0.35), borderRadius: '16px',
                 scrollbarWidth: 'none', '&::-webkit-scrollbar': {display: 'none'},
                 '&:focus-visible': {outline: '2px solid', outlineColor: 'primary.main', outlineOffset: '-2px'},
                 ...(panning && {cursor: 'grabbing', userSelect: 'none', '& *': {cursor: 'grabbing !important'}})}}>
-            <Box sx={{display: 'grid', gridTemplateColumns: columns, gridTemplateRows: `${HEADER_HEIGHT}px ${height}px`, minWidth: 76 + tables.length * TABLE_COLUMN_WIDTH, position: 'relative'}}>
-                <Box sx={{position: 'sticky', top: 0, left: 0, zIndex: 6, bgcolor: 'backgroundSurfaceLight', display: 'grid', placeItems: 'center', borderBottom: '1px solid', borderRight: '1px solid', borderColor: 'borderPrimary'}}>
-                    <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                        <AccessTimeOutlined fontSize='small' color='disabled' />
-                        <Typography variant='caption' color='text.secondary'>Time</Typography>
+            <Box sx={{display: 'grid', gridTemplateColumns: columns, gridTemplateRows: `${HEADER_HEIGHT}px ${height}px`, minWidth: TIME_COLUMN_WIDTH + tables.length * TABLE_COLUMN_WIDTH, position: 'relative'}}>
+                <Box sx={{position: 'sticky', top: 0, left: 0, zIndex: 6, bgcolor: 'backgroundSurfaceLight', display: 'grid', placeItems: 'center', borderBottom: '1px solid', borderRight: '1px solid', borderColor: 'glassBorder'}}>
+                    <Box sx={{display: 'flex', alignItems: 'center', gap: 0.75, color: 'text.secondary'}}>
+                        <AccessTimeOutlined sx={{fontSize: 18}} />
+                        <Typography variant='body2' sx={{fontWeight: 600}}>Time</Typography>
                     </Box>
                 </Box>
                 {sortedTables.map((table) => (
-                    <Box key={table.id} sx={{position: 'sticky', top: 0, zIndex: 5, bgcolor: 'backgroundSurfaceLight', borderBottom: '1px solid', borderRight: '1px solid', borderColor: 'borderPrimary', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1}}>
-                        <TableRestaurantOutlined color='primary' fontSize='small' />
+                    <Box key={table.id} sx={{position: 'sticky', top: 0, zIndex: 5, bgcolor: 'backgroundSurfaceLight', borderBottom: '1px solid', borderRight: '1px solid', borderColor: 'glassBorder', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1.25}}>
+                        <TableRestaurantOutlined color='primary' sx={{fontSize: 22}} />
                         <Box>
-                            <Typography sx={{fontWeight: 700}} variant='body2'>{table.label}</Typography>
-                            <Typography variant='caption' color='text.secondary'>{table.capacity} seats</Typography>
+                            <Typography variant='body2' sx={{fontWeight: 700, lineHeight: 1.3}}>{table.label}</Typography>
+                            <Typography variant='caption' sx={{display: 'block', lineHeight: 1.3, color: 'textMuted'}}>{table.capacity} seats</Typography>
                         </Box>
                     </Box>
                 ))}
-                <Box data-schedule-pan-surface sx={{position: 'sticky', left: 0, zIndex: 2, height, cursor: 'grab', bgcolor: 'backgroundSurface', borderRight: '1px solid', borderColor: 'borderPrimary'}}>
+                <Box data-schedule-pan-surface sx={{position: 'sticky', left: 0, zIndex: 2, height, cursor: 'grab', bgcolor: 'backgroundSurface', borderRight: '1px solid', borderColor: 'glassBorder'}}>
                     {slots.map((minute) => (
-                        <Typography key={minute} variant='caption' color='text.secondary' sx={{position: 'absolute', top: minute * PIXELS_PER_MINUTE + 3, width: '100%', textAlign: 'center'}}>
+                        <Typography key={minute} variant='caption' color='text.secondary' sx={{
+                            position: 'absolute', top: minute * PIXELS_PER_MINUTE + 3, width: '100%', textAlign: 'center', fontSize: 13,
+                            visibility: isCoveredByNow(minute) ? 'hidden' : 'visible',
+                        }}>
                             {formatScheduleTime(windowStart + minute * MINUTE_MS, timeZone)}
                         </Typography>
                     ))}
@@ -179,9 +191,9 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                         onDragOver={(event) => { if (drag.current) event.preventDefault(); }}
                         onDrop={(event) => handleDrop(event, table.id)}
                         sx={(theme) => ({
-                            position: 'relative', height, cursor: 'grab', borderRight: '1px solid', borderColor: 'borderPrimary',
+                            position: 'relative', height, cursor: 'grab', borderRight: '1px solid', borderColor: 'glassBorder',
                             backgroundColor: 'backgroundApp',
-                            backgroundImage: `repeating-linear-gradient(to bottom, ${theme.palette.borderPrimary} 0, ${theme.palette.borderPrimary} 1px, transparent 1px, transparent ${intervalMinutes * PIXELS_PER_MINUTE}px)`,
+                            backgroundImage: `repeating-linear-gradient(to bottom, ${theme.palette.glassBorder} 0, ${theme.palette.glassBorder} 1px, transparent 1px, transparent ${intervalMinutes * PIXELS_PER_MINUTE}px)`,
                         })}
                     >
                         {bookings.filter((booking) => booking.tableId === table.id).map((booking) => {
@@ -192,6 +204,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                             const status = booking.status === 'checked_in' ? 'occupied' :
                                 ACTIVE_RESERVATION_STATUSES.includes(booking.status) ? 'reserved' : 'free';
                             const color = getTableStatusColors(status).stroke;
+                            const guestsLabel = `${booking.guestsCount} ${booking.guestsCount === 1 ? 'guest' : 'guests'}`;
 
                             return (
                                 <Box
@@ -203,7 +216,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                                     }}
                                     type='button'
                                     draggable={booking.editable}
-                                    aria-label={`${booking.guestName}, ${booking.guestsCount} guests, ${formatScheduleTime(booking.startsAt, timeZone)}`}
+                                    aria-label={`${booking.guestName}, ${guestsLabel}, ${formatScheduleTime(booking.startsAt, timeZone)}`}
                                     onClick={() => onEdit(booking.id)}
                                     onDragStart={(event) => {
                                         const offsetMinutes = (event.clientY - event.currentTarget.getBoundingClientRect().top) / PIXELS_PER_MINUTE;
@@ -217,7 +230,8 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                                         height: Math.max(1, position.height * PIXELS_PER_MINUTE - 2),
                                         left: 4, right: 4, width: 'calc(100% - 8px)', overflow: 'hidden',
                                         textAlign: 'left', cursor: booking.editable ? 'grab' : 'pointer',
-                                        color: 'text.primary', borderRadius: 1.5, p: 0.75,
+                                        color: 'text.primary', borderRadius: '10px', py: 0.25, pr: 0.75, pl: 1.25,
+                                        boxShadow: `inset 4px 0 0 ${color}`,
                                         border: matchedIds?.has(booking.id) ? `2px solid ${theme.palette.error.main}` : `1px solid ${alpha(color, 0.65)}`,
                                         backgroundColor: alpha(color, booking.status === 'checked_in' ? 0.32 : 0.19),
                                         '&:hover': {backgroundColor: alpha(color, 0.32)},
@@ -225,12 +239,12 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                                     })}
                                 >
                                     <Box component='span' sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                                        <GroupsOutlined sx={{fontSize: 16, flexShrink: 0}} />
-                                        <Typography component='span' variant='body2' sx={{fontWeight: 700}} noWrap>{booking.guestName}</Typography>
+                                        <PersonOutlined sx={{fontSize: 16, flexShrink: 0}} />
+                                        <Typography component='span' variant='body2' sx={{fontWeight: 700, lineHeight: 1.3}} noWrap>{booking.guestName}</Typography>
                                     </Box>
                                     <Box component='span' sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                                        <PersonOutlined sx={{fontSize: 15}} />
-                                        <Typography variant='caption'>{booking.guestsCount} guests</Typography>
+                                        <GroupsOutlined sx={{fontSize: 16, flexShrink: 0}} />
+                                        <Typography variant='caption' sx={{lineHeight: 1.3}} noWrap>{guestsLabel}</Typography>
                                     </Box>
                                     {booking.editable && !booking.arrivalOnly && (
                                         <Box
@@ -271,9 +285,9 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                 ))}
                 {currentPosition && (
                     <Box sx={{position: 'absolute', top: HEADER_HEIGHT + currentPosition.top * PIXELS_PER_MINUTE, left: 0, right: 0, height: 2, bgcolor: 'secondary.main', pointerEvents: 'none', zIndex: 4}}>
-                        <Box sx={{position: 'sticky', left: 0, width: 76, bgcolor: 'secondary.main', borderRadius: 1, transform: 'translateY(-45%)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.25}}>
-                            <AccessTimeOutlined sx={{fontSize: 13}} />
-                            <Typography variant='caption' sx={{fontWeight: 700}}>{formatScheduleTime(now, timeZone)}</Typography>
+                        <Box sx={{position: 'sticky', left: 0, width: TIME_COLUMN_WIDTH - 6, height: 26, bgcolor: 'secondary.main', borderRadius: '999px', transform: 'translateY(-12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5}}>
+                            <AccessTimeOutlined sx={{fontSize: 15}} />
+                            <Typography variant='caption' sx={{fontSize: 13, fontWeight: 700}}>{formatScheduleTime(now, timeZone)}</Typography>
                         </Box>
                     </Box>
                 )}

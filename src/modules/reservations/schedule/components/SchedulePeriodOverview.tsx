@@ -1,4 +1,4 @@
-import {Box, Button, Typography} from '@mui/material';
+import {alpha, Box, Button, Typography} from '@mui/material';
 
 import type {ScheduleReservation} from '@/types/firestore';
 import {getScheduleMetrics, reservationDate} from '@modules/reservations/schedule/utils/scheduleData';
@@ -16,10 +16,10 @@ interface SchedulePeriodOverviewProps {
 
 function SchedulePeriodOverview({dates, selectedDate, reservations, tables, matchedDates, onSelect}: SchedulePeriodOverviewProps) {
     return (
-        <Box sx={{overflowX: 'auto', border: '1px solid', borderColor: 'borderPrimary', borderRadius: 2}}>
+        <Box sx={{overflowX: 'auto', border: '1px solid', borderColor: (theme) => alpha(theme.palette.primary.main, 0.35), borderRadius: '16px'}}>
             <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(7, minmax(105px, 1fr))', minWidth: 735}}>
                 {dates.slice(0, 7).map((date) => (
-                    <Typography key={date} variant='body2' sx={{textAlign: 'center', py: 1, fontWeight: 700, color: 'text.secondary', bgcolor: 'backgroundSurfaceLight'}}>
+                    <Typography key={date} variant='body2' sx={{textAlign: 'center', py: 1.5, fontWeight: 700, color: 'text.secondary', bgcolor: 'backgroundSurfaceLight'}}>
                         {formatScheduleDate(date, {weekday: 'short'})}
                     </Typography>
                 ))}
@@ -33,9 +33,9 @@ function SchedulePeriodOverview({dates, selectedDate, reservations, tables, matc
                             aria-label={`Open ${date}, ${metrics.reservations} reservations`}
                             sx={{
                                 display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'flex-start',
-                                minHeight: 128, p: 1.5, borderTop: '1px solid', borderRight: '1px solid', borderColor: 'borderPrimary',
+                                minHeight: 128, p: 1.5, borderTop: '1px solid', borderRight: '1px solid', borderColor: 'glassBorder',
                                 borderRadius: 0, textTransform: 'none', color: date.slice(0, 7) === selectedDate.slice(0, 7) ? 'text.primary' : 'text.secondary',
-                                bgcolor: date === selectedDate ? 'backgroundSurfaceLight' : 'backgroundSurface',
+                                bgcolor: (theme) => date === selectedDate ? alpha(theme.palette.primary.main, 0.16) : 'transparent',
                                 boxShadow: (theme) => matchedDates?.has(date) ? `inset 0 0 0 2px ${theme.palette.error.main}` : 'none',
                             }}
                         >

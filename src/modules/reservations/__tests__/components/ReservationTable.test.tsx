@@ -77,6 +77,14 @@ describe('ReservationTable', () => {
         expect(screen.getByText(formatDateTime('2026-01-15T09:30:00Z'))).toBeInTheDocument();
     });
 
+    test('shows the day of the reservation in event lists too, without the table column of restaurant lists', () => {
+        renderComponent({reservations: [createMockReservation({date: 'Jan 20, 2026'})]});
+
+        expect(screen.getByRole('columnheader', {name: 'Date'})).toBeInTheDocument();
+        expect(screen.getByText('Jan 20, 2026')).toBeInTheDocument();
+        expect(screen.queryByRole('columnheader', {name: 'Table'})).not.toBeInTheDocument();
+    });
+
     test('renders dash for time when time is dash placeholder', () => {
         renderComponent({
             reservations: [createMockReservation({time: '—'})],

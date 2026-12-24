@@ -1,6 +1,6 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {Box, Button, CircularProgress, Container, IconButton, InputAdornment, Stack, TextField, Tooltip, Typography} from '@mui/material';
-import {CloseRounded, SearchRounded} from '@mui/icons-material';
+import {useEffect, useMemo, useState} from 'react';
+import {Box, Button, CircularProgress, Container, Stack, Typography} from '@mui/material';
+import {CalendarMonthRounded} from '@mui/icons-material';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 
 import AppBanner from '@modules/app/components/AppBanner';
@@ -8,6 +8,7 @@ import BannerLinkButton from '@modules/app/components/BannerLinkButton';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageShell from '@modules/app/components/PageShell';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
+import SearchInput from '@modules/app/components/SearchInput';
 import SuccessBanner from '@modules/app/components/SuccessBanner';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
@@ -36,6 +37,8 @@ import ScheduleToolbar from '@modules/reservations/schedule/components/ScheduleT
 import type {ScheduleFilters} from '@modules/reservations/schedule/components/ScheduleToolbar';
 import ScheduleGrid from '@modules/reservations/schedule/components/ScheduleGrid';
 import ScheduleAssignmentPicker from '@modules/reservations/schedule/components/ScheduleAssignmentPicker';
+import ScheduleGuestsDialog from '@modules/reservations/schedule/components/ScheduleGuestsDialog';
+import ScheduleReservationsDialog from '@modules/reservations/schedule/components/ScheduleReservationsDialog';
 import ScheduleSummary from '@modules/reservations/schedule/components/ScheduleSummary';
 import SchedulePeriodOverview from '@modules/reservations/schedule/components/SchedulePeriodOverview';
 import ScheduleReservationEditor from '@modules/reservations/schedule/components/ScheduleReservationEditor';
@@ -88,39 +91,8 @@ function RestaurantSchedulePage() {
     const [detailId, setDetailId] = useState<string | null>(null);
     const [detailError, setDetailError] = useState('');
     const [detailErrorRevision, setDetailErrorRevision] = useState(0);
-    const [searchOpen, setSearchOpen] = useState(false);
     const [guestSearch, setGuestSearch] = useState('');
-    const searchButton = useRef<HTMLButtonElement>(null);
-    const searchInput = useRef<HTMLInputElement>(null);
-    const searchPanel = useRef<HTMLDivElement>(null);
-
-    const closeSearch = useCallback((restoreFocus = true) => {
-        setSearchOpen(false);
-        setGuestSearch('');
-
-        if (restoreFocus) searchButton.current?.focus();
-    }, []);
-
-    useEffect(() => {
-        if (searchOpen) searchInput.current?.focus();
-    }, [searchOpen]);
-
-    useEffect(() => {
-        if (!searchOpen) return;
-
-        function handleOutsideClick(event: MouseEvent) {
-            const target = event.target;
-
-            // Changing floors is part of searching, so it must keep the results.
-            if (target instanceof Element && target.closest('[data-keep-guest-search]')) return;
-
-            if (target instanceof Node && !searchPanel.current?.contains(target) && !searchButton.current?.contains(target)) closeSearch(false);
-        }
-
-        document.addEventListener('click', handleOutsideClick, true);
-
-        return () => document.removeEventListener('click', handleOutsideClick, true);
-    }, [searchOpen, closeSearch]);
+    const [summaryDialog, setSummaryDialog] = useState<'guests' | 'reservations' | null>(null);
 
     useEffect(() => {
         const timer = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -190,7 +162,10 @@ function RestaurantSchedulePage() {
     const otherLevelMatches = hasSecondLevel ? bookings.filter((booking) => matchedIds.has(booking.id) && booking.tableId && otherLevelIds.has(booking.tableId)).length : 0;
     const matchedDates = new Set(reservations.filter((item) => matchedIds.has(item.id)).map(reservationDate));
     const windowRange = venue ? getScheduleWindow({...venue, timeZone}, date, day, timeZone) : null;
-    const metrics = getScheduleMetrics(reservations.filter((item) => reservationDate(item) === date), allTables);
+    // The cards below the grid and their dialogs ignore the status filter of the grid.
+    const dayReservations = reservations.filter((item) => reservationDate(item) === date);
+    const metrics = getScheduleMetrics(dayReservations, allTables);
+    const dateLabel = formatScheduleDate(date, {weekday: 'long', day: 'numeric', month: 'short', year: 'numeric'});
     const canCreate = configuredZone && Boolean(active.id && active.organizationId && user?.uid) &&
         permissions.can('reservations', PermissionAction.CREATE);
     const operators = [...new Map([...(users.data ?? []), ...(owner.data ? [owner.data] : [])]
@@ -352,8 +327,8 @@ function RestaurantSchedulePage() {
                             {isFallback && <AppBanner severity='warning' action={<Button component={Link} to='/venues' color='inherit'>Venues</Button>}>
                                 Using the device timezone ({timeZone}). Set the venue timezone to keep booking times consistent across devices.
                             </AppBanner>}
-                            <Box sx={{border: '1px solid', borderColor: 'borderPrimary', borderRadius: 2, bgcolor: 'backgroundSurface', overflow: 'hidden'}}>
-                                <Stack spacing={1.5} sx={{p: {xs: 1.5, md: 2}}}>
+                            <Box sx={{border: 1, borderColor: 'glassBorder', borderRadius: '20px', bgcolor: 'backgroundSurface', overflow: 'hidden'}}>
+                                <Stack spacing={2} sx={{p: {xs: 1.5, md: 2}}}>
                                     <ScheduleToolbar view={view} date={date} filters={filters} canCreate={canCreate}
                                         intervalMinutes={intervalMinutes} onInterval={setIntervalMinutes}
                                         onView={setView} onDate={selectDate} onShift={(direction) => selectDate(shiftSchedulePeriod(date, view, direction))}
@@ -361,44 +336,29 @@ function RestaurantSchedulePage() {
                                         levels={hasSecondLevel ? {level, onChange: setLevel} : undefined} />
                                     {message?.severity === 'error' && <ErrorBanner message={message.text} onClose={() => setMessage(null)} resetKey={message} />}
                                     {message?.severity === 'info' && <AppBanner severity='info' onClose={() => setMessage(null)}>{message.text}</AppBanner>}
-                                    <Stack direction='row' sx={{alignItems: 'center', minWidth: 0}}>
-                                        <Typography variant='h6' sx={{fontWeight: 700, flex: 1, minWidth: 0, fontSize: {xs: '1rem', sm: '1.25rem'}}}>
-                                            {formatScheduleDate(date, {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})}
-                                        </Typography>
-                                        <Box ref={searchPanel} id='scheduler-guest-search' aria-hidden={!searchOpen} inert={!searchOpen} sx={(theme) => ({
-                                            width: searchOpen ? {xs: 'min(38vw, 180px)', sm: 260} : 0,
-                                            opacity: searchOpen ? 1 : 0, flexShrink: 0, overflow: 'hidden',
-                                            // Keep the floating label inside the animated clipping area.
-                                            py: 1.5, my: -1.5,
-                                            visibility: searchOpen ? 'visible' : 'hidden',
-                                            transition: `${theme.transitions.create(['width', 'opacity'], {duration: theme.transitions.duration.short, easing: theme.transitions.easing.easeInOut})}, visibility 0s ${searchOpen ? '0ms' : `${theme.transitions.duration.short}ms`}`,
-                                            '@media (prefers-reduced-motion: reduce)': {transition: 'none'},
-                                        })}>
-                                        <TextField inputRef={searchInput} fullWidth size='small' label='Search guest name' value={guestSearch}
-                                            onKeyDown={(event) => { if (event.key === 'Escape') closeSearch(); }}
-                                            onChange={(event) => setGuestSearch(event.target.value)} slotProps={{input: {
-                                                endAdornment: guestSearch ? <InputAdornment position='end'><IconButton size='small' aria-label='Clear guest search'
-                                                    onClick={() => setGuestSearch('')}><CloseRounded /></IconButton></InputAdornment> : undefined,
-                                            }, htmlInput: {'aria-describedby': guestSearch.trim() ? 'guest-search-results' : undefined}}} />
-                                        </Box>
-                                        <Tooltip title={searchOpen ? 'Close guest search' : 'Search reservations'} arrow>
-                                            <IconButton ref={searchButton} aria-label={searchOpen ? 'Close guest search' : 'Search reservations'}
-                                                aria-expanded={searchOpen} aria-controls='scheduler-guest-search' sx={{ml: {xs: 0.5, sm: 1}}}
-                                                onClick={() => { if (searchOpen) closeSearch(); else setSearchOpen(true); }}>
-                                                <Box component='span' sx={(theme) => ({display: 'flex', transform: searchOpen ? 'rotate(90deg)' : 'rotate(0deg)',
-                                                    transition: theme.transitions.create('transform', {duration: theme.transitions.duration.short, easing: theme.transitions.easing.easeInOut}),
-                                                    '@media (prefers-reduced-motion: reduce)': {transition: 'none'},
-                                                })}>{searchOpen ? <CloseRounded /> : <SearchRounded />}</Box>
-                                            </IconButton>
-                                        </Tooltip>
-                                    </Stack>
-                                    {searchOpen && guestSearch.trim() && <Box id='guest-search-results' role='status'
+                                    {/* Equal outer columns keep the button in the true centre; a tablet has no room for all three in one row. */}
+                                    <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', sm: '1fr auto', md: '1fr auto 1fr'}, gap: 1.5, alignItems: 'center'}}>
+                                        <Stack direction='row' spacing={1.5} sx={{alignItems: 'center'}}>
+                                            <CalendarMonthRounded sx={{fontSize: 30, color: 'primary.main'}} />
+                                            <Typography variant='h6' component='h2' sx={{fontWeight: 700, fontSize: {xs: '1.125rem', sm: '1.375rem'}, whiteSpace: {md: 'nowrap'}}}>
+                                                {dateLabel}
+                                            </Typography>
+                                        </Stack>
+                                        {view === 'day' && unplaced.length > 0 && (
+                                            <Box sx={{display: 'grid', justifyContent: {sm: 'center'}, gridRow: {sm: 2, md: 1}, gridColumn: {sm: '1 / -1', md: 2}}}>
+                                                <ScheduleAssignmentPicker bookings={unplaced} matchedIds={matchedIds} onSelect={setDetailId} />
+                                            </Box>
+                                        )}
+                                        <SearchInput value={guestSearch} onChange={setGuestSearch} placeholder='Search guest name...'
+                                            sx={{width: {xs: '100%', sm: 260}, gridColumn: {sm: 2, md: 3}, justifySelf: 'end'}} />
+                                    </Box>
+                                    {guestSearch.trim() && <Box role='status'
                                         sx={{position: 'absolute', width: 1, height: 1, p: 0, m: -1, overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap'}}>
                                             {matchedIds.size} matching reservations{unplaced.some((item) => matchedIds.has(item.id)) ? ' · Includes reservations awaiting assignment' : ''}
                                     </Box>}
                                     {view === 'day' ? (
                                         <>
-                                            {searchOpen && otherLevelMatches > 0 && <AppBanner severity='info' role='status' data-keep-guest-search
+                                            {otherLevelMatches > 0 && <AppBanner severity='info' role='status'
                                                 action={<Button color='inherit' onClick={() => setLevel(otherLevel)}>Show floor {otherLevel}</Button>}>
                                                 {otherLevelMatches} {otherLevelMatches === 1 ? 'match' : 'matches'} on Floor {otherLevel}
                                             </AppBanner>}
@@ -414,7 +374,6 @@ function RestaurantSchedulePage() {
                                                         onEdit={setDetailId} onMove={(move) => { void moveBooking(move); }} />
                                                 </Box>
                                             )}
-                                            {unplaced.length > 0 && <ScheduleAssignmentPicker bookings={unplaced} matchedIds={matchedIds} onSelect={setDetailId} />}
                                             {unplacedEvents.length > 0 && <AppBanner severity='info'>
                                                 Event reservations without a visible table or arrival time
                                                 {unplacedEvents.map((item) => <Button key={item.id} onClick={() => setDetailId(item.id)}>
@@ -429,7 +388,12 @@ function RestaurantSchedulePage() {
                             <ScheduleSummary metrics={metrics} operatingStatus={getVenueOperatingStatus({...venue, timeZone}, new Date(now))}
                                 floorId={floor.data?.id} date={date} level={hasSecondLevel ? level : undefined}
                                 eventFloorPath={activeEvent?.floorMapSnapshotId ? `/operations/events/${activeEvent.id}/floors/${activeEvent.floorMapSnapshotId}${hasSecondLevel ? `?level=${level}` : ''}` : undefined}
-                                floorUnavailable={Boolean(activeEvent && !activeEvent.floorMapSnapshotId)} />
+                                floorUnavailable={Boolean(activeEvent && !activeEvent.floorMapSnapshotId)}
+                                onShowGuests={() => setSummaryDialog('guests')} onShowReservations={() => setSummaryDialog('reservations')} />
+                            {summaryDialog === 'guests' && <ScheduleGuestsDialog dateLabel={dateLabel} reservations={dayReservations}
+                                guests={guests} timeZone={timeZone} now={now} onClose={() => setSummaryDialog(null)} />}
+                            {summaryDialog === 'reservations' && <ScheduleReservationsDialog dateLabel={dateLabel} reservations={dayReservations}
+                                guests={guests} tables={allTables} timeZone={timeZone} onSelect={setDetailId} onClose={() => setSummaryDialog(null)} />}
                             {detail && <ReservationDetailModal open reservation={detail} onClose={() => { setDetailId(null); setDetailError(''); }}
                                 canUpdateReservation={permissions.can('reservations', PermissionAction.UPDATE)}
                                 hideFloorPlanAction={!selectedDetail || (activeEvent ? !activeEvent.floorMapSnapshotId : !floor.data) ||

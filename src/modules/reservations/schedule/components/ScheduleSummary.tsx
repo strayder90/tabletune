@@ -1,10 +1,22 @@
-import {Box, Button, CircularProgress, Stack, Typography} from '@mui/material';
-import {AccessTimeOutlined, ArrowForward, GroupsOutlined, RestaurantOutlined, TableRestaurantOutlined} from '@mui/icons-material';
+import type {ReactNode} from 'react';
+import {alpha, Box, Button, ButtonBase, Stack, Typography, useTheme} from '@mui/material';
+import {
+    AccessTimeOutlined,
+    ArrowForward,
+    CheckCircleOutlined,
+    GridViewRounded,
+    GroupsRounded,
+    RestaurantRounded,
+    TableRestaurantOutlined,
+} from '@mui/icons-material';
+import type {SvgIconComponent} from '@mui/icons-material';
 import {Link} from 'react-router-dom';
 
+import StatusPill from '@modules/app/components/StatusPill';
 import type {getScheduleMetrics} from '@modules/reservations/schedule/utils/scheduleData';
 import type {getVenueOperatingStatus} from '@/utils/venue-time';
 import type {FloorLevel} from '@/utils/floorLevels';
+import {STATUS_DISABLED} from '@utils/mui/colorTokens';
 
 interface ScheduleSummaryProps {
     metrics: ReturnType<typeof getScheduleMetrics>;
@@ -14,45 +26,87 @@ interface ScheduleSummaryProps {
     floorUnavailable?: boolean;
     date: string;
     level?: FloorLevel;
+    onShowGuests: () => void;
+    onShowReservations: () => void;
+}
+
+interface SummaryCard {
+    label: string;
+    value: ReactNode;
+    note?: string;
+    Icon: SvgIconComponent;
+    color: string;
+    /** Makes the card a button. */
+    onClick?: () => void;
 }
 
 const STATUS_LABELS = {open: 'Open', closing_soon: 'Closing soon', closed: 'Closed', unknown: 'Hours not set'};
 
-function ScheduleSummary({metrics, operatingStatus, floorId, eventFloorPath, floorUnavailable, date, level}: ScheduleSummaryProps) {
+function ScheduleSummary({metrics, operatingStatus, floorId, eventFloorPath, floorUnavailable, date, level, onShowGuests, onShowReservations}: ScheduleSummaryProps) {
     const floorPath = eventFloorPath ?? `/operations/reservations/floor${floorId ? `/${encodeURIComponent(floorId)}` : ''}?date=${encodeURIComponent(date)}${level ? `&level=${level}` : ''}`;
-    const cards = [
-        {label: 'Total Guests', value: metrics.guests, icon: <GroupsOutlined />, color: 'primary.main'},
-        {label: 'Reservations', value: metrics.reservations, icon: <RestaurantOutlined />, color: 'secondary.main'},
-        {label: 'Table occupancy', value: `${metrics.occupancy}%`, icon: <TableRestaurantOutlined />},
-        {label: 'Restaurant Status', value: STATUS_LABELS[operatingStatus], icon: <AccessTimeOutlined />,
-            color: operatingStatus === 'open' ? 'success.main' : operatingStatus === 'closing_soon' ? 'warning.main' : 'text.secondary'},
+    const {palette} = useTheme();
+    const statusColor = {
+        open: palette.success.main, closing_soon: palette.warning.main, closed: STATUS_DISABLED, unknown: STATUS_DISABLED,
+    }[operatingStatus];
+    const cards: SummaryCard[] = [
+        {label: 'Total Guests', value: metrics.guests, Icon: GroupsRounded, color: palette.primary.main, onClick: onShowGuests},
+        {label: 'Reservations', value: metrics.reservations, Icon: RestaurantRounded, color: palette.secondary.main, onClick: onShowReservations},
+        {
+            label: 'Table Occupancy', value: `${metrics.occupancy}%`, Icon: TableRestaurantOutlined, color: palette.primary.main,
+            note: `${metrics.seatedTables} of ${metrics.totalTables} seated`,
+        },
+        {
+            label: 'Restaurant Status', value: <StatusPill label={STATUS_LABELS[operatingStatus]} color={statusColor} />,
+            Icon: operatingStatus === 'open' ? CheckCircleOutlined : AccessTimeOutlined, color: statusColor,
+        },
     ];
 
     return (
-        <Box sx={{display: 'grid', gridTemplateColumns: {xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr)) minmax(0, 1.2fr)'}, gap: 1}}>
-            {cards.map(({label, value, icon, color}) => (
-                <Stack key={label} direction='row' spacing={1.5} sx={{alignItems: 'center', p: {xs: 1, sm: 1.5}, minWidth: 0, border: '1px solid', borderColor: 'borderPrimary', borderRadius: 2, bgcolor: 'backgroundSurfaceLight'}}>
-                    {label === 'Table occupancy' ? (
-                        <CircularProgress variant='determinate' value={metrics.occupancy} size={36} />
-                    ) : (
-                        <Box sx={{color, display: 'flex'}}>{icon}</Box>
-                    )}
+        <Box sx={{display: 'grid', gridTemplateColumns: {xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr)) minmax(0, 1.2fr)'}, gap: 1.5}}>
+            {cards.map(({label, value, note, Icon, color, onClick}) => (
+                <Stack key={label} direction='row' {...(onClick && {component: ButtonBase, onClick, 'aria-haspopup': 'dialog'})} sx={{
+                    position: 'relative', justifyContent: 'flex-start', textAlign: 'left',
+                    alignItems: 'center', gap: {xs: 1.25, sm: 2}, px: {xs: 1.5, sm: 2}, py: 1.5, minHeight: 88, minWidth: 0,
+                    border: 1, borderColor: 'glassBorder', borderRadius: '16px', bgcolor: 'backgroundSurface',
+                    ...(onClick && {
+                        transition: 'border-color 200ms ease, background-color 200ms ease',
+                        '&:hover, &:focus-visible': {borderColor: color, bgcolor: alpha(color, 0.08)},
+                    }),
+                }}>
+                    <Icon sx={{fontSize: {xs: 26, sm: 32}, flexShrink: 0, color}} />
                     <Box sx={{minWidth: 0}}>
-                        <Typography variant='caption' color='text.secondary'>{label}</Typography>
-                        <Typography variant='h6' sx={{fontWeight: 700, lineHeight: 1.3}}>{value}</Typography>
-                        {label === 'Table occupancy' && (
-                            <Typography variant='caption' color='text.secondary'>{metrics.seatedTables} of {metrics.totalTables} seated</Typography>
-                        )}
+                        <Typography variant='body2' sx={{color: 'text.secondary'}}>{label}</Typography>
+                        <Typography component='div' variant='h6' sx={{fontWeight: 700, lineHeight: 1.4}}>{value}</Typography>
+                        {note && <Typography variant='caption' sx={{color: 'textMuted'}}>{note}</Typography>}
                     </Box>
+                    {/* Beside the text there is no room on a phone, so there it moves to the corner. */}
+                    {onClick && (
+                        <Box aria-hidden sx={{
+                            display: 'grid', placeItems: 'center', flexShrink: 0, borderRadius: '50%', color: 'text.secondary',
+                            position: {xs: 'absolute', sm: 'static'}, top: 10, right: 10, ml: {sm: 'auto'},
+                            width: {sm: 34}, height: {sm: 34}, border: {sm: 1}, borderColor: {sm: 'glassBorder'}, bgcolor: {sm: 'glassBackground'},
+                            '@media (max-width: 359px)': {display: 'none'},
+                        }}>
+                            <ArrowForward sx={{fontSize: 18}} />
+                        </Box>
+                    )}
                 </Stack>
             ))}
-            <Button component={Link} to={floorPath} disabled={floorUnavailable} state={{fromRestaurantSchedule: true}} variant='outlined' endIcon={<ArrowForward />} sx={{borderRadius: 2, minHeight: 64, bgcolor: 'backgroundSurfaceLight', justifyContent: 'space-between', textTransform: 'none'}}>
-                <Stack direction='row' spacing={1} sx={{alignItems: 'center'}}>
-                    <Box aria-hidden sx={{display: 'grid', gridTemplateColumns: 'repeat(2, 9px)', gap: '3px'}}>
-                        {[0, 1, 2, 3].map((item) => <Box key={item} sx={{width: 9, height: 9, border: '1px solid', borderColor: 'primary.main', borderRadius: 0.5}} />)}
-                    </Box>
-                    <Typography variant='body2'>View Floor Plan</Typography>
-                </Stack>
+            <Button
+                component={Link}
+                to={floorPath}
+                disabled={floorUnavailable}
+                state={{fromRestaurantSchedule: true}}
+                variant='outlined'
+                startIcon={<GridViewRounded />}
+                endIcon={<ArrowForward />}
+                sx={{
+                    gridColumn: {xs: '1 / -1', lg: 'auto'}, minHeight: {xs: 56, lg: 88}, px: 2.5, borderRadius: '16px', fontSize: 15, textTransform: 'none',
+                    background: `linear-gradient(135deg, ${palette.backgroundSurface} 45%, ${alpha(palette.secondary.main, 0.28)})`,
+                    '& .MuiButton-endIcon': {ml: 'auto'},
+                }}
+            >
+                View Floor Plan
             </Button>
         </Box>
     );

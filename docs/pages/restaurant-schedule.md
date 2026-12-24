@@ -91,7 +91,8 @@ leaves the draft unchanged. The floor displays daily statuses and checks date co
 
 ## Assigning a table
 
-The “Assign reservations” button opens a searchable picker of unassigned or other-floor service entries for the selected day,
+The “Assign reservations” button sits between the date and the guest search (on its own row below them on tablets) and
+shows in the day view only while something is left to assign. It opens a searchable picker of unassigned or other-floor service entries for the selected day,
 with inline guest name, time and guest count separated by hyphens.
 The picker pages results in groups of three, with Load more and Previous controls. Search filters the full list and resets the page.
 independent of status filters and guest search. Selecting an entry opens
@@ -107,16 +108,14 @@ clicks do not move the highlight.
 
 ## Search, dates and grid
 
-Guest-name search expands and fades in from the right beside the date, with an animated collapse and reduced-motion
-support. Vertical padding inside the animated wrapper keeps the focused floating label visible. The closed field is inert
-and hidden from assistive technology. Search supports clearing, Escape and click-away without moving focus. Search highlights
+Guest-name search is always visible beside the date (below it on phones) and has a clear button. It highlights
 matching blocks and period cards without hiding other bookings. The day grid scrolls
 to the first visible match. On two-floor maps a notice counts matches on the other floor and offers to show it.
-Switching floors keeps the search open. Conflict messages use the shared error banner treatment with a red left border.
+Switching floors, dates or views keeps the search. Conflict messages use the shared error banner treatment with a red left border.
 The exact table-conflict message dismisses after five seconds. Repeated conflicts restart the timer and other errors
 remain visible. Normal floor date arrows shift the working date and query; assignment mode hides date controls.
 `ScheduleGrid` sorts columns with a numeric-aware label collator and preserves input order for equal labels.
-The schedule toolbar and shared editor display dates as `DD/MM/YYYY` and pass `YYYY-MM-DD` to state and persistence.
+The toolbar displays dates as `Dec 24, 2026` and the shared editor as `DD/MM/YYYY`; both pass `YYYY-MM-DD` to state and persistence.
 Mouse pointer capture pans empty grid surfaces on both axes. Booking controls, touch gestures and native scrolling remain available.
 The scroll region hides browser scrollbars and is focusable with a visible keyboard focus indicator.
 
@@ -131,11 +130,22 @@ Assignment mode shows a dismissible `PageInfoBanner` beneath the floor header un
 timeout. Restaurant Starts and Ends use `FormTimePicker` with controlled closing. Desktop closes after selecting
 either list option, preserving the other time section. The mobile clock keeps hour selection open until minutes
 are selected. Exact minutes can also be entered in the field.
-ScheduleSummary opens `RestaurantFloorPage` for the selected date and active floor. Assignment hides Today and
+ScheduleSummary opens `RestaurantFloorPage` for the selected date and active floor. Its first two cards open dialogs
+about the selected day, which ignore the grid's status filter:
+
+- **Total Guests** (`ScheduleGuestsDialog`, figures from `utils/guestOverview.ts`): total, checked in and still to come,
+  arrivals by hour, the next arrival, busiest hour, largest and average party, guests without a table, an event's wait
+  list, and reservation tags.
+- **Reservations** (`ScheduleReservationsDialog`): every reservation by arrival time, filtered by status or by guest name
+  through a search icon that slides open (`ExpandingSearch`) and retracts, cleared, on a click elsewhere. The dialog keeps
+  its size while filtering. A row opens the reservation details over the list.
+
+Assignment hides Today and
 Working date. A restored assignment on another date shows `PageInfoBanner` with an action to return to the original
 reservation or draft date before assigning.
 `ScheduleToolbar` filters by Free, Reserved or Occupied. Free shows tables without active bookings on the selected
-day; Reserved and Occupied filter booking status. `ScheduleGrid` keeps the current-time line below sticky headers.
+day; Reserved and Occupied filter booking status. `ScheduleGrid` keeps the current-time line below sticky headers
+and hides the slot label that the current time would cover.
 `SchedulePeriodOverview` colors reservation, guest and seated counts purple, green and orange. Successful changes
 use `SuccessBanner` and dismiss after five seconds. Table conflicts show the shared service error message directly.
 Schedule details offer Check for assigned reserved bookings with update access. Unassigned bookings hide Check.

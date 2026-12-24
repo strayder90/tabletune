@@ -1,6 +1,6 @@
 import {useState} from 'react';
-import {Box, Button, ButtonGroup, IconButton, MenuItem, Popover, Stack, TextField} from '@mui/material';
-import {Add, CalendarViewDay, CalendarViewMonth, CalendarViewWeek, ChevronLeft, ChevronRight, TuneRounded} from '@mui/icons-material';
+import {Button, IconButton, MenuItem, Popover, Stack, TextField} from '@mui/material';
+import {Add, CalendarViewDay, CalendarViewMonth, CalendarViewWeek, ChevronLeft, ChevronRight, FilterAltOutlined} from '@mui/icons-material';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
 
@@ -28,6 +28,19 @@ interface ScheduleToolbarProps {
     levels?: FloorLevelSwitchProps;
 }
 
+const PILL_RADIUS = '999px';
+
+const pillButtonSx = {
+    flex: {xs: 1, sm: 'none'},
+    minHeight: {xs: 44, sm: 40},
+    px: 2,
+    borderRadius: PILL_RADIUS,
+    borderColor: 'glassBorder',
+    bgcolor: 'glassBackground',
+    fontSize: 14,
+    whiteSpace: 'nowrap',
+} as const;
+
 const VIEWS = [
     {value: 'day', label: 'Day', icon: CalendarViewDay},
     {value: 'week', label: 'Week', icon: CalendarViewWeek},
@@ -44,45 +57,58 @@ function ScheduleToolbar({view, date, filters, canCreate, intervalMinutes, onInt
 
     return (
         <Stack direction={{xs: 'column', lg: 'row'}} spacing={1.5} sx={{justifyContent: 'space-between', alignItems: {lg: 'center'}}}>
-            <Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', flexWrap: 'wrap'}}>
-                <ButtonGroup size='small' variant='outlined' aria-label='Calendar view'>
+            <Stack direction={{xs: 'column', sm: 'row'}} spacing={1} sx={{alignItems: {sm: 'center'}}}>
+                <Stack direction='row' role='group' aria-label='Calendar view'
+                    sx={{p: '3px', borderRadius: PILL_RADIUS, border: 1, borderColor: 'glassBorder', bgcolor: 'glassBackground'}}>
                     {VIEWS.map(({value, label, icon: Icon}) => (
                         <Button
                             key={value}
                             aria-pressed={view === value}
                             onClick={() => onView(value)}
-                            startIcon={<Icon fontSize='small' />}
-                            sx={(theme) => view === value ? {
-                                background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-                                color: 'common.white', fontWeight: 700,
-                            } : {color: 'text.secondary', bgcolor: 'backgroundSurface'}}
+                            startIcon={<Icon />}
+                            sx={(theme) => ({
+                                flex: {xs: 1, sm: 'none'}, minHeight: {xs: 44, sm: 34}, px: 1.75, borderRadius: PILL_RADIUS, fontSize: 13, fontWeight: 600,
+                                ...(view === value
+                                    ? {background: theme.palette.gradientPrimary, color: 'common.white'}
+                                    : {color: 'text.secondary', '&:hover': {bgcolor: 'backgroundSurfaceLight'}}),
+                            })}
                         >
                             {label}
                         </Button>
                     ))}
-                </ButtonGroup>
-                <IconButton aria-label='Previous period' onClick={() => onShift(-1)}><ChevronLeft /></IconButton>
-                <DatePicker
-                    value={dayjs(date)}
-                    format='DD/MM/YYYY'
-                    onChange={(value) => { if (value?.isValid()) onDate(value.format('YYYY-MM-DD')); }}
-                    slotProps={{textField: {size: 'small', 'aria-label': 'Schedule date', sx: {width: 165}}}}
-                />
-                <IconButton aria-label='Next period' onClick={() => onShift(1)}><ChevronRight /></IconButton>
+                </Stack>
+                <Stack direction='row' sx={{alignItems: 'center'}}>
+                    <IconButton aria-label='Previous period' onClick={() => onShift(-1)} sx={{width: 44, height: 44}}><ChevronLeft /></IconButton>
+                    <DatePicker
+                        value={dayjs(date)}
+                        format='MMM DD, YYYY'
+                        onChange={(value) => { if (value?.isValid()) onDate(value.format('YYYY-MM-DD')); }}
+                        slotProps={{
+                            field: {openPickerButtonPosition: 'start'},
+                            textField: {
+                                size: 'small', 'aria-label': 'Schedule date',
+                                sx: {
+                                    width: {sm: 168}, flex: {xs: 1, sm: 'none'},
+                                    '& .MuiPickersInputBase-root': {height: {xs: 44, sm: 42}, borderRadius: '14px', bgcolor: 'glassBackground', fontSize: 14},
+                                    '& .MuiPickersOutlinedInput-notchedOutline': {borderColor: 'glassBorder'},
+                                },
+                            },
+                        }}
+                    />
+                    <IconButton aria-label='Next period' onClick={() => onShift(1)} sx={{width: 44, height: 44}}><ChevronRight /></IconButton>
+                </Stack>
             </Stack>
             <Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', flexWrap: 'wrap'}}>
-                {levels && <Box data-keep-guest-search><FloorLevelSwitch {...levels}/></Box>}
-                <Button variant='outlined' onClick={onToday}>Today</Button>
-                <Button variant='outlined' startIcon={<TuneRounded sx={{fontSize: 18}} />} onClick={(event) => setAnchor(event.currentTarget)}
-                    sx={(theme) => ({height: '42px', borderRadius: '14px', borderColor: activeFilters ? theme.palette.primary.main : theme.palette.borderPrimary,
-                        color: theme.palette.text.secondary, textTransform: 'none', fontWeight: 500, fontSize: '14px', padding: '0 20px',
-                        '&:hover': {borderColor: theme.palette.primary.main, backgroundColor: theme.palette.backgroundSurfaceLight}})}>
+                {levels && <FloorLevelSwitch {...levels} />}
+                <Button variant='outlined' onClick={onToday} sx={{...pillButtonSx, fontWeight: 700}}>Today</Button>
+                <Button variant='outlined' startIcon={<FilterAltOutlined />} onClick={(event) => setAnchor(event.currentTarget)}
+                    sx={{...pillButtonSx, color: 'text.primary', textTransform: 'none', ...(activeFilters && {borderColor: 'primary.main'})}}>
                     Filters
                 </Button>
                 {canCreate && (
                     <Button variant='contained' startIcon={<Add />} onClick={onCreate} sx={(theme) => ({
-                        background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-                        color: 'common.white', textTransform: 'none',
+                        ...pillButtonSx, flex: {xs: '1 0 100%', sm: 'none'}, border: 0, background: theme.palette.gradientPrimary,
+                        color: 'common.white', textTransform: 'none', boxShadow: 'none',
                     })}>
                         Add Reservation
                     </Button>
