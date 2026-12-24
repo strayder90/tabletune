@@ -15,18 +15,19 @@ export function useEventZoneLayout(canvasData: string | undefined, venueId: stri
     // A legacy snapshot without table IDs uses live tables, but remains a single-level event.
     const hasSecondLevel = Boolean(snapshot ? snapshot.secondLevel : !canvasData && floor?.secondLevel);
     const {level, setLevel} = useOperationalFloorLevel(hasSecondLevel, allTables?.find((table) => table.id === targetTableId)?.level);
+    const tables = useMemo(() => allTables && tablesAtLevel(allTables, level), [allTables, level]);
     const layout = snapshot && floor ? {...floor, ...snapshot, secondLevel: snapshot.secondLevel} : floor;
     const current = layout ? floorAtLevel(layout, level) : snapshot?.secondLevel && level === 2 ? snapshot.secondLevel : snapshot;
 
     return {
-        tables: allTables && tablesAtLevel(allTables, level),
+        tables,
         allTables,
         hasSecondLevel, level, setLevel,
         canvasProps: {
             structureElements: current?.structureElements,
             decorElements: current?.decorElements,
             objectOrder: current?.objectOrder,
-            layoutTables: allTables && tablesAtLevel(allTables, level),
+            layoutTables: tables,
             roomWidth: current?.canvasWidth ?? ROOM_WIDTH,
             roomHeight: current?.canvasHeight ?? ROOM_HEIGHT,
             backgroundColor: current?.backgroundColor ?? '#333333',

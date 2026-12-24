@@ -22,7 +22,7 @@ import PageLoadError from '@modules/app/components/PageLoadError';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
-import type {GuestProfile, Reservation} from '@/types/firestore';
+import type {GuestProfile, Reservation, Table} from '@/types/firestore';
 import {useEvent} from '@/hooks/events.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
@@ -38,12 +38,8 @@ import ReservationFormDialog from '@modules/floorEditor/components/ReservationFo
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 import {buildReservationDisplayData, type ReservationDisplayData} from '@modules/reservations/types';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
-import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
-import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
-import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
+import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout';
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
-import {floorAtLevel, tablesAtLevel} from '@/utils/floorLevels';
-import {useOperationalFloorLevel} from '@modules/floorEditor/hooks/useOperationalFloorLevel';
 import {getOnFloorMapTables} from '@modules/floorEditor/utils/tableUtils';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
@@ -52,6 +48,7 @@ import TableCard from '@modules/tables/components/TableCard';
 
 
 const PAGE_SIZE = 10;
+const NO_TABLES: Table[] = [];
 
 const STATUS_ICONS = {
     table: TableBarOutlined,
@@ -145,16 +142,11 @@ function EventAllTablesPage(): React.JSX.Element {
     const floorMapId = eventFloorMap?.originalFloorMapId ?? floorMapSnapshotId;
 
     const {data: liveTables, isLoading: tablesLoading} = useTablesByFloorMap(event?.venueId ?? '', floorMapId);
-    const zoneSnapshot = useMemo(() => readEventZoneSnapshot(eventFloorMap?.canvasData, event?.venueId ?? '', floorMapId),
-        [eventFloorMap?.canvasData, event?.venueId, floorMapId]);
-    const allTables = zoneSnapshot?.tables ?? liveTables ?? [];
     const {data: reservations} = useReservationsByEvent(eventId, event?.organizationId ?? '');
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
-    const hasSecondLevel = Boolean(zoneSnapshot ? zoneSnapshot.secondLevel : !eventFloorMap?.canvasData && floorMapData?.secondLevel);
-    const {level, setLevel} = useOperationalFloorLevel(hasSecondLevel);
-    const tables = tablesAtLevel(allTables, level);
-    const currentFloor = zoneSnapshot ? (level === 2 ? zoneSnapshot.secondLevel ?? zoneSnapshot : zoneSnapshot)
-        : floorMapData && floorAtLevel(floorMapData, level);
+    const {tables = NO_TABLES, canvasProps, hasSecondLevel, level, setLevel} = useEventZoneLayout(
+        eventFloorMap?.canvasData, event?.venueId ?? '', floorMapId, floorMapData, liveTables);
+    const {roomWidth, roomHeight, gridStep} = canvasProps;
 
     const {can} = usePermissionGate();
     const canCreateReservation = can('reservations', PermissionAction.CREATE);
@@ -227,12 +219,6 @@ function EventAllTablesPage(): React.JSX.Element {
 
         return map;
     }, [reservations, tables]);
-    const roomWidth = currentFloor?.canvasWidth ?? ROOM_WIDTH;
-    const roomHeight = currentFloor?.canvasHeight ?? ROOM_HEIGHT;
-    const floorBgColor = currentFloor?.backgroundColor ?? '#333333';
-    const gridStep = currentFloor?.gridStep ?? DEFAULT_GRID_STEP;
-
-
 
     // ── Stats — uses derived status from reservations, not table doc ──
     // Counts only canvas-visible tables (positioned within the floor map's
@@ -800,17 +786,11 @@ function EventAllTablesPage(): React.JSX.Element {
                                 viewport={{...viewport, gridStep}}
                                 eventId={eventId ?? ''}
                                 floorMapId={floorMapId}
-                                structureElements={currentFloor?.structureElements}
-                                decorElements={currentFloor?.decorElements}
-                                objectOrder={currentFloor?.objectOrder}
-                                layoutTables={tables}
+                                {...canvasProps}
                                 venueId={venueId}
                                 selectedTableId={selectedTableId}
                                 highlightedTableId={cardHighlightTableId}
                                 highlightSelectedTable={false}
-                                backgroundColor={floorBgColor}
-                                roomWidth={roomWidth}
-                                roomHeight={roomHeight}
                                 onTableClick={handleTableClick}
                                 onCanvasClick={handleCanvasClick}
                                 tableStatusOverride={tableStatusOverride}

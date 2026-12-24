@@ -469,6 +469,45 @@ describe('EventFloorPage', () => {
         expect(callArg.commitTransform).toBeInstanceOf(Function);
     });
 
+    describe('which floor is shown', () => {
+        const wall = {id: 'wall', type: 'wall', x: 0, y: 0, width: 100, height: 8, rotation: 0, color: '#667788', locked: false, layer: 0};
+        const ready = (data: unknown) => ({data, isLoading: false, isError: false, error: null});
+        const canvasProps = () => MockFloorCanvas.mock.calls.at(-1)?.[0];
+
+        beforeEach(() => {
+            mockFloorMapReady();
+            mockUseEvent.mockReturnValue(ready({id: 'test-event-123', venueId: 'venue-001', organizationId: 'org-001', floorMapSnapshotId: 'event-floor'}));
+            mockUseFloorMap.mockImplementation((id: string) => ready(
+                ['event-floor', 'other-floor', 'original-floor'].includes(id) ? {...mockMap, id, structureElements: [{...wall, id: 'wall-of-' + id}]} : null));
+        });
+
+        test('draws the furniture of the floor in the URL, not of the event floor', () => {
+            mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'other-floor'});
+            render(renderTree());
+
+            expect(mockUseTablesByFloorMap).toHaveBeenLastCalledWith('venue-001', 'other-floor');
+            expect(canvasProps().structureElements).toEqual([expect.objectContaining({id: 'wall-of-other-floor'})]);
+        });
+
+        test('loads the tables of the original floor when the URL carries the snapshot id', () => {
+            mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'event-floor'});
+            mockUseEventFloorMap.mockReturnValue(ready({id: 'event-floor', originalFloorMapId: 'original-floor', canvasData: '{}'}));
+            render(renderTree());
+
+            expect(mockUseTablesByFloorMap).toHaveBeenLastCalledWith('venue-001', 'original-floor');
+            expect(canvasProps().structureElements).toEqual([expect.objectContaining({id: 'wall-of-original-floor'})]);
+        });
+
+        test('reports a floor that cannot be loaded instead of drawing the active venue floor', () => {
+            mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'other-floor'});
+            mockUseFloorMap.mockReturnValue({data: undefined, isLoading: false, isError: true, error: new Error('denied')});
+            render(renderTree());
+
+            expect(screen.getByText('Failed to load floor plan')).toBeInTheDocument();
+            expect(MockFloorCanvas).not.toHaveBeenCalled();
+        });
+    });
+
     test('renders MobileBottomNav while loading', () => {
         mockUseResolveFloorMapId.mockReturnValue({
             data: null,

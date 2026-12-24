@@ -1,6 +1,6 @@
 import {z} from 'zod';
 
-import type {Table} from '@/types/firestore';
+import type {EventFloorMap, Table} from '@/types/firestore';
 import {isAreaType} from '@/utils/floorAreas';
 import {decorSchema, structureSchema, tableSchema} from '@modules/floorEditor/utils/floorPlanFile';
 
@@ -37,4 +37,22 @@ export function readEventZoneSnapshot(json: string | undefined, venueId: string,
 
     return {...snapshot, tables, objectOrder: restoreOrder(snapshot.objectOrder),
         secondLevel: snapshot.secondLevel && {...snapshot.secondLevel, objectOrder: restoreOrder(snapshot.secondLevel.objectOrder)}};
+}
+
+/**
+ * Which floor map an event page shows, and the event's own copy of the layout when that floor has one.
+ *
+ * Links to an event floor can carry the id of the snapshot. Tables are stored under the floor map the
+ * snapshot was made from, so that id must never be used to look them up.
+ */
+export function resolveEventFloor({floorId, snapshotId, snapshot, fallbackId}: {
+    floorId?: string;
+    snapshotId: string | null | undefined;
+    snapshot: Pick<EventFloorMap, 'originalFloorMapId' | 'canvasData'> | null | undefined;
+    fallbackId?: string;
+}) {
+    const eventFloorId = snapshot?.originalFloorMapId ?? snapshotId ?? fallbackId;
+    const floorMapId = !floorId || floorId === snapshotId ? eventFloorId : floorId;
+
+    return {floorMapId, canvasData: floorMapId === eventFloorId ? snapshot?.canvasData : undefined};
 }

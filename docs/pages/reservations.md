@@ -75,7 +75,7 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   Today and Working date are hidden during assignment. If a restored assignment opens on another date, the
   information banner returns to the reservation date before assigning a table.
 - Select a scheduled booking to open its details. The table action for an assigned table on the active floor opens
-  that floor in view mode, with a red pulsing highlight around the table. Reserved tables retain their blue border.
+  that floor in view mode, with a blinking red border around the table. Reserved tables retain their blue border.
   Details show Reserved for pending or confirmed bookings. Operators with update access can check in an assigned
   reservation with Check. Unassigned bookings have no Check action. Schedule blocks use blue for reserved and orange for occupied. The floor shows the day's
   table statuses during assignment and checks the selected booking's time for conflicts. Floor reservation details
@@ -460,7 +460,7 @@ to `null`. Both contact fields live on `guestProfiles` only — no `email` or `p
   in the same `DialogActions` row. It was `contained`, which made one filled green pill read as a heavier,
   higher-emphasis action than it is — Check In is the same UPDATE-gated status change as Edit, and it is disabled while
   pending. Every other control in that row (floor-plan/assign, Edit, Close) is outlined. A highlighted table uses the
-shared high-contrast red (`#F87171`) static selection ring with a pulsing body overlay from `TableShape`, without
+shared blinking red border (`#F87171`) from `TableShape`, outside its status border, without
 changing navigation or selection semantics.
 
 #### Loading & Disable Behavior

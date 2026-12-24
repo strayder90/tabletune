@@ -94,7 +94,7 @@ assignment stays on the floor with a success banner and no pulse; cancellation a
 The confirmation follows the floor check-in dialog styling, including its divider, body spacing, outlined actions
 and pending progress indicator.
 Scheduled bookings open the details modal. Its view action opens the active floor with `?highlight=` for the assigned
-table. `FloorCanvas` uses the shared `TableShape` operational pulse and the usual reserved blue border. Normal table
+table. `FloorCanvas` uses the shared `TableShape` blinking red border around the usual reserved blue border. Normal table
 clicks do not move the highlight.
 
 ## Search, dates and grid

@@ -11,7 +11,7 @@ import {TableHandles, TableSeats} from './EditorTable';
 import {boundTable} from '../utils/editorGeometry';
 
 // Mirrors theme.palette.error.light — Konva shapes need a literal here.
-// Reserved for the event-floor operational highlight (previewMode + tableClickable).
+// Reserved for the highlighted reservation on operational floors (previewMode + tableClickable).
 const OPERATIONAL_HIGHLIGHT_COLOR = '#F87171';
 
 // Mirrors theme.palette.primary.main — a calm, non-alarming editor selection cue.
@@ -20,8 +20,8 @@ const EDITOR_SELECTION_COLOR = '#5B8CFF';
 // How far chairs stick out from the tabletop.
 const SEAT_REACH = 13;
 
-// The operational overlay never fades below its 0.2 baseline, so status colors stay legible.
-const SELECTION_OVERLAY_PEAK_OPACITY = 0.6;
+// The red border blinks between fully visible and this. It never disappears completely.
+const BLINK_LOW_OPACITY = 0.15;
 
 /**
  * Renders a single table as a Konva Group, color-coded by reservation status
@@ -32,8 +32,9 @@ const SELECTION_OVERLAY_PEAK_OPACITY = 0.6;
  *
  * During drag, the position is clamped to room bounds in real time.
  * In preview mode, tables are non-interactive (listening=false, no selection ring).
- * Editor selection is always a static, non-red ring — the red pulsing highlight is
- * reserved for the event floor (previewMode + tableClickable).
+ * Editor selection is always a static, non-red ring — the blinking red border is reserved
+ * for operational floors (previewMode + tableClickable). It sits outside the tabletop, so
+ * the status border stays visible.
  * In a read-only (non-interactive) canvas the table is still selectable — the
  * read-only properties panel is a useful read view — but it is NOT draggable,
  * so a viewer can never fire a `tables` UPDATE the rules would refuse.
@@ -72,44 +73,34 @@ function TableShape({
     const borderWidth = isStatusActive ? 3 : 2;
 
     // Selection is visible in the editor and in preview mode when tables are
-    // clickable (the event floor view). Only the latter is an operational
-    // highlight — the sole path allowed to pulse or render red.
+    // clickable (operational floors). Only the latter is an operational
+    // highlight — the sole path allowed to blink or render red.
     const showSelection = isSelected && (!previewMode || tableClickable);
     const isOperationalHighlight = previewMode && tableClickable;
     const highlightColor = isOperationalHighlight ? OPERATIONAL_HIGHLIGHT_COLOR : EDITOR_SELECTION_COLOR;
 
-    // Refs for the pulsing body overlay on the operational highlight
-    const circleOverlayRef = useRef<Konva.Circle>(null);
-    const rectOverlayRef = useRef<Konva.Rect>(null);
+    const circleRingRef = useRef<Konva.Circle>(null);
+    const rectRingRef = useRef<Konva.Rect>(null);
 
-    // Only the event-floor operational highlight pulses. Editor selection is
-    // static — a blinking red table reads as an alarm while laying out a floor.
+    // Editor selection is static — a blinking red table reads as an alarm while laying out a floor.
     useEffect(() => {
-        if (!showSelection || !isOperationalHighlight) {
-            circleOverlayRef.current?.opacity(0.2);
-            rectOverlayRef.current?.opacity(0.2);
+        const ring = circleRingRef.current ?? rectRingRef.current;
 
-            return;
-        }
+        if (!showSelection || !isOperationalHighlight || !ring) return;
 
-        const overlayNode = circleOverlayRef.current ?? rectOverlayRef.current;
-
-        if (!overlayNode) return;
-
-        // Continuous pulse using Konva Tween with yoyo
-        const pulse = new Konva.Tween({
-            node: overlayNode,
-            opacity: SELECTION_OVERLAY_PEAK_OPACITY,
+        const blink = new Konva.Tween({
+            node: ring,
+            opacity: BLINK_LOW_OPACITY,
             duration: 0.6,
             easing: Konva.Easings.EaseInOut,
             yoyo: true,
             repeat: Infinity,
         });
-        pulse.play();
+        blink.play();
 
         return () => {
-            pulse.destroy();
-            overlayNode.opacity(0.2);
+            blink.destroy();
+            ring.opacity(1);
         };
     }, [showSelection, isOperationalHighlight, shape]);
 
@@ -145,37 +136,13 @@ function TableShape({
             />
         );
 
-    // Only the event-floor operational highlight adds a pulsing body overlay.
-    const selectionOverlayEl: React.JSX.Element | null = showSelection && isOperationalHighlight
-        ? shape === 'round'
-            ? (
-                <Circle
-                    ref={circleOverlayRef}
-                    radius={(dims as {radius: number}).radius}
-                    fill={OPERATIONAL_HIGHLIGHT_COLOR}
-                    opacity={0.2}
-                    listening={false}
-                />
-            )
-            : (
-                <Rect
-                    ref={rectOverlayRef}
-                    width={dims.width}
-                    height={dims.height}
-                    fill={OPERATIONAL_HIGHLIGHT_COLOR}
-                    opacity={0.2}
-                    cornerRadius={cornerRadius}
-                    listening={false}
-                />
-            )
-        : null;
-
-    // Static selection ring — rendered slightly larger than the main shape.
-    // Blue in the editor, red only for the event-floor operational highlight.
+    // Selection ring — rendered slightly larger than the main shape.
+    // Blue and static in the editor, red and blinking for the operational highlight.
     const selectionRingEl: React.JSX.Element | null = showSelection && !handles
         ? shape === 'round'
             ? (
                 <Circle
+                    ref={circleRingRef}
                     radius={(dims as {radius: number}).radius + 6}
                     stroke={highlightColor}
                     strokeWidth={3}
@@ -186,6 +153,7 @@ function TableShape({
             )
             : (
                 <Rect
+                    ref={rectRingRef}
                     x={-3}
                     y={-3}
                     width={dims.width + 6}
@@ -286,8 +254,6 @@ function TableShape({
             >
                 <TableSeats width={tableWidth} height={tableHeight} table={table} shadow={shadow}/>
                 {shapeEl}
-
-                {selectionOverlayEl}
 
                 {selectionRingEl}
 

@@ -13,8 +13,8 @@
 
 > **Phase 2, Steps 3–8** — react-konva canvas foundation with dot grid, zoom/pan, responsive sizing, table shape
 > rendering from Firestore with status color coding, drag-to-move with grid snap, library sidebar for placing tables,
-> auto-creation of default floor maps, table selection with a static non-red blue ring in the editor (the red pulsing
-> highlight is reserved for the event floor), a right-side properties panel for editing table
+> auto-creation of default floor maps, table selection with a static non-red blue ring in the editor (the blinking red
+> border is reserved for operational floors), a right-side properties panel for editing table
 > attributes, and touch/gesture support for mobile viewers.
 > Last updated: 2026-12-17
 
@@ -55,7 +55,7 @@ selection system, and properties panel of the Floor Plan Editor:
   Firestore
 - **Library sidebar** — 180px MUI sidebar with 4 table type items (Round, Square, Rectangle, VIP Booth) for
   click-to-place at viewport center
-- **Selection system** — click a table to select (static primary-blue `#5B8CFF` ring in the editor — no pulse or overlay; the event-floor operational highlight keeps the red `#F87171` ring and pulsing body overlay), click same table or empty canvas to deselect
+- **Selection system** — click a table to select (static primary-blue `#5B8CFF` ring in the editor — never animated; operational floors use a blinking red `#F87171` border instead), click same table or empty canvas to deselect
 - **Properties panel** — 280px MUI Paper right sidebar with editable fields (Label, Capacity, Shape, X/Y, W/H),
   read-only status chip, and delete button
 - **Auto-create floor map** — when no active floor map exists, a "Default Floor" map is created automatically with
@@ -96,7 +96,7 @@ src/modules/floorEditor/
 │   ├── GridLayer.tsx               # Single Konva Shape drawing all grid dots (dynamic room size, background color)
 │   ├── LibrarySidebar.tsx          # 180px MUI sidebar with 3 collapsible sections (Tools, Tables, Venue Features)
 │   ├── TableLayer.tsx              # Queries tables via useTablesByFloorMap, wires drag-end mutations
-│   ├── TableShape.tsx              # Single table as Konva Group with status colors; draggable with grid snap, static blue editor selection ring / red event-floor ring + pulsing body overlay
+│   ├── TableShape.tsx              # Single table as Konva Group with status colors; draggable with grid snap, static blue editor selection ring / blinking red border on operational floors
 │   ├── PropertiesPanel.tsx         # 280px MUI Paper right sidebar — always visible (Floor Settings + Element Properties)
 │   ├── PropertiesPanel.styles.ts   # Extracted sx-style objects for the PropertiesPanel layout
 │   └── StatusBar.tsx               # 28px bottom bar (cursor position and relative zoom percentage, positioned inside canvas column)
@@ -396,8 +396,8 @@ will see during operations.
 - The `previewMode` prop is passed through `FloorCanvas` → `TableLayer` → `TableShape` to suppress draggability and
   the selection highlight (unless `tableClickable` is set)
 - `previewMode` + `tableClickable` is the event-floor operational mode (see [Event Floor](../event-floor.md)); it opts a
-  selected table back into the high-visibility red ring and pulsing overlay. Without `tableClickable`, preview mode
-  hides selection entirely — it never shows the red pulse.
+  selected table back into the blinking red border. Without `tableClickable`, preview mode
+  hides selection entirely — it never shows the red border.
 - An `Escape` key listener is registered on `window` when preview mode is active
 
 ---

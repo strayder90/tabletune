@@ -5,8 +5,6 @@ import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
-import {floorAtLevel, tablesAtLevel} from '@/utils/floorLevels';
-import {useOperationalFloorLevel} from '@modules/floorEditor/hooks/useOperationalFloorLevel';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import {useEvent} from '@/hooks/events.hooks';
@@ -18,7 +16,7 @@ import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
-import type {TableStatus} from '@/types/firestore';
+import type {Table, TableStatus} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservations';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {NAV_CONTENT_HEIGHT_SM, NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
@@ -32,10 +30,11 @@ import ReservationFormDialog from '@modules/floorEditor/components/ReservationFo
 import {useAutoCreateFloorMap} from '@modules/floorEditor/hooks/useAutoCreateFloorMap';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
 import {useResolveFloorMapId} from '@modules/floorEditor/hooks/useResolveFloorMapId';
-import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
-import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
-import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
+import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout';
+import {resolveEventFloor} from '@modules/floorEditor/utils/eventZoneSnapshot';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
+
+const NO_TABLES: Table[] = [];
 
 export type TableAction = 'add' | 'details' | 'edit';
 
@@ -65,52 +64,29 @@ function EventFloorPage(): React.JSX.Element {
     const highlightFromUrl = searchParams.get('highlight');
     const [selectedTableId, setSelectedTableId] = useState<string | undefined>(highlightFromUrl ?? undefined);
 
-    // Floor map resolution — supports both event snapshot and active floor map
-    // Priority: Event's floorMapSnapshotId (direct floorMaps ref) → eventFloorMaps snapshot → active venue floor map
+    // The event's floor is either a floor map or a snapshot of one, and the URL may carry either id.
     const {data: eventForFloor, isLoading: eventLoading} = useEvent(eventId);
     const snapshotId = eventForFloor?.floorMapSnapshotId;
-
-    // floorMapSnapshotId is a floorMaps document ID — fetch directly
-    const directFloorMap = useFloorMap(snapshotId);
-
-    // Legacy event floor map snapshot path
     const {data: eventFloorMapData, isLoading: snapshotLoading} = useEventFloorMap(snapshotId);
-    const originalFloorMapId = eventFloorMapData?.originalFloorMapId;
-    const snapshotFloorMap = useFloorMap(originalFloorMapId);
 
-    // Standard resolution (fallback when no snapshot)
+    // Fallback when neither the URL nor the event names a floor.
     const queryResult = useResolveFloorMapId(eventId);
-
     const {floorMapId: autoFloorMapId, isCreating, isCreateError} = useAutoCreateFloorMap(eventId, queryResult);
 
-    // Determine which floor map ID to use
-    // floorId from URL takes highest priority, then existing resolution chain
-    const floorMapId = floorId ?? originalFloorMapId ?? snapshotId ?? autoFloorMapId;
-    const activeMap = snapshotFloorMap.data ?? directFloorMap.data ?? queryResult.data;
-    const zoneSnapshot = useMemo(() => floorId && floorId !== originalFloorMapId && floorId !== snapshotId ? null
-        : readEventZoneSnapshot(eventFloorMapData?.canvasData, eventForFloor?.venueId ?? '', originalFloorMapId),
-    [floorId, snapshotId, eventFloorMapData?.canvasData, eventForFloor?.venueId, originalFloorMapId]);
+    const {floorMapId, canvasData} = resolveEventFloor({floorId, snapshotId, snapshot: eventFloorMapData, fallbackId: autoFloorMapId});
+    const floorMapQuery = useFloorMap(floorMapId);
+    const floorMap = floorMapQuery.data ?? (queryResult.data?.id === floorMapId ? queryResult.data : null);
 
-    const venueId = eventForFloor?.venueId ?? activeMap?.venueId ?? '';
-    const {data: liveTables = []} = useTablesByFloorMap(venueId, floorMapId);
-    const allTables = zoneSnapshot?.tables ?? liveTables;
-    const hasSecondLevel = Boolean(zoneSnapshot ? zoneSnapshot.secondLevel : !eventFloorMapData?.canvasData && activeMap?.secondLevel);
-    const {level, setLevel} = useOperationalFloorLevel(hasSecondLevel,
-        allTables.find((table) => table.id === (tableId ?? highlightFromUrl))?.level);
-    const currentMap = zoneSnapshot ? (level === 2 ? zoneSnapshot.secondLevel ?? zoneSnapshot : zoneSnapshot)
-        : activeMap && floorAtLevel(activeMap, level);
-    const tables = tablesAtLevel(allTables, level);
-    const roomWidth = currentMap?.canvasWidth ?? (level === 2 ? zoneSnapshot?.secondLevel?.canvasWidth : zoneSnapshot?.canvasWidth) ?? ROOM_WIDTH;
-    const roomHeight = currentMap?.canvasHeight ?? (level === 2 ? zoneSnapshot?.secondLevel?.canvasHeight : zoneSnapshot?.canvasHeight) ?? ROOM_HEIGHT;
-    const floorBgColor = currentMap?.backgroundColor ?? '#333333';
-    const gridStep = currentMap?.gridStep ?? DEFAULT_GRID_STEP;
+    const venueId = eventForFloor?.venueId ?? floorMap?.venueId ?? '';
+    const {data: liveTables} = useTablesByFloorMap(venueId, floorMapId);
+    const {allTables = NO_TABLES, canvasProps, hasSecondLevel, level, setLevel} = useEventZoneLayout(
+        canvasData, venueId, floorMapId, floorMap, liveTables, tableId ?? highlightFromUrl);
 
     // Canvas setup
-    const {viewport, containerSize, fitToScreen} = useFloorMapViewport(roomWidth, roomHeight);
+    const {viewport, containerSize, fitToScreen} = useFloorMapViewport(canvasProps.roomWidth, canvasProps.roomHeight);
 
     // ── Event & reservation data ──
-    // eventForFloor is already fetched above for floor map resolution
-    const organizationId = eventForFloor?.organizationId ?? activeMap?.organizationId ?? '';
+    const organizationId = eventForFloor?.organizationId ?? floorMap?.organizationId ?? '';
 
     const {
         data: reservations = [],
@@ -141,8 +117,8 @@ function EventFloorPage(): React.JSX.Element {
     );
 
     const tableLookup = useMemo(
-        () => new Map(tables.map((table) => [table.id, table.label])),
-        [tables]
+        () => new Map(allTables.map((table) => [table.id, table.label])),
+        [allTables]
     );
 
     // ── URL-derived reservation state ──
@@ -164,8 +140,8 @@ function EventFloorPage(): React.JSX.Element {
     const tableLabel = useMemo(() => {
         if (!tableId) return '';
 
-        return tables.find((t) => t.id === tableId)?.label ?? tableId;
-    }, [tableId, tables]);
+        return tableLookup.get(tableId) ?? tableId;
+    }, [tableId, tableLookup]);
 
     // Phase 2 RBAC — the route is gated on events READ, but everything this
     // page can WRITE is a reservation. The two modals therefore answer to the
@@ -361,10 +337,12 @@ function EventFloorPage(): React.JSX.Element {
 
     // ── Loading state — block rendering until ALL queries settle ──
     const isLoading = eventLoading
-        || directFloorMap.isLoading
         || snapshotLoading
-        || snapshotFloorMap.isLoading
+        || floorMapQuery.isLoading
         || queryResult.isLoading;
+
+    // A snapshot carries its own layout, so it does not need the floor map it was made from.
+    const layoutFailed = floorMapQuery.isError && !floorMap && !canvasData;
 
     function renderContent(): React.ReactNode {
         if (isLoading) {
@@ -372,7 +350,7 @@ function EventFloorPage(): React.JSX.Element {
         }
 
         // ── Error state ──
-        if (queryResult.isError || isCreateError) {
+        if (queryResult.isError || isCreateError || layoutFailed) {
             return (
                 <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', p: 3}}>
                     <Typography color='error'>Failed to load floor plan</Typography>
@@ -444,12 +422,8 @@ function EventFloorPage(): React.JSX.Element {
                         {...viewport}
                         eventId={eventId ?? ''}
                         floorMapId={floorMapId}
-                        structureElements={currentMap?.structureElements}
-                        decorElements={currentMap?.decorElements}
-                        objectOrder={currentMap?.objectOrder}
-                        layoutTables={tables}
+                        {...canvasProps}
                         venueId={venueId}
-                        gridStep={gridStep}
                         canvasContainerRef={containerSize.ref}
                         containerWidth={containerSize.width}
                         containerHeight={containerSize.height}
@@ -457,9 +431,6 @@ function EventFloorPage(): React.JSX.Element {
                         previewMode={true}
                         tableClickable={true}
                         selectedTableId={selectedTableId}
-                        backgroundColor={floorBgColor}
-                        roomWidth={roomWidth}
-                        roomHeight={roomHeight}
                         onTableClick={handleTableClick}
                         tableStatusOverride={tableStatusOverride}
                     />

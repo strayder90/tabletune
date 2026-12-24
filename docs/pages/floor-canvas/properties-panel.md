@@ -326,7 +326,7 @@ src/modules/floorEditor/
 │   ├── PropertiesPanel.styles.ts     # Extracted sx-style objects for PropertiesPanel
 │   ├── StatusBar.tsx                 # 28px bottom bar (cursor position, relative zoom percentage)
 │   ├── TableLayer.tsx                # Queries + renders table shapes, wires drag-end mutations, passes selection
-│   └── TableShape.tsx                # Single table as Konva Group, draggable with grid snap, static blue editor ring / red event-floor ring + pulsing body overlay
+│   └── TableShape.tsx                # Single table as Konva Group, draggable with grid snap, static blue editor ring / blinking red border on operational floors
 ├── hooks/
 │   ├── useAutoCreateFloorMap.ts      # Auto-creates default floor map when none exists
 │   ├── useCanvasZoom.ts              # Zoom + pan (exposes zoomIn, zoomOut, fitToScreen, setZoom)

@@ -350,11 +350,13 @@ function RestaurantFloorPage() {
                 actions={<Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap'}}>
                     {floor.data?.secondLevel && <FloorLevelSwitch level={level} onChange={setLevel}/>}
                 {!assignment && !existing && (
-                    <Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', width: {xs: '100%', sm: 'auto'}}}>
-                        <Button variant='outlined' sx={{flex: {xs: '1 1 auto', sm: '0 0 auto'}}} onClick={() => changeWorkingDate()}>Today</Button>
-                        <Stack direction='row' sx={{alignItems: 'center', flex: {xs: '2 1 190px', sm: '0 0 auto'}, minWidth: 0}}>
+                    <Stack direction='row' useFlexGap spacing={{xs: 0.5, sm: 1}} sx={{alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', width: {xs: '100%', sm: 'auto'}}}>
+                        <Button variant='outlined' sx={{flex: {xs: '1 0 auto', sm: '0 0 auto'}, px: {xs: 1, sm: 2}}} onClick={() => changeWorkingDate()}>Today</Button>
+                        {/* On a phone the date never shrinks below its full text; the schedule button wraps instead. */}
+                        <Stack direction='row' sx={{alignItems: 'center', flex: {xs: '2 0 212px', sm: '0 0 auto'}, minWidth: 0}}>
                             <IconButton aria-label='Previous day' onClick={() => changeWorkingDate(shiftScheduleDate(date, -1))}><ChevronLeft /></IconButton>
-                            <Box sx={{width: {xs: 'auto', sm: 170}, flex: {xs: 1, sm: '0 0 auto'}, minWidth: 0}}>
+                            <Box sx={{width: {xs: 'auto', sm: 170}, flex: {xs: 1, sm: '0 0 auto'}, minWidth: 0,
+                                '& .MuiPickersInputBase-root': {px: {xs: 1, sm: 1.75}, fontSize: {xs: '0.875rem', sm: '1rem'}}}}>
                                 <DatePicker label='Working date' value={dayjs(date)} format='DD/MMM/YYYY' closeOnSelect
                                     slotProps={compactPickerSlotProps({disabled: false, error: false, shrinkLabel: true})}
                                     onChange={(value) => {

@@ -168,8 +168,7 @@ fires `onDragEnd` to persist the move.
         <Rect width={width} height={height} cornerRadius={cornerRadius}
               fill={color.fill} stroke={color.stroke} strokeWidth={2}/>
     )}
-    {showSelection && isOperationalHighlight && selectionOverlayEl} {/* Red body-matching pulse — event floor only (Step 7) */}
-    {showSelection && selectionRingEl}    {/* Static ring: blue in editor, red on event floor (Step 7), after the overlay */}
+    {showSelection && selectionRingEl}    {/* Static blue in the editor, blinking red on operational floors (Step 7) */}
     <Text text={label} fill={color.text} verticalAlign='middle' ...
     /> {/* Table label only — vertically centered within 20px bounding box */}
 </Group>

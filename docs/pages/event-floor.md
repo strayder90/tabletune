@@ -23,6 +23,13 @@ The event floor and reservation assignment views show a level selector for two-f
 level determines the visible tables, geometry and zones. Older snapshots without source table IDs continue
 through the existing venue map lookup. See [Floor Canvas](floor-canvas.md) for the editor controls.
 
+`resolveEventFloor` (`floorEditor/utils/eventZoneSnapshot.ts`) picks the floor from the URL, then the event. A URL with
+the id of a snapshot resolves to the floor map it was made from, because tables are stored under that map.
+`useEventZoneLayout` then supplies the tables, furniture, stacking order, size and background together, so a page never
+draws the furniture of one floor under the tables of another. The event floor, event tables, assign table and
+reservation floor pages all use it. Furniture never takes clicks on these pages: a click on a table that is under a
+plant or a zone still opens the table.
+
 ## Route
 
 - **URL:** `/operations/events/:eventId/floors/:floorId`
@@ -61,7 +68,7 @@ Venue staff who need to view and manage the floor layout, table assignments, and
 | **Loading**            | `queryResult.isLoading`                  | Centered `FloorLoader`                                                                                                                                                                                                                         |
 | **Creating floor map** | `isCreating`                             | Spinner + "Creating floor plan..." text                                                                                                                                                                                                         |
 | **No floor map**       | `!floorMapId` after resolution complete  | Fallback page: `MapOutlinedIcon` (72px, 60% opacity), "No dedicated floors found" heading, "Please create and assign a floor to this event." body text, "Go Back" button (gradient `#5B8CFF → #7C5CFC`, `ArrowBackRoundedIcon`, `navigate(-1)`) |
-| **Error**              | `queryResult.isError` or `isCreateError` | Centered "Failed to load floor plan" error text                                                                                                                                                                                                 |
+| **Error**              | `queryResult.isError`, `isCreateError`, or the floor map failed to load and the event has no snapshot | Centered "Failed to load floor plan" error text                                                                                                                                                                                                 |
 | **Floor map exists**   | `floorMapId` present                     | Full-viewport FloorCanvas with zoom/pan                                                                                                                                                                                                         |
 
 ### Mobile Layout
@@ -234,7 +241,7 @@ with no modal.
 **Query param preservation:** `?highlight` is preserved in the URL when navigating to a table (modals are opened with
 the highlight param intact). However, `?highlight` is **cleared** upon table interaction (clicking a table) and is
 **not restored** after modal close — this is intentional to avoid stale highlight state. A highlighted table uses the
-shared high-contrast red (`#F87171`) static selection ring with pulsing body overlay from `TableShape`; navigation and
+shared blinking red border (`#F87171`) from `TableShape`, drawn outside the status border; navigation and
 selection semantics are unchanged.
 
 ### Interaction Modes

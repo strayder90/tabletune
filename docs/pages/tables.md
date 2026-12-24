@@ -142,11 +142,11 @@ field; view-mode state, pagination, stat filters and the Floor Plan tab are unch
 - Guest search typing and the `Clear search` adornment, stat-card clicks (including toggling a filter off), and the grid/list view toggle reset page 1. Tab changes do not reset it.
 - Pagination uses `filteredTables.length` (not the paged length); on first load the active `Reserved` filter therefore scopes the pages to reserved tables. The Floor Plan tab is untouched and renders no pagination.
 
-Clicking a table card switches to the Floor Plan tab and highlights that table with the shared high-contrast red
-(`#F87171`) static selection ring and pulsing body overlay (`TableShape`). Clicking a table on the canvas opens
+Clicking a table card switches to the Floor Plan tab and highlights that table with the shared blinking red
+border (`#F87171`, `TableShape`). Clicking a table on the canvas opens
 the appropriate reservation surface. The card-origin highlight target is tracked separately from map interaction
-selection: clicking or tapping another table keeps its existing reservation behavior but does not move the red pulse.
-Clicking a table directly on the floor plan also leaves it unpulsed when no card highlight is active.
+selection: clicking or tapping another table keeps its existing reservation behavior but does not move the red border.
+Clicking a table directly on the floor plan also leaves it unmarked when no card highlight is active.
 Clicking or tapping empty floor space clears the card-origin highlight. Selecting a different table card sets the new
 highlight target on both desktop and mobile.
 

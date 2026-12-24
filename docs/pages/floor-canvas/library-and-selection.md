@@ -103,14 +103,13 @@ This step adds click-to-select interaction for tables on the canvas. `TableShape
 based on mode; the `useSelection` hook manages selection state in `FloorEditorPage`:
 
 - **Editor selection** (`previewMode = false`, including `/floor-maps/floors/:floorMapId/edit`): a static, non-red
-  primary-blue (`#5B8CFF`) ring outside the main shape. There is **no** body overlay and **no** `Konva.Tween` — a
+  primary-blue (`#5B8CFF`) ring outside the main shape. It is never animated — a
   blinking red table reads as an alarm in a floor editor. Selection still opens `PropertiesPanel`.
-- **Event-floor operational highlight** (`previewMode = true` + `tableClickable = true`): the high-visibility red
-  (`#F87171`) ring plus a body-matching red overlay that pulses between opacity 0.2 and 0.6 over 0.6s with
-  EaseInOut/yoyo/infinite repeat. This red highlight is deliberately distinct from every status-body color so a
-  highlighted table stays immediately visible on the event floor, the event tables page and the reservation floor plan.
+- **Operational highlight** (`previewMode = true` + `tableClickable = true`): a red (`#F87171`) border around the
+  highlighted table that blinks between opacity 1 and 0.15, 0.6s each way. The tabletop is not tinted, and the border
+  sits outside the status border, so gray, blue or orange stays readable underneath.
 
-Preview mode without `tableClickable` hides selection entirely (editor preview) and never shows the pulse.
+Preview mode without `tableClickable` hides selection entirely (editor preview) and never blinks.
 
 ### Architecture
 
@@ -214,9 +213,9 @@ const highlightColor = isOperationalHighlight ? OPERATIONAL_HIGHLIGHT_COLOR : ED
 ```
 
 - `showSelection` controls whether any selection cue is drawn at all. Preview mode without `tableClickable` hides it.
-- `isOperationalHighlight` is true only on the event-floor operational surfaces (`EventFloorPage`,
-  `EventAllTablesPage`, `ReservationFloorPlanPage`), which pass `previewMode = true` and `tableClickable = true`. It is
-  the **only** path that renders the red pulse.
+- `isOperationalHighlight` is true only on operational floors (`EventFloorPage`, `EventAllTablesPage`,
+  `ReservationFloorPlanPage`, `AssignTablePage`, `RestaurantFloorPage`), which pass `previewMode = true` and `tableClickable = true`. It is
+  the **only** path that renders the red border.
 
 **Editor selection** (`showSelection && !isOperationalHighlight`) renders exactly one extra shape after the body and no
 animation:
@@ -224,17 +223,14 @@ animation:
 - Static outer ring using `EDITOR_SELECTION_COLOR = '#5B8CFF'` (mirrors `theme.palette.primary.main`), `strokeWidth: 3`,
   `shadowBlur: 12`, `shadowOpacity: 0.8`, +6px padding (Circle `radius + 6`; Rect `x/y = -3`, `width/height + 6`);
   its opacity is never animated
-- No body overlay and no `Konva.Tween` — the editor must never blink red. Selection still opens `PropertiesPanel`.
+- No `Konva.Tween` — the editor must never blink red. Selection still opens `PropertiesPanel`.
 
-**Event-floor operational highlight** (`showSelection && isOperationalHighlight`) keeps the original red cue:
+**Operational highlight** (`showSelection && isOperationalHighlight`) draws the same ring in
+`OPERATIONAL_HIGHLIGHT_COLOR = '#F87171'` (mirrors `theme.palette.error.light`) and blinks it:
 
-- Static outer ring using `OPERATIONAL_HIGHLIGHT_COLOR = '#F87171'` (mirrors `theme.palette.error.light`), same geometry
-  and stroke/shadow settings as the editor ring; its opacity is never animated
-- Pulsing body overlay: same geometry as the body, `fill = #F87171`, baseline `opacity = 0.2`, `listening = false`,
-  no stroke and no shadow, so status-body colors remain readable
-- Konva pulse on the overlay node only: tween to `opacity: 0.6`, `duration = 0.6`, `Konva.Easings.EaseInOut`,
-  `yoyo: true`, `repeat: Infinity`; `play()` on selection, `destroy()` and `opacity(0.2)` on deselect/unmount or when
-  the table switches back to editor selection
+- Konva tween on the ring node: to `opacity: 0.15`, `duration = 0.6`, `Konva.Easings.EaseInOut`, `yoyo: true`,
+  `repeat: Infinity`
+- `destroy()` and `opacity(1)` on deselect, unmount or when the table switches back to editor selection
 
 The red highlight is deliberately distinct from the status-body colors, so a highlighted table reads as **selection**
 rather than a different reservation status — on event-floor `?highlight=` deep links, and from the tables-page table-card
@@ -246,17 +242,7 @@ The selection highlight is always positioned in screen space relative to the Gro
 const OPERATIONAL_HIGHLIGHT_COLOR = '#F87171'; // mirrors theme.palette.error.light
 const EDITOR_SELECTION_COLOR = '#5B8CFF';      // mirrors theme.palette.primary.main
 
-// Pulsing body overlay for Circle — EVENT FLOOR ONLY
-{showSelection && isOperationalHighlight && (
-    <Circle
-        radius={(dims as {radius: number}).radius}
-        fill={OPERATIONAL_HIGHLIGHT_COLOR}
-        opacity={0.2}
-        listening={false}
-    />
-)}
-
-// Static selection ring for Circle (round tables) — blue in editor, red on event floor
+// Selection ring for round tables — static blue in the editor, blinking red on operational floors
 <Circle
     radius={(dims as {radius: number}).radius + 6}
     stroke={highlightColor}
@@ -266,19 +252,7 @@ const EDITOR_SELECTION_COLOR = '#5B8CFF';      // mirrors theme.palette.primary.
     shadowOpacity={0.8}
 />
 
-// Pulsing body overlay for Rect — EVENT FLOOR ONLY
-{showSelection && isOperationalHighlight && (
-    <Rect
-        width={dims.width}
-        height={dims.height}
-        fill={OPERATIONAL_HIGHLIGHT_COLOR}
-        opacity={0.2}
-        cornerRadius={cornerRadius}
-        listening={false}
-    />
-)}
-
-// Static selection ring for Rect (square, rectangle, vip_booth)
+// Selection ring for square, rectangle and vip_booth
 <Rect
     x={-3}
     y={-3}
@@ -293,9 +267,7 @@ const EDITOR_SELECTION_COLOR = '#5B8CFF';      // mirrors theme.palette.primary.
 />
 ```
 
-**Render order:** `TableShape.tsx` renders the main shape (`shapeEl`), then `selectionOverlayEl` (event floor only), then
-`selectionRingEl` — the ring remains the later sibling in the Group's children array. Earlier docs that placed the ring
-before the body were stale.
+**Render order:** `TableShape.tsx` renders the main shape (`shapeEl`), then `selectionRingEl`.
 
 **Click handler wiring on the Group:**
 

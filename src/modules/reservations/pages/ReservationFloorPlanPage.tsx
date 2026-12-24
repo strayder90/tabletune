@@ -13,6 +13,7 @@ import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHe
 import CheckInReservationConfirmation from '@modules/reservations/components/CheckInReservationConfirmation';
 import {useEvent} from '@/hooks/events.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
+import {resolveEventFloor} from '@modules/floorEditor/utils/eventZoneSnapshot';
 import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useGuest} from '@/hooks/guests.hooks';
@@ -43,16 +44,13 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     const venueId = event?.venueId ?? '';
 
     const {data: eventFloorMap, isLoading: floorMapLoading} = useEventFloorMap(floorMapSnapshotId);
-    const resolvedFloorMapId = eventFloorMap?.originalFloorMapId ?? floorMapSnapshotId;
-    // floorId from URL takes highest priority, then existing resolution chain
-    const floorMapId = floorId ?? resolvedFloorMapId;
+    const {floorMapId, canvasData} = resolveEventFloor({floorId, snapshotId: floorMapSnapshotId, snapshot: eventFloorMap});
 
     const {data: liveTables, isLoading: tablesLoading} = useTablesByFloorMap(venueId, floorMapId);
     const {data: reservations} = useReservationsByEvent(eventId, organizationId);
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
-    const snapshot = floorMapId === resolvedFloorMapId || floorMapId === floorMapSnapshotId ? eventFloorMap?.canvasData : undefined;
     const {tables, canvasProps, hasSecondLevel, level, setLevel} = useEventZoneLayout(
-        snapshot, venueId, floorMapId, floorMapData, liveTables, highlightTableId);
+        canvasData, venueId, floorMapId, floorMapData, liveTables, highlightTableId);
 
     const tableStatusOverride = useTableStatusMap(reservations);
     const {roomWidth, roomHeight, gridStep} = canvasProps;
