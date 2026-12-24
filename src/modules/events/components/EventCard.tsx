@@ -1,10 +1,13 @@
+import type {ReactNode} from 'react';
 import {Box, Divider, Stack, Typography} from '@mui/material';
 import {
     AccessTimeRounded,
     CalendarTodayRounded,
     CancelOutlined,
     CheckCircleOutlineRounded,
+    ConfirmationNumberOutlined,
     EditNoteRounded,
+    FlagOutlined,
     RestaurantRounded,
     SellOutlined,
     TaskAltRounded,
@@ -28,6 +31,16 @@ const STATUS_ICONS: Record<EventDisplayStatus, SvgIconComponent> = {
     cancelled: CancelOutlined,
     completed: TaskAltRounded,
 };
+
+/** Small icon with text, for the lines under the event name. */
+function MetaItem({Icon, children}: {Icon: SvgIconComponent; children: ReactNode}) {
+    return (
+        <Stack direction='row' spacing={0.75} sx={{alignItems: 'center', color: 'text.secondary'}}>
+            <Icon sx={{fontSize: 17}} />
+            <Typography variant='body2' noWrap>{children}</Typography>
+        </Stack>
+    );
+}
 
 function EventCard({
     event, savingCategory = false, onClick, onEdit, onSetActive, onDelete, onCategoryChange,
@@ -129,33 +142,36 @@ function EventCard({
                             direction='row'
                             useFlexGap
                             sx={{
-                                flexWrap: 'wrap', rowGap: 0.5, ml: '-13px', color: 'text.secondary',
-                                '& > *': {alignItems: 'center', px: 1.5, borderLeft: 1, borderColor: 'borderLight'},
+                                flexWrap: 'wrap', rowGap: 0.5, ml: '-13px',
+                                '& > *': {px: 1.5, borderLeft: 1, borderColor: 'borderLight'},
                             }}
                         >
-                            <Stack direction='row' spacing={0.75}>
-                                <CalendarTodayRounded sx={{fontSize: 16}} />
-                                <Typography variant='body2' noWrap>{event.dateTime}</Typography>
-                            </Stack>
-                            <Stack direction='row' spacing={0.75}>
-                                <AccessTimeRounded sx={{fontSize: 17}} />
-                                <Typography variant='body2'>{event.startTime}</Typography>
-                            </Stack>
+                            <MetaItem Icon={CalendarTodayRounded}>{event.dateTime}</MetaItem>
+                            <MetaItem Icon={AccessTimeRounded}>{event.startTime}</MetaItem>
                         </Stack>
                     </Box>
+                    <Box sx={{mt: 0.75}}>
+                        <MetaItem Icon={ConfirmationNumberOutlined}>
+                            Entry Price:{' '}
+                            <Box component='span' sx={{fontWeight: 600, color: 'text.primary'}}>{event.entryPrice}</Box>
+                        </MetaItem>
+                    </Box>
                     {event.isActive && (
-                        <Stack
-                            direction='row'
-                            spacing={0.75}
-                            sx={{
-                                display: 'inline-flex', alignItems: 'center', mt: 1, px: 1.25, py: 0.375, borderRadius: 5, border: 1,
-                                color: 'success.light',
-                                borderColor: ({palette}) => alpha(palette.success.main, 0.35),
-                                bgcolor: ({palette}) => alpha(palette.success.main, 0.16),
-                            }}
-                        >
-                            <Box sx={{width: 8, height: 8, borderRadius: '50%', bgcolor: 'currentColor'}} />
-                            <Typography sx={{fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase'}}>Active</Typography>
+                        <Stack direction='row' spacing={1} sx={{alignItems: 'center', mt: 0.75}}>
+                            <MetaItem Icon={FlagOutlined}>Status</MetaItem>
+                            <Stack
+                                direction='row'
+                                spacing={0.75}
+                                sx={{
+                                    alignItems: 'center', px: 1.25, py: 0.375, borderRadius: 5, border: 1,
+                                    color: 'success.light',
+                                    borderColor: ({palette}) => alpha(palette.success.main, 0.35),
+                                    bgcolor: ({palette}) => alpha(palette.success.main, 0.16),
+                                }}
+                            >
+                                <Box sx={{width: 8, height: 8, borderRadius: '50%', bgcolor: 'currentColor'}} />
+                                <Typography sx={{fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase'}}>Active</Typography>
+                            </Stack>
                         </Stack>
                     )}
                 </Box>

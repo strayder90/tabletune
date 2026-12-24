@@ -2,12 +2,11 @@ import React, {useLayoutEffect, useState} from 'react';
 import {useForm, Controller} from 'react-hook-form';
 import {Grid, MenuItem} from '@mui/material';
 import {
+    ConfirmationNumberOutlined,
     EventOutlined,
     FlagOutlined,
-    GroupsOutlined,
     MapOutlined,
     NotesOutlined,
-    PersonOutlined,
     ScheduleOutlined,
     SellOutlined,
 } from '@mui/icons-material';
@@ -37,19 +36,15 @@ import {useActiveVenue} from '@/hooks/useActiveVenue';
 
 const DEFAULT_VALUES: EventFormValues = {
     name: '',
+    entryPrice: '0',
     description: '',
     startDate: '',
     startTime: '',
-    capacityMin: null,
-    capacityMax: null,
     status: 'draft',
     category: '',
     coverImageUrl: '',
     floorMapId: '',
 };
-
-/** An empty field means "no limit", not zero. */
-const OPTIONAL_NUMBER = {setValueAs: (value: string) => (value === '' ? null : Number(value))};
 
 function initialValues(event: Event | null): EventFormValues {
     return event ? eventToFormValues(event) : {
@@ -79,6 +74,7 @@ function EventFormDialog({
         watch,
         handleSubmit: rhfHandleSubmit,
         reset,
+        setValue,
         formState: {errors, isDirty},
     } = useForm<EventFormValues>({
         resolver: zodResolver(eventFormSchema),
@@ -100,6 +96,12 @@ function EventFormDialog({
     const watchStartTime = watch('startTime');
     const watchFloorMap = watch('floorMapId');
     const isIncomplete = !watchName || !watchStartDate || !watchStartTime || !watchFloorMap;
+
+    const restoreEmptyPrice = (event: React.FocusEvent<HTMLInputElement>) => {
+        if (event.target.value === '') {
+            setValue('entryPrice', DEFAULT_VALUES.entryPrice, {shouldDirty: true});
+        }
+    };
 
     const closeConfirmation = useConfirmation(open);
 
@@ -166,7 +168,23 @@ function EventFormDialog({
                     />
                 )}
             >
-                <FormField label='Event Name' Icon={EventOutlined} required autoFocus {...register('name')} {...fieldState('name')} />
+                <Grid container spacing={1.5}>
+                    <Grid size={{xs: 7, sm: 8}}>
+                        <FormField label='Event Name' Icon={EventOutlined} required autoFocus {...register('name')} {...fieldState('name')} />
+                    </Grid>
+                    <Grid size={{xs: 5, sm: 4}}>
+                        <FormField
+                            label='Entry Price'
+                            Icon={ConfirmationNumberOutlined}
+                            type='number'
+                            slotProps={{htmlInput: {min: 0, step: 'any', inputMode: 'decimal'}}}
+                            // Typing replaces the default 0 instead of adding to it.
+                            onFocus={({target}) => (target as HTMLInputElement).select()}
+                            {...register('entryPrice', {onBlur: restoreEmptyPrice})}
+                            {...fieldState('entryPrice')}
+                        />
+                    </Grid>
+                </Grid>
 
                 <FormField label='Description' Icon={NotesOutlined} multiline rows={2} {...register('description')} {...fieldState('description')} />
 
@@ -217,14 +235,6 @@ function EventFormDialog({
                                 </FormField>
                             )}
                         />
-                    </Grid>
-                    <Grid size={{xs: 6}}>
-                        <FormField label='Min Capacity' Icon={PersonOutlined} type='number' slotProps={{htmlInput: {min: 0}}}
-                            {...register('capacityMin', OPTIONAL_NUMBER)} {...fieldState('capacityMin')} />
-                    </Grid>
-                    <Grid size={{xs: 6}}>
-                        <FormField label='Max Capacity' Icon={GroupsOutlined} type='number' slotProps={{htmlInput: {min: 0}}}
-                            {...register('capacityMax', OPTIONAL_NUMBER)} {...fieldState('capacityMax')} />
                     </Grid>
                 </Grid>
 

@@ -6,8 +6,7 @@ const validFormData = {
     description: 'A test event',
     startDate: '2026-06-15',
     startTime: '20:00',
-    capacityMin: null,
-    capacityMax: null,
+    entryPrice: '0',
     status: 'draft',
     category: '',
     coverImageUrl: '',
@@ -37,38 +36,15 @@ describe('eventFormSchema', () => {
     });
 
 
-
-    test('rejects capacityMax less than capacityMin', () => {
-        const result = eventFormSchema.safeParse({
-            ...validFormData,
-            capacityMin: 100,
-            capacityMax: 50,
-        });
-        expect(result.success).toBe(false);
-        if (!result.success) {
-            expect(result.error.issues.some((i) => i.path.includes('capacityMax'))).toBe(true);
-        }
+    test.each(['', '0', '15', '12.5', '12.50'])('accepts the entry price "%s"', (entryPrice) => {
+        expect(eventFormSchema.safeParse({...validFormData, entryPrice}).success).toBe(true);
     });
 
-    test('rejects negative capacityMin', () => {
-        const result = eventFormSchema.safeParse({
-            ...validFormData,
-            capacityMin: -1,
-        });
+    test.each(['-1', '12.555', 'abc'])('rejects the entry price "%s"', (entryPrice) => {
+        const result = eventFormSchema.safeParse({...validFormData, entryPrice});
         expect(result.success).toBe(false);
         if (!result.success) {
-            expect(result.error.issues.some((i) => i.path.includes('capacityMin'))).toBe(true);
-        }
-    });
-
-    test('rejects negative capacityMax', () => {
-        const result = eventFormSchema.safeParse({
-            ...validFormData,
-            capacityMax: -5,
-        });
-        expect(result.success).toBe(false);
-        if (!result.success) {
-            expect(result.error.issues.some((i) => i.path.includes('capacityMax'))).toBe(true);
+            expect(result.error.issues.some((i) => i.path.includes('entryPrice'))).toBe(true);
         }
     });
 

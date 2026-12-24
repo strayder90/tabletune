@@ -75,7 +75,6 @@ Candidates evaluated:
 | (b) ACTIVE reservations only     | ❌ rejected | Denominator would shrink as reservations complete/cancel, inflating the share without any real change; the row reads progress against the **full** event load, not the active subset |
 | (c) Floor-map seating capacity (sum of `table.capacity`) | ❌ rejected | Mixed units — numerator counts reservation *parties*, capacity counts *individual guests* (a party of 4 vs a party of 1 both count as 1 reservation); capacity says nothing about reservation volume |
 | (d) `tables.length`              | ❌ rejected | Already used by the Tables Occupied row; conflates tables with reservation load and ignores unassigned reservations |
-| (e) `event.capacity?.max`        | ❌ rejected | Optional Event field (`capacity?: {min?, max?}`, `firestore.ts:210`); service defaults it to `null` (`events.ts:102`); form fields optional — may be undefined for most events. Sparse, static, admin-entered. |
 
 The example `40 / 150` = 40 checked-in reservations of 150 total reservations for the event. The numerator is the
 strict `checked_in` subset — `arrived` (seated but not yet checked in) is intentionally **not** counted.
@@ -85,7 +84,7 @@ includes `cancelled`/`no_show`/`waiting`/`completed` reservations, so the share 
 event load, not just the live subset.
 
 **Fallback behavior:** when there are zero reservations (`reservations.length === 0`) the row renders `—` (no
-progress bar), never divides by zero. `event.capacity?.max` is **not** used as a fallback — keeping the derivation
+progress bar), never divides by zero. There is no other fallback, keeping the derivation
 single-source (MVP-first, no speculative branches).
 
 ## Semantics Verdicts

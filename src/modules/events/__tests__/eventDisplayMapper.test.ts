@@ -15,7 +15,6 @@ const mockEvent: Event = {
     status: 'confirmed',
     category: 'Special Event',
     visibility: 'public',
-    capacity: {min: 50, max: 200},
     contactEmail: 'test@example.com',
     contactPhone: '+1234567890',
     externalUrl: 'https://example.com',
@@ -41,6 +40,10 @@ describe('eventDisplayMapper', () => {
             expect(result.guestsConfirmed).toBe(0);
             expect(result.guestsTotal).toBe(0);
             expect(result.hasFloorMap).toBe(false);
+        });
+
+        test.each([[undefined, '0'], [0, '0'], [10, '10'], [12.5, '12.50']])('shows the entry price %s as %s', (entryPrice, shown) => {
+            expect(mapFirestoreEventToDisplayData({...mockEvent, entryPrice}).entryPrice).toBe(shown);
         });
 
         test('uses default venue name when none provided', () => {

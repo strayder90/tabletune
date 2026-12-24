@@ -80,7 +80,7 @@ export async function createEvent(data: CreateEventInput): Promise<string> {
         endDate: data.endDate,
         status: data.status ?? 'draft',
         category: data.category ?? '',
-        capacity: data.capacity ?? null,
+        entryPrice: data.entryPrice ?? 0,
         coverImageUrl: data.coverImageUrl ?? null,
         floorMapSnapshotId: data.floorMapSnapshotId ?? null,
         createdAt: serverTimestamp(),

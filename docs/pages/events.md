@@ -101,12 +101,13 @@ loaded, or the venues read failed) a create is a no-op rather than a write again
 - **Add Event** button opens `EventFormDialog` in create mode
 - Built from the shared form parts in `src/modules/app/components/` (`FormDialog`, `FormField`, `FormDatePicker`,
   `FormTimePicker`, `EntityFormActions`), with the label above each field. Fields, in order:
-    - **Event Name** (required) and **Description** (multiline, optional)
+    - **Event Name** (required) and **Entry Price** (number, 0 or more, up to two decimals; starts at 0, and goes
+      back to 0 when left empty) side by side
+    - **Description** (multiline, optional)
     - **Event Date / Event Time** side by side (required; today and 00:00 for a new event)
     - **Event Status**: defaults to Draft, options Draft, Confirmed, Completed, Cancelled
     - **Category** dropdown (optional; the list is `EVENT_CATEGORIES` in `utils/eventCategories.ts`, and an older typed
       category stays selectable for its event)
-    - **Min / Max Capacity** (optional, 0 or more)
     - **Floor map** (required; active floor maps of the event's venue, plus the one an existing event already uses, marked
       "(inactive)" when it was deactivated)
     - **Cover image** (optional; `EventCoverField`, choose a file or drop it)
@@ -202,8 +203,9 @@ Rendered via the shared `PageHeader` component; the shell, header rhythm, and sc
 Same on phones and desktop (`EventCard`, with `EventCardMenu`, `EventCategoryPicker` and `EventCardDetail`). The status
 colour draws the left edge and the status badge.
 
-- **Top:** date block (month and day; red when an active event is in the past), name, date and start time, an "Active" badge
-  for the active event, and the round 3-dot menu
+- **Top:** date block (month and day; red when an active event is in the past), name, date and start time, entry price (no
+  currency), a "Status" line with an "Active" badge
+  for the active event only, and the round 3-dot menu
 - **Middle:** category (left) and floor map name (right). With `events` UPDATE the category is a dropdown that saves at once
   ("Category updated"); without it, and always for the floor map, it is plain text
 - **Bottom:** checked-in / total guests and the status badge. The total includes the wait list and leaves out cancelled
@@ -305,7 +307,7 @@ export interface Event {
     status: EventStatus;
     category?: string;
     visibility?: EventVisibility;
-    capacity?: {min?: number; max?: number};
+    entryPrice?: number;     // missing on older events, read as 0
     contactEmail?: string;
     contactPhone?: string;
     externalUrl?: string;
@@ -319,7 +321,7 @@ export interface Event {
 // Form types (src/modules/events/validation/eventFormSchema.ts)
 type EventFormValues = z.infer<typeof eventFormSchema>;
 // Fields: name, venueId, category, description, startDate, endDate, startTime, endTime,
-//         capacityMin, capacityMax, coverImageUrl
+//         entryPrice, coverImageUrl
 ```
 
 ## Business Rules
@@ -334,11 +336,10 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 5. Creating an event writes the reference (`events.floorMapSnapshotId` + `eventFloorMaps.originalFloorMapId`) that the
    floor-map delete-in-use guard (`deleteFloorMap` in `src/services/floorMaps.ts`) detects — a referenced floor map
    cannot be deleted
-6. `description` defaults to `''` when not provided; new optional fields (`category`, `visibility`, `capacity`, etc.)
-   default to `null`
+6. `description` defaults to `''` when not provided; `entryPrice` defaults to `0`, `coverImageUrl` to `null`
 7. Events drive reservation scoping — all reservations belong to exactly one event
 8. Create/Edit form uses RHF + Zod validation (manual via `eventFormSchema.safeParse(values)` in onSubmit handler),
-   cross-field checks for endDate≥startDate and capacityMax≥capacityMin
+   which also rejects a negative entry price
 9. Delete does NOT cascade-delete reservations — caller responsibility
 10. Activate/Deactivate toggles `isActive` boolean via optimistic TanStack Query update; rolls back on error. Same pattern as floor-maps Activate. Icon: `StarBorder` with `GOLD_ACCENT` (#FFB300)
 11. **A failed read is not an empty list.** A failed venue read (`venuesError`) or a failed event read
@@ -380,8 +381,7 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 Form validation in `src/modules/events/validation/eventFormSchema.ts`:
 
 - Required: `name`, `venueId` (min 1 char), `startDate`, `endDate`
-- Cross-field: `superRefine` ensures `endDate >= startDate` and `capacityMax >= capacityMin`
-- `capacityMin`/`capacityMax`: `z.coerce.number().min(0)` — handles HTML form string→number
+- `entryPrice`: kept as text while editing, 0 or more with up to two decimals; `eventMapper` turns it into a number
 - `visibility`: default `'public'`, `startTime` default `'20:00'`, `endTime` default `'02:00'`
 
 ## Mappers

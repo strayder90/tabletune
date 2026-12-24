@@ -11,11 +11,10 @@ export function eventToFormValues(event: Event): EventFormValues {
 
     return {
         name: event.name,
+        entryPrice: String(event.entryPrice ?? 0),
         description: event.description || '',
         startDate: startDateTime[0] || '',
         startTime: startDateTime[1]?.slice(0, 5) || '20:00',
-        capacityMin: event.capacity?.min ?? null,
-        capacityMax: event.capacity?.max ?? null,
         status: event.status || 'draft',
         category: event.category || '',
         coverImageUrl: event.coverImageUrl || '',
@@ -35,25 +34,16 @@ export function formValuesToCreate(values: EventFormValues, organizationId: stri
     // Single-day event: end date = same day at 23:59
     const combinedEnd = `${values.startDate}T23:59:00`;
 
-    const capacityMin = values.capacityMin ?? undefined;
-    const capacityMax = values.capacityMax ?? undefined;
-    const capacity = (capacityMin !== undefined || capacityMax !== undefined)
-        ? {
-            ...(capacityMin !== undefined && {min: capacityMin}),
-            ...(capacityMax !== undefined && {max: capacityMax}),
-        }
-        : undefined;
-
     return {
         organizationId,
         venueId,
         name: values.name.trim(),
+        entryPrice: Number(values.entryPrice),
         description: values.description?.trim() || undefined,
         startDate: combinedStart,
         endDate: combinedEnd,
         status: values.status || 'draft',
         category: values.category?.trim() || undefined,
-        capacity,
         coverImageUrl: values.coverImageUrl?.trim() || undefined,
         floorMapSnapshotId: values.floorMapId || undefined,
     };
@@ -72,17 +62,9 @@ export function formValuesToUpdate(values: EventFormValues): UpdateEventInput {
         ? `${values.startDate}T${values.startTime}:00`
         : `${values.startDate}T20:00:00`;
 
-    const capacityMin = values.capacityMin ?? undefined;
-    const capacityMax = values.capacityMax ?? undefined;
-    const capacity = (capacityMin !== undefined || capacityMax !== undefined)
-        ? {
-            ...(capacityMin !== undefined && {min: capacityMin}),
-            ...(capacityMax !== undefined && {max: capacityMax}),
-        }
-        : undefined;
-
     const result: Record<string, unknown> = {
         name: values.name.trim(),
+        entryPrice: Number(values.entryPrice),
         description: values.description?.trim() ?? '',
         startDate: combinedStart,
         status: values.status || 'draft',
@@ -90,10 +72,6 @@ export function formValuesToUpdate(values: EventFormValues): UpdateEventInput {
         coverImageUrl: values.coverImageUrl?.trim() || null,
         floorMapSnapshotId: values.floorMapId?.trim() || null,
     };
-
-    if (capacity !== undefined) {
-        result.capacity = capacity;
-    }
 
     // Firestore updateDoc rejects undefined values — strip them
     return Object.fromEntries(

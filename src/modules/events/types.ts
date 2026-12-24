@@ -31,6 +31,8 @@ export interface EventDisplayData {
     endTime: string;
     date: EventDateBlock;
     dateTime: string;
+    /** Ready to show, such as `0`, `10` or `12.50`. */
+    entryPrice: string;
     venue: string;
     status: EventDisplayStatus;
     guestsConfirmed: number;

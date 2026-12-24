@@ -15,7 +15,7 @@ const mockFirestoreEvent: Event = {
     status: 'confirmed',
     category: 'Special Event',
     visibility: 'public',
-    capacity: {min: 50, max: 200},
+    entryPrice: 12.5,
     contactEmail: 'test@example.com',
     contactPhone: '+1234567890',
     externalUrl: 'https://example.com',
@@ -30,8 +30,7 @@ const mockFormValues = {
     description: 'A great event',
     startDate: '2026-06-15',
     startTime: '20:00',
-    capacityMin: 50,
-    capacityMax: 200,
+    entryPrice: '12.5',
     status: 'confirmed' as const,
     category: 'Special Event',
     coverImageUrl: 'https://example.com/image.jpg',
@@ -49,8 +48,7 @@ describe('eventMapper', () => {
             expect(result.startTime).toBe('20:00');
             expect(result.status).toBe('confirmed');
             expect(result.category).toBe('Special Event');
-            expect(result.capacityMin).toBe(50);
-            expect(result.capacityMax).toBe(200);
+            expect(result.entryPrice).toBe('12.5');
             expect(result.coverImageUrl).toBe('https://example.com/image.jpg');
             expect(result.floorMapId).toBe('');
         });
@@ -58,14 +56,13 @@ describe('eventMapper', () => {
         test('handles nullable fields gracefully', () => {
             const eventWithNulls: Event = {
                 ...mockFirestoreEvent,
-                capacity: undefined,
+                entryPrice: undefined,
                 coverImageUrl: '',
                 description: '',
             };
 
             const result = eventToFormValues(eventWithNulls);
-            expect(result.capacityMin).toBeNull();
-            expect(result.capacityMax).toBeNull();
+            expect(result.entryPrice).toBe('0');
             expect(result.coverImageUrl).toBe('');
         });
 
@@ -114,7 +111,7 @@ describe('eventMapper', () => {
             expect(result.endDate).toBe('2026-06-15T23:59:00');
             expect(result.status).toBe('confirmed');
             expect(result.category).toBe('Special Event');
-            expect(result.capacity).toEqual({min: 50, max: 200});
+            expect(result.entryPrice).toBe(12.5);
         });
 
         test('handles empty optional fields', () => {
@@ -123,8 +120,7 @@ describe('eventMapper', () => {
                 description: '',
                 startDate: '2026-08-01',
                 startTime: '20:00',
-                capacityMin: null,
-                capacityMax: null,
+                entryPrice: '0',
                 status: 'draft' as const,
                 category: '',
                 coverImageUrl: '',
@@ -134,7 +130,7 @@ describe('eventMapper', () => {
             const result = formValuesToCreate(minimalValues, organizationId, 'venue-1');
             expect(result.status).toBe('draft');
             expect(result.category).toBeUndefined();
-            expect(result.capacity).toBeUndefined();
+            expect(result.entryPrice).toBe(0);
             expect(result.coverImageUrl).toBeUndefined();
         });
 
@@ -157,20 +153,11 @@ describe('eventMapper', () => {
 
             expect(result.name).toBe('Test Night');
             expect(result.startDate).toBe('2026-06-15T20:00:00');
-            expect(result.capacity).toEqual({min: 50, max: 200});
+            expect(result.entryPrice).toBe(12.5);
         });
 
-        test('handles null/undefined capacity fields', () => {
-            const values = {
-                ...mockFormValues,
-                capacityMin: null,
-                capacityMax: null,
-            };
-
-            const result = formValuesToUpdate(values);
-            expect(result.capacity).toBeUndefined();
+        test('saves a cleared entry price as 0', () => {
+            expect(formValuesToUpdate({...mockFormValues, entryPrice: ''}).entryPrice).toBe(0);
         });
-
-
     });
 });

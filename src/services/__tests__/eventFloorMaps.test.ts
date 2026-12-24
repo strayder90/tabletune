@@ -338,7 +338,7 @@ describe('eventFloorMaps service', () => {
                 description: '',
                 startDate: eventInput.startDate,
                 endDate: eventInput.endDate,
-                capacity: null,
+                entryPrice: 0,
                 coverImageUrl: null,
                 floorMapSnapshotId: null,
                 floorMapName: 'Test Floor Map',

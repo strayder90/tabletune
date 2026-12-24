@@ -20,6 +20,7 @@ const mockEvent: EventDisplayData = {
     dateIso: '2099-06-26',
     date: {month: 'JUN', day: '26', accent: 'blue'},
     dateTime: 'Fri, Jun 26, 2099',
+    entryPrice: '0',
     startTime: '22:00',
     endTime: '04:00',
     venue: 'Main Hall',
@@ -38,6 +39,7 @@ const mockEventDraft: EventDisplayData = {
     dateIso: '2099-07-04',
     date: {month: 'JUL', day: '4', accent: 'orange'},
     dateTime: 'Sat, Jul 4, 2099',
+    entryPrice: '0',
     startTime: '20:00',
     endTime: '02:00',
     venue: 'Rooftop Lounge',
@@ -56,6 +58,7 @@ const mockEventCancelled: EventDisplayData = {
     dateIso: '2099-08-15',
     date: {month: 'AUG', day: '15', accent: 'purple'},
     dateTime: 'Sat, Aug 15, 2099',
+    entryPrice: '0',
     startTime: '21:00',
     endTime: '03:00',
     venue: 'VIP Room',
@@ -321,6 +324,7 @@ describe('EventCard', () => {
             dateIso: '2020-01-01',
             date: {month: 'JAN', day: '1', accent: 'blue'},
             dateTime: 'Wed, Jan 1, 2020',
+    entryPrice: '0',
         });
 
         const block = screen.getByTestId('event-date-block');

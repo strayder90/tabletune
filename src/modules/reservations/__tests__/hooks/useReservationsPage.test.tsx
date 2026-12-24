@@ -88,7 +88,6 @@ function makeEvent(overrides: Partial<Event>): Event {
         status: 'confirmed',
         category: '',
         visibility: 'public',
-        capacity: null,
         contactEmail: '',
         contactPhone: '',
         externalUrl: '',

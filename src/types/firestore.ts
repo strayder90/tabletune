@@ -496,7 +496,8 @@ export interface Event {
     status: EventStatus;
     category?: string;
     visibility?: EventVisibility;
-    capacity?: {min?: number; max?: number};
+    /** Missing on events saved before the field existed; treat it as 0. */
+    entryPrice?: number;
     contactEmail?: string;
     contactPhone?: string;
     externalUrl?: string;
@@ -615,7 +616,7 @@ export interface CreateEventInput {
     endDate: string;
     status?: EventStatus;
     category?: string;
-    capacity?: {min?: number; max?: number};
+    entryPrice?: number;
     coverImageUrl?: string;
     floorMapSnapshotId?: string | null;
     isActive?: boolean;
@@ -629,7 +630,7 @@ export interface UpdateEventInput {
     endDate?: string;
     status?: EventStatus;
     category?: string;
-    capacity?: {min?: number; max?: number};
+    entryPrice?: number;
     coverImageUrl?: string;
     floorMapSnapshotId?: string | null;
     isActive?: boolean;

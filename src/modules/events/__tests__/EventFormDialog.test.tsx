@@ -30,7 +30,7 @@ const mockEvent = {
     status: 'confirmed' as const,
     category: 'Special Event',
     visibility: 'public' as const,
-    capacity: {min: 50, max: 200},
+    entryPrice: 12.5,
     contactEmail: '',
     contactPhone: '',
     externalUrl: '',
@@ -380,6 +380,26 @@ describe('EventFormDialog', () => {
         expect(screen.getByText('Create a floor map or activate the existing one to enable this field.')).toBeInTheDocument();
     });
 
+    test('starts the entry price at 0 for a new event and at the saved price for an existing one', () => {
+        const {unmount} = renderDialog();
+        expect(screen.getByRole('spinbutton', {name: /entry price/i})).toHaveValue(0);
+        unmount();
+
+        renderDialog({event: mockEvent});
+        expect(screen.getByRole('spinbutton', {name: /entry price/i})).toHaveValue(12.5);
+    });
+
+    test('puts 0 back when the entry price is left empty', () => {
+        renderDialog({event: mockEvent});
+        const price = screen.getByRole('spinbutton', {name: /entry price/i});
+
+        fireEvent.change(price, {target: {value: ''}});
+        expect(price).toHaveValue(null);
+
+        fireEvent.blur(price);
+        expect(price).toHaveValue(0);
+    });
+
     test('submits the category picked from the list and keeps an older typed one selectable', async () => {
         const onSubmit = vi.fn();
         renderDialog({event: {...mockEvent, category: 'club-night', floorMapSnapshotId: 'fm-1'}, onSubmit});
@@ -470,9 +490,7 @@ describe('EventFormDialog', () => {
         // Selects disabled
         expect(screen.getByRole('combobox', {name: /event status/i})).toHaveAttribute('aria-disabled', 'true');
 
-        // Capacity inputs disabled
-        expect(screen.getByRole('spinbutton', {name: /min capacity/i})).toBeDisabled();
-        expect(screen.getByRole('spinbutton', {name: /max capacity/i})).toBeDisabled();
+        expect(screen.getByRole('spinbutton', {name: /entry price/i})).toBeDisabled();
 
         // Footer buttons disabled
         expect(screen.getByText('Cancel').closest('button')).toBeDisabled();

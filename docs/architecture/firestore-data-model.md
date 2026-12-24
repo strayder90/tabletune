@@ -581,7 +581,7 @@ interface Event {
     isActive?: boolean;   // drives dashboard active-event selection
     createdAt: string;
     updatedAt: string;
-    // + optional display fields (category, visibility, capacity, tags, ...)
+    // + optional display fields (category, visibility, entryPrice, tags, ...)
 }
 ```
 

@@ -19,6 +19,10 @@ const EVENT_STATUS_DISPLAY_MAP: Record<string, EventDisplayStatus> = {
 
 const DEFAULT_VENUE_NAME = 'Main Hall';
 
+function formatEntryPrice(price: number): string {
+    return Number.isInteger(price) ? String(price) : price.toFixed(2);
+}
+
 export function mapFirestoreEventToDisplayData(
     event: Event,
     venueName?: string
@@ -51,6 +55,7 @@ export function mapFirestoreEventToDisplayData(
         dateTime,
         startTime,
         endTime,
+        entryPrice: formatEntryPrice(event.entryPrice ?? 0),
         venue: venueName || DEFAULT_VENUE_NAME,
         categoryLabel: event.category || '',
         status: EVENT_STATUS_DISPLAY_MAP[event.status] || 'draft',
