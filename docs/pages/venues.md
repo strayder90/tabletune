@@ -115,9 +115,9 @@ and `tools` props — no `onBack` is passed.
 
 ### Desktop: Venue Table (`VenuesTable`)
 
-- MUI `TableContainer` with `Paper` wrapper
-- Columns: Venue Name, Type, Address, Created Date (+ per-row edit action when `onEditVenue` provided)
-- Hover effect on rows (`'&:hover': {bgcolor: 'backgroundSurfaceLight'}`)
+- Built on the shared `DataTable`, with the number of venues below it (`ListPagination`)
+- Columns: Venue Name, Type, Address, Created at, Updated at ("—" when never changed), Status (Active / Inactive, also the
+  colour of the row's left edge), then the edit button (when `onEditVenue` is provided and the venue may be edited) and an arrow
 - Clicking a row calls `onVenueClick(venue.id)` — selects venue and navigates to dashboard
 - Created date formatted via `formatDateTime` from `@utils/date-utils` (e.g. "Aug 19, 2026 - 14:08")
 - Rendered at `md` and up (`display: {xs: 'none', md: 'block'}`)

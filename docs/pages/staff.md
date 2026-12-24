@@ -151,12 +151,11 @@ shell. Page-specific header values:
 
 ### Table (`StaffTable`) — Desktop/Tablet (≥600px)
 
-- 7 columns: Name, Role, Venues, Created at, Updated at, Status, Actions (Last Name column merged into Name; no Email column)
-- Venues and Updated at hidden on mobile (`xs: 'none'`, `md: 'table-cell'`)
+- Built on the shared `DataTable`. Columns: Name, Role, Venues, Created at, Updated at, Status, then the edit button and an arrow
+- Venues and Updated at show from 900px
 - **Role:** `STAFF_ROLE_LABELS` display (Manager, Hostess, Staff)
-- **Status:** Visual pill indicator — green dot + "ACTIVE" (green bg) or gray dot + "DISABLED" (gray bg)
-- **Actions:** `EditOutlined` icon button, hidden by default, shown on row hover. Opens edit dialog
-- Hover: `rgba(91,140,255,0.04)` background
+- **Status:** `StaffStatusPill`; its colour also draws the row's left edge
+- Clicking a row opens the details; the round `EditOutlined` button ("Edit user") needs the staff UPDATE bit
 
 ### Mobile Cards (`StaffCard`) — Mobile (<600px)
 
@@ -167,11 +166,11 @@ shell. Page-specific header values:
 
 ### Pagination — Both Viewports (10 per page)
 
-- `StaffPage` owns one page-local `useState(1)` and a module-level `PAGE_SIZE = 10`; there is no shared pagination component, hook, Redux state, or URL state.
+- `StaffPage` owns one page-local `useState(1)` and a module-level `PAGE_SIZE = 10`; there is no shared pagination hook, Redux state, or URL state.
 - `totalPages = Math.max(1, Math.ceil(filteredStaff.length / PAGE_SIZE))` and `safePage = Math.min(page, totalPages)` are computed during render. The render-time clamp prevents an empty-slice flash when a filter shrinks the list across a page boundary; no effect changes the page.
-- Only the display slice `(safePage - 1) * 10` → `safePage * 10` of `filteredStaff` is rendered. Mobile gets 10 `StaffCard`s, sm+ keeps the unchanged `StaffTable` with 10 rows — no table-to-card conversion.
-- The centered control appears only when `totalPages > 1`, inside the existing `PageScrollArea` after the card stack/table. It is a 1-based MUI `Pagination` (`size='small'`, `shape='rounded'`) with `aria-label='Staff pagination'` and no new test id.
-- Its responsive `sx` sets `minWidth: {xs: 44, sm: 26}` and `minHeight: {xs: 44, sm: 'auto'}` only on `.MuiPaginationItem-page` and `.MuiPaginationItem-previousNext`; ellipsis and all color/height/padding/margin/borderRadius rules stay untouched.
+- Only the display slice `(safePage - 1) * 10` → `safePage * 10` of `filteredStaff` is rendered. Mobile gets 10 `StaffCard`s, sm+ gets `StaffTable` with 10 rows — no table-to-card conversion.
+- The shared `ListPagination` sits under the list: "Showing 1–10 of 23 users" from 600px, and the page buttons
+  (`aria-label='Staff pagination'`, 44px on phones, 36px above) only when there is more than one page.
 - Typing or clearing search in either `StaffFilters` mount, changing Role, or changing Venue calls a page-local wrapper that also sets page 1. Opening or closing the create/edit dialog does not reset the page.
 - The header helper is `Manage users · N user(s)` using `staffMembers.length` (not the paged length).
 

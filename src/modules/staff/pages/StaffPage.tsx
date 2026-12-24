@@ -5,7 +5,6 @@ import {
     Button,
     Container,
     IconButton,
-    Pagination,
     Stack,
     SwipeableDrawer,
     Typography,
@@ -19,6 +18,7 @@ import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import {useFilterSheetSlotProps} from '@modules/app/hooks/useFilterSheetSlotProps';
 import MobileFilterButton from '@modules/app/components/MobileFilterButton';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
+import ListPagination from '@modules/app/components/ListPagination';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
@@ -522,24 +522,11 @@ function StaffPage(): React.JSX.Element {
                     ) : (
                         <StaffTable staff={pagedStaff} onEditStaff={canUpdateStaff ? handleEditStaff : undefined} onViewDetails={handleViewDetails} />
                     )}
-                    {totalPages > 1 ? (
-                        <Box sx={{display: 'flex', justifyContent: 'center', mt: 2}}>
-                            <Pagination
-                                size='small'
-                                shape='rounded'
-                                count={totalPages}
-                                page={safePage}
-                                onChange={(_event, newPage) => setPage(newPage)}
-                                aria-label='Staff pagination'
-                                sx={{
-                                    '& .MuiPaginationItem-page, & .MuiPaginationItem-previousNext': {
-                                        minWidth: {xs: 44, sm: 26},
-                                        minHeight: {xs: 44, sm: 'auto'},
-                                    },
-                                }}
-                            />
-                        </Box>
-                    ) : null}
+                    <ListPagination
+                        total={filteredStaff.length}
+                        noun='user'
+                        paging={{page: safePage, pageSize: PAGE_SIZE, label: 'Staff pagination', onChange: setPage}}
+                    />
                 </PageScrollArea>
             )}
 

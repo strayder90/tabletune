@@ -138,6 +138,11 @@ function getLastDialogProps(): CreateVenueDialogProps {
     return calls[calls.length - 1][0] as CreateVenueDialogProps;
 }
 
+/** Edit controls of the table and the cards, of which one is always hidden by the screen size. */
+function editButtons(): HTMLElement[] {
+    return screen.queryAllByRole('button', {name: /edit venue/i, hidden: true});
+}
+
 describe('VenuesPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -210,7 +215,7 @@ describe('VenuesPage', () => {
         renderWithVenues(venues);
 
         expect(screen.getByText('Venues')).toBeInTheDocument();
-        expect(screen.getByText(/2 venues/)).toBeInTheDocument();
+        expect(screen.getByText(/^2 venues/)).toBeInTheDocument();
         // Both should be present (in table and card)
         expect(screen.getAllByText('Club A').length).toBeGreaterThan(0);
         expect(screen.getAllByText('Restaurant B').length).toBeGreaterThan(0);
@@ -271,12 +276,9 @@ describe('VenuesPage', () => {
     test('navigates to /venues/:venueId/edit when edit is triggered', () => {
         const venues = [makeVenue('v1', 'Club A'), makeVenue('v2', 'Restaurant B')];
 
-        const {container} = renderWithVenues(venues);
+        renderWithVenues(venues);
 
-        const editButtons = container.querySelectorAll('.edit-icon');
-        expect(editButtons.length).toBeGreaterThan(0);
-
-        fireEvent.click(editButtons[0]);
+        fireEvent.click(editButtons()[0]);
 
         expect(mockNavigate).toHaveBeenCalledWith('/venues/v1/edit');
     });
@@ -301,10 +303,10 @@ describe('VenuesPage', () => {
             mockPermissionGate.mockReturnValue(readOnlyGate);
 
             // WHEN the page renders
-            const {container} = renderWithVenues([makeVenue('v1', 'Club A')]);
+            renderWithVenues([makeVenue('v1', 'Club A')]);
 
             // THEN no per-venue edit control is offered
-            expect(container.querySelectorAll('.edit-icon')).toHaveLength(0);
+            expect(editButtons()).toHaveLength(0);
         });
 
         test('given no venues UPDATE, when the page renders, then the table still lists venues', () => {
@@ -358,17 +360,17 @@ describe('VenuesPage', () => {
             renderWithVenues([makeVenue('v1', 'Club A')]);
 
             // WHEN / THEN the affordance survives on both the table and the card
-            expect(document.querySelectorAll('.edit-icon').length).toBeGreaterThan(0);
+            expect(editButtons().length).toBeGreaterThan(0);
         });
 
         test('given the venues UPDATE bit and a venue owned by someone else, when the page renders, then edit is withheld', () => {
             // GIVEN an org-assigned manager browsing another owner's venue
             const foreignVenue: Venue = {...makeVenue('v2', 'Theirs'), ownerId: 'user-2'};
 
-            const {container} = renderWithVenues([foreignVenue]);
+            renderWithVenues([foreignVenue]);
 
             // THEN no edit control is offered, while the row itself stays listed
-            expect(container.querySelectorAll('.edit-icon')).toHaveLength(0);
+            expect(editButtons()).toHaveLength(0);
             expect(screen.getAllByText('Theirs').length).toBeGreaterThan(0);
         });
 
@@ -389,11 +391,11 @@ describe('VenuesPage', () => {
             mockPermissionGate.mockReturnValue(createDenyAllGate({isReady: false}));
 
             // WHEN the page renders
-            const {container} = renderWithVenues([makeVenue('v1', 'Club A')], undefined, ['/venues/v1/edit']);
+            renderWithVenues([makeVenue('v1', 'Club A')], undefined, ['/venues/v1/edit']);
 
             // THEN nothing clickable that mutates is present
             expect(screen.queryByRole('button', {name: /add venue/i})).not.toBeInTheDocument();
-            expect(container.querySelectorAll('.edit-icon')).toHaveLength(0);
+            expect(editButtons()).toHaveLength(0);
             expect(getLastDialogProps().onDelete).toBeUndefined();
         });
     });

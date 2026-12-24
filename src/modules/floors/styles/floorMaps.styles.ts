@@ -8,8 +8,3 @@ export const emptyStateIconSx = {
     color: 'text.disabled',
     mb: 1,
 } as const;
-
-export const activeRowBorderSx = {
-    borderLeft: '3px solid',
-    borderLeftColor: 'success.main',
-} as const;

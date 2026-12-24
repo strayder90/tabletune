@@ -26,7 +26,8 @@ export const FLOOR_MAP_INVALID_BG = '#666666';
 export const GOLD_ACCENT = '#FFB300';
 
 // ── Status background colors (rgba versions) ──
-export const STATUS_ACTIVE_BG = 'rgba(76, 175, 80, 0.12)';
 export const STATUS_PENDING_BG = 'rgba(255, 167, 38, 0.12)';
-export const STATUS_DISABLED_BG = 'rgba(158, 158, 158, 0.10)';
-export const STATUS_INACTIVE_BG = 'rgba(158, 158, 158, 0.10)';
+
+export function activeStatusColor(active: boolean): string {
+    return active ? STATUS_ACTIVE : STATUS_DISABLED;
+}

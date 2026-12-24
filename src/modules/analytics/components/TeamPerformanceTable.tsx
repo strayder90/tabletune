@@ -2,26 +2,25 @@ import React, {useMemo, useState} from 'react';
 import {
     Box,
     InputAdornment,
-    Pagination,
     Paper,
     Stack,
-    Table,
-    TableBody,
-    TableCell,
-    TableContainer,
-    TableHead,
-    TableRow,
-    TableSortLabel,
     TextField,
     Typography,
     useMediaQuery,
     useTheme,
 } from '@mui/material';
+import {EventAvailableOutlined, PieChartOutlined} from '@mui/icons-material';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 
+import DataTable from '@modules/app/components/DataTable';
+import type {DataColumn} from '@modules/app/components/DataTable';
+import ListPagination from '@modules/app/components/ListPagination';
 import {searchFieldStyles} from '@utils/mui/searchFieldStyles';
 import type {AnalyticsTeamRow} from '@modules/analytics/types';
 import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
+
+const MOBILE_PAGE_SIZE = 5;
+const DESKTOP_PAGE_SIZE = 10;
 
 interface TeamPerformanceTableProps {
     rows: AnalyticsTeamRow[];
@@ -61,8 +60,7 @@ function TeamPerformanceTable({rows}: TeamPerformanceTableProps): React.JSX.Elem
     const [sortKey, setSortKey] = useState<SortKey>('count');
     const [direction, setDirection] = useState<SortDirection>('desc');
     const [page, setPage] = useState(0);
-    const MOBILE_PAGE_SIZE = 5;
-    const DESKTOP_PAGE_SIZE = 10;
+    const pageSize = isDesktop ? DESKTOP_PAGE_SIZE : MOBILE_PAGE_SIZE;
     const searchIconSx = {fontSize: '18px', color: theme.palette.textMuted, mr: 1.5};
 
     const visibleRows = useMemo(() => {
@@ -79,13 +77,10 @@ function TeamPerformanceTable({rows}: TeamPerformanceTableProps): React.JSX.Elem
     }, [search, sortKey, direction, isDesktop]);
 
     const pagedVisibleRows = useMemo(() => {
-        const pageSize = isDesktop ? DESKTOP_PAGE_SIZE : MOBILE_PAGE_SIZE;
         const start = page * pageSize;
 
         return visibleRows.slice(start, start + pageSize);
-    }, [isDesktop, page, visibleRows]);
-
-    const pageCount = Math.ceil(visibleRows.length / (isDesktop ? DESKTOP_PAGE_SIZE : MOBILE_PAGE_SIZE));
+    }, [page, pageSize, visibleRows]);
 
     function handleSort(nextKey: SortKey): void {
         if (nextKey === sortKey) {
@@ -96,13 +91,17 @@ function TeamPerformanceTable({rows}: TeamPerformanceTableProps): React.JSX.Elem
         }
     }
 
-    function sortAria(key: SortKey): 'ascending' | 'descending' | 'none' {
-        if (sortKey !== key) {
-            return 'none';
-        }
+    const sortBy = (key: SortKey, firstDirection: SortDirection) => ({
+        active: sortKey === key,
+        direction: sortKey === key ? direction : firstDirection,
+        onSort: () => handleSort(key),
+    });
 
-        return direction === 'asc' ? 'ascending' : 'descending';
-    }
+    const columns: DataColumn<AnalyticsTeamRow>[] = [
+        {label: 'Staff Member', sort: sortBy('name', 'asc'), render: (row) => row.label},
+        {label: 'Reservations', sort: sortBy('count', 'desc'), Icon: EventAvailableOutlined, render: (row) => row.count},
+        {label: 'Share', sort: sortBy('share', 'desc'), Icon: PieChartOutlined, render: (row) => `${row.share.toFixed(1)}%`},
+    ];
 
     const mobileSort = `${sortKey}-${direction}` as MobileSortValue;
 
@@ -200,121 +199,51 @@ function TeamPerformanceTable({rows}: TeamPerformanceTableProps): React.JSX.Elem
                     </Typography>
                 </Box>
             ) : isDesktop ? (
-                <>
-                    <TableContainer>
-                        <Table data-testid='analytics-team-table' size='small'
-                            sx={{'& .MuiTableCell-root': {borderBottomColor: 'rgba(255, 255, 255, 0.08)'}}}
-                        >
-                            <TableHead>
-                                <TableRow
-                                    sx={{'& .MuiTableCell-root': {borderBottomColor: 'rgba(255, 255, 255, 0.08)'}}}
-                                >
-                                    <TableCell aria-sort={sortAria('name')} sx={{borderBottomColor: 'rgba(255, 255, 255, 0.08)'}}>
-                                        <TableSortLabel
-                                            active={sortKey === 'name'}
-                                            direction={sortKey === 'name' ? direction : 'asc'}
-                                            onClick={() => handleSort('name')}
-                                        >
-                                            Staff Member
-                                        </TableSortLabel>
-                                    </TableCell>
-                                    <TableCell align='right' aria-sort={sortAria('count')} sx={{borderBottomColor: 'rgba(255, 255, 255, 0.08)'}}>
-                                        <TableSortLabel
-                                            active={sortKey === 'count'}
-                                            direction={sortKey === 'count' ? direction : 'desc'}
-                                            onClick={() => handleSort('count')}
-                                        >
-                                            Reservations
-                                        </TableSortLabel>
-                                    </TableCell>
-                                    <TableCell align='right' aria-sort={sortAria('share')} sx={{borderBottomColor: 'rgba(255, 255, 255, 0.08)'}}>
-                                        <TableSortLabel
-                                            active={sortKey === 'share'}
-                                            direction={sortKey === 'share' ? direction : 'desc'}
-                                            onClick={() => handleSort('share')}
-                                        >
-                                            Share
-                                        </TableSortLabel>
-                                    </TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {pagedVisibleRows.map((row) => (
-                                    <TableRow key={row.uid} hover
-                                        sx={{'&:last-child .MuiTableCell-root': {borderBottom: 'none'}}}
-                                    >
-                                        <TableCell sx={{color: 'text.primary', borderBottomColor: 'rgba(255, 255, 255, 0.08)'}}>{row.label}</TableCell>
-                                        <TableCell align='right' sx={{color: 'text.primary', borderBottomColor: 'rgba(255, 255, 255, 0.08)'}}>{row.count}</TableCell>
-                                        <TableCell align='right' sx={{color: 'text.secondary', borderBottomColor: 'rgba(255, 255, 255, 0.08)'}}>{row.share.toFixed(1)}%</TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
-                    {pageCount > 1 && (
-                        <Box sx={{display: 'flex', justifyContent: 'center', mt: 2}}>
-                            <Pagination
-                                count={pageCount}
-                                page={page + 1}
-                                onChange={(_, v) => setPage(v - 1)}
-                                size='small'
-                                color='primary'
-                            />
-                        </Box>
-                    )}
-                </>
+                <DataTable testId='analytics-team-table' columns={columns} rows={pagedVisibleRows} getRowKey={(row) => row.uid} />
             ) : (
-                <>
-                    <Stack data-testid='analytics-team-cards' spacing={1}>
-                        {pagedVisibleRows.map((row) => (
-                            <Paper
-                                key={row.uid}
-                                data-testid='analytics-team-card'
-                                elevation={0}
-                                sx={{p: 1.5, border: '1px solid', borderColor: 'borderPrimary', backgroundColor: 'backgroundSurfaceLight'}}
-                            >
-                                <Stack direction='row' spacing={1} sx={{alignItems: 'center', justifyContent: 'space-between'}}>
-                                    <Box sx={{minWidth: 0, overflow: 'hidden'}}>
-                                        <Typography
-                                            variant='body1'
-                                            title={row.label}
-                                            sx={{color: 'text.primary', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}
-                                        >
-                                            {row.label}
-                                        </Typography>
-                                        <Typography
-                                            variant='caption'
-                                            title={row.email}
-                                            sx={{color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}
-                                        >
-                                            {row.email}
-                                        </Typography>
-                                    </Box>
-                                    <Box sx={{textAlign: 'right', flexShrink: 0}}>
-                                        <Typography variant='body2' sx={{color: 'text.primary', fontWeight: 700}}>
-                                            {row.count} reservations
-                                        </Typography>
-                                        <Typography variant='caption' sx={{color: 'text.secondary'}}>
-                                            {row.share.toFixed(1)}%
-                                        </Typography>
-                                    </Box>
-                                </Stack>
-                            </Paper>
-                        ))}
-                    </Stack>
-                    {pageCount > 1 && (
-                        <Box sx={{display: 'flex', justifyContent: 'center', mt: 2}}>
-                            <Pagination
-                                count={pageCount}
-                                page={page + 1}
-                                onChange={(_, v) => setPage(v - 1)}
-                                size='small'
-                                color='primary'
-                            />
-                        </Box>
-                    )}
-                </>
+                <Stack data-testid='analytics-team-cards' spacing={1}>
+                    {pagedVisibleRows.map((row) => (
+                        <Paper
+                            key={row.uid}
+                            data-testid='analytics-team-card'
+                            elevation={0}
+                            sx={{p: 1.5, border: '1px solid', borderColor: 'borderPrimary', backgroundColor: 'backgroundSurfaceLight'}}
+                        >
+                            <Stack direction='row' spacing={1} sx={{alignItems: 'center', justifyContent: 'space-between'}}>
+                                <Box sx={{minWidth: 0, overflow: 'hidden'}}>
+                                    <Typography
+                                        variant='body1'
+                                        title={row.label}
+                                        sx={{color: 'text.primary', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}
+                                    >
+                                        {row.label}
+                                    </Typography>
+                                    <Typography
+                                        variant='caption'
+                                        title={row.email}
+                                        sx={{color: 'text.secondary', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}
+                                    >
+                                        {row.email}
+                                    </Typography>
+                                </Box>
+                                <Box sx={{textAlign: 'right', flexShrink: 0}}>
+                                    <Typography variant='body2' sx={{color: 'text.primary', fontWeight: 700}}>
+                                        {row.count} reservations
+                                    </Typography>
+                                    <Typography variant='caption' sx={{color: 'text.secondary'}}>
+                                        {row.share.toFixed(1)}%
+                                    </Typography>
+                                </Box>
+                            </Stack>
+                        </Paper>
+                    ))}
+                </Stack>
             )}
+            <ListPagination
+                total={visibleRows.length}
+                noun='team member'
+                paging={{page: page + 1, pageSize, label: 'Team pagination', onChange: (value) => setPage(value - 1)}}
+            />
         </Paper>
     );
 }

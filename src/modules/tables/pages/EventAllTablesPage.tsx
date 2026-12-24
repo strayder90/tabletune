@@ -2,7 +2,7 @@ import React, {useCallback, useMemo, useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {
     Box, Container,
-    Pagination, Stack,
+    Stack,
     ToggleButton, ToggleButtonGroup, Typography,
     useMediaQuery, useTheme,
 } from '@mui/material';
@@ -20,6 +20,7 @@ import SearchInput from '@modules/app/components/SearchInput';
 import FloorPlanPageShell from '@modules/floorEditor/components/FloorPlanPageShell';
 import PageLoadError from '@modules/app/components/PageLoadError';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
+import ListPagination from '@modules/app/components/ListPagination';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import type {GuestProfile, Reservation, Table} from '@/types/firestore';
@@ -744,24 +745,11 @@ function EventAllTablesPage(): React.JSX.Element {
                                             })}
                                         </Stack>
                                     )}
-                                    {totalPages > 1 ? (
-                                        <Box sx={{display: 'flex', justifyContent: 'center', mt: 2}}>
-                                            <Pagination
-                                                size='small'
-                                                shape='rounded'
-                                                count={totalPages}
-                                                page={safePage}
-                                                onChange={(_event, newPage) => setPage(newPage)}
-                                                aria-label='Event tables pagination'
-                                                sx={{
-                                                    '& .MuiPaginationItem-page, & .MuiPaginationItem-previousNext': {
-                                                        minWidth: {xs: 44, sm: 26},
-                                                        minHeight: {xs: 44, sm: 'auto'},
-                                                    },
-                                                }}
-                                            />
-                                        </Box>
-                                    ) : null}
+                                    <ListPagination
+                                        total={filteredTables.length}
+                                        noun='table'
+                                        paging={{page: safePage, pageSize: PAGE_SIZE, label: 'Event tables pagination', onChange: setPage}}
+                                    />
                                 </>
                             )}
                         </Container>

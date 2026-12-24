@@ -135,11 +135,14 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
   For the exact switch point (`sm` or `md`), match the neighbouring page.
 - Every data view handles loading, error with retry, empty and success. Page loading is the same header plus
   `<LoadingSpinner />`; no skeletons. Submitting dialogs show a top `LinearProgress`.
-- Reuse `ConfirmDialog`, `ConfirmDeleteDialog`, `ConfirmDialogShell`, `AppDialog`, `DataTable`, `SearchInput`, `StatusBadge`, `InfoTooltip`,
+- Reuse `ConfirmDialog`, `ConfirmDeleteDialog`, `ConfirmDialogShell`, `AppDialog`, `SearchInput`, `StatusPill`, `InfoTooltip`,
   `PageLoadError` and `dialogSlotProps` before writing new ones.
 - **Every form dialog uses the same parts:** `FormDialog` (frame, header, scrolling), `FormField` (icon and label above the
   input), `FormSection` (panel, optionally an accordion), `FormSwitch` and `EntityFormActions`. Copy `CreateVenueDialog`.
 - **Every read-only details dialog uses** `DetailsDialog`, `DetailSection` and `DetailRow`. Copy `StaffDetailsModal`.
+- **Every table is `DataTable`**: describe the columns (`label`, `render`, `Icon`, `from` for the smallest screen that shows it)
+  and leave the look to it; never build one from MUI's table parts. `ListPagination` goes under a list. Copy `StaffTable`.
+- **Every list card uses** `CardFrame`, `CardMeta` and `CardMenu`. Copy `ReservationCard`.
 - **Every alert or banner is `AppBanner`** (`app/components/AppBanner.tsx`, `severity` error, success, warning or info), or
   one built on it: `ErrorBanner`, `SuccessBanner`, `PageInfoBanner`. This is mandatory, also inside a `Snackbar` or dialog.
   Never use MUI's `Alert` or restyle a banner locally; ESLint rejects the import.

@@ -3,13 +3,15 @@ import type {MouseEvent, ReactNode} from 'react';
 import {IconButton, Menu} from '@mui/material';
 import {MoreVertRounded} from '@mui/icons-material';
 
+import {roundIconButtonSx} from '@utils/mui/roundIconButtonSx';
+
 interface CardMenuProps {
     label: string;
     /** The `MenuItem`s; picking one closes the menu. */
     children: ReactNode;
 }
 
-/** The three dots of a list card. Its clicks never reach the card itself. */
+/** The three dots of a list card or table row. Its clicks never reach the card or row itself. */
 function CardMenu({label, children}: CardMenuProps) {
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 
@@ -27,11 +29,7 @@ function CardMenu({label, children}: CardMenuProps) {
                     setAnchor(event.currentTarget);
                 }}
                 onMouseDown={(event) => event.stopPropagation()}
-                sx={{
-                    width: 44, height: 44, flexShrink: 0, color: 'text.primary',
-                    bgcolor: 'glassBackground', border: 1, borderColor: 'glassBorder',
-                    '&:hover': {bgcolor: 'backgroundSurfaceLight'},
-                }}
+                sx={roundIconButtonSx}
             >
                 <MoreVertRounded sx={{fontSize: 22}} />
             </IconButton>

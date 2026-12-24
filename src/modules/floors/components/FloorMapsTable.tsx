@@ -1,31 +1,30 @@
-import React, {useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {
     Box,
     Button,
-    IconButton,
-    Menu,
     MenuItem,
-    TableCell,
-    TableRow,
     Typography,
 } from '@mui/material';
 import {
-    CalendarMonthOutlined,
+    AspectRatioRounded,
+    CalendarTodayRounded,
     ContentCopyOutlined,
     DeleteOutlined,
     EditOutlined,
     LayersOutlined,
     MapOutlined,
-    MoreVert,
+    PersonOutlined,
     StarBorder,
 } from '@mui/icons-material';
 
+import ActiveStatusPill from '@modules/app/components/ActiveStatusPill';
 import AppBanner from '@modules/app/components/AppBanner';
-import DataTable, {CenteredHeaderCell, headerCellSx, wideOnlySx} from '@modules/app/components/DataTable';
+import CardMenu from '@modules/app/components/CardMenu';
+import DataTable from '@modules/app/components/DataTable';
+import type {DataColumn} from '@modules/app/components/DataTable';
+import ListPagination from '@modules/app/components/ListPagination';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import BackgroundSwatch from '@modules/floors/components/BackgroundSwatch';
-import FloorMapStatusBadge from '@modules/floors/components/FloorMapStatusBadge';
 import Can from '@modules/authorization/components/Can';
 import {useFloorMapActions} from '@modules/floors/hooks/useFloorMapActions';
 import {PermissionAction} from '@/utils/permission';
@@ -33,8 +32,8 @@ import type {FloorMap} from '@/types/firestore';
 import type {FloorMapsTableProps} from '@modules/floors/types';
 import {formatDateTime} from '@utils/date-utils';
 import {floorCount} from '@/utils/floorLevels';
-import {activeRowBorderSx, emptyStateIconSx} from '@modules/floors/styles/floorMaps.styles';
-import {GOLD_ACCENT} from '@utils/mui/colorTokens';
+import {emptyStateIconSx} from '@modules/floors/styles/floorMaps.styles';
+import {activeStatusColor} from '@utils/mui/colorTokens';
 
 function FloorMapsTable({
     floorMaps,
@@ -48,36 +47,11 @@ function FloorMapsTable({
     onDuplicate,
     onDelete,
     userLookup,
-}: FloorMapsTableProps): React.JSX.Element {
+}: FloorMapsTableProps) {
     const navigate = useNavigate();
-    // ── Action menu state ──
-    const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
-    const [menuMap, setMenuMap] = useState<FloorMap | null>(null);
-
     // Read-only roles get no action affordances at all: the whole Actions column
     // disappears rather than offering a menu whose every item would be denied.
     const {canDuplicate, canDelete, showActions} = useFloorMapActions();
-
-    function handleMenuOpen(event: React.MouseEvent<HTMLElement>, map: FloorMap): void {
-        setMenuAnchor(event.currentTarget);
-        setMenuMap(map);
-    }
-
-    function handleMenuClose(): void {
-        setMenuAnchor(null);
-        // Keep menuMap — prevents Activate/Deactivate MenuItem from
-        // disappearing during Menu's exit animation (onClose fires before
-        // the fade-out completes, so clearing menuMap would remove the
-        // MenuItem while the Menu is still visible).
-    }
-
-    function handleMenuAction(action: (map: FloorMap) => void): void {
-        if (menuMap) {
-            action(menuMap);
-        }
-
-        handleMenuClose();
-    }
 
     // ── Loading state ──
     if (isLoading) {
@@ -119,130 +93,68 @@ function FloorMapsTable({
     }
 
     // ── Data state ──
+    const columns: DataColumn<FloorMap>[] = [
+        {label: 'Name', render: (map) => map.name},
+        {label: 'Status', render: (map) => <ActiveStatusPill active={map.activeMap} />},
+        {
+            label: 'Width/Height',
+            Icon: AspectRatioRounded,
+            render: ({canvasWidth, canvasHeight}) => canvasWidth && canvasHeight && `${canvasWidth}×${canvasHeight}`,
+        },
+        {label: 'Background', render: (map) => <BackgroundSwatch color={map.backgroundColor} />},
+        {label: 'Floors', Icon: LayersOutlined, render: (map) => floorCount(map)},
+        {label: 'Created', from: 'lg', Icon: CalendarTodayRounded, render: (map) => formatDateTime(map.createdAt)},
+        {label: 'Created By', from: 'lg', Icon: PersonOutlined, render: (map) => userLookup[map.createdBy ?? ''] || map.createdBy},
+        {
+            label: 'Last Updated',
+            Icon: CalendarTodayRounded,
+            render: ({createdAt, updatedAt}) => updatedAt !== createdAt && formatDateTime(updatedAt),
+        },
+    ];
+
+    if (showActions) {
+        columns.push({
+            label: 'Actions',
+            render: (map) => (
+                <CardMenu label={`Actions for ${map.name}`}>
+                    <Can resource='floors' action={PermissionAction.UPDATE}>
+                        <MenuItem onClick={() => onRename(map)}>
+                            <EditOutlined sx={{fontSize: 18, mr: 1.5, color: 'primary.main'}} />
+                            Edit
+                        </MenuItem>
+                        <MenuItem onClick={() => onSetActive(map.id)}>
+                            <StarBorder sx={{fontSize: 18, mr: 1.5, color: 'goldAccent'}} />
+                            {map.activeMap ? 'Deactivate' : 'Activate'}
+                        </MenuItem>
+                    </Can>
+                    {canDuplicate && (
+                        <MenuItem onClick={() => onDuplicate(map)}>
+                            <ContentCopyOutlined sx={{fontSize: 18, mr: 1.5, color: 'primary.main'}} />
+                            Duplicate
+                        </MenuItem>
+                    )}
+                    {canDelete && [
+                        <Box key='divider' sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />,
+                        <MenuItem key='delete' onClick={() => onDelete(map)}>
+                            <DeleteOutlined sx={{fontSize: 18, mr: 1.5, color: 'error.main'}} />
+                            Delete
+                        </MenuItem>,
+                    ]}
+                </CardMenu>
+            ),
+        });
+    }
+
     return (
         <>
-            <DataTable header={(
-                <>
-                    <TableCell sx={headerCellSx}>Name</TableCell>
-                    <CenteredHeaderCell>Status</CenteredHeaderCell>
-                    <CenteredHeaderCell>Width/Height</CenteredHeaderCell>
-                    <CenteredHeaderCell>Background</CenteredHeaderCell>
-                    <CenteredHeaderCell>Floors</CenteredHeaderCell>
-                    <CenteredHeaderCell wideOnly>Created</CenteredHeaderCell>
-                    <CenteredHeaderCell wideOnly>Created By</CenteredHeaderCell>
-                    <CenteredHeaderCell>Last Updated</CenteredHeaderCell>
-                    {showActions && <CenteredHeaderCell>Actions</CenteredHeaderCell>}
-                </>
-            )}>
-                {floorMaps.map((map, index) => {
-
-                    return (
-                        <TableRow
-                            key={map.id}
-                            hover
-                            onClick={() => navigate(`/floor-maps/floors/${map.id}/edit`)}
-                            sx={{
-                                cursor: 'pointer',
-                                borderBottom: index < floorMaps.length - 1 ? '1px solid' : 'none',
-                                borderColor: 'rgba(255, 255, 255, 0.04)',
-                                ...(map.activeMap ? activeRowBorderSx : {}),
-                            }}
-                        >
-                            <TableCell>
-                                <Typography variant='body2' sx={{fontWeight: 600, color: 'text.primary'}}>
-                                    {map.name}
-                                </Typography>
-                            </TableCell>
-                            <TableCell sx={{textAlign: 'center'}}>
-                                <FloorMapStatusBadge active={map.activeMap} />
-                            </TableCell>
-                            <TableCell sx={{textAlign: 'center'}}>
-                                <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                                    {map.canvasWidth && map.canvasHeight
-                                        ? `${map.canvasWidth}\u00D7${map.canvasHeight}`
-                                        : '\u2014'}
-                                </Typography>
-                            </TableCell>
-                            <TableCell sx={{textAlign: 'center'}}>
-                                <BackgroundSwatch color={map.backgroundColor}/>
-                            </TableCell>
-                            <TableCell sx={{textAlign: 'center'}}>
-                                <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
-                                    <LayersOutlined sx={{fontSize: 16, color: 'text.disabled'}}/>
-                                    <Typography variant='body2' sx={{color: 'text.secondary'}}>{floorCount(map)}</Typography>
-                                </Box>
-                            </TableCell>
-                            <TableCell sx={{textAlign: 'center', ...wideOnlySx}}>
-                                <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
-                                    <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                                    <Typography variant='body2' color='text.disabled'>
-                                        {formatDateTime(map.createdAt)}
-                                    </Typography>
-                                </Box>
-                            </TableCell>
-                            <TableCell sx={{textAlign: 'center', ...wideOnlySx}}>
-                                <Typography variant='caption' color='text.disabled'>
-                                    {userLookup[map.createdBy ?? ''] || map.createdBy || '—'}
-                                </Typography>
-                            </TableCell>
-                            <TableCell sx={{textAlign: 'center'}}>
-                                {map.createdAt !== map.updatedAt ? (
-                                    <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
-                                        <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                                        <Typography variant='body2' color='text.disabled'>
-                                            {formatDateTime(map.updatedAt)}
-                                        </Typography>
-                                    </Box>
-                                ) : (
-                                    <Typography variant='body2' sx={{color: 'text.disabled'}}>&mdash;</Typography>
-                                )}
-                            </TableCell>
-                            {showActions && (
-                                <TableCell sx={{textAlign: 'center'}}>
-                                    <IconButton
-                                        size='small'
-                                        aria-label={`Actions for ${map.name}`}
-                                        onClick={(e) => { e.stopPropagation(); handleMenuOpen(e, map); }}
-                                    >
-                                        <MoreVert sx={{fontSize: 18}} />
-                                    </IconButton>
-                                </TableCell>
-                            )}
-                        </TableRow>
-                    );
-                })}
-            </DataTable>
-
-            {/* ── Action Menu ── */}
-            <Menu
-                anchorEl={menuAnchor}
-                open={Boolean(menuAnchor)}
-                onClose={handleMenuClose}
-            >
-                <Can resource='floors' action={PermissionAction.UPDATE}>
-                    <MenuItem onClick={() => handleMenuAction(onRename)}>
-                        <EditOutlined sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
-                        Edit
-                    </MenuItem>
-                    <MenuItem onClick={() => menuMap && handleMenuAction((m) => onSetActive(m.id))}>
-                        <StarBorder sx={{fontSize: 18, mr: 1, color: GOLD_ACCENT}} />
-                        {menuMap?.activeMap ? 'Deactivate' : 'Activate'}
-                    </MenuItem>
-                </Can>
-                {canDuplicate && (
-                    <MenuItem onClick={() => handleMenuAction(onDuplicate)}>
-                        <ContentCopyOutlined sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
-                        Duplicate
-                    </MenuItem>
-                )}
-                {canDelete && [
-                    <Box key='divider' sx={{borderTop: 1, borderColor: 'divider', my: 0.5}} />,
-                    <MenuItem key='delete' onClick={() => handleMenuAction(onDelete)}>
-                        <DeleteOutlined sx={{fontSize: 18, mr: 1, color: 'error.main'}} />
-                        Delete
-                    </MenuItem>,
-                ]}
-            </Menu>
+            <DataTable
+                columns={columns}
+                rows={floorMaps}
+                getRowKey={(map) => map.id}
+                getRowColor={(map) => activeStatusColor(map.activeMap)}
+                onRowClick={(map) => navigate(`/floor-maps/floors/${map.id}/edit`)}
+            />
+            <ListPagination total={floorMaps.length} noun='floor map' />
         </>
     );
 }

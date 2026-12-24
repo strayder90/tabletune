@@ -1,126 +1,36 @@
-import React from 'react';
-import {
-    Box,
-    IconButton,
-    TableCell,
-    TableRow,
-    Tooltip,
-    Typography,
-} from '@mui/material';
-import {CalendarMonthOutlined, ChevronRight, EditOutlined} from '@mui/icons-material';
+import {AdminPanelSettingsOutlined, CalendarTodayRounded, StorefrontOutlined} from '@mui/icons-material';
 
-import DataTable, {headerCellSx} from '@modules/app/components/DataTable';
-import StatusBadge from '@modules/app/components/StatusBadge';
-import {formatDateTime} from '@utils/date-utils';
-import type {StaffTableProps} from '@modules/staff/types';
-import {STAFF_ROLE_LABELS} from '@modules/staff/types';
+import DataTable from '@modules/app/components/DataTable';
+import type {DataColumn} from '@modules/app/components/DataTable';
+import RowEditAction from '@modules/app/components/RowEditAction';
+import StaffStatusPill from '@modules/staff/components/StaffStatusPill';
 import {STATUS_STYLE} from '@modules/staff/styles/staffColors';
+import type {StaffMember, StaffTableProps} from '@modules/staff/types';
+import {STAFF_ROLE_LABELS} from '@modules/staff/types';
+import {formatDateTime} from '@utils/date-utils';
 
-function StaffTable({staff, onEditStaff, onViewDetails}: StaffTableProps): React.JSX.Element {
+const DATA_COLUMNS: DataColumn<StaffMember>[] = [
+    {label: 'Name', render: (member) => `${member.firstName} ${member.lastName}`},
+    {label: 'Role', Icon: AdminPanelSettingsOutlined, render: (member) => STAFF_ROLE_LABELS[member.role]},
+    {label: 'Venues', from: 'md', Icon: StorefrontOutlined, render: (member) => member.venueNames?.join(', ')},
+    {label: 'Created at', Icon: CalendarTodayRounded, render: (member) => formatDateTime(member.createdAt)},
+    {label: 'Updated at', from: 'md', Icon: CalendarTodayRounded, render: (member) => formatDateTime(member.updatedAt)},
+    {label: 'Status', render: (member) => <StaffStatusPill status={member.status} />},
+];
+
+function StaffTable({staff, onEditStaff, onViewDetails}: StaffTableProps) {
     return (
-        <>
-            <DataTable header={(
-                <>
-                    <TableCell sx={{...headerCellSx, textAlign: 'center'}}>Name</TableCell>
-                    <TableCell sx={{...headerCellSx, textAlign: 'center'}}>
-                        Role
-                    </TableCell>
-                    <TableCell sx={{...headerCellSx, textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
-                        Venues
-                    </TableCell>
-                    <TableCell sx={{...headerCellSx, textAlign: 'center'}}>
-                        Created at
-                    </TableCell>
-                    <TableCell sx={{...headerCellSx, textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
-                        Updated at
-                    </TableCell>
-                    <TableCell sx={{...headerCellSx, textAlign: 'center'}}>
-                        Status
-                    </TableCell>
-                    <TableCell sx={{width: 40}} />
-                </>
-            )}>
-                {staff.map((member, index) => (
-                    <TableRow
-                        key={member.id}
-                        hover
-                        onClick={() => onViewDetails?.(member)}
-                        sx={{
-                            cursor: 'pointer',
-                            borderColor: 'rgba(255, 255, 255, 0.04)',
-                            borderBottom: index < staff.length - 1 ? '1px solid' : 'none',
-                            '&:last-child td': {border: 0},
-                        }}
-                    >
-                        <TableCell>
-                            <Typography variant='body2' sx={{fontWeight: 600, color: 'text.primary'}}>
-                                {member.firstName} {member.lastName}
-                            </Typography>
-                        </TableCell>
-                        <TableCell sx={{textAlign: 'center'}}>
-                            <Typography variant='body2' color='text.primary'>
-                                {STAFF_ROLE_LABELS[member.role]}
-                            </Typography>
-                        </TableCell>
-                        <TableCell sx={{textAlign: 'center'}}>
-                            <Typography variant='body2' color='text.secondary'>
-                                {member.venueNames?.join(', ') || '—'}
-                            </Typography>
-                        </TableCell>
-                        <TableCell sx={{textAlign: 'center'}}>
-                            <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
-                                <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                                <Typography variant='body2' color='text.disabled'>
-                                    {formatDateTime(member.createdAt)}
-                                </Typography>
-                            </Box>
-                        </TableCell>
-                        <TableCell sx={{textAlign: 'center', display: {xs: 'none', md: 'table-cell'}}}>
-                            <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
-                                <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                                <Typography variant='body2' color='text.disabled'>
-                                    {formatDateTime(member.updatedAt)}
-                                </Typography>
-                            </Box>
-                        </TableCell>
-                        <TableCell sx={{textAlign: 'center'}}>
-                            <StatusBadge
-                                label={STATUS_STYLE[member.status].label}
-                                dot={STATUS_STYLE[member.status].dot}
-                                background={STATUS_STYLE[member.status].bg}
-                                color={STATUS_STYLE[member.status].text}
-                            />
-                        </TableCell>
-                        <TableCell sx={{width: 40, textAlign: 'center'}}>
-                            {/* Hidden, not disabled: without the staff
-                                UPDATE bit the edit affordance disappears
-                                entirely, leaving the row's own click as the
-                                READ-gated path into the details view. */}
-                            {onEditStaff && (
-                                <Tooltip title='Edit user'>
-                                    <IconButton
-                                        size='small'
-                                        className='edit-icon'
-                                        onClick={(e) => { e.stopPropagation(); onEditStaff(member); }}
-                                        sx={{
-                                            color: 'primary.main',
-                                        }}
-                                    >
-                                        <EditOutlined fontSize='small' />
-                                    </IconButton>
-                                </Tooltip>
-                            )}
-                            <ChevronRight
-                                sx={{
-                                    fontSize: 20,
-                                    color: 'text.disabled',
-                                }}
-                            />
-                        </TableCell>
-                    </TableRow>
-                ))}
-            </DataTable>
-        </>
+        <DataTable
+            columns={[
+                ...DATA_COLUMNS,
+                // Without the staff UPDATE bit only the arrow stays: the row itself still opens the details.
+                {label: '', render: (member) => <RowEditAction label='Edit user' onEdit={onEditStaff && (() => onEditStaff(member))} />},
+            ]}
+            rows={staff}
+            getRowKey={(member) => member.id}
+            getRowColor={(member) => STATUS_STYLE[member.status].dot}
+            onRowClick={(member) => onViewDetails?.(member)}
+        />
     );
 }
 

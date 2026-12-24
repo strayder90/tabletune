@@ -44,7 +44,7 @@ describe('ReservationTable', () => {
     });
 
     test('renders all header columns', () => {
-        renderComponent();
+        renderComponent({onEdit: vi.fn()});
 
         expect(screen.getByText('Name')).toBeInTheDocument();
         expect(screen.getByText('Time')).toBeInTheDocument();

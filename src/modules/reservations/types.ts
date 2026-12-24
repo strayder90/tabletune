@@ -54,18 +54,18 @@ export interface ReservationSearchProps {
     sheetMode?: boolean;
 }
 
-export const STATUS_STYLE: Record<string, {dot: string; bg: string; label: string}> = {
-    pending: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Pending'},
-    confirmed: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Pending'},
-    arrived: {dot: '#F59E0B', bg: 'rgba(245, 158, 11, 0.12)', label: 'Pending'},
-    checked_in: {dot: '#10B981', bg: 'rgba(16, 185, 129, 0.12)', label: 'Checked In'},
-    waiting: {dot: '#8B5CF6', bg: 'rgba(139, 92, 246, 0.12)', label: 'Waiting'},
-    cancelled: {dot: '#9E9E9E', bg: 'rgba(158, 158, 158, 0.10)', label: 'Cancelled'},
-    completed: {dot: '#6B7280', bg: 'rgba(107, 114, 128, 0.12)', label: 'Completed'},
-    no_show: {dot: '#EF4444', bg: 'rgba(239, 68, 68, 0.12)', label: 'No Show'},
+export const STATUS_STYLE: Record<string, {dot: string; label: string}> = {
+    pending: {dot: '#F59E0B', label: 'Pending'},
+    confirmed: {dot: '#F59E0B', label: 'Pending'},
+    arrived: {dot: '#F59E0B', label: 'Pending'},
+    checked_in: {dot: '#10B981', label: 'Checked In'},
+    waiting: {dot: '#8B5CF6', label: 'Waiting'},
+    cancelled: {dot: '#9E9E9E', label: 'Cancelled'},
+    completed: {dot: '#6B7280', label: 'Completed'},
+    no_show: {dot: '#EF4444', label: 'No Show'},
 };
 
-const RESERVED_STYLE = {dot: '#3B82F6', bg: 'rgba(59, 130, 246, 0.12)', label: 'Reserved'};
+const RESERVED_STYLE = {dot: '#3B82F6', label: 'Reserved'};
 
 /** A restaurant booking that still holds its table and can be checked in. */
 export function isServiceReserved(status: string, bookingType?: 'service' | 'event'): boolean {
@@ -89,19 +89,6 @@ export const TAG_COLORS: Record<string, string> = {
     'Bachelor Party': '#8B5CF6',
     Celebration: '#14B8A6',
     Blacklisted: '#EF4444',
-};
-
-export const TAG_BG_COLORS: Record<string, string> = {
-    VIP: 'rgba(245, 158, 11, 0.12)',
-    Influencer: 'rgba(59, 130, 246, 0.12)',
-    Regular: 'rgba(158, 158, 158, 0.10)',
-    'High Spender': 'rgba(255, 215, 0, 0.12)',
-    Birthday: 'rgba(236, 72, 153, 0.12)',
-    'Walk-in': 'rgba(249, 115, 22, 0.12)',
-    'Special Request': 'rgba(20, 184, 166, 0.12)',
-    'Bachelor Party': 'rgba(139, 92, 246, 0.12)',
-    Celebration: 'rgba(20, 184, 166, 0.12)',
-    Blacklisted: 'rgba(239, 68, 68, 0.12)',
 };
 
 export function buildReservationDisplayData(

@@ -395,7 +395,7 @@ instances per viewport is unchanged.
 | `ReservationSearch`      | `src/modules/reservations/components/ReservationSearch.tsx`      | Search field — legacy mobile/desktop fields; every field shows one small end `ClearRounded` `IconButton` only when the value is non-empty and calls `onChange('')`; the desktop variant is compact, while `search-mobile` and `reservations-sheet-search` use a 44×44px touch target; `sheetMode` renders one full-width field in the mobile sheet |
 | `StatCards`              | `src/modules/reservations/components/StatCards.tsx`              | 4 compact gradient cards and the status filter control, in DOM order: `Pending`, `Waiting`, `CHECKED`, `Total` |
 | `ReservationCard`        | `src/modules/reservations/components/ReservationCard.tsx`        | Mobile card: time block, guest name and date (and table for a restaurant booking), Tag ("None" when empty) and Reserved by rows, guests and status at the bottom |
-| `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table: Name, Time, People, Tag, Notes, Creator (credited `reservedBy`), Created At, Status, Actions |
+| `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table on the shared `DataTable`: Name, Time, People, Tag, Notes, Creator (credited `reservedBy`), Created At, Status, Actions (only with a write bit); restaurant lists add Date and Table. Table, Notes and a restaurant list's Tag show from 900px, Creator and Created At from 1200px. The status colours the row's left edge |
 | `ReservationDetailModal` | `src/modules/reservations/components/ReservationDetailModal.tsx` | Read-only dialog (Guest, Reservation and Notes panels) + Check In; supports `hideFloorPlanAction` |
 
 #### Filter component props (mobile sheet)
@@ -534,17 +534,15 @@ and the page returns to the status-filtered list.
 ### Pagination (10 per page)
 
 - `ReservationsPage` owns one page-local `useState(1)` and a module-level `PAGE_SIZE = 10`; there is no shared pagination
-  component, hook, Redux state, or URL state, and no new component or prop is introduced.
+  hook, Redux state, or URL state.
 - `totalPages = Math.max(1, Math.ceil(searchedData.length / PAGE_SIZE))` and `safePage = Math.min(page, totalPages)` are
   computed during render. The render-time clamp shows the last valid page immediately when a filter shrinks the result
   across a page boundary, with no empty-slice flash and no effect-based page reset.
 - Both viewports paginate at 10 items: the mobile `ReservationCard` stack and the desktop `ReservationTable` render only
   the slice `(safePage - 1) * 10` → `safePage * 10`. Status `StatCards` remain filters and are not paginated.
-- The centered control sits inside the existing `PageScrollArea`, after the mobile/desktop branch. It is a 1-based MUI
-  `Pagination` (`size='small'`, `shape='rounded'`) with `aria-label='Reservation pagination'` and no new `data-testid`;
-  it is hidden when `totalPages <= 1`. Its responsive `sx` sets `minWidth: {xs: 44, sm: 26}` and
-  `minHeight: {xs: 44, sm: 'auto'}` only on `.MuiPaginationItem-page` and `.MuiPaginationItem-previousNext`; ellipsis stays
-  compact.
+- The shared `ListPagination` sits inside the existing `PageScrollArea`, after the mobile/desktop branch: "Showing 1–10 of 23
+  reservations" from 600px, and the page buttons (`aria-label='Reservation pagination'`, 44px on phones, 36px above) only when
+  there is more than one page.
 - Page 1 is restored by page-local wrappers on search typing/clear (desktop and mobile sheet), status-card selection,
   and event selection (desktop menu and mobile native picker). Opening or closing a dialog or the filter sheet does not
   reset the page, and neither does a hook-driven event change.

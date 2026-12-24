@@ -25,7 +25,7 @@ import {
 
 import BackgroundSwatch from '@modules/floors/components/BackgroundSwatch';
 import FloorMapThumbnail from '@modules/floors/components/FloorMapThumbnail';
-import FloorMapStatusBadge from '@modules/floors/components/FloorMapStatusBadge';
+import ActiveStatusPill from '@modules/app/components/ActiveStatusPill';
 import Can from '@modules/authorization/components/Can';
 import {useFloorMapActions} from '@modules/floors/hooks/useFloorMapActions';
 import {PermissionAction} from '@/utils/permission';
@@ -94,7 +94,7 @@ function MobileFloorMapCard({
                         <Typography sx={{fontWeight: 700, fontSize: 18, lineHeight: 1.3, overflowWrap: 'break-word'}}>{floorMap.name}</Typography>
                         <Typography variant='body2' sx={{color: 'text.secondary'}}>{floors === 1 ? '1 floor' : `${floors} floors`}</Typography>
                     </Box>
-                    <Box sx={{flexShrink: 0}}><FloorMapStatusBadge active={floorMap.activeMap}/></Box>
+                    <Box sx={{flexShrink: 0}}><ActiveStatusPill active={floorMap.activeMap}/></Box>
                 </Stack>
             </Stack>
 

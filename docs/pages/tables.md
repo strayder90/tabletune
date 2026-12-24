@@ -70,7 +70,7 @@ breakpoint). Their `data-testid`s, placeholders, labels, and `display` rules (`x
 
 - `PageShell` + `PageHeader` ("Tables", helper "Pick an event to manage it's tables.") + `PageScrollArea`.
 - Mobile: one card per event with date, time, venue, status chip, and floor-map badge.
-- Desktop: `EventsTable`.
+- Desktop: `EventsTable` on the shared `DataTable` (Venue shows from 900px), with the number of events below it.
 - Selecting an event navigates to `/operations/tables/events/:eventId/manage`.
 - Dedicated states: venue error with retry, event query error with retry, loading header + spinner, no-active-events
   info banner, and centered empty state.
@@ -138,7 +138,7 @@ field; view-mode state, pagination, stat filters and the Floor Plan tab are unch
 - `EventAllTablesPage` owns one page-local `useState(1)` and a module-level `PAGE_SIZE = 10`; no shared component, hook, Redux state, or URL state is used.
 - `totalPages = Math.max(1, Math.ceil(filteredTables.length / PAGE_SIZE))` and `safePage = Math.min(page, totalPages)` are calculated during render. The render-time clamp avoids an empty-slice flash when a filter/search change shrinks the collection across a page boundary.
 - Both grid and list modes map only the display slice `(safePage - 1) * 10` → `safePage * 10` of `filteredTables` to `TableCard`s. The control sits inside the existing Table List scroll `Container`, after the grid/list branch; it appears only when `totalPages > 1`.
-- The control is a 1-based MUI `Pagination` (`size='small'`, `shape='rounded'`) with `aria-label='Event tables pagination'` and no new test id. Its responsive `sx` sets `minWidth: {xs: 44, sm: 26}` and `minHeight: {xs: 44, sm: 'auto'}` only on `.MuiPaginationItem-page` and `.MuiPaginationItem-previousNext`; ellipsis and all color/height/padding/margin/borderRadius rules stay untouched.
+- The control is the shared `ListPagination`: "Showing 1–10 of 15 tables" from 600px, and the page buttons (`aria-label='Event tables pagination'`, 44px on phones, 36px above) only when there is more than one page.
 - Guest search typing and the `Clear search` adornment, stat-card clicks (including toggling a filter off), and the grid/list view toggle reset page 1. Tab changes do not reset it.
 - Pagination uses `filteredTables.length` (not the paged length); on first load the active `Reserved` filter therefore scopes the pages to reserved tables. The Floor Plan tab is untouched and renders no pagination.
 

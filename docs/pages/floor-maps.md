@@ -185,7 +185,7 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 
 ### Table — Desktop/Tablet (≥720px)
 
-`FloorMapsTable` in a `TableContainer`/`Paper` with dark border, dark header (`rgba(18,22,33,0.85)`), uppercase labels:
+`FloorMapsTable` on the shared `DataTable`, with the number of floor maps below it. The status colours the row's left edge:
 
 | Column        | Data Field                 | Display                                                              |
 |---------------|----------------------------|----------------------------------------------------------------------|
@@ -199,7 +199,7 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 | **Last Updated** | `updatedAt`             | `formatDateTime`; "—" if null                                        |
 | **Actions**   | —                          | ⋮ action menu (Open in Editor / Rename / Activate or Deactivate / Duplicate / Delete) |
 
-Created and Created By are hidden below 900px, so the Actions column always fits.
+Created and Created By are hidden below 1200px, so the Actions column always fits.
 
 Row action menu handles: **Open in Editor** (navigates to `/floor-maps/floors/{id}/edit`), **Rename** (opens
 `CreateFloorMapDialog` in edit mode), **Activate/Deactivate** (toggles `activeMap`), **Delete** (opens delete dialog).

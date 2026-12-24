@@ -180,7 +180,8 @@ A selected venue that is no longer in the role-aware list (a stale `venueId`) re
   three summary tiles are hidden below `sm` (they remain visible at `sm+`).
 - **Desktop:** filter layout unchanged (wrapped/compact row as above); the three list filters open themed MUI menus instead of browser-native pickers.
 - **Mobile:** the **Filters** bottom sheet holds the controls in a light inner card on a dark sheet background; native touch pickers are preserved and filter changes apply immediately. Sheet height is capped at `min(92dvh, calc(100dvh - 12px))`.
-- Team data uses cards below 600px and a MUI `<Table>` at 600px and above; no `<Table>` is rendered on mobile.
+- Team data uses cards below 600px and the shared `DataTable` with sortable headings at 600px and above; no table is rendered
+  on mobile. `ListPagination` sits under both.
 - Charts use numeric `height` only, a 100%-width parent, and `minWidth: 0` on ancestors so they never overflow the
   scroll area. The Users chart's label width is 100px on mobile and 150px on `sm+`; guest charts use the same 100px/150px
   band widths and grow from 220px to `rows × 44px` when a series has more than five rows.

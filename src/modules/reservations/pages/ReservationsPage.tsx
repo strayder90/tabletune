@@ -9,7 +9,6 @@ import {
     DialogContent,
     DialogTitle, Divider,
     IconButton,
-    Pagination,
     Stack,
     SwipeableDrawer,
     Typography,
@@ -32,6 +31,7 @@ import MobileFilterButton from '@modules/app/components/MobileFilterButton';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import PageLoadError from '@modules/app/components/PageLoadError';
 import {dialogSlotProps} from '@constants';
+import ListPagination from '@modules/app/components/ListPagination';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
@@ -618,24 +618,11 @@ function ReservationsPage(): React.JSX.Element {
                                 onDelete={canDeleteReservation ? handleDelete : undefined}
                             />
                         )}
-                    {totalPages > 1 ? (
-                        <Box sx={{display: 'flex', justifyContent: 'center', mt: 2}}>
-                            <Pagination
-                                size='small'
-                                shape='rounded'
-                                count={totalPages}
-                                page={safePage}
-                                onChange={(_event, newPage) => setPage(newPage)}
-                                aria-label='Reservation pagination'
-                                sx={{
-                                    '& .MuiPaginationItem-page, & .MuiPaginationItem-previousNext': {
-                                        minWidth: {xs: 44, sm: 26},
-                                        minHeight: {xs: 44, sm: 'auto'},
-                                    },
-                                }}
-                            />
-                        </Box>
-                    ) : null}
+                    <ListPagination
+                        total={searchedData.length}
+                        noun='reservation'
+                        paging={{page: safePage, pageSize: PAGE_SIZE, label: 'Reservation pagination', onChange: setPage}}
+                    />
                     </PageScrollArea>
             ) : null}
 

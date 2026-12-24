@@ -2294,8 +2294,8 @@ describe('ReservationsPage — pagination', () => {
         expect(css).toContain('min-width:44px');
         expect(css).toContain('min-height:44px');
         expect(css).toContain('@media (min-width:600px)');
-        expect(css).toContain('min-width:26px');
-        expect(css).toContain('min-height:auto');
+        expect(css).toContain('min-width:36px');
+        expect(css).toContain('min-height:36px');
         expect(css).not.toContain('.MuiPaginationItem-ellipsis');
         expect(Array.from(new Set(css.match(/\.MuiPaginationItem-[\w-]+/g) ?? [])).sort())
             .toEqual(['.MuiPaginationItem-page', '.MuiPaginationItem-previousNext']);
