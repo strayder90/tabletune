@@ -55,6 +55,8 @@ export interface ScheduleBooking {
     tag?: ReservationTag | null;
     editable: boolean;
     arrivalOnly?: boolean;
+    /** Set for a booking of the other kind on the same table, `Event` or `Day to day`. It can only be looked at. */
+    bookedFor?: string;
 }
 
 export interface ScheduleMove {

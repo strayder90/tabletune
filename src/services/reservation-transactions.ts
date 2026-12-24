@@ -3,7 +3,9 @@ import {collection, doc, getDocs, query, runTransaction, serverTimestamp, Timest
 import {db} from '@/firebase/firebase';
 import type {CreateReservationInput, CreateServiceReservationInput, Event, ScheduleReservation, UpdateReservationInput, UpdateServiceReservationInput, Venue} from '@/types/firestore';
 import {formatDocumentDates} from '@/utils/date-utils';
-import {ACTIVE_RESERVATION_STATUSES, bookingInterval, bookingsConflict, holdsSameTime, type TableBookingInterval} from '@/services/reservation-availability';
+import {
+    ACTIVE_RESERVATION_STATUSES, bookingInterval, holdsSameTime, isTableTaken, keepsTable, requestedInterval, type TableBookingInterval,
+} from '@/services/reservation-availability';
 import {FirestoreServiceError} from '@/services/errors';
 
 type Changes = UpdateReservationInput | UpdateServiceReservationInput;
@@ -49,12 +51,19 @@ function validateServiceBooking(reservation: ScheduleReservation): void {
     }
 }
 
+/** Gives a table to a booking that has none yet: of this event, or of the restaurant without an `eventId`. */
+export interface AssignScheduledScope {
+    organizationId: string;
+    venueId: string;
+    eventId?: string;
+}
+
 /**
  * All table assignments share a lock document. Transactions serialize concurrent
  * changes to the same table, including changes made by the event workflow.
  */
 export async function writeReservationAtomically(
-    request: {create: CreateData} | {id: string; changes: Changes; assignScheduled?: {organizationId: string; venueId: string};
+    request: {create: CreateData} | {id: string; changes: Changes; assignScheduled?: AssignScheduledScope;
         assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}} | {id: string; remove: true}
 ): Promise<string> {
     const ref = 'create' in request ? doc(collection(db, 'reservations')) : doc(db, 'reservations', request.id);
@@ -77,8 +86,10 @@ export async function writeReservationAtomically(
         if ('changes' in operation && operation.assignScheduled) {
             const scope = operation.assignScheduled;
 
-            if (!before || before.bookingType !== 'service' || before.organizationId !== scope.organizationId ||
-                before.venueId !== scope.venueId || before.tableId || (before.bookingSource && before.bookingSource !== 'schedule') ||
+            const isExpectedKind = before?.bookingType === 'service' ? !scope.eventId : Boolean(scope.eventId) && before?.eventId === scope.eventId;
+
+            if (!before || !isExpectedKind || before.organizationId !== scope.organizationId ||
+                before.venueId !== scope.venueId || before.tableId ||
                 !ACTIVE_RESERVATION_STATUSES.includes(before.status)) {
                 throw new FirestoreServiceError('reservation/not-available', 'This scheduled reservation is no longer available for assignment.');
             }
@@ -108,7 +119,8 @@ export async function writeReservationAtomically(
         if (!scope?.organizationId || !scope.venueId) throw new FirestoreServiceError('reservation/invalid-scope', 'Venue and organization are required');
         const tableIds = [...new Set([before?.tableId, after?.tableId].filter((id): id is string => !!id))];
         const locks = new Map<string, TableLock>();
-        const comparisons = new Map<string, Record<string, TableBookingInterval>>();
+        const bookingsByTable = new Map<string, ScheduleReservation[]>();
+        const now = Date.now();
         let venue: Venue | null = null;
 
         if (tableIds.length) {
@@ -122,6 +134,7 @@ export async function writeReservationAtomically(
 
         // An event booking keeps its table for as long as its event runs, so the event itself decides.
         const events = new Map<string, Event | null>();
+        const eventOf = (booking: ScheduleReservation) => booking.bookingType === 'service' ? null : events.get(booking.eventId);
         const intervalOf = async (booking: ScheduleReservation): Promise<TableBookingInterval | null> => {
             const eventId = booking.bookingType === 'service' ? null : booking.eventId;
 
@@ -130,7 +143,7 @@ export async function writeReservationAtomically(
                 events.set(eventId, eventSnapshot.exists() ? formatDocumentDates({id: eventId, ...eventSnapshot.data()}) as Event : null);
             }
 
-            return bookingInterval(booking, venue!, eventId ? events.get(eventId) : null);
+            return bookingInterval(booking, venue!, eventOf(booking));
         };
 
         for (const tableId of tableIds) {
@@ -153,7 +166,7 @@ export async function writeReservationAtomically(
                 }
                 // Older locks lack service dates and status. Rebuild entries from their
                 // authoritative documents so release and occupancy remain accurate.
-                const entries: Record<string, TableBookingInterval> = {};
+                const bookings: ScheduleReservation[] = [];
 
                 for (const id of Object.keys(lock.entries)) {
                     const bookingSnapshot = await transaction.get(doc(db, 'reservations', id));
@@ -161,12 +174,9 @@ export async function writeReservationAtomically(
                     if (!bookingSnapshot.exists()) continue;
                     const booking = formatDocumentDates({id, ...bookingSnapshot.data()}) as ScheduleReservation;
 
-                    if (booking.tableId !== tableId) continue;
-                    const interval = await intervalOf(booking);
-
-                    if (interval) entries[id] = interval;
+                    if (booking.tableId === tableId && await intervalOf(booking)) bookings.push(booking);
                 }
-                comparisons.set(tableId, entries);
+                bookingsByTable.set(tableId, bookings);
                 locks.set(tableId, {...lock, entries: {...lock.entries}});
             } else {
                 // Seed once from legacy records. A concurrent new writer also reads
@@ -174,6 +184,7 @@ export async function writeReservationAtomically(
                 const existing = await getDocs(query(collection(db, 'reservations'),
                     where('organizationId', '==', scope.organizationId), where('venueId', '==', scope.venueId)));
                 const entries: Record<string, TableBookingInterval> = {};
+                const bookings: ScheduleReservation[] = [];
 
                 for (const item of existing.docs) {
                     const booking = formatDocumentDates({id: item.id, ...item.data()}) as ScheduleReservation;
@@ -181,10 +192,13 @@ export async function writeReservationAtomically(
                     if (booking.tableId !== tableId) continue;
                     const interval = await intervalOf(booking);
 
-                    if (interval) entries[item.id] = interval;
+                    if (interval) {
+                        entries[item.id] = interval;
+                        bookings.push(booking);
+                    }
                 }
                 locks.set(tableId, {organizationId: scope.organizationId, venueId: scope.venueId, revision: 0, lastReservationId: ref.id, entries});
-                comparisons.set(tableId, {...entries});
+                bookingsByTable.set(tableId, bookings);
             }
         }
 
@@ -195,15 +209,15 @@ export async function writeReservationAtomically(
                 const interval = await intervalOf(after);
 
                 if (interval) {
-                    const others = comparisons.get(tableId) ?? {};
+                    const others = (bookingsByTable.get(tableId) ?? []).filter((other) => other.id !== ref.id);
                     // A booking that keeps its table and time takes nothing new. Checking in must work even when
-                    // it already overlaps another one, for instance after the event moved.
+                    // it already overlaps another one, for instance after the event moved. Guests who come after
+                    // their table was given up have to ask for it again.
                     const held = before?.tableId === tableId ? await intervalOf(before) : null;
-                    const isUnchanged = held !== null && holdsSameTime(held, interval);
+                    const isUnchanged = held !== null && holdsSameTime(held, interval) && keepsTable(before!, venue!, now, eventOf(before!));
+                    const wanted = requestedInterval(after, venue!, now, eventOf(after)) ?? interval;
 
-                    delete others[ref.id];
-
-                    if (!isUnchanged && Object.values(others).some((other) => bookingsConflict(interval, other))) {
+                    if (!isUnchanged && others.some((other) => isTableTaken(other, wanted, venue!, now, eventOf(other)))) {
                         throw new FirestoreServiceError('reservation/table-conflict', 'This table is already reserved during that time.');
                     }
 

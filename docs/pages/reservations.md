@@ -78,8 +78,8 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   that floor in view mode, with the table filled in blinking red. Reserved tables retain their blue border.
   Details show Reserved for pending or confirmed bookings. Operators with update access can check in an assigned
   reservation with Check. Unassigned bookings have no Check action. Schedule blocks use blue for reserved and orange for occupied. The floor shows the day's
-  table statuses during assignment and checks the selected booking's time for conflicts. Floor reservation details
-  offer Add reservation, because a table can be booked more than once a day.
+  table statuses during assignment and checks the selected booking's time for conflicts. To free a table, see
+  [Releasing a table](restaurant-schedule.md#releasing-a-table).
 - `/operations/reservations?mode=restaurant` → restaurant bookings in the list. Add and edit use the shared
   service editor without an event. Details open the assigned table on its floor with a red highlight.
   Clicking that table or choosing Check opens a confirmation with the guest and table. Edit offers Delete
@@ -116,8 +116,8 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   Configure venue timezone and service hours in the venue form. Day, week and month views use service dates.
   Assigned service bookings can be moved or resized when the operator has UPDATE permission. Arrival-only bookings,
   including events, use a short visual marker without storing an end. Event entries without a usable time or visible
-  table appear in a separate notice. Unassigned bookings of the event appear in Assign reservations. The Event tab shows only that event and its floor,
-  the Day to day tab only restaurant service. Switching does not move or change reservations.
+  table appear in a separate notice. Unassigned bookings of the event appear in Assign reservations. The Event tab works on that event and its floor,
+  the Day to day tab on restaurant service; each shows the other's bookings to look at. Switching does not move or change reservations.
   On the Event tab, Add Reservation opens the event form in place. Event bookings can be dragged to a free table
   and time. A table already assigned in that event is unavailable regardless of arrival time.
   Restaurant floor and schedule statuses use the selected work date only. Checked-in bookings remain on their
@@ -181,7 +181,7 @@ to `/edit`. Only a **free** table opens the create form.
 | reserved, active reservation | UPDATE              | The same modal **with Edit and Check In**                                                  |
 | occupied, active reservation | READ only           | `ReservationDetailModal` — no Edit, no Check In                                            |
 | occupied, active reservation | UPDATE              | The same modal **with Edit, no Check In**                                                  |
-| reserved / occupied, only stale docs | any           | `/add`; with no CREATE the click is a no-op — never a `/details` route rendering nothing     |
+| reserved / occupied by day-to-day guests | any       | Their details with "Booked for: Day to day"; UPDATE adds Check In and Edit, which opens the restaurant form |
 | free                         | any write bit       | `ReservationFormDialog` in create mode (`readOnly` when the form's bit is absent)          |
 
 **Check In is withheld on an occupied table.** Check In *is* the `reserved → occupied` write, so on a table that is
@@ -280,8 +280,7 @@ It exists because the dialog is opened from **table clicks** (a single READ affo
 route. On `/operations/tables/events/:eventId/manage` the route is gated on `tables` READ, but the dialog is a
 **reservation** write: a viewer without the matching `reservations` bit gets the read-only view — an existing
 reservation needs UPDATE, a new one CREATE. The create and edit forms need *different* bits, so the derivation is still
-live on both: a table carrying only a stale completed/cancelled doc opens the form in edit mode, and an operator with
-UPDATE but no CREATE lands there read-only. It is also the mid-dialog revocation guard — the dialog's own
+live on both. It is also the mid-dialog revocation guard — the dialog's own
 delete-confirm defence-in-depth relies on the page flipping `readOnly` while the dialog is open.
 
 ### Table click (`EventAllTablesPage`, Floor Plan tab)
@@ -302,7 +301,8 @@ canvas. A **free** table has nothing to show in a read view, so it opens the cre
 
 "reserved/occupied" means the table has an **active** reservation (`ACTIVE_RESERVATION_STATUSES`) — the same rule the
 page's own status derivation (`useTableStatusMap`) uses, so a table carrying only a stale completed/cancelled document
-is still *free* and takes the create-form branch (with that stale doc pre-filled, read-only unless UPDATE is held).
+is still *free* and opens an empty create form. A table kept by day-to-day guests opens their details;
+Edit there opens the restaurant form.
 
 The details modal is fed by `buildReservationDisplayData(reservation, guestLookup, userLookup, tableLookup)` exactly as
 `EventFloorPage` feeds it: a guest **profile** map (the page's card/search map holds display names, not profiles), a
@@ -313,8 +313,8 @@ navigates to UPDATE-gated routes.
 
 The page holds the open modal's reservation as an **ID** and resolves it from the live query on every render (the same
 URL-derived lookup `EventFloorPage` gets for free). A Check In performed from inside the modal is therefore reflected in
-the still-open details view; closing happens only in the mutation's `onSuccess`, so a failed check-in is not hidden as a
-success.
+the still-open details view; closing happens only in the mutation's `onSuccess`. A failed check-in keeps the details open and
+shows the reason, for example that somebody else has the table by now.
 
 **detail → edit → back.** `EventFloorPage` sequences this through the URL (`…/tables/:id/details` →
 `…/tables/:id/edit` → plain floor path, with `?highlight=` preserving the highlight). This page is not URL-driven for
@@ -430,6 +430,8 @@ Edit prefills the stored guest address (`''` when absent) and writes `email: ''`
 to `null`. Both contact fields live on `guestProfiles` only — no `email` or `phoneNumber` key is written to a
 `reservations` document. In read-only mode both inputs are disabled with the rest of the form.
 
+With a table, the form pairs Status with Guests and Tag with Reserved by, side by side at every width.
+
 #### Event field on "Add to Wait List" (`/operations/reservations/add`)
 
 - **Opt-in only.** The shared dialog computes `isEventSelectionEnabled = enableEventSelection && effectiveIsWaitListMode` and uses that one gate for the query, validation, default, render, and submit override. `ReservationsPage` passes the prop only on `/add`; `EventFloorPage`, `EventAllTablesPage`, table create, edit, wait-list edit, and read-only mode keep their current fields and payloads.
@@ -450,12 +452,12 @@ to `null`. Both contact fields live on `guestProfiles` only — no `email` or `p
 | `reservation`         | `ReservationDisplayData \| null` | —       | Display data (guest/reservation/table info)                                                                                    |
 | `onClose`             | `() => void`                     | —       | Close handler                                                                                                                  |
 | `onCheckIn`           | `(id: string) => void`           | —       | Check In action — consumer runs `useUpdateReservation` → `{status: 'checked_in'}`                                              |
-| `onDelete`            | `() => void`                     | —       | Shows Delete left of Close; pass it only with `reservations` DELETE. The caller confirms (`DeleteReservationDialog`). Only the schedule passes it |
 | `isCheckInPending`    | `boolean`                        | `false` | Disables Check In button while the mutation runs ("Checking In...")                                                            |
 | `hideFloorPlanAction` | `boolean`                        | `false` | Suppresses the left "view floor plan / assign" icon button. Used by `EventFloorPage` (`/operations/events/:eventId/floors/:floorId`) where the user is already on the floor; ReservationsPage usage unaffected |
 
 - Built from the shared `DetailsDialog`, `DetailSection` and `DetailRow` (`src/modules/app/components/`), with
-  `ReservationStatusPill` for the status. Footer: floor-plan/assign icon and Edit on the left; Delete, Close and Check on the right
+  `ReservationStatusPill` for the status. Footer: floor-plan/assign icon and Edit on the left; Close and Check on the right. Deleting is offered in the
+  edit form only
 - The X button is named "Dismiss details" for screen readers, so it differs from the footer's Close
 - Check In button hidden for `checked_in` and `waiting` reservations
 - `waiting` reservations show "Not assigned" as the table value; the left action becomes the assign flow
@@ -653,8 +655,8 @@ pending ──→ confirmed ──→ checked_in
 ```
 
 - Terminal states: `cancelled`, `no_show`, `completed` — write-only, no transition out
-- `completed` reservations remain in History; only LIVE reservations (pending/confirmed/arrived/checked_in) edited to
-  `free` are moved to `waiting` (table detached)
+- `completed` reservations remain in History. Edited to `free`, `arrived` and `checked_in` become `completed`, because the
+  guests have left; `pending` and `confirmed` move to `waiting` (table detached)
 - Status transitions are enforced at the service level (throws on invalid transition)
 
 ### Table Status Derivation
@@ -696,15 +698,14 @@ Creates Reservation document with auto-ID. No table doc mutation.
   create)
 - **Edit mode:** Status prefill maps existing `ReservationStatus` to form values (`pending/confirmed→reserved`,
   `arrived/checked_in→occupied`, `cancelled/no_show/completed/waiting→free`)
-- **Setting to `free` on edit (table mode):** For LIVE reservations (`pending/confirmed/arrived/checked_in`) and the
-  legacy waiting bug-state, detaches the reservation — writes lifecycle status `waiting` and sets `tableId: null` via
+- **Setting to `free` on edit (table mode):** Guests who were at the table (`arrived/checked_in`) have left: the reservation
+  becomes `completed` and keeps its table for the record. For `pending/confirmed` and the legacy waiting bug-state, detaches the reservation — writes lifecycle status `waiting` and sets `tableId: null` via
   `moveReservationToWaitingList(id, extraUpdates)`, preserving same-submit field edits (guests, notes, date, time,
   tag, reservedBy) in the same write. The reservation appears under the **Waiting** status card and the table becomes available.
   Terminal reservations (`completed/cancelled/no_show`) are NOT resurrected — they keep `completed` (History).
 - **Mapping:** Form uses `free|reserved|occupied` (table-status UX). On create, `reserved`/`occupied` are mapped to
   lifecycle status (`reserved→confirmed`, `occupied→checked_in`). On edit, `reserved`/`occupied` update normally
-  (`reserved→confirmed`, `occupied→checked_in`); selecting `free` on a live reservation triggers the
-  detach-to-waiting-list path instead.
+  (`reserved→confirmed`, `occupied→checked_in`); selecting `free` follows the rule above.
 
 ## Service Functions
 
@@ -814,9 +815,9 @@ stateDiagram-v2
     [*] --> write: create or edit via ReservationFormDialog
     write --> confirmed: "table reserved (form default)"
     write --> checked_in: "table occupied"
-    write --> terminal: "table free (terminal edit)"
+    write --> terminal: "edit to free after the guests came, or terminal edit"
     write --> other_active: "direct status write"
-    write --> waiting: "wait-list add or live edit to free table -> detach"
+    write --> waiting: "wait-list add, or edit to free before the guests came -> detach"
     waiting --> write: "generic updateReservation(status)"
     confirmed --> write: "generic updateReservation(status)"
     checked_in --> write: "generic updateReservation(status)"

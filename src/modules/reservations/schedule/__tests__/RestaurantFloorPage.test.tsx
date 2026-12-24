@@ -1,4 +1,4 @@
-import {describe, expect, test, vi, beforeEach} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {MemoryRouter, Route, Routes, useLocation, useNavigate} from 'react-router-dom';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
@@ -9,8 +9,8 @@ const mocks = vi.hoisted(() => ({
     layout: vi.fn(),
     bookings: [] as Array<Record<string, unknown>>,
     bookingsLoading: false,
-    event: null as {name: string} | null,
-    eventHolds: {bookings: [] as Array<Record<string, unknown>>, startsAt: null as number | null},
+    event: null as {id: string; name: string; floorMapSnapshotId?: string} | null,
+    eventHolds: {bookings: [] as Array<Record<string, unknown>>, planned: [] as Array<Record<string, unknown>>, startsAt: null as number | null},
     can: vi.fn(),
     update: vi.fn(),
     query: vi.fn(),
@@ -21,8 +21,10 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => ({id: 'venue', organizationId: 'org'}),
 }));
-vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: () => ({activeEvent: mocks.event, now: Date.now()})}));
-vi.mock('@/hooks/useTableHolds', () => ({useEventHolds: () => mocks.eventHolds}));
+vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: () => ({activeEvent: mocks.event, hours: {timeZone: 'UTC'}, now: Date.now()})}));
+vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useEventHolds: () => mocks.eventHolds,
+}));
 vi.mock('@/hooks/venues.hooks', () => ({
     useVenue: () => ({data: {timeZone: 'UTC'}}),
 }));
@@ -35,6 +37,9 @@ vi.mock('@/hooks/tables.hooks', () => ({
     useTablesByFloorMap: () => ({data: [{id: 'table', label: 'Table 1', capacity: 4},
         ...(mocks.dual ? [{id: 'upper', label: 'Table 2', capacity: 4, level: 2}] : [])]}),
 }));
+vi.mock('@/hooks/eventFloorMaps.hooks', () => ({
+    useEventFloorMap: (id?: string) => ({data: id ? {originalFloorMapId: id.replace('-copy', '')} : undefined}),
+}));
 vi.mock('@/hooks/guests.hooks', () => ({
     useGuestsByOrganization: () => ({data: [{id: 'guest', firstName: 'Alex', lastName: 'Smith'}]}),
 }));
@@ -44,6 +49,8 @@ vi.mock('@/hooks/users.hooks', () => ({
 vi.mock('@/hooks/reservations.hooks', () => ({
     useScheduleReservations: (...args: unknown[]) => { mocks.query(...args); return {data: mocks.bookings, isLoading: mocks.bookingsLoading}; },
     useUpdateServiceReservation: () => ({mutateAsync: mocks.update}),
+    useUpdateReservation: () => ({mutateAsync: mocks.update}),
+    useReservationsByEvent: () => ({}),
 }));
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: () => ({can: mocks.can}),
@@ -70,8 +77,15 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
     },
 }));
 vi.mock('@modules/reservations/schedule/components/RestaurantBookingDialog', () => ({
-    default: ({tableId, reservation, onSaved}: {tableId: string; reservation?: unknown; onSaved: (status: string) => void}) =>
-        <div>Booking for {tableId}{reservation && <button onClick={() => onSaved('completed')}>Save as Free</button>}</div>,
+    default: ({tableId, reservation, hint, seatableEvent, onSaved}: {tableId: string; reservation?: unknown; hint?: string;
+        seatableEvent?: {name: string} | null; onSaved: (status: string) => void}) =>
+        <div>Booking for {tableId}<p>{hint}</p><p>Guests of {seatableEvent?.name ?? 'nobody'}</p>{reservation && <button onClick={() => onSaved('completed')}>Save as Free</button>}</div>,
+}));
+
+vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
+    default: ({eventId, tableLabel, existingReservation, onSaved, onClose}: {
+        eventId: string; tableLabel: string; existingReservation: {id: string}; onSaved: () => void; onClose: () => void;
+    }) => <div>Event form {eventId} {tableLabel} {existingReservation.id}<button onClick={() => { onSaved(); onClose(); }}>Save event booking</button></div>,
 }));
 
 import {PermissionAction} from '@/utils/permission';
@@ -107,12 +121,25 @@ describe('RestaurantFloorPage', () => {
         mocks.bookings = [];
         mocks.bookingsLoading = false;
         mocks.event = null;
-        mocks.eventHolds = {bookings: [], startsAt: null};
+        mocks.eventHolds = {bookings: [], planned: [], startsAt: null};
         mocks.can.mockReturnValue(true);
         mocks.canvas.mockClear();
         mocks.highlight.mockClear();
         mocks.update.mockReset();
         mocks.query.mockClear();
+        // Most bookings below are on January 15; without a check-in a booking loses its table two hours after its time.
+        vi.setSystemTime(Date.parse('2026-01-14T09:00:00Z'));
+    });
+
+    it.each([['floor-copy', 'Gala'], ['terrace-copy', 'nobody']])('offers event guests a table only on the floor of their event (%s)', (floorMapSnapshotId, name) => {
+        mocks.event = {id: 'gala', name: 'Gala', floorMapSnapshotId};
+        renderFloor('/operations/reservations/floor/floor/tables/table/add?date=2026-01-15');
+
+        expect(screen.getByText(`Guests of ${name}`)).toBeInTheDocument();
+    });
+
+    afterEach(() => {
+        vi.useRealTimers();
     });
 
     test('opens the highlighted table upstairs and keeps the work date when switching levels', () => {
@@ -207,52 +234,90 @@ describe('RestaurantFloorPage', () => {
         expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
     });
 
-    test('books the same table for another time from its details', async () => {
-        mocks.bookings = [{id: 'booking', bookingType: 'service', tableId: 'table', guestId: 'guest',
-            serviceDate: '2026-01-01', status: 'confirmed', guestsCount: 2, startsAt: '2026-01-01T12:00:00Z', endsAt: '2026-01-01T13:00:00Z'}];
-        renderFloor('/operations/reservations/floor/floor?date=2026-01-01');
-        fireEvent.click(screen.getByText('Select table'));
-        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', {name: 'Add reservation'}));
-        expect(await screen.findByText('Booking for table')).toBeInTheDocument();
-        expect(screen.getByTestId('location')).toHaveTextContent('/tables/table/add');
-    });
-
-    test('offers no second booking without the create permission', () => {
-        mocks.can.mockImplementation((_resource: string, action: number) => action !== PermissionAction.CREATE);
-        mocks.bookings = [{id: 'booking', bookingType: 'service', tableId: 'table', guestId: 'guest',
-            serviceDate: '2026-01-01', status: 'confirmed', guestsCount: 2, startsAt: '2026-01-01T12:00:00Z', endsAt: '2026-01-01T13:00:00Z'}];
-        renderFloor('/operations/reservations/floor/floor?date=2026-01-01');
-        fireEvent.click(screen.getByText('Select table'));
-        expect(screen.getByText('Reservation Details')).toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: 'Add reservation'})).not.toBeInTheDocument();
-    });
-
     describe('today', () => {
-        const today = new Date().toISOString().slice(0, 10);
-        const seated = (hoursAgo: number) => ({id: 'booking', bookingType: 'service', tableId: 'table', guestId: 'guest', serviceDate: today,
-            status: 'checked_in', guestsCount: 2, startsAt: new Date(Date.now() - hoursAgo * 3_600_000).toISOString(), endsAt: null});
+        const today = '2026-01-14';
+        const service = (startsAt: string, extra = {}) => ({id: 'dinner', bookingType: 'service', tableId: 'table', guestId: 'guest', serviceDate: today,
+            status: 'checked_in', guestsCount: 2, startsAt: `${today}T${startsAt}:00Z`, endsAt: null, ...extra});
+        const party = {id: 'party', eventId: 'event', tableId: 'table', guestId: 'guest', status: 'confirmed', guestsCount: 3, date: today, time: '21:00'};
+        const showParty = () => {
+            mocks.event = {id: 'event', name: 'Neon Night'};
+            mocks.eventHolds = {bookings: [party], planned: [party], startsAt: Date.parse(`${today}T21:00:00Z`)};
+        };
 
-        test('gives a table back two hours after the booking started', () => {
-            mocks.bookings = [seated(1.9)];
+        beforeEach(() => {
+            vi.setSystemTime(Date.parse(`${today}T20:00:00Z`));
+        });
+
+        test('leaves guests at their table until somebody frees it, and gives up a booking after two hours without them', () => {
+            mocks.bookings = [service('12:00')];
             const {unmount} = renderFloor();
             expect(mocks.canvas).toHaveBeenLastCalledWith({table: 'occupied'});
             unmount();
 
-            mocks.bookings = [seated(2.1)];
+            mocks.bookings = [service('18:01', {status: 'confirmed'})];
+            const second = renderFloor();
+            expect(mocks.canvas).toHaveBeenLastCalledWith({table: 'reserved'});
+            second.unmount();
+
+            mocks.bookings = [service('18:00', {status: 'confirmed'})];
             renderFloor();
             expect(mocks.canvas).toHaveBeenLastCalledWith({});
         });
 
-        test('says for which event a table is taken instead of opening the booking form', () => {
-            mocks.event = {name: 'Neon Night'};
-            mocks.eventHolds = {bookings: [{id: 'party', eventId: 'event', tableId: 'table', status: 'confirmed'}],
-                startsAt: Date.parse(`${today}T21:00:00Z`)};
+        test('opens and checks in guests who booked the table for the event', async () => {
+            showParty();
+            mocks.update.mockResolvedValue(undefined);
             renderFloor();
             expect(mocks.canvas).toHaveBeenLastCalledWith({table: 'reserved'});
             fireEvent.click(screen.getByText('Select table'));
+            expect(screen.getByText('Neon Night')).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Check'}));
+
+            expect(await screen.findByText('Reservation checked in.')).toBeInTheDocument();
+            expect(mocks.update).toHaveBeenCalledWith({reservationId: 'party', data: {status: 'checked_in'}});
+        });
+
+        test('edits an event booking in the form of the event', async () => {
+            showParty();
+            renderFloor();
+            fireEvent.click(screen.getByText('Select table'));
+            fireEvent.click(screen.getByRole('button', {name: 'Edit reservation'}));
+
+            expect(screen.getByText(/Event form event Table 1 party/)).toBeInTheDocument();
+            expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
+            fireEvent.click(screen.getByText('Save event booking'));
+
+            expect(await screen.findByText('Reservation updated.')).toBeInTheDocument();
+            expect(screen.queryByText(/Event form/)).not.toBeInTheDocument();
+            await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/\/floor\/floor\?/));
+        });
+
+        test('lists the guests at the table together with those who booked it for the event, each with its own form', () => {
+            showParty();
+            mocks.bookings = [service('12:00')];
+            const {unmount} = renderFloor();
+            expect(mocks.canvas).toHaveBeenLastCalledWith({table: 'occupied'});
+            fireEvent.click(screen.getByText('Select table'));
+
+            expect(screen.getByText('Table Table 1')).toBeInTheDocument();
+            expect(screen.getByText('Neon Night')).toBeInTheDocument();
+            fireEvent.click(screen.getAllByRole('button', {name: 'Edit'})[1]!);
+            expect(screen.getByText(/Event form event Table 1 party/)).toBeInTheDocument();
+            unmount();
+
+            renderFloor();
+            fireEvent.click(screen.getByText('Select table'));
+            fireEvent.click(screen.getAllByRole('button', {name: 'Edit'})[0]!);
+            expect(screen.getByText('Booking for table')).toBeInTheDocument();
+        });
+
+        test('says that a table is booked for the event later before somebody books it', () => {
+            showParty();
+            mocks.eventHolds.bookings = [];
+            renderFloor();
+            fireEvent.click(screen.getByText('Select table'));
+
             expect(screen.getByText('Table Table 1 is booked for Neon Night from 21:00.')).toBeInTheDocument();
-            expect(screen.queryByText('Booking for table')).not.toBeInTheDocument();
         });
     });
 

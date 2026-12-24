@@ -280,6 +280,23 @@ describe('Dashboard', () => {
         expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);
     });
 
+    test('links to the schedule in day to day, only for roles that may open it', () => {
+        const scheduleLink = () => screen.queryByRole('link', {name: 'Open schedule'});
+        const day = renderDashboard();
+        expect(scheduleLink()).toHaveAttribute('href', '/operations/schedule');
+        day.unmount();
+
+        mockUsePermissionGate.mockReturnValue(createDenyAllGate());
+        const denied = renderDashboard();
+        expect(scheduleLink()).not.toBeInTheDocument();
+        denied.unmount();
+
+        mockUsePermissionGate.mockReturnValue(createPermissionGate());
+        mockUseDashboardOverview.mockReturnValue(activeOverview);
+        renderDashboard();
+        expect(scheduleLink()).not.toBeInTheDocument();
+    });
+
     test('DashboardRoot reserves mobile bottom nav clearance with a safe-area-aware fallback pair', () => {
         renderDashboard();
 
@@ -353,8 +370,7 @@ describe('Dashboard', () => {
         // Header: event row hidden, day row always visible, subtitle without "snapshot"
         expect(screen.queryByText('Neon Night')).not.toBeInTheDocument();
         expect(screen.queryByTestId('EventOutlinedIcon')).not.toBeInTheDocument();
-        expect(screen.getByTestId('CalendarMonthOutlinedIcon')).toBeInTheDocument();
-        expect(screen.getByText(/Today's operations/)).toBeInTheDocument();
+        expect(within(screen.getByText(/Today's operations/).parentElement!).getByTestId('CalendarMonthOutlinedIcon')).toBeInTheDocument();
         expect(screen.queryByText(/snapshot/)).not.toBeInTheDocument();
     });
 
@@ -405,6 +421,7 @@ describe('Dashboard', () => {
             renderDashboard();
 
             expect(screen.getByRole('button', {name: /^Day to day/})).toHaveAttribute('aria-pressed', 'true');
+            expect(screen.getAllByRole('link', {name: 'Open schedule'})).toHaveLength(1);
             fireEvent.click(screen.getByRole('button', {name: /^Event Neon Night/}));
             expect(setTab).toHaveBeenCalledWith('event');
         });
@@ -416,8 +433,8 @@ describe('Dashboard', () => {
             renderDashboard();
 
             expect(screen.getByRole('button', {name: /^Day to day/})).toBeDisabled();
-            // An event that has not started says when it does.
-            expect(screen.getByText(/^Starts .+ · \d{2}:\d{2}$/)).toBeInTheDocument();
+            // The tab says when the event starts; until then these are not today's operations.
+            expect(screen.queryByText(/Today's operations/)).not.toBeInTheDocument();
         });
 
         test('keeps the day to day open and closes the event tab when tonight is cancelled', () => {

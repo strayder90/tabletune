@@ -6,7 +6,6 @@ import {
     EditOutlined,
     GroupRounded,
     PersonOutlined,
-    TableRestaurantOutlined,
 } from '@mui/icons-material';
 
 import CardMenu from '@modules/app/components/CardMenu';
@@ -20,15 +19,10 @@ import {formatDateTime} from '@utils/date-utils';
 
 interface ReservationTableProps {
     reservations: ReservationDisplayData[];
-    showServiceDetails?: boolean;
     onSelect: (id: string) => void;
     onEdit?: (id: string) => void;
     onDelete?: (id: string) => void;
 }
-
-const TABLE_COLUMN: DataColumn<ReservationDisplayData> = {
-    label: 'Table', from: 'md', Icon: TableRestaurantOutlined, render: (r) => r.tableLabel,
-};
 
 const BOOKING_COLUMNS: DataColumn<ReservationDisplayData>[] = [
     {label: 'Time', Icon: AccessTimeRounded, render: (r) => r.time},
@@ -43,15 +37,13 @@ const DETAIL_COLUMNS: DataColumn<ReservationDisplayData>[] = [
     {label: 'Status', render: (r) => <ReservationStatusPill status={r.status} />},
 ];
 
-function ReservationTable({reservations, showServiceDetails = false, onSelect, onEdit, onDelete}: ReservationTableProps) {
+function ReservationTable({reservations, onSelect, onEdit, onDelete}: ReservationTableProps) {
     const columns: DataColumn<ReservationDisplayData>[] = [
         {label: 'Name', render: (r) => r.guestName},
         // The day the guests come, unlike Created At.
         {label: 'Date', Icon: CalendarTodayRounded, render: (r) => r.date},
-        ...(showServiceDetails ? [TABLE_COLUMN] : []),
         ...BOOKING_COLUMNS,
-        // The extra date of a restaurant list takes its place on a small tablet.
-        {label: 'Tag', from: showServiceDetails ? 'md' : undefined, render: (r) => r.tag && <ReservationTagChip tag={r.tag} />},
+        {label: 'Tag', render: (r) => r.tag && <ReservationTagChip tag={r.tag} />},
         ...DETAIL_COLUMNS,
     ];
 

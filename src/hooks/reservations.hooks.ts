@@ -2,6 +2,7 @@ import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
 import type {QueryClient, UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as reservationService from '@/services/reservations';
+import type {AssignScheduledScope} from '@/services/reservation-transactions';
 import {FirestoreServiceError} from '@/services/errors';
 import type {
     Reservation,
@@ -18,6 +19,13 @@ import {reservationKeys} from '@/hooks/queryKeys';
 import {useEventsByVenue, useEventsByOrganization, useEvent} from '@/hooks/events.hooks';
 import {useEventVisibility} from '@/hooks/useEventVisibility';
 import {filterItemsOfVisibleEvents} from '@/utils/eventVisibility';
+
+interface UpdateReservationVariables {
+    reservationId: string;
+    data: UpdateReservationInput;
+    /** Set when a guest without a table is given one: refused if somebody else was faster. */
+    assignScheduled?: AssignScheduledScope;
+}
 
 function invalidateReservationQueries(client: QueryClient, reservationId: string): void {
     void client.invalidateQueries({queryKey: reservationKeys.detail(reservationId)});
@@ -303,17 +311,18 @@ export function useCreateReservationWithTableAssignment(): UseMutationResult<
 export function useUpdateReservation(): UseMutationResult<
     void,
     FirestoreServiceError,
-    {reservationId: string; data: UpdateReservationInput}
+    UpdateReservationVariables
 > {
     const queryClient = useQueryClient();
 
     return useMutation<
         void,
         FirestoreServiceError,
-        {reservationId: string; data: UpdateReservationInput}
+        UpdateReservationVariables
     >({
-        mutationFn: ({reservationId, data}) =>
-            reservationService.updateReservation(reservationId, data),
+        mutationFn: ({reservationId, data, assignScheduled}) => assignScheduled
+            ? reservationService.updateReservation(reservationId, data, assignScheduled)
+            : reservationService.updateReservation(reservationId, data),
         onSuccess: (_data, variables) => {
             invalidateReservationQueries(queryClient, variables.reservationId);
         },

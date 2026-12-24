@@ -23,6 +23,14 @@ describe('ScheduleGrid', () => {
         expect(area).toHaveFocus();
     });
 
+    it('shows a booking of the other business without opening it', () => {
+        render(<ScheduleGrid tables={tables} bookings={[{...booking, editable: false, bookedFor: 'Neon Night'}]} windowStart={0} windowEnd={120 * 60_000}
+            timeZone='UTC' now={NaN} intervalMinutes={30} onEdit={vi.fn()} onMove={vi.fn()} />);
+
+        expect(screen.getByRole('group', {name: 'Ada Lee, 2 guests, 00:00, Neon Night'})).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /Ada Lee/})).not.toBeInTheDocument();
+    });
+
     it('sorts table columns naturally and keeps bookings with their table', () => {
         render(<ScheduleGrid tables={[{id: 't10', label: 'T10', capacity: 4}, {id: 't42', label: 'T42', capacity: 4},
             {id: 't2', label: 'T2', capacity: 4}, {id: 't', label: 'T1', capacity: 4}, {id: 'unnamed', label: '', capacity: 4}]}

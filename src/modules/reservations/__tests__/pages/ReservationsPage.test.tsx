@@ -866,15 +866,20 @@ describe('ReservationsPage — route-based detail modal', () => {
         expect(screen.queryByTestId('mock-form-dialog')).not.toBeInTheDocument();
     });
 
-    test('handleCheckIn navigates back to /operations/reservations', () => {
+    test('goes back to the list once the check-in worked, and says why when the table is gone', () => {
         renderReservationsPage({
             params: {reservationId: 'res-1'},
             pathname: '/operations/reservations/res-1/details',
         });
 
-        const checkInButton = screen.getByRole('button', {name: 'Check'});
-        fireEvent.click(checkInButton);
+        fireEvent.click(screen.getByRole('button', {name: 'Check'}));
+        const {onSuccess, onError} = mockUpdateMutate.mock.lastCall![1];
 
+        act(() => onError(new Error('This table is already reserved during that time.')));
+        expect(screen.getByText('This table is already reserved during that time.')).toBeInTheDocument();
+        expect(mockNavigate).not.toHaveBeenCalledWith('/operations/reservations');
+
+        onSuccess();
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
     });
 

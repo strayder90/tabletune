@@ -187,8 +187,8 @@ Standard sticky header using the app-wide pattern. Always visible in all states 
 - Status color coding: free=gray stroke #9E9E9E, reserved=blue, occupied=orange — body
   always opaque neutral, status differentiated by stroke color
 - Table status is derived from reservations per event via `deriveTableStatusMap()` and the shared `useTableStatusMap()`
-  hook — not from the table doc `status` field. A restaurant booking that still holds a table shows it as occupied here
-  (`useDayToDayHolds`), and clicking it says until when; see [Which mode applies](restaurant-schedule.md#which-mode-applies).
+  hook — not from the table doc `status` field. Tables that are reserved or occupied in day to day show the same here
+  (`useDayToDayHolds`), and clicking one opens the details of those guests; see [Which mode applies](restaurant-schedule.md#which-mode-applies).
 - Table click routing: **reserved AND occupied** tables open `ReservationDetailModal` (the shared READ view); a free
   table opens `ReservationFormDialog` (create) — see Business Rules. Check In is withheld on an occupied table, so
   the two busy statuses open the *same modal with different actions*
@@ -228,10 +228,9 @@ alone — only Check In is withheld.
 The reservation's own status cannot decide this: `arrived` derives `occupied` at the table level while the modal's
 internal `!isCheckedIn` guard is still false, so the page-level gate is what hides Check In for `arrived` too.
 
-**No dead-end click.** The read view needs an ACTIVE reservation to render anything, so `handleTableClick` resolves a
-`details` suffix with no active reservation back to `add` and re-enters the permission ladder — a busy table carrying
-only stale `completed`/`cancelled` docs opens the create form (or does nothing at all when no write bit is held), never
-a `/details` URL that renders an empty modal.
+**No dead-end click.** Only reservations that still keep their table count (`useHeldReservations`), together with those of
+day to day; whoever sits at the table comes first. A table without any opens an empty create form, or nothing without
+CREATE. An `/edit` link to a table without a reservation of this event leads back to the floor.
 
 **Deep-link / refresh behavior:** Navigating directly to a table URL (or refreshing the page) renders `EventFloorPage`
 with the appropriate modal open — no prior state required.
@@ -313,13 +312,21 @@ away from the floor view.
    longer a click outcome; it is reached only by deep link or by the modal's Edit button. The shared create/edit dialog
    now offers a nullable **Phone Number** field and an optional **Email** on these floor deep links (blank phone
    input stores `null`); routing and permission behavior are unchanged, and both contact fields are stored on
-   `guestProfiles`, not on the reservation
+   `guestProfiles`, not on the reservation.
+   While guests of this event, or day-to-day guests of the same evening, still have no table, the form also shows
+   **Add scheduled reservation**: a switch with a Guest name search listing all of them, earliest first (name, time, guest
+   count) and under the headings Day to day and Event when there are both. Create then gives this table to the existing
+   reservation (Reserved → `confirmed`, Occupied → `checked_in`) instead of making a new one. It needs UPDATE, and is refused
+   when the guest got a table in the meantime (`assignScheduled`). Turning the switch off brings back what was typed.
+   A day-to-day guest stays a day-to-day booking; changing the time moves its end along (`moveServiceBooking`).
+   The switch and search are `ScheduledReservationField`, shared with the restaurant form
 8. **Check In write:** Check In calls `useUpdateReservation` → `{status: 'checked_in'}`, then navigates back to the
    plain floor route. Query invalidation re-derives table status, so the canvas stroke flips from blue (reserved) to
-   orange (occupied) automatically. Mutation errors are silent (no error UI), matching the ReservationsPage check-in
-   precedent. The modal closes only on success, so a failed check-in is not hidden as one
+   orange (occupied) automatically. The modal closes only on success; a failed check-in keeps it open and shows the reason.
+   The floor refreshes every 30 seconds
 9. **Hidden floor-plan action:** `ReservationDetailModal` renders with `hideFloorPlanAction` — the left "view floor
    plan / assign" icon button is suppressed (the user is already on the floor)
+10. **Freeing a table:** through Edit, see [Releasing a table](restaurant-schedule.md#releasing-a-table)
 
 ## Edge Cases
 
@@ -347,7 +354,7 @@ away from the floor view.
 | reserved, active reservation                     | UPDATE              | The same modal **with Edit and Check In**                                       |
 | occupied, active reservation                     | READ only           | `ReservationDetailModal` — no Edit, no Check In                                  |
 | occupied, active reservation                     | UPDATE              | The same modal **with Edit, no Check In** (the transition it performs is done)  |
-| reserved **or** occupied, only stale docs       | any                 | Falls back to `/add`; with no CREATE the click is a no-op (no navigation, selection untouched) |
+| reserved **or** occupied by day-to-day guests   | any                 | Their details with "Booked for: Day to day"; UPDATE adds Check In and Edit, which opens the restaurant form |
 | free                                             | any write bit       | `/add` — `ReservationFormDialog` in create mode                                  |
 | free, active reservation, no CREATE              | UPDATE              | `/details` — the CREATE-less fallback to the read view                          |
 | free                                             | READ only           | **Nothing.** No dialog, no navigation, selection left exactly as it was          |

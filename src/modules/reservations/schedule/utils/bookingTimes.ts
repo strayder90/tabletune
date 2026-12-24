@@ -1,5 +1,6 @@
 import {shiftScheduleDate} from '@modules/reservations/schedule/utils/scheduleLayout';
 import {instantToVenueParts, venueLocalToInstant} from '@/utils/venue-time';
+import type {ServiceReservation, UpdateServiceReservationInput} from '@/types/firestore';
 
 /** Venue-local `YYYY-MM-DDTHH:mm` of an instant, as the form's time fields use it. */
 export function localInput(instant: string, timeZone: string): string {
@@ -43,6 +44,25 @@ export function sameBookingInstant(input: string, timeZone: string, known: strin
     } catch {
         return false;
     }
+}
+
+/** New times for a booking after a form changed only its day or start: the length of the stay remains. */
+export function moveServiceBooking(
+    booking: Pick<ServiceReservation, 'serviceDate' | 'startsAt' | 'endsAt'>, date: string, time: string, timeZone: string
+): Pick<UpdateServiceReservationInput, 'serviceDate' | 'startsAt' | 'endsAt'> {
+    const shown = instantToVenueParts(booking.startsAt, timeZone);
+
+    if (shown.date === date && shown.time === time) return {};
+
+    const startsAt = venueLocalToInstant(date, time, timeZone);
+    const days = Math.round((Date.parse(date) - Date.parse(shown.date)) / 86_400_000);
+    const moved = Date.parse(startsAt) - Date.parse(booking.startsAt);
+
+    return {
+        serviceDate: shiftScheduleDate(booking.serviceDate, days),
+        startsAt,
+        endsAt: booking.endsAt ? new Date(Date.parse(booking.endsAt) + moved).toISOString() : null,
+    };
 }
 
 /**

@@ -1,6 +1,8 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 import {render, screen} from '@testing-library/react';
 
+import type {Event} from '@/types/firestore';
+
 const mocks = vi.hoisted(() => ({zone: undefined as string | undefined, user: {uid: 'user'} as {uid: string} | null,
     authInitialized: true, guestLoading: false, guestError: false, venueLoading: false,
     active: {id: 'venue' as string | undefined, organizationId: 'org', ownerId: 'user', isLoading: false, venuesResolved: true, venuesError: false}}));
@@ -9,7 +11,7 @@ vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => mocks.active,
 }));
 vi.mock('@/hooks/venues.hooks', () => ({
-    useVenue: () => ({data: mocks.venueLoading ? undefined : {id: 'venue', timeZone: mocks.zone}, isLoading: mocks.venueLoading}),
+    useVenue: () => ({data: mocks.venueLoading ? undefined : {id: 'venue', dayToDayBusiness: true, timeZone: mocks.zone}, isLoading: mocks.venueLoading}),
 }));
 vi.mock('@/hooks/floorMaps.hooks', () => ({
     useActiveFloorMap: () => ({data: {id: 'floor'}}),
@@ -27,8 +29,8 @@ vi.mock('@/hooks/users.hooks', () => ({
 vi.mock('@redux/hooks', () => ({useAppSelector: (selector: {name: string}) =>
     selector.name === 'selectAuthInitialized' ? mocks.authInitialized : mocks.user}));
 vi.mock('@modules/reservations/schedule/components/ScheduleReservationEditor', () => ({
-    default: ({initialTableId, notice, defaultTime}: {initialTableId: string; notice?: string; defaultTime: string}) => (
-        <div>{initialTableId} {defaultTime} {notice}</div>
+    default: ({initialTableId, notice, defaultTime, seatableEventDate}: {initialTableId: string; notice?: string; defaultTime: string; seatableEventDate?: string}) => (
+        <div>{initialTableId} {defaultTime} {notice}{seatableEventDate && <p>Event of {seatableEventDate}</p>}</div>
     ),
 }));
 
@@ -94,6 +96,14 @@ describe('RestaurantBookingDialog', () => {
         render(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
         expect(screen.getByText('table 08:00')).toBeTruthy();
         expect(screen.queryByText(/timezone is not configured/)).toBeNull();
+    });
+
+    it('offers the guests of an event after midnight on the evening before', () => {
+        mocks.zone = 'Europe/Paris';
+        const event = {id: 'party', startDate: '2026-06-11T01:00:00', endDate: '2026-06-11T08:00:00'} as Event;
+        render(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' seatableEvent={event} onClose={vi.fn()} />);
+
+        expect(screen.getByText('Event of 2026-06-10')).toBeInTheDocument();
     });
 
     it('uses the configured timezone without a warning', () => {

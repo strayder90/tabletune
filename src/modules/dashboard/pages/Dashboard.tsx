@@ -1,6 +1,6 @@
 import React, {useEffect, useMemo, useReducer} from 'react';
-import {useNavigate} from 'react-router-dom';
-import {AlertTitle, Box, Stack, Typography} from '@mui/material';
+import {Link, useNavigate} from 'react-router-dom';
+import {AlertTitle, Box, IconButton, Stack, Tooltip, Typography} from '@mui/material';
 import {CalendarMonthOutlined, EventBusyOutlined, EventOutlined} from '@mui/icons-material';
 
 import AppBanner from '@modules/app/components/AppBanner';
@@ -20,12 +20,12 @@ import RecentActivityCard from '@modules/dashboard/components/RecentActivityCard
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import {describeEventTime} from '@/utils/operations';
 import {formatOperationsDate, getGreeting, getTodaysDayName} from '@modules/dashboard/utils/dashboardEvents';
 import {computeLiveStatusRows, DASHBOARD_POLL_INTERVAL_MS} from '@modules/dashboard/utils/dashboardOverview';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {PermissionAction} from '@/utils/permission';
 import {DashboardRoot} from '@modules/dashboard/styles/Dashboard.styles';
 
 /** Columns shared by the heading row and the cards, so a heading lines up with the card below it. */
@@ -41,7 +41,7 @@ function Dashboard(): React.JSX.Element {
     const user = useAppSelector(selectUser);
     const {handleLogout, handleOpenEventFloor, isLoggingOut, logoutError} = useDashboardActions();
     const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
-    const {hasCapability} = usePermissionGate();
+    const {can, hasCapability} = usePermissionGate();
     const {
         venueId,
         dayToDayBusiness,
@@ -125,32 +125,50 @@ function Dashboard(): React.JSX.Element {
                 <Stack spacing={2.5}>
                     {!isLoading ? (
                         <Box data-testid='dashboard-header-row' sx={DASHBOARD_COLUMNS_SX}>
-                            <Stack spacing={2.5} sx={{minWidth: 0}}>
-                                <Stack spacing={0.2} sx={{minWidth: 0}}>
-                                    <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
-                                        {'Overview'}
-                                    </Typography>
-
-                                    {hasActiveEvent ? (
-                                        <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
-                                            <EventOutlined sx={{fontSize: 18, color: 'text.disabled', flexShrink: 0}} />
-                                            <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600}}>
-                                                {activeEvent?.name}
-                                            </Typography>
-                                        </Stack>
-                                    ) : null}
-
-                                    <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
-                                        <CalendarMonthOutlined sx={{fontSize: 15, color: 'text.disabled', flexShrink: 0}} />
-                                        <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                                            {activeEvent && !mode.isEventLive
-                                                ? `Starts ${describeEventTime(activeEvent, mode.hours, mode.now)}`
-                                                : `${todaysDayName} — Today's operations`}
+                            {/* Only an event has a second column here, for the feed heading. */}
+                            <Stack spacing={2.5} sx={{minWidth: 0, gridColumn: hasActiveEvent ? undefined : '1 / -1'}}>
+                                {/* Without an event there are no tabs, and the calendar stands beside the title instead. */}
+                                <Stack direction={operations.showTabs ? 'column' : 'row'} spacing={2.5}>
+                                    <Stack spacing={0.2} sx={{minWidth: 0}}>
+                                        <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
+                                            {'Overview'}
                                         </Typography>
+
+                                        {hasActiveEvent ? (
+                                            <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
+                                                <EventOutlined sx={{fontSize: 18, color: 'text.disabled', flexShrink: 0}} />
+                                                <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600}}>
+                                                    {activeEvent?.name}
+                                                </Typography>
+                                            </Stack>
+                                        ) : null}
+
+                                        {(!hasActiveEvent || mode.isEventLive) && (
+                                            <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
+                                                <CalendarMonthOutlined sx={{fontSize: 15, color: 'text.disabled', flexShrink: 0}} />
+                                                <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                                                    {`${todaysDayName} — Today's operations`}
+                                                </Typography>
+                                            </Stack>
+                                        )}
+                                    </Stack>
+
+                                    <Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', flexGrow: 1}}>
+                                        <OperationsTabs mode={mode} operations={operations} todayOnly />
+                                        {showRestaurant && can('schedule', PermissionAction.READ) && (
+                                            <Tooltip title='Open schedule' placement='top-end' arrow describeChild slotProps={{tooltip: {sx: {fontSize: '0.8rem'}}}}>
+                                                {/* The icon itself ends level with what it stands beside, near the card below. On phones it is centred on the tabs. */}
+                                                <IconButton component={Link} to='/operations/schedule' aria-label='Open schedule'
+                                                    sx={{color: 'common.white', width: 44, height: 44, flexShrink: 0, ml: 'auto',
+                                                        ...(operations.showTabs
+                                                            ? {alignSelf: {sm: 'flex-end'}, mb: {sm: '-10px'}}
+                                                            : {alignSelf: 'flex-end', mb: '-10px'})}}>
+                                                    <CalendarMonthOutlined />
+                                                </IconButton>
+                                            </Tooltip>
+                                        )}
                                     </Stack>
                                 </Stack>
-
-                                <OperationsTabs mode={mode} operations={operations} todayOnly />
                                 <VenueTimeNotice withLink />
                             </Stack>
 

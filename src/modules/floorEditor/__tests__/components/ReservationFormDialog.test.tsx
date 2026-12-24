@@ -23,12 +23,20 @@ const mockUseUsersByOrganization = vi.hoisted(() => vi.fn());
 const mockUseUser = vi.hoisted(() => vi.fn());
 const mockUseVenue = vi.hoisted(() => vi.fn());
 const mockUseEventsByVenue = vi.hoisted(() => vi.fn());
+const mockUseReservationsByEvent = vi.hoisted(() => vi.fn());
+const mockUseServiceReservations = vi.hoisted(() => vi.fn());
+const mockEventStart = vi.hoisted(() => ({value: ''}));
+const mockUpdateServiceReservationMutateAsync = vi.hoisted(() => vi.fn());
+const mockUseGuestsByOrganization = vi.hoisted(() => vi.fn());
 
 vi.mock('@/redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
 }));
 
 vi.mock('@/hooks/reservations.hooks', () => ({
+    useReservationsByEvent: (...args: unknown[]) => mockUseReservationsByEvent(...args),
+    useServiceReservations: (...args: unknown[]) => mockUseServiceReservations(...args),
+    useUpdateServiceReservation: () => ({mutateAsync: mockUpdateServiceReservationMutateAsync, isPending: false}),
     useUpdateReservation: (...args: unknown[]) => mockUseUpdateReservation(...args),
     useMoveReservationToWaitingList: (...args: unknown[]) => mockUseMoveReservationToWaitingList(...args),
     useCreateReservationWithTableAssignment: (...args: unknown[]) => mockUseCreateReservationWithTableAssignment(...args),
@@ -39,6 +47,7 @@ vi.mock('@/hooks/guests.hooks', () => ({
     useFindOrCreateGuest: (...args: unknown[]) => mockUseFindOrCreateGuest(...args),
     useGuest: (...args: unknown[]) => mockUseGuest(...args),
     useUpdateGuest: (...args: unknown[]) => mockUseUpdateGuest(...args),
+    useGuestsByOrganization: (...args: unknown[]) => mockUseGuestsByOrganization(...args),
 }));
 
 vi.mock('@/hooks/users.hooks', () => ({
@@ -52,6 +61,7 @@ vi.mock('@/hooks/venues.hooks', () => ({
 
 vi.mock('@/hooks/events.hooks', () => ({
     useEventsByVenue: (...args: unknown[]) => mockUseEventsByVenue(...args),
+    useEvent: (id: string | null) => ({data: id ? {id, name: 'Neon Night', startDate: mockEventStart.value, endDate: ''} : undefined}),
 }));
 
 // The dialog re-asserts the `reservations` DELETE bit itself (it is opened from
@@ -263,6 +273,10 @@ describe('ReservationFormDialog', () => {
         mockUseFindOrCreateGuest.mockReturnValue({mutateAsync: mockFindOrCreateGuestMutateAsync, isPending: false});
         mockUseUpdateGuest.mockReturnValue({mutateAsync: mockUpdateGuestMutateAsync, isPending: false});
         mockUseGuest.mockReturnValue({data: guestProfile});
+        mockUseReservationsByEvent.mockReturnValue({data: []});
+        mockUseServiceReservations.mockReturnValue({data: []});
+        mockEventStart.value = '2026-06-01T19:00:00';
+        mockUseGuestsByOrganization.mockReturnValue({data: [guestProfile]});
         mockUseUsersByOrganization.mockReturnValue({data: venueUsers});
         mockUseUser.mockReturnValue({data: null});
         mockUseVenue.mockReturnValue({data: {id: 'venue-001', ownerId: 'owner-001'}});
@@ -300,6 +314,142 @@ describe('ReservationFormDialog', () => {
         };
 
         expect(props.enableEventSelection).toBe(true);
+    });
+
+    // ── Seating a guest who is already booked for the event ──
+
+    describe('add scheduled reservation', () => {
+        const waitingGuest = {...existingReservation, id: 'res-wait', tableId: null, status: 'waiting', tag: 'vip', notes: 'Window'} as Reservation;
+        const switchName = /Add scheduled reservation/;
+        const openAdd = () => renderDialog({existingReservation: undefined});
+        const offer = (...data: Reservation[]) => mockUseReservationsByEvent.mockReturnValue({data});
+
+        async function choose(name: string): Promise<void> {
+            fireEvent.click(screen.getByRole('switch', {name: switchName}));
+            fireEvent.mouseDown(screen.getByRole('combobox', {name: /Guest name/}));
+            fireEvent.click(await screen.findByRole('option', {name}));
+        }
+
+        test.each([
+            ['2026-06-01T19:00:00', '2026-06-01'],
+            ['2026-06-02T01:00:00', '2026-06-01'],
+        ])('for an event at %s looks for the day-to-day guests of %s', (startDate, evening) => {
+            mockEventStart.value = startDate;
+            mockUseVenue.mockReturnValue({data: {id: 'venue-001', ownerId: 'owner-001', dayToDayBusiness: true, timeZone: 'UTC'}});
+            openAdd();
+
+            expect(mockUseServiceReservations).toHaveBeenLastCalledWith('org-001', 'venue-001', evening, evening);
+        });
+
+        test('is offered only when a guest of the event still has no table', () => {
+            offer(existingReservation, {...waitingGuest, status: 'cancelled'});
+            const {rerender} = openAdd();
+
+            expect(screen.queryByRole('switch', {name: switchName})).not.toBeInTheDocument();
+
+            offer(existingReservation, waitingGuest);
+            rerender(renderDialogJsx({existingReservation: undefined, tableLabel: 'T2'}));
+
+            expect(screen.getByRole('switch', {name: switchName})).toBeInTheDocument();
+        });
+
+        test('is not offered without the right to change reservations', () => {
+            mockGate.revoked.add(`reservations:${PermissionAction.UPDATE}`);
+            mockGate.revoked.add(`schedule:${PermissionAction.UPDATE}`);
+            offer(waitingGuest);
+            openAdd();
+
+            expect(screen.queryByRole('switch', {name: switchName})).not.toBeInTheDocument();
+        });
+
+        test('gives the table to the booked guest instead of making a second reservation', async () => {
+            offer(waitingGuest, {...waitingGuest, id: 'res-early', time: '18:00', guestsCount: 1});
+            openAdd();
+            fireEvent.click(screen.getByRole('switch', {name: switchName}));
+
+            expect(screen.queryByLabelText(/First Name/)).not.toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Create'})).toBeDisabled();
+
+            fireEvent.mouseDown(screen.getByRole('combobox', {name: /Guest name/}));
+            const options = await screen.findAllByRole('option');
+
+            expect(options.map((option) => option.textContent)).toEqual(['Ada Lovelace - 18:00 - 1 guest', 'Ada Lovelace - 19:30 - 4 guests']);
+            fireEvent.click(options[1]!);
+            fireEvent.change(screen.getByLabelText(/^Phone Number$/), {target: {value: '+1-555-0199'}});
+            await clickCreate();
+
+            await waitFor(() => expect(mockOnClose).toHaveBeenCalledTimes(1));
+            expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
+                reservationId: 'res-wait',
+                data: {tableId: 'table-001', status: 'confirmed', guestsCount: 4, notes: 'Window', date: '2026-06-01', time: '19:30',
+                    reservedBy: 'staff-001', tag: 'vip'},
+                assignScheduled: {organizationId: 'org-001', venueId: 'venue-001', eventId: 'event-001'},
+            });
+            expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({guestId: 'guest-001', data: {phoneNumber: '+1-555-0199', email: ''}});
+            expect(mockCreateReservationMutateAsync).not.toHaveBeenCalled();
+            expect(mockFindOrCreateGuestMutateAsync).not.toHaveBeenCalled();
+        });
+
+        test('lists the day-to-day guests of that day too and keeps them a day-to-day booking', async () => {
+            mockUpdateServiceReservationMutateAsync.mockReset().mockResolvedValue(undefined);
+            mockUseVenue.mockReturnValue({data: {id: 'venue-001', ownerId: 'owner-001', dayToDayBusiness: true, timeZone: 'UTC'}});
+            mockUseServiceReservations.mockReturnValue({data: [{
+                ...waitingGuest, id: 'res-day', eventId: null, bookingType: 'service', date: undefined, time: undefined, tag: null, notes: '',
+                guestsCount: 2, serviceDate: '2026-06-01', startsAt: '2026-06-01T18:15:00.000Z', endsAt: '2026-06-01T20:15:00.000Z',
+            }]});
+            offer(waitingGuest);
+            openAdd();
+            fireEvent.click(screen.getByRole('switch', {name: switchName}));
+            fireEvent.mouseDown(screen.getByRole('combobox', {name: /Guest name/}));
+
+            expect((await screen.findAllByRole('option')).map((option) => option.textContent))
+                .toEqual(['Ada Lovelace - 18:15 - 2 guests', 'Ada Lovelace - 19:30 - 4 guests']);
+            expect(screen.getByText('Event')).toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole('option', {name: /18:15/}));
+            fireEvent.change(getPickerInput('Time'), {target: {value: '19:00'}});
+            await clickCreate();
+
+            await waitFor(() => expect(mockOnClose).toHaveBeenCalledTimes(1));
+            expect(mockUpdateServiceReservationMutateAsync).toHaveBeenCalledWith({
+                reservationId: 'res-day',
+                data: {tableId: 'table-001', status: 'confirmed', guestsCount: 2, notes: '', reservedBy: 'staff-001',
+                    serviceDate: '2026-06-01', startsAt: '2026-06-01T19:00:00.000Z', endsAt: '2026-06-01T21:00:00.000Z'},
+                assignScheduled: {organizationId: 'org-001', venueId: 'venue-001'},
+            });
+            expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
+        });
+
+        test('gives back what was typed when the switch is turned off again', async () => {
+            offer(waitingGuest);
+            openAdd();
+            fireEvent.change(screen.getByLabelText(/First Name/), {target: {value: 'Grace'}});
+            await choose('Ada Lovelace - 19:30 - 4 guests');
+            expect(screen.getByLabelText(/^Guests/)).toHaveValue(4);
+
+            fireEvent.click(screen.getByRole('switch', {name: switchName}));
+
+            expect(screen.getByLabelText(/First Name/)).toHaveValue('Grace');
+            expect(screen.getByLabelText(/^Guests/)).toHaveValue(1);
+            await waitFor(() => expect(screen.getByRole('button', {name: 'Create'})).toBeDisabled());
+        });
+
+        test('stays open with the reason when somebody else was faster, and starts clean at the next table', async () => {
+            mockUpdateReservationMutateAsync.mockRejectedValue(new Error('This scheduled reservation is no longer available for assignment.'));
+            offer(waitingGuest);
+            const {rerender} = openAdd();
+            await choose('Ada Lovelace - 19:30 - 4 guests');
+            await clickCreate();
+
+            expect(await screen.findByText(/no longer available/)).toBeInTheDocument();
+            expect(mockOnClose).not.toHaveBeenCalled();
+
+            rerender(renderDialogJsx({existingReservation: undefined, open: false}));
+            rerender(renderDialogJsx({existingReservation: undefined, tableId: 'table-002'}));
+
+            expect(screen.getByRole('switch', {name: switchName})).not.toBeChecked();
+            expect(screen.getByLabelText(/First Name/)).toHaveValue('');
+        });
     });
 
     // ── Edit mode: status lifecycle mapping ──
@@ -360,24 +510,25 @@ describe('ReservationFormDialog', () => {
         expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
 
-    test('occupied reservation edited to Free detaches (move hook called, update not)', async () => {
+    test.each(['checked_in', 'arrived'] as const)('completes a reservation of %s guests when their table is set to Free', async (status) => {
         renderDialog({
-            existingReservation: {...existingReservation, status: 'checked_in'},
+            existingReservation: {...existingReservation, status},
         });
 
-        // checked_in maps to occupied in the form
         await selectStatus('Free');
+        fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: '5'}});
         await clickSave();
 
         await waitFor(() => {
-            expect(mockMoveReservationToWaitingListMutateAsync).toHaveBeenCalledTimes(1);
+            expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
         });
 
-        expect(mockMoveReservationToWaitingListMutateAsync).toHaveBeenCalledWith({
+        expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
             reservationId: 'res-001',
-            extraUpdates: expect.objectContaining({guestsCount: 4}),
+            data: expect.objectContaining({status: 'completed', guestsCount: 5}),
         });
-        expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
+        expect(mockMoveReservationToWaitingListMutateAsync).not.toHaveBeenCalled();
+        expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
 
     test('guest-name change on a Free edit fires guest update AND move hook (two writes, onClose once)', async () => {
@@ -1438,6 +1589,15 @@ describe('ReservationFormDialog', () => {
             reservationId: 'res-001',
             data: expect.objectContaining({date: '2026-06-02'}),
         });
+    });
+
+    test('a closing add form stays an add form, whatever the page passes in the meantime', () => {
+        const {rerender} = renderDialog({existingReservation: undefined});
+        rerender(renderDialogJsx({open: false, existingReservation, tableId: undefined, tableLabel: ''}));
+
+        expect(screen.getByText('New Reservation')).toBeInTheDocument();
+        expect(screen.getByText('T1')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Delete'})).not.toBeInTheDocument();
     });
 
     test('renders no table subline when a table id is absent but not in wait-list mode', () => {

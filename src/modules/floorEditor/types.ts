@@ -488,4 +488,5 @@ export interface ReservationFormDialogProps {
     /** Whose DELETE bit offers Delete: the page the dialog is opened from. Default `reservations`. */
     permissionResource?: 'reservations' | 'schedule';
     onSaved?: () => void;
+    onDeleted?: () => void;
 }

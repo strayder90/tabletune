@@ -18,7 +18,7 @@ import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
-import {useDayToDayHolds} from '@/hooks/useTableHolds';
+import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import {FirestoreServiceError} from '@/services/errors';
 import {describeDayToDayHold} from '@/utils/operations';
@@ -61,7 +61,8 @@ function AssignTablePage(): React.JSX.Element {
     const {tables, canvasProps, hasSecondLevel, level, setLevel} = useEventZoneLayout(
         eventFloorMap?.canvasData, venueId, floorMapId, floorMapData, liveTables, reservation?.tableId);
 
-    const {data: existingReservations} = useReservationsByEvent(eventId, organizationId);
+    const {data: eventReservations} = useReservationsByEvent(eventId, organizationId, {refetchInterval: 30_000});
+    const existingReservations = useHeldReservations(event, eventReservations);
     const dayToDayHolds = useDayToDayHolds(event);
     const tableStatusOverride = useTableStatusMap(existingReservations, dayToDayHolds);
 
@@ -89,8 +90,8 @@ function AssignTablePage(): React.JSX.Element {
             setSnackbarMessage(null);
 
             if (status) {
-                const isOwnTable = existingReservations?.some((item) => item.id === reservationId && item.tableId === tableId);
-                const hasOtherBooking = existingReservations?.some((item) => item.id !== reservationId && item.tableId === tableId &&
+                const isOwnTable = existingReservations.some((item) => item.id === reservationId && item.tableId === tableId);
+                const hasOtherBooking = existingReservations.some((item) => item.id !== reservationId && item.tableId === tableId &&
                     ACTIVE_RESERVATION_STATUSES.includes(item.status));
 
                 if (isOwnTable && !hasOtherBooking) {

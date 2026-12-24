@@ -21,9 +21,11 @@ import {useActiveFloorMap, useFloorMap} from '@/hooks/floorMaps.hooks';
 import {tablesAtLevel, type FloorLevel} from '@/utils/floorLevels';
 import {useOperationalFloorLevel} from '@modules/floorEditor/hooks/useOperationalFloorLevel';
 import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
+import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useOperationsTab} from '@/hooks/useOperationsTab';
 import {useReservationMode} from '@/hooks/useReservationMode';
-import {eventBookingDefaults, getEventWindow} from '@/utils/operations';
+import {useDayToDayHolds} from '@/hooks/useTableHolds';
+import {eventBookingDefaults, getEventNight, getEventWindow} from '@/utils/operations';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
@@ -46,14 +48,16 @@ import ScheduleSummary from '@modules/reservations/schedule/components/ScheduleS
 import SchedulePeriodOverview from '@modules/reservations/schedule/components/SchedulePeriodOverview';
 import ScheduleReservationEditor from '@modules/reservations/schedule/components/ScheduleReservationEditor';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
-import DeleteReservationDialog from '@modules/reservations/components/DeleteReservationDialog';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 import {buildReservationDisplayData} from '@modules/reservations/types';
-import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
+import {ACTIVE_RESERVATION_STATUSES, keepsTable} from '@/services/reservation-availability';
 import type {RestaurantEditorDraft, RestaurantEditorReturn, ScheduleMove} from '@modules/reservations/schedule/types';
-import {getGuestSearchMatches, getScheduleBookings, getScheduleMetrics, getScheduleWindow, getServiceDayWindowOrNull, guestDisplayName, isScheduleVisible, reservationDate} from '@modules/reservations/schedule/utils/scheduleData';
+import {
+    getDayToDayBlocks, getEventBlocks, getGuestSearchMatches, getScheduleBookings, getScheduleMetrics, getScheduleWindow, getServiceDayWindowOrNull,
+    guestDisplayName, isScheduleVisible, reservationDate,
+} from '@modules/reservations/schedule/utils/scheduleData';
 import {defaultBookingStart} from '@modules/reservations/schedule/utils/bookingTimes';
-import {formatScheduleDate, formatScheduleTime, schedulePeriodDates, shiftSchedulePeriod} from '@modules/reservations/schedule/utils/scheduleLayout';
+import {formatScheduleDate, formatScheduleTime, schedulePeriodDates, shiftScheduleDate, shiftSchedulePeriod} from '@modules/reservations/schedule/utils/scheduleLayout';
 import type {ScheduleView} from '@modules/reservations/schedule/utils/scheduleLayout';
 
 function RestaurantSchedulePage() {
@@ -70,11 +74,10 @@ function RestaurantSchedulePage() {
     const [editor, setEditor] = useState<ServiceReservation | 'new' | null>(() => returning ? returning.reservation ?? 'new' : null);
     const [eventForm, setEventForm] = useState<{eventId: string; reservation?: Reservation} | null>(null);
     const [detailId, setDetailId] = useState<string | null>(null);
-    const [deletingId, setDeletingId] = useState<string | null>(null);
     const mode = useReservationMode();
     const {now} = mode;
     // The start of an event never pulls an open booking away.
-    const operations = useOperationsTab(mode, Boolean(editor || eventForm || detailId || deletingId));
+    const operations = useOperationsTab(mode, Boolean(editor || eventForm || detailId));
     // The editor is only for restaurant bookings; a draft can return here from the floor after the event started.
     const activeEvent = operations.tab === 'event' && editor === null ? operations.event : null;
     const eventFloor = useEventFloorMap(activeEvent?.floorMapSnapshotId);
@@ -133,10 +136,19 @@ function RestaurantSchedulePage() {
     const eventDate = activeEvent?.startDate.slice(0, 10);
     const date = selectedDate ?? eventDate ?? serviceToday;
     const dates = useMemo(() => schedulePeriodDates(date, view), [date, view]);
-    const reservationsQuery = useScheduleReservations(active.organizationId, active.id, dates[0]!, dates[dates.length - 1]!,
+    const reservationsQuery = useScheduleReservations(active.organizationId, active.id, dates[0]!,
+        // An event that starts after midnight has its guests on the next date.
+        activeEvent ? dates[dates.length - 1]! : shiftScheduleDate(dates[dates.length - 1]!, 1),
         {refetchInterval: 30_000, enabled: mode.isResolved && !mode.error,
-            context: activeEvent ? {kind: 'event', eventId: activeEvent.id} : {kind: 'service'}});
-    const reservations = (reservationsQuery.data ?? []).filter((item) => isScheduleVisible(item) &&
+            context: activeEvent ? {kind: 'event', eventId: activeEvent.id} : undefined});
+    const events = useEventsByVenue(active.id, active.organizationId);
+    const eventNight = (id: string) => {
+        const event = events.data?.find((item) => item.id === id);
+
+        return event ? getEventNight(event, mode.hours) : null;
+    };
+    const dayToDayHolds = useDayToDayHolds(activeEvent);
+    const reservations = (reservationsQuery.data ?? []).filter((item) => isScheduleVisible(item) && dates.includes(reservationDate(item)) &&
         (activeEvent ? item.bookingType !== 'service' && item.eventId === activeEvent.id : item.bookingType === 'service'));
     const allTables = (activeEvent ? eventSnapshot?.tables : undefined) ?? tableQuery.data ?? [];
     const hasSecondLevel = Boolean(activeEvent ? eventSnapshot ? eventSnapshot.secondLevel : !eventFloor.data?.canvasData && eventMap.data?.secondLevel : floor.data?.secondLevel);
@@ -151,13 +163,21 @@ function RestaurantSchedulePage() {
         return status === filters.status;
     });
     const day = filtered.filter((item) => reservationDate(item) === date);
-    const bookings = getScheduleBookings(day, guests, configuredZone && canMove, timeZone)
+    const eventWindow = activeEvent && date === eventDate ? getEventWindow(activeEvent, mode.hours) : null;
+    // The other business uses the same tables, so its bookings show too.
+    const otherBookings = activeEvent ? eventWindow ? getDayToDayBlocks(dayToDayHolds, guests, eventWindow) : []
+        : getEventBlocks((reservationsQuery.data ?? []).filter((item): item is Reservation => item.bookingType !== 'service' && eventNight(item.eventId) === date),
+            events.data ?? [], guests, mode.hours, now);
+    const bookings = getScheduleBookings(day, guests, configuredZone && canMove, timeZone, {venue: mode.hours, now})
         .map((booking) => ({...booking, editable: booking.editable && tables.some((table) => table.id === booking.tableId)}));
-    const bookedTableIds = new Set(reservations.filter((item) => reservationDate(item) === date &&
-        ACTIVE_RESERVATION_STATUSES.includes(item.status))
-        .map((item) => item.tableId));
+    const bookedTableIds = new Set([
+        ...otherBookings,
+        ...reservations.filter((item) => reservationDate(item) === date && ACTIVE_RESERVATION_STATUSES.includes(item.status) &&
+            (date < serviceToday || keepsTable(item, mode.hours, now, activeEvent))),
+    ].map((item) => item.tableId));
+    const shownOthers = otherBookings.filter((item) => filters.status === 'all' || filters.status === (item.status === 'checked_in' ? 'occupied' : 'reserved'));
     const visibleTables = filters.status === 'free' ? tables.filter((table) => !bookedTableIds.has(table.id))
-        : filters.status === 'all' ? tables : tables.filter((table) => day.some((item) => item.tableId === table.id));
+        : filters.status === 'all' ? tables : tables.filter((table) => [...day, ...shownOthers].some((item) => item.tableId === table.id));
     const tableIds = new Set(allTables.map((table) => table.id));
     const isUnassignedEvent = (item: ScheduleReservation) => item.bookingType !== 'service' &&
         !item.tableId && ACTIVE_RESERVATION_STATUSES.includes(item.status);
@@ -177,13 +197,12 @@ function RestaurantSchedulePage() {
     const otherLevelIds = new Set(tablesAtLevel(allTables, otherLevel).map((table) => table.id));
     const otherLevelMatches = hasSecondLevel ? bookings.filter((booking) => matchedIds.has(booking.id) && booking.tableId && otherLevelIds.has(booking.tableId)).length : 0;
     const matchedDates = new Set(reservations.filter((item) => matchedIds.has(item.id)).map(reservationDate));
-    const windowRange = venue ? getScheduleWindow({...venue, timeZone}, date, day, timeZone,
-        activeEvent && date === eventDate ? getEventWindow(activeEvent, mode.hours) : null) : null;
+    const windowRange = venue ? getScheduleWindow({...venue, timeZone}, date, day, timeZone, eventWindow, otherBookings) : null;
     const serviceWindow = venue ? getServiceDayWindowOrNull({...venue, timeZone}, date) : null;
     // The cards below the grid and their dialogs ignore the status filter of the grid.
     const dayReservations = reservations.filter((item) => reservationDate(item) === date);
     const defaultStart = windowRange ? defaultBookingStart(serviceWindow, date, timeZone, now) : null;
-    const metrics = getScheduleMetrics(dayReservations, allTables);
+    const metrics = getScheduleMetrics(dayReservations, allTables, otherBookings);
     const dateLabel = formatScheduleDate(date, {weekday: 'long', day: 'numeric', month: 'short', year: 'numeric'});
     const canCreate = configuredZone && Boolean(active.id && active.organizationId && user?.uid) &&
         permissions.can('schedule', PermissionAction.CREATE);
@@ -290,8 +309,6 @@ function RestaurantSchedulePage() {
     }
 
     function handleDeleted() {
-        setDeletingId(null);
-        setDetailId(null);
         setMessage({severity: 'success', text: 'Reservation deleted.'});
     }
 
@@ -427,7 +444,7 @@ function RestaurantSchedulePage() {
                                             </AppBanner>}
                                             {windowRange && visibleTables.length > 0 && (
                                                 <Box sx={{height: {xs: 440, md: 'clamp(380px, 55vh, 680px)'}, display: 'flex', minWidth: 0}}>
-                                                    <ScheduleGrid tables={visibleTables} bookings={bookings} windowStart={windowRange.start}
+                                                    <ScheduleGrid tables={visibleTables} bookings={[...bookings, ...shownOthers]} windowStart={windowRange.start}
                                                         windowEnd={windowRange.end} timeZone={timeZone}
                                                         now={date === serviceToday || date === today ? now : NaN} intervalMinutes={intervalMinutes}
                                                         matchedIds={matchedIds}
@@ -457,7 +474,6 @@ function RestaurantSchedulePage() {
                                 guests={guests} tables={allTables} timeZone={timeZone} onSelect={canUpdate ? setDetailId : undefined} onClose={() => setSummaryDialog(null)} />}
                             {detail && canUpdate && <ReservationDetailModal open reservation={detail} onClose={() => { setDetailId(null); setDetailError(''); }}
                                 canUpdateReservation onEdit={editSelected}
-                                onDelete={permissions.can('schedule', PermissionAction.DELETE) ? () => setDeletingId(detail.id) : undefined}
                                 hideFloorPlanAction={!selectedDetail || (activeEvent ? !activeEvent.floorMapSnapshotId : !floor.data) ||
                                     !ACTIVE_RESERVATION_STATUSES.includes(selectedDetail.status)}
                                 onViewTable={(activeEvent && selectedDetail?.tableId && allTables.some((table) => table.id === selectedDetail.tableId)) || assignedToActiveFloor
@@ -469,14 +485,13 @@ function RestaurantSchedulePage() {
                                     ? (id) => { void checkIn(id); } : undefined}
                                 isCheckInPending={update.isPending || updateEvent.isPending} errorMessage={detailError} onErrorClose={() => setDetailError('')}
                                 errorRevision={detailErrorRevision} />}
-                            <DeleteReservationDialog reservationId={deletingId} onClose={() => setDeletingId(null)} onDeleted={handleDeleted} />
                             {activeEvent && eventForm?.eventId === activeEvent.id && (eventForm.reservation ? canUpdate : canCreate) && active.id && active.organizationId && (
                                 <ReservationFormDialog key={eventForm.reservation?.id ?? 'new'} open eventId={activeEvent.id} venueId={active.id}
                                     organizationId={active.organizationId} existingReservation={eventForm.reservation}
                                     tableId={eventForm.reservation?.tableId ?? undefined}
                                     tableLabel={allTables.find((table) => table.id === eventForm.reservation?.tableId)?.label}
                                     permissionResource='schedule' {...eventBookingDefaults(activeEvent)}
-                                    onClose={() => setEventForm(null)}
+                                    onClose={() => setEventForm(null)} onDeleted={handleDeleted}
                                     onSaved={() => setMessage({severity: 'success', text: eventForm.reservation ? 'Reservation updated.' : 'Reservation created.'})} />
                             )}
                             {!activeEvent && editor && (editor === 'new' ? canCreate : canUpdate) &&
@@ -487,7 +502,7 @@ function RestaurantSchedulePage() {
                                     defaultTime={defaultStart?.time ?? '08:00'} nextDayBefore={defaultStart?.nextDayBefore}
                                     floorMap={floor.data} canSelectTable={editor === 'new' ? canCreate : canUpdate} canDelete={permissions.can('schedule', PermissionAction.DELETE)}
                                     restoredDraft={restoredDraft} onPickTable={pickTable}
-                                    tables={activeTables} guests={guests} operators={operators} onClose={closeEditor}
+                                    tables={activeTables} guests={guests} operators={operators} onClose={closeEditor} onDeleted={handleDeleted}
                                     onSaved={() => { closeEditor(); setMessage({severity: 'success', text: editor === 'new' ? 'Reservation created.' : 'Reservation updated.'}); }} />
                             )}
                         </>

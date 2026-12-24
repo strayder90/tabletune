@@ -9,8 +9,9 @@ import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useAppSelector} from '@redux/hooks';
 import {selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
+import {getEventNight} from '@/utils/operations';
 import {getServiceDayWindow, getVenueServiceDate, resolveVenueTimeZone} from '@/utils/venue-time';
-import type {ReservationStatus, ServiceReservation} from '@/types/firestore';
+import type {Event, ReservationStatus, ServiceReservation} from '@/types/firestore';
 import {defaultBookingStart} from '@modules/reservations/schedule/utils/bookingTimes';
 
 import ScheduleReservationEditor from './ScheduleReservationEditor';
@@ -23,10 +24,14 @@ interface RestaurantBookingDialogProps {
     onClose: () => void;
     onSaved?: (status: ReservationStatus) => void;
     canDelete?: boolean;
+    /** Something to know about the table before booking it. */
+    hint?: string;
+    /** Event on this floor whose guests can be given the table too. */
+    seatableEvent?: Event | null;
 }
 
 /** Shared entry point for restaurant bookings from the floor and reservation list. */
-function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, onClose, onSaved, canDelete}: RestaurantBookingDialogProps) {
+function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, onClose, onSaved, canDelete, hint, seatableEvent}: RestaurantBookingDialogProps) {
     const active = useActiveVenue();
     const venue = useVenue(active.id);
     const floor = useActiveFloorMap(active.id, active.organizationId);
@@ -88,7 +93,8 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
 
     return (
         <ScheduleReservationEditor reservation={reservation} initialTableId={tableId}
-            bookingSource={tableId ? 'floor' : 'list'} canDelete={canDelete}
+            bookingSource={tableId ? 'floor' : 'list'} canDelete={canDelete} hint={hint}
+            seatableEvent={seatableEvent} seatableEventDate={seatableEvent ? getEventNight(seatableEvent, {...venue.data, timeZone: zone}) : undefined}
             organizationId={active.organizationId} venueId={active.id} userId={user.uid}
             serviceDate={date} timeZone={zone} defaultTime={defaultStart?.time ?? '12:00'} nextDayBefore={defaultStart?.nextDayBefore}
             tables={availableTables} guests={guests.data ?? []} operators={operators} onClose={onClose} onSaved={onSaved} />

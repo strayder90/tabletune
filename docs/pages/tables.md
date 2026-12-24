@@ -155,8 +155,10 @@ highlight target on both desktop and mobile.
 | Table state                  | Surface                                                                                                 |
 |------------------------------|---------------------------------------------------------------------------------------------------------|
 | Reserved or occupied         | `ReservationDetailModal` for every role; Edit / Check In only when `reservations` UPDATE is held        |
-| Free                         | `ReservationFormDialog`; `readOnly` when the operator lacks CREATE (or UPDATE for a stale existing doc) |
+| Free                         | `ReservationFormDialog`; always empty, with Add scheduled reservation while guests wait for a table; needs CREATE |
 
+- Tables that day-to-day guests keep show as reserved or occupied too. Their details say "Booked for: Day to day" and
+  Edit opens the restaurant form; see [Which mode applies](restaurant-schedule.md#which-mode-applies).
 - The detail modal holds the reservation **id**, not a snapshot, so Check In is reflected in the still-open modal.
 - Detail → edit → back is local state on this page (there is no `:tableId` route segment). Closing the form returns to
   the bare floor plan without reopening the detail modal.

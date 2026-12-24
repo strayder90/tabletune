@@ -471,14 +471,6 @@ describe('reservations service', () => {
             await expect(deleteReservation(reservationId)).rejects.toThrow(FirestoreServiceError);
         });
 
-        test('checks existing event assignments before creating', async () => {
-            firestoreModuleMocks.getDocsMock.mockResolvedValue({empty: false, docs: [{}]});
-            await expect(createReservationWithTableAssignment({...input, tableId})).rejects.toThrow(
-                expect.objectContaining({code: 'reservation/duplicate-table'})
-            );
-            expect(atomicWrite).not.toHaveBeenCalled();
-        });
-
         test('creates an event assignment when the table is free', async () => {
             firestoreModuleMocks.getDocsMock.mockResolvedValue({empty: true, docs: []});
             atomicWrite.mockResolvedValue('new-res');

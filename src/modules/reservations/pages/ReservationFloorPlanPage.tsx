@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {
     useMediaQuery,
@@ -18,8 +18,9 @@ import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout'
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useGuest} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
+import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
-import {useDayToDayHolds} from '@/hooks/useTableHolds';
+import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import ReservationMapPanel from '@modules/floorEditor/components/ReservationMapPanel';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
@@ -54,16 +55,19 @@ function ReservationFloorPlanPage(): React.JSX.Element {
         canvasData, venueId, floorMapId, floorMapData, liveTables, highlightTableId);
 
     const dayToDayHolds = useDayToDayHolds(event);
-    const tableStatusOverride = useTableStatusMap(reservations, dayToDayHolds);
+    const heldReservations = useHeldReservations(event, reservations);
+    const tableStatusOverride = useTableStatusMap(heldReservations, dayToDayHolds);
     const {roomWidth, roomHeight, gridStep} = canvasProps;
 
-    // ── Disable table clicks when viewing checked-in reservation ──
-    const isCheckedInView = useMemo(() => {
-        if (!highlightTableId || !reservations) return false;
-        const reservation = reservations.find(r => r.tableId === highlightTableId);
+    // Guests who come too late have lost their table on the map, but can still be checked in here.
+    const findReservation = useCallback(
+        (id: string) => [...heldReservations, ...(reservations ?? [])]
+            .find((item) => item.tableId === id && ACTIVE_RESERVATION_STATUSES.includes(item.status)),
+        [heldReservations, reservations]
+    );
 
-        return reservation?.status === 'checked_in';
-    }, [highlightTableId, reservations]);
+    // ── Disable table clicks when viewing checked-in reservation ──
+    const isCheckedInView = Boolean(highlightTableId) && findReservation(highlightTableId!)?.status === 'checked_in';
 
     // ── UI state ──
     const [tableSelection, setTableSelection] = useState({selected: highlightTableId, card: highlightTableId});
@@ -108,7 +112,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
             setSnackbarMessage(null);
 
             const tableLabel = tables?.find(t => t.id === tableId)?.label ?? tableId;
-            const existing = reservations?.find((r) => r.tableId === tableId);
+            const existing = findReservation(tableId);
 
             if (existing) {
                 if (tableId === highlightTableId) {
@@ -130,7 +134,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                 setSnackbarMessage('Please check in reservation to already assigned table.');
             }
         },
-        [tables, reservations, highlightTableId, isCheckedInView]
+        [tables, findReservation, highlightTableId, isCheckedInView]
     );
 
     const handleCheckInConfirm = useCallback(() => {
@@ -194,7 +198,8 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                     />
                     {/* Check-in dialog */}
                     <CheckInReservationConfirmation open={!!checkInTarget} guestName={guestName} tableLabel={checkInTarget?.label ?? ''}
-                        pending={checkInMutation.isPending} onCancel={() => setCheckInTarget(null)} onConfirm={handleCheckInConfirm} />
+                        pending={checkInMutation.isPending} error={checkInMutation.error?.message}
+                        onCancel={() => { checkInMutation.reset(); setCheckInTarget(null); }} onConfirm={handleCheckInConfirm} />
 
                     {/* ── Desktop snackbar ── */}
                     {!isMobile && <FloorPlanNotice message={snackbarMessage} onClose={() => setSnackbarMessage(null)} />}

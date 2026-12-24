@@ -158,8 +158,12 @@ function ReservationsPage(): React.JSX.Element {
     const [checkInError, setCheckInError] = useState('');
 
     const handleCheckIn = (id: string) => {
-        checkInMutation.mutate({reservationId: id, data: {status: 'checked_in'}});
-        navigate(`/operations/reservations${location.search}`);
+        setCheckInError('');
+        // The details stay open until the check-in worked: the table may be gone when guests come late.
+        checkInMutation.mutate({reservationId: id, data: {status: 'checked_in'}}, {
+            onSuccess: () => navigate(`/operations/reservations${location.search}`),
+            onError: (cause) => setCheckInError(cause.message),
+        });
     };
 
     // Edit / Delete flows
@@ -607,7 +611,6 @@ function ReservationsPage(): React.JSX.Element {
                         ) : (
                             <ReservationTable
                                 reservations={pagedReservations}
-                                showServiceDetails={isGeneralMode}
                                 onSelect={openReservationDetails}
                                 onEdit={canUpdateReservation ? handleEditReservation : undefined}
                                 onDelete={canDeleteReservation ? handleDelete : undefined}
@@ -639,6 +642,8 @@ function ReservationsPage(): React.JSX.Element {
                     ? (id) => { setCheckInError(''); setCheckInTarget({id, guestName: selectedReservation.guestName, tableLabel: selectedReservation.tableLabel}); }
                     : handleCheckIn : undefined}
                 isCheckInPending={checkInMutation.isPending}
+                errorMessage={checkInTarget ? '' : checkInError}
+                onErrorClose={() => setCheckInError('')}
                 canUpdateReservation={canUpdateReservation}
                 onViewTable={isGeneralMode
                     ? canUpdateReservation && selectedTable?.floorMapId ? viewRestaurantTable : undefined

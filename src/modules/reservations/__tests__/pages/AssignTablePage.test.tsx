@@ -54,7 +54,9 @@ vi.mock('@/hooks/reservations.hooks', () => ({
 }));
 
 const mockHolds = vi.hoisted((): {current: unknown[]} => ({current: []}));
-vi.mock('@/hooks/useTableHolds', () => ({useDayToDayHolds: () => mockHolds.current}));
+vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useDayToDayHolds: () => mockHolds.current,
+}));
 
 vi.mock('@/hooks/events.hooks', () => ({
     useEvent: (...args: unknown[]) => mockUseEvent(...args),
@@ -615,7 +617,7 @@ describe('AssignTablePage', () => {
         MockFloorCanvas.mockClear();
         renderPage();
         act(() => MockFloorCanvas.mock.calls[0][0].onTableClick('table-1'));
-        expect(screen.getByText(/is booked in day to day until 20:00\./)).toBeInTheDocument();
+        expect(screen.getByText(/is reserved in day to day for 18:00\./)).toBeInTheDocument();
         expect(screen.queryByRole('button', {name: 'Assign'})).not.toBeInTheDocument();
         mockHolds.current = [];
     });

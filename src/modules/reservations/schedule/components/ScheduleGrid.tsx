@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {alpha, Box, Typography} from '@mui/material';
-import {AccessTimeOutlined, GroupsOutlined, PersonOutlined, TableRestaurantOutlined} from '@mui/icons-material';
+import {AccessTimeOutlined, EventOutlined, GroupsOutlined, PersonOutlined, TableRestaurantOutlined} from '@mui/icons-material';
 
 import type {ScheduleBooking, ScheduleMove, ScheduleTable} from '@modules/reservations/schedule/types';
 import {formatScheduleTime, scheduleBlockPosition} from '@modules/reservations/schedule/utils/scheduleLayout';
@@ -206,18 +206,19 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                                 ACTIVE_RESERVATION_STATUSES.includes(booking.status) ? 'reserved' : 'free';
                             const color = getTableStatusColors(status).stroke;
                             const guestsLabel = `${booking.guestsCount} ${booking.guestsCount === 1 ? 'guest' : 'guests'}`;
+                            const opens = onEdit && !booking.bookedFor;
 
                             return (
                                 <Box
                                     key={booking.id}
-                                    component={onEdit ? 'button' : 'div'}
+                                    component={opens ? 'button' : 'div'}
                                     ref={(element: HTMLElement | null) => {
                                         if (element) bookingElements.current.set(booking.id, element);
                                         else bookingElements.current.delete(booking.id);
                                     }}
-                                    {...(onEdit ? {type: 'button', onClick: () => onEdit(booking.id)} : {role: 'group'})}
+                                    {...(opens ? {type: 'button', onClick: () => onEdit(booking.id)} : {role: 'group'})}
                                     draggable={booking.editable}
-                                    aria-label={`${booking.guestName}, ${guestsLabel}, ${formatScheduleTime(booking.startsAt, timeZone)}`}
+                                    aria-label={[booking.guestName, guestsLabel, formatScheduleTime(booking.startsAt, timeZone), booking.bookedFor].filter(Boolean).join(', ')}
                                     onDragStart={(event: React.DragEvent<HTMLElement>) => {
                                         const offsetMinutes = (event.clientY - event.currentTarget.getBoundingClientRect().top) / PIXELS_PER_MINUTE;
                                         drag.current = {booking, offsetMinutes};
@@ -229,13 +230,14 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                                         position: 'absolute', top: position.top * PIXELS_PER_MINUTE + 1,
                                         height: Math.max(1, position.height * PIXELS_PER_MINUTE - 2),
                                         left: 4, right: 4, width: 'calc(100% - 8px)', overflow: 'hidden',
-                                        textAlign: 'left', cursor: booking.editable ? 'grab' : onEdit ? 'pointer' : 'default',
+                                        textAlign: 'left', cursor: booking.editable ? 'grab' : opens ? 'pointer' : 'default',
                                         color: 'text.primary', borderRadius: '10px', py: 0.25, pr: 0.75, pl: 1.25,
                                         boxShadow: `inset 4px 0 0 ${color}`,
                                         border: matchedIds?.has(booking.id) ? `2px solid ${theme.palette.error.main}` : `1px solid ${alpha(color, 0.65)}`,
                                         backgroundColor: alpha(color, booking.status === 'checked_in' ? 0.32 : 0.19),
                                         '&:hover': {backgroundColor: alpha(color, 0.32)},
                                         '&:focus-visible': {outline: '2px solid', outlineColor: 'primary.light'},
+                                        ...(booking.bookedFor && {borderStyle: 'dashed', opacity: 0.7, '&:hover': {}}),
                                     })}
                                 >
                                     <Box component='span' sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
@@ -246,6 +248,12 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                                         <GroupsOutlined sx={{fontSize: 16, flexShrink: 0}} />
                                         <Typography variant='caption' sx={{lineHeight: 1.3}} noWrap>{guestsLabel}</Typography>
                                     </Box>
+                                    {booking.bookedFor && (
+                                        <Box component='span' sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
+                                            <EventOutlined sx={{fontSize: 16, flexShrink: 0}} />
+                                            <Typography variant='caption' sx={{lineHeight: 1.3}} noWrap>{booking.bookedFor}</Typography>
+                                        </Box>
+                                    )}
                                     {booking.editable && !booking.arrivalOnly && (
                                         <Box
                                             component='span'

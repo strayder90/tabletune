@@ -2,13 +2,12 @@ import {useNavigate} from 'react-router-dom';
 import {Box, Button, Tooltip, Typography} from '@mui/material';
 import {
     AccessTimeOutlined,
-    AddOutlined,
     CalendarMonthOutlined,
     CheckCircleOutlined,
-    DeleteOutlined,
     EditOutlined,
     EmailOutlined,
     EventAvailableOutlined,
+    EventOutlined,
     LocalOfferOutlined,
     PeopleOutlined,
     PersonAddAltOutlined,
@@ -32,9 +31,9 @@ import {formButtonSx} from '@utils/mui/formButtonSx';
 /**
  * Read-only reservation detail.
  *
- * `onEdit`, `onDelete` and `onCheckIn` are optional and each hides its own action.
+ * `onEdit` and `onCheckIn` are optional and each hides its own action.
  * That is what makes the modal safe for a read-only operator: omitting the
- * callbacks (reservations without the UPDATE or DELETE bit) yields a genuinely
+ * callbacks (reservations without the UPDATE bit) yields a genuinely
  * view-only modal rather than buttons that fail on click.
  */
 interface ReservationDetailModalProps {
@@ -42,11 +41,7 @@ interface ReservationDetailModalProps {
     reservation: ReservationDisplayData | null;
     onClose: () => void;
     onEdit?: () => void;
-    /** Asks for confirmation; the caller resolved `reservations` DELETE. */
-    onDelete?: () => void;
     onCheckIn?: (id: string) => void;
-    /** Books the same table for another time. */
-    onAdd?: () => void;
     onAssignTable?: () => void;
     onViewTable?: () => void;
     errorMessage?: string;
@@ -70,9 +65,11 @@ interface ReservationDetailModalProps {
     canUpdateReservation?: boolean;
     /** Floor map of the reservation's event. */
     floorMapId?: string;
+    /** What the guests came for, when that is not the business of the page: `Day to day` or the name of an event. */
+    bookedFor?: string;
 }
 
-function ReservationDetails({reservation}: {reservation: ReservationDisplayData}) {
+function ReservationDetails({reservation, bookedFor}: {reservation: ReservationDisplayData; bookedFor?: string}) {
     const {tag, partySize, notes} = reservation;
 
     return (
@@ -84,6 +81,7 @@ function ReservationDetails({reservation}: {reservation: ReservationDisplayData}
             </DetailSection>
 
             <DetailSection title='Reservation'>
+                {bookedFor && <DetailRow label='Booked for' Icon={EventOutlined}>{bookedFor}</DetailRow>}
                 <DetailRow label='Date' Icon={CalendarMonthOutlined}>{reservation.date}</DetailRow>
                 <DetailRow label='Time' Icon={AccessTimeOutlined}>{reservation.time}</DetailRow>
                 <DetailRow label='Table' Icon={TableRestaurantOutlined}>
@@ -121,9 +119,7 @@ function ReservationDetailModal({
     reservation,
     onClose,
     onEdit,
-    onDelete,
     onCheckIn,
-    onAdd,
     onAssignTable,
     onViewTable,
     errorMessage,
@@ -133,6 +129,7 @@ function ReservationDetailModal({
     hideFloorPlanAction = false,
     canUpdateReservation = false,
     floorMapId,
+    bookedFor,
 }: ReservationDetailModalProps): React.JSX.Element {
 
     const navigate = useNavigate();
@@ -178,7 +175,7 @@ function ReservationDetailModal({
         navigate(`/operations/reservations/${reservation.eventId}/floors/${floorMapId}/tables/${tableId}/edit`);
     };
 
-    // Floor plan and Edit stay on the left; Delete, Close and Check on the right.
+    // Floor plan and Edit stay on the left; Close and Check on the right. Deleting belongs to the edit form.
     const actions = (
         <>
             {showFloorPlanAction && (
@@ -200,20 +197,6 @@ function ReservationDetailModal({
                     </Button>
                 </Tooltip>
             )}
-            {onAdd && (
-                <Tooltip title='Book this table for another time' arrow placement='top-start'>
-                    <Button
-                        variant='outlined'
-                        onClick={onAdd}
-                        disabled={isCheckInPending}
-                        aria-label='Add reservation'
-                        size='small'
-                        sx={{...formButtonSx, minWidth: 44, px: 1, mr: onEdit ? 0 : 'auto'}}
-                    >
-                        <AddOutlined sx={{fontSize: 22}} />
-                    </Button>
-                </Tooltip>
-            )}
             {onEdit && (
                 <Button
                     variant='outlined'
@@ -228,21 +211,6 @@ function ReservationDetailModal({
                     <Box component='span' sx={{display: {sm: 'inline'}}}>
                         Edit
                     </Box>
-                </Button>
-            )}
-            {onDelete && (
-                <Button
-                    variant='outlined'
-                    color='error'
-                    size='small'
-                    onClick={onDelete}
-                    disabled={isCheckInPending}
-                    aria-label='Delete reservation'
-                    sx={{...formButtonSx, minWidth: 44, px: {xs: 1, sm: 2}}}
-                >
-                    <DeleteOutlined sx={{fontSize: 20, mr: {sm: 1}}} />
-                    {/* A phone has no room for a fourth label. */}
-                    <Box component='span' sx={{display: {xs: 'none', sm: 'inline'}}}>Delete</Box>
                 </Button>
             )}
             <Button
@@ -280,7 +248,7 @@ function ReservationDetailModal({
             actions={actions}
         >
             {errorMessage && <ErrorBanner message={errorMessage} onClose={onErrorClose} resetKey={errorRevision} />}
-            <ReservationDetails reservation={reservation} />
+            <ReservationDetails reservation={reservation} bookedFor={bookedFor} />
         </DetailsDialog>
     );
 }

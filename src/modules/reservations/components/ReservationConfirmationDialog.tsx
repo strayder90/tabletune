@@ -4,6 +4,7 @@ import {CheckCircleOutlined, Close} from '@mui/icons-material';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import {dialogSlotProps} from '@constants';
+import {formButtonSx} from '@utils/mui/formButtonSx';
 
 interface ReservationConfirmationDialogProps {
     open: boolean;
@@ -25,7 +26,7 @@ function ReservationConfirmationDialog({open, title, children, action, pendingAc
             <DialogTitle>
                 <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
                     <Typography variant='subtitle1' sx={{fontWeight: 600}}>{title}</Typography>
-                    <IconButton aria-label='Close' onClick={onCancel} disabled={pending} size='small' sx={{color: 'text.disabled'}}><Close /></IconButton>
+                    <IconButton aria-label='Close' onClick={onCancel} disabled={pending} sx={{color: 'text.disabled', width: 44, height: 44, mr: -1}}><Close /></IconButton>
                 </Box>
             </DialogTitle>
             <Divider />
@@ -34,9 +35,9 @@ function ReservationConfirmationDialog({open, title, children, action, pendingAc
                 {children}
             </DialogContent>
             <DialogActions sx={{px: 3, pb: 2}}>
-                <Button onClick={onCancel} variant='outlined' size='small' disabled={pending} sx={{textTransform: 'none'}}>Cancel</Button>
+                <Button onClick={onCancel} variant='outlined' size='small' disabled={pending} sx={{...formButtonSx, px: 2}}>Cancel</Button>
                 <Button onClick={onConfirm} variant='outlined' size='small' color='success' disabled={pending}
-                    startIcon={<CheckCircleOutlined />} sx={{textTransform: 'none'}}>{pending ? pendingAction : action}</Button>
+                    startIcon={<CheckCircleOutlined />} sx={{...formButtonSx, px: 2}}>{pending ? pendingAction : action}</Button>
             </DialogActions>
         </Dialog>
     );

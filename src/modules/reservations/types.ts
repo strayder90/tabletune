@@ -1,6 +1,6 @@
 import type {SxProps, Theme} from '@mui/material';
 
-import type {Event, GuestProfile, ScheduleReservation} from '@/types/firestore';
+import type {Event, GuestProfile, ReservationStatus, ScheduleReservation} from '@/types/firestore';
 import {instantToVenueParts} from '@/utils/venue-time';
 import {formatDateMedium} from '@utils/date-utils';
 
@@ -19,7 +19,7 @@ export interface ReservationDisplayData {
     tag: string | null;
     creatorName: string;
     partySize: number;
-    status: string;
+    status: ReservationStatus;
     notes: string;
     createdAt: string;
     guestsCount: number;

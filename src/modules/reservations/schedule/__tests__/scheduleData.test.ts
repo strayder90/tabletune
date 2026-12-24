@@ -3,6 +3,7 @@ import {describe, expect, it} from 'vitest';
 import type {GuestProfile, Reservation, ServiceReservation, Venue} from '@/types/firestore';
 import {getScheduleBookings, getScheduleMetrics, getScheduleWindow, guestDisplayName, isCancelled, isScheduleVisible, reservationDate} from '@modules/reservations/schedule/utils/scheduleData';
 import {formatScheduleDate, formatScheduleTime, scheduleBlockPosition, schedulePeriodDates, shiftScheduleDate, shiftSchedulePeriod} from '@modules/reservations/schedule/utils/scheduleLayout';
+import type {ScheduleBooking} from '@modules/reservations/schedule/types';
 
 const booking: ServiceReservation = {
     id: 'b', organizationId: 'o', venueId: 'v', bookingType: 'service', guestId: 'g', tableId: 't',
@@ -62,6 +63,15 @@ describe('schedule data', () => {
         });
         expect(getScheduleWindow(venue, '2026-06-11', [], 'UTC')).toEqual({
             start: Date.parse('2026-06-11T00:00:00Z'), end: Date.parse('2026-06-12T00:00:00Z'),
+        });
+    });
+
+    it('shows tables that are booked for an event after closing time', () => {
+        const forTheEvent: ScheduleBooking = {id: 'party', guestName: 'Ada Lee', guestsCount: 2, tableId: 't', status: 'confirmed', editable: false,
+            startsAt: Date.parse('2026-06-10T23:00:00Z'), endsAt: Date.parse('2026-06-11T06:00:00Z')};
+
+        expect(getScheduleWindow(venue, booking.serviceDate, [], 'UTC', null, [forTheEvent])).toEqual({
+            start: Date.parse('2026-06-10T12:00:00Z'), end: Date.parse('2026-06-11T00:00:00Z'),
         });
     });
 

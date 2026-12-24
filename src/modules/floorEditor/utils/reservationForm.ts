@@ -1,6 +1,7 @@
 import {z} from 'zod';
 
-import type {GuestProfile, Reservation, ReservationStatus} from '@/types/firestore';
+import type {GuestProfile, Reservation, ReservationStatus, ScheduleReservation} from '@/types/firestore';
+import {bookingDateTime} from '@modules/reservations/utils/scheduledReservationOption';
 
 const formSchema = z.object({
     firstName: z.string().min(1, 'Required field'),
@@ -48,8 +49,8 @@ export const RESERVATION_FORM_DEFAULTS: ReservationFormValues = {
 };
 
 /**
- * Lifecycle status saved for each choice in the form. Free → completed applies only when the edited
- * reservation is already terminal; live ones set to Free move to the waiting list instead.
+ * Lifecycle status saved for each choice in the form. Free → completed applies to guests who were at the
+ * table and to reservations that had ended before; guests who have not come yet move to the waiting list instead.
  */
 export const LIFECYCLE_STATUS: Record<ReservationFormValues['status'], ReservationStatus> = {
     free: 'completed',
@@ -78,5 +79,17 @@ export function toReservationFormValues(reservation: Reservation, guest?: GuestP
         tag: reservation.tag || '',
         reservedBy: reservation.reservedBy || '',
         eventId: reservation.eventId ?? '',
+    };
+}
+
+/** A guest who is already booked and now gets a table. Names are only shown, so a missing profile must not block saving. */
+export function toScheduledGuestFormValues(booking: ScheduleReservation, timeZone: string, guest?: GuestProfile): ReservationFormValues {
+    const values = toReservationFormValues({...booking, ...bookingDateTime(booking, timeZone)} as Reservation, guest);
+
+    return {
+        ...values,
+        firstName: values.firstName || 'Guest',
+        lastName: values.lastName || 'Guest',
+        status: values.status === 'free' ? 'reserved' : values.status,
     };
 }

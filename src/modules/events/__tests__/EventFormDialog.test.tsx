@@ -111,6 +111,57 @@ describe('EventFormDialog', () => {
         expect(getPickerInput('Ends').value).toBe('09:00');
     });
 
+    describe('at a venue that closes after midnight', () => {
+        const night = dayjs().add(7, 'day');
+        const nextDay = night.add(1, 'day');
+        const day = (value: dayjs.Dayjs) => value.format('YYYY-MM-DD');
+        const lateEvent = {
+            ...mockEvent, floorMapSnapshotId: 'fm-1', startDate: `${day(nextDay)}T01:00:00`, endDate: `${day(nextDay)}T08:00:00`,
+        };
+        const rename = () => fireEvent.change(screen.getByRole('textbox', {name: /event name/i}), {target: {value: 'After Hours'}});
+
+        beforeEach(() => {
+            mockServiceHours = openEveryDay('08:00', '01:00');
+            mockUseFloorMapsByVenue.mockReturnValue({data: [{id: 'fm-1', name: 'Main Floor', activeMap: true}]});
+        });
+
+        test('starts a new event at closing time on the next calendar date, and says so', async () => {
+            const onSubmit = vi.fn();
+            renderDialog({onSubmit});
+            const tomorrow = dayjs().add(1, 'day');
+
+            expect(getPickerInput('Starts').value).toBe('01:00');
+            expect(screen.getByRole('status')).toHaveTextContent(`After midnight: starts ${tomorrow.format('ddd, MMM D')} at 01:00.`);
+
+            rename();
+            fireEvent.click(screen.getByText('Create'));
+            await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({startDate: day(tomorrow), startTime: '01:00'})));
+        });
+
+        test('shows a saved event on its evening and leaves its date alone when only the name changes', async () => {
+            const onSubmit = vi.fn();
+            renderDialog({event: lateEvent, onSubmit});
+
+            expect(getPickerInput('Event Date').value).toBe(night.format('DD/MMM/YYYY'));
+
+            rename();
+            fireEvent.click(screen.getByText('Save'));
+            await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({startDate: day(nextDay)})));
+        });
+
+        test('keeps the day of an older event that was saved without a real start time', async () => {
+            const onSubmit = vi.fn();
+            renderDialog({event: {...lateEvent, startDate: `${day(night)}T00:00:00`, endDate: `${day(night)}T23:59:00`}, onSubmit});
+
+            expect(getPickerInput('Event Date').value).toBe(night.format('DD/MMM/YYYY'));
+            expect(screen.queryByText(/After midnight/)).not.toBeInTheDocument();
+
+            rename();
+            fireEvent.click(screen.getByText('Save'));
+            await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({startDate: day(night)})));
+        });
+    });
+
     test('uses shorter DD/MM/YY format on mobile viewports', () => {
         const originalMatchMedia = window.matchMedia;
         window.matchMedia = vi.fn().mockImplementation((query: string) => ({

@@ -65,6 +65,8 @@ Second sanctioned exception: **dialog-sharing between the `reservations` and `fl
   **and by `tables`' `EventAllTablesPage`** (Floor Plan tab: clicking a reserved/occupied table opens the same details
   modal for every role, with Edit / Check In supplied only behind `reservations` UPDATE; a free table opens the create
   form, or nothing without a write bit).
+- `ReservationFormDialog` seats booked guests with `reservations`' `ScheduledReservationField`, `useSeatableReservations`,
+  `utils/scheduledReservationOption` and `schedule/utils/bookingTimes`, so both reservation forms offer the same list
 - **Rationale:** mirrors the pre-existing reverse edge (`ReservationsPage` → `@modules/floorEditor/components/ReservationFormDialog`,
   and `EventAllTablesPage` likewise); no file-level import cycle — `EventFloorPage` → `ReservationDetailModal` and
   `ReservationsPage` → `ReservationFormDialog` are disjoint edges; surface limited to one component + types. The
@@ -72,6 +74,11 @@ Second sanctioned exception: **dialog-sharing between the `reservations` and `fl
   write affordances are opt-in through the `onEdit` / `onCheckIn` callbacks, and both pages withhold them without the
   matching bit — fail-closed, never a dead button), the mapper and display type are pure, and the `tables` →
   `floorEditor` edge it already relies on for `FloorCanvas` / `ReservationFormDialog` is untouched.
+
+- `@modules/reservations/schedule/components/RestaurantBookingDialog` imported by `EventFloorPage` and `EventAllTablesPage`, because
+  day-to-day guests can sit at a table of the event and are edited in the restaurant's own form. The reverse edge is
+  `RestaurantFloorPage` → `@modules/floorEditor/components/ReservationFormDialog`. Pages import dialogs only, so there is no
+  file-level import cycle.
 
 Third sanctioned exception: **dialog-sharing between the `floors` and `venues` modules**:
 

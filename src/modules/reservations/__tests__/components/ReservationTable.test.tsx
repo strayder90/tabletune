@@ -77,7 +77,7 @@ describe('ReservationTable', () => {
         expect(screen.getByText(formatDateTime('2026-01-15T09:30:00Z'))).toBeInTheDocument();
     });
 
-    test('shows the day of the reservation in event lists too, without the table column of restaurant lists', () => {
+    test('shows the day of the reservation and leaves the table to the details', () => {
         renderComponent({reservations: [createMockReservation({date: 'Jan 20, 2026'})]});
 
         expect(screen.getByRole('columnheader', {name: 'Date'})).toBeInTheDocument();

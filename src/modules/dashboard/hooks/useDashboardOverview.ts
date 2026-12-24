@@ -6,7 +6,7 @@ import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
-import {useDayToDayHolds} from '@/hooks/useTableHolds';
+import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
 import {useOperationsTab} from '@/hooks/useOperationsTab';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
@@ -72,7 +72,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     const reservationsQuery = useReservationsByEvent(activeEvent?.id, activeEvent?.organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const tablesQuery = useTablesByFloorMap(venueId, floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const dayToDayHolds = useDayToDayHolds(activeEvent);
-    const statusMap = useTableStatusMap(reservationsQuery.data, dayToDayHolds);
+    const statusMap = useTableStatusMap(useHeldReservations(activeEvent, reservationsQuery.data), dayToDayHolds);
 
     // Guest display names for the activity feed — polled so names stay in sync
     // with the live feed. Self-disables when there is no active event.

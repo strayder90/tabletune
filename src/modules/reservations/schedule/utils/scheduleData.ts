@@ -1,5 +1,6 @@
-import type {GuestProfile, ScheduleReservation, Venue} from '@/types/firestore';
-import {DEFAULT_STAY_MS} from '@/utils/operations';
+import {bookingInterval, keepsTable} from '@/services/reservation-availability';
+import type {Event, GuestProfile, Reservation, ScheduleReservation, ServiceReservation, Venue} from '@/types/firestore';
+import {DEFAULT_STAY_MS, isGuestPresent, type EventWindow, type VenueHours} from '@/utils/operations';
 import {addLocalDays, getServiceDayWindow, venueLocalToInstant} from '@/utils/venue-time';
 import type {ScheduleBooking, ScheduleTable} from '@modules/reservations/schedule/types';
 
@@ -10,6 +11,8 @@ export function reservationDate(reservation: ScheduleReservation): string {
 export function isCancelled(reservation: ScheduleReservation): boolean {
     return reservation.status === 'cancelled' || reservation.status === 'no_show';
 }
+
+const HOUR_MS = 3_600_000;
 
 export function isScheduleVisible(reservation: ScheduleReservation): boolean {
     return !isCancelled(reservation) && !(reservation.bookingType === 'service' && reservation.status === 'completed');
@@ -24,9 +27,13 @@ export function getServiceDayWindowOrNull(venue: Pick<Venue, 'timeZone' | 'servi
     }
 }
 
-/** The hours the grid shows: those of the event when there is one, otherwise the working hours, widened to fit every booking. */
+/**
+ * The hours the grid shows: those of the event when there is one, otherwise the working hours, widened to fit every booking.
+ * Tables booked for an event that starts after closing time show for its first hour.
+ */
 export function getScheduleWindow(
-    venue: Venue, date: string, reservations: ScheduleReservation[], timeZone: string, event: {start: number; end: number} | null = null
+    venue: Venue, date: string, reservations: ScheduleReservation[], timeZone: string, event: {start: number; end: number} | null = null,
+    otherBookings: ScheduleBooking[] = []
 ) {
     const hours = getServiceDayWindowOrNull(venue, date);
     let start = event?.start ?? Date.parse(hours?.start ?? venueLocalToInstant(date, '00:00', timeZone, 'earlier'));
@@ -41,6 +48,8 @@ export function getScheduleWindow(
             end = Math.max(end, through);
         }
     }
+
+    for (const booking of otherBookings) end = Math.max(end, booking.startsAt + HOUR_MS);
 
     return {start, end};
 }
@@ -59,10 +68,15 @@ export function getGuestSearchMatches(reservations: ScheduleReservation[], guest
     return new Set(reservations.filter((item) => names.get(item.guestId)?.includes(search)).map((item) => item.id));
 }
 
+function guestNames(guests: GuestProfile[]): Map<string, string> {
+    return new Map(guests.map((guest) => [guest.id, guestDisplayName(guest)]));
+}
+
+/** With `live`, guests who stay longer than planned are drawn until now. */
 export function getScheduleBookings(
-    reservations: ScheduleReservation[], guests: GuestProfile[], editable: boolean, timeZone: string = 'UTC'
+    reservations: ScheduleReservation[], guests: GuestProfile[], editable: boolean, timeZone: string = 'UTC', live?: {venue: VenueHours; now: number}
 ): ScheduleBooking[] {
-    const names = new Map(guests.map((guest) => [guest.id, guestDisplayName(guest)]));
+    const names = guestNames(guests);
 
     return reservations.filter(isScheduleVisible).flatMap((reservation) => {
         let start: number;
@@ -75,7 +89,9 @@ export function getScheduleBookings(
         }
 
         const end = reservation.bookingType === 'service' && reservation.endsAt ? Date.parse(reservation.endsAt) : null;
-        const arrivalOnly = end === null;
+        const plannedEnd = end ?? start + (reservation.bookingType === 'service' ? DEFAULT_STAY_MS : 30 * 60_000);
+        const staysLonger = Boolean(live && reservation.bookingType === 'service' && isGuestPresent(reservation) && live.now > plannedEnd &&
+            keepsTable(reservation, live.venue, live.now));
 
         return [{
             id: reservation.id,
@@ -85,8 +101,8 @@ export function getScheduleBookings(
             startsAt: start,
             // Without an end a table is kept for the normal stay. An event booking keeps it for the whole
             // event, so there only a marker shows when the guests arrive.
-            endsAt: end ?? start + (reservation.bookingType === 'service' ? DEFAULT_STAY_MS : 30 * 60_000),
-            arrivalOnly,
+            endsAt: staysLonger ? live!.now : plannedEnd,
+            arrivalOnly: end === null || staysLonger,
             status: reservation.status,
             tag: reservation.tag,
             editable: editable && reservation.status !== 'completed',
@@ -95,10 +111,39 @@ export function getScheduleBookings(
         .filter((booking) => Number.isFinite(booking.startsAt) && booking.endsAt > booking.startsAt);
 }
 
-export function getScheduleMetrics(reservations: ScheduleReservation[], tables: ScheduleTable[]) {
+/** Tables booked for an event, as the day-to-day plan shows them: taken for the whole event. */
+export function getEventBlocks(
+    reservations: Reservation[], events: Event[], guests: GuestProfile[], venue: VenueHours, now: number
+): ScheduleBooking[] {
+    const names = guestNames(guests);
+
+    return reservations.flatMap((reservation) => {
+        const event = events.find(({id}) => id === reservation.eventId);
+        const interval = event && keepsTable(reservation, venue, now, event) ? bookingInterval(reservation, venue, event) : null;
+
+        return interval?.start && interval.end
+            ? [otherBooking(reservation, names, {start: interval.start, end: interval.end}, event!.name)] : [];
+    });
+}
+
+/** Tables that day-to-day guests keep during an event. Nobody asks them to leave, so they are taken until the event ends. */
+export function getDayToDayBlocks(reservations: ServiceReservation[], guests: GuestProfile[], event: EventWindow): ScheduleBooking[] {
+    const names = guestNames(guests);
+
+    return reservations.map((reservation) => otherBooking(reservation, names, {start: Date.parse(reservation.startsAt), end: event.end}, 'Day to day'));
+}
+
+function otherBooking(reservation: ScheduleReservation, names: Map<string, string>, time: EventWindow, bookedFor: string): ScheduleBooking {
+    return {
+        id: reservation.id, guestName: names.get(reservation.guestId) ?? 'Guest', guestsCount: reservation.guestsCount,
+        tableId: reservation.tableId ?? null, startsAt: time.start, endsAt: time.end, status: reservation.status, editable: false, bookedFor,
+    };
+}
+
+export function getScheduleMetrics(reservations: ScheduleReservation[], tables: ScheduleTable[], otherBookings: ScheduleBooking[] = []) {
     const valid = reservations.filter(isScheduleVisible);
     const tableIds = new Set(tables.map((table) => table.id));
-    const seated = new Set(valid.filter((reservation) => reservation.status === 'checked_in' && reservation.tableId && tableIds.has(reservation.tableId))
+    const seated = new Set([...valid, ...otherBookings].filter((reservation) => reservation.status === 'checked_in' && reservation.tableId && tableIds.has(reservation.tableId))
         .map((reservation) => reservation.tableId));
 
     return {

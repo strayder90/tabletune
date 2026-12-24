@@ -17,6 +17,7 @@ import {readFormattedDocuments} from '@/services/formattedReads';
 import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
 import {writeReservationAtomically} from '@/services/reservation-transactions';
+import type {AssignScheduledScope} from '@/services/reservation-transactions';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 import type {
     Reservation,
@@ -33,36 +34,6 @@ import type {
 const COLLECTION_NAME = 'reservations' as const;
 
 export {ACTIVE_RESERVATION_STATUSES};
-
-/**
- * Validates that a table doesn't already have an active reservation for the given event.
- * Throws FirestoreServiceError if duplicate found.
- * Scoped by `organizationId` — reservation list queries must constrain it
- * (rules gate on `resource.data.organizationId`).
- * Structured for future multi-table reservation validation.
- */
-async function validateNoDuplicateReservation(
-    eventId: string,
-    tableId: string,
-    organizationId: string
-): Promise<void> {
-    const reservationsRef = collection(db, 'reservations');
-    const q = query(
-        reservationsRef,
-        where('organizationId', '==', organizationId),
-        where('eventId', '==', eventId),
-        where('tableId', '==', tableId),
-        where('status', 'in', ACTIVE_RESERVATION_STATUSES)
-    );
-    const snapshot = await getDocs(q);
-
-    if (!snapshot.empty) {
-        throw new FirestoreServiceError(
-            'reservation/duplicate-table',
-            'Table already has an active reservation for this event'
-        );
-    }
-}
 
 function reservationDocRef(reservationId: string): DocumentReference {
     return doc(db, COLLECTION_NAME, reservationId);
@@ -223,20 +194,28 @@ export async function createReservation(data: CreateReservationInput): Promise<s
     }
 }
 
+/** Refusals whose own message already tells staff what is wrong. */
+function isExplainedRefusal(error: unknown): boolean {
+    return error instanceof FirestoreServiceError &&
+        ['reservation/table-conflict', 'reservation/not-available', 'reservation/capacity'].includes(error.code);
+}
+
 /**
  * Updates an existing reservation document with partial data.
  *
  * Only the fields provided in `data` are updated. The `updatedAt` field is
- * automatically set to the current server timestamp.
+ * automatically set to the current server timestamp. With `assignScheduled` the write
+ * is refused when the booking got a table in the meantime.
  */
 export async function updateReservation(
     reservationId: string,
-    data: UpdateReservationInput
+    data: UpdateReservationInput,
+    assignScheduled?: AssignScheduledScope
 ): Promise<void> {
     try {
-        await writeReservationAtomically({id: reservationId, changes: data});
+        await writeReservationAtomically({id: reservationId, changes: data, ...(assignScheduled ? {assignScheduled} : {})});
     } catch (error: unknown) {
-        if (error instanceof FirestoreServiceError && error.code === 'reservation/table-conflict') throw error;
+        if (isExplainedRefusal(error)) throw error;
 
         throw mapToFirestoreServiceError(
             error,
@@ -395,7 +374,7 @@ export async function updateServiceReservation(
     try {
         await writeReservationAtomically({id, changes: data, ...(assignScheduled ? {assignScheduled} : {}), ...(assignExisting ? {assignExisting} : {})});
     } catch (error) {
-        if (error instanceof FirestoreServiceError && error.code === 'reservation/table-conflict') throw error;
+        if (isExplainedRefusal(error)) throw error;
 
         throw mapToFirestoreServiceError(error, 'Failed to update service reservation');
     }
@@ -413,10 +392,6 @@ export async function updateServiceReservation(
 export async function createReservationWithTableAssignment(
     data: CreateReservationInput
 ): Promise<string> {
-    if (data.tableId) {
-        await validateNoDuplicateReservation(data.eventId, data.tableId, data.organizationId);
-    }
-
     return createReservation(data);
 }
 

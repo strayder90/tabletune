@@ -15,7 +15,9 @@ venue see [Analytics & Reports](analytics-reports.md); the Dashboard stays the l
 
 **Route configuration:** `src/modules/routes.tsx:57-78`
 
-The restaurant dashboard provides a white calendar icon link with an **Open schedule** tooltip for the reservation schedule.
+While Day to day is shown, a white calendar icon with an **Open schedule** tooltip stands on the line of the tabs, at the right edge
+(from `sm` up at the bottom of that line, close to the cards). Without an event there are no tabs and it stands at the bottom right
+of the Overview title block, level with the day row. It needs `schedule` READ.
 Its Venue Status value is green when open, red when closed, and amber when closing soon. Unknown hours use the default text color. The reservation and guest cards describe their values as **Active reservations** and **Guest count**.
 
 ## Route
@@ -135,7 +137,7 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Title:** "Overview" (`h5`, bold)
 - **Event row (active event only):** `EventOutlined` icon (18px, `text.disabled`) + active event name (`subtitle1`,
   semibold `text.primary`) — rendered only when `hasActiveEvent` is true (`activeEvent?.name`, optional chain)
-- **Day row (always rendered):** `CalendarMonthOutlined` icon (15px, `text.disabled`) + `{dayName} — Tonight's
+- **Day row (hidden while the shown event has not started; its tab has the time):** `CalendarMonthOutlined` icon (15px, `text.disabled`) + `{dayName} — Today's
   operations` where `dayName` is today's weekday name (e.g., "Friday") via `getTodaysDayName`; both rows are
   horizontal `Stack`s (`direction='row'`, `spacing: 1`, `alignItems: 'center'`, `minWidth: 0`)
 - **Header row placement:** The Overview block is the left child of `dashboard-header-row` (`Stack`,
@@ -456,7 +458,8 @@ All venue staff who need to monitor and manage table and event operations for th
    unassigned); occupancy is `round(booked/total*100)` and `0` with no tables on the canvas; VIP counts only
    canvas-visible `vip_booth` tables in `reserved`/`occupied` status
 7. **Table status default:** Tables absent from the status map are treated as `free` (affects occupancy, VIP count,
-   legend counts, and preview coloring)
+   legend counts, and preview coloring). Bookings that gave their table back count as free, on both tabs; see
+   [Which mode applies](restaurant-schedule.md#which-mode-applies)
 8. **Activity feed:** Newest-first by status-derived activity time (state-change statuses `checked_in`/`waiting`/
    `arrived`/assigned-later → `updatedAt`, created → `createdAt`), tie-broken by `updatedAt`, capped at **50**
    (one row per reservation, current state). Tone classification per status (`checkedIn`/`confirmed`/`waiting`/

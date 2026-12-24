@@ -17,22 +17,27 @@ import {zodResolver} from '@utils/zodResolver';
 import {useFindOrCreateGuest, useGuest, useUpdateGuest} from '@/hooks/guests.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useVenue} from '@/hooks/venues.hooks';
-import {useCreateReservationWithTableAssignment, useUpdateReservation, useDeleteReservation, useMoveReservationToWaitingList} from '@/hooks/reservations.hooks';
+import {useCreateReservationWithTableAssignment, useUpdateReservation, useDeleteReservation, useMoveReservationToWaitingList, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {useReservationAccess} from '@/hooks/useReservationAccess';
 import {PermissionAction} from '@/utils/permission';
 import {useAppSelector} from '@/redux/hooks';
 import {selectUser} from '@/redux/authentication/authenticationSelectors';
-import type {CreateReservationInput, Event, ReservationStatus, ReservationTag, UpdateGuestProfileInput, UpdateReservationInput, ExtraReservationUpdates} from '@/types/firestore';
+import type {CreateReservationInput, Event, ReservationStatus, ScheduleReservation, ReservationTag, UpdateGuestProfileInput, UpdateReservationInput, ExtraReservationUpdates} from '@/types/firestore';
 import type {ReservationFormDialogProps} from '@modules/floorEditor/types';
 import {useEventsByVenue} from '@/hooks/events.hooks';
+import {isGuestPresent} from '@/utils/operations';
+import {useScheduledGuests} from '@modules/floorEditor/hooks/useScheduledGuests';
 import {formatEventOptionLabel, selectDefaultEventId} from '@modules/floorEditor/utils/eventSelection';
 import {
-    createReservationFormSchema, LIFECYCLE_STATUS, RESERVATION_FORM_DEFAULTS, toReservationFormValues,
+    createReservationFormSchema, LIFECYCLE_STATUS, RESERVATION_FORM_DEFAULTS, toReservationFormValues, toScheduledGuestFormValues,
 } from '@modules/floorEditor/utils/reservationForm';
 import type {ReservationFormValues as FormValues} from '@modules/floorEditor/utils/reservationForm';
 import GuestContactFields from '@modules/reservations/components/GuestContactFields';
 import ReservationDialogDetail from '@modules/reservations/components/ReservationDialogDetail';
 import ReservationTagField from '@modules/reservations/components/ReservationTagField';
+import ScheduledReservationField from '@modules/reservations/components/ScheduledReservationField';
+import {moveServiceBooking} from '@modules/reservations/schedule/utils/bookingTimes';
 
 function createUserId(user: {uid: string} | null): string {
     return user?.uid ?? '';
@@ -55,6 +60,7 @@ function ReservationFormDialog({
     initialTime,
     permissionResource = 'reservations',
     onSaved,
+    onDeleted,
 }: ReservationFormDialogProps): React.JSX.Element {
     const isRO = !!readOnly;
     // Cache last valid existingReservation so form doesn't flash "add" during close animation.
@@ -67,7 +73,8 @@ function ReservationFormDialog({
             cachedReservationRef.current = existingReservation;
         }
     }, [open, existingReservation]);
-    const effectiveReservation = existingReservation || cachedReservationRef.current;
+    // A closing form keeps what it was opened with: the page may already pass something else.
+    const effectiveReservation = open ? existingReservation : cachedReservationRef.current;
     const effectiveIsEditMode = !!effectiveReservation;
 
     // Cache last valid tableId so the dialog header/layout doesn't flash wait-list
@@ -76,14 +83,17 @@ function ReservationFormDialog({
     // Uses `open ? tableId : cached` (not `??`) so a reopen-create with tableId=undefined
     // correctly shows wait-list mode on the first frame instead of inheriting a stale cache.
     const cachedTableIdRef = useRef(tableId);
+    const cachedTableLabelRef = useRef(tableLabel);
     useLayoutEffect(() => {
         if (open) {
             cachedTableIdRef.current = tableId;
+            cachedTableLabelRef.current = tableLabel;
         }
-    }, [open, tableId]);
+    }, [open, tableId, tableLabel]);
     // Display-time table context — pinned to the open snapshot so the header/layout
     // stays in the mode the dialog was opened with through the close fade-out.
     const effectiveTableId = open ? tableId : cachedTableIdRef.current;
+    const effectiveTableLabel = open ? tableLabel : cachedTableLabelRef.current;
     const effectiveIsWaitListMode = !effectiveTableId;
 
     // ONE gate for hook args, validation, default effect, render, and submit.
@@ -122,6 +132,7 @@ function ReservationFormDialog({
     const findOrCreateGuest = useFindOrCreateGuest();
     const createReservationWithTableAssignment = useCreateReservationWithTableAssignment();
     const updateReservation = useUpdateReservation();
+    const updateServiceReservation = useUpdateServiceReservation();
     const deleteReservation = useDeleteReservation();
     const moveReservationToWaitingList = useMoveReservationToWaitingList();
 
@@ -141,7 +152,7 @@ function ReservationFormDialog({
         return [...members.values()];
     }, [users, venueId, venue?.ownerId, owner]);
 
-    const isSubmitting = createReservationWithTableAssignment.isPending || updateReservation.isPending || moveReservationToWaitingList.isPending || deleteReservation.isPending || updateGuest.isPending;
+    const isSubmitting = createReservationWithTableAssignment.isPending || updateReservation.isPending || updateServiceReservation.isPending || moveReservationToWaitingList.isPending || deleteReservation.isPending || updateGuest.isPending;
 
     // The dialog is opened from table clicks (a READ affordance), never from a
     // permission-gated route, so it re-checks the page's DELETE bit
@@ -151,6 +162,11 @@ function ReservationFormDialog({
     // flip). Fail-closed: an unresolved role grants nothing.
     const {can} = usePermissionGate();
     const canDelete = can(permissionResource, PermissionAction.DELETE);
+    // Seating a booked guest changes an existing reservation, so it takes UPDATE.
+    const {canUpdate} = useReservationAccess();
+    const scheduled = useScheduledGuests({
+        open, enabled: !isEditMode && !effectiveIsWaitListMode && !isRO && canUpdate, eventId, organizationId, venue,
+    });
 
     const editFormValues = useMemo(
         () => effectiveReservation && toReservationFormValues(effectiveReservation, guestProfile),
@@ -227,10 +243,62 @@ function ReservationFormDialog({
         setValue,
     ]);
 
+    // What was typed before a booked guest was chosen, given back when the choice is undone.
+    const typedValuesRef = useRef<FormValues | null>(null);
+
+    const selectScheduled = (id: string | null) => {
+        const next = scheduled.reservations.find((item) => item.id === id) ?? null;
+
+        if (next) {
+            if (!scheduled.selected) typedValuesRef.current = getValues();
+            const values = toScheduledGuestFormValues(next, scheduled.timeZone, scheduled.guestOf(next));
+
+            reset({...values, reservedBy: values.reservedBy || getValues('reservedBy')});
+        } else if (scheduled.selected && typedValuesRef.current) {
+            reset(typedValuesRef.current);
+        }
+        scheduled.setSelected(next);
+    };
+
     const [submitError, setSubmitError] = useState<string | null>(null);
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
-    const onSubmit = useCallback(async (values: FormValues) => {
+    /** Gives the table to a guest who is already booked. The reservation keeps its kind: day to day stays day to day. */
+    const seatScheduledGuest = async (reservation: ScheduleReservation, values: FormValues) => {
+        const guest = scheduled.guestOf(reservation);
+        const contact = {phoneNumber: values.phoneNumber.trim() || null, email: values.email.trim()};
+
+        if (guest && (contact.phoneNumber !== (guest.phoneNumber ?? null) || contact.email !== (guest.email ?? ''))) {
+            await updateGuest.mutateAsync({guestId: guest.id, data: contact});
+        }
+
+        const data = {
+            tableId,
+            status: LIFECYCLE_STATUS[values.status],
+            guestsCount: values.guestsCount,
+            notes: values.notes,
+            reservedBy: values.reservedBy,
+            ...(values.tag ? {tag: values.tag as ReservationTag} : {}),
+        };
+
+        if (reservation.bookingType === 'service') {
+            await updateServiceReservation.mutateAsync({
+                reservationId: reservation.id,
+                data: {...data, ...moveServiceBooking(reservation, values.date, values.time, scheduled.timeZone)},
+                assignScheduled: {organizationId, venueId},
+            });
+
+            return;
+        }
+
+        await updateReservation.mutateAsync({
+            reservationId: reservation.id,
+            data: {...data, date: values.date, time: values.time},
+            assignScheduled: {organizationId, venueId, eventId},
+        });
+    };
+
+    const onSubmit = async (values: FormValues) => {
         if (!open) return;
 
         // Read-only mode hides the submit button; this is the belt to that
@@ -281,12 +349,12 @@ function ReservationFormDialog({
                     existingReservation.status === 'cancelled' ||
                     existingReservation.status === 'no_show';
 
-                // Detach to waiting list ONLY for live reservations (pending/
-                // confirmed/arrived/checked_in) + legacy waiting bug-state (waiting
-                // still holding a tableId). Terminal origins stay terminal — a
-                // completed/cancelled/no_show guest edited to Free is preserved in
-                // History via LIFECYCLE_STATUS (free → completed), NOT resurrected.
-                if (!isWaitListMode && values.status === 'free' && !isTerminalOrigin) {
+                // Free puts guests who have not come yet (pending/confirmed, or the
+                // legacy waiting bug-state with a tableId) back on the waiting list.
+                // Guests who were at the table have left, so they are completed via
+                // LIFECYCLE_STATUS (free → completed), as is a reservation that had
+                // ended before: neither is waiting for a table any more.
+                if (!isWaitListMode && values.status === 'free' && !isTerminalOrigin && !isGuestPresent(existingReservation)) {
                     const extraUpdates: ExtraReservationUpdates = {
                         guestsCount: values.guestsCount,
                         notes: values.notes || '',
@@ -345,6 +413,20 @@ function ReservationFormDialog({
                     return;
                 }
 
+                if (scheduled.active) {
+                    if (!scheduled.selected) {
+                        setSubmitError('Select a scheduled reservation.');
+
+                        return;
+                    }
+
+                    await seatScheduledGuest(scheduled.selected, values);
+                    onSaved?.();
+                    onClose();
+
+                    return;
+                }
+
                 const guestId = await findOrCreateGuest.mutateAsync({
                     organizationId,
                     firstName: values.firstName.trim(),
@@ -383,28 +465,7 @@ function ReservationFormDialog({
         } catch (err) {
             setSubmitError(err instanceof Error ? err.message : 'An unexpected error occurred');
         }
-    }, [
-        isEditMode,
-        isWaitListMode,
-        isEventSelectionEnabled,
-        existingReservation,
-        guestProfile,
-        updateGuest,
-        updateReservation,
-        moveReservationToWaitingList,
-        findOrCreateGuest,
-        organizationId,
-        createReservationWithTableAssignment,
-        venueId,
-        eventId,
-        tableId,
-        userId,
-        isSubmitting,
-        isRO,
-        open,
-        onClose,
-        onSaved,
-    ]);
+    };
 
     const disabled = isSubmitting || isRO;
     const fieldState = (name: keyof FormValues) => ({
@@ -475,11 +536,12 @@ function ReservationFormDialog({
             await deleteReservation.mutateAsync(existingReservation.id);
             setDeleteConfirmOpen(false);
             onClose();
+            onDeleted?.();
         } catch (err) {
             setDeleteConfirmOpen(false);
             setSubmitError(err instanceof Error ? err.message : 'Failed to delete reservation');
         }
-    }, [existingReservation, deleteReservation, onClose, canDelete, isRO]);
+    }, [existingReservation, deleteReservation, onClose, onDeleted, canDelete, isRO]);
 
     const handleClose = () => {
         if (!isSubmitting) onClose();
@@ -490,7 +552,7 @@ function ReservationFormDialog({
             <FormDialog
                 open={open}
                 title={isEditMode ? 'Edit Reservation' : (effectiveIsWaitListMode ? 'Add to Wait List' : 'New Reservation')}
-                description={<ReservationDialogDetail waitList={effectiveIsWaitListMode} tableLabel={tableLabel} />}
+                description={<ReservationDialogDetail waitList={effectiveIsWaitListMode} tableLabel={effectiveTableLabel} />}
                 avatar={<GradientAvatar><EventSeatOutlined /></GradientAvatar>}
                 busy={isSubmitting}
                 closeDisabled={isSubmitting}
@@ -502,7 +564,7 @@ function ReservationFormDialog({
                     <EntityFormActions
                         editing={isEditMode}
                         submitting={isSubmitting}
-                        saveDisabled={isSubmitting || (isEditMode ? !isDirty : !isValid)}
+                        saveDisabled={isSubmitting || (isEditMode ? !isDirty : !isValid || (scheduled.active && !scheduled.selected))}
                         readOnly={isRO}
                         onClose={handleClose}
                         // Hidden, not disabled: nobody is offered a delete they may not perform.
@@ -510,7 +572,25 @@ function ReservationFormDialog({
                     />
                 )}
             >
+                {scheduled.offered && (
+                    <ScheduledReservationField
+                        checked={scheduled.active}
+                        value={scheduled.value}
+                        options={scheduled.options}
+                        loading={scheduled.loading}
+                        failed={scheduled.failed}
+                        disabled={disabled}
+                        onCheckedChange={(checked) => {
+                            scheduled.setActive(checked);
+
+                            if (!checked) selectScheduled(null);
+                        }}
+                        onSelect={selectScheduled}
+                    />
+                )}
+
                 <GuestContactFields
+                    hideNames={scheduled.active}
                     firstName={{...register('firstName'), ...fieldState('firstName'), autoFocus: !isEditMode}}
                     lastName={{...register('lastName'), ...fieldState('lastName')}}
                     phoneNumber={{...register('phoneNumber'), ...fieldState('phoneNumber')}}
@@ -562,11 +642,14 @@ function ReservationFormDialog({
                             </Grid>
                             <Grid size={{xs: 6}}>{guestsCountField}</Grid>
                         </Grid>
-                        {tagField}
+                        <Grid container spacing={1.5}>
+                            <Grid size={{xs: 6}}>{tagField}</Grid>
+                            <Grid size={{xs: 6}}>{reservedByField}</Grid>
+                        </Grid>
                     </>
                 )}
 
-                {isEventSelectionEnabled ? (
+                {isEventSelectionEnabled && (
                     <Grid container spacing={1.5}>
                         <Grid size={{xs: 12, sm: 6}}>
                             <Controller
@@ -594,7 +677,8 @@ function ReservationFormDialog({
                         </Grid>
                         <Grid size={{xs: 12, sm: 6}}>{reservedByField}</Grid>
                     </Grid>
-                ) : reservedByField}
+                )}
+                {effectiveIsWaitListMode && !isEventSelectionEnabled && reservedByField}
 
                 <FormField label='Notes' Icon={NotesOutlined} multiline rows={2} {...register('notes')} {...fieldState('notes')} />
             </FormDialog>
@@ -607,7 +691,7 @@ function ReservationFormDialog({
                 onConfirm={() => { void handleConfirmDelete(); }}
             >
                 Are you sure you want to delete a reservation for
-                {effectiveTableId ? <> the table <strong>{tableLabel}</strong></>
+                {effectiveTableId ? <> the table <strong>{effectiveTableLabel}</strong></>
                     : guestProfile ? <> <strong>{guestProfile.firstName} {guestProfile.lastName}</strong></> : ' this guest'}
                 ?
             </ConfirmDeleteDialog>

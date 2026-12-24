@@ -44,8 +44,8 @@ vi.mock('@/hooks/useTableStatusMap', () => ({
     useTableStatusMap: (...args: unknown[]) => mockUseTableStatusMap(...args),
 }));
 
-vi.mock('@/hooks/useTableHolds', () => ({
-    useDayToDayHolds: () => mockDayToDayHolds,
+vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useDayToDayHolds: () => mockDayToDayHolds,
 }));
 
 vi.mock('@redux/hooks', () => ({useAppSelector: mockUseAppSelector, useAppDispatch: () => vi.fn()}));
@@ -297,7 +297,7 @@ describe('useDashboardOverview', () => {
         expect(mockUseFloorMap).toHaveBeenCalledWith('map-orig', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(mockUseReservationsByEvent).toHaveBeenCalledWith('evt-1', 'org-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('venue-1', 'map-orig', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
-        expect(mockUseTableStatusMap).toHaveBeenCalledWith(reservations, mockDayToDayHolds);
+        expect(mockUseTableStatusMap).toHaveBeenCalledWith(expect.any(Array), mockDayToDayHolds);
         expect(mockUseGuestsByOrganization).toHaveBeenCalledWith('org-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
 
         const metricById = new Map(result.current.metrics.map((m) => [m.id, m.value]));

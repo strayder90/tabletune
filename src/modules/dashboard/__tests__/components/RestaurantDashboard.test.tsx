@@ -13,7 +13,9 @@ vi.mock('@/utils/venue-time', async (importOriginal) => ({
     getVenueOperatingStatus: mocks.operatingStatus,
 }));
 vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: () => ({activeEvent: null, now: Date.now()})}));
-vi.mock('@/hooks/useTableHolds', () => ({useEventHolds: () => ({bookings: mocks.eventHolds(), startsAt: null})}));
+vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useEventHolds: () => ({bookings: mocks.eventHolds(), planned: [], startsAt: null}),
+}));
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organizationId: 'o'})}));
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => ({data: {active: true, timeZone: 'UTC'}})}));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => ({data: mocks.floor()})}));
@@ -89,23 +91,6 @@ describe('RestaurantDashboard', () => {
         expect(screen.getByText('Table Occupancy 50%')).toBeInTheDocument();
         expect(screen.getByText('Expected Guests 5')).toHaveAttribute('data-description', 'Guest count');
         expect(screen.getByText('Reservations 2')).toHaveAttribute('data-description', 'Active reservations');
-        expect(screen.getByRole('link', {name: 'Open schedule'})).toHaveAttribute('href', '/operations/schedule');
-    });
-
-    it('labels the schedule calendar icon and opens the schedule', async () => {
-        render(<MemoryRouter><Routes>
-            <Route path='/' element={<RestaurantDashboard />} />
-            <Route path='/operations/schedule' element={<div>Schedule destination</div>} />
-        </Routes></MemoryRouter>);
-
-        const link = screen.getByRole('link', {name: 'Open schedule'});
-        expect(link.querySelector('[data-testid="CalendarMonthOutlinedIcon"]')).toBeInTheDocument();
-        fireEvent.mouseOver(link);
-        const tooltip = await screen.findByRole('tooltip');
-        expect(tooltip).toHaveTextContent('Open schedule');
-        expect(tooltip.querySelector('.MuiTooltip-arrow')).toBeInTheDocument();
-        fireEvent.click(link);
-        expect(screen.getByText('Schedule destination')).toBeInTheDocument();
     });
 
     it('excludes event bookings from day-to-day floor occupancy', () => {
@@ -118,12 +103,15 @@ describe('RestaurantDashboard', () => {
         expect(screen.getByText('Expected Guests 2')).toBeInTheDocument();
     });
 
-    it('gives a table back two hours after the booking started, also when the guests never checked out', () => {
-        mocks.reservations.mockReturnValue({data: [
-            {bookingType: 'service', serviceDate: today, startsAt: new Date(Date.now() - 2.1 * 3_600_000).toISOString(),
-                tableId: 't', status: 'checked_in', guestsCount: 2},
-        ]});
-        render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
+    it('counts guests until somebody frees their table', () => {
+        const seated = {bookingType: 'service', serviceDate: today, startsAt: new Date(Date.now() - 5 * 3_600_000).toISOString(),
+            tableId: 't', status: 'checked_in', guestsCount: 2};
+        mocks.reservations.mockReturnValue({data: [seated]});
+        const {rerender} = render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
+        expect(screen.getByText('Table Occupancy 50%')).toBeInTheDocument();
+
+        mocks.reservations.mockReturnValue({data: [{...seated, status: 'completed', tableId: null}]});
+        rerender(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
         expect(screen.getByText('Table Occupancy 0%')).toBeInTheDocument();
     });
 

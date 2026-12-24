@@ -32,7 +32,7 @@ interface TableCardProps {
     /** Derived status override — when present, used instead of table.status */
     statusOverride?: TableStatus;
     /** Reservation assigned to this table — when provided, card shows reservation data */
-    reservation?: Reservation;
+    reservation?: Pick<Reservation, 'date' | 'time' | 'guestsCount'>;
     /** Resolved guest name for the reservation */
     guestName?: string;
 }

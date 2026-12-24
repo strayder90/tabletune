@@ -36,7 +36,7 @@ the ones before it:
 | Can view | The sidebar entry and the page. Add Reservation and Assign reservations are visible but disabled; reservations cannot be opened or moved, and the Total Guests and Reservations cards cannot be clicked. |
 | + Can create | Add reservations, move them to another table, date or time, give a waiting one its table, and open the two cards. |
 | + Can update | Click a reservation (in the grid, the picker or the Reservations card) for its details, with Edit, Assign table and Check. |
-| + Can delete | Delete in the details, after a confirmation. It needs Can update as well, because that opens the details. |
+| + Can delete | Delete in the edit form, after a confirmation. It needs Can update as well, because that opens the form. |
 
 With Can create but not Can update, picking a reservation under Assign reservations goes straight to the table choice.
 The rules allow such a user to change only the table, date and time, and to confirm a pending or waiting reservation by
@@ -49,8 +49,10 @@ The restaurant floor and the event assign-table page are reached from both pages
 
 Event reservations remain in the same `reservations` collection. The schedule displays their stored local arrival
 date and time using a short visual marker. No end time is written. Unassigned active bookings appear in the Assign reservations picker. Assigned entries without a usable time or visible table remain in a separate notice. The event workflow remains available for editing those bookings.
-The Event tab shows only that event's reservations and floor, the Day to day tab only restaurant reservations and the
-active restaurant floor. Each tab opens on its own date, and switching leaves both sets of records unchanged. Event blocks open details and can be dragged to change the stored local date, time and table.
+The Event tab works on that event's reservations and floor, the Day to day tab on restaurant reservations and the active
+restaurant floor. Each also shows the bookings of the other side that keep a table, as dashed, muted blocks with the name of the
+event or "Day to day". Those are only to look at; they count for the Free filter and for occupancy. The Day to day grid runs on for the first hour of an event that starts after
+closing time, also when that is after midnight. Each tab opens on its own date, and switching leaves both sets of records unchanged. Event blocks open details and can be dragged to change the stored local date, time and table.
 The table transaction rejects another reservation assigned to that event's table, regardless of time. The floor action opens
 the corresponding event or restaurant floor.
 On the Event tab, Add Reservation opens the event form in place, with the selected work date and event.
@@ -62,7 +64,7 @@ shared read-only floor canvas and displays bookings for the selected service dat
 opens the restaurant editor with that table selected. Selecting a booked table shows its active bookings,
 with edit and check-in actions when permitted. The editor uses the same service reservation writes and
 table conflict transactions as the schedule. The reservations list also supports Restaurant service,
-including date and table columns.
+including a date column. The table of a booking is in its details.
 
 ## Which mode applies
 
@@ -95,17 +97,29 @@ venue has `dayToDayBusiness` on and a running or upcoming event. Otherwise there
 - `VenueTimeNotice` shows both clocks when the device's time differs from the venue's, on the dashboard, the Events page and
   the event form. A wrong venue timezone is the usual reason why an event "does not start".
 
-**One set of tables.** A booked table is booked, whichever side booked it. The booking transaction refuses an overlap:
+**One set of tables.** A table that is reserved or occupied is so on both sides, whichever side booked it. `getTableRelease` in
+`operations.ts` says when a booking gives its table back:
 
-| Booking | Holds its table |
+| Booking | Keeps its table |
 |---|---|
-| Restaurant | From Starts to Ends, or for 2 hours without an end (`DEFAULT_STAY_MS`). After that the table is free by itself |
-| Event | For the whole event, whatever the arrival time |
+| Guests checked in, restaurant | Until somebody frees the table, also through tonight's event. At the latest until the venue opens the next day (06:00 without opening hours), so the day starts with clean tables |
+| Guests checked in, event | Until somebody frees the table, at the latest until the event ends |
+| Not checked in, restaurant | Until 2 hours after Starts (`DEFAULT_STAY_MS`), or until Ends when that is earlier |
+| Not checked in, event | Until 2 hours after the arrival time, never less than 2 hours after the event started |
 
-- The event floor shows a table as occupied while a restaurant booking still holds it at the start of the event, with
-  "Table X is booked in day to day until 20:00." (`useDayToDayHolds`).
-- The restaurant floor shows the event's tables as reserved from 2 hours before the event, with "Table X is booked for …"
-  (`useEventHolds`). Before that they can be booked, as long as the booking ends before the event starts.
+No job runs for this: a released booking keeps its record and status, it only stops counting for tables.
+
+- The booking transaction refuses a table that is taken (`isTableTaken` in `services/reservation-availability.ts`). For
+  tonight's event that is every table reserved or occupied in day to day today; for an event on another day only overlapping
+  times count.
+- Between two restaurant bookings the planned times count. Where guests still sit, at least the next 2 hours are taken as
+  well, so a table with lunch guests can be booked for dinner.
+- Checking guests in is never refused while their booking keeps its table. When it was released and somebody else has the
+  table, the check-in is refused with the reason.
+- The event floor and its tables page show day-to-day guests (`useDayToDayHolds`), the restaurant floor shows the event's
+  bookings from 2 hours before it starts (`useEventHolds`). A click opens the details with "Booked for" and lets the operator
+  check the guests in or edit them, see [Releasing a table](#releasing-a-table).
+- Before those 2 hours, the restaurant form says "Table X is booked for … from 21:00." and still allows an earlier booking.
 - Changing the time or status of an event later does not re-check bookings that already exist. Two bookings that overlap for
   that reason can still be checked in or completed; a new time or table is checked again.
 
@@ -133,10 +147,16 @@ Restaurant list details open the assigned floor with a table highlight. Selectin
 check-in confirmation. The restaurant editor offers confirmed deletion when the operator has delete access.
 Restaurant list add/edit forms display one Tag alongside Reserved by in place of Status. List edits preserve
 the existing status. Floor add/edit forms display Tag full width above Status and Reserved by.
+Reserved by shares its row at every width, also on phones.
 New schedule and list forms use the Add to Wait List title with a no-table-assigned detail.
 Edits preselect the saved tag and include tag changes in dirty tracking and update writes.
 
 ## Releasing a table
+
+A table is released in the edit form: Edit in the reservation details, Status Free, Save. Every floor offers Edit for all guests
+at a table, also those of the other side, and opens the form the reservation was made with (`RestaurantBookingDialog` or
+`ReservationFormDialog`). A freed table opens an empty form. Free completes the reservation. Only in
+the event form, guests who were not checked in go back to the wait list instead.
 
 Free clears the service booking's `tableId` and completes it. The transaction removes only that booking's lock entry,
 and the schedule excludes completed service bookings from blocks, assignment lists and totals. The floor clears the
@@ -210,16 +230,17 @@ and hides the slot label that the current time would cover.
 `SchedulePeriodOverview` colors reservation, guest and seated counts purple, green and orange. Successful changes
 use `SuccessBanner` and dismiss after five seconds. Table conflicts show the shared service error message directly.
 Schedule details offer Check for assigned reserved bookings with update access. Unassigned bookings hide Check.
-With delete access they also offer Delete, left of Close, for restaurant and event bookings. `DeleteReservationDialog` asks
-first; a failed delete keeps it open with the reason.
+The details have no Delete; it is in the edit form of restaurant and event bookings and needs delete access.
 Schedule blocks use the shared floor
-status colors, blue for reserved and orange for occupied. Floor reservation details offer Add reservation,
-because a table can be booked more than once a day.
-Create or Save writes the booking and table together using the existing conflict transaction. The floor fixes the selected table and offers
-a searchable Guest name selector for assigning unassigned scheduled bookings. Options display guest name, time and
-guest count separated by hyphens. Assignment updates
-the existing booking atomically and rejects bookings already assigned elsewhere. Legacy unassigned
-service bookings remain eligible. Create and Save submit new and existing bookings respectively.
+status colors, blue for reserved and orange for occupied. To book an occupied table for a later time, use the Scheduler.
+Create or Save writes the booking and table together using the existing conflict transaction. The floor fixes the selected table. Its add form
+shows Add scheduled reservation only when a booking of that work date still has no table, wherever it was made. That includes
+guests of the event of that evening when it uses this floor (`seatableEvent`; an event that starts after midnight belongs to the
+evening before, `getEventNight`). The switch opens a searchable Guest name selector with
+these bookings, earliest first and under the headings Day to day and Event when there are both (`useSeatableReservations`). Options display guest
+name, time and guest count separated by hyphens. An event guest stays a guest of the event, so the form shows Time without Ends
+and saves the event booking; the restaurant floor shows that table from two hours before the event. The selector needs UPDATE. Assignment updates
+the existing booking atomically and rejects bookings already assigned elsewhere. Create and Save submit new and existing bookings respectively.
 The selected booking must remain eligible for the venue and work date. Save requires a change from
 the initial values and is disabled again when changes are reverted, including times and contact details.
 Existing overnight bookings remain valid, and end times earlier than the start roll into the next day. A future

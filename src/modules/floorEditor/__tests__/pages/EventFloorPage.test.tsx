@@ -75,6 +75,16 @@ vi.mock('@modules/reservations/components/ReservationDetailModal', () => ({
     },
 }));
 
+const MockRestaurantBookingDialog = vi.hoisted(() => vi.fn());
+
+vi.mock('@modules/reservations/schedule/components/RestaurantBookingDialog', () => ({
+    default: (props: unknown) => {
+        MockRestaurantBookingDialog(props);
+
+        return null;
+    },
+}));
+
 const mockUseResolveFloorMapId = vi.fn();
 
 vi.mock('@modules/floorEditor/hooks/useResolveFloorMapId', () => ({
@@ -88,7 +98,9 @@ vi.mock('@modules/floorEditor/hooks/useAutoCreateFloorMap', () => ({
 }));
 
 const mockHolds = vi.hoisted((): {current: unknown[]} => ({current: []}));
-vi.mock('@/hooks/useTableHolds', () => ({useDayToDayHolds: () => mockHolds.current}));
+vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useDayToDayHolds: () => mockHolds.current,
+}));
 
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'venue-1', organizationId: 'org-1', timeZone: 'UTC'})}));
 
@@ -103,6 +115,8 @@ const mockUseReservationsByEvent = vi.fn();
 const mockUpdateReservationMutate = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/reservations.hooks', () => ({
+    useServiceReservations: () => ({data: []}),
+    useUpdateServiceReservation: () => ({mutateAsync: vi.fn(), isPending: false}),
     useReservationsByEvent: (...args: unknown[]) => mockUseReservationsByEvent(...args),
     useCreateReservationWithTableAssignment: () => ({mutateAsync: vi.fn().mockResolvedValue('res-001')}),
     useUpdateReservation: () => ({
@@ -812,6 +826,19 @@ describe('EventFloorPage', () => {
         return render(renderTree());
     }
 
+    test('does not hand a wait-list booking without a table to the form while no table is selected', () => {
+        mockReservationFormDialogEnabled.current = true;
+        mockUseReservationsByEvent.mockReturnValue({
+            data: [{...makeReservation('waiting', 'waiting'), tableId: undefined}], isLoading: false, isError: false,
+        });
+        mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001'});
+        mockUseLocation.mockReturnValue({pathname: PLAIN_PATHNAME});
+        mockFloorMapReady();
+        render(renderTree());
+
+        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0]).toMatchObject({open: false, existingReservation: undefined});
+    });
+
     test('New Reservation form opens on /add with no existing reservation and correct label', () => {
         mockReservationFormDialogEnabled.current = true;
         mockUseTablesByFloorMap.mockReturnValue({
@@ -892,19 +919,78 @@ describe('EventFloorPage', () => {
         });
     });
 
-    test('Edit form falls back to stale reservation when no active exists', () => {
+    test('a table whose guests are done opens a clean form, and an old edit link leads back to the floor', () => {
         mockReservationFormDialogEnabled.current = true;
         mockUseReservationsByEvent.mockReturnValue({
-            data: [makeReservation('res-stale', 'completed')],
+            data: [makeReservation('res-done', 'completed')],
             isLoading: false,
             isError: false,
+            isSuccess: true,
         });
 
-        renderAtTable('table-001', 'edit');
+        const {unmount} = renderAtTable('table-001', 'add');
+        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0]).toMatchObject({open: true, existingReservation: undefined});
+        expect(mockNavigate).not.toHaveBeenCalled();
+        unmount();
 
-        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0].existingReservation).toMatchObject({
-            id: 'res-stale',
-            status: 'completed',
+        renderAtTable('table-001', 'edit');
+        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0].open).toBe(false);
+        expect(mockNavigate).toHaveBeenCalledWith(PLAIN_PATHNAME, {replace: true});
+    });
+
+    describe('a table with day-to-day guests', () => {
+        const dinner = (status: string) => ({...makeReservation('dinner', 'checked_in'), bookingType: 'service', eventId: null, status,
+            serviceDate: '2026-06-20', startsAt: '2026-06-20T18:00:00Z', endsAt: null});
+
+        beforeEach(() => {
+            MockRestaurantBookingDialog.mockClear();
+            mockReservationDetailModalEnabled.current = true;
+            mockUseReservationsByEvent.mockReturnValue({data: [makeReservation('for-the-event', 'confirmed')], isLoading: false, isError: false});
+        });
+
+        afterEach(() => {
+            mockHolds.current = [];
+        });
+
+        test('shows who sits there before the guests who booked it for the event', () => {
+            mockHolds.current = [dinner('checked_in')];
+            renderAtTable('table-001', 'details');
+            expect(MockReservationDetailModal.mock.calls.at(-1)?.[0])
+                .toMatchObject({open: true, bookedFor: 'Day to day', reservation: {id: 'dinner', time: '18:00'}});
+        });
+
+        test('edits them in the form of the restaurant', () => {
+            mockHolds.current = [dinner('checked_in')];
+            renderAtTable('table-001', 'details');
+            act(() => MockReservationDetailModal.mock.calls.at(-1)?.[0].onEdit());
+
+            const form = MockRestaurantBookingDialog.mock.calls.at(-1)?.[0];
+            expect(form).toMatchObject({reservation: {id: 'dinner'}, tableId: 'table-001', floorId: 'active-map-001'});
+            expect(MockReservationDetailModal.mock.calls.at(-1)?.[0].open).toBe(false);
+            expect(mockNavigate).not.toHaveBeenCalled();
+
+            act(() => form.onClose());
+            expect(mockNavigate.mock.lastCall?.[0]).toBe(PLAIN_PATHNAME);
+        });
+
+        test('shows the event booking first as long as nobody sits there', () => {
+            mockHolds.current = [dinner('confirmed')];
+            renderAtTable('table-001', 'details');
+            expect(MockReservationDetailModal.mock.calls.at(-1)?.[0]).toMatchObject({bookedFor: undefined, reservation: {id: 'for-the-event'}});
+        });
+
+        test('opens and checks in a guest who is only booked in day to day', () => {
+            mockHolds.current = [dinner('confirmed')];
+            mockUseReservationsByEvent.mockReturnValue({data: [], isLoading: false, isError: false});
+            mockUseTableStatusMap.mockReturnValue({'table-001': 'reserved'});
+            const {unmount} = renderAtTable('table-001', '');
+            MockFloorCanvas.mock.calls.at(-1)?.[0].onTableClick('table-001');
+            expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/details`);
+            unmount();
+
+            renderAtTable('table-001', 'details');
+            MockReservationDetailModal.mock.calls.at(-1)?.[0].onCheckIn('dinner');
+            expect(mockUpdateReservationMutate).toHaveBeenCalledWith({reservationId: 'dinner', data: {status: 'checked_in'}}, expect.anything());
         });
     });
 

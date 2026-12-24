@@ -120,7 +120,8 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
   `reservationTableLocks` to prevent double booking. Never write to `reservations` directly.
 - **Two reservation kinds share one collection:** event bookings (`eventId`, `date`, `time`) and restaurant bookings
   (`bookingType: 'service'`, `serviceDate`, `startsAt`). Handle or exclude both deliberately.
-- One venue can be a restaurant by day and an event by night on **one floor**: both kinds block the same tables. A confirmed event
+- One venue can be a restaurant by day and an event by night on **one floor**: both kinds block the same tables.
+  Checked-in guests keep a table until it is freed, others for 2 hours (`getTableRelease()`). A confirmed event
   runs by its own times (`utils/operations.ts`), never by a flag; the tabs follow the clock (`useOperationsTab()`).
 - `eventFloorMaps` are immutable snapshots taken when an event is created.
 - Draft events are filtered by surface and event permission. Use `useEventVisibility()` and `utils/eventVisibility.ts`.

@@ -4,19 +4,23 @@ import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import ScheduleReservationEditor from '@modules/reservations/schedule/components/ScheduleReservationEditor';
-import type {ServiceReservation} from '@/types/firestore';
+import type {Event, Reservation, ServiceReservation} from '@/types/firestore';
 import type {RestaurantEditorDraft} from '@modules/reservations/schedule/types';
 
 function render(component: React.ReactElement) {
     return renderComponent(component, {wrapper: ({children}) => <LocalizationProvider dateAdapter={AdapterDayjs}>{children}</LocalizationProvider>});
 }
 
-const mocks = vi.hoisted(() => ({create: vi.fn(), update: vi.fn(), remove: vi.fn(), guest: vi.fn(), updateGuest: vi.fn(), scheduled: [] as ServiceReservation[]}));
+const mocks = vi.hoisted(() => ({create: vi.fn(), update: vi.fn(), remove: vi.fn(), guest: vi.fn(), updateGuest: vi.fn(), scheduled: [] as ServiceReservation[], scheduledFailed: false,
+    updateEvent: vi.fn(), eventGuests: [] as Reservation[], canUpdate: true}));
+vi.mock('@/hooks/useReservationAccess', () => ({useReservationAccess: () => ({canUpdate: mocks.canUpdate})}));
 vi.mock('@/hooks/reservations.hooks', () => ({
     useCreateServiceReservation: () => ({mutateAsync: mocks.create, isPending: false}),
     useDeleteServiceReservation: () => ({mutateAsync: mocks.remove, isPending: false}),
     useUpdateServiceReservation: () => ({mutateAsync: mocks.update, isPending: false}),
-    useServiceReservations: () => ({data: mocks.scheduled, isLoading: false, isError: false}),
+    useUpdateReservation: () => ({mutateAsync: mocks.updateEvent, isPending: false}),
+    useReservationsByEvent: (eventId: string | null) => ({data: eventId ? mocks.eventGuests : undefined, isLoading: false, isError: false}),
+    useServiceReservations: () => ({data: mocks.scheduled, isLoading: false, isError: mocks.scheduledFailed}),
 }));
 vi.mock('@/hooks/guests.hooks', () => ({
     useFindOrCreateGuest: () => ({mutateAsync: mocks.guest, isPending: false}),
@@ -203,6 +207,7 @@ describe('ScheduleReservationEditor', () => {
     beforeEach(() => {
         vi.resetAllMocks();
         mocks.scheduled = [];
+        mocks.scheduledFailed = false;
         mocks.update.mockResolvedValue(undefined);
         mocks.updateGuest.mockResolvedValue(undefined);
         mocks.create.mockResolvedValue('new');
@@ -222,8 +227,33 @@ describe('ScheduleReservationEditor', () => {
         expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({guestId: 'new-guest', tableId: null, bookingSource: 'schedule'}));
     });
 
+    it('offers scheduled reservations only when one still needs a table that day', () => {
+        const switchControl = () => screen.queryByRole('switch', {name: 'Add scheduled reservation'});
+        const open = () => render(<ScheduleReservationEditor {...props} initialTableId='t' onClose={vi.fn()} />);
+
+        const none = open();
+        expect(switchControl()).not.toBeInTheDocument();
+        none.unmount();
+
+        mocks.scheduled = [{...existing, tableId: 'other'}, {...existing, id: 'gone', status: 'completed'}, {...existing, id: 'tomorrow', serviceDate: '2026-06-11'}];
+        const seated = open();
+        expect(switchControl()).not.toBeInTheDocument();
+        seated.unmount();
+
+        mocks.scheduled = [{...existing, status: 'waiting'}];
+        const waiting = open();
+        expect(switchControl()).toBeInTheDocument();
+        waiting.unmount();
+
+        mocks.scheduled = [];
+        mocks.scheduledFailed = true;
+        open();
+        fireEvent.click(switchControl()!);
+        expect(screen.getByText('Unable to load scheduled reservations.')).toBeInTheDocument();
+    });
+
     it('assigns the selected scheduled booking without creating another', async () => {
-        mocks.scheduled = [{...existing, status: 'waiting'}, {...existing, id: 'floor', bookingSource: 'floor'}, {...existing, id: 'assigned', tableId: 'other'}];
+        mocks.scheduled = [{...existing, id: 'list', bookingSource: 'list', startsAt: '2026-06-10T12:30:00Z', guestsCount: 3}, {...existing, status: 'waiting'}, {...existing, id: 'assigned', tableId: 'other'}];
         const close = vi.fn();
 
         render(<ScheduleReservationEditor {...props} initialTableId='t' onClose={close} />);
@@ -232,9 +262,9 @@ describe('ScheduleReservationEditor', () => {
         expect(screen.getByRole('button', {name: 'Create'})).toBeDisabled();
         expect(screen.queryByLabelText(/First Name/)).not.toBeInTheDocument();
         fireEvent.change(screen.getByRole('combobox', {name: 'Guest name'}), {target: {value: 'Alex'}});
-        expect(await screen.findAllByRole('option')).toHaveLength(1);
-        expect(screen.getByRole('option', {name: 'Alex Smith - 12:00 - 2 guests'})).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('option', {name: /Alex Smith/}));
+        expect((await screen.findAllByRole('option')).map((option) => option.textContent))
+            .toEqual(['Alex Smith - 12:00 - 2 guests', 'Alex Smith - 12:30 - 3 guests']);
+        fireEvent.click(screen.getByRole('option', {name: 'Alex Smith - 12:00 - 2 guests'}));
         expect(screen.queryByLabelText(/First Name/)).not.toBeInTheDocument();
         expect(screen.getByLabelText('Phone Number')).toHaveValue('+15551234567');
         expect(screen.getByRole('button', {name: 'Create'})).toBeEnabled();
@@ -244,6 +274,76 @@ describe('ScheduleReservationEditor', () => {
         expect(mocks.guest).not.toHaveBeenCalled();
         expect(mocks.update).toHaveBeenCalledWith({reservationId: 'b', assignScheduled: {organizationId: 'o', venueId: 'v'},
             data: expect.objectContaining({tableId: 't', serviceDate: '2026-06-10', status: 'confirmed'})});
+    });
+
+    describe('with an event on the same day', () => {
+        const party = {id: 'party', name: 'Party Night', startDate: '2026-06-10T21:00:00', endDate: ''} as Event;
+        const eventGuest = {
+            id: 'e1', organizationId: 'o', venueId: 'v', eventId: 'party', guestId: 'g', tableId: null, status: 'waiting', guestsCount: 6,
+            notes: 'Bar side', tag: null, reservedBy: 'u', createdBy: 'u', createdAt: '', date: '2026-06-10', time: '21:30',
+        } as unknown as Reservation;
+        const openList = () => {
+            fireEvent.click(screen.getByRole('switch', {name: 'Add scheduled reservation'}));
+            fireEvent.change(screen.getByRole('combobox', {name: 'Guest name'}), {target: {value: 'Alex'}});
+        };
+
+        beforeEach(() => {
+            mocks.updateEvent.mockReset();
+            mocks.scheduled = [{...existing, status: 'waiting'}];
+            mocks.eventGuests = [eventGuest, {...eventGuest, id: 'seated', tableId: 'other'}];
+        });
+
+        it('lists the guests of both and seats an event guest as a guest of the event', async () => {
+            const close = vi.fn();
+            render(<ScheduleReservationEditor {...props} initialTableId='t' seatableEvent={party} seatableEventDate='2026-06-10' onClose={close} />);
+            openList();
+
+            expect(screen.getAllByRole('option').map((option) => option.textContent))
+                .toEqual(['Alex Smith - 12:00 - 2 guests', 'Alex Smith - 21:30 - 6 guests']);
+            expect(screen.getByText('Day to day')).toBeInTheDocument();
+            expect(screen.getByText('Event')).toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole('option', {name: /21:30/}));
+            expect(screen.queryByLabelText('Ends')).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Create'}));
+
+            await waitFor(() => expect(close).toHaveBeenCalledOnce());
+            expect(mocks.updateEvent).toHaveBeenCalledWith({
+                reservationId: 'e1',
+                data: {tableId: 't', status: 'confirmed', guestsCount: 6, notes: 'Bar side', reservedBy: 'u', date: '2026-06-10', time: '21:30'},
+                assignScheduled: {organizationId: 'o', venueId: 'v', eventId: 'party'},
+            });
+            expect(mocks.update).not.toHaveBeenCalled();
+            expect(mocks.create).not.toHaveBeenCalled();
+        });
+
+        it('seats a guest of an event after midnight on the work date before', async () => {
+            mocks.eventGuests = [{...eventGuest, date: '2026-06-11', time: '01:30'}];
+            render(<ScheduleReservationEditor {...props} initialTableId='t' seatableEventDate='2026-06-10' onClose={vi.fn()}
+                seatableEvent={{...party, startDate: '2026-06-11T01:00:00', endDate: '2026-06-11T08:00:00'}} />);
+            openList();
+            fireEvent.click(screen.getByRole('option', {name: /01:30/}));
+            fireEvent.click(screen.getByRole('button', {name: 'Create'}));
+
+            await waitFor(() => expect(mocks.updateEvent).toHaveBeenCalledWith(expect.objectContaining({
+                reservationId: 'e1', data: expect.objectContaining({date: '2026-06-11', time: '01:30'}),
+            })));
+        });
+
+        it('leaves event guests out on another day', () => {
+            render(<ScheduleReservationEditor {...props} initialTableId='t' seatableEvent={party} seatableEventDate='2026-06-11' onClose={vi.fn()} />);
+            openList();
+
+            expect(screen.getAllByRole('option')).toHaveLength(1);
+        });
+
+        it('offers nobody without the right to change reservations', () => {
+            mocks.canUpdate = false;
+            render(<ScheduleReservationEditor {...props} initialTableId='t' seatableEvent={party} seatableEventDate='2026-06-10' onClose={vi.fn()} />);
+            mocks.canUpdate = true;
+
+            expect(screen.queryByRole('switch', {name: 'Add scheduled reservation'})).not.toBeInTheDocument();
+        });
     });
 
     it('requires an eligible scheduled booking even after the selection changes availability', () => {

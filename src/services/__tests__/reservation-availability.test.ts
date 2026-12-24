@@ -1,6 +1,6 @@
 import {describe, expect, it} from 'vitest';
 
-import {bookingInterval, bookingsConflict} from '@/services/reservation-availability';
+import {bookingInterval, bookingsConflict, isTableTaken, requestedInterval} from '@/services/reservation-availability';
 import type {Reservation, ServiceReservation} from '@/types/firestore';
 
 const venue = {timeZone: 'UTC'};
@@ -61,5 +61,46 @@ describe('table availability', () => {
 
         expect(bookingsConflict(old, {...old})).toBe(true);
         expect(bookingsConflict(old, {...old, eventDate: '2026-06-11'})).toBe(false);
+    });
+});
+
+describe('a table that somebody else already has', () => {
+    const at = (time: string) => Date.parse(`${time}:00Z`);
+    const tonight = bookingInterval({...booking, id: 'new'}, venue, party)!;
+    const seated = {...service, status: 'checked_in' as const, startsAt: '2026-06-10T12:00:00Z'};
+
+    it('stays with seated guests during the event until somebody frees it', () => {
+        expect(isTableTaken(seated, tonight, venue, at('2026-06-10T15:00'))).toBe(true);
+        expect(isTableTaken(seated, tonight, venue, at('2026-06-10T23:30'))).toBe(true);
+        expect(isTableTaken({...seated, status: 'completed'}, tonight, venue, at('2026-06-10T15:00'))).toBe(false);
+    });
+
+    it('can be booked for dinner while lunch guests still sit there, but not for right now', () => {
+        const now = at('2026-06-10T15:00');
+
+        expect(isTableTaken(seated, dinner('2026-06-10T16:00:00Z'), venue, now)).toBe(true);
+        expect(isTableTaken(seated, dinner('2026-06-10T20:00:00Z'), venue, now)).toBe(false);
+    });
+
+    it('is not available for the event on a day it is reserved in day to day, but on other days only the times count', () => {
+        expect(isTableTaken(service, tonight, venue, at('2026-06-10T10:00'))).toBe(true);
+        expect(isTableTaken(service, tonight, venue, at('2026-06-08T10:00'))).toBe(false);
+    });
+
+    it('is given up two hours after the time of guests who never came, in day to day and at the event', () => {
+        expect(isTableTaken(service, dinner('2026-06-10T19:30:00Z'), venue, at('2026-06-10T19:59'))).toBe(true);
+        expect(isTableTaken(service, tonight, venue, at('2026-06-10T20:00'))).toBe(false);
+        expect(isTableTaken(booking, tonight, venue, at('2026-06-10T22:59'), party)).toBe(true);
+        expect(isTableTaken(booking, tonight, venue, at('2026-06-10T23:00'), party)).toBe(false);
+    });
+
+    it('is taken when the other booking cannot be read', () => {
+        expect(isTableTaken({...service, startsAt: 'soon'}, tonight, venue, at('2026-06-10T10:00'))).toBe(true);
+    });
+
+    it('is asked for from now on by guests who come after their time', () => {
+        const late = requestedInterval({...seated, startsAt: '2026-06-10T18:00:00Z'}, venue, at('2026-06-10T20:30'))!;
+
+        expect(bookingsConflict(late, dinner('2026-06-10T20:15:00Z'))).toBe(true);
     });
 });

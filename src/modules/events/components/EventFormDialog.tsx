@@ -1,6 +1,6 @@
 import React, {useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useForm, Controller} from 'react-hook-form';
-import {Grid, MenuItem} from '@mui/material';
+import {Grid, MenuItem, Typography} from '@mui/material';
 import {
     ConfirmationNumberOutlined,
     EventOutlined,
@@ -34,7 +34,7 @@ import {useConfirmation} from '@/hooks/useConfirmation';
 import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
 import VenueTimeNotice from '@modules/app/components/VenueTimeNotice';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
-import {suggestEventEndTime, suggestEventStartTime, type VenueHours} from '@/utils/operations';
+import {getEventNight, getEventStartDate, suggestEventEndTime, suggestEventStartTime, type VenueHours} from '@/utils/operations';
 
 const DEFAULT_VALUES: EventFormValues = {
     name: '',
@@ -50,7 +50,8 @@ const DEFAULT_VALUES: EventFormValues = {
 };
 
 function initialValues(event: Event | null, venue: VenueHours, mainFloorMapId: string): EventFormValues {
-    if (event) return eventToFormValues(event, venue);
+    // The form works with evenings: a start after midnight belongs to the date before.
+    if (event) return {...eventToFormValues(event, venue), startDate: event.startDate ? getEventNight(event, venue) : ''};
 
     const startDate = dayjs().format('YYYY-MM-DD');
     const startTime = suggestEventStartTime(startDate, venue);
@@ -131,6 +132,13 @@ function EventFormDialog({
     const watchFloorMap = watch('floorMapId');
     const isIncomplete = !watchName || !watchStartDate || !watchStartTime || !watch('endTime') || !watchFloorMap;
 
+    // An event whose start nobody touched keeps it, also an older one that was saved at midnight of its own day.
+    const calendarDateOf = ({startDate, startTime}: Pick<EventFormValues, 'startDate' | 'startTime'>) =>
+        shownEvent?.startDate && !dirtyFields.startDate && !dirtyFields.startTime
+            ? shownEvent.startDate.slice(0, 10) : getEventStartDate(startDate, startTime, venueHours);
+    const calendarDate = watchStartDate && watchStartTime
+        ? calendarDateOf({startDate: watchStartDate, startTime: watchStartTime}) : watchStartDate;
+
     // A new event fills the gap in the working hours: it starts when the venue closes that day and runs until it opens again.
     // Both times follow the date until someone sets them.
     const suggestTimes = (startDate: string) => {
@@ -199,7 +207,9 @@ function EventFormDialog({
                 busy={isSubmitting || isDeleting || floorMapsLoading}
                 error={submitError}
                 onClose={handleClose}
-                onSubmit={rhfHandleSubmit((values) => onSubmit(values))}
+                onSubmit={rhfHandleSubmit((values) => onSubmit({
+                    ...values, startDate: calendarDateOf(values),
+                }))}
                 actions={(
                     <EntityFormActions
                         editing={isEditMode}
@@ -268,6 +278,13 @@ function EventFormDialog({
                             )}
                         />
                     </Grid>
+                    {calendarDate !== watchStartDate && (
+                        <Grid size={12}>
+                            <Typography role='status' variant='body2' sx={{color: 'text.secondary'}}>
+                                After midnight: starts {dayjs(calendarDate).format('ddd, MMM D')} at {watchStartTime}.
+                            </Typography>
+                        </Grid>
+                    )}
                     <Grid size={12} sx={{'&:empty': {display: 'none'}}}><VenueTimeNotice /></Grid>
                     <Grid size={{xs: 6}}>
                         <Controller

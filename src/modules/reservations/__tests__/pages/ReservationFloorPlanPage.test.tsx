@@ -39,8 +39,12 @@ vi.mock('@modules/floorEditor/hooks/useCanvasZoom', async () => {
     };
 });
 
+vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'venue-1', organizationId: 'org-1', timeZone: 'UTC'})}));
+
 const mockHolds = vi.hoisted((): {current: unknown[]} => ({current: []}));
-vi.mock('@/hooks/useTableHolds', () => ({useDayToDayHolds: () => mockHolds.current}));
+vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
+    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useDayToDayHolds: () => mockHolds.current,
+}));
 
 vi.mock('@/hooks/events.hooks', () => ({
     useEvent: (...args: unknown[]) => mockUseEvent(...args),
@@ -64,6 +68,7 @@ vi.mock('@/hooks/reservations.hooks', () => ({
         mutate: mockUpdateReservationMutate,
         mutateAsync: vi.fn(),
         isPending: mutationState.isPending,
+        reset: vi.fn(),
     }),
 }));
 
