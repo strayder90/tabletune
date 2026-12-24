@@ -171,9 +171,9 @@ shell. Page-specific header values:
      `value !== ''` (whitespace is non-empty), calls the existing `onChange('')`, and disappears when empty. The
      44px mobile / ~24px `sm+` target sits inside the same field; `search-input`, `Search roles...`,
      `aria-label='Search roles'`, role filtering, and the responsive width rules are unchanged.
-   - **Role cards** grid — icon chip (per-role accent + icon), **DEFAULT**/CUSTOM badge (a `kind` marker on the
+   - **Role cards** grid on the shared `CardFrame` — round icon and left edge in the role's accent colour, **DEFAULT**/CUSTOM badge (a `kind` marker on the
      document drives the DEFAULT badge + kind label "Manager/Hostess/Staff"; role docs without `kind` show CUSTOM /
-     "Custom Role" — legacy leftovers, 0 expected in the fixed-three model), name, description (2-line clamp),
+     "Custom Role" — legacy leftovers, 0 expected in the fixed-three model), name, full description,
      `N of M actions` (enabled permissions out of the catalog's 29 selectable actions), assigned-user count. Whole
      card opens the edit dialog.
 5. **Permissions tab** — read-only catalog grouped by the six `PERMISSION_GROUPS` (Dashboard, Venue, Events,
@@ -447,7 +447,7 @@ field — it remains the coarse authorization pivot on `users.role`.
 | Section | < 600px (mobile) | ≥ 600px (sm) | ≥ 900px (md) |
 |---------|------------------|--------------|--------------|
 | Stat cards | 2 columns (`xs: 6`), icon floats right | 2 columns | 4 columns (`md: 3`) |
-| Role cards | 1 column (`xs: 12`) | 2 columns (`sm: 6`) | 3 columns (`lg: 4`) |
+| Role cards | 1 column (`xs: 12`) | 1 column, 2 from 900px (`md: 6`) | 3 columns (`lg: 4`) |
 | Search | Full width | Fixed 300px | Fixed 300px |
 | Bottom nav | `MobileBottomNav` rendered (fixed bottom; content padded with `MOBILE_NAV_LIFT`) | Hidden | Hidden |
 | Header burger | Hidden | Hidden | Inline (drawer toggle) |

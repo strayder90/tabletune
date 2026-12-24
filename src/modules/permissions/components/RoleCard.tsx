@@ -1,200 +1,97 @@
-import React from 'react';
-import type {ComponentType} from 'react';
-import {Box, Card, CardActionArea, CardContent, Typography, useTheme} from '@mui/material';
-import type {SvgIconProps, Theme} from '@mui/material';
+import {Box, Divider, Stack, Typography, useTheme} from '@mui/material';
+import type {Theme} from '@mui/material';
 import {
-    AdminPanelSettings,
+    BoltOutlined,
     ChevronRight,
+    ManageAccountsOutlined,
     PeopleOutlined,
-    Person,
+    PersonOutlined,
     StarOutlined,
-    TableRestaurant,
+    StarRounded,
+    TableRestaurantOutlined,
 } from '@mui/icons-material';
+import type {SvgIconComponent} from '@mui/icons-material';
 import {alpha} from '@mui/material/styles';
 
 import type {Role} from '@/types/firestore';
 import type {RoleCardProps} from '@/modules/permissions/types';
+import CardFrame from '@modules/app/components/CardFrame';
+import CardMeta from '@modules/app/components/CardMeta';
+import StatusPill from '@modules/app/components/StatusPill';
 import {DEFAULT_ROLE_KIND_LABELS} from '@/modules/permissions/constants/roleCatalog';
 import {countRoleActions} from '@/modules/permissions/utils/roleStats';
 
-/**
- * Role accent color map — uses the augmented theme palette role tokens
- * (never hardcoded hex). Roles created by the organization fall back to
- * `secondary.main`. Keyed on the seeded default `kind` (org-scoped), never on
- * role names or global/system ids.
- */
-function getRoleColor(role: Role, theme: Theme): string {
+/** Keyed on the seeded `kind`, never on role names or ids; a role of the organization itself has none. */
+function getRoleLook(role: Role, {palette}: Theme): {accent: string; Icon: SvgIconComponent} {
     switch (role.kind) {
         case 'manager':
-            return theme.palette.roleManager;
+            return {accent: palette.roleManager, Icon: ManageAccountsOutlined};
         case 'hostess':
-            return theme.palette.roleHostess;
+            return {accent: palette.roleHostess, Icon: PersonOutlined};
         case 'staff':
-            return theme.palette.roleStaff;
+            return {accent: palette.roleStaff, Icon: TableRestaurantOutlined};
         default:
-            return theme.palette.secondary.main;
+            return {accent: palette.secondary.main, Icon: StarOutlined};
     }
 }
 
-function getRoleIcon(role: Role): ComponentType<SvgIconProps> {
-    switch (role.kind) {
-        case 'manager':
-            return AdminPanelSettings;
-        case 'hostess':
-            return Person;
-        case 'staff':
-            return TableRestaurant;
-        default:
-            return StarOutlined;
-    }
-}
-
-/**
- * Role summary card — the whole card is clickable (CardActionArea) and opens
- * the edit dialog. Shows icon chip, DEFAULT/CUSTOM badge, name, description,
- * permission count and assigned-user count.
- */
+/** Summary of a role. The whole card is one button that opens the edit dialog. */
 function RoleCard({role, assignedCount, totalActions, onEdit}: RoleCardProps): React.JSX.Element {
-    const theme = useTheme();
-    const accent = getRoleColor(role, theme);
-    const Icon = getRoleIcon(role);
-    const isDefault = role.kind !== undefined;
-    const subtitle = role.kind ? DEFAULT_ROLE_KIND_LABELS[role.kind] : 'Custom Role';
-    const actionCount = countRoleActions(role);
+    const {accent, Icon} = getRoleLook(role, useTheme());
 
     return (
-        <Card
-            sx={{
-                bgcolor: 'background.paper',
-                borderRadius: 2.5,
-                border: '1px solid',
-                borderColor: 'borderPrimary',
-                transition: 'border-color 0.2s, box-shadow 0.2s',
-                '&:hover': {
-                    borderColor: 'primary.main',
-                    boxShadow: `0 4px 20px ${alpha(theme.palette.primary.main, 0.15)}`,
-                },
-            }}
-        >
-            <CardActionArea
-                onClick={() => onEdit(role)}
-                data-testid={`role-card-${role.id}`}
-                sx={{display: 'block'}}
-            >
-                <CardContent sx={{p: 2, '&:last-child': {pb: 2}}}>
-                    {/* Header: icon chip + type badge + chevron */}
-                    <Box sx={{display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 1}}>
-                        <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0}}>
-                            <Box
-                                aria-hidden
-                                sx={{
-                                    width: 48,
-                                    height: 48,
-                                    borderRadius: '50%',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    flexShrink: 0,
-                                    backgroundColor: alpha(accent, 0.12),
-                                }}
-                            >
-                                <Icon aria-hidden sx={{fontSize: 24, color: accent}} />
-                            </Box>
-                            <Box sx={{minWidth: 0}}>
-                                <Typography
-                                    variant='h6'
-                                    data-testid={`role-name-${role.id}`}
-                                    sx={{
-                                        fontWeight: 600,
-                                        fontSize: '1rem',
-                                        color: 'text.primary',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap',
-                                    }}
-                                >
-                                    {role.name}
-                                </Typography>
-                                <Typography
-                                    variant='caption'
-                                    color='text.secondary'
-                                    sx={{
-                                        display: 'block',
-                                        overflow: 'hidden',
-                                        textOverflow: 'ellipsis',
-                                        whiteSpace: 'nowrap',
-                                    }}
-                                >
-                                    {subtitle}
-                                </Typography>
-                            </Box>
-                        </Box>
-                        <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5, flexShrink: 0}}>
-                            <Box
-                                sx={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: 0.5,
-                                    px: 1,
-                                    py: 0.25,
-                                    borderRadius: 1,
-                                    backgroundColor: alpha(accent, 0.12),
-                                }}
-                            >
-                                <Box aria-hidden sx={{width: 6, height: 6, borderRadius: '50%', bgcolor: accent}} />
-                                <Typography
-                                    variant='caption'
-                                    data-testid={`role-type-${role.id}`}
-                                    sx={{
-                                        fontWeight: 600,
-                                        fontSize: '0.62rem',
-                                        lineHeight: 1.5,
-                                        textTransform: 'uppercase',
-                                        color: accent,
-                                    }}
-                                >
-                                    {isDefault ? 'DEFAULT' : 'CUSTOM'}
-                                </Typography>
-                            </Box>
-                            <ChevronRight sx={{color: 'text.disabled', fontSize: 20, mt: 0.25}} />
-                        </Box>
-                    </Box>
-
-                    {/* Description — 2-line clamp */}
-                    <Typography
-                        variant='body2'
-                        color='textMuted'
-                        sx={{
-                            mt: 1.5,
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical',
-                            overflow: 'hidden',
-                            minHeight: '2.5em',
-                        }}
-                    >
-                        {role.description}
-                    </Typography>
-
-                    {/* Footer */}
-                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5, mt: 1.5}}>
-                        <Typography
-                            variant='caption'
-                            color='text.disabled'
-                            data-testid={`role-actions-${role.id}`}
-                        >
-                            {actionCount} of {totalActions} actions
+        <CardFrame asButton accentColor={accent} onClick={() => onEdit(role)} testId={`role-card-${role.id}`}>
+            <Stack direction='row' spacing={{xs: 1.5, sm: 2}}>
+                <Box
+                    aria-hidden
+                    sx={{
+                        width: {xs: 48, sm: 56}, height: {xs: 48, sm: 56}, flexShrink: 0, display: 'grid', placeItems: 'center',
+                        borderRadius: '50%', border: 1, borderColor: alpha(accent, 0.7), color: 'common.white',
+                        background: `linear-gradient(145deg, ${alpha(accent, 0.7)}, ${alpha(accent, 0.35)})`,
+                    }}
+                >
+                    <Icon sx={{fontSize: {xs: 26, sm: 30}}} />
+                </Box>
+                <Divider orientation='vertical' flexItem />
+                <Stack spacing={0.75} sx={{flex: 1, minWidth: 0}}>
+                    {/* Only the title leaves room for the arrow; the lines below it use the full width. */}
+                    <Stack direction='row' useFlexGap sx={{flexWrap: 'wrap', alignItems: 'center', columnGap: 1.25, rowGap: 0.5, pr: 5}}>
+                        <Typography component='h3' data-testid={`role-name-${role.id}`} sx={{fontWeight: 700, fontSize: '1.15rem', lineHeight: 1.3, overflowWrap: 'anywhere'}}>
+                            {role.name}
                         </Typography>
-                        <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                            <PeopleOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                            <Typography variant='caption' color='text.disabled' data-testid={`role-users-${role.id}`}>
-                                {assignedCount} {assignedCount === 1 ? 'user' : 'users'}
-                            </Typography>
+                        <Box data-testid={`role-type-${role.id}`} sx={{display: 'inline-flex'}}>
+                            {role.kind
+                                ? <StatusPill label='Default' color={accent} Icon={StarRounded} />
+                                : <StatusPill label='Custom' color={accent} dot={false} />}
                         </Box>
-                    </Box>
-                </CardContent>
-            </CardActionArea>
-        </Card>
+                    </Stack>
+                    <CardMeta Icon={PeopleOutlined}>{role.kind ? DEFAULT_ROLE_KIND_LABELS[role.kind] : 'Custom Role'}</CardMeta>
+                    <Typography variant='body2' sx={{color: 'text.secondary'}}>{role.description}</Typography>
+                </Stack>
+            </Stack>
+            <Box
+                aria-hidden
+                sx={{
+                    position: 'absolute', top: 14, right: 14, width: 34, height: 34, display: 'grid', placeItems: 'center', borderRadius: '50%',
+                    border: 1, borderColor: 'glassBorder', bgcolor: 'glassBackground', color: 'text.primary',
+                }}
+            >
+                <ChevronRight sx={{fontSize: 22}} />
+            </Box>
+            <Stack
+                direction='row'
+                spacing={2}
+                divider={<Divider orientation='vertical' flexItem />}
+                sx={{mt: 'auto', pt: 1.5, borderTop: 1, borderColor: 'glassBorder'}}
+            >
+                <Box data-testid={`role-actions-${role.id}`}>
+                    <CardMeta Icon={BoltOutlined}>{`${countRoleActions(role)} of ${totalActions} actions`}</CardMeta>
+                </Box>
+                <Box data-testid={`role-users-${role.id}`}>
+                    <CardMeta Icon={PeopleOutlined}>{`${assignedCount} ${assignedCount === 1 ? 'user' : 'users'}`}</CardMeta>
+                </Box>
+            </Stack>
+        </CardFrame>
     );
 }
 

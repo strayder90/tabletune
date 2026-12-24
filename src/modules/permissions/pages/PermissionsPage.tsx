@@ -186,7 +186,7 @@ function PermissionsPage(): React.JSX.Element {
                             {!isError && filteredRoles.length > 0 && (
                                 <Grid container spacing={{xs: 1.5, md: 2}}>
                                     {filteredRoles.map((role) => (
-                                        <Grid key={role.id} size={{xs: 12, sm: 6, lg: 4}}>
+                                        <Grid key={role.id} size={{xs: 12, md: 6, lg: 4}}>
                                             <RoleCard
                                                 role={role}
                                                 assignedCount={stats.usersPerRole[role.id] ?? 0}

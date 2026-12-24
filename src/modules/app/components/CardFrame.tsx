@@ -1,18 +1,23 @@
 import type {ReactNode} from 'react';
-import {Box} from '@mui/material';
+import {Box, ButtonBase} from '@mui/material';
 import {alpha} from '@mui/material/styles';
 
 interface CardFrameProps {
     /** Draws the left edge, the border and the glow, usually the status colour. */
     accentColor: string;
     onClick?: () => void;
+    /** Makes the whole card one real button, for a card without buttons of its own. */
+    asButton?: boolean;
+    testId?: string;
     children: ReactNode;
 }
 
-/** Frame of a list card, shared by events and reservations. */
-function CardFrame({accentColor, onClick, children}: CardFrameProps) {
+/** Frame of a list card, shared by every list. */
+function CardFrame({accentColor, onClick, asButton = false, testId, children}: CardFrameProps) {
     return (
         <Box
+            {...(asButton && {component: ButtonBase})}
+            data-testid={testId}
             onClick={onClick}
             sx={{
                 position: 'relative',
@@ -30,6 +35,8 @@ function CardFrame({accentColor, onClick, children}: CardFrameProps) {
                 cursor: onClick ? 'pointer' : 'default',
                 transition: 'transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease',
                 WebkitTapHighlightColor: 'transparent',
+                // Undoes the centring of a button and fills its grid cell, so cards in a row end level.
+                ...(asButton && {width: '100%', height: '100%', alignItems: 'stretch', justifyContent: 'flex-start', textAlign: 'left'}),
                 '&::before': {
                     content: '""',
                     position: 'absolute',
@@ -39,7 +46,7 @@ function CardFrame({accentColor, onClick, children}: CardFrameProps) {
                     boxShadow: `0 0 8px ${alpha(accentColor, 0.3)}`,
                 },
                 ...(onClick && {
-                    '&:hover': {
+                    '&:hover, &:focus-visible': {
                         transform: 'translateY(-2px)',
                         borderColor: accentColor,
                         boxShadow: `0 12px 32px ${alpha(accentColor, 0.16)}`,

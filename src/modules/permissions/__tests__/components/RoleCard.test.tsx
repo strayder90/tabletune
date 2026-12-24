@@ -75,20 +75,20 @@ describe('RoleCard', () => {
         renderCard(managerRole);
 
         expect(screen.getByTestId('role-name-org-1:manager')).toHaveTextContent('Manager');
-        expect(screen.getByTestId('role-type-org-1:manager')).toHaveTextContent('DEFAULT');
+        expect(screen.getByTestId('role-type-org-1:manager')).toHaveTextContent('Default');
         expect(screen.getByText('Manages daily operations for one venue')).toBeInTheDocument();
     });
 
     test('renders the DEFAULT badge for other default role kinds', () => {
         renderCard(hostessRole);
 
-        expect(screen.getByTestId('role-type-org-1:hostess')).toHaveTextContent('DEFAULT');
+        expect(screen.getByTestId('role-type-org-1:hostess')).toHaveTextContent('Default');
     });
 
     test('renders custom role badge and "Custom Role" subtitle', () => {
         renderCard(customRole);
 
-        expect(screen.getByTestId('role-type-door_host')).toHaveTextContent('CUSTOM');
+        expect(screen.getByTestId('role-type-door_host')).toHaveTextContent('Custom');
         expect(screen.getByText('Custom Role')).toBeInTheDocument();
     });
 
@@ -96,26 +96,26 @@ describe('RoleCard', () => {
         const untyped: Role = {...customRole, kind: undefined};
         renderCard(untyped);
 
-        expect(screen.getByTestId('role-type-door_host')).toHaveTextContent('CUSTOM');
+        expect(screen.getByTestId('role-type-door_host')).toHaveTextContent('Custom');
         expect(screen.getByText('Custom Role')).toBeInTheDocument();
     });
 
     test('renders the manager accent icon from the role kind', () => {
         renderCard(managerRole);
 
-        expect(screen.getByTestId('AdminPanelSettingsIcon')).toBeInTheDocument();
+        expect(screen.getByTestId('ManageAccountsOutlinedIcon')).toBeInTheDocument();
     });
 
     test('renders the hostess accent icon from the role kind', () => {
         renderCard(hostessRole);
 
-        expect(screen.getByTestId('PersonIcon')).toBeInTheDocument();
+        expect(screen.getByTestId('PersonOutlinedIcon')).toBeInTheDocument();
     });
 
     test('renders the staff accent icon from the role kind', () => {
         renderCard(staffRole);
 
-        expect(screen.getByTestId('TableRestaurantIcon')).toBeInTheDocument();
+        expect(screen.getByTestId('TableRestaurantOutlinedIcon')).toBeInTheDocument();
     });
 
     test('renders the star icon for custom roles', () => {
@@ -154,7 +154,7 @@ describe('RoleCard', () => {
         const onEdit = vi.fn();
         renderCard(managerRole, {onEdit});
 
-        fireEvent.click(screen.getByTestId('role-card-org-1:manager'));
+        fireEvent.click(screen.getByRole('button', {name: /^Manager/}));
 
         expect(onEdit).toHaveBeenCalledWith(managerRole);
     });
