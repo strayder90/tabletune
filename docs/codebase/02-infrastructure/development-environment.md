@@ -18,7 +18,7 @@ The project uses Node with Vite for local development and Firebase emulators for
 | `npm run docs:drift` | Detect stale numeric constants in docs |
 
 ## Architecture
-`prebuild` and `prestart` run `scripts/generate-build-info.mjs`, which derives build information from `GITHUB_RUN_NUMBER` or the package version; `useBuildInfo` and the app-update UI consume it. The `Dockerfile` uses `node:24` with port 5173 and `npm start` in its development target. The parent Compose file also uses Node 24. Firestore emulator tests require Java 25 with the locked Firebase CLI. See [build configuration](build-configuration.md) for toolchain detail.
+`prebuild` and `prestart` run `scripts/generate-build-info.mjs`, which derives build information from `GITHUB_RUN_NUMBER` or the package version; it is served at `/build-info.json` and the app itself does not read it. The `Dockerfile` uses `node:24` with port 5173 and `npm start` in its development target. The parent Compose file also uses Node 24. Firestore emulator tests require Java 25 with the locked Firebase CLI. See [build configuration](build-configuration.md) for toolchain detail.
 
 ## Implementation Details
 - Dev server binds `0.0.0.0` (`vite.config.ts`); Docker `EXPOSE 5173`.

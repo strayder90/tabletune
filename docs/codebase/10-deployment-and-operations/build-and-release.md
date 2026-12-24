@@ -16,7 +16,7 @@ This page describes how build artifacts and release identifiers are produced. It
 
 ## Architecture
 
-Vite configuration adds manual chunks for `vendor`, `mui`, `firebase`, and `redux`, and enables the PWA plugin with prompt registration. `useBuildInfo` exposes generated metadata to the app; `useAppUpdate` drives the update notification. Hosting serves `dist` for both targets with an SPA rewrite.
+Vite configuration adds manual chunks for `vendor`, `mui`, `firebase`, and `redux`, and enables the PWA plugin with prompt registration. The generated metadata is served at `/build-info.json`; `useAppUpdate` drives the update notification. Hosting serves `dist` for both targets with an SPA rewrite.
 
 ## Implementation Details
 
@@ -34,7 +34,6 @@ Vite configuration adds manual chunks for `vendor`, `mui`, `firebase`, and `redu
 - `vite.config.ts`
 - `firebase.json`
 - `.firebaserc`
-- `src/modules/app/hooks/useBuildInfo.ts` (`useBuildInfo`)
 
 ## Dependencies and Relationships
 

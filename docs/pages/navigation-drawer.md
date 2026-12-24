@@ -42,7 +42,7 @@ across mobile and desktop.
 │  ▾ Analytics / Reports       │
 │  • Analytics & Reports       │
 ├──────────────────────────────┤
-│  TableTune       [Log Out]   │  ← fixed footer
+│  [EN]            [Log Out]   │  ← fixed footer
 └──────────────────────────────┘
 ```
 
@@ -117,10 +117,11 @@ after it opens.
 - **Sections**: Each visible section is a collapsible card with a header icon and an expanded-state indicator. Every time
   the drawer opens, only the section containing the current page is expanded, including on its subpages. Moving to a page
   in another section expands that one instead. Pages outside the menu fall back to Dashboard.
-- **Language**: The collapsed Language section offers English, German, Serbian and Turkish. The selection is saved
+- **Language**: The small language-code button in the fixed footer (`LanguageSelect`) opens a list upwards with English, German, Serbian
+  and Turkish, each with its flag (`LanguageFlag`, drawn as SVG because Windows has no emoji flags). The selection is saved
   for the signed-in user on this device and defaults to English. Translations are pending, so selecting a language
   does not change the app's displayed text yet.
-- **Logout**: The fixed footer contains the gradient Log Out button and build information.
+- **Logout**: The fixed footer contains the language button and the gradient Log Out button.
 - **Responsive width**: On mobile the drawer uses up to 90% of the viewport, capped at 360px. On larger screens it is 350px wide.
 - **Scrollable nav**: On small screens, the navigation section scrolls independently while header and footer remain
   fixed (wrapped in `<Box sx={{flex: 1, overflowY: 'auto'}}>`)

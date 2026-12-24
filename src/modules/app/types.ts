@@ -1,9 +1,3 @@
-/** Build metadata from /build-info.json */
-export interface BuildInfo {
-    version: string;
-    buildDate: string;
-}
-
 /** Result of the useAppUpdate hook */
 export interface UseAppUpdateResult {
     /** Whether a new version is available and waiting */

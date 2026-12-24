@@ -25,7 +25,7 @@ There is no Sentry, Datadog, or other remote logging SDK in source. Error handli
 - Errors from services are normalized in `src/services/errors.ts` and surfaced by app-module components.
 - `GlobalErrorModal` presents application-wide failures; `ErrorState` and `ErrorDialog` cover page- and dialog-level errors.
 - `usePermissionDeniedNotification` reports gate denials to the user.
-- `scripts/generate-build-info.mjs` provides build metadata viewable through `useBuildInfo` and `useAppUpdate`.
+- `scripts/generate-build-info.mjs` provides build metadata, readable at `/build-info.json`; the app no longer displays it.
 - Activity logs are an in-app audit collection, not an operational telemetry pipeline.
 - Rules tests and unit tests produce local test output only.
 

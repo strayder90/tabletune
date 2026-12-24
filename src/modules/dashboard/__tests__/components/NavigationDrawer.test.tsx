@@ -11,7 +11,6 @@ import {PermissionAction} from '@/utils/permission';
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseDashboardActions = vi.hoisted(() => vi.fn());
-const mockUseBuildInfo = vi.hoisted(() => vi.fn());
 const mockUsePermissionGate = vi.hoisted(() => vi.fn());
 const mockUseReservationMode = vi.hoisted(() => vi.fn());
 
@@ -26,10 +25,6 @@ vi.mock('@redux/authentication/authenticationSelectors', () => ({
 
 vi.mock('@modules/dashboard/hooks/useDashboardActions', () => ({
     useDashboardActions: mockUseDashboardActions,
-}));
-
-vi.mock('@modules/app/hooks/useBuildInfo', () => ({
-    useBuildInfo: mockUseBuildInfo,
 }));
 
 vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: mockUseReservationMode}));
@@ -71,10 +66,6 @@ describe('NavigationDrawer', () => {
         vi.clearAllMocks();
         mockUseAppSelector.mockReturnValue(defaultUser);
         mockUseDashboardActions.mockReturnValue({...defaultActions, handleLogout: vi.fn()});
-        mockUseBuildInfo.mockReturnValue({
-            info: {version: '0.0.0', buildDate: '2026-05-30 17:21:27 UTC'},
-            error: null,
-        });
         // Default: a fully permitted role, so existing assertions about the full
         // menu keep their meaning. Suites that assert hiding override this.
         mockUsePermissionGate.mockReturnValue(createPermissionGate());
@@ -135,7 +126,7 @@ describe('NavigationDrawer', () => {
         renderDrawer(true, vi.fn(), false);
 
         expect(screen.getByRole('button', {name: 'Toggle Dashboard section'})).toHaveAttribute('aria-expanded', 'true');
-        for (const title of ['Operations', 'Administration', 'Analytics / Reports', 'Language']) {
+        for (const title of ['Operations', 'Administration', 'Analytics / Reports']) {
             expect(screen.getByRole('button', {name: `Toggle ${title} section`})).toHaveAttribute('aria-expanded', 'false');
         }
         expect(screen.queryByText('Events')).not.toBeInTheDocument();
@@ -184,17 +175,15 @@ describe('NavigationDrawer', () => {
         window.localStorage.removeItem('tabletune.language.1');
         const drawer = renderDrawer(true, vi.fn(), false);
 
-        fireEvent.click(screen.getByRole('button', {name: 'Toggle Language section'}));
-        fireEvent.mouseDown(screen.getByRole('combobox', {name: 'Language'}));
-        expect(screen.getAllByRole('option').map((option) => option.textContent))
+        fireEvent.mouseDown(screen.getByRole('combobox', {name: 'Language: English'}));
+        expect(screen.getAllByRole('option').filter((option) => option.getAttribute('aria-disabled') !== 'true').map((option) => option.textContent))
             .toEqual(['English', 'German', 'Serbian', 'Turkish']);
         fireEvent.click(screen.getByRole('option', {name: 'Serbian'}));
         expect(window.localStorage.getItem('tabletune.language.1')).toBe('sr');
         drawer.unmount();
 
         renderDrawer(true, vi.fn(), false);
-        fireEvent.click(screen.getByRole('button', {name: 'Toggle Language section'}));
-        expect(screen.getByRole('combobox', {name: 'Language'})).toHaveTextContent('Serbian');
+        expect(screen.getByRole('combobox', {name: 'Language: Serbian'})).toHaveTextContent('SR');
         window.localStorage.removeItem('tabletune.language.1');
     });
 
@@ -345,23 +334,6 @@ describe('NavigationDrawer', () => {
         renderDrawer(true, vi.fn());
 
         expect(screen.getByText('Operator')).toBeInTheDocument();
-    });
-
-    test('shows TableTune branding in footer', () => {
-        renderDrawer(true, vi.fn());
-
-        expect(screen.getByText('TableTune')).toBeInTheDocument();
-    });
-
-    test('shows version and build date in footer when build info is available', () => {
-        mockUseBuildInfo.mockReturnValue({
-            info: {version: '1.2.3', buildDate: '2026-05-30 12:00:00 UTC'},
-            error: null,
-        });
-        renderDrawer(true, vi.fn());
-
-        expect(screen.getByText('Version: v1.2.3')).toBeInTheDocument();
-        expect(screen.getByText('2026-05-30 12:00:00 UTC')).toBeInTheDocument();
     });
 
     test('drawer paper reserves mobile bottom nav clearance (safe-area max with 80px fallback)', () => {

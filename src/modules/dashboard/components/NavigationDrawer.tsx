@@ -1,4 +1,4 @@
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useMemo, useState} from 'react';
 import {useLocation, useNavigate} from 'react-router-dom';
 import {
     Box,
@@ -6,15 +6,11 @@ import {
     Chip,
     Collapse,
     Drawer,
-    FormControl,
     IconButton,
-    InputLabel,
     List,
     ListItemButton,
     ListItemIcon,
     ListItemText,
-    MenuItem,
-    Select,
     Stack,
     Typography,
 } from '@mui/material';
@@ -29,7 +25,6 @@ import {
     ExpandMoreRounded,
     Home as HomeIcon,
     Layers as LayersIcon,
-    LanguageRounded,
     LogoutRounded,
     People as PeopleIcon,
     Security as SecurityIcon,
@@ -37,19 +32,18 @@ import {
     TableRestaurant as TableRestaurantIcon,
 } from '@mui/icons-material';
 
+import LanguageSelect from '@modules/dashboard/components/LanguageSelect';
 import {DrawerFooterBox, DrawerHeaderBox, DrawerSection, DrawerSectionHeader} from '@modules/dashboard/styles/NavigationDrawer.styles';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import {crudReadGate, isNavItemVisible} from '@modules/dashboard/utils/navGating';
-import {LANGUAGE_OPTIONS, readLanguagePreference, saveLanguagePreference, type LanguagePreference} from '@modules/dashboard/utils/languagePreference';
 import {formatOperationsDate, getGreeting} from '@modules/dashboard/utils/dashboardEvents';
-import {useBuildInfo} from '@modules/app/hooks/useBuildInfo';
-import ErrorDialog from '@modules/app/components/ErrorDialog';
 import type {NavItem, NavSection, NavigationDrawerProps} from '@modules/dashboard/types';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
+import {formButtonSx} from '@utils/mui/formButtonSx';
 
 const NAV_SECTIONS: NavSection[] = [
     {
@@ -154,12 +148,8 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const user = useAppSelector(selectUser);
     const {handleLogout, isLoggingOut} = useDashboardActions();
     const now = useMemo(() => new Date(), []);
-    const {info: buildInfo, error: buildError} = useBuildInfo();
-    const [buildErrorDismissed, setBuildErrorDismissed] = useState(false);
     const [expanded, setExpanded] = useState<Record<string, boolean>>({});
     const [shownFor, setShownFor] = useState<string | null>(null);
-    const [languageExpanded, setLanguageExpanded] = useState(false);
-    const [language, setLanguage] = useState<LanguagePreference>(() => readLanguagePreference(user?.uid));
     const permissions = usePermissionGate();
     const {canOpenSchedule} = useReservationMode();
 
@@ -188,13 +178,8 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
 
         if (openedOn !== null) {
             setExpanded(initialExpandedSections(openedOn));
-            setLanguageExpanded(false);
         }
     }
-
-    useEffect(() => {
-        setLanguage(readLanguagePreference(user?.uid));
-    }, [user?.uid]);
 
     function handleNavClick(path: string): void {
         navigate(path);
@@ -202,7 +187,6 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     }
 
     return (
-        <>
         <Drawer
             anchor='right'
             variant='temporary'
@@ -322,80 +306,20 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                     </Collapse>
                 </DrawerSection>
             ))}
-                <DrawerSection>
-                    <DrawerSectionHeader aria-label='Toggle Language section' aria-expanded={languageExpanded}
-                        onClick={() => setLanguageExpanded((previous) => !previous)}>
-                        <Box sx={{display: 'flex', color: 'text.secondary'}}><LanguageRounded /></Box>
-                        Language
-                        <Box sx={{display: 'flex', ml: 'auto', color: 'text.secondary'}}>
-                            {languageExpanded ? <ExpandLessRounded /> : <ExpandMoreRounded />}
-                        </Box>
-                    </DrawerSectionHeader>
-                    <Collapse in={languageExpanded} timeout={200} unmountOnExit>
-                        <Box sx={{borderTop: '1px solid', borderColor: 'borderPrimary', p: 1.5}}>
-                            <FormControl fullWidth size='small'>
-                                <InputLabel id='drawer-language-label'>Language</InputLabel>
-                                <Select labelId='drawer-language-label' label='Language' value={language}
-                                    onChange={(event) => {
-                                        const selected = LANGUAGE_OPTIONS.find(({value}) => value === event.target.value)?.value;
-
-                                        if (selected) {
-                                            setLanguage(selected);
-                                            saveLanguagePreference(user?.uid, selected);
-                                        }
-                                    }}>
-                                    {LANGUAGE_OPTIONS.map(({value, label}) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-                                </Select>
-                            </FormControl>
-                            <Typography variant='caption' sx={{display: 'block', color: 'text.secondary', mt: 1}}>
-                                Saved on this device. Translations will be available later.
-                            </Typography>
-                        </Box>
-                    </Collapse>
-                </DrawerSection>
             </Box>
 
-            {/* Build info footer */}
             <DrawerFooterBox>
-                <Stack direction='row' sx={{alignItems: 'center', justifyContent: 'space-between', gap: 1}}>
-                <Box sx={{minWidth: 0}}>
-                <Typography
-                    variant='caption'
-                    sx={{color: 'text.disabled', display: 'block', fontWeight: 600, letterSpacing: '0.5px'}}
-                >
-                    TableTune
-                </Typography>
-                {buildInfo && (
-                    <Stack direction='column' sx={{mt: 0.5}}>
-                        <Typography variant='caption' sx={{color: 'text.disabled', fontSize: '0.65rem'}}>
-                            Version: v{buildInfo.version}
-                        </Typography>
-                        <Typography variant='caption' sx={{color: 'text.disabled', fontSize: '0.65rem'}}>
-                            {buildInfo.buildDate}
-                        </Typography>
-                    </Stack>
-                )}
-                </Box>
+                <Stack direction='row' sx={{alignItems: 'center', justifyContent: 'space-between', gap: 1.5}}>
+                <LanguageSelect key={user?.uid} userId={user?.uid} />
                 <Button variant='contained' size='small' startIcon={<LogoutRounded />}
                     onClick={() => {void handleLogout();}} disabled={isLoggingOut}
-                    sx={(theme) => ({textTransform: 'none', whiteSpace: 'nowrap', fontWeight: 600, borderRadius: 1.5,
+                    sx={(theme) => ({...formButtonSx, px: 2, flexShrink: 0, whiteSpace: 'nowrap',
                         background: theme.palette.gradientPrimary, '&:hover': {background: theme.palette.gradientPrimary, boxShadow: theme.shadows[6]}})}>
                     {isLoggingOut ? 'Logging out...' : 'Log Out'}
                 </Button>
                 </Stack>
             </DrawerFooterBox>
         </Drawer>
-
-        <ErrorDialog
-            open={!!buildError && !buildErrorDismissed}
-            message={buildError ?? 'Something went wrong while loading the app. Please try again later.'}
-            onCancel={() => setBuildErrorDismissed(true)}
-            onBackToPage={() => {
-                setBuildErrorDismissed(true);
-                navigate('/venues', {replace: true});
-            }}
-        />
-        </>
     );
 }
 
