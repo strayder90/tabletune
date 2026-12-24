@@ -1,7 +1,11 @@
 import {describe, expect, test} from 'vitest';
 
-import {mapFirestoreEventToDisplayData, mapFirestoreEventsToDisplayData} from '@modules/events/utils/eventDisplayMapper';
+import {mapFirestoreEventToDisplayData as mapEvent, mapFirestoreEventsToDisplayData as mapEvents} from '@modules/events/utils/eventDisplayMapper';
+import {eventTimes} from '@/testing/eventTimes';
 import type {Event} from '@/types/firestore';
+
+const mapFirestoreEventToDisplayData = (event: Event, venueName?: string) => mapEvent(event, venueName, {timeZone: 'UTC'}, Date.now());
+const mapFirestoreEventsToDisplayData = (events: Event[], names: Record<string, string> = {}) => mapEvents(events, names, {timeZone: 'UTC'}, Date.now());
 
 const mockEvent: Event = {
     id: 'evt-test',
@@ -101,18 +105,11 @@ describe('eventDisplayMapper', () => {
             expect(result.hasFloorMap).toBe(true);
         });
 
-        test('maps isActive correctly from event', () => {
-            const activeEvent: Event = {
-                ...mockEvent,
-                isActive: true,
-            };
-            const result = mapFirestoreEventToDisplayData(activeEvent);
-            expect(result.isActive).toBe(true);
-        });
-
-        test('defaults isActive to false when undefined', () => {
-            const result = mapFirestoreEventToDisplayData(mockEvent);
-            expect(result.isActive).toBe(false);
+        test('is active only while a confirmed event runs, whatever the old switch says', () => {
+            expect(mapFirestoreEventToDisplayData({...mockEvent, ...eventTimes(-1), isActive: false})).toMatchObject({isActive: true, isPast: false});
+            expect(mapFirestoreEventToDisplayData({...mockEvent, ...eventTimes(-1), status: 'draft', isActive: true}).isActive).toBe(false);
+            expect(mapFirestoreEventToDisplayData({...mockEvent, ...eventTimes(5), isActive: true})).toMatchObject({isActive: false, isPast: false});
+            expect(mapFirestoreEventToDisplayData({...mockEvent, ...eventTimes(-5)})).toMatchObject({isActive: false, isPast: true});
         });
 
         test('parses time from ISO strings', () => {

@@ -40,20 +40,14 @@ export const accentColorValues: Record<EventAccentColor, string> = {
 
 // ── Filter events by tab ──
 
-export function filterEventsByTab(
-    events: EventDisplayData[],
-    tab: EventTab,
-    now: Date
-): EventDisplayData[] {
-    const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-
+export function filterEventsByTab(events: EventDisplayData[], tab: EventTab): EventDisplayData[] {
     switch (tab) {
         case 'active':
             return events.filter((e) => e.isActive);
         case 'upcoming':
-            return events.filter((e) => e.dateIso >= todayIso && !e.isActive);
+            return events.filter((e) => !e.isPast && !e.isActive);
         case 'past':
-            return events.filter((e) => e.dateIso < todayIso && !e.isActive);
+            return events.filter((e) => e.isPast);
         default:
             return events;
     }

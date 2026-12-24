@@ -4,12 +4,12 @@
 
 ## Purpose
 
-Main operations overview hub for venue staff. Shows the active event's live operations at a glance — key metrics
+Main operations overview hub for venue staff. Shows the live operations of the event or of the restaurant at a glance — key metrics
 (reservations, guests, occupancy, VIP tables), a read-only scaled floor preview, and a recent-activity feed — all
-driven by real Firestore data via the `useDashboardOverview` query chain. When no event is active, a
-day-to-day venue shows its restaurant service cards (`RestaurantDashboard`), or, without an active floor map, only a
-"No active floor or event" banner with a **Floors** button. Other venues show a "No active event" banner with an
-**Events** button and an empty state. Event and reservation management live on dedicated pages
+driven by real Firestore data via the `useDashboardOverview` query chain. A venue that is both has the tabs
+**Day to day** (`RestaurantDashboard`) and **Event** under the header, and the clock selects the right one; after closing time
+Day to day is disabled, unless tonight's event is cancelled. "Live Operations Feed" stands right above LIVE STATUS. See [Which mode applies](restaurant-schedule.md#which-mode-applies). Without an active floor map, Day to day shows only a "No active floor" banner
+with a **Floors** button. A venue with neither shows a "No upcoming event" banner with an **Events** button and an empty state. Event and reservation management live on dedicated pages
 (`/operations/events`, `/operations/reservations`), not on the Dashboard. For filterable historical reporting across the
 venue see [Analytics & Reports](analytics-reports.md); the Dashboard stays the live, 30s-polling operations view.
 
@@ -163,10 +163,10 @@ All venue staff who need to monitor and manage table and event operations for th
   errors are excluded): red `Alert` "Failed to load dashboard data." (`borderRadius: 2`, `error.main` border) rendered
   below the header row, alongside the no-active-event banner if applicable
 
-### Activation Banner (no active event)
+### No-event banner
 
-- Info `Alert` with title "No Active Events" and body "Activate an event to view it&#39;s data here." rendered
-  **only when there is no active event** (`!hasActiveEvent`)
+- Info banner "No upcoming event" / "Add an event or confirm a draft to see its operations here." with an **Events** button,
+  rendered only on the event side without an event
 - Follows the EventsPage alert pattern: `severity='info'` with explicit `InfoOutlined` icon, `borderRadius: 2`,
   `backgroundInput` background, `borderPrimary` border, 4px `primary.main` left accent bar, `AlertTitle` heading
   (semibold `text.primary`), `Typography variant='body2'` in `textMuted` for body
@@ -440,7 +440,7 @@ All venue staff who need to monitor and manage table and event operations for th
 
 1. **Conditional rendering:** Metric cards, `RecentActivityCard`, `EventFloorPreview`, and
    `LiveOperationsFeedHeader` render only when `hasActiveEvent` is true (`activeEvent !== null`); otherwise the
-   activation banner + empty state render. The feed header renders in two responsive instances when the event is
+   no-event banner + empty state render. The feed header renders in two responsive instances when the event is
    active (desktop header-row copy + mobile grid copy). `RecentActivityCard` and `EventFloorPreview` also require their
    independent capability gates (`activityLogs.view` / `floorPreview.view`) — see Permissions above
 2. **Loading gate:** While any query in the `useDashboardOverview` chain is loading, only the centered spinner renders
@@ -448,9 +448,8 @@ All venue staff who need to monitor and manage table and event operations for th
    reservations query errors. Errors from the two legacy `eventFloorMaps`-chain queries are excluded (best-effort
    fallback path — one of the two floor-map queries is a guaranteed-miss, so a permission failure there must not
    surface a permanent error). The alert does not block the no-active-event banner or empty state
-4. **Active event selection:** `selectActiveEvent` picks the first event in the venue's events list flagged
-   `isActive === true`; if that event's `status` is `cancelled` or `completed`, it is treated as having **no active
-   event** (`null`)
+4. **Event selection:** `selectCurrentEvent` (`src/utils/operations.ts`) picks the confirmed event that runs now, otherwise the
+   next one. `activeEvent` is `null` while the Day to day tab is selected
 5. **Floor map resolution:** The legacy snapshot path (`useEventFloorMap` → `originalFloorMapId` → `useFloorMap`) is
    preferred; the direct `useFloorMap(floorMapSnapshotId)` is the fallback; `null` when neither resolves
 6. **Metrics:** Reservations/guests count only reservations with an active status (including `waiting` and
@@ -491,7 +490,7 @@ All venue staff who need to monitor and manage table and event operations for th
   queries only — legacy eventFloorMaps-path errors are suppressed); empty-state sections still behave normally
 - **No active event (event-only venue or no venue):** Info banner + centered empty state shown; metric cards, Recent Activity card, floor preview,
   and the Live Operations Feed heading are all hidden
-- **Active event cancelled/completed:** Treated as no active event (banner + empty state)
+- **Device in another timezone than the venue:** `VenueTimeNotice` shows both times, with a link to the venue form
 - **Zero tables on floor map:** Preview shows "No tables on this floor map"; occupancy `0%`; legend counts all zero
 - **No floor map / invalid dimensions:** Preview shows "Floor map not available" notice (legend still renders with
   zero counts)
@@ -537,7 +536,7 @@ All venue staff who need to monitor and manage table and event operations for th
 | Hooks      | `src/hooks/useTableStatusMap.ts`                  | Derives per-table status from reservation docs                   |
 | Hooks      | `src/hooks/*.hooks.ts` (events, floorMaps, eventFloorMaps, reservations, tables) | Shared TanStack Query hooks used by the overview chain |
 | Hooks      | `src/hooks/guests.hooks.ts` (`useGuestsByOrganization`) | Polled guest profiles → `guestLookup` Map for feed guest names (additive `options.refetchInterval`; isolated from overview loading/error) |
-| Utils      | `utils/dashboardOverview.ts`                      | Active-event selection, metrics, activity feed, status counts, relative time |
+| Utils      | `utils/dashboardOverview.ts`                      | Metrics, activity feed, status counts, relative time |
 | Utils      | `utils/dashboardEvents.ts`                        | Greeting / date / weekday formatters only                        |
 | Utils      | `@modules/floorEditor/utils/tableUtils`           | `getTableDimensions`, `getCornerRadius`, `DEFAULT_STATUS_COLORS` (sanctioned cross-module import) |
 | Utils      | `@modules/floorEditor/utils/gridUtils`            | `MAX_ZOOM` preview upscale cap (sanctioned cross-module import) |
@@ -548,4 +547,4 @@ All venue staff who need to monitor and manage table and event operations for th
 | Redux      | `authenticationActions.ts`                        | `logoutThunk` (via `useDashboardActions`)                        |
 | Package    | `@mui/icons-material`                             | `EventBusyOutlined` (empty state), `InfoOutlined` (banner), `MapOutlined` (preview notice), `EventNoteOutlined` / `PeopleOutlined` / `TableRestaurantOutlined` / `WorkspacePremiumOutlined` (DashboardStatCard tone icons), MobileBottomNav tab icons |
 
-The dashboard shows active-event operations first. With no active event, a venue with Day to day operations enabled shows the restaurant dashboard. Older venues default to event mode until enabled in venue settings.
+Older venues show only the event side until Day to day operations is enabled in the venue form.

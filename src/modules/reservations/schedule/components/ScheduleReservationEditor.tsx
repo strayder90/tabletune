@@ -1,4 +1,4 @@
-import {useMemo, useRef, useState} from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
 import {Autocomplete, Button, Grid, MenuItem} from '@mui/material';
 import {
     BadgeOutlined, EventAvailableOutlined, EventSeatOutlined, FlagOutlined, GroupsOutlined, NotesOutlined, PersonSearchOutlined, ScheduleOutlined,
@@ -18,6 +18,7 @@ import GradientAvatar from '@modules/app/components/GradientAvatar';
 import {useFindOrCreateGuest, useUpdateGuest} from '@/hooks/guests.hooks';
 import {useCreateServiceReservation, useDeleteServiceReservation, useServiceReservations, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
+import {DEFAULT_STAY_MS} from '@/utils/operations';
 import {instantToVenueParts, venueLocalToInstant} from '@/utils/venue-time';
 import type {FloorMap, GuestProfile, ReservationStatus, ReservationTag, ServiceReservation, TableStatus} from '@/types/firestore';
 import type {RestaurantEditorDraft, ScheduleTable} from '@modules/reservations/schedule/types';
@@ -36,6 +37,8 @@ interface ScheduleReservationEditorProps {
     serviceDate: string;
     timeZone: string;
     defaultTime: string;
+    /** For a service that crosses midnight: a start before this time belongs to the following day. */
+    nextDayBefore?: string;
     initialTableId?: string;
     bookingSource?: 'schedule' | 'floor' | 'list';
     floorMap?: FloorMap | null;
@@ -65,7 +68,7 @@ function tableStatusForReservation(status: ReservationStatus): TableStatus {
 }
 
 function ScheduleReservationEditor({
-    reservation, organizationId, venueId, userId, serviceDate, timeZone, defaultTime, initialTableId, bookingSource = 'schedule', floorMap, canSelectTable, canDelete = false, restoredDraft, onPickTable, tables, guests, operators, onClose, onSaved,
+    reservation, organizationId, venueId, userId, serviceDate, timeZone, defaultTime, nextDayBefore, initialTableId, bookingSource = 'schedule', floorMap, canSelectTable, canDelete = false, restoredDraft, onPickTable, tables, guests, operators, onClose, onSaved,
 }: ScheduleReservationEditorProps) {
     const create = useCreateServiceReservation();
     const update = useUpdateServiceReservation();
@@ -91,9 +94,11 @@ function ScheduleReservationEditor({
     const [initialInstants] = useState(() => {
         if (restoredDraft) return restoredDraft.initialInstants;
 
-        const start = reservation?.startsAt ?? venueLocalToInstant(serviceDate, defaultTime, timeZone);
+        if (reservation) return {start: reservation.startsAt, end: reservation.endsAt ?? ''};
 
-        return {start, end: reservation?.endsAt ?? ''};
+        const start = venueLocalToInstant(startDateFor(serviceDate, defaultTime), defaultTime, timeZone);
+
+        return {start, end: new Date(Date.parse(start) + DEFAULT_STAY_MS).toISOString()};
     });
     const [start, setStart] = useState(() => restoredDraft?.start ?? localInput(initialInstants.start, timeZone));
     const [end, setEnd] = useState(() => restoredDraft?.end ?? (initialInstants.end ? localInput(initialInstants.end, timeZone) : ''));
@@ -109,6 +114,27 @@ function ScheduleReservationEditor({
         firstName, lastName, phoneNumber, email, date, count: Number(count), status, tag, reservedBy, notes,
     }));
     const lastValidDate = useRef(date);
+    /** Length of the booking, kept when only the start moves; `null` while it has no end. */
+    const stayMs = useRef<number | null>(DEFAULT_STAY_MS);
+
+    useEffect(() => {
+        if (!start.slice(11)) return;
+
+        if (!end) {
+            stayMs.current = null;
+
+            return;
+        }
+
+        try {
+            const length = Date.parse(resolveInputInstant(end, timeZone, knownInstants.end)) - Date.parse(resolveInputInstant(start, timeZone, knownInstants.start));
+
+            stayMs.current = length > 0 ? length : DEFAULT_STAY_MS;
+        } catch {
+            stayMs.current = DEFAULT_STAY_MS;
+        }
+    }, [start, end, knownInstants, timeZone]);
+
     const submitting = useRef(false);
     const assigned = useRef<string | null>(null);
     const previousDraft = useRef<{
@@ -140,6 +166,10 @@ function ScheduleReservationEditor({
     const canRelease = Boolean(reservation || (useScheduled && scheduled));
     const canSubmit = guestValid && timesValid && Number.isInteger(guestsCount) && guestsCount > 0 && Boolean(userId) &&
         (status !== 'completed' || canRelease) && hasChanges && !pending;
+
+    function startDateFor(day: string, time: string): string {
+        return nextDayBefore && time < nextDayBefore ? shiftScheduleDate(day, 1) : day;
+    }
 
     function changeTableStatus(next: TableStatus) {
         if (!reservation && !tableId && !useScheduled && next === 'reserved') {
@@ -308,7 +338,8 @@ function ScheduleReservationEditor({
     }
 
     function changeStartTime(time: string) {
-        const startDate = start.slice(0, 10) || date || lastValidDate.current;
+        const day = date || lastValidDate.current;
+        const startDate = nextDayBefore ? startDateFor(day, time) : start.slice(0, 10) || day;
 
         setStart(`${startDate}T${time}`);
 
@@ -322,12 +353,12 @@ function ScheduleReservationEditor({
         try {
             const instant = venueLocalToInstant(startDate, time, timeZone);
 
-            if (!end) {
+            if (stayMs.current === null) {
                 setKnownInstants({start: instant, end: null});
 
                 return;
             }
-            const endInstant = new Date(Date.parse(instant) + 60 * 60_000).toISOString();
+            const endInstant = new Date(Date.parse(instant) + stayMs.current).toISOString();
 
             setEnd(localInput(endInstant, timeZone));
             setKnownInstants({start: instant, end: endInstant});

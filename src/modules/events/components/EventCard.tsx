@@ -34,17 +34,13 @@ const STATUS_ICONS: Record<EventDisplayStatus, SvgIconComponent> = {
 };
 
 function EventCard({
-    event, savingCategory = false, onClick, onEdit, onSetActive, onDelete, onCategoryChange,
+    event, savingCategory = false, onClick, onEdit, onDelete, onCategoryChange,
 }: EventCardProps): React.JSX.Element {
     // Read-only roles get no overflow affordance rather than a menu whose every
     // entry would be denied. The card itself stays a read affordance.
     const {can} = usePermissionGate();
     const canUpdate = can('events', PermissionAction.UPDATE);
     const canDelete = can('events', PermissionAction.DELETE);
-
-    const today = new Date().toISOString().split('T')[0];
-    const isPastEvent = event.dateIso < today;
-    const isOverdueActive = event.isActive && isPastEvent;
 
     const statusColor = statusColors[event.status];
     const StatusIcon = STATUS_ICONS[event.status];
@@ -66,18 +62,12 @@ function EventCard({
                         borderColor: 'glassBorder',
                         bgcolor: 'glassBackground',
                         color: 'text.primary',
-                        ...(isOverdueActive && {
-                            backgroundColor: 'rgba(239, 68, 68, 0.14)',
-                            borderColor: 'rgba(239, 68, 68, 0.45)',
-                            boxShadow: '0 0 14px rgba(239, 68, 68, 0.45), 0 0 4px rgba(239, 68, 68, 0.55)',
-                            color: 'error.main',
-                        }),
                     }}
                 >
                     <Typography
                         sx={{
                             fontSize: '0.75rem', fontWeight: 700, lineHeight: 1.2, letterSpacing: '0.04em',
-                            color: isOverdueActive ? 'error.main' : accentColorValues[event.date.accent],
+                            color: accentColorValues[event.date.accent],
                         }}
                     >
                         {event.date.month}
@@ -104,7 +94,7 @@ function EventCard({
                             }}
                         >
                             <CardMeta Icon={CalendarTodayRounded}>{event.dateTime}</CardMeta>
-                            <CardMeta Icon={AccessTimeRounded}>{event.startTime}</CardMeta>
+                            <CardMeta Icon={AccessTimeRounded}>{event.endTime ? `${event.startTime} – ${event.endTime}` : event.startTime}</CardMeta>
                         </Stack>
                     </Box>
                     <Box sx={{mt: 0.75}}>
@@ -135,13 +125,7 @@ function EventCard({
 
                 {(canUpdate || canDelete) && (
                     <Box sx={{position: 'absolute', top: 12, right: 12}}>
-                        <EventCardMenu
-                            isActive={event.isActive}
-                            canActivate={!isPastEvent}
-                            onEdit={onEdit}
-                            onSetActive={onSetActive}
-                            onDelete={onDelete}
-                        />
+                        <EventCardMenu onEdit={onEdit} onDelete={onDelete} />
                     </Box>
                 )}
             </Stack>

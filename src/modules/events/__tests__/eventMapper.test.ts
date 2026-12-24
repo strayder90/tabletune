@@ -1,7 +1,9 @@
 import {describe, expect, test} from 'vitest';
 
-import {eventToFormValues, formValuesToCreate, formValuesToUpdate} from '@modules/events/utils/eventMapper';
+import {eventToFormValues as toFormValues, formValuesToCreate, formValuesToUpdate} from '@modules/events/utils/eventMapper';
 import type {Event} from '@/types/firestore';
+
+const eventToFormValues = (event: Event) => toFormValues(event, {timeZone: 'UTC'});
 
 const mockFirestoreEvent: Event = {
     id: 'evt-test',
@@ -30,6 +32,7 @@ const mockFormValues = {
     description: 'A great event',
     startDate: '2026-06-15',
     startTime: '20:00',
+    endTime: '02:00',
     entryPrice: '12.5',
     status: 'confirmed' as const,
     category: 'Special Event',
@@ -46,6 +49,7 @@ describe('eventMapper', () => {
             expect(result.description).toBe('A great event');
             expect(result.startDate).toBe('2026-06-15');
             expect(result.startTime).toBe('20:00');
+            expect(result.endTime).toBe('02:00');
             expect(result.status).toBe('confirmed');
             expect(result.category).toBe('Special Event');
             expect(result.entryPrice).toBe('12.5');
@@ -108,7 +112,7 @@ describe('eventMapper', () => {
             expect(result.organizationId).toBe('org-1');
             expect(result.name).toBe('Test Night');
             expect(result.startDate).toBe('2026-06-15T20:00:00');
-            expect(result.endDate).toBe('2026-06-15T23:59:00');
+            expect(result.endDate).toBe('2026-06-16T02:00:00');
             expect(result.status).toBe('confirmed');
             expect(result.category).toBe('Special Event');
             expect(result.entryPrice).toBe(12.5);
@@ -120,6 +124,7 @@ describe('eventMapper', () => {
                 description: '',
                 startDate: '2026-08-01',
                 startTime: '20:00',
+                endTime: '06:00',
                 entryPrice: '0',
                 status: 'draft' as const,
                 category: '',
@@ -132,6 +137,16 @@ describe('eventMapper', () => {
             expect(result.category).toBeUndefined();
             expect(result.entryPrice).toBe(0);
             expect(result.coverImageUrl).toBeUndefined();
+        });
+
+        test('keeps an end after the start on the same day', () => {
+            const result = formValuesToCreate({...mockFormValues, startTime: '12:00', endTime: '17:30'}, organizationId, 'venue-1');
+            expect(result.endDate).toBe('2026-06-15T17:30:00');
+        });
+
+        test('a chosen end of 23:59 survives reopening the form', () => {
+            const saved = formValuesToCreate({...mockFormValues, endTime: '23:59'}, organizationId, 'venue-1');
+            expect(eventToFormValues({...mockFirestoreEvent, ...saved} as Event).endTime).toBe('23:59');
         });
 
         test('trims field values', () => {
@@ -153,6 +168,7 @@ describe('eventMapper', () => {
 
             expect(result.name).toBe('Test Night');
             expect(result.startDate).toBe('2026-06-15T20:00:00');
+            expect(result.endDate).toBe('2026-06-16T02:00:00');
             expect(result.entryPrice).toBe(12.5);
         });
 

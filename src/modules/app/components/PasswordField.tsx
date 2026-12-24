@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {IconButton, InputAdornment} from '@mui/material';
-import {LockOutlined, Visibility, VisibilityOff} from '@mui/icons-material';
+import {LockOutlined, VisibilityOffOutlined, VisibilityOutlined} from '@mui/icons-material';
 
 import FormField from '@modules/app/components/FormField';
 import type {FormFieldProps} from '@modules/app/components/FormField';
@@ -29,7 +29,7 @@ function PasswordField({toggleName = 'password', ...props}: PasswordFieldProps) 
                                 aria-label={`${visible ? 'Hide' : 'Show'} ${toggleName}`}
                                 sx={{width: 44, height: 44}}
                             >
-                                {visible ? <VisibilityOff /> : <Visibility />}
+                                {visible ? <VisibilityOffOutlined /> : <VisibilityOutlined />}
                             </IconButton>
                         </InputAdornment>
                     ),

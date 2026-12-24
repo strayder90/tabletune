@@ -26,13 +26,17 @@ import ReservationDetailModal from '@modules/reservations/components/Reservation
 import {buildReservationDisplayData, type ReservationDisplayData} from '@modules/reservations/types';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
 import FloorLoader from '@modules/floorEditor/components/FloorLoader';
+import FloorPlanNotice from '@modules/floorEditor/components/FloorPlanNotice';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import {useAutoCreateFloorMap} from '@modules/floorEditor/hooks/useAutoCreateFloorMap';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
 import {useResolveFloorMapId} from '@modules/floorEditor/hooks/useResolveFloorMapId';
 import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout';
 import {resolveEventFloor} from '@modules/floorEditor/utils/eventZoneSnapshot';
+import {useActiveVenue} from '@/hooks/useActiveVenue';
+import {useDayToDayHolds} from '@/hooks/useTableHolds';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
+import {describeDayToDayHold, eventBookingDefaults} from '@/utils/operations';
 
 const NO_TABLES: Table[] = [];
 
@@ -95,8 +99,10 @@ function EventFloorPage(): React.JSX.Element {
         isError: reservationsFailed,
     } = useReservationsByEvent(eventId, organizationId);
 
-
-    const tableStatusOverride = useTableStatusMap(reservations);
+    const {timeZone} = useActiveVenue();
+    const dayToDayHolds = useDayToDayHolds(eventForFloor);
+    const tableStatusOverride = useTableStatusMap(reservations, dayToDayHolds);
+    const [notice, setNotice] = useState<string | null>(null);
 
     // ── Reservation detail modal (reserved tables) ──
     // Guests/users queries are intentionally excluded from the page isLoading
@@ -236,6 +242,14 @@ function EventFloorPage(): React.JSX.Element {
                 .filter((r) => r.tableId === tableId)
                 .some((r) => ACTIVE_RESERVATION_STATUSES.includes(r.status));
 
+            const dayToDayHold = hasActiveReservation ? undefined : dayToDayHolds.find((item) => item.tableId === tableId);
+
+            if (dayToDayHold) {
+                setNotice(describeDayToDayHold(tableLookup.get(tableId) ?? '', dayToDayHold, {timeZone}));
+
+                return;
+            }
+
             // Both busy statuses resolve to `details`, and that read view needs an
             // ACTIVE reservation to render anything — a busy table carrying only
             // stale completed/cancelled docs would open a modal with nothing in
@@ -280,6 +294,9 @@ function EventFloorPage(): React.JSX.Element {
             eventId,
             floorId,
             reservations,
+            dayToDayHolds,
+            tableLookup,
+            timeZone,
             tableStatusOverride,
             navigate,
             canCreateReservation,
@@ -424,7 +441,10 @@ function EventFloorPage(): React.JSX.Element {
                     venueId={venueId}
                     organizationId={organizationId}
                     existingReservation={activeReservation}
+                    {...eventBookingDefaults(eventForFloor)}
                 />
+
+                <FloorPlanNotice message={notice} onClose={() => setNotice(null)} />
 
                 {/* Busy-table detail modal — the shared READ view every role gets for a
                     reserved OR occupied table (editing is reached from the Edit button

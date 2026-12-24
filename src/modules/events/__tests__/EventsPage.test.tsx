@@ -7,6 +7,7 @@ import {configureStore} from '@reduxjs/toolkit';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
 import {ThemeProvider} from '@utils/mui';
+import {eventTimes} from '@/testing/eventTimes';
 import EventsPage from '@modules/events/pages/EventsPage';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
@@ -41,7 +42,6 @@ const mockEvents = vi.fn();
 const mockCreateEvent = vi.fn();
 const mockUpdateEvent = vi.fn();
 const mockDeleteEvent = vi.fn();
-const mockSetActiveEvent = vi.fn();
 const mockVenues = vi.fn();
 const mockUseActiveVenue = vi.fn();
 const mockReservationsByVenue = vi.fn();
@@ -62,7 +62,6 @@ vi.mock('@/hooks/events.hooks', () => ({
     useCreateEvent: () => ({mutate: mockCreateEvent, isPending: false}),
     useUpdateEvent: () => ({mutate: mockUpdateEvent, isPending: false}),
     useDeleteEvent: () => ({mutate: mockDeleteEvent, isPending: false}),
-    useSetActiveEvent: () => ({mutate: mockSetActiveEvent, isPending: false}),
     useCreateEventWithSnapshot: () => ({mutate: vi.fn(), isPending: false}),
 }));
 
@@ -114,6 +113,7 @@ vi.mock('@modules/events/components/EventFormDialog', () => ({
                         description: '',
                         startDate: '2026-06-15',
                         startTime: '20:00',
+                        endTime: '02:00',
                         entryPrice: '0',
                         status: 'confirmed',
                         category: '',
@@ -137,18 +137,6 @@ vi.mock('@modules/events/components/DeleteEventDialog', () => ({
         if (!props.open) return null;
 
         return <div data-testid='mock-delete-dialog' />;
-    },
-}));
-
-vi.mock('@modules/events/components/ConfirmActivateDialog', () => ({
-    default: function MockConfirmActivateDialog(props: {
-        open: boolean;
-        // eslint-disable-next-line no-unused-vars
-        onClose: () => void;
-    }) {
-        if (!props.open) return null;
-
-        return <div data-testid='mock-activate-dialog' />;
     },
 }));
 
@@ -214,7 +202,7 @@ function renderEventsPage(user?: User | null, queryClient: QueryClient = new Que
 function createCardEvent(overrides: {
     id?: string;
     name?: string;
-    isActive?: boolean;
+    isRunning?: boolean;
     floorMapSnapshotId?: string | null;
 } = {}) {
     return {
@@ -223,8 +211,7 @@ function createCardEvent(overrides: {
         venueId: 'dev-venue-001',
         name: overrides.name ?? 'Card Event',
         description: '',
-        startDate: '2026-06-15T20:00:00',
-        endDate: '2026-06-16T02:00:00',
+        ...eventTimes(overrides.isRunning ?? true ? -1 : 24),
         floorMapSnapshotId: overrides.floorMapSnapshotId ?? null,
         status: 'confirmed' as const,
         category: 'Concert',
@@ -234,8 +221,6 @@ function createCardEvent(overrides: {
         externalUrl: '',
         tags: [],
         coverImageUrl: '',
-        isActive: overrides.isActive ?? true,
-        previousStatus: null,
         createdAt: '2026-05-01T10:00:00',
         updatedAt: '2026-05-01T10:00:00',
     };
@@ -267,6 +252,7 @@ describe('EventsPage', () => {
             id: 'dev-venue-001',
             name: 'Dev Venue',
             organizationId: 'org-1',
+            timeZone: 'UTC',
             isLoading: false,
             venuesError: false,
             venuesResolved: true,
@@ -334,7 +320,7 @@ describe('EventsPage', () => {
     test('shows info alert on Active tab when no events', () => {
         renderEventsPage();
 
-        expect(screen.getByText('No Active Events')).toBeInTheDocument();
+        expect(screen.getByText('No event is running now')).toBeInTheDocument();
     });
 
     test('renders search input', () => {
@@ -427,14 +413,12 @@ describe('EventsPage', () => {
             venueId: 'dev-venue-001',
             organizationId: 'org-1',
             description: '',
-            startDate: '2026-05-20T20:00:00.000Z',
-            endDate: '2026-05-21T02:00:00.000Z',
+            ...eventTimes(),
             status: 'confirmed' as const,
             category: '',
             createdAt: '2026-05-01T00:00:00.000Z',
             updatedAt: '2026-05-01T00:00:00.000Z',
             floorMapSnapshotId: null,
-            isActive: true,
         }));
         mockEvents.mockReturnValue({
             data: events,
@@ -530,7 +514,7 @@ describe('EventsPage', () => {
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         // The window is NOT rendered as "this account has no events".
-        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+        expect(screen.queryByText('No event is running now')).not.toBeInTheDocument();
         expect(screen.queryByText('No events found')).not.toBeInTheDocument();
     });
 
@@ -633,8 +617,7 @@ describe('EventsPage', () => {
                     venueId: 'dev-venue-001',
                     name: 'Summer Party',
                     description: '',
-                    startDate: '2026-06-15T20:00:00',
-                    endDate: '2026-06-16T02:00:00',
+                    ...eventTimes(),
                     floorMapSnapshotId: null,
                     status: 'confirmed',
                     category: 'Special Event',
@@ -644,8 +627,6 @@ describe('EventsPage', () => {
                     externalUrl: '',
                     tags: [],
                     coverImageUrl: '',
-                    isActive: true,
-                    previousStatus: null,
                     createdAt: '2026-05-01T10:00:00',
                     updatedAt: '2026-05-01T10:00:00',
                 },
@@ -673,14 +654,12 @@ describe('EventsPage', () => {
                     venueId: 'venue-1',
                     organizationId: 'org-1',
                     description: '',
-                    startDate: '2026-05-20T20:00:00.000Z',
-                    endDate: '2026-05-21T02:00:00.000Z',
+                    ...eventTimes(),
                     status: 'confirmed' as const,
                     category: 'Concert',
                     createdAt: '2026-05-01T00:00:00.000Z',
                     updatedAt: '2026-05-01T00:00:00.000Z',
                     floorMapSnapshotId: 'map-1',
-                    isActive: true,
                 },
                 {
                     id: 'evt-2',
@@ -688,14 +667,12 @@ describe('EventsPage', () => {
                     venueId: 'venue-1',
                     organizationId: 'org-1',
                     description: '',
-                    startDate: '2026-05-20T22:00:00.000Z',
-                    endDate: '2026-05-21T02:00:00.000Z',
-                    status: 'draft' as const,
+                    ...eventTimes(),
+                    status: 'confirmed' as const,
                     category: '',
                     createdAt: '2026-05-02T00:00:00.000Z',
                     updatedAt: '2026-05-02T00:00:00.000Z',
                     floorMapSnapshotId: null,
-                    isActive: true,
                 },
                 {
                     id: 'evt-3',
@@ -703,14 +680,12 @@ describe('EventsPage', () => {
                     venueId: 'venue-1',
                     organizationId: 'org-1',
                     description: '',
-                    startDate: '2026-05-20T18:00:00.000Z',
-                    endDate: '2026-05-21T02:00:00.000Z',
+                    ...eventTimes(),
                     status: 'confirmed' as const,
                     category: 'Special Event',
                     createdAt: '2026-05-03T00:00:00.000Z',
                     updatedAt: '2026-05-03T00:00:00.000Z',
                     floorMapSnapshotId: 'map-2',
-                    isActive: true,
                 },
             ],
             isLoading: false,
@@ -833,8 +808,6 @@ describe('EventsPage', () => {
             externalUrl: '',
             tags: [],
             coverImageUrl: '',
-            isActive: false,
-            previousStatus: null,
             createdAt: '2026-01-01T00:00:00',
             updatedAt: '2026-01-01T00:00:00',
         };
@@ -885,8 +858,6 @@ describe('EventsPage', () => {
             externalUrl: '',
             tags: [],
             coverImageUrl: '',
-            isActive: false,
-            previousStatus: null,
             createdAt: '2026-01-01T00:00:00',
             updatedAt: '2026-01-01T00:00:00',
         };
@@ -1001,7 +972,7 @@ describe('EventsPage', () => {
         }
     });
 
-    test('given a card menu, edit, activation, and delete use their local handlers', () => {
+    test('given a card menu, edit and delete use their local handlers', () => {
         const event = createCardEvent({name: 'Menu Event'});
         mockEvents.mockReturnValue({
             data: [event],
@@ -1024,16 +995,6 @@ describe('EventsPage', () => {
           fireEvent.click(screen.getByTestId('event-form-close'));
 
         fireEvent.click(screen.getByRole('button', {name: 'Event options'}));
-        fireEvent.click(screen.getByText('Deactivate'));
-        expect(mockSetActiveEvent).toHaveBeenCalledWith(
-            {venueId: 'dev-venue-001', eventId: 'card-event'},
-            expect.any(Object),
-        );
-          const activationOptions = mockSetActiveEvent.mock.calls.at(-1)?.[1] as {onSuccess: () => void};
-          act(() => activationOptions.onSuccess());
-          expect(screen.getByRole('alert')).toHaveTextContent('Event status updated');
-
-        fireEvent.click(screen.getByRole('button', {name: 'Event options'}));
         fireEvent.click(screen.getByText('Delete'));
         expect(screen.getByTestId('mock-delete-dialog')).toBeInTheDocument();
     });
@@ -1042,7 +1003,7 @@ describe('EventsPage', () => {
         {tab: 'Upcoming', startDate: '2026-06-15T20:00:00', status: 'confirmed'},
         {tab: 'Past', startDate: '2026-04-15T20:00:00', status: 'draft'},
     ] as const)('keeps the $tab tab and opens the event editor from its card', ({tab, startDate, status}) => {
-        const event = {...createCardEvent({name: 'Selected Event', isActive: false}), startDate, status};
+        const event = {...createCardEvent({name: 'Selected Event', isRunning: false}), startDate, status};
         mockEvents.mockReturnValue({data: [event], isLoading: false, isError: false, error: null});
         renderEventsPage();
         mockNavigate.mockClear();
@@ -1061,7 +1022,7 @@ describe('EventsPage', () => {
     });
 
     test('keeps the selected tab after saving a card edit', () => {
-        const event = createCardEvent({name: 'Upcoming Event', isActive: false});
+        const event = createCardEvent({name: 'Upcoming Event', isRunning: false});
         mockEvents.mockReturnValue({data: [event], isLoading: false, isError: false, error: null});
         renderEventsPage();
         mockNavigate.mockClear();

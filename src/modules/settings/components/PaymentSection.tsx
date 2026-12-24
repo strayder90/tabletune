@@ -5,7 +5,7 @@ import {AccountBalanceWalletOutlined, CheckCircleRounded, CreditCardOutlined} fr
 
 import AppBanner from '@modules/app/components/AppBanner';
 import PayPalIcon from '@modules/app/components/PayPalIcon';
-import BillingPanel from '@modules/settings/components/BillingPanel';
+import SettingsPanel from '@modules/settings/components/SettingsPanel';
 import {LIMIT_LABELS} from '@modules/settings/constants/billingPlans';
 import {supportMailto} from '@modules/settings/constants/support';
 import {tintedTextSx} from '@modules/settings/styles/GradientPanel.styles';
@@ -19,7 +19,7 @@ function PaymentSection({plan, usage}: PaymentSectionProps): React.JSX.Element {
     const exceeded = exceededLimits(plan, usage);
 
     return (
-        <BillingPanel title='Payment' helper='Manage your payment method and subscription.' Icon={CreditCardOutlined}>
+        <SettingsPanel title='Payment' helper='Manage your payment method and subscription.' Icon={CreditCardOutlined}>
             <Stack spacing={2.5}>
                 <Stack
                     direction='row'
@@ -74,7 +74,7 @@ function PaymentSection({plan, usage}: PaymentSectionProps): React.JSX.Element {
                     </AppBanner>
                 )}
             </Stack>
-        </BillingPanel>
+        </SettingsPanel>
     );
 }
 

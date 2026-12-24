@@ -41,7 +41,7 @@ const firebaseInstanceMocks: MockedFirebaseInstance = vi.hoisted(
 
 const runTransaction = vi.hoisted(() => vi.fn());
 const related = vi.hoisted(() => ({tables: vi.fn(), reserved: vi.fn()}));
-const batch = vi.hoisted(() => ({delete: vi.fn(), commit: vi.fn()}));
+const batch = vi.hoisted(() => ({delete: vi.fn(), update: vi.fn(), commit: vi.fn()}));
 
 vi.mock('@/services/tables', () => ({getTablesByFloorMap: related.tables}));
 vi.mock('@/services/reservations', () => ({findReservedTable: related.reserved}));
@@ -386,46 +386,36 @@ describe('floorMaps service', () => {
     });
 
     describe('setActiveFloorMap', () => {
-        test('toggles activeMap on target map from false to true', async () => {
-            const timestampToken = Symbol('server-timestamp');
-            const targetMapId = 'map-1';
-
+        function stubMap(data: Record<string, unknown>) {
             firestoreModuleMocks.docMock.mockReturnValue({kind: 'doc-ref'});
-            firestoreModuleMocks.getDocMock.mockResolvedValue({
-                exists: () => true,
-                data: () => ({activeMap: false}),
-                id: targetMapId,
-            });
-            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
-            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({exists: () => true, data: () => data, id: 'map-1'});
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue('now');
+            firestoreModuleMocks.writeBatchMock.mockReturnValue(batch);
+        }
 
-            await setActiveFloorMap(venueId, targetMapId);
+        test('makes a map the only main floor of its venue in one write', async () => {
+            const oldRef = {kind: 'old-ref'};
+            stubMap({activeMap: false, organizationId: 'org-1'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [{id: 'map-2', ref: oldRef}]});
 
-            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(
-                {kind: 'doc-ref'},
-                {activeMap: true, updatedAt: timestampToken},
-            );
+            await setActiveFloorMap(venueId, 'map-1');
+
+            // The tenant filter is part of the rules contract for list queries.
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', 'org-1');
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('venueId', '==', venueId);
+            expect(batch.update.mock.calls).toEqual([
+                [oldRef, {activeMap: false, updatedAt: 'now'}],
+                [{kind: 'doc-ref'}, {activeMap: true, updatedAt: 'now'}],
+            ]);
+            expect(batch.commit).toHaveBeenCalledOnce();
         });
 
-        test('toggles activeMap on target map from true to false', async () => {
-            const timestampToken = Symbol('server-timestamp');
-            const targetMapId = 'map-1';
+        test('switches the main floor off without touching other maps', async () => {
+            stubMap({activeMap: true, organizationId: 'org-1'});
 
-            firestoreModuleMocks.docMock.mockReturnValue({kind: 'doc-ref'});
-            firestoreModuleMocks.getDocMock.mockResolvedValue({
-                exists: () => true,
-                data: () => ({activeMap: true}),
-                id: targetMapId,
-            });
-            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
-            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
+            await setActiveFloorMap(venueId, 'map-1');
 
-            await setActiveFloorMap(venueId, targetMapId);
-
-            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(
-                {kind: 'doc-ref'},
-                {activeMap: false, updatedAt: timestampToken},
-            );
+            expect(batch.update.mock.calls).toEqual([[{kind: 'doc-ref'}, {activeMap: false, updatedAt: 'now'}]]);
         });
 
         test('throws FirestoreServiceError when map not found', async () => {
@@ -449,20 +439,10 @@ describe('floorMaps service', () => {
         });
 
         test('throws FirestoreServiceError on SDK update error', async () => {
-            const targetMapId = 'map-1';
+            stubMap({activeMap: true, organizationId: 'org-1'});
+            batch.commit.mockRejectedValueOnce({code: 'firestore/permission-denied', message: 'No permission.'});
 
-            firestoreModuleMocks.docMock.mockReturnValue({kind: 'doc-ref'});
-            firestoreModuleMocks.getDocMock.mockResolvedValue({
-                exists: () => true,
-                data: () => ({activeMap: false}),
-                id: targetMapId,
-            });
-            firestoreModuleMocks.updateDocMock.mockRejectedValue({
-                code: 'firestore/permission-denied',
-                message: 'No permission.',
-            });
-
-            await expect(setActiveFloorMap(venueId, targetMapId)).rejects.toThrow(FirestoreServiceError);
+            await expect(setActiveFloorMap(venueId, 'map-1')).rejects.toThrow(FirestoreServiceError);
         });
     });
 

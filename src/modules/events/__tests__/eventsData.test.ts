@@ -23,71 +23,24 @@ function makeEvent(overrides: Partial<EventDisplayData> & {name: string; dateTim
         hasFloorMap: overrides.hasFloorMap ?? false,
         floorMapName: overrides.floorMapName ?? '',
         isActive: overrides.isActive ?? false,
+        isPast: overrides.isPast ?? false,
     };
 }
 
 describe('filterEventsByTab', () => {
-    const now = new Date('2026-05-29T12:00:00');
+    const day = {dateTime: 'Fri, May 29, 2026', dateIso: '2026-05-29'};
+    const events = [
+        makeEvent({...day, name: 'Running', isActive: true}),
+        makeEvent({...day, name: 'Tonight'}),
+        makeEvent({...day, name: 'Finished', isPast: true}),
+    ];
 
-    test('active tab returns only events with isActive === true', () => {
-        const events: EventDisplayData[] = [
-            makeEvent({name: 'Active Event', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'draft', isActive: true}),
-            makeEvent({name: 'Inactive Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'draft', isActive: false}),
-            makeEvent({name: 'Inactive Past', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'draft', isActive: false}),
-        ];
-
-        const result = filterEventsByTab(events, 'active', now);
-        expect(result).toHaveLength(1);
-        expect(result[0].name).toBe('Active Event');
-    });
-
-    test('active tab returns event with isActive regardless of date', () => {
-        const pastDate = new Date('2026-01-15T12:00:00');
-        const events: EventDisplayData[] = [
-            makeEvent({name: 'Old Active', dateTime: 'Fri, Jan 15, 2026', dateIso: '2026-01-15', status: 'draft', isActive: true}),
-            makeEvent({name: 'Future Inactive', dateTime: 'Fri, Jun 15, 2026', dateIso: '2026-06-15', status: 'draft', isActive: false}),
-        ];
-
-        const result = filterEventsByTab(events, 'active', pastDate);
-        expect(result).toHaveLength(1);
-        expect(result[0].name).toBe('Old Active');
-    });
-
-    test('past tab returns only events with date before today (today excluded)', () => {
-        const events: EventDisplayData[] = [
-            makeEvent({name: 'Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'draft'}),
-            makeEvent({name: 'Past', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'draft'}),
-            makeEvent({name: 'Completed', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'completed'}),
-            makeEvent({name: 'Today', dateTime: 'Fri, May 29, 2026', dateIso: '2026-05-29', status: 'draft'}),
-        ];
-
-        const result = filterEventsByTab(events, 'past', now);
-        expect(result).toHaveLength(1);
-        expect(result[0].name).toBe('Past');
-    });
-
-    test('upcoming tab returns only events with date on or after today', () => {
-        const events: EventDisplayData[] = [
-            makeEvent({name: 'Future', dateTime: 'Fri, May 30, 2026', dateIso: '2026-05-30', status: 'draft'}),
-            makeEvent({name: 'Past', dateTime: 'Fri, May 28, 2026', dateIso: '2026-05-28', status: 'cancelled'}),
-        ];
-
-        const result = filterEventsByTab(events, 'upcoming', now);
-        expect(result).toHaveLength(1);
-        expect(result[0].name).toBe('Future');
-    });
-
-    test('upcoming tab includes inactive events with today\'s date', () => {
-        const events: EventDisplayData[] = [
-            makeEvent({name: 'Today Inactive', dateTime: 'Fri, May 29, 2026', dateIso: '2026-05-29', status: 'draft', isActive: false}),
-            makeEvent({name: 'Future Inactive', dateTime: 'Sat, May 30, 2026', dateIso: '2026-05-30', status: 'draft', isActive: false}),
-            makeEvent({name: 'Past Inactive', dateTime: 'Thu, May 28, 2026', dateIso: '2026-05-28', status: 'draft', isActive: false}),
-            makeEvent({name: 'Today Active', dateTime: 'Fri, May 29, 2026', dateIso: '2026-05-29', status: 'draft', isActive: true}),
-        ];
-
-        const result = filterEventsByTab(events, 'upcoming', now);
-        expect(result).toHaveLength(2);
-        expect(result.map((e) => e.name).sort()).toEqual(['Future Inactive', 'Today Inactive']);
+    test.each([
+        ['active', ['Running']],
+        ['upcoming', ['Tonight']],
+        ['past', ['Finished']],
+    ] as const)('the %s tab shows %j', (tab, names) => {
+        expect(filterEventsByTab(events, tab).map(({name}) => name)).toEqual(names);
     });
 });
 

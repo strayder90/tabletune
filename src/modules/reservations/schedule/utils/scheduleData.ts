@@ -1,4 +1,5 @@
 import type {GuestProfile, ScheduleReservation, Venue} from '@/types/firestore';
+import {DEFAULT_STAY_MS} from '@/utils/operations';
 import {addLocalDays, getServiceDayWindow, venueLocalToInstant} from '@/utils/venue-time';
 import type {ScheduleBooking, ScheduleTable} from '@modules/reservations/schedule/types';
 
@@ -14,16 +15,22 @@ export function isScheduleVisible(reservation: ScheduleReservation): boolean {
     return !isCancelled(reservation) && !(reservation.bookingType === 'service' && reservation.status === 'completed');
 }
 
-export function getScheduleWindow(venue: Venue, date: string, reservations: ScheduleReservation[], timeZone: string) {
-    let hours: {start: string; end: string} | null = null;
-
+/** Working hours of a day; a daylight-saving transition can make a configured wall time invalid. */
+export function getServiceDayWindowOrNull(venue: Pick<Venue, 'timeZone' | 'serviceHours'>, date: string) {
     try {
-        hours = getServiceDayWindow(venue, date);
+        return getServiceDayWindow(venue, date);
     } catch {
-        // A daylight-saving transition can make a configured wall time invalid.
+        return null;
     }
-    let start = Date.parse(hours?.start ?? venueLocalToInstant(date, '00:00', timeZone, 'earlier'));
-    let end = Date.parse(hours?.end ?? venueLocalToInstant(addLocalDays(date, 1), '00:00', timeZone, 'later'));
+}
+
+/** The hours the grid shows: those of the event when there is one, otherwise the working hours, widened to fit every booking. */
+export function getScheduleWindow(
+    venue: Venue, date: string, reservations: ScheduleReservation[], timeZone: string, event: {start: number; end: number} | null = null
+) {
+    const hours = getServiceDayWindowOrNull(venue, date);
+    let start = event?.start ?? Date.parse(hours?.start ?? venueLocalToInstant(date, '00:00', timeZone, 'earlier'));
+    let end = event?.end ?? Date.parse(hours?.end ?? venueLocalToInstant(addLocalDays(date, 1), '00:00', timeZone, 'later'));
 
     for (const booking of getScheduleBookings(reservations.filter((item) => reservationDate(item) === date), [], false, timeZone)) {
         const from = booking.startsAt;
@@ -76,8 +83,9 @@ export function getScheduleBookings(
             guestsCount: reservation.guestsCount,
             tableId: reservation.tableId,
             startsAt: start,
-            // A visual marker gives arrival-only bookings a clickable size without storing an end.
-            endsAt: end ?? start + 30 * 60_000,
+            // Without an end a table is kept for the normal stay. An event booking keeps it for the whole
+            // event, so there only a marker shows when the guests arrive.
+            endsAt: end ?? start + (reservation.bookingType === 'service' ? DEFAULT_STAY_MS : 30 * 60_000),
             arrivalOnly,
             status: reservation.status,
             tag: reservation.tag,

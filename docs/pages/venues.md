@@ -12,7 +12,7 @@ page is **table-only**: the onboarding wizard that used to live here moved to th
 
 The venue type dropdown offers Nightclub, Restaurant, Catering, Bar, and Lounge. Existing venues saved as Other retain that value until a different type is selected.
 
-In the add and edit dialog, search the **Venue timezone** dropdown by city, IANA timezone, or supported country keywords. The dropdown excludes Asia, India, Pacific, Atlantic, Australia, Africa, Antarctica, and Arctic. An existing timezone from an excluded region remains saved until you choose another. Choose the venue's location so daylight saving changes follow its timezone. Open the **Configure working hours** panel to see the weekly editor. Each day can be opened or closed and can contain multiple time periods. Closing the panel keeps changes in the form.
+In the add and edit dialog, search the **Venue timezone** dropdown by city, IANA timezone, or supported country keywords. The dropdown excludes Asia, India, Pacific, Atlantic, Australia, Africa, Antarctica, and Arctic. An existing timezone from an excluded region remains saved until you choose another. Choose the venue's location so daylight saving changes follow its timezone. [Settings — General](settings-general.md) offers the same list. Open the **Configure working hours** panel to see the weekly editor. Each day can be opened or closed and can contain multiple time periods. Closing the panel keeps changes in the form.
 
 **Day to day operations** appears below Active and defaults to off for new and existing venues. Turn it on to show Configure working hours. Switching it off preserves saved hours and unsaved hours edits. Save the venue to retain the setting.
 The fields scroll between a fixed header and button row, by keyboard, touch or mouse. A failed save shows a banner under the
@@ -262,4 +262,4 @@ Login (/)
 The onboarding wizard components (`VenuesOnboarding`, `VenuesOnboardingStep`) are documented in
 [Onboarding](onboarding.md) — they render on `/onboarding`, not here.
 
-An active event takes precedence for reservations and the schedule. Without an active event, enable Day to day operations to use restaurant bookings and the restaurant schedule. When disabled or missing on an older venue, reservations remain event-based.
+Day to day operations turns on restaurant bookings next to events, during the working hours and in the timezone set here. The dashboard, Scheduler and Reservations then switch between the two by the clock: see [Which mode applies](restaurant-schedule.md#which-mode-applies). When disabled or missing on an older venue, reservations remain event-based.

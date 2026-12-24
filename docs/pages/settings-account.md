@@ -1,6 +1,6 @@
 # Page: Settings — Account
 
-> Last verified: 2026-11-27 (canonical nullable `phoneNumber` Save with silent blank/invalid → `null`; no legacy `phone` fallback; self-service profile page — shipped; inline dialog-matched geometry)
+> Last verified: 2026-12-24 (both cards use the gradient `SettingsPanel`; canonical nullable `phoneNumber` Save with silent blank/invalid → `null`; no legacy `phone` fallback; self-service profile page — shipped)
 
 ## Purpose
 
@@ -56,7 +56,7 @@ absence falls back to the shared em-dash placeholder rather than blocking the ed
 
 - `AccountProfileForm` — the editable card (first/last/phone form fields + Reset/Save); its `phone` value is normalized and saved as nullable `phoneNumber`.
 - `AccountOverviewCard` — the read-only rows (Email, Role, Organization, Assigned venues).
-- `SettingsSectionCard` — titled section surface wrapping the overview rows.
+- `SettingsPanel` — gradient section with an icon, title and helper line; wraps both cards. Shared with General, Security and Billing.
 - `useAccountForm` — React Hook Form state, submit and local reset.
 
 ## Layout
@@ -67,33 +67,36 @@ PageShell (default shell background)
 ├── PageScrollArea
 │   └── Grid container (justifyContent center) → Grid {xs:12, sm:10, md:8, lg:6}
 │       └── Stack spacing={2}
-│           ├── AccountProfileForm          (own SettingsSectionCard — editable: first/last/phone form fields → phoneNumber on Save)
-│           └── SettingsSectionCard "Account details"
+│           ├── AccountProfileForm          (own SettingsPanel — editable: first/last/phone form fields → phoneNumber on Save)
+│           └── SettingsPanel "Account details"
 │               └── AccountOverviewCard     (read-only rows: Email, Role, Organization, Assigned venues)
 └── MobileBottomNav (only below the `sm` breakpoint)
 ```
 
 - **Reading column** — a centred `Grid` item capped at `lg: 6` keeps the form a comfortable line length; no
   `withNavReserve` is set on `PageScrollArea` here (unlike the hub).
-- `AccountProfileForm` renders its own `SettingsSectionCard` titled "Profile", so it matches the sibling section.
+- `AccountProfileForm` renders its own `SettingsPanel` titled "Profile", so it matches the sibling section.
 - **Mobile bottom nav** uses the same section wiring as the other shell pages: `menu` toggles the drawer, `overview` /
   `events` / `reservations` navigate away.
 
 ### Visual contract (inline, dialog-matched geometry)
 
-- Both cards keep the shared settings surface — `background.paper`, 1px `borderPrimary` border and
-  `borderRadius: 2.5` (20px). The page stays **inline**: no `Dialog`, overlay, `Cancel`, auto-focus or unsaved-changes
+- Both cards are a `SettingsPanel`, as on General, Security and Billing: dark surface, a border that runs from blue to purple, and an icon tile
+  beside the title and its helper line.
+- The page stays **inline**: no `Dialog`, overlay, `Cancel`, auto-focus or unsaved-changes
   prompt. The add-event dialog is a visual reference only; nothing is imported from `@modules/events/*`.
 - Profile inputs are the shared `FormField` (icon and label above a 44px input) in a `Stack spacing={1.5}` (12px
-  rhythm). First and last name share a row at every width.
+  rhythm). First and last name share a row at every width. `panelFormSx` (`styles/GradientPanel.styles.ts`) tints the
+  labels, input borders and help text blue; the label icons get `iconColor='primary.main'`. Errors keep their own colour.
 - The result alerts are followed by a divided action bar — `borderTop: '1px solid'`, `borderColor: 'divider'`,
   `mt: 1.5`, `pt: 1.5` — holding exactly two buttons in DOM order **Reset, then Save**: Reset is an outlined
-  `warning` button, Save is filled with `gradientPrimary`. `SettingsFormActions` renders the alerts and the bar.
+  `warning` button with a restart icon, Save is filled with `gradientPrimary`. `SettingsFormActions` renders the alerts and the bar.
 - The action bar is a **single inline row from `xs`**: both buttons share it with `gap: 1` (8px) and `minHeight: 44px`
   (equal flex below `sm`); from `sm` they take natural widths and the row is right-aligned. Buttons are never
   stacked or column-reversed.
-- The read-only rows follow the same 12px rhythm: rows 2–4 carry a top `divider` border with `pt: 1.5`; there is no
-  trailing divider and no `<Divider>` element — each label and value remain adjacent siblings.
+- Each read-only row has an icon in front of its label and value, which are stacked on mobile and side by side from `sm`.
+  The rows follow the same 12px rhythm: rows 2–4 carry a full-width top `divider` border with `pt: 1.5`; there is no
+  trailing divider and no `<Divider>` element.
 - This geometry lives in generic shared settings form primitives in
   `src/modules/settings/styles/Settings.styles.ts` (`settingsActionBarSx`, `settingsActionButtonSx`,
   `settingsDividedRowSx`). Account, General and Security consume the shared action primitives, so the compact geometry
@@ -170,9 +173,10 @@ PageShell (default shell background)
 | Page | `src/modules/settings/pages/AccountSettingsPage.tsx` | Orchestrates the profile read + enrichment |
 | Component | `src/modules/settings/components/AccountProfileForm.tsx` | Editable first / last / phone form fields (phone saved as `phoneNumber`) |
 | Component | `src/modules/settings/components/AccountOverviewCard.tsx` | Read-only email / role / org / venues rows |
-| Component | `src/modules/settings/components/SettingsSectionCard.tsx` | Titled `section` landmark wrapper |
+| Component | `src/modules/settings/components/SettingsPanel.tsx` | Gradient `section` landmark with icon, title and helper |
 | Hook | `src/modules/settings/hooks/useAccountForm.ts` | RHF form, silent form→nullable `phoneNumber` mapper, `useUpdateUser` submit + local `resetForm` |
 | Styles | `src/modules/settings/styles/Settings.styles.ts` | Shared card tokens + generic settings action-bar/button/row primitives |
+| Styles | `src/modules/settings/styles/GradientPanel.styles.ts` | Gradient panel surface, icon tile, tinted text and `panelFormSx` |
 | Schema | `src/modules/settings/forms/accountSchema.ts` | `accountFormSchema` (Zod 4, required names only) + `AccountFormValues`; optional phone never blocks submit |
 | Constants | `src/modules/settings/constants/accountLabels.ts` | `USER_ROLE_LABELS` display map |
 | Utils | `src/modules/settings/utils/profileDisplay.ts` | `displayText` / `displayVenueList` em-dash helpers |
@@ -188,7 +192,7 @@ PageShell (default shell background)
 
 - Inputs are labelled `FormField`s with correct `autoComplete` (`given-name`, `family-name`, `tel`); each error is
   wired through `error` / `helperText`.
-- The page reads as a heading→form→section order; `SettingsSectionCard` renders a real `section` landmark with
+- The page reads as a heading→form→section order; `SettingsPanel` renders a real `section` landmark with
   `aria-labelledby` pointing at its heading.
 - Both actions are real buttons: Reset is `type='button'`, Save is `type='submit'`; Save's pending spinner is inline and
   does not hide the accessible button name ("Save"). Focus stays on the page because there is no dialog.

@@ -8,7 +8,7 @@ import {PermissionAction} from '@/utils/permission';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 
 function ReservationScheduleGuard() {
-    const {activeEvent, canOpenSchedule, isResolved, error, retry} = useReservationMode();
+    const {hasDayToDay, canOpenSchedule, isResolved, error, retry} = useReservationMode();
     const {pathname} = useLocation();
     const {can} = usePermissionGate();
     // Someone may have only one of the two permissions; never send them to a page they cannot open.
@@ -20,8 +20,8 @@ function ReservationScheduleGuard() {
 
     if (!canOpenSchedule) return <Navigate to={reservationsOrHome} replace />;
 
-    // Restaurant floor routes must not expose service bookings while an event is active.
-    if (activeEvent && pathname.startsWith('/operations/reservations/floor')) {
+    // Without a day-to-day business there are no restaurant bookings to show on a floor.
+    if (!hasDayToDay && pathname.startsWith('/operations/reservations/floor')) {
         return <Navigate to={can('schedule', PermissionAction.READ) ? '/operations/schedule' : reservationsOrHome} replace />;
     }
 

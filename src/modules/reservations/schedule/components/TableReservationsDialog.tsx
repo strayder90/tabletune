@@ -24,6 +24,8 @@ interface TableReservationsDialogProps {
     onErrorClose: () => void;
     onEdit: (reservationId: string) => void;
     onCheckIn: (reservationId: string) => void;
+    /** Books the table for another time. */
+    onAdd?: () => void;
     onClose: () => void;
 }
 
@@ -35,7 +37,7 @@ function bookingTime(booking: ServiceReservation, timeZone: string): string {
 
 /** Everything booked at one table of the restaurant floor, for tables with no or several reservations. */
 function TableReservationsDialog({
-    tableLabel, bookings, guests, timeZone, canUpdate, checkInPending, error, errorRevision, onErrorClose, onEdit, onCheckIn, onClose,
+    tableLabel, bookings, guests, timeZone, canUpdate, checkInPending, error, errorRevision, onErrorClose, onEdit, onCheckIn, onAdd, onClose,
 }: TableReservationsDialogProps) {
     return (
         <DetailsDialog
@@ -43,7 +45,12 @@ function TableReservationsDialog({
             title={`Table ${tableLabel}`}
             closeLabel='Close'
             onClose={onClose}
-            actions={<Button onClick={onClose} variant='outlined' size='small' sx={{...detailCloseButtonSx, px: 3}}>Close</Button>}
+            actions={(
+                <>
+                    {onAdd && <Button onClick={onAdd} variant='outlined' size='small' sx={{...formButtonSx, px: 2, mr: 'auto'}}>Add reservation</Button>}
+                    <Button onClick={onClose} variant='outlined' size='small' sx={{...detailCloseButtonSx, px: 3}}>Close</Button>
+                </>
+            )}
         >
             {error && <ErrorBanner message={error} onClose={onErrorClose} resetKey={errorRevision} />}
             {!bookings.length && <Typography variant='body2' color='text.secondary'>No active reservations for this service date.</Typography>}

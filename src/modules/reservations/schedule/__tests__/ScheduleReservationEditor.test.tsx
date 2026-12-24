@@ -468,9 +468,10 @@ describe('ScheduleReservationEditor', () => {
         await waitFor(() => expect(close).toHaveBeenCalledOnce());
     });
 
-    it('sets Ends one hour after Starts across midnight and preserves a manual override', async () => {
+    it('books two hours by default and keeps the length when only the start moves, also across midnight', async () => {
         render(<ScheduleReservationEditor {...props} onClose={vi.fn()} />);
         enterGuest();
+        expect(screen.getByLabelText('Ends')).toHaveValue('14:00');
         fireEvent.change(screen.getByLabelText('Ends'), {target: {value: '13:00'}});
         fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '23:30'}});
         expect(screen.getByLabelText('Ends')).toHaveValue('00:30');
@@ -507,7 +508,8 @@ describe('ScheduleReservationEditor', () => {
         fireEvent.change(screen.getByLabelText('Starts'), {target: {value: ''}});
         expect(submit).toBeDisabled();
         fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '18:00'}});
-        expect(screen.getByLabelText('Ends')).toHaveValue('');
+        // Clearing the start on the way to a new one keeps the length of the booking.
+        expect(screen.getByLabelText('Ends')).toHaveValue('20:00');
         expect(submit).toBeEnabled();
         fireEvent.change(screen.getByLabelText('Ends'), {target: {value: ''}});
         expect(submit).toBeEnabled();

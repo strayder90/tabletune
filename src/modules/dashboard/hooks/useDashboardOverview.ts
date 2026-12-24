@@ -1,12 +1,14 @@
 import {useMemo} from 'react';
 
 import {useActiveVenue} from '@/hooks/useActiveVenue';
-import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
+import {useDayToDayHolds} from '@/hooks/useTableHolds';
+import {useOperationsTab} from '@/hooks/useOperationsTab';
+import {useReservationMode} from '@/hooks/useReservationMode';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
 import type {UseDashboardOverviewResult} from '@modules/dashboard/types';
@@ -14,7 +16,6 @@ import {
     buildActivityFeed,
     computeDashboardMetrics,
     DASHBOARD_POLL_INTERVAL_MS,
-    selectActiveEvent,
 } from '@modules/dashboard/utils/dashboardOverview';
 
 /**
@@ -31,10 +32,15 @@ import {
  * guaranteed-miss snapshot (legacy path), so it is never polled.
  */
 export function useDashboardOverview(): UseDashboardOverviewResult {
-    const {id: venueId, organizationId, isLoading: venueLoading, venuesResolved, venuesError, dayToDayBusiness} = useActiveVenue();
-
-    const eventsQuery = useEventsByVenue(venueId, organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
-    const activeEvent = useMemo(() => selectActiveEvent(eventsQuery.data), [eventsQuery.data]);
+    const {id: venueId, isLoading: venueLoading, dayToDayBusiness} = useActiveVenue();
+    const mode = useReservationMode({refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    const operationsTab = useOperationsTab(mode);
+    // This page is about now: after working hours only the event is left to look at, and a later event does not stand in
+    // for a cancelled one.
+    const showsEvent = operationsTab.isDayClosed || (operationsTab.tab === 'event' && !operationsTab.cancelledEvent);
+    const operations = {...operationsTab, tab: showsEvent ? 'event' as const : 'day' as const};
+    // Without an event on screen none of the event queries below run.
+    const activeEvent = showsEvent ? operationsTab.event : null;
     const snapshotId = activeEvent?.floorMapSnapshotId;
 
     // floorMapSnapshotId is a floorMaps document ID — fetch directly
@@ -65,7 +71,8 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     // reservations; venueId scopes the tables-by-floor-map query.
     const reservationsQuery = useReservationsByEvent(activeEvent?.id, activeEvent?.organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const tablesQuery = useTablesByFloorMap(venueId, floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
-    const statusMap = useTableStatusMap(reservationsQuery.data);
+    const dayToDayHolds = useDayToDayHolds(activeEvent);
+    const statusMap = useTableStatusMap(reservationsQuery.data, dayToDayHolds);
 
     // Guest display names for the activity feed — polled so names stay in sync
     // with the live feed. Self-disables when there is no active event.
@@ -78,8 +85,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     // feed never needs the guest collection (planned denormalization).
     const guestsQuery = useGuestsByOrganization(activeEvent?.organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
 
-    const isLoading = venueLoading || (!venuesResolved && !venuesError) || (Boolean(venueId && organizationId) && eventsQuery.data === undefined && !eventsQuery.isError)
-        || eventsQuery.isLoading
+    const isLoading = venueLoading || (!mode.isResolved && !mode.error)
         || directFloorMapQuery.isLoading
         || snapshotQuery.isLoading
         || snapshotFloorMapQuery.isLoading
@@ -90,7 +96,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     // one guaranteed-miss query, so a permission failure on the legacy
     // eventFloorMaps collection must not surface a permanent error when the
     // direct snapshot path renders fine.
-    const isError = venuesError || eventsQuery.isError
+    const isError = mode.error
         || directFloorMapQuery.isError
         || tablesQuery.isError
         || reservationsQuery.isError;
@@ -120,6 +126,8 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     return {
         venueId,
         dayToDayBusiness,
+        mode,
+        operations,
         activeEvent,
         metrics,
         feedItems,

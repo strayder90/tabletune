@@ -9,13 +9,14 @@ import {scrollableMenuPaper} from '@utils/mui/thinScrollbar';
 export type FormFieldProps = Omit<TextFieldProps, 'label' | 'sx'> & {
     label: string;
     Icon: SvgIconComponent;
+    iconColor?: string;
 };
 
 /**
  * Text field or select with its label and icon above the input instead of floating inside it.
  * Also works as the input of an `Autocomplete`: spread its `params`.
  */
-function FormField({label, Icon, id: givenId, slotProps, ...props}: FormFieldProps) {
+function FormField({label, Icon, iconColor, id: givenId, slotProps, ...props}: FormFieldProps) {
     const generatedId = useId();
     const id = givenId ?? generatedId;
     const labelId = `${id}-label`;
@@ -23,7 +24,7 @@ function FormField({label, Icon, id: givenId, slotProps, ...props}: FormFieldPro
     return (
         <Stack sx={{minWidth: 0}}>
             {/* A select is not a labelable element; it is named through `labelId` instead. */}
-            <FormFieldLabel Icon={Icon} id={labelId} htmlFor={props.select ? undefined : id} required={props.required}>
+            <FormFieldLabel Icon={Icon} iconColor={iconColor} id={labelId} htmlFor={props.select ? undefined : id} required={props.required}>
                 {label}
             </FormFieldLabel>
             <TextField

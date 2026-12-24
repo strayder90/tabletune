@@ -16,6 +16,9 @@ import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import {useReservationAccess} from '@/hooks/useReservationAccess';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {useReservationMode} from '@/hooks/useReservationMode';
+import {useEventHolds} from '@/hooks/useTableHolds';
+import {formatVenueTime, getServiceBookingEnd} from '@/utils/operations';
 import {PermissionAction} from '@/utils/permission';
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 import {floorAtLevel, tablesAtLevel} from '@/utils/floorLevels';
@@ -70,7 +73,8 @@ function RestaurantFloorPage() {
     const update = useUpdateServiceReservation();
     const {toggleDrawer, isDrawerOpen} = useDrawer();
     const onMobileNav = useMobileNavHandler({onToggleDrawer: toggleDrawer});
-    const [now, setNow] = useState(Date.now);
+    const {activeEvent, now} = useReservationMode();
+    const {bookings: eventBookings, startsAt: eventStartsAt} = useEventHolds(activeEvent);
     const [error, setError] = useState('');
     const [errorRevision, setErrorRevision] = useState(0);
     const [selectedAssignTable, setSelectedAssignTable] = useState<{id: string; label: string} | null>(null);
@@ -79,11 +83,6 @@ function RestaurantFloorPage() {
     const [tableNotice, setTableNotice] = useState<string | null>(null);
     const [dismissedAssignmentPrompt, setDismissedAssignmentPrompt] = useState<string | null>(null);
     const [checkInTarget, setCheckInTarget] = useState<{id: string; guestName: string; tableLabel: string} | null>(null);
-    useEffect(() => {
-        const timer = window.setInterval(() => setNow(Date.now()), 30_000);
-
-        return () => window.clearInterval(timer);
-    }, []);
     useEffect(() => {
         if (!notice) return;
 
@@ -131,12 +130,16 @@ function RestaurantFloorPage() {
         if (!assignmentMode && recentAssignment && (bookings.data ?? []).some((item) => item.id === recentAssignment.id &&
             item.tableId === recentAssignment.tableId && item.status === 'confirmed')) setRecentAssignment(null);
     }, [assignmentMode, bookings.data, recentAssignment]);
+    // On the day itself a table is given back as soon as its booking ends.
+    const heldBookings = useMemo(() => date === today ? dayBookings.filter((item) => getServiceBookingEnd(item) > now) : dayBookings,
+        [dayBookings, date, today, now]);
+    const heldByEvent = useMemo(() => date === today ? eventBookings : [], [eventBookings, date, today]);
     const conflictingBookings = useMemo(() => {
         if (!assignmentMode || (existingAssignmentMode && !existingBooking) || (!existingAssignmentMode && !assignment)) return [];
 
+        const times = existingBooking?.bookingType === 'service' ? existingBooking : assignment!;
         const proposed: TableBookingInterval = {kind: 'service', eventId: null, serviceDate: assignment?.draft.date ?? existing?.date,
-            start: Date.parse(existingBooking?.bookingType === 'service' ? existingBooking.startsAt : assignment!.startsAt),
-            end: Date.parse((existingBooking?.bookingType === 'service' ? existingBooking.endsAt : assignment!.endsAt) || '')};
+            start: Date.parse(times.startsAt), end: getServiceBookingEnd(times)};
 
         return (bookings.data ?? []).filter((booking) => {
             if (booking.bookingType !== 'service' || booking.serviceDate !== (assignment?.draft.date ?? existing?.date) ||
@@ -154,10 +157,10 @@ function RestaurantFloorPage() {
     const roomWidth = currentFloor?.canvasWidth ?? ROOM_WIDTH;
     const roomHeight = currentFloor?.canvasHeight ?? ROOM_HEIGHT;
     const {viewport, containerSize, fitToScreen} = useFloorMapViewport(roomWidth, roomHeight);
-    const statusMap: Record<string, TableStatus> = useMemo(() => deriveTableStatusMap(dayBookings, true), [dayBookings]);
+    const statusMap: Record<string, TableStatus> = useMemo(() => deriveTableStatusMap([...heldBookings, ...heldByEvent], true), [heldBookings, heldByEvent]);
     const highlightedTableId = requestedHighlight && (statusMap[requestedHighlight] === 'reserved' || statusMap[requestedHighlight] === 'occupied')
         ? requestedHighlight : undefined;
-    const tableBookings = dayBookings.filter((item) => item.tableId === tableId && ACTIVE_RESERVATION_STATUSES.includes(item.status));
+    const tableBookings = heldBookings.filter((item) => item.tableId === tableId && ACTIVE_RESERVATION_STATUSES.includes(item.status));
     const {canCreate, canUpdate, canDelete, canAssign} = useReservationAccess();
     const canOpenSchedule = can('schedule', PermissionAction.READ);
     const failed = venue.isError || floor.isError || tables.isError || bookings.isError;
@@ -283,9 +286,14 @@ function RestaurantFloorPage() {
                 return;
             }
 
-            const displayedStatus = statusMap[id];
-            const conflict = (Boolean(existing) && (displayedStatus === 'reserved' || displayedStatus === 'occupied')) ||
-                conflictingBookings.some((booking) => booking.tableId === id);
+            if (existingBooking?.tableId === id) {
+                setError('');
+                setTableNotice('Table already has this reservation assigned.');
+
+                return;
+            }
+
+            const conflict = conflictingBookings.some((booking) => booking.tableId === id);
 
             if (conflict) {
                 setError('');
@@ -324,7 +332,15 @@ function RestaurantFloorPage() {
             return;
         }
 
-        const hasBookings = dayBookings.some((item) => item.tableId === id && ACTIVE_RESERVATION_STATUSES.includes(item.status));
+        const hasBookings = heldBookings.some((item) => item.tableId === id && ACTIVE_RESERVATION_STATUSES.includes(item.status));
+
+        if (!hasBookings && activeEvent && eventStartsAt !== null && heldByEvent.some((item) => item.tableId === id)) {
+            const label = tables.data?.find((table) => table.id === id)?.label ?? '';
+            setTableNotice(`Table ${label} is booked for ${activeEvent.name} from ${formatVenueTime(eventStartsAt, {timeZone})}.`);
+
+            return;
+        }
+
         openTable(id, !hasBookings && canCreate ? 'add' : 'details');
     }
 
@@ -435,6 +451,7 @@ function RestaurantFloorPage() {
                     onEdit={canUpdate && singleServiceBooking && tableId
                         ? () => openTable(tableId, `reservations/${singleServiceBooking.id}/edit`) : undefined}
                     onCheckIn={canUpdate ? (id) => { void checkIn(id); } : undefined}
+                    onAdd={canCreate ? () => openTable(selectedTable.id, 'add') : undefined}
                     isCheckInPending={update.isPending} errorMessage={error} onErrorClose={() => setError('')} errorRevision={errorRevision} />
             )}
             {action === 'details' && !loading && !failed && selectedTable && validFloor && !detail && (
@@ -442,7 +459,8 @@ function RestaurantFloorPage() {
                     timeZone={venue.data?.timeZone || 'UTC'} canUpdate={canUpdate} checkInPending={update.isPending}
                     error={error} errorRevision={errorRevision} onErrorClose={() => setError('')}
                     onEdit={(id) => openTable(selectedTable.id, `reservations/${id}/edit`)}
-                    onCheckIn={(id) => { void checkIn(id); }} onClose={closeTable} />
+                    onCheckIn={(id) => { void checkIn(id); }}
+                    onAdd={canCreate ? () => openTable(selectedTable.id, 'add') : undefined} onClose={closeTable} />
             )}
             {!loading && !failed && validFloor && selectedTable && ((action === 'add' && canCreate) || (action === 'edit' && canUpdate && editing)) && (
                 <RestaurantBookingDialog key={reservationId ?? 'new'}

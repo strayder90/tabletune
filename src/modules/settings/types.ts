@@ -85,16 +85,18 @@ export interface AuthFieldError {
 
 // ── Component props ──
 
-/** A titled surface wrapping one settings section (`Card component='section'`). */
-export interface SettingsSectionCardProps {
-    /** Section heading — also the card's accessible name via `aria-labelledby`. */
+/** A settings section with a gradient border and an icon beside its heading. */
+export interface SettingsPanelProps {
     title: string;
+    helper: string;
+    Icon: ComponentType<SvgIconProps>;
     children: ReactNode;
 }
 
 /** One read-only label/value pair of the Account overview card. */
 export interface OverviewRowProps {
     label: string;
+    Icon: ComponentType<SvgIconProps>;
     value: string;
     /** Adds a divider above the row — used between adjacent rows, never after the last one. */
     divided?: boolean;
@@ -127,6 +129,14 @@ export interface ChangeEmailFormProps {
 /** The password-reset surface — sends to the account's own address. */
 export interface PasswordResetSectionProps {
     email: string;
+}
+
+/** The searchable timezone field of the General page. */
+export interface TimezonePreferenceProps {
+    value: string;
+    onChange: (zone: string) => void;
+    disabled: boolean;
+    errorMessage?: string;
 }
 
 /** The stored-only preferences surface (timezone / currency / date format). */
@@ -182,7 +192,12 @@ export interface AccountFormState extends SettingsFormSubmission<AccountFormValu
     /** Restores the currently rendered profile values and clears errors/results. No mutation, no navigation. */
     resetForm: () => void;
 }
-export type ChangePasswordFormState = SecurityFormSubmission<ChangePasswordFormValues>;
+
+export interface ChangePasswordFormState extends SecurityFormSubmission<ChangePasswordFormValues> {
+    /** Empties every field and clears all messages. */
+    clearForm: () => void;
+}
+
 export type ChangeEmailFormState = SecurityFormSubmission<ChangeEmailFormValues>;
 
 /**
@@ -195,6 +210,8 @@ export type ChangeEmailFormState = SecurityFormSubmission<ChangeEmailFormValues>
  */
 export interface GeneralPreferencesFormState extends SettingsFormSubmission<GeneralPreferencesFormValues> {
     control: Control<GeneralPreferencesFormValues>;
+    /** Selects the default preferences without storing them. */
+    resetToDefaults: () => void;
 }
 
 /** Return shape of `useSendPasswordReset` — a button, not a form. */
@@ -243,11 +260,4 @@ export interface CurrentBillingProps {
     /** The plan that the use is compared with. */
     plan: BillingPlan;
     usage: PlanUsage;
-}
-
-export interface BillingPanelProps {
-    title: string;
-    helper: string;
-    Icon: ComponentType<SvgIconProps>;
-    children: ReactNode;
 }

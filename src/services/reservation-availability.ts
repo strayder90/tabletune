@@ -1,5 +1,5 @@
-import type {ReservationStatus, ScheduleReservation, Venue} from '@/types/firestore';
-import {addLocalDays, venueLocalToInstant} from '@/utils/venue-time';
+import type {Event, EventStatus, ReservationStatus, ScheduleReservation} from '@/types/firestore';
+import {getEventWindow, getServiceBookingEnd, type VenueHours} from '@/utils/operations';
 
 export const ACTIVE_RESERVATION_STATUSES: ReservationStatus[] = ['pending', 'confirmed', 'arrived', 'checked_in', 'waiting'];
 
@@ -13,61 +13,57 @@ export interface TableBookingInterval {
     status?: ReservationStatus;
 }
 
-export function refreshBookingInterval(interval: TableBookingInterval, venue: Pick<Venue, 'timeZone'>): TableBookingInterval {
-    if (interval.kind !== 'event' || !interval.eventDate) return interval;
+/** Events in these states no longer keep any table. */
+const CLOSED_EVENT_STATUSES: EventStatus[] = ['cancelled', 'completed'];
 
-    return {...legacyInterval(interval.eventId, interval.eventDate, venue), status: interval.status};
-}
-
-function legacyInterval(eventId: string | null, date: string | undefined, venue: Pick<Venue, 'timeZone'>): TableBookingInterval {
-    const unknown: TableBookingInterval = {kind: 'event', eventId, start: null, end: null};
-
-    if (!date) return unknown;
-
-    try {
-        const next = addLocalDays(date, 1);
-        const start = venue.timeZone
-            ? Date.parse(venueLocalToInstant(date, '00:00', venue.timeZone, 'earlier'))
-            : Date.parse(date + 'T00:00:00Z') - 14 * 3_600_000;
-        const end = venue.timeZone
-            ? Date.parse(venueLocalToInstant(next, '00:00', venue.timeZone, 'later'))
-            : Date.parse(next + 'T00:00:00Z') + 14 * 3_600_000;
-
-        return {...unknown, eventDate: date, start, end};
-    } catch {
-        return unknown;
-    }
-}
-
-/** Bookings reserve their table for the service date or event, regardless of arrival time. */
+/**
+ * The time a booking keeps its table: a day-to-day booking until its end or for the normal stay,
+ * an event booking for the whole event. `event` is only needed for event bookings.
+ */
 export function bookingInterval(
     reservation: ScheduleReservation,
-    venue: Pick<Venue, 'timeZone'>
+    venue: VenueHours,
+    event?: Pick<Event, 'startDate' | 'endDate' | 'status'> | null
 ): TableBookingInterval | null {
     if (!reservation.tableId || !ACTIVE_RESERVATION_STATUSES.includes(reservation.status ?? 'pending')) return null;
 
+    const status = reservation.status ?? 'pending';
+
     if (reservation.bookingType === 'service') {
         const start = Date.parse(reservation.startsAt);
-        const end = reservation.endsAt ? Date.parse(reservation.endsAt) : null;
+        const end = getServiceBookingEnd(reservation);
 
-        if (!Number.isFinite(start) || (end !== null && (!Number.isFinite(end) || end <= start))) throw new RangeError('Invalid booking interval');
+        if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) throw new RangeError('Invalid booking interval');
 
-        return {kind: 'service', eventId: null, start, end, serviceDate: reservation.serviceDate, status: reservation.status ?? 'pending'};
+        return {kind: 'service', eventId: null, start, end, serviceDate: reservation.serviceDate, status};
     }
 
-    return {...legacyInterval(reservation.eventId || null, reservation.date?.slice(0, 10), venue), status: reservation.status ?? 'pending'};
+    const eventDate = reservation.date?.slice(0, 10);
+    const window = event && !CLOSED_EVENT_STATUSES.includes(event.status) ? getEventWindow(event, venue) : null;
+
+    return {
+        kind: 'event', eventId: reservation.eventId || null, start: window?.start ?? null, end: window?.end ?? null,
+        ...(eventDate ? {eventDate} : {}), status,
+    };
 }
 
+/** One venue has one set of tables, so two bookings conflict whenever their times overlap. */
 export function bookingsConflict(a: TableBookingInterval, b: TableBookingInterval): boolean {
-    // Restaurant service and each event have independent reservation lists.
-    if (a.kind !== b.kind) return false;
+    if (a.kind === 'event' && b.kind === 'event') {
+        if (a.eventId && a.eventId === b.eventId) return true;
 
-    if (a.kind === 'event' && a.eventId && b.eventId && a.eventId !== b.eventId) return false;
+        // Very old bookings name no event; only their date can tell them apart.
+        if (!a.eventId || !b.eventId) return !a.eventDate || !b.eventDate || a.eventDate === b.eventDate;
+    }
 
-    if (a.kind === 'event' && b.kind === 'event' && a.eventId && a.eventId === b.eventId) return true;
+    // Without times (a cancelled or deleted event) a booking holds nothing for others.
+    if (a.start === null || a.end === null || b.start === null || b.end === null) return false;
 
-    const dateA = a.kind === 'service' ? a.serviceDate : a.eventDate;
-    const dateB = b.kind === 'service' ? b.serviceDate : b.eventDate;
+    return a.start < b.end && b.start < a.end;
+}
 
-    return !dateA || !dateB || dateA === dateB;
+/** Whether a changed booking still keeps its table for exactly the same time as before. */
+export function holdsSameTime(before: TableBookingInterval, after: TableBookingInterval): boolean {
+    return before.kind === after.kind && before.eventId === after.eventId && before.start === after.start && before.end === after.end &&
+        (Boolean(after.eventId) || before.eventDate === after.eventDate);
 }

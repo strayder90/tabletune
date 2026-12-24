@@ -187,7 +187,8 @@ Standard sticky header using the app-wide pattern. Always visible in all states 
 - Status color coding: free=gray stroke #9E9E9E, reserved=blue, occupied=orange — body
   always opaque neutral, status differentiated by stroke color
 - Table status is derived from reservations per event via `deriveTableStatusMap()` and the shared `useTableStatusMap()`
-  hook — not from the table doc `status` field.
+  hook — not from the table doc `status` field. A restaurant booking that still holds a table shows it as occupied here
+  (`useDayToDayHolds`), and clicking it says until when; see [Which mode applies](restaurant-schedule.md#which-mode-applies).
 - Table click routing: **reserved AND occupied** tables open `ReservationDetailModal` (the shared READ view); a free
   table opens `ReservationFormDialog` (create) — see Business Rules. Check In is withheld on an occupied table, so
   the two busy statuses open the *same modal with different actions*

@@ -7,6 +7,7 @@ export const eventFormSchema = z.object({
     description: z.string().optional(),
     startDate: z.string().min(1, 'Event date is required'),
     startTime: z.string().min(1, 'Event time is required'),
+    endTime: z.string().min(1, 'End time is required'),
     status: z.enum(['draft', 'confirmed', 'completed', 'cancelled']).default('draft'),
     category: z.string().optional(),
     coverImageUrl: z.string().optional(),

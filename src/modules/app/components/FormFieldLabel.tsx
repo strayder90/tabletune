@@ -4,6 +4,7 @@ import type {SvgIconComponent} from '@mui/icons-material';
 
 interface FormFieldLabelProps {
     Icon?: SvgIconComponent;
+    iconColor?: string;
     id?: string;
     htmlFor?: string;
     required?: boolean;
@@ -11,10 +12,10 @@ interface FormFieldLabelProps {
 }
 
 /** Icon and label shown above a form control. Also fits the `inputLabel` slot of the date and time fields. */
-function FormFieldLabel({Icon, id, htmlFor, required, children}: FormFieldLabelProps) {
+function FormFieldLabel({Icon, iconColor = 'text.primary', id, htmlFor, required, children}: FormFieldLabelProps) {
     return (
         <Stack direction='row' spacing={1} sx={{alignItems: 'center', mb: 0.75}}>
-            {Icon && <Icon sx={{fontSize: 20, color: 'text.primary'}} />}
+            {Icon && <Icon sx={{fontSize: 20, color: iconColor}} />}
             <FormLabel
                 id={id}
                 htmlFor={htmlFor}

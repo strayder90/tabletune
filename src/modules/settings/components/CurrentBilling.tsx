@@ -10,7 +10,7 @@ import {
 } from '@mui/icons-material';
 
 import StatusPill from '@modules/app/components/StatusPill';
-import BillingPanel from '@modules/settings/components/BillingPanel';
+import SettingsPanel from '@modules/settings/components/SettingsPanel';
 import {LIMIT_ICONS, LIMIT_LABELS} from '@modules/settings/constants/billingPlans';
 import {tintedTextSx} from '@modules/settings/styles/GradientPanel.styles';
 import type {CurrentBillingProps} from '@modules/settings/types';
@@ -42,7 +42,7 @@ function CurrentBilling({organization, plan, usage}: CurrentBillingProps): React
     ];
 
     return (
-        <BillingPanel title='Current billing' helper='Your subscription details and usage overview.' Icon={BarChartRounded}>
+        <SettingsPanel title='Current billing' helper='Your subscription details and usage overview.' Icon={BarChartRounded}>
             <Stack direction='row' spacing={1.5} divider={<Divider flexItem orientation='vertical' />} sx={{alignItems: 'center'}}>
                 <StatusPill uppercase={false} label={subscription.plan} color={tone} />
                 <StatusPill uppercase={false} dot={false} label={subscription.status} color={tone} />
@@ -118,7 +118,7 @@ function CurrentBilling({organization, plan, usage}: CurrentBillingProps): React
                     );
                 })}
             </Box>
-        </BillingPanel>
+        </SettingsPanel>
     );
 }
 

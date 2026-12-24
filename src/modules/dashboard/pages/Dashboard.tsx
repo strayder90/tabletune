@@ -6,6 +6,8 @@ import {CalendarMonthOutlined, EventBusyOutlined, EventOutlined} from '@mui/icon
 import AppBanner from '@modules/app/components/AppBanner';
 import BannerLinkButton from '@modules/app/components/BannerLinkButton';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import OperationsTabs from '@modules/app/components/OperationsTabs';
+import VenueTimeNotice from '@modules/app/components/VenueTimeNotice';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
@@ -18,6 +20,7 @@ import RecentActivityCard from '@modules/dashboard/components/RecentActivityCard
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import {describeEventTime} from '@/utils/operations';
 import {formatOperationsDate, getGreeting, getTodaysDayName} from '@modules/dashboard/utils/dashboardEvents';
 import {computeLiveStatusRows, DASHBOARD_POLL_INTERVAL_MS} from '@modules/dashboard/utils/dashboardOverview';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -42,6 +45,8 @@ function Dashboard(): React.JSX.Element {
     const {
         venueId,
         dayToDayBusiness,
+        mode,
+        operations,
         activeEvent,
         metrics,
         feedItems,
@@ -120,26 +125,33 @@ function Dashboard(): React.JSX.Element {
                 <Stack spacing={2.5}>
                     {!isLoading ? (
                         <Box data-testid='dashboard-header-row' sx={DASHBOARD_COLUMNS_SX}>
-                            <Stack spacing={0.2} sx={{minWidth: 0}}>
-                                <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
-                                    {'Overview'}
-                                </Typography>
+                            <Stack spacing={2.5} sx={{minWidth: 0}}>
+                                <Stack spacing={0.2} sx={{minWidth: 0}}>
+                                    <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
+                                        {'Overview'}
+                                    </Typography>
 
-                                {hasActiveEvent ? (
+                                    {hasActiveEvent ? (
+                                        <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
+                                            <EventOutlined sx={{fontSize: 18, color: 'text.disabled', flexShrink: 0}} />
+                                            <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600}}>
+                                                {activeEvent?.name}
+                                            </Typography>
+                                        </Stack>
+                                    ) : null}
+
                                     <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
-                                        <EventOutlined sx={{fontSize: 18, color: 'text.disabled', flexShrink: 0}} />
-                                        <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600}}>
-                                            {activeEvent?.name}
+                                        <CalendarMonthOutlined sx={{fontSize: 15, color: 'text.disabled', flexShrink: 0}} />
+                                        <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                                            {activeEvent && !mode.isEventLive
+                                                ? `Starts ${describeEventTime(activeEvent, mode.hours, mode.now)}`
+                                                : `${todaysDayName} — Today's operations`}
                                         </Typography>
                                     </Stack>
-                                ) : null}
-
-                                <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
-                                    <CalendarMonthOutlined sx={{fontSize: 15, color: 'text.disabled', flexShrink: 0}} />
-                                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                                        {todaysDayName} &mdash; {"Tonight's operations"}
-                                    </Typography>
                                 </Stack>
+
+                                <OperationsTabs mode={mode} operations={operations} todayOnly />
+                                <VenueTimeNotice withLink />
                             </Stack>
 
                             {hasActiveEvent ? (
@@ -163,8 +175,8 @@ function Dashboard(): React.JSX.Element {
                         <>
                             {!hasActiveEvent && !showRestaurant ? (
                                 <AppBanner severity='info' action={<BannerLinkButton to='/operations/events' resource='events'>Events</BannerLinkButton>}>
-                                    <AlertTitle>No active event</AlertTitle>
-                                    Activate an event to see tonight&#39;s operations here.
+                                    <AlertTitle>No upcoming event</AlertTitle>
+                                    Add an event or confirm a draft to see its operations here.
                                 </AppBanner>
                             ) : null}
 
@@ -305,7 +317,7 @@ function Dashboard(): React.JSX.Element {
                                             maxWidth: '320px',
                                         })}
                                     >
-                                        {'There is no current active event.'}
+                                        {'There is no running or upcoming event.'}
                                     </Typography>
                                 </Box>
                             )}

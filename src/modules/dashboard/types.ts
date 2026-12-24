@@ -1,4 +1,6 @@
 import type {CapabilityKey, CrudResourceKey, Event, FloorMap, Table, TableStatus, UserRole} from '@/types/firestore';
+import type {useOperationsTab} from '@/hooks/useOperationsTab';
+import type {ReservationMode} from '@/hooks/useReservationMode';
 import type {PermissionActionValue, PermissionExpression} from '@/utils/permission';
 
 export type DashboardMetricTone = 'primary' | 'gold' | 'success' | 'warning';
@@ -90,6 +92,9 @@ export interface RecentActivityCardProps {
 export interface UseDashboardOverviewResult {
     dayToDayBusiness?: boolean;
     venueId: string | undefined;
+    mode: Pick<ReservationMode, 'hours' | 'now' | 'isEventLive'>;
+    operations: ReturnType<typeof useOperationsTab>;
+    /** The event on screen; `null` while the day-to-day half shows. */
     activeEvent: Event | null;
     metrics: DashboardMetricCard[];
     feedItems: DashboardActivityItem[];

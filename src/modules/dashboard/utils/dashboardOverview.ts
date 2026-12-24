@@ -58,26 +58,6 @@ const ACTIVITY_FEED_LIMIT = 50;
 const ACTIVITY_ASSIGNED_DELTA_MS = 300_000;
 
 /**
- * Selects the venue's active event.
- *
- * Events flagged `isActive` win; if that event's status is `cancelled` or
- * `completed` it is treated as having no active event.
- */
-export function selectActiveEvent(events: Event[] | undefined): Event | null {
-    const active = events?.find((event) => event.isActive === true) ?? null;
-
-    if (!active) {
-        return null;
-    }
-
-    if (active.status === 'cancelled' || active.status === 'completed') {
-        return null;
-    }
-
-    return active;
-}
-
-/**
  * Computes the four dashboard metric cards from live tables and reservations.
  *
  * Reservations metrics count every reservation with an active status (including

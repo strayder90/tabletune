@@ -266,20 +266,16 @@ export function useFloorMaps(): UseFloorMapsReturn {
         (mapId: string) => {
             setSetActiveError(null);
 
-            // Optimistic update: toggle activeMap for the target map
+            // Optimistic update: toggle the target map; a new main floor replaces the old one
             const queryKey = floorMapKeys.byVenue(venueId!, organizationId ?? '');
             const previous = queryClient.getQueryData(queryKey);
 
             queryClient.setQueryData(queryKey, (old: FloorMap[] | undefined) => {
                 if (!old) return old;
 
-                return old.map((m) => {
-                    if (m.id === mapId) {
-                        return {...m, activeMap: !m.activeMap};
-                    }
+                const activating = !old.find((m) => m.id === mapId)?.activeMap;
 
-                    return m;
-                });
+                return old.map((m) => m.id === mapId ? {...m, activeMap: activating} : activating ? {...m, activeMap: false} : m);
             });
 
             setActiveMutation.mutate(

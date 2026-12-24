@@ -1,5 +1,5 @@
 import {Box, Button, IconButton, Tooltip, Typography} from '@mui/material';
-import {Add, Visibility, VisibilityOff} from '@mui/icons-material';
+import {Add, VisibilityOffOutlined, VisibilityOutlined} from '@mui/icons-material';
 
 import type {DecorElement, Table} from '@/types/firestore';
 import {zoneAppearance} from '@/utils/floorAreas';
@@ -31,7 +31,7 @@ export function ZoneLibrary({zones, tables, selectedId, query, onCreate, onSelec
                 <Tooltip title={visible ? 'Hide zone' : 'Show zone'}>
                     <span><IconButton size='small' disabled={!canEdit || zone.locked}
                         aria-label={(visible ? 'Hide ' : 'Show ') + (zone.name || appearance?.name)}
-                        onClick={() => onVisibility(zone.id, !visible)}>{visible ? <Visibility fontSize='small'/> : <VisibilityOff fontSize='small'/>}</IconButton></span>
+                        onClick={() => onVisibility(zone.id, !visible)}>{visible ? <VisibilityOutlined fontSize='small'/> : <VisibilityOffOutlined fontSize='small'/>}</IconButton></span>
                 </Tooltip>
             </Box>;
         })}

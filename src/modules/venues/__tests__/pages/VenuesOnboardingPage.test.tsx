@@ -268,6 +268,8 @@ function getLastFloorDialogProps(): CreateFloorMapDialogProps {
     return calls[calls.length - 1][0] as CreateFloorMapDialogProps;
 }
 
+const launchNight = {name: 'Launch Night', startDate: '2099-06-15', startTime: '20:00', endTime: '02:00'} as EventFormValues;
+
 function getLastEventDialogProps(): EventFormDialogProps {
     const calls = mockEventFormDialog.mock.calls;
 
@@ -637,7 +639,7 @@ describe('VenuesOnboardingPage', () => {
         expect(getLastEventDialogProps().open).toBe(false);
 
         act(() => {
-            getLastEventDialogProps().onSubmit({name: 'Launch Night'} as EventFormValues);
+            getLastEventDialogProps().onSubmit(launchNight);
         });
 
         expect(createMutate).not.toHaveBeenCalled();
@@ -656,7 +658,7 @@ describe('VenuesOnboardingPage', () => {
         expect(onSubmit).toEqual(expect.any(Function));
 
         act(() => {
-            onSubmit({name: 'Launch Night'} as EventFormValues);
+            onSubmit(launchNight);
         });
 
         // Input mirrors formValuesToCreate shape: org = user uid, venue = first venue A-Z
@@ -696,7 +698,7 @@ describe('VenuesOnboardingPage', () => {
         fireEvent.click(screen.getByRole('button', {name: /^Start step$/i}));
 
         act(() => {
-            getLastEventDialogProps().onSubmit({name: 'Launch Night'} as EventFormValues);
+            getLastEventDialogProps().onSubmit(launchNight);
         });
 
         const mutateOptions = createMutate.mock.calls[0][1] as MutateOptions;

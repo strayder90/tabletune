@@ -6,7 +6,7 @@ import {settingsActionBarSx, settingsActionButtonSx} from '@modules/settings/sty
 import type {PasswordResetSectionProps} from '@modules/settings/types';
 
 /**
- * Password-reset surface (rendered inside a `SettingsSectionCard`).
+ * Password-reset surface (belongs inside a `SettingsPanel`).
  *
  * A button, not a form: the address is already known (the signed-in profile), so
  * there is nothing to type. The reset link goes to the ACCOUNT address — the

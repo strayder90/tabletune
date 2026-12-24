@@ -35,7 +35,7 @@
 | `tables-occupied`       | Tables Occupied      | **strict** `'occupied'` only / on-floor-map table count                         | ratio (clamped 0–100) |
 
 - Zero denominators render `—` (no progress value). Ratios clamp 0–100.
-- Returns `[]` when there is no active event (`selectActiveEvent` — `isActive` flag wins; `cancelled`/`completed` treated as none).
+- Returns `[]` when there is no active event (`selectCurrentEvent` in `src/utils/operations.ts`: the confirmed event that runs now, otherwise the next one).
 
 ## On-Floor-Map Table Filter
 

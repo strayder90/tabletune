@@ -267,7 +267,8 @@ mobile — the hint banner directs users to desktop.
 2. **A failed venue read is not an empty floor map list.** It renders a retryable `ErrorState`, not the empty state with
    its Add Floor CTA.
 3. **New maps start inactive:** `handleCreate` always sets `activeMap: false` — the user must explicitly activate.
-4. **Active exclusivity:** One active map per venue, enforced by `setActiveFloorMap` (batched write). The UI toggles
+4. **Active exclusivity:** One active map per venue, enforced by `setActiveFloorMap` (batched write that deactivates the others).
+   It is the main map: Day to day uses it and a new event starts with it. Existing events keep their own. The UI toggles
    optimistically with rollback on error.
 5. **Name trimming:** Names trimmed of leading/trailing whitespace before save.
 6. **Default canvas:** 1200×800, grid step 24, background `#333333`.

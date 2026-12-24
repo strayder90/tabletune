@@ -19,6 +19,7 @@ import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useGuest} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
+import {useDayToDayHolds} from '@/hooks/useTableHolds';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import ReservationMapPanel from '@modules/floorEditor/components/ReservationMapPanel';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
@@ -52,7 +53,8 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     const {tables, canvasProps, hasSecondLevel, level, setLevel} = useEventZoneLayout(
         canvasData, venueId, floorMapId, floorMapData, liveTables, highlightTableId);
 
-    const tableStatusOverride = useTableStatusMap(reservations);
+    const dayToDayHolds = useDayToDayHolds(event);
+    const tableStatusOverride = useTableStatusMap(reservations, dayToDayHolds);
     const {roomWidth, roomHeight, gridStep} = canvasProps;
 
     // ── Disable table clicks when viewing checked-in reservation ──

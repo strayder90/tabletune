@@ -269,14 +269,6 @@ export type FloorLevelLayout = Pick<FloorMap, 'canvasWidth' | 'canvasHeight' | '
 
 export type UserRole = 'super_admin' | 'venue_owner' | 'manager' | 'hostess' | 'staff';
 
-/** IANA timezone values accepted by the profile preferences allow-list. */
-export type TimezoneValue =
-    | 'UTC' | 'America/New_York' | 'America/Chicago' | 'America/Denver'
-    | 'America/Los_Angeles' | 'America/Sao_Paulo' | 'Europe/London' | 'Europe/Paris'
-    | 'Europe/Berlin' | 'Europe/Madrid' | 'Africa/Cairo' | 'Asia/Dubai'
-    | 'Asia/Karachi' | 'Asia/Kolkata' | 'Asia/Bangkok' | 'Asia/Singapore'
-    | 'Asia/Tokyo' | 'Australia/Sydney';
-
 /** ISO-4217 currency values accepted by the profile preferences form (allow-list). */
 export type CurrencyValue =
     | 'USD' | 'EUR' | 'GBP' | 'AED' | 'CAD' | 'AUD' | 'BRL' | 'INR' | 'JPY' | 'SAR';
@@ -293,7 +285,8 @@ export type DateFormatValue =
  * unrecognised) value resolves to `DEFAULT_USER_PREFERENCES` at render time.
  */
 export interface UserPreferences {
-    timezone?: TimezoneValue;
+    /** IANA name, picked from the same list as a venue's timezone. */
+    timezone?: string;
     currency?: CurrencyValue;
     dateFormat?: DateFormatValue;
 }
@@ -513,8 +506,8 @@ export interface Event {
     externalUrl?: string;
     tags?: string[];
     coverImageUrl?: string;
+    /** Left over from switching events on by hand. An event now runs by its own times (see `utils/operations`). */
     isActive?: boolean;
-    previousStatus?: EventStatus | null;
     createdAt: string;
     updatedAt: string;
 }
@@ -629,8 +622,6 @@ export interface CreateEventInput {
     entryPrice?: number;
     coverImageUrl?: string;
     floorMapSnapshotId?: string | null;
-    isActive?: boolean;
-    previousStatus?: EventStatus | null;
 }
 
 export interface UpdateEventInput {
@@ -643,8 +634,6 @@ export interface UpdateEventInput {
     entryPrice?: number;
     coverImageUrl?: string;
     floorMapSnapshotId?: string | null;
-    isActive?: boolean;
-    previousStatus?: EventStatus | null;
 }
 
 export interface CreateEventFloorMapInput {

@@ -175,7 +175,7 @@ export async function updateFloorMap(mapId: string, data: UpdateFloorMapInput): 
  * `activeMap` to `false` on every one except the target, then sets
  * `activeMap` to `true` on the target map.
  */
-export async function setActiveFloorMap(_venueId: string, mapId: string): Promise<void> {
+export async function setActiveFloorMap(venueId: string, mapId: string): Promise<void> {
     let snapshot: DocumentSnapshot;
 
     try {
@@ -188,13 +188,27 @@ export async function setActiveFloorMap(_venueId: string, mapId: string): Promis
         throw new FirestoreServiceError('not-found', 'Floor map not found');
     }
 
-    const currentActive = snapshot.data().activeMap ?? false;
+    const {activeMap: currentActive = false, organizationId} = snapshot.data();
 
     try {
-        await updateDoc(floorMapDocRef(mapId), {
-            activeMap: !currentActive,
-            updatedAt: serverTimestamp(),
-        });
+        const batch = writeBatch(db);
+
+        // The day-to-day service and the events share one floor, so a new main floor replaces the old one.
+        if (!currentActive && organizationId) {
+            const others = await getDocs(query(
+                collection(db, COLLECTION_NAME),
+                where('organizationId', '==', organizationId),
+                where('venueId', '==', venueId),
+                where('activeMap', '==', true)
+            ));
+
+            for (const other of others.docs) {
+                if (other.id !== mapId) batch.update(other.ref, {activeMap: false, updatedAt: serverTimestamp()});
+            }
+        }
+
+        batch.update(floorMapDocRef(mapId), {activeMap: !currentActive, updatedAt: serverTimestamp()});
+        await batch.commit();
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to set active floor map ${mapId}`);
     }

@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 
 import type {Venue} from '@/types/firestore';
-import {addLocalDays, defaultServiceHours, getServiceDayWindow, getServicePeriods, getVenueOperatingStatus, getVenueServiceDate, getVenueToday, instantToVenueParts, resolveVenueTimeZone, venueLocalToInstant} from '@/utils/venue-time';
+import {addLocalDays, defaultServiceHours, getServiceDayWindow, getServicePeriods, getVenueOperatingStatus, getVenueServiceDate, getVenueTimeGap, getVenueToday, instantToVenueParts, resolveVenueTimeZone, venueLocalToInstant} from '@/utils/venue-time';
 
 const venue: Venue = {
     id: 'v', organizationId: 'o', name: 'Restaurant', type: 'restaurant', address: '', ownerId: 'u',
@@ -58,5 +58,26 @@ describe('venue time', () => {
         expect(getVenueOperatingStatus({...venue, timeZone: undefined}, new Date())).toBe('unknown');
         expect(getServicePeriods({...venue, serviceHours: {...venue.serviceHours!, dateOverrides: {'2026-06-10': []}}}, '2026-06-10')).toEqual([]);
         expect(getServicePeriods({...venue, serviceHours: {...venue.serviceHours!, closed: true}}, '2026-06-10')).toEqual([]);
+    });
+});
+
+describe('venue clock against the device clock', () => {
+    const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const now = Date.parse('2026-06-10T19:20:00Z');
+
+    it('is silent when both show the same time or the venue has no timezone of its own', () => {
+        expect(getVenueTimeGap(device, now)).toBeNull();
+        expect(getVenueTimeGap(undefined, now)).toBeNull();
+    });
+
+    it('gives both times when the venue is in another zone', () => {
+        const zone = device === 'Asia/Tokyo' ? 'America/New_York' : 'Asia/Tokyo';
+        const gap = getVenueTimeGap(zone, now);
+
+        expect(gap).toEqual({
+            timeZone: zone,
+            venueTime: instantToVenueParts(new Date(now).toISOString(), zone).time,
+            deviceTime: instantToVenueParts(new Date(now).toISOString(), device).time,
+        });
     });
 });

@@ -173,7 +173,7 @@ describe('TablesPage', () => {
         // Title should still render
         expect(screen.getByText('Tables')).toBeInTheDocument();
         // Banner must not flash before data resolves
-        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+        expect(screen.queryByText('No upcoming event')).not.toBeInTheDocument();
     });
 
     // ── Error state ──
@@ -228,7 +228,7 @@ describe('TablesPage', () => {
 
         expect(screen.getByText('No tables found')).toBeInTheDocument();
         expect(
-            screen.getByText('Event must be active first to view tables here.'),
+            screen.getByText('Tables show here for a confirmed event.'),
         ).toBeInTheDocument();
     });
 
@@ -273,7 +273,7 @@ describe('TablesPage', () => {
 
             expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
             expect(screen.queryByText('No tables found')).not.toBeInTheDocument();
-            expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+            expect(screen.queryByText('No upcoming event')).not.toBeInTheDocument();
         });
 
         test('given the org has not resolved, then the event query is NOT run against the signed-in user uid', () => {
@@ -488,7 +488,7 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        // All Events tab needed — event has no isActive flag for the default Today tab
+        // All Events tab needed — a draft is never the current event
         clickAllEventsTab();
 
         // Event renders on the card
@@ -686,12 +686,12 @@ describe('TablesPage', () => {
         expect(screen.getByText('Summer Party')).toBeInTheDocument();
     });
 
-    test('Upcoming excludes active events and keeps future inactive events', () => {
+    test('Active shows the next confirmed event and Upcoming the others', () => {
         const futureDate = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
         mockUseEventsByVenue.mockReturnValue({
             data: [
-                createMockEvent('active', 'Active Party', {startDate: `${futureDate}T20:00:00Z`, isActive: true}),
-                createMockEvent('upcoming', 'Future Party', {startDate: `${futureDate}T20:00:00Z`, isActive: false}),
+                createMockEvent('active', 'Active Party', {startDate: `${futureDate}T20:00:00Z`, status: 'confirmed'}),
+                createMockEvent('upcoming', 'Future Party', {startDate: `${futureDate}T20:00:00Z`}),
             ],
             isLoading: false,
             isFetching: false,
@@ -906,7 +906,7 @@ describe('TablesPage', () => {
         // On "Today" tab, events exist but don't match — should show filtered empty state
         expect(screen.getByText('No tables found')).toBeInTheDocument();
         expect(
-            screen.getByText('Event must be active first to view tables here.'),
+            screen.getByText('Tables show here for a confirmed event.'),
         ).toBeInTheDocument();
     });
 
@@ -937,7 +937,7 @@ describe('TablesPage', () => {
 
         // Should show filtered empty state
         expect(
-            screen.getByText('Event must be active first to view tables here.'),
+            screen.getByText('Tables show here for a confirmed event.'),
         ).toBeInTheDocument();
     });
 
@@ -990,8 +990,8 @@ describe('TablesPage', () => {
         expect(screen.getByText('No')).toBeInTheDocument();
     });
 
-    // ── New: No Active Events info banner ──
-    test('shows No Active Events banner on Upcoming tab when nothing to show', () => {
+    // ── New: No upcoming event info banner ──
+    test('shows No upcoming event banner on Upcoming tab when nothing to show', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
@@ -1003,14 +1003,14 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('No Active Events')).toBeInTheDocument();
+        expect(screen.getByText('No upcoming event')).toBeInTheDocument();
         expect(
-            screen.getByText('Activate an event to view it\'s floor tables here.'),
+            screen.getByText('Confirm an event to view its floor tables here.'),
         ).toBeInTheDocument();
         expect(screen.getByText('No tables found')).toBeInTheDocument();
     });
 
-    test('hides No Active Events banner on All Events tab', () => {
+    test('hides No upcoming event banner on All Events tab', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
@@ -1024,11 +1024,11 @@ describe('TablesPage', () => {
 
         clickAllEventsTab();
 
-        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+        expect(screen.queryByText('No upcoming event')).not.toBeInTheDocument();
         expect(screen.getByText('No tables found')).toBeInTheDocument();
     });
 
-    test('hides No Active Events banner while searching', () => {
+    test('hides No upcoming event banner while searching', () => {
         setMatchMedia(true);
 
         // Only non-active events — Upcoming tab is empty but data exists
@@ -1048,18 +1048,18 @@ describe('TablesPage', () => {
         renderComponent();
 
         // Upcoming tab empty (no active events) — banner should be visible first
-        expect(screen.getByText('No Active Events')).toBeInTheDocument();
+        expect(screen.getByText('No upcoming event')).toBeInTheDocument();
 
         // Type a search query — banner hidden while searching
         const searchInput = screen.getByTestId('search-mobile').querySelector('input')!;
         fireEvent.change(searchInput, {target: {value: 'Summer'}});
 
-        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+        expect(screen.queryByText('No upcoming event')).not.toBeInTheDocument();
     });
 
-    test('hides No Active Events banner when an active event is on Upcoming tab', () => {
+    test('hides No upcoming event banner when an active event is on Upcoming tab', () => {
         const events = [
-            createMockEvent('e1', 'Active Party', {isActive: true}),
+            createMockEvent('e1', 'Active Party', {status: 'confirmed'}),
         ];
 
         mockUseEventsByVenue.mockReturnValue({
@@ -1074,11 +1074,11 @@ describe('TablesPage', () => {
         renderComponent();
 
         // No banner — active event present on default Upcoming tab
-        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+        expect(screen.queryByText('No upcoming event')).not.toBeInTheDocument();
         expect(screen.getByText('Active Party')).toBeInTheDocument();
     });
 
-    test('hides No Active Events banner during background refetch', () => {
+    test('hides No upcoming event banner during background refetch', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
@@ -1091,7 +1091,7 @@ describe('TablesPage', () => {
         renderComponent();
 
         // Banner must not flash while refetching (isFetching without isLoading)
-        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+        expect(screen.queryByText('No upcoming event')).not.toBeInTheDocument();
     });
 
     test('desktop search input filters events', () => {

@@ -59,6 +59,11 @@ vi.mock('@modules/floorEditor/hooks/useCanvasZoom', async () => {
     };
 });
 
+const mockHolds = vi.hoisted((): {current: unknown[]} => ({current: []}));
+vi.mock('@/hooks/useTableHolds', () => ({useDayToDayHolds: () => mockHolds.current}));
+
+vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'venue-1', organizationId: 'org-1', timeZone: 'UTC'})}));
+
 vi.mock('@/hooks/floorMaps.hooks', () => ({
     useFloorMap: mockUseFloorMap,
 }));

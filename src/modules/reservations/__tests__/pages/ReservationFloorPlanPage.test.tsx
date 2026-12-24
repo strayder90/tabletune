@@ -39,6 +39,9 @@ vi.mock('@modules/floorEditor/hooks/useCanvasZoom', async () => {
     };
 });
 
+const mockHolds = vi.hoisted((): {current: unknown[]} => ({current: []}));
+vi.mock('@/hooks/useTableHolds', () => ({useDayToDayHolds: () => mockHolds.current}));
+
 vi.mock('@/hooks/events.hooks', () => ({
     useEvent: (...args: unknown[]) => mockUseEvent(...args),
 }));

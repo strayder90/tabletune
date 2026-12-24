@@ -38,6 +38,8 @@ import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
+import {useNow} from '@/hooks/useNow';
+import {getEventPhase, selectCurrentEvent} from '@/utils/operations';
 import EventsTable from '@modules/tables/components/EventsTable';
 
 function TablesPage(): React.JSX.Element {
@@ -47,6 +49,7 @@ function TablesPage(): React.JSX.Element {
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const {isDrawerOpen, toggleDrawer} = useDrawer();
 
+    const activeVenue = useActiveVenue();
     const {
         id: venueId,
         organizationId: activeOrgId,
@@ -54,7 +57,7 @@ function TablesPage(): React.JSX.Element {
         venuesError,
         venuesResolved,
         refetchVenues,
-    } = useActiveVenue();
+    } = activeVenue;
 
     const {
         data: eventsData,
@@ -101,33 +104,22 @@ function TablesPage(): React.JSX.Element {
     const [tabValue, setTabValue] = useState(0);
     const [searchQuery, setSearchQuery] = useState('');
 
-    const todayISO = useMemo(() => new Date().toISOString().slice(0, 10), []);
+    const {dayToDayBusiness, timeZone, serviceHours} = activeVenue;
+    const now = useNow(60_000);
 
     const processedEvents = useMemo(() => {
         if (!eventsData) return [];
 
+        const venueHours = {dayToDayBusiness, timeZone, serviceHours};
+        const current = selectCurrentEvent(eventsData, venueHours, now).event;
         let filtered = [...eventsData];
 
         // Tab filter
         if (tabValue === 0) {
-            // Today: show active events only
-            filtered = filtered.filter(e => e.isActive === true);
+            // The event that is running, or else the next one
+            filtered = filtered.filter((e) => e.id === current?.id);
         } else {
-            // All Events: show upcoming events only (today + future), exclude past
-            filtered = filtered.filter(e => {
-                if (e.isActive === true) return false;
-
-                // Compare date part — handles both ISO and legacy DD/MM/YYYY
-                const datePart = e.startDate.slice(0, 10);
-
-                if (datePart.includes('/')) {
-                    const [d, m, y] = datePart.split('/');
-
-                    return `${y}-${m}-${d}` >= todayISO;
-                }
-
-                return datePart >= todayISO;
-            });
+            filtered = filtered.filter((e) => e.id !== current?.id && getEventPhase(e, venueHours, now) !== 'past');
         }
 
         // Search filter (case-insensitive on name)
@@ -140,14 +132,14 @@ function TablesPage(): React.JSX.Element {
         filtered.sort((a, b) => a.startDate.localeCompare(b.startDate));
 
         return filtered;
-    }, [eventsData, tabValue, searchQuery, todayISO]);
+    }, [eventsData, tabValue, searchQuery, now, dayToDayBusiness, timeZone, serviceHours]);
 
     // ── Venue error state ──
     //
     // `venuesError` is a denied/timed-out VENUE read: the org-scoped event query
     // is disabled while the org is unknown, so it produces no error of its own.
     // It is NOT an empty event list — rendering the empty state here claimed
-    // "Event must be active first to view tables here." with no retry. Same
+    // there are no events, with no retry. Same
     // retryable `ErrorState` the events and floor-maps pages use.
     if (venuesError) {
         return (
@@ -246,9 +238,9 @@ function TablesPage(): React.JSX.Element {
             {!isFetching && eventsData !== undefined && tabValue === 0 && processedEvents.length === 0 && !searchQuery.trim() && (
                 <Container maxWidth='lg' sx={{pt: 2.5}}>
                     <PageInfoBanner>
-                        <AlertTitle>No Active Events</AlertTitle>
+                        <AlertTitle>No upcoming event</AlertTitle>
                         <Typography variant='body2' sx={{color: 'textMuted'}}>
-                            Activate an event to view it&#39;s floor tables here.
+                            Confirm an event to view its floor tables here.
                         </Typography>
                     </PageInfoBanner>
                 </Container>
@@ -258,7 +250,7 @@ function TablesPage(): React.JSX.Element {
             {!isFetching && (eventsData === undefined || eventsData.length === 0 || processedEvents.length === 0) && (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
-                        <EmptyListMessage icon={<EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />} title='No tables found' description={<>Event must be active first to view tables here.</>} />
+                        <EmptyListMessage icon={<EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />} title='No tables found' description={<>Tables show here for a confirmed event.</>} />
                     </Container>
                 </Box>
             )}

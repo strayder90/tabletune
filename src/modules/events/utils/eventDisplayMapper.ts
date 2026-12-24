@@ -1,4 +1,5 @@
 import type {Event} from '@/types/firestore';
+import {formatVenueTime, getEventPhase, getEventWindow, type VenueHours} from '@/utils/operations';
 import type {
     EventAccentColor,
     EventDisplayData,
@@ -25,8 +26,12 @@ function formatEntryPrice(price: number): string {
 
 export function mapFirestoreEventToDisplayData(
     event: Event,
-    venueName?: string
+    venueName: string | undefined,
+    venue: VenueHours,
+    now: number
 ): EventDisplayData {
+    const window = getEventWindow(event, venue);
+    const phase = getEventPhase(event, venue, now);
     const dateObj = new Date(event.startDate);
     const month = MONTH_ABBREVIATIONS[dateObj.getMonth()];
     const day = String(dateObj.getDate());
@@ -39,9 +44,7 @@ export function mapFirestoreEventToDisplayData(
     const startTime = event.startDate.includes('T')
         ? event.startDate.split('T')[1]?.slice(0, 5) || ''
         : '';
-    const endTime = event.endDate.includes('T')
-        ? event.endDate.split('T')[1]?.slice(0, 5) || ''
-        : '';
+    const endTime = window ? formatVenueTime(window.end, venue) : '';
 
     return {
         id: event.id,
@@ -64,15 +67,19 @@ export function mapFirestoreEventToDisplayData(
         guestsWaiting: 0,
         hasFloorMap: !!event.floorMapSnapshotId,
         floorMapName: event.floorMapName ?? '',
-        isActive: event.isActive ?? false,
+        // A draft or a cancelled event never runs, whatever the clock says.
+        isActive: phase === 'live' && event.status === 'confirmed',
+        isPast: phase === 'past',
     };
 }
 
 export function mapFirestoreEventsToDisplayData(
     events: Event[],
-    venueNameMap?: Record<string, string>
+    venueNameMap: Record<string, string>,
+    venue: VenueHours,
+    now: number
 ): EventDisplayData[] {
     return events.map((event) =>
-        mapFirestoreEventToDisplayData(event, venueNameMap?.[event.venueId])
+        mapFirestoreEventToDisplayData(event, venueNameMap[event.venueId], venue, now)
     );
 }

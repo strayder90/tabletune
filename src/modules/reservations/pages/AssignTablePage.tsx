@@ -18,7 +18,10 @@ import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
+import {useDayToDayHolds} from '@/hooks/useTableHolds';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
+import {FirestoreServiceError} from '@/services/errors';
+import {describeDayToDayHold} from '@/utils/operations';
 import {useGuest} from '@/hooks/guests.hooks';
 import ReservationMapPanel from '@modules/floorEditor/components/ReservationMapPanel';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
@@ -59,7 +62,8 @@ function AssignTablePage(): React.JSX.Element {
         eventFloorMap?.canvasData, venueId, floorMapId, floorMapData, liveTables, reservation?.tableId);
 
     const {data: existingReservations} = useReservationsByEvent(eventId, organizationId);
-    const tableStatusOverride = useTableStatusMap(existingReservations);
+    const dayToDayHolds = useDayToDayHolds(event);
+    const tableStatusOverride = useTableStatusMap(existingReservations, dayToDayHolds);
 
     const {data: guestProfile} = useGuest(reservation?.guestId);
 
@@ -94,6 +98,14 @@ function AssignTablePage(): React.JSX.Element {
 
                     return;
                 }
+
+                const dayToDayHold = hasOtherBooking ? undefined : dayToDayHolds.find((item) => item.tableId === tableId);
+
+                if (dayToDayHold) {
+                    setSnackbarMessage(describeDayToDayHold(tableLabel, dayToDayHold, {timeZone: activeVenue.timeZone}));
+
+                    return;
+                }
                 // Reserved or occupied — show snackbar
                 const statusLabel = status === 'reserved' ? 'reserved' : 'occupied';
                 setSnackbarMessage(`Table ${tableLabel} is currently ${statusLabel}`);
@@ -102,7 +114,7 @@ function AssignTablePage(): React.JSX.Element {
                 setSelectedAssignTable({id: tableId, label: tableLabel});
             }
         },
-        [tables, tableStatusOverride, existingReservations, reservationId]
+        [tables, tableStatusOverride, existingReservations, reservationId, dayToDayHolds, activeVenue.timeZone]
     );
 
     const handleConfirmAssign = useCallback(async () => {
@@ -120,8 +132,10 @@ function AssignTablePage(): React.JSX.Element {
 
             if (scheduleDate) navigate('/operations/schedule', {state: {restaurantScheduleDate: scheduleDate, assignmentSuccess: true}});
             else navigate('/operations/reservations');
-        } catch {
-            setSnackbarMessage('Failed to assign table. Please try again.');
+        } catch (error) {
+            const isTaken = error instanceof FirestoreServiceError && error.code === 'reservation/table-conflict';
+
+            setSnackbarMessage(isTaken ? error.message : 'Failed to assign table. Please try again.');
             setSelectedAssignTable(null);
         }
     }, [selectedAssignTable, reservationId, updateReservation, navigate, scheduleDate]);

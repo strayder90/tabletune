@@ -6,6 +6,7 @@ import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import dayjs from 'dayjs';
 
 import {ThemeProvider} from '@utils/mui';
+import {openEveryDay} from '@/testing/eventTimes';
 import EventFormDialog from '@modules/events/components/EventFormDialog';
 
 const mockUseFloorMapsByVenue = vi.fn();
@@ -14,8 +15,12 @@ vi.mock('@/hooks/floorMaps.hooks', () => ({
     useFloorMapsByVenue: (...args: unknown[]) => mockUseFloorMapsByVenue(...args),
 }));
 
+// One object for all renders, as the query cache returns it.
+let mockServiceHours: ReturnType<typeof openEveryDay> | undefined;
+
 vi.mock('@/hooks/useActiveVenue', () => ({
-    useActiveVenue: () => ({id: 'venue-1', name: 'Main Hall', organizationId: 'org-1', isLoading: false}),
+    useActiveVenue: () => ({id: 'venue-1', name: 'Main Hall', organizationId: 'org-1', isLoading: false,
+        dayToDayBusiness: true, timeZone: 'UTC', serviceHours: mockServiceHours ??= openEveryDay('08:00', '16:00')}),
 }));
 
 const mockEvent = {
@@ -77,15 +82,33 @@ function getPickerInput(label: string): HTMLInputElement {
 describe('EventFormDialog', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockServiceHours = undefined;
         window.confirm = vi.fn().mockReturnValue(true) as (message?: string) => boolean;
         mockUseFloorMapsByVenue.mockReturnValue({data: []});
     });
 
-    test('defaults date to today and time to 00:00 in create mode', () => {
+    test('fills the gap in the working hours in create mode: from closing today until the venue opens again', () => {
         renderDialog();
 
         expect(getPickerInput('Event Date').value).toBe(dayjs().format('DD/MMM/YYYY'));
-        expect(getPickerInput('Event Time').value).toBe('00:00');
+        expect(getPickerInput('Starts').value).toBe('16:00');
+        expect(getPickerInput('Ends').value).toBe('08:00');
+    });
+
+    test('follows the working hours of another date until someone sets the start', () => {
+        const tomorrow = dayjs().add(1, 'day');
+        const weekday = tomorrow.format('dddd').toLowerCase();
+        mockServiceHours = {...openEveryDay('08:00', '16:00'), [weekday]: [{opens: '09:00', closes: '21:30'}]};
+        renderDialog();
+
+        fireEvent.change(getPickerInput('Event Date'), {target: {value: tomorrow.format('DD/MMM/YYYY')}});
+        expect(getPickerInput('Starts').value).toBe('21:30');
+        expect(getPickerInput('Ends').value).toBe('08:00');
+
+        fireEvent.change(getPickerInput('Starts'), {target: {value: '23:15'}});
+        fireEvent.change(getPickerInput('Event Date'), {target: {value: dayjs().format('DD/MMM/YYYY')}});
+        expect(getPickerInput('Starts').value).toBe('23:15');
+        expect(getPickerInput('Ends').value).toBe('09:00');
     });
 
     test('uses shorter DD/MM/YY format on mobile viewports', () => {
@@ -451,6 +474,16 @@ describe('EventFormDialog', () => {
         expect(screen.getByText('Save').closest('button')).toBeDisabled();
     });
 
+    test('starts a new event on the main floor of the venue without counting as a change', () => {
+        mockUseFloorMapsByVenue.mockReturnValue({data: [{id: 'fm-1', name: 'Main Floor', activeMap: true}]});
+        const onClose = vi.fn();
+        renderDialog({onClose});
+
+        expect(screen.getByLabelText('Select floor map *')).toHaveTextContent('Main Floor');
+        fireEvent.click(screen.getByText('Cancel'));
+        expect(onClose).toHaveBeenCalledOnce();
+    });
+
     test('hides inactive floor maps from dropdown', () => {
         mockUseFloorMapsByVenue.mockReturnValue({
             data: [
@@ -478,13 +511,13 @@ describe('EventFormDialog', () => {
         expect(screen.getByRole('textbox', {name: /event name/i})).toBeDisabled();
         expect(screen.getByRole('combobox', {name: /category/i})).toHaveAttribute('aria-disabled', 'true');
         expect(getPickerInput('Event Date')).toBeDisabled();
-        expect(getPickerInput('Event Time')).toBeDisabled();
+        expect(getPickerInput('Starts')).toBeDisabled();
 
         // Picker open (calendar/clock) buttons disabled — form is fully inert
         const dateFieldRoot = getPickerInput('Event Date').closest('div[class*="PickersInput"]') as HTMLElement;
         expect(within(dateFieldRoot).getByRole('button', {name: /^choose date/i})).toBeDisabled();
 
-        const timeFieldRoot = getPickerInput('Event Time').closest('div[class*="PickersInput"]') as HTMLElement;
+        const timeFieldRoot = getPickerInput('Starts').closest('div[class*="PickersInput"]') as HTMLElement;
         expect(within(timeFieldRoot).getByRole('button', {name: /^choose time/i})).toBeDisabled();
 
         // Selects disabled

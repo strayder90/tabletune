@@ -38,7 +38,6 @@ export const BILLING_PLANS: readonly BillingPlan[] = [
             'Analytics and team performance reports',
             'Custom roles with your own permissions',
             'Floor plan export as image and PDF',
-            'Activity log of everything that changed',
             'Priority email support',
         ],
     },

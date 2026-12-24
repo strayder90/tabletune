@@ -248,4 +248,4 @@ The former `VenueSettings` placeholder module (`src/modules/venueSettings/`) and
 | `/admin/settings/general`   | `GeneralSettingsPage` | [Settings — General](settings-general.md)            |
 
 All three are **self-service and ungated**, render as **siblings of the hub** inside
-`DashboardGuard → DashboardLayout`, and share the `SettingsSectionCard` titled-section pattern (see each page doc).
+`DashboardGuard → DashboardLayout`, and share the `SettingsPanel` gradient section (see each page doc).

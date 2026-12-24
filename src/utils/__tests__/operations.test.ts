@@ -1,0 +1,129 @@
+import {describe, expect, test} from 'vitest';
+
+import {openEveryDay} from '@/testing/eventTimes';
+import type {Event} from '@/types/firestore';
+import {
+    describeEventTime, describeService, getEventPhase, getEventWindow, getServicePhase, selectCancelledEvent, selectCurrentEvent,
+    suggestEventEndTime, suggestEventStartTime,
+} from '@/utils/operations';
+
+const venue = {dayToDayBusiness: true, timeZone: 'UTC', serviceHours: openEveryDay('08:00', '16:00')};
+const party = {startDate: '2026-06-10T21:00:00', endDate: '2026-06-11T03:00:00'};
+const at = (instant: string) => Date.parse(`${instant}:00Z`);
+
+test('a new event starts when the venue closes that day, or in the evening when nothing closes', () => {
+    expect(suggestEventStartTime('2026-06-10', venue)).toBe('16:00');
+    expect(suggestEventStartTime('2026-06-10', {...venue, timeZone: 'America/New_York'})).toBe('16:00');
+    expect(suggestEventStartTime('2026-06-10', {...venue, serviceHours: openEveryDay('18:00', '02:00')})).toBe('20:00');
+    expect(suggestEventStartTime('2026-06-10', {...venue, serviceHours: {...venue.serviceHours, closed: true}})).toBe('20:00');
+    expect(suggestEventStartTime('2026-06-10', {...venue, dayToDayBusiness: false})).toBe('20:00');
+});
+
+describe('the end of an event', () => {
+    test('is suggested when the venue opens again, in the venue own time', () => {
+        expect(suggestEventEndTime('2026-06-10', '21:00', venue)).toBe('08:00');
+        expect(suggestEventEndTime('2026-06-10', '05:00', venue)).toBe('08:00');
+        expect(suggestEventEndTime('2026-06-10', '21:00', {...venue, timeZone: 'America/New_York'})).toBe('08:00');
+    });
+
+    test('is six in the morning for a venue without a day-to-day business or closed the next day', () => {
+        expect(suggestEventEndTime('2026-06-10', '21:00', {...venue, dayToDayBusiness: false})).toBe('06:00');
+        expect(suggestEventEndTime('2026-06-10', '21:00', {...venue, serviceHours: {...venue.serviceHours, closed: true}})).toBe('06:00');
+    });
+
+    test('replaces the 23:59 every older event was saved with, and an end left behind by a move', () => {
+        const end = (event: {startDate: string; endDate: string}) => new Date(getEventWindow(event, venue)!.end).toISOString();
+
+        expect(end(party)).toBe('2026-06-11T03:00:00.000Z');
+        expect(end({...party, endDate: '2026-06-10T23:59:00'})).toBe('2026-06-11T08:00:00.000Z');
+        expect(end({...party, endDate: '2026-06-01T23:59:00'})).toBe('2026-06-11T08:00:00.000Z');
+    });
+});
+
+test.each([
+    ['2026-06-10T20:59', 'upcoming'],
+    ['2026-06-10T21:00', 'live'],
+    ['2026-06-11T02:59', 'live'],
+    ['2026-06-11T03:00', 'past'],
+])('at %s the event is %s', (now, phase) => {
+    expect(getEventPhase(party, venue, at(now))).toBe(phase);
+});
+
+test.each([
+    ['2026-06-10T07:59', 'before', 'Opens 08:00'],
+    ['2026-06-10T08:00', 'open', 'Open until 16:00'],
+    ['2026-06-10T16:00', 'over', 'Closed'],
+])('at %s the working day is %s', (now, phase, text) => {
+    expect(getServicePhase(venue, at(now))).toBe(phase);
+    expect(describeService(venue, at(now))).toBe(text);
+});
+
+test('an event that ends in the hour summer time skips still runs', () => {
+    const vienna = {...venue, timeZone: 'Europe/Vienna'};
+    const spring = {startDate: '2027-03-27T21:00:00', endDate: '2027-03-28T02:30:00'};
+
+    expect(getEventPhase(spring, vienna, at('2027-03-28T00:30'))).toBe('live');
+    expect(getEventPhase(spring, vienna, at('2027-03-28T01:30'))).toBe('past');
+});
+
+test('a very old event with an unreadable date is over', () => {
+    expect(getEventPhase({startDate: '24/08/2025', endDate: ''}, venue, at('2026-06-10T12:00'))).toBe('past');
+});
+
+test('working hours past midnight keep the day open until they end', () => {
+    const late = {...venue, serviceHours: openEveryDay('18:00', '02:00')};
+
+    expect(getServicePhase(late, at('2026-06-11T01:00'))).toBe('open');
+    expect(getServicePhase(late, at('2026-06-11T02:00'))).toBe('before');
+});
+
+describe('the current event', () => {
+    const event = (id: string, startDate: string, endDate: string, status = 'confirmed') => ({id, startDate, endDate, status}) as Event;
+    const tonight = event('tonight', party.startDate, party.endDate);
+    const tomorrow = event('tomorrow', '2026-06-11T21:00:00', '2026-06-12T03:00:00');
+    const current = (events: Event[], now: string) => {
+        const {event: found, isLive} = selectCurrentEvent(events, venue, at(now));
+
+        return [found?.id ?? null, isLive];
+    };
+
+    test('is the next one until it starts, then the running one, then the one after', () => {
+        const events = [tomorrow, tonight];
+
+        expect(current(events, '2026-06-10T12:00')).toEqual(['tonight', false]);
+        expect(current(events, '2026-06-10T23:00')).toEqual(['tonight', true]);
+        expect(current(events, '2026-06-11T04:00')).toEqual(['tomorrow', false]);
+        expect(current(events, '2026-06-13T12:00')).toEqual([null, false]);
+    });
+
+    test.each(['draft', 'cancelled', 'completed'])('is never a %s event', (status) => {
+        expect(current([{...tonight, status: status as Event['status']}, tomorrow], '2026-06-10T22:00')).toEqual(['tomorrow', false]);
+    });
+
+    test('counts as called off tonight only, and not when another event takes its place', () => {
+        const cancelled = {...tonight, status: 'cancelled' as const};
+        const calledOff = (events: Event[], now: string) => selectCancelledEvent(events, venue, at(now))?.id ?? null;
+
+        expect(calledOff([cancelled, tomorrow], '2026-06-09T12:00')).toBeNull();
+        expect(calledOff([cancelled, tomorrow], '2026-06-10T12:00')).toBe('tonight');
+        expect(calledOff([cancelled], '2026-06-11T02:00')).toBe('tonight');
+        expect(calledOff([cancelled], '2026-06-11T04:00')).toBeNull();
+        expect(calledOff([cancelled, {...tonight, id: 'other'}], '2026-06-10T12:00')).toBeNull();
+        expect(calledOff([tonight], '2026-06-10T12:00')).toBeNull();
+    });
+});
+
+test('names the time of an event as short as the day allows', () => {
+    expect(describeEventTime(party, venue, at('2026-06-10T22:00'))).toBe('Live now');
+    expect(describeEventTime(party, venue, at('2026-06-10T12:00'))).toBe('21:00');
+    expect(describeEventTime(party, venue, at('2026-06-08T12:00'))).toBe('Wed, Jun 10 · 21:00');
+});
+
+test('switches from the day to day to the event in the same minute', () => {
+    const until2015 = {...venue, serviceHours: openEveryDay('08:00', '20:15')};
+    const event = {id: 'party', status: 'confirmed', startDate: '2026-06-10T20:15:00', endDate: '2026-06-11T08:00:00'} as Event;
+    const state = (now: number) => [getServicePhase(until2015, now), selectCurrentEvent([event], until2015, now).isLive];
+
+    expect(state(at('2026-06-10T20:15') - 1)).toEqual(['open', false]);
+    expect(state(at('2026-06-10T20:15'))).toEqual(['over', true]);
+});

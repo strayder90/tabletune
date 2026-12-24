@@ -89,7 +89,7 @@
 │   │   │
 │   │   ├── events/             # Event management module
 │   │   │   ├── types.ts
-│   │   │   ├── components/     # EventCard, EventFormDialog, DeleteEventDialog, ConfirmActivateDialog, SegmentedTabs, FilterButton, LoadMoreButton
+│   │   │   ├── components/     # EventCard, EventFormDialog, DeleteEventDialog, SegmentedTabs, FilterButton, LoadMoreButton
 │   │   │   ├── hooks/          # useEventsCrud
 │   │   │   ├── pages/          # EventsPage
 │   │   │   ├── utils/          # eventMapper, eventsData, eventDisplayMapper

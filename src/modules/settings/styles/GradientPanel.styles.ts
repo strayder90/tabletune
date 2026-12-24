@@ -43,5 +43,19 @@ export const panelSideLinesSx = {
     },
 } as const;
 
+const tintedText = ({palette}: Theme) => lighten(palette.primary.light, 0.4);
+
 /** Blue-tinted secondary text. */
-export const tintedTextSx = {color: ({palette}: Theme) => lighten(palette.primary.light, 0.4)} as const;
+export const tintedTextSx = {color: tintedText} as const;
+
+/** Tints the labels, input borders, input buttons and help texts of a form inside a panel, and brightens select arrows. Errors keep their own colour.
+ * The arrow of a select points right, and down while its list is open. */
+export const panelFormSx = {
+    '& .MuiFormLabel-root': {color: tintedText},
+    '& .MuiOutlinedInput-notchedOutline': {borderColor: ({palette}: Theme) => alpha(palette.primary.main, 0.3)},
+    '& .MuiInputAdornment-root .MuiIconButton-root:not(.Mui-disabled)': {color: tintedText},
+    '& .MuiSelect-icon, & .MuiAutocomplete-popupIndicator': {color: 'text.primary', transform: 'rotate(-90deg)', transition: 'transform 0.2s'},
+    '& .MuiSelect-iconOpen, & .MuiAutocomplete-popupIndicatorOpen': {transform: 'none'},
+    '& .MuiFormHelperText-root': {mx: 0},
+    '& .MuiFormHelperText-root:not(.Mui-error)': {color: tintedText},
+} as const;

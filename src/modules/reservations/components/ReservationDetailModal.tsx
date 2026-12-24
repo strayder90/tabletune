@@ -2,6 +2,7 @@ import {useNavigate} from 'react-router-dom';
 import {Box, Button, Tooltip, Typography} from '@mui/material';
 import {
     AccessTimeOutlined,
+    AddOutlined,
     CalendarMonthOutlined,
     CheckCircleOutlined,
     DeleteOutlined,
@@ -44,6 +45,8 @@ interface ReservationDetailModalProps {
     /** Asks for confirmation; the caller resolved `reservations` DELETE. */
     onDelete?: () => void;
     onCheckIn?: (id: string) => void;
+    /** Books the same table for another time. */
+    onAdd?: () => void;
     onAssignTable?: () => void;
     onViewTable?: () => void;
     errorMessage?: string;
@@ -120,6 +123,7 @@ function ReservationDetailModal({
     onEdit,
     onDelete,
     onCheckIn,
+    onAdd,
     onAssignTable,
     onViewTable,
     errorMessage,
@@ -193,6 +197,20 @@ function ReservationDetailModal({
                         sx={{...(isWaitList ? formButtonSx : detailCloseButtonSx), minWidth: 44, px: 1, mr: onEdit ? 0 : 'auto'}}
                     >
                         <TableRestaurantOutlined sx={{fontSize: 22}} />
+                    </Button>
+                </Tooltip>
+            )}
+            {onAdd && (
+                <Tooltip title='Book this table for another time' arrow placement='top-start'>
+                    <Button
+                        variant='outlined'
+                        onClick={onAdd}
+                        disabled={isCheckInPending}
+                        aria-label='Add reservation'
+                        size='small'
+                        sx={{...formButtonSx, minWidth: 44, px: 1, mr: onEdit ? 0 : 'auto'}}
+                    >
+                        <AddOutlined sx={{fontSize: 22}} />
                     </Button>
                 </Tooltip>
             )}

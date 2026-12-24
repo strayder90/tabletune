@@ -55,6 +55,11 @@ function rowStack(label: string): HTMLElement {
     return screen.getByText(label).parentElement as HTMLElement;
 }
 
+/** The whole row: the icon and the pair. It carries the divider. */
+function dividedRow(label: string): HTMLElement {
+    return rowStack(label).parentElement as HTMLElement;
+}
+
 /** Only the Emotion rules generated for this element (plus their media-query prefix). */
 function classCss(element: Element | null): string {
     if (!element) {
@@ -168,7 +173,7 @@ describe('AccountOverviewCard', () => {
         renderCard();
 
         const labels = ['Email', 'Role', 'Organization', 'Assigned venues'];
-        const rowCss = labels.map((label) => classCss(rowStack(label)));
+        const rowCss = labels.map((label) => classCss(dividedRow(label)));
 
         expect(rowCss[0]).not.toContain('border-top');
         expect(rowCss[1]).toContain('border-top:1px solid');
@@ -180,7 +185,7 @@ describe('AccountOverviewCard', () => {
     test('given a divided row, when rendered, then the separator uses the divider token and 12px padding', () => {
         renderCard();
 
-        const css = classCss(rowStack('Role'));
+        const css = classCss(dividedRow('Role'));
 
         expect(css).toContain('border-color:#313949');
         expect(css).toContain('padding-top:12px');

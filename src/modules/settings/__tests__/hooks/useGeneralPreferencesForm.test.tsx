@@ -101,7 +101,7 @@ describe('useGeneralPreferencesForm', () => {
         expect(mockMutateAsync).toHaveBeenCalledWith({
             userId: 'user-1',
             data: {
-                preferences: {timezone: 'UTC', currency: 'USD', dateFormat: 'MMM D, YYYY'},
+                preferences: {timezone: 'UTC', currency: 'EUR', dateFormat: 'DD/MM/YYYY'},
                 updatedBy: 'user-1',
             },
         });
@@ -111,7 +111,7 @@ describe('useGeneralPreferencesForm', () => {
         // GIVEN a profile that already carries preferences
         const user: AppUser = {
             ...baseUser,
-            preferences: {timezone: 'Europe/London', currency: 'EUR', dateFormat: 'DD/MM/YYYY'},
+            preferences: {timezone: 'Europe/London', currency: 'GBP', dateFormat: 'YYYY-MM-DD'},
         };
         const result = renderForm(user);
 
@@ -128,8 +128,8 @@ describe('useGeneralPreferencesForm', () => {
         expect(Object.keys(firstCall[0].data).sort()).toEqual(['preferences', 'updatedBy']);
         expect(firstCall[0].data.preferences).toEqual({
             timezone: 'Europe/London',
-            currency: 'EUR',
-            dateFormat: 'DD/MM/YYYY',
+            currency: 'GBP',
+            dateFormat: 'YYYY-MM-DD',
         });
     });
 
@@ -282,6 +282,7 @@ describe('useGeneralPreferencesForm', () => {
             'isSaved',
             'onSubmit',
             'register',
+            'resetToDefaults',
             'submitError',
         ]);
         expect(result.current.control).toBeDefined();

@@ -1,4 +1,4 @@
-import React, {useLayoutEffect, useState} from 'react';
+import React, {useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useForm, Controller} from 'react-hook-form';
 import {Grid, MenuItem} from '@mui/material';
 import {
@@ -32,7 +32,9 @@ import {eventFloorMapOptions} from '@modules/events/utils/eventFloorMapOptions';
 import {eventToFormValues} from '@modules/events/utils/eventMapper';
 import {useConfirmation} from '@/hooks/useConfirmation';
 import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
+import VenueTimeNotice from '@modules/app/components/VenueTimeNotice';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
+import {suggestEventEndTime, suggestEventStartTime, type VenueHours} from '@/utils/operations';
 
 const DEFAULT_VALUES: EventFormValues = {
     name: '',
@@ -40,17 +42,25 @@ const DEFAULT_VALUES: EventFormValues = {
     description: '',
     startDate: '',
     startTime: '',
+    endTime: '',
     status: 'draft',
     category: '',
     coverImageUrl: '',
     floorMapId: '',
 };
 
-function initialValues(event: Event | null): EventFormValues {
-    return event ? eventToFormValues(event) : {
+function initialValues(event: Event | null, venue: VenueHours, mainFloorMapId: string): EventFormValues {
+    if (event) return eventToFormValues(event, venue);
+
+    const startDate = dayjs().format('YYYY-MM-DD');
+    const startTime = suggestEventStartTime(startDate, venue);
+
+    return {
         ...DEFAULT_VALUES,
-        startDate: dayjs().format('YYYY-MM-DD'),
-        startTime: '00:00',
+        floorMapId: mainFloorMapId,
+        startDate,
+        startTime,
+        endTime: suggestEventEndTime(startDate, startTime, venue),
     };
 }
 
@@ -74,28 +84,70 @@ function EventFormDialog({
         watch,
         handleSubmit: rhfHandleSubmit,
         reset,
+        resetField,
         setValue,
-        formState: {errors, isDirty},
+        formState: {errors, isDirty, dirtyFields},
     } = useForm<EventFormValues>({
         resolver: zodResolver(eventFormSchema),
         defaultValues: DEFAULT_VALUES,
     });
 
+    const {id: activeVenueId, organizationId: activeOrgId, dayToDayBusiness, timeZone, serviceHours} = useActiveVenue();
+    const venueHours = useMemo<VenueHours>(() => ({dayToDayBusiness, timeZone, serviceHours}), [dayToDayBusiness, timeZone, serviceHours]);
+
+    const effectiveVenueId = shownEvent?.venueId || venueId || activeVenueId;
+    const effectiveOrgId = shownEvent?.organizationId || activeOrgId;
+    const {
+        data: floorMaps = [],
+        isLoading: floorMapsLoading,
+        isError: floorMapsError,
+    } = useFloorMapsByVenue(effectiveVenueId, effectiveOrgId);
+    const floorMapOptions = floorMapsLoading ? [] : eventFloorMapOptions(floorMaps, shownEvent);
+    // The venue has one main floor for everything it does, so a new event starts with it.
+    const mainFloorMapId = floorMaps.find(({activeMap}) => activeMap)?.id ?? '';
+
     // Reset form synchronously before paint to prevent create-form flash
     // when opening edit dialog
+    const shownForm = useRef<{event: Event | null} | null>(null);
     useLayoutEffect(() => {
-        if (open) {
-            setEventSnapshot(event);
-            reset(initialValues(event));
+        if (!open) {
+            shownForm.current = null;
+
+            return;
         }
-    }, [open, event, reset]);
+
+        // Working hours and floors that arrive after the form opened only correct what nobody typed yet.
+        const keepDirtyValues = shownForm.current !== null && shownForm.current.event === event;
+
+        shownForm.current = {event};
+        setEventSnapshot(event);
+        reset(initialValues(event, venueHours, mainFloorMapId), {keepDirtyValues});
+    }, [open, event, reset, venueHours, mainFloorMapId]);
 
     // Create and Save stay disabled until every mandatory field is filled
     const watchName = watch('name');
     const watchStartDate = watch('startDate');
     const watchStartTime = watch('startTime');
     const watchFloorMap = watch('floorMapId');
-    const isIncomplete = !watchName || !watchStartDate || !watchStartTime || !watchFloorMap;
+    const isIncomplete = !watchName || !watchStartDate || !watchStartTime || !watch('endTime') || !watchFloorMap;
+
+    // A new event fills the gap in the working hours: it starts when the venue closes that day and runs until it opens again.
+    // Both times follow the date until someone sets them.
+    const suggestTimes = (startDate: string) => {
+        if (isEditMode || !startDate) return;
+
+        const startTime = dirtyFields.startTime ? watchStartTime : suggestEventStartTime(startDate, venueHours);
+
+        if (!dirtyFields.startTime) resetField('startTime', {defaultValue: startTime});
+
+        suggestEnd(startDate, startTime);
+    };
+
+    const suggestEnd = (startDate: string, startTime: string) => {
+        if (isEditMode || dirtyFields.endTime || !startDate || !startTime) return;
+
+        resetField('endTime', {defaultValue: suggestEventEndTime(startDate, startTime, venueHours)});
+    };
 
     const restoreEmptyPrice = (event: React.FocusEvent<HTMLInputElement>) => {
         if (event.target.value === '') {
@@ -113,15 +165,6 @@ function EventFormDialog({
         }
     };
 
-    const {id: activeVenueId, organizationId: activeOrgId} = useActiveVenue();
-    const effectiveVenueId = shownEvent?.venueId || venueId || activeVenueId;
-    const effectiveOrgId = shownEvent?.organizationId || activeOrgId;
-    const {
-        data: floorMaps = [],
-        isLoading: floorMapsLoading,
-        isError: floorMapsError,
-    } = useFloorMapsByVenue(effectiveVenueId, effectiveOrgId);
-    const floorMapOptions = floorMapsLoading ? [] : eventFloorMapOptions(floorMaps, shownEvent);
     const floorMapHint = floorMapOptions.length === 0 && !floorMapsLoading
         ? 'Create a floor map or activate the existing one to enable this field.'
         : undefined;
@@ -140,7 +183,7 @@ function EventFormDialog({
         error: Boolean(errors[name]),
         helperText: errors[name]?.message,
     });
-    const pickerOptions = (name: 'startDate' | 'startTime') => ({
+    const pickerOptions = (name: 'startDate' | 'startTime' | 'endTime') => ({
         ...fieldState(name),
         clipText: true,
         disablePickerButton: disabled,
@@ -164,7 +207,7 @@ function EventFormDialog({
                         disabled={floorMapsLoading}
                         saveDisabled={disabled || isIncomplete || (isEditMode && !isDirty)}
                         onClose={handleClose}
-                        onReset={() => reset(initialValues(shownEvent))}
+                        onReset={() => reset(initialValues(shownEvent, venueHours, mainFloorMapId))}
                     />
                 )}
             >
@@ -189,25 +232,43 @@ function EventFormDialog({
                 <FormField label='Description' Icon={NotesOutlined} multiline rows={2} {...register('description')} {...fieldState('description')} />
 
                 <Grid container spacing={1.5}>
-                    <Grid size={{xs: 6}}>
+                    <Grid size={{xs: 12, sm: 4}}>
                         <Controller
                             name='startDate'
                             control={control}
                             render={({field}) => (
-                                <FormDatePicker label='Event Date' value={field.value} onChange={field.onChange} options={pickerOptions('startDate')} />
+                                <FormDatePicker label='Event Date' value={field.value} options={pickerOptions('startDate')}
+                                    onChange={(value) => {
+                                        field.onChange(value);
+                                        suggestTimes(value);
+                                    }} />
                             )}
                         />
                     </Grid>
-                    <Grid size={{xs: 6}}>
+                    <Grid size={{xs: 6, sm: 4}}>
                         <Controller
                             name='startTime'
                             control={control}
                             render={({field}) => (
-                                <FormTimePicker label='Event Time' Icon={ScheduleOutlined} value={field.value} onChange={field.onChange}
-                                    options={pickerOptions('startTime')} />
+                                <FormTimePicker label='Starts' Icon={ScheduleOutlined} value={field.value} options={pickerOptions('startTime')}
+                                    onChange={(value) => {
+                                        field.onChange(value);
+                                        suggestEnd(watchStartDate, value);
+                                    }} />
                             )}
                         />
                     </Grid>
+                    <Grid size={{xs: 6, sm: 4}}>
+                        <Controller
+                            name='endTime'
+                            control={control}
+                            render={({field}) => (
+                                <FormTimePicker label='Ends' Icon={ScheduleOutlined} value={field.value} onChange={field.onChange}
+                                    options={pickerOptions('endTime')} />
+                            )}
+                        />
+                    </Grid>
+                    <Grid size={12} sx={{'&:empty': {display: 'none'}}}><VenueTimeNotice /></Grid>
                     <Grid size={{xs: 6}}>
                         <Controller
                             name='status'

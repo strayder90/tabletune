@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useState} from 'react';
+import {useMemo} from 'react';
 import {AlertTitle, Box, CircularProgress, IconButton, Stack, Tooltip, Typography} from '@mui/material';
 import {CalendarMonthOutlined} from '@mui/icons-material';
 import {Link, useNavigate} from 'react-router-dom';
@@ -12,6 +12,9 @@ import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useScheduleReservations} from '@/hooks/reservations.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
+import {useReservationMode} from '@/hooks/useReservationMode';
+import {useEventHolds} from '@/hooks/useTableHolds';
+import {getServiceBookingEnd} from '@/utils/operations';
 import {getVenueOperatingStatus, getVenueServiceDate, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {TableStatus} from '@/types/firestore';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
@@ -28,12 +31,8 @@ function RestaurantDashboard() {
     const floor = useActiveFloorMap(id, organizationId);
     const tables = useTablesByFloorMap(id, floor.data?.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
     const {hasCapability, can} = usePermissionGate();
-    const [now, setNow] = useState(Date.now);
-    useEffect(() => {
-        const timer = window.setInterval(() => setNow(Date.now()), DASHBOARD_POLL_INTERVAL_MS);
-
-        return () => window.clearInterval(timer);
-    }, []);
+    const {activeEvent, now} = useReservationMode();
+    const {bookings: eventBookings} = useEventHolds(activeEvent);
 
     const {timeZone} = resolveVenueTimeZone(venue.data?.timeZone);
     const date = venue.data ? getVenueServiceDate({...venue.data, timeZone}, new Date(now)) : new Date(now).toISOString().slice(0, 10);
@@ -42,7 +41,10 @@ function RestaurantDashboard() {
     const data = (reservations.data ?? []).filter((item) => item.bookingType === 'service');
     const active = data.filter((item) => ACTIVE_RESERVATION_STATUSES.includes(item.status));
     const statusMap: Record<string, TableStatus> = useMemo(
-        () => deriveTableStatusMap((reservations.data ?? []).filter((item) => item.bookingType === 'service' && item.serviceDate === date), true), [reservations.data, date]
+        () => deriveTableStatusMap([
+            ...(reservations.data ?? []).filter((item) => item.bookingType === 'service' && item.serviceDate === date && getServiceBookingEnd(item) > now),
+            ...eventBookings,
+        ], true), [reservations.data, date, eventBookings, now]
     );
     const floorTables = tables.data ?? [];
     const seated = floorTables.filter((table) => statusMap[table.id] === 'occupied').length;
@@ -68,7 +70,7 @@ function RestaurantDashboard() {
     return (
         <Stack spacing={2} data-testid='restaurant-dashboard'>
             <Stack direction='row' sx={{alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1}}>
-                <Typography variant='h6'>Restaurant service</Typography>
+                <Typography variant='h6'>Day to day</Typography>
                 {can('schedule', PermissionAction.READ) && (
                     <Tooltip title='Open schedule' placement='top-end' arrow describeChild slotProps={{tooltip: {sx: {fontSize: '0.8rem'}}}}>
                         <IconButton component={Link} to='/operations/schedule' aria-label='Open schedule' sx={{color: 'common.white'}}>
@@ -79,8 +81,8 @@ function RestaurantDashboard() {
             </Stack>
             {floor.data === null ? (
                 <AppBanner severity='info' action={<BannerLinkButton to='/floor-maps' resource='floors'>Floors</BannerLinkButton>}>
-                    <AlertTitle>No active floor or event</AlertTitle>
-                    Activate a floor or an event to see tonight&#39;s operations here.
+                    <AlertTitle>No active floor</AlertTitle>
+                    Activate a floor to see today&#39;s operations here.
                 </AppBanner>
             ) : (
                 <Box sx={{display: 'grid', gridTemplateColumns: {xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))'}, gap: 2}}>

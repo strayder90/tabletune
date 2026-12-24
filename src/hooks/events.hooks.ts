@@ -152,15 +152,3 @@ export function useDeleteEvent(): UseMutationResult<void, FirestoreServiceError,
         },
     });
 }
-
-export function useSetActiveEvent(): UseMutationResult<void, FirestoreServiceError, {venueId: string; eventId: string}> {
-    const queryClient = useQueryClient();
-
-    return useMutation<void, FirestoreServiceError, {venueId: string; eventId: string}>({
-        mutationFn: (params: {venueId: string; eventId: string}) =>
-            eventService.setActiveEvent(params.venueId, params.eventId),
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: eventKeys.all});
-        },
-    });
-}

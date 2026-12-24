@@ -69,6 +69,17 @@ export function useChangePasswordForm(): ChangePasswordFormState {
         }
     }, [submitted, isPending, error, resetForm]);
 
+    /** Empties the three inputs and drops every message. Ignored while a change is running. */
+    const clearForm = (): void => {
+        if (inFlightRef.current) {
+            return;
+        }
+
+        resetForm();
+        resetAuthError();
+        setSubmitted(false);
+    };
+
     const authFieldError = error ? mapAuthErrorToField(error) : null;
     const isSaved: boolean = submitted && !isPending && error === null && !isDirty;
 
@@ -81,5 +92,6 @@ export function useChangePasswordForm(): ChangePasswordFormState {
         submitError: authFieldError?.field === null ? authFieldError.message : null,
         isSaved,
         authFieldError,
+        clearForm,
     };
 }

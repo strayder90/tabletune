@@ -36,7 +36,7 @@ preserves the tab across route changes without adding a tab parameter to the URL
   the "No access" state instead of being bounced to a page they cannot open.
 - **In-page controls:** the "Add Event" button is wrapped in `Can resource='events' action={CREATE}`. On `EventCard`
   the whole `⋮` overflow button disappears unless the role holds `events` UPDATE or DELETE, and its items are
-  individually wrapped — Edit + Activate/Deactivate on UPDATE, Delete on DELETE. The card itself stays a read
+  individually wrapped — Edit on UPDATE, Delete on DELETE. The card itself stays a read
   affordance for a read-only role.
 - **Server side:** `events` create / update / delete are mask-gated (`can('events', 2|4|8)`) on top of the unchanged
   org-scope and `getVenueOrg` cross-check. Note the default Manager mask is `READ|CREATE|UPDATE` (7) — Manager can
@@ -88,7 +88,7 @@ loaded, or the venues read failed) a create is a no-op rather than a write again
 | Component           | File                                                  | Purpose                                                                                                  |
 |---------------------|-------------------------------------------------------|----------------------------------------------------------------------------------------------------------|
 | `EventsPage`        | `src/modules/events/pages/EventsPage.tsx`             | Page orchestrator — header, tabs, search, card list, load more, floor map dialog, CRUD dialogs, snackbar |
-| `EventCard`         | `src/modules/events/components/EventCard.tsx`         | Rich card with date block, metadata, category dropdown, guest count, status badge, 3-dot menu (Edit/Activate/Delete) |
+| `EventCard`         | `src/modules/events/components/EventCard.tsx`         | Rich card with date block, metadata, category dropdown, guest count, status badge, 3-dot menu (Edit/Delete) |
 | `EventFormDialog`   | `src/modules/events/components/EventFormDialog.tsx`   | Combined create/edit dialog with compact single-stack layout (RHF + Zod, manual validation)              |
 | `DeleteEventDialog` | `src/modules/events/components/DeleteEventDialog.tsx` | Confirmation dialog for delete                                                                           |
 | `SegmentedTabs`     | `src/modules/events/components/SegmentedTabs.tsx`     | Three-tab toggle: Upcoming / All Events / Past Events                                                    |
@@ -105,11 +105,14 @@ loaded, or the venues read failed) a create is a no-op rather than a write again
     - **Event Name** (required) and **Entry Price** (number, 0 or more, up to two decimals; starts at 0, and goes
       back to 0 when left empty) side by side
     - **Description** (multiline, optional)
-    - **Event Date / Event Time** side by side (required; today and 00:00 for a new event)
+    - **Event Date**, **Starts** and **Ends** (required). A new event starts today, when the venue closes that day (20:00
+      without a closing time before midnight), and ends when it opens again (06:00 without day-to-day hours). Both follow
+      the date, and Ends follows Starts, until they are changed by hand. An end at or before the
+      start is on the next day. Times are the venue's own; `VenueTimeNotice` warns when this device shows another time
     - **Event Status**: defaults to Draft, options Draft, Confirmed, Completed, Cancelled
     - **Category** dropdown (optional; the list is `EVENT_CATEGORIES` in `utils/eventCategories.ts`, and an older typed
       category stays selectable for its event)
-    - **Floor map** (required; active floor maps of the event's venue, plus the one an existing event already uses, marked
+    - **Floor map** (required; a new event starts with the venue's active map; active floor maps of the event's venue, plus the one an existing event already uses, marked
       "(inactive)" when it was deactivated)
     - **Cover image** (optional; `EventCoverField`, choose a file or drop it)
 - Footer: Cancel | Reset | Create, or Save when editing. **Reset** brings back the starting values: the defaults for a new
@@ -192,11 +195,12 @@ Rendered via the shared `PageHeader` component; the shell, header rhythm, and sc
 - Both error states reuse the shared `ErrorState` (`@modules/app/components/ErrorState`) — the same component the
   floor-maps page uses for its read failure — and deliberately do **not** fall through to the empty state, whose header
   offers an Add Event CTA, i.e. a write into a tenant whose events we could not read
-- **Empty state:** Centered `EventOutlined` icon (64px) + "No events found" title with contextual message by branch — search active: "Try adjusting your search or filters to find what you're looking for."; Active tab, no filter: "There are no active events to display in this section."; other tabs, no filter: "There are no events to display in this section."
+- **Empty state:** Centered `EventOutlined` icon (64px) + "No events found" title with contextual message by branch — search active: "Try adjusting your search or filters to find what you're looking for."; Active tab, no filter: "There is no running event to display in this section."; other tabs, no filter: "There are no events to display in this section."
 - **Load More:** Paginated by 10 events per page (EVENTS_PER_PAGE constant). `handleSearchChange(nextValue: string)`
   still resets `visibleCount` to `EVENTS_PER_PAGE` on every search change, so clearing through the new button behaves
   exactly like typing an empty query (a previously expanded list returns to the first page).
-- **Tabs:** Active (active events), Upcoming (today or later, inactive events), Past (earlier, inactive events).
+- **Tabs:** Active (confirmed events that run right now), Upcoming (not started, drafts included), Past (ended). An event moves
+  by itself at its start and end, in the venue's timezone; see [Which mode applies](restaurant-schedule.md#which-mode-applies).
   Whoever doesn't see drafts doesn't see the Past tab either.
 
 ### EventCard Layout
@@ -205,15 +209,15 @@ Same on phones and desktop (`EventCard`, with `EventCardMenu`, `EventCategoryPic
 `CardMeta` and `CardMenu`). The status
 colour draws the left edge and the status badge.
 
-- **Top:** date block (month and day; red when an active event is in the past), name, date and start time, entry price (no
+- **Top:** date block (month and day; month in blue), name, date, start and end time, entry price (no
   currency), a "Status" line with an "Active" badge
-  for the active event only, and the round 3-dot menu
+  while the event runs, and the round 3-dot menu
 - **Middle:** category (left) and floor map name (right). With `events` UPDATE the category is a dropdown that saves at once
   ("Category updated"); without it, and always for the floor map, it is plain text
 - **Bottom:** checked-in / total guests and the status badge. The total includes the wait list and leaves out cancelled
   bookings and no-shows; the info icon shows the breakdown (`EventGuestCount`)
 
-A failed card action (category or activation) shows an error banner above the list.
+A failed category change shows an error banner above the list.
 
 ### Active Tab — Info Banner
 
@@ -221,8 +225,8 @@ When the Active tab is selected and no events match (no search), an info banner 
 
 ```
 ┌─────────────────────────────────────────┐
-│ ℹ️ No Active Events                      │
-│ Activate an event to view it&#39;s data here.                     │
+│ ℹ️ No event is running now               │
+│ A confirmed event appears here by itself when it starts. │
 └─────────────────────────────────────────┘
 ```
 
@@ -232,7 +236,7 @@ Styled via the standard info alert pattern: `Alert severity='info'` with `AlertT
 
 - **Card click (with floor map):** Navigates to `/operations/events/:eventId/floors/:floorId`
 - **Card click (no floor map):** Shows "No Floor Map Found" dialog with `MapOutlinedIcon`
-- **3-dot menu:** Opens MUI Menu with Edit (primary icon), Activate/Deactivate (StarBorder gold icon, toggles `isActive` boolean), separator, and Delete (error icon) items (stopPropagation on mousedown + click prevents card flash)
+- **3-dot menu:** Opens MUI Menu with Edit (primary icon), separator, and Delete (error icon) items (stopPropagation on mousedown + click prevents card flash)
 - **Card hover:** `translateY(-2px)` lift + primary border + shadow elevation
 - **Card active state:** Overridden to `transparent` (no blue flash when clicking menu)
 
@@ -315,7 +319,7 @@ export interface Event {
     externalUrl?: string;
     tags?: string[];
     coverImageUrl?: string;
-    isActive?: boolean;
+    isActive?: boolean;      // left over from hand-activated events, no longer used
     createdAt: string;
     updatedAt: string;
 }
@@ -343,7 +347,8 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 8. Create/Edit form uses RHF + Zod validation (manual via `eventFormSchema.safeParse(values)` in onSubmit handler),
    which also rejects a negative entry price
 9. Delete does NOT cascade-delete reservations — caller responsibility
-10. Activate/Deactivate toggles `isActive` boolean via optimistic TanStack Query update; rolls back on error. Same pattern as floor-maps Activate. Icon: `StarBorder` with `GOLD_ACCENT` (#FFB300)
+10. Events are never activated by hand. A `confirmed` event runs from its start to its end; to start a draft, set its status
+    to Confirmed
 11. **A failed read is not an empty list.** A failed venue read (`venuesError`) or a failed event read
     (`eventsQuery.error`) renders a retryable `ErrorState`, never the "No events found" empty state whose header offers
     an Add Event CTA.
@@ -362,7 +367,6 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 | `createEvent(data)`              | `string` (new ID) | Auto-ID via `addDoc`; new fields default to `null`/`'public'` |
 | `updateEvent(id, data)`          | `void`            | Partial update                                                |
 | `deleteEvent(id)`                | `void`            | Does not cascade to reservations                              |
-| `setActiveEvent(venueId, id)`   | `void`            | Toggles `isActive` boolean on event document                 |
 
 ## Hooks
 
@@ -375,7 +379,6 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 | `useCreateEventWithSnapshot`   | Mutation | `{eventData, floorMapId}` | `string`           | `eventKeys.all` + `eventFloorMapKeys.all` |
 | `useUpdateEvent`               | Mutation | `{eventId, data}`         | `void`             | `eventKeys.detail` + `all`                |
 | `useDeleteEvent`               | Mutation | `eventId`                 | `void`             | `eventKeys.all`                           |
-| `useSetActiveEvent`            | Mutation | `{venueId, eventId}`      | `void`             | `eventKeys.byVenue` + `eventKeys.active`  |
 | `useEventsCrud` (module-level) | State    | (none)                    | `EventsCrudReturn` | Manages dialog state + triggers mutations |
 
 ## Validation (Zod Schema)
@@ -384,13 +387,13 @@ Form validation in `src/modules/events/validation/eventFormSchema.ts`:
 
 - Required: `name`, `venueId` (min 1 char), `startDate`, `endDate`
 - `entryPrice`: kept as text while editing, 0 or more with up to two decimals; `eventMapper` turns it into a number
-- `visibility`: default `'public'`, `startTime` default `'20:00'`, `endTime` default `'02:00'`
+- `endTime`: required; `eventTimes` in `eventMapper` puts an end at or before the start on the next day
 
 ## Mappers
 
 `src/modules/events/utils/eventMapper.ts`:
 
-- `eventToFormValues(event)`: Firestore `Event` → form state (splits ISO dates into date+time)
+- `eventToFormValues(event, venue)`: Firestore `Event` → form state (splits ISO dates into date+time)
 - `formValuesToCreate(values, orgId)`: Form → `CreateEventInput` (joins date+time, maps tags array)
 - `formValuesToUpdate(values)`: Form → `UpdateEventInput` (same mapping, no orgId)
 
@@ -398,8 +401,8 @@ Form validation in `src/modules/events/validation/eventFormSchema.ts`:
 
 `src/modules/events/utils/eventDisplayMapper.ts`:
 
-- `mapFirestoreEventToDisplayData(event, venueName?)`: Firestore `Event` → `EventDisplayData` (used by EventCard)
-- `mapFirestoreEventsToDisplayData(events, venueNameMap?)`: Batch version
+- `mapFirestoreEventToDisplayData(event, venueName, venue, now)`: Firestore `Event` → `EventDisplayData` (used by EventCard)
+- `mapFirestoreEventsToDisplayData(events, venueNameMap, venue, now)`: Batch version
 
 ## Hooks
 
@@ -412,7 +415,6 @@ Form validation in `src/modules/events/validation/eventFormSchema.ts`:
 | `useCreateEventWithSnapshot` | Mutation | `{eventData, floorMapId}` | `string`        | `eventKeys.all` + `eventFloorMapKeys.all` |
 | `useUpdateEvent`             | Mutation | `{eventId, data}`         | `void`          | `eventKeys.detail` + `all`                |
 | `useDeleteEvent`             | Mutation | `eventId`                 | `void`          | `eventKeys.all`                           |
-| `useSetActiveEvent`          | Mutation | `{venueId, eventId}`      | `void`          | `eventKeys.byVenue` + `eventKeys.active`  |
 
 ## Edge Cases
 

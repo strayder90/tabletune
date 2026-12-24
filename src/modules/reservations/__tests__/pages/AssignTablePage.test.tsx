@@ -3,6 +3,7 @@ import {act} from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 
+import {FirestoreServiceError} from '@/services/errors';
 import {ThemeProvider} from '@utils/mui';
 import AssignTablePage from '@modules/reservations/pages/AssignTablePage';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
@@ -51,6 +52,9 @@ vi.mock('@/hooks/reservations.hooks', () => ({
         isPending: mutationState.isPending,
     }),
 }));
+
+const mockHolds = vi.hoisted((): {current: unknown[]} => ({current: []}));
+vi.mock('@/hooks/useTableHolds', () => ({useDayToDayHolds: () => mockHolds.current}));
 
 vi.mock('@/hooks/events.hooks', () => ({
     useEvent: (...args: unknown[]) => mockUseEvent(...args),
@@ -594,6 +598,26 @@ describe('AssignTablePage', () => {
         await waitFor(() => {
             expect(screen.queryByText('Assign Table')).not.toBeInTheDocument();
         });
+    });
+
+    test('says why a table was refused and until when a restaurant booking keeps one', async () => {
+        mockUpdateReservationMutateAsync.mockRejectedValue(
+            new FirestoreServiceError('reservation/table-conflict', 'This table is already reserved during that time.'));
+        const {unmount} = renderPage();
+        act(() => MockFloorCanvas.mock.calls[0][0].onTableClick('table-1'));
+        fireEvent.click(screen.getByRole('button', {name: 'Assign'}));
+        expect(await screen.findByText('This table is already reserved during that time.')).toBeInTheDocument();
+        unmount();
+
+        mockHolds.current = [{id: 'dinner', tableId: 'table-1', startsAt: '2026-06-10T18:00:00Z', endsAt: null}];
+        mockUseActiveVenue.mockReturnValue({id: 'venue-1', organizationId: 'org-1', timeZone: 'UTC'});
+        mockUseTableStatusMap.mockReturnValue({'table-1': 'occupied'});
+        MockFloorCanvas.mockClear();
+        renderPage();
+        act(() => MockFloorCanvas.mock.calls[0][0].onTableClick('table-1'));
+        expect(screen.getByText(/is booked in day to day until 20:00\./)).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Assign'})).not.toBeInTheDocument();
+        mockHolds.current = [];
     });
 
     test('failed assign shows error snackbar and closes dialog', async () => {

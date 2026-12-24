@@ -112,7 +112,7 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 
 ### `events`
 - Pages: `EventsPage`
-- Components: `EventCard`, `EventFormDialog`, `DeleteEventDialog`, `ConfirmActivateDialog`, `SegmentedTabs`, `FilterButton`, `LoadMoreButton`
+- Components: `EventCard`, `EventFormDialog`, `DeleteEventDialog`, `SegmentedTabs`, `FilterButton`, `LoadMoreButton`
 - Hooks: `useEventsCrud`
 - Utils: `eventMapper`, `eventsData`, `eventDisplayMapper`
 - Validation: Zod event schemas (`validation/`)

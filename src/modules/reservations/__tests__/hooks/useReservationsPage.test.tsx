@@ -8,6 +8,7 @@ import {Provider} from 'react-redux';
 
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import type {Event, Reservation} from '@/types/firestore';
+import {eventTimes, openEveryDay} from '@/testing/eventTimes';
 import reservationsReducer from '@redux/reservations/ReservationsSlice';
 
 // ── Mocks ──
@@ -93,8 +94,6 @@ function makeEvent(overrides: Partial<Event>): Event {
         externalUrl: '',
         tags: [],
         coverImageUrl: '',
-        isActive: false,
-        previousStatus: null,
         createdAt: '2026-01-01T00:00:00',
         updatedAt: '2026-01-01T00:00:00',
         ...overrides,
@@ -170,6 +169,9 @@ function setupDefaultMocks() {
         id: 'venue-1',
         name: 'Test Venue',
         dayToDayBusiness: true,
+        timeZone: 'UTC',
+        // Always open, so only an event can move the page to the other tab.
+        serviceHours: openEveryDay('00:00', '00:00'),
         organizationId: 'org-1',
         isLoading: false,
         venuesError: false,
@@ -198,7 +200,7 @@ describe('useReservationsPage', () => {
 
     test('stores the chosen event in the URL while retaining other parameters', () => {
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [
-            makeEvent({id: 'active', isActive: true, startDate: future}),
+            makeEvent({id: 'active', ...eventTimes()}),
             makeEvent({id: 'other', startDate: future}),
         ]}));
         function selectionWrapper({children}: {children: React.ReactNode}) {
@@ -219,7 +221,7 @@ describe('useReservationsPage', () => {
     });
 
     test('switches between active-event and day-to-day bookings without moving records', () => {
-        const event = makeEvent({id: 'active', isActive: true, startDate: future});
+        const event = makeEvent({id: 'active', ...eventTimes()});
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [event]}));
         const {result, rerender} = renderHook(() => useReservationsPage(), {wrapper});
 
@@ -227,7 +229,7 @@ describe('useReservationsPage', () => {
         expect(result.current.isGeneralMode).toBe(false);
         expect(mockUseReservationsByVenue).toHaveBeenLastCalledWith(null, 'org-1');
 
-        mockUseEventsByVenue.mockReturnValue(queryResult({data: [{...event, isActive: false}]}));
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [{...event, ...eventTimes(48)}]}));
         rerender();
         expect(result.current.isGeneralMode).toBe(true);
         expect(result.current.selectedEventId).toBeNull();
@@ -247,10 +249,10 @@ describe('useReservationsPage', () => {
         expect(mockUseReservationsByEvent).toHaveBeenLastCalledWith('past-event', 'org-1');
     });
 
-    test('a legacy restaurant link uses the active event even with an older event selection', () => {
+    test('a restaurant link opens the day to day, also while an event runs', () => {
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [
-            makeEvent({id: 'active', isActive: true, startDate: future}),
-            makeEvent({id: 'old', isActive: false, startDate: future}),
+            makeEvent({id: 'active', ...eventTimes()}),
+            makeEvent({id: 'old', startDate: future}),
         ]}));
         function legacyWrapper({children}: {children: React.ReactNode}) {
             return <Provider store={reservationStore}><MemoryRouter initialEntries={['/operations/reservations/add?mode=restaurant&eventId=old']}>
@@ -258,21 +260,28 @@ describe('useReservationsPage', () => {
             </MemoryRouter></Provider>;
         }
         const {result} = renderHook(() => useReservationsPage(), {wrapper: legacyWrapper});
-        expect(result.current.isGeneralMode).toBe(false);
-        expect(result.current.selectedEventId).toBe('active');
-        expect(mockUseReservationsByEvent).toHaveBeenLastCalledWith('active', 'org-1');
+        expect(result.current.isGeneralMode).toBe(true);
+        expect(result.current.selectedEventId).toBeNull();
+        expect(mockUseReservationsByVenue).toHaveBeenLastCalledWith('venue-1', 'org-1');
     });
 
-    test('a newly activated event replaces a stale event selection', () => {
-        const first = makeEvent({id: 'first', isActive: true, startDate: future});
-        const second = makeEvent({id: 'second', isActive: false, startDate: future});
-        mockUseEventsByVenue.mockReturnValue(queryResult({data: [first, second]}));
-        const {result, rerender} = renderHook(() => ({page: useReservationsPage(), location: useLocation()}), {wrapper: eventWrapper('first')});
-        expect(result.current.page.selectedEventId).toBe('first');
-        mockUseEventsByVenue.mockReturnValue(queryResult({data: [{...first, isActive: false}, {...second, isActive: true}]}));
-        rerender();
-        expect(result.current.page.selectedEventId).toBe('second');
+    test('picking a tab drops the event a link asked for and stays until the clock moves on', () => {
+        const upcoming = makeEvent({id: 'tonight', ...eventTimes(5)});
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [upcoming, makeEvent({id: 'later', startDate: future})]}));
+        const {result, rerender} = renderHook(() => ({page: useReservationsPage(), location: useLocation()}), {wrapper: eventWrapper('later')});
+        expect(result.current.page.operations).toMatchObject({tab: 'event', showTabs: true});
+
+        act(() => result.current.page.operations.setTab('day'));
+        expect(result.current.page.isGeneralMode).toBe(true);
         expect(new URLSearchParams(result.current.location.search).has('eventId')).toBe(false);
+
+        act(() => result.current.page.operations.setTab('event'));
+        expect(result.current.page.selectedEventId).toBe('tonight');
+
+        act(() => result.current.page.operations.setTab('day'));
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [{...upcoming, ...eventTimes(-1)}]}));
+        rerender();
+        expect(result.current.page.selectedEventId).toBe('tonight');
     });
 
     test('legacy venues without the flag stay event-based when there is no active event', () => {
@@ -341,8 +350,8 @@ describe('useReservationsPage', () => {
     });
 
     test('a. active event is selected by default', () => {
-        const futureActive = makeEvent({id: 'evt-active', name: 'Active', isActive: true, startDate: future});
-        const futureInactive = makeEvent({id: 'evt-inactive', name: 'Inactive', isActive: false, startDate: future});
+        const futureActive = makeEvent({id: 'evt-active', name: 'Active', ...eventTimes()});
+        const futureInactive = makeEvent({id: 'evt-inactive', name: 'Inactive', startDate: future});
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [futureActive, futureInactive]}));
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
@@ -352,22 +361,20 @@ describe('useReservationsPage', () => {
         expect(result.current.showEventFilter).toBe(true);
         expect(result.current.hasActiveEvent).toBe(true);
         expect(result.current.activeEvent).toEqual(futureActive);
-        expect(result.current.isActiveEventPast).toBe(false);
-        expect(result.current.showPassedEventBanner).toBe(false);
     });
 
-    test('shows a table-created restaurant booking in Pending even when an event is active', () => {
+    test('shows a table-created restaurant booking in Pending until the event starts', () => {
         const tableBooking = {...mockReservation, id: 'table-booking', bookingType: 'service', bookingSource: 'floor',
             tableId: 'table-1', status: 'pending', serviceDate: today,
             startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z'};
-        mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'active', isActive: false, startDate: future})]}));
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'active', startDate: future})]}));
         mockUseReservationsByVenue.mockReturnValue(queryResult({data: [tableBooking]}));
-        const {result, rerender} = renderHook(() => useReservationsPage(), {wrapper: restaurantWrapper});
+        const {result, rerender} = renderHook(() => useReservationsPage(), {wrapper});
 
         expect(mockUseReservationsByVenue).toHaveBeenCalledWith('venue-1', 'org-1');
         expect(result.current.stats.pending).toBe(1);
         expect(result.current.searchedData).toEqual([expect.objectContaining({id: 'table-booking', tableId: 'table-1', status: 'pending', bookingType: 'service'})]);
-        mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'active', isActive: true, startDate: future})]}));
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'active', ...eventTimes()})]}));
         rerender();
         expect(result.current.reservations).toEqual([mockReservation]);
     });
@@ -378,7 +385,7 @@ describe('useReservationsPage', () => {
             {...base, id: 'first', serviceDate: '2026-06-10', status: 'pending'},
             {...base, id: 'second', serviceDate: '2026-06-11', status: 'waiting'},
         ]}));
-        mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'evt', isActive: false, startDate: future})]}));
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'evt', startDate: future})]}));
         const {result} = renderHook(() => useReservationsPage(), {wrapper: restaurantWrapper});
 
         act(() => result.current.setWorkDate('2026-06-10'));
@@ -390,18 +397,16 @@ describe('useReservationsPage', () => {
         expect(result.current.isGeneralMode).toBe(true);
     });
 
-    test('b. explicitly selected past-active event shows its reservations and banner', () => {
-        const pastActive = makeEvent({id: 'evt-past-active', name: 'Past Active', isActive: true, startDate: past});
-        const pastInactive = makeEvent({id: 'evt-past-inactive', name: 'Past Inactive', isActive: false, startDate: past});
+    test('b. an explicitly linked past event shows its reservations but cannot be chosen', () => {
+        const pastActive = makeEvent({id: 'evt-past-active', name: 'Past Active', startDate: past});
+        const pastInactive = makeEvent({id: 'evt-past-inactive', name: 'Past Inactive', startDate: past});
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [pastActive, pastInactive]}));
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper: eventWrapper('evt-past-active')});
 
         expect(result.current.selectedEventId).toBe('evt-past-active');
         expect(result.current.isGeneralMode).toBe(false);
-        expect(result.current.activeEvent).toEqual(pastActive);
-        expect(result.current.hasActiveEvent).toBe(true);
-        expect(result.current.showEventFilter).toBe(true);
+        expect(result.current.activeEvent).toBeNull();
 
         // returned `events` (filtered dropdown options) must exclude past events
         expect(result.current.events).not.toBeNull();
@@ -409,12 +414,10 @@ describe('useReservationsPage', () => {
         expect(result.current.events?.find((e) => e.id === 'evt-past-inactive')).toBeUndefined();
         // event-scoped reservations are used
         expect(result.current.reservations).toEqual([mockReservation]);
-        expect(result.current.isActiveEventPast).toBe(true);
-        expect(result.current.showPassedEventBanner).toBe(true);
     });
 
     test('c. upcoming events exist but none active — day-to-day mode', () => {
-        const futureInactive = makeEvent({id: 'evt-future-inactive', name: 'Upcoming', isActive: false, startDate: future});
+        const futureInactive = makeEvent({id: 'evt-future-inactive', name: 'Upcoming', startDate: future});
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [futureInactive]}));
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
@@ -422,8 +425,7 @@ describe('useReservationsPage', () => {
         expect(result.current.selectedEventId).toBeNull();
         expect(result.current.isGeneralMode).toBe(true);
         expect(result.current.showEventFilter).toBe(false);
-        expect(result.current.hasActiveEvent).toBe(false);
-        expect(result.current.isActiveEventPast).toBe(false);
+        expect(result.current.operations).toMatchObject({tab: 'day', showTabs: true});
     });
 
     test('d. no active + no upcoming (empty events) — filter hidden', () => {
@@ -435,11 +437,10 @@ describe('useReservationsPage', () => {
         expect(result.current.hasActiveEvent).toBe(false);
         expect(result.current.isGeneralMode).toBe(true);
         expect(result.current.selectedEventId).toBeNull();
-        expect(result.current.isActiveEventPast).toBe(false);
     });
 
     test('e. all-past, none active — filter hidden, general mode', () => {
-        const pastInactive = makeEvent({id: 'evt-past-inactive', name: 'Past', isActive: false, startDate: past});
+        const pastInactive = makeEvent({id: 'evt-past-inactive', name: 'Past', startDate: past});
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [pastInactive]}));
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
@@ -461,7 +462,7 @@ describe('useReservationsPage', () => {
         expect(result.current.isGeneralMode).toBe(true);
         expect(result.current.serviceReservations).toEqual([venueRes]);
 
-        mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'evt-1', isActive: true, startDate: future})]}));
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'evt-1', ...eventTimes()})]}));
         rerender();
         expect(result.current.isGeneralMode).toBe(false);
         expect(result.current.reservations).toEqual([eventRes]);
@@ -523,8 +524,8 @@ describe('useReservationsPage', () => {
     });
 
     test('i. event without startDate is excluded from dropdown options', () => {
-        const noStart = makeEvent({id: 'evt-no-start', name: 'No Start', isActive: false, startDate: ''});
-        const futureInactive = makeEvent({id: 'evt-future', name: 'Future', isActive: false, startDate: future});
+        const noStart = makeEvent({id: 'evt-no-start', name: 'No Start', startDate: ''});
+        const futureInactive = makeEvent({id: 'evt-future', name: 'Future', startDate: future});
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [noStart, futureInactive]}));
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
@@ -639,7 +640,7 @@ describe('useReservationsPage', () => {
     test('p. selection resets when its event is deleted mid-session', () => {
         // Start with an explicitly selected event.
         mockUseEventsByVenue.mockReturnValue(
-            queryResult({data: [makeEvent({id: 'e1', name: 'My Event', isActive: true, startDate: future})]})
+            queryResult({data: [makeEvent({id: 'e1', name: 'My Event', ...eventTimes()})]})
         );
         const {result, rerender} = renderHook(() => useReservationsPage(), {wrapper: eventWrapper('e1')});
         expect(result.current.selectedEventId).toBe('e1');
@@ -647,7 +648,7 @@ describe('useReservationsPage', () => {
 
         // the selected event disappears from the full events list after a refetch
         mockUseEventsByVenue.mockReturnValue(
-            queryResult({data: [makeEvent({id: 'evt-other', name: 'Other', isActive: false, startDate: future})]})
+            queryResult({data: [makeEvent({id: 'evt-other', name: 'Other', startDate: future})]})
         );
         rerender();
 
@@ -656,8 +657,8 @@ describe('useReservationsPage', () => {
     });
 
     test('q. user-chosen non-active event survives when an active event exists', () => {
-        const futureActive = makeEvent({id: 'evt-active', name: 'Active', isActive: true, startDate: future});
-        const futureInactive = makeEvent({id: 'evt-inactive', name: 'Inactive', isActive: false, startDate: future});
+        const futureActive = makeEvent({id: 'evt-active', name: 'Active', ...eventTimes()});
+        const futureInactive = makeEvent({id: 'evt-inactive', name: 'Inactive', startDate: future});
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [futureActive, futureInactive]}));
 
         const {result, rerender} = renderHook(() => useReservationsPage(), {wrapper});
@@ -674,7 +675,6 @@ describe('useReservationsPage', () => {
         expect(result.current.selectedEventId).toBe('evt-inactive');
         expect(result.current.activeEvent).toEqual(futureActive);
         expect(result.current.hasActiveEvent).toBe(true);
-        expect(result.current.showPassedEventBanner).toBe(false);
     });
 
     test('l. warns in dev when orgId unavailable but venue is loaded', () => {
@@ -709,7 +709,6 @@ describe('useReservationsPage', () => {
         expect(result.current.events).toBeNull();
         expect(result.current.showEventFilter).toBe(false);
         expect(result.current.hasActiveEvent).toBe(false);
-        expect(result.current.isActiveEventPast).toBe(false);
         expect(result.current.allDisplayData).toEqual([]);
         expect(result.current.stats.todayReservations).toBe(0);
     });
@@ -740,15 +739,13 @@ describe('useReservationsPage', () => {
         expect(result.current.searchedData.map((r) => r.id)).toEqual(['res-wait-7']);
     });
 
-    test('r. date-less active event treated as unscheduled (not past)', () => {
-        const datelessActive = makeEvent({id: 'evt-dateless', name: 'Dateless Active', isActive: true, startDate: ''});
+    test('r. a confirmed event without a date is never the current one', () => {
+        const datelessActive = makeEvent({id: 'evt-dateless', name: 'Dateless Active', startDate: ''});
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [datelessActive]}));
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
 
-        expect(result.current.activeEvent).toEqual(datelessActive);
-        expect(result.current.isActiveEventPast).toBe(false);
-        expect(result.current.showPassedEventBanner).toBe(false);
+        expect(result.current.activeEvent).toBeNull();
     });
 
     // ── Active-venue read outcome ──

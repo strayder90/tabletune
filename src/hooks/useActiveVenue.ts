@@ -7,6 +7,7 @@ import {useUser} from '@/hooks/users.hooks';
 import {selectVenue, clearVenue} from '@redux/venue/VenueSlice';
 import {selectSelectedVenueId} from '@redux/venue/venueSelectors';
 import {isStaffRole} from '@utils/roleUtils';
+import type {VenueServiceHours} from '@/types/firestore';
 
 export interface ActiveVenue {
     id: string | undefined;
@@ -16,6 +17,8 @@ export interface ActiveVenue {
     ownerId?: string;
     /** Missing legacy settings use event-based reservations. Undefined means no venue resolved. */
     dayToDayBusiness?: boolean;
+    timeZone?: string;
+    serviceHours?: VenueServiceHours;
     defaultFloorCount?: 1 | 2;
     isLoading: boolean;
     /**
@@ -141,6 +144,8 @@ export function useActiveVenue(): ActiveVenue {
         organizationId: activeVenue?.organizationId,
         ownerId: activeVenue?.ownerId,
         dayToDayBusiness: activeVenue ? activeVenue.dayToDayBusiness === true : undefined,
+        timeZone: activeVenue?.timeZone,
+        serviceHours: activeVenue?.serviceHours,
         defaultFloorCount: activeVenue?.defaultFloorCount,
         isLoading,
         venuesError,

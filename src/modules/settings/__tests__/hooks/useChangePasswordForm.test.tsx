@@ -198,6 +198,7 @@ describe('useChangePasswordForm', () => {
 
         expect(Object.keys(result.current).sort()).toEqual([
             'authFieldError',
+            'clearForm',
             'errors',
             'handleSubmit',
             'isPending',

@@ -1,9 +1,9 @@
-import type {CurrencyValue, DateFormatValue, TimezoneValue, UserPreferences} from '@/types/firestore';
+import type {CurrencyValue, DateFormatValue, UserPreferences} from '@/types/firestore';
+import {isValidZone} from '@/utils/venue-timezones';
 import {
     CURRENCY_OPTIONS,
     DATE_FORMAT_OPTIONS,
     DEFAULT_USER_PREFERENCES,
-    TIMEZONE_OPTIONS,
 } from '@modules/settings/constants/preferencesOptions';
 import type {PreferenceOption} from '@modules/settings/types';
 
@@ -22,12 +22,12 @@ function isKnownPreference<TValue extends string>(
 }
 
 /**
- * Resolves a user's stored preferences into a complete, allow-listed set.
+ * Resolves a user's stored preferences into a complete, valid set.
  *
  * Missing (`undefined` / `null` / `{}` / partial) AND unrecognised values each
- * fall back to the matching `DEFAULT_USER_PREFERENCES` entry — a stored value
- * outside the allow-list (e.g. written by an older client) can never reach the
- * General/Preferences selects.
+ * fall back to the matching `DEFAULT_USER_PREFERENCES` entry, so an unknown stored
+ * value can never reach the General/Preferences fields. A real timezone that the
+ * list does not offer is kept, as on a venue.
  *
  * Total and pure: it performs no I/O, never throws, and always returns all
  * three fields, so a profile without preferences renders without a guard.
@@ -35,12 +35,12 @@ function isKnownPreference<TValue extends string>(
 export function resolveUserPreferences(
     preferences?: UserPreferences | null
 ): Required<UserPreferences> {
-    const timezone: TimezoneValue | undefined = preferences?.timezone;
+    const timezone: unknown = preferences?.timezone;
     const currency: CurrencyValue | undefined = preferences?.currency;
     const dateFormat: DateFormatValue | undefined = preferences?.dateFormat;
 
     return {
-        timezone: isKnownPreference(TIMEZONE_OPTIONS, timezone) ? timezone : DEFAULT_USER_PREFERENCES.timezone,
+        timezone: typeof timezone === 'string' && isValidZone(timezone) ? timezone : DEFAULT_USER_PREFERENCES.timezone,
         currency: isKnownPreference(CURRENCY_OPTIONS, currency) ? currency : DEFAULT_USER_PREFERENCES.currency,
         dateFormat: isKnownPreference(DATE_FORMAT_OPTIONS, dateFormat)
             ? dateFormat

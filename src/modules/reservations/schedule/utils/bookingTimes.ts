@@ -44,3 +44,21 @@ export function sameBookingInstant(input: string, timeZone: string, known: strin
         return false;
     }
 }
+
+/**
+ * Where a new booking starts by default: now once the venue opened that day, otherwise at opening time.
+ * `nextDayBefore` is set for a service that crosses midnight: a start before it belongs to the following day.
+ */
+export function defaultBookingStart(
+    window: {start: string; end: string} | null, date: string, timeZone: string, now: number
+): {time: string; nextDayBefore?: string} | null {
+    if (!window) return null;
+
+    const isOpen = Date.parse(window.start) <= now &&
+        (now < Date.parse(window.end) || instantToVenueParts(new Date(now).toISOString(), timeZone).date === date);
+    // Five-minute steps, rounded down so a guest who sits down now is never booked for later.
+    const start = isOpen ? new Date(Math.floor(now / 300_000) * 300_000).toISOString() : window.start;
+    const closes = instantToVenueParts(window.end, timeZone);
+
+    return {time: instantToVenueParts(start, timeZone).time, ...(closes.date > date && closes.time !== '00:00' ? {nextDayBefore: closes.time} : {})};
+}

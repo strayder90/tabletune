@@ -1,6 +1,6 @@
 # Page: Settings — Security
 
-> Last verified: 2026-11-26 (password-only self-service page; shared compact settings geometry)
+> Last verified: 2026-12-24 (password-only self-service page; gradient `SettingsPanel`)
 
 ## Purpose
 
@@ -76,7 +76,7 @@ PageShell (default background)
 ├── PageScrollArea
 │   └── Grid → centred reading column {xs:12, sm:10, md:8, lg:6}
 │       └── Stack spacing={2}
-│           └── SettingsSectionCard "Password" → ChangePasswordForm
+│           └── SettingsPanel "Password" → ChangePasswordForm
 └── MobileBottomNav (only below the `sm` breakpoint)
 ```
 
@@ -85,14 +85,16 @@ gone. The Password card remains the single labelled `section` landmark in the re
 
 ### Visual contract (shared settings geometry)
 
+- The card is a `SettingsPanel`, as on Account, General and Billing: dark surface, a border that runs from blue to purple,
+  and an icon tile beside the title and its helper line. `panelFormSx` tints the labels, input borders and show/hide
+  buttons blue; the label icons get `iconColor='primary.main'`. Errors keep their own colour.
 - Fields are the shared `PasswordField` (a `FormField` with a lock icon and a show/hide button) inside a
   `Stack spacing={1.5}` (12px rhythm), 44px tall at every width.
 - The result alert is followed by one divided action bar (`borderTop: '1px solid'`, `borderColor: 'divider'`,
-  `mt: 1.5`, `pt: 1.5`, `gap: 1`): a single inline row from `xs`, right-aligned from `sm`. Its button is
-  `minHeight: 44px`, stretches to the row width below `sm` and takes a natural width from `sm`; the bar never stacks or
+  `mt: 1.5`, `pt: 1.5`, `gap: 1`): a single inline row from `xs`, right-aligned from `sm`. Its buttons are
+  `minHeight: 44px`, share the row below `sm` and take natural widths from `sm`; the bar never stacks or
   column-reverses.
-- **Update password** is the only button, filled with `gradientPrimary`. No `Cancel`, dialog, or extra action is
-  introduced.
+- It holds **Clear** (outlined), then **Update password** (filled with `gradientPrimary`). There is no `Cancel` or dialog.
 - The geometry comes from the generic shared primitives in
   `src/modules/settings/styles/Settings.styles.ts` (`settingsActionBarSx`, `settingsActionButtonSx`), the same objects
   Account uses; no cross-module import or new token is involved.
@@ -106,6 +108,8 @@ gone. The Password card remains the single labelled `section` landmark in the re
 | Confirm new password | required; must equal the new password (form-level `refine` mapped onto this field) |
 
 - Submit button: **Update password**. Success alert: **"Password updated."**
+- **Clear** empties the three fields and removes every error and alert. It sends nothing and is disabled while a change
+  runs.
 - Validation is entirely schema-driven — a mismatched confirmation renders on `confirmPassword` before any auth call.
 
 ## States
@@ -152,8 +156,8 @@ gone. The Password card remains the single labelled `section` landmark in the re
 | Type | File | Purpose |
 |------|------|---------|
 | Page | `src/modules/settings/pages/SecuritySettingsPage.tsx` | Profile gate + password-only layout |
-| Component | `src/modules/settings/components/ChangePasswordForm.tsx` | Password section (3 fields + toggles) |
-| Component | `src/modules/settings/components/SettingsSectionCard.tsx` | Titled `section` landmark wrapper |
+| Component | `src/modules/settings/components/ChangePasswordForm.tsx` | Password section (3 fields + toggles, Clear and Update password) |
+| Component | `src/modules/settings/components/SettingsPanel.tsx` | Gradient `section` landmark with icon, title and helper |
 | Hook | `src/modules/settings/hooks/useChangePasswordForm.ts` | RHF + `useChangePassword` bridge |
 | Bridge | `src/hooks/account.hooks.ts` | `useChangePassword` (sanctioned `authService` bridge) |
 | Service | `src/modules/authorization/services/authService.ts` | `reauthenticateUser`, `updateUserPassword`, `AUTH_ERROR_MESSAGES` |
@@ -162,6 +166,7 @@ gone. The Password card remains the single labelled `section` landmark in the re
 | Utils | `src/modules/settings/utils/submitErrorMessage.ts` | Normalises a rejected mutation into alert copy |
 | Types | `src/modules/settings/types.ts` | `ChangePasswordFormState`, `AuthFieldError` |
 | Styles | `src/modules/settings/styles/Settings.styles.ts` | Generic settings action-bar/button primitives |
+| Styles | `src/modules/settings/styles/GradientPanel.styles.ts` | Gradient panel surface and `panelFormSx` |
 | Hook | `@/hooks/users.hooks` | `useUser` (page render gate) |
 | Route | `src/modules/routes.tsx` | `/admin/settings/security` |
 

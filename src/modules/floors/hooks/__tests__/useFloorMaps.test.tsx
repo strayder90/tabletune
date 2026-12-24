@@ -1070,7 +1070,7 @@ describe('useFloorMaps', () => {
         expect(result.current.isEditOpen).toBe(true);
     });
 
-    test('handleSetActive optimistically flips activeMap and reports success', () => {
+    test('handleSetActive makes the chosen floor the only main one at once and reports success', () => {
         const seeded = [mockFloorMap, {...mockFloorMap, id: 'map-2', activeMap: true}];
         const queryClient = createTestQueryClient(seeded);
         const {result} = renderHook(() => useFloorMaps(), {wrapper: createWrapper(queryClient)});
@@ -1085,7 +1085,7 @@ describe('useFloorMaps', () => {
         );
         const cached = queryClient.getQueryData<FloorMap[]>(floorMapKeys.byVenue('venue-1', 'org-1'));
         expect(cached?.find((m) => m.id === 'map-1')?.activeMap).toBe(true);
-        expect(cached?.find((m) => m.id === 'map-2')?.activeMap).toBe(true);
+        expect(cached?.find((m) => m.id === 'map-2')?.activeMap).toBe(false);
 
         act(() => {
             lastMutateOptions(mockSetActiveMutate).onSuccess?.();

@@ -2,10 +2,10 @@ import {useId} from 'react';
 import {Box, Stack, Typography} from '@mui/material';
 
 import {gradientPanelSx, panelIconTileSx, tintedTextSx} from '@modules/settings/styles/GradientPanel.styles';
-import type {BillingPanelProps} from '@modules/settings/types';
+import type {SettingsPanelProps} from '@modules/settings/types';
 
-/** Section of the Billing page: gradient border, and an icon beside the title and its explanation. */
-function BillingPanel({title, helper, Icon, children}: BillingPanelProps): React.JSX.Element {
+/** Section of a settings page: gradient border, and an icon beside the title and its explanation. */
+function SettingsPanel({title, helper, Icon, children}: SettingsPanelProps): React.JSX.Element {
     const headingId = useId();
 
     return (
@@ -28,4 +28,4 @@ function BillingPanel({title, helper, Icon, children}: BillingPanelProps): React
     );
 }
 
-export default BillingPanel;
+export default SettingsPanel;

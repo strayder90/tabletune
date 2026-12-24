@@ -9,8 +9,9 @@ import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useAppSelector} from '@redux/hooks';
 import {selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
-import {getServiceDayWindow, getVenueServiceDate, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
+import {getServiceDayWindow, getVenueServiceDate, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {ReservationStatus, ServiceReservation} from '@/types/firestore';
+import {defaultBookingStart} from '@modules/reservations/schedule/utils/bookingTimes';
 
 import ScheduleReservationEditor from './ScheduleReservationEditor';
 
@@ -77,7 +78,7 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
     try {
         serviceWindow = getServiceDayWindow({...venue.data, timeZone: zone}, date);
     } catch { /* Fall back to noon when opening hours cross an invalid local time. */ }
-    const defaultTime = serviceWindow ? instantToVenueParts(serviceWindow.start, zone).time : '12:00';
+    const defaultStart = defaultBookingStart(serviceWindow, date, zone, Date.now());
     const operators = [...new Map([...(users.data ?? []), ...(owner.data ? [owner.data] : []), ...(operator.data ? [operator.data] : [])]
         .filter((person) => person.id === active.ownerId || person.id === user.uid || person.venueIds?.includes(active.id!))
         .map((person) => [person.id, {id: person.id, label: `${person.firstName} ${person.lastName}`.trim() || person.email}])).values()];
@@ -89,7 +90,7 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
         <ScheduleReservationEditor reservation={reservation} initialTableId={tableId}
             bookingSource={tableId ? 'floor' : 'list'} canDelete={canDelete}
             organizationId={active.organizationId} venueId={active.id} userId={user.uid}
-            serviceDate={date} timeZone={zone} defaultTime={defaultTime}
+            serviceDate={date} timeZone={zone} defaultTime={defaultStart?.time ?? '12:00'} nextDayBefore={defaultStart?.nextDayBefore}
             tables={availableTables} guests={guests.data ?? []} operators={operators} onClose={onClose} onSaved={onSaved} />
     );
 }

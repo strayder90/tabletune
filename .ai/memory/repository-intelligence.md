@@ -138,7 +138,7 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 ### settings
 - routes: `/admin/settings` (ungated hub; legacy `/admin/venue` replace-redirects here) + self-service sub-routes `/admin/settings/account` · `/admin/settings/security` · `/admin/settings/general` — siblings of the hub, ungated (outside the `dashboard.view` group)
 - pages: `SettingsPage` — hub rendering only the Account / Security / General cards (the other eight categories are commented out in `settingsCategories`); `AccountSettingsPage` (edit first/last/phone; read-only email / role / organization / venues), `SecuritySettingsPage` (password / email / reset), `GeneralSettingsPage` (timezone / currency / dateFormat — stored-only, no app-wide effect)
-- components: `SettingsCard` (navigable / coming-soon / wide), `SettingsSectionCard`, `AccountProfileForm`, `AccountOverviewCard`, `ChangePasswordForm`, `ChangeEmailForm`, `PasswordResetSection`; `SecurityCard` (static) kept but no longer rendered
+- components: `SettingsCard` (navigable / coming-soon / wide), `SettingsPanel`, `AccountProfileForm`, `AccountOverviewCard`, `ChangePasswordForm`, `ChangeEmailForm`, `PasswordResetSection`, `GeneralPreferencesForm`, `PreferenceSelect`, `TimezonePreference`; `SecurityCard` (static) kept but no longer rendered
 - hooks: `useAccountForm`, `useChangePasswordForm`, `useChangeEmailForm`, `useSendPasswordReset`, `useGeneralPreferencesForm`
 - schemas/utils: `accountSchema`, `changePasswordSchema`, `changeEmailSchema`, `generalPreferencesSchema`; `resolveUserPreferences` (defaults), `profileDisplay`, `authErrorMapping`, `submitErrorMessage`
 - constants: `settingsCategories`, `settingsGates` (`isSettingsGateSatisfied`, fail-closed), `preferencesOptions`, `accountLabels`

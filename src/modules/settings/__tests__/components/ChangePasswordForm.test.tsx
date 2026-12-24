@@ -185,6 +185,25 @@ describe('ChangePasswordForm', () => {
         expect(screen.queryByText('Password updated.')).not.toBeInTheDocument();
     });
 
+    test('given typed passwords and errors, when Clear is clicked, then everything is emptied and nothing is sent', async () => {
+        renderForm();
+        fillPasswords('old-secret', 'new-secret-1', 'different-1');
+        await submit();
+
+        expect(screen.getByText('Passwords do not match')).toBeInTheDocument();
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Clear'}));
+        });
+
+        expect(screen.getByLabelText(/^Current password/)).toHaveValue('');
+        expect(screen.getByLabelText(/^New password/)).toHaveValue('');
+        expect(screen.getByLabelText(/^Confirm new password/)).toHaveValue('');
+        expect(screen.queryByText('Passwords do not match')).not.toBeInTheDocument();
+        expect(mockReset).toHaveBeenCalledTimes(1);
+        expect(mockChangePassword).not.toHaveBeenCalled();
+    });
+
     test('given a wrong current password, when rendered, then the message lands on that input', () => {
         authState.error = {code: 'auth/wrong-password', message: 'Incorrect password'};
 
@@ -286,7 +305,7 @@ describe('ChangePasswordForm', () => {
         expect(css).toContain('flex:0 0 auto');
     });
 
-    test('given a form-level failure, when rendered, then the alert precedes the single action bar', () => {
+    test('given a form-level failure, when rendered, then the alert precedes the action bar', () => {
         authState.error = {code: 'auth/too-many-requests', message: 'Too many attempts'};
 
         renderForm();
@@ -296,7 +315,7 @@ describe('ChangePasswordForm', () => {
 
         expect(children.indexOf(screen.getByText('Too many attempts'))).toBeLessThan(children.indexOf(bar));
         expect(children[children.length - 1]).toBe(bar);
-        expect(bar.querySelectorAll('button')).toHaveLength(1);
+        expect(bar.querySelectorAll('button')).toHaveLength(2);
     });
 
     test('given a successful change, when rendered, then the success alert precedes the action bar', async () => {
@@ -311,14 +330,14 @@ describe('ChangePasswordForm', () => {
         expect(children[children.length - 1]).toBe(bar);
     });
 
-    test('given the password surface, when rendered, then Update password is the only action', () => {
+    test('given the password surface, when rendered, then the actions are Clear and Update password', () => {
         renderForm();
 
         expect(Array.from(actionBar().querySelectorAll('button')).map((button) => button.textContent)).toEqual([
+            'Clear',
             'Update password',
         ]);
         expect(screen.queryByRole('button', {name: 'Cancel'})).not.toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: 'Reset'})).not.toBeInTheDocument();
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 });

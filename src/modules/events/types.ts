@@ -41,7 +41,9 @@ export interface EventDisplayData {
     guestsWaiting: number;
     hasFloorMap: boolean;
     floorMapName: string;
+    /** Running right now. */
     isActive: boolean;
+    isPast: boolean;
 }
 
 // ── Component props ──
@@ -62,7 +64,6 @@ export interface EventCardProps {
     savingCategory?: boolean;
     onClick?: () => void;
     onEdit?: () => void;
-    onSetActive?: () => void;
     onDelete?: () => void;
     onCategoryChange?: (category: string) => void;
 }
@@ -90,15 +91,6 @@ export interface DeleteEventDialogProps {
     eventName: string;
     isSubmitting: boolean;
     submitError: string | null;
-    onClose: () => void;
-    onConfirm: () => void;
-}
-
-export interface ConfirmActivateDialogProps {
-    open: boolean;
-    activeEventName: string;
-    newEventName: string;
-    isSubmitting: boolean;
     onClose: () => void;
     onConfirm: () => void;
 }
@@ -135,7 +127,6 @@ export interface EventsCrudReturn {
     isFormOpen: boolean;
     editingEvent: Event | null;
     isSubmitting: boolean;
-    isActivating: boolean;
     isDeleting: boolean;
     deleteTarget: Event | null;
     createError: string | null;
@@ -148,16 +139,9 @@ export interface EventsCrudReturn {
     openDeleteDialog: (event: Event) => void;
     closeDeleteDialog: () => void;
     handleDeleteConfirm: () => void;
-    handleSetActive: (eventId: string) => void;
     handleCategoryChange: (eventId: string, category: string) => void;
     /** Event whose category is being saved from its card. */
     savingCategoryId: string | null;
     clearCreateError: () => void;
-    pendingActivateEventId: string | null;
-    activeEventToReplace: string;
-    newEventToActivate: string;
-    openActivateConfirm: (eventId: string, activeEventName: string, newEventName: string) => void;
-    closeActivateConfirm: () => void;
-    handleActivateConfirm: () => void;
     clearSuccessMessage: () => void;
 }

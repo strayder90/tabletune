@@ -9,7 +9,7 @@ import {resolveAuthFieldProps} from '@modules/settings/utils/authErrorMapping';
 import type {ChangeEmailFormProps} from '@modules/settings/types';
 
 /**
- * Change-email surface (rendered inside a `SettingsSectionCard`).
+ * Change-email surface (belongs inside a `SettingsPanel`).
  *
  * The current address is shown as read-only context above the form: the field
  * below it is a NEW address, and the user must be able to see what they are

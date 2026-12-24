@@ -578,7 +578,7 @@ interface Event {
     floorMapSnapshotId: string | null;
     floorMapName?: string;
     status: EventStatus;  // 'draft' | 'confirmed' | 'completed' | 'cancelled'
-    isActive?: boolean;   // drives dashboard active-event selection
+    isActive?: boolean;   // left over from hand-activated events, no longer used
     createdAt: string;
     updatedAt: string;
     // + optional display fields (category, visibility, entryPrice, tags, ...)
@@ -592,8 +592,8 @@ interface Event {
 - `getCuratedUpcomingEvents()` — removed; the dashboard no longer lists upcoming events (it is metrics / floor preview /
   activity feed only)
 - `sortEventsByPriority()`, `getEventTier()`, `getStatusLabel()`, `getStatusTone()` — removed
-- `getTodaysEvents()` — removed; active-event selection is now `selectActiveEvent()` (first event with
-  `isActive === true`, `cancelled`/`completed` treated as none)
+- `getTodaysEvents()` — removed; the current event is chosen by its times, with `selectCurrentEvent()` in
+  `src/utils/operations.ts`
 
 ### 4.3 — Dashboard Metric Cards (derived data)
 

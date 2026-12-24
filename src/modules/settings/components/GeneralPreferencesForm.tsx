@@ -1,59 +1,67 @@
-import {Box, MenuItem, Stack} from '@mui/material';
-import {CalendarMonthOutlined, PaymentsOutlined, PublicOutlined} from '@mui/icons-material';
+import {Box, Stack} from '@mui/material';
+import {CalendarMonthOutlined, PaymentsOutlined} from '@mui/icons-material';
 import {Controller} from 'react-hook-form';
 
-import FormField from '@modules/app/components/FormField';
+import PreferenceSelect from '@modules/settings/components/PreferenceSelect';
 import SettingsFormActions from '@modules/settings/components/SettingsFormActions';
-import {CURRENCY_OPTIONS, DATE_FORMAT_OPTIONS, TIMEZONE_OPTIONS} from '@modules/settings/constants/preferencesOptions';
+import TimezonePreference from '@modules/settings/components/TimezonePreference';
+import {CURRENCY_OPTIONS, DATE_FORMAT_OPTIONS} from '@modules/settings/constants/preferencesOptions';
 import {useGeneralPreferencesForm} from '@modules/settings/hooks/useGeneralPreferencesForm';
+import {panelFormSx} from '@modules/settings/styles/GradientPanel.styles';
 import type {GeneralPreferencesFormProps} from '@modules/settings/types';
 
-const PREFERENCE_FIELDS = [
-    {name: 'timezone', label: 'Timezone', Icon: PublicOutlined, options: TIMEZONE_OPTIONS},
+const SELECT_FIELDS = [
     {name: 'currency', label: 'Currency', Icon: PaymentsOutlined, options: CURRENCY_OPTIONS},
     {name: 'dateFormat', label: 'Date format', Icon: CalendarMonthOutlined, options: DATE_FORMAT_OPTIONS},
 ] as const;
 
 /**
- * General/Preferences surface (rendered inside a `SettingsSectionCard`).
+ * General/Preferences surface (rendered inside a `SettingsPanel`).
  *
- * Three allow-list selects — timezone, currency and date format — with no
- * free-text input anywhere: every persisted value is a member of the option
- * arrays the schema is derived from, so an unknown value can never be stored.
+ * Timezone is a searchable list; currency and date format are selects. All three
+ * accept only values from their list, so an unknown value can never be stored.
  *
- * The selects are MUI `Select`s (controlled components), so they are wired
- * through React Hook Form's `Controller` — the project's pattern for RHF +
- * `TextField select` — rather than through `register`'s uncontrolled ref.
+ * They are controlled MUI components, so they are wired through React Hook
+ * Form's `Controller` rather than through `register`'s uncontrolled ref.
  *
  * The language control is deliberately absent: there is no i18n layer, and a
  * control that persists nothing would be a lie (see `docs/settingsProgress.md`).
  */
 function GeneralPreferencesForm({user}: GeneralPreferencesFormProps): React.JSX.Element {
-    const {control, errors, onSubmit, isPending, submitError, isSaved} =
+    const {control, errors, onSubmit, isPending, submitError, isSaved, resetToDefaults} =
         useGeneralPreferencesForm(user);
 
     return (
-        <Box component='form' onSubmit={onSubmit} noValidate>
+        <Box component='form' onSubmit={onSubmit} noValidate sx={panelFormSx}>
             <Stack spacing={1.5}>
-                {PREFERENCE_FIELDS.map(({name, label, Icon, options}) => (
+                <Controller
+                    name='timezone'
+                    control={control}
+                    render={({field}) => (
+                        <TimezonePreference
+                            value={field.value}
+                            onChange={field.onChange}
+                            disabled={isPending}
+                            errorMessage={errors.timezone?.message}
+                        />
+                    )}
+                />
+                {SELECT_FIELDS.map(({name, label, Icon, options}) => (
                     <Controller
                         key={name}
                         name={name}
                         control={control}
                         render={({field}) => (
-                            <FormField
-                                select
+                            <PreferenceSelect
                                 label={label}
                                 Icon={Icon}
+                                iconColor='primary.main'
                                 disabled={isPending}
                                 error={Boolean(errors[name])}
                                 helperText={errors[name]?.message}
+                                options={options}
                                 {...field}
-                            >
-                                {options.map((option) => (
-                                    <MenuItem key={option.value} value={option.value}>{option.label}</MenuItem>
-                                ))}
-                            </FormField>
+                            />
                         )}
                     />
                 ))}
@@ -64,6 +72,8 @@ function GeneralPreferencesForm({user}: GeneralPreferencesFormProps): React.JSX.
                     saved={isSaved}
                     successMessage='Preferences saved.'
                     submitLabel='Save preferences'
+                    onReset={resetToDefaults}
+                    divided={false}
                 />
             </Stack>
         </Box>

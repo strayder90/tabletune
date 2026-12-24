@@ -1,6 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {
-    AlertTitle,
     Box,
     Button,
     Container,
@@ -25,7 +24,6 @@ import {useParams, useLocation} from 'react-router-dom';
 
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
-import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import {useFilterSheetSlotProps} from '@modules/app/hooks/useFilterSheetSlotProps';
 import MobileFilterButton from '@modules/app/components/MobileFilterButton';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
@@ -33,6 +31,7 @@ import PageLoadError from '@modules/app/components/PageLoadError';
 import {dialogSlotProps} from '@constants';
 import ListPagination from '@modules/app/components/ListPagination';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import OperationsTabs from '@modules/app/components/OperationsTabs';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
@@ -45,6 +44,7 @@ import {useTablesByVenue} from '@/hooks/tables.hooks';
 import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
 import CheckInReservationConfirmation from '@modules/reservations/components/CheckInReservationConfirmation';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {eventBookingDefaults} from '@/utils/operations';
 import {PermissionAction} from '@/utils/permission';
 import type {Reservation, Event} from '@/types/firestore';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
@@ -75,7 +75,8 @@ function ReservationsPage(): React.JSX.Element {
         workDate,
         setWorkDate,
         showEventFilter,
-        showPassedEventBanner,
+        mode,
+        operations,
         selectedEventId,
         setSelectedEventId,
         searchedData,
@@ -149,6 +150,7 @@ function ReservationsPage(): React.JSX.Element {
     const tableQuery = useTablesByVenue(isGeneralMode ? venueId : undefined);
     const floorQuery = useActiveFloorMap(isGeneralMode ? venueId : undefined, organizationId);
     const eventId = selectedEventId ?? '';
+    const selectedEvent = selectorEvents.find((event) => event.id === selectedEventId);
 
     // Check In mutation
     const checkInMutation = useUpdateReservation();
@@ -414,6 +416,11 @@ function ReservationsPage(): React.JSX.Element {
                 onToggleDrawer={toggleDrawer}
                 tools={(
                     <>
+                        {operations.showTabs && (
+                            <Box sx={{mb: 2}}>
+                                <OperationsTabs mode={mode} operations={operations} onChange={() => setPage(1)} />
+                            </Box>
+                        )}
                         {isMobile ? (
                             <Stack
                                 direction='row'
@@ -570,18 +577,6 @@ function ReservationsPage(): React.JSX.Element {
                 </SwipeableDrawer>
             )}
 
-            {/* Passed event — info banner */}
-            {showPassedEventBanner && (
-                <Container maxWidth='lg' sx={{pt: 0, pb: '8px'}}>
-                    <PageInfoBanner>
-                        <AlertTitle>The current event has already passed.</AlertTitle>
-                        <Typography variant='body2' sx={{color: 'textMuted'}}>
-                            Please adjust the event date or choose a different one.
-                        </Typography>
-                    </PageInfoBanner>
-                </Container>
-            )}
-
             {/* Event selected — empty reservations */}
             {(selectedEventId || isGeneralMode) && searchedData.length === 0 ? (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
@@ -666,6 +661,7 @@ function ReservationsPage(): React.JSX.Element {
                 venueId={venueId ?? ''}
                 organizationId={organizationId ?? ''}
                 existingReservation={editingReservation ?? undefined}
+                {...eventBookingDefaults(selectedEvent)}
             />}
 
             {/* Delete confirmation dialog */}

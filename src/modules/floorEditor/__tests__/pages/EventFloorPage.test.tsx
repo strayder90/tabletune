@@ -87,6 +87,11 @@ vi.mock('@modules/floorEditor/hooks/useAutoCreateFloorMap', () => ({
     useAutoCreateFloorMap: (...args: unknown[]) => mockUseAutoCreateFloorMap(...args),
 }));
 
+const mockHolds = vi.hoisted((): {current: unknown[]} => ({current: []}));
+vi.mock('@/hooks/useTableHolds', () => ({useDayToDayHolds: () => mockHolds.current}));
+
+vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'venue-1', organizationId: 'org-1', timeZone: 'UTC'})}));
+
 const mockUseEvent = vi.fn();
 
 vi.mock('@/hooks/events.hooks', () => ({

@@ -3,6 +3,7 @@ import {useForm} from 'react-hook-form';
 
 import {useUpdateUser} from '@/hooks/users.hooks';
 import {zodResolver} from '@/utils/zodResolver';
+import {DEFAULT_USER_PREFERENCES} from '@modules/settings/constants/preferencesOptions';
 import {generalPreferencesSchema} from '@modules/settings/forms/generalPreferencesSchema';
 import type {GeneralPreferencesFormValues} from '@modules/settings/forms/generalPreferencesSchema';
 import {resolveUserPreferences} from '@modules/settings/utils/resolveUserPreferences';
@@ -38,6 +39,7 @@ export function useGeneralPreferencesForm(user: AppUser): GeneralPreferencesForm
         register,
         control,
         handleSubmit,
+        reset,
         formState: {errors},
     } = useForm<GeneralPreferencesFormValues>({
         resolver: zodResolver(generalPreferencesSchema),
@@ -74,5 +76,16 @@ export function useGeneralPreferencesForm(user: AppUser): GeneralPreferencesForm
         }
     });
 
-    return {register, handleSubmit, errors, onSubmit, isPending, submitError, isSaved, control};
+    /** Selects the default preferences; they are stored on the next save. */
+    const resetToDefaults = (): void => {
+        if (inFlightRef.current) {
+            return;
+        }
+
+        reset(DEFAULT_USER_PREFERENCES);
+        setSubmitError(null);
+        setIsSaved(false);
+    };
+
+    return {register, handleSubmit, errors, onSubmit, isPending, submitError, isSaved, control, resetToDefaults};
 }

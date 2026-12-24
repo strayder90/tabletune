@@ -4,9 +4,9 @@ import {
     CURRENCY_OPTIONS,
     DATE_FORMAT_OPTIONS,
     DEFAULT_USER_PREFERENCES,
-    TIMEZONE_OPTIONS,
 } from '@modules/settings/constants/preferencesOptions';
 import {generalPreferencesSchema} from '@modules/settings/forms/generalPreferencesSchema';
+import {getVenueTimeZoneOptions} from '@/utils/venue-timezones';
 
 describe('generalPreferencesSchema', () => {
     test('given the documented defaults, when parsed, then they are accepted', () => {
@@ -19,19 +19,19 @@ describe('generalPreferencesSchema', () => {
         if (result.success) {
             expect(result.data).toEqual({
                 timezone: 'UTC',
-                currency: 'USD',
-                dateFormat: 'MMM D, YYYY',
+                currency: 'EUR',
+                dateFormat: 'DD/MM/YYYY',
             });
         }
     });
 
     test('given every selectable timezone, when parsed, then each is accepted', () => {
-        // GIVEN the full zone allow-list
+        // GIVEN the list the field offers, and a saved zone it no longer offers
         // WHEN each value is submitted on its own
-        // THEN the schema and the select can never disagree
-        for (const option of TIMEZONE_OPTIONS) {
+        // THEN the schema and the field can never disagree
+        for (const timezone of getVenueTimeZoneOptions('Asia/Tokyo')) {
             const result = generalPreferencesSchema.safeParse({
-                timezone: option.value,
+                timezone,
                 currency: 'USD',
                 dateFormat: 'MMM D, YYYY',
             });

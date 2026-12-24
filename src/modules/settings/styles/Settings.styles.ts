@@ -25,7 +25,7 @@ export function resolveAccent(token: AccentToken, theme: Theme): string {
     return accentColors[token];
 }
 
-/** Shared surface of the section cards on the settings sub-pages. */
+/** Plain card surface, used by `SecurityCard`. */
 export const settingsCardSx = {
     bgcolor: 'background.paper',
     borderRadius: 2.5,
@@ -33,16 +33,6 @@ export const settingsCardSx = {
     borderColor: 'borderPrimary',
     height: '100%',
     transition: 'border-color 0.2s, box-shadow 0.2s',
-};
-
-/**
- * Inner padding of a section card's content — shared by `SettingsSectionCard`
- * and the Profile form card so every settings section breathes identically.
- * (`&:last-child` overrides MUI's asymmetric bottom padding.)
- */
-export const settingsSectionContentSx = {
-    p: {xs: 2, md: 3},
-    '&:last-child': {pb: {xs: 2, md: 3}},
 };
 
 /**
@@ -64,7 +54,7 @@ export const comingSoonChipSx = {
 // from the events module. The shared settings exports above stay untouched.
 
 /** Divided action bar below the result alerts: one inline row from `xs`, right-aligned from `sm`. */
-export const settingsActionBarSx: SxProps<Theme> = {
+export const settingsActionBarSx = {
     display: 'flex',
     flexDirection: 'row',
     justifyContent: 'flex-end',
@@ -74,12 +64,14 @@ export const settingsActionBarSx: SxProps<Theme> = {
     borderColor: 'divider',
     mt: 1.5,
     pt: 1.5,
-};
+} as const;
 
-/** Settings actions share the row on mobile (equal flex) and keep natural widths from `sm`. */
+/** Settings actions share the row on mobile and keep natural widths from `sm`. A long label takes the room it needs instead of wrapping. */
 export const settingsActionButtonSx = {
     ...formButtonSx,
-    px: 2,
+    px: {xs: 1, sm: 2},
+    minWidth: 'max-content',
+    whiteSpace: 'nowrap',
     flex: {xs: 1, sm: '0 0 auto'},
 };
 

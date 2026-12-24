@@ -31,6 +31,7 @@ const mockEvent: EventDisplayData = {
     guestsWaiting: 12,
     hasFloorMap: false,
     isActive: false,
+    isPast: false,
 };
 
 const mockEventDraft: EventDisplayData = {
@@ -50,6 +51,7 @@ const mockEventDraft: EventDisplayData = {
     guestsWaiting: 0,
     hasFloorMap: true,
     isActive: false,
+    isPast: false,
 };
 
 const mockEventCancelled: EventDisplayData = {
@@ -69,12 +71,13 @@ const mockEventCancelled: EventDisplayData = {
     guestsWaiting: 0,
     hasFloorMap: false,
     isActive: false,
+    isPast: false,
 };
 
-function renderEventCard(event?: EventDisplayData, onClick?: () => void, onSetActive?: () => void) {
+function renderEventCard(event?: EventDisplayData, onClick?: () => void) {
     return render(
         <ThemeProvider>
-            <EventCard event={event ?? mockEvent} onClick={onClick} onSetActive={onSetActive} />
+            <EventCard event={event ?? mockEvent} onClick={onClick} />
         </ThemeProvider>,
     );
 }
@@ -104,7 +107,7 @@ describe('EventCard', () => {
         renderEventCard();
 
         expect(screen.getByText('Fri, Jun 26, 2099')).toBeInTheDocument();
-        expect(screen.getByText('22:00')).toBeInTheDocument();
+        expect(screen.getByText('22:00 – 04:00')).toBeInTheDocument();
         expect(screen.getByText('Entertainment')).toBeInTheDocument();
     });
 
@@ -207,47 +210,6 @@ describe('EventCard', () => {
         expect(onClick).toHaveBeenCalledTimes(1);
     });
 
-    test('menu shows Activate option when event is inactive', () => {
-        const inactiveEvent = {...mockEvent, isActive: false};
-        renderEventCard(inactiveEvent);
-
-        fireEvent.click(screen.getByLabelText('Event options'));
-
-        expect(screen.getByText('Activate')).toBeInTheDocument();
-        expect(screen.queryByText('Deactivate')).not.toBeInTheDocument();
-    });
-
-    test('menu shows Deactivate option when event is active', () => {
-        const activeEvent = {...mockEvent, isActive: true};
-        renderEventCard(activeEvent);
-
-        fireEvent.click(screen.getByLabelText('Event options'));
-
-        expect(screen.getByText('Deactivate')).toBeInTheDocument();
-        expect(screen.queryByText('Activate')).not.toBeInTheDocument();
-    });
-
-    test('calls onSetActive when Activate is clicked', () => {
-        const onSetActive = vi.fn();
-        renderEventCard(mockEvent, undefined, onSetActive);
-
-        fireEvent.click(screen.getByLabelText('Event options'));
-        fireEvent.click(screen.getByText('Activate'));
-
-        expect(onSetActive).toHaveBeenCalledTimes(1);
-    });
-
-    test('calls onSetActive when Deactivate is clicked', () => {
-        const onSetActive = vi.fn();
-        const activeEvent = {...mockEvent, isActive: true};
-        renderEventCard(activeEvent, undefined, onSetActive);
-
-        fireEvent.click(screen.getByLabelText('Event options'));
-        fireEvent.click(screen.getByText('Deactivate'));
-
-        expect(onSetActive).toHaveBeenCalledTimes(1);
-    });
-
     test('does not render Active chip when event is inactive', () => {
         renderEventCard(mockEvent);
 
@@ -259,84 +221,6 @@ describe('EventCard', () => {
         renderEventCard(activeEvent);
 
         expect(screen.getByText('Active')).toBeInTheDocument();
-    });
-
-    test('hides Activate menu item for past events', () => {
-        const pastEvent = {...mockEvent, dateIso: '2020-06-26', isActive: false};
-        renderEventCard(pastEvent);
-
-        fireEvent.click(screen.getByLabelText('Event options'));
-
-        expect(screen.queryByText('Activate')).not.toBeInTheDocument();
-        expect(screen.getByText('Edit')).toBeInTheDocument();
-        expect(screen.getByText('Delete')).toBeInTheDocument();
-    });
-
-    test('shows Activate menu item for future events', () => {
-        const futureEvent = {...mockEvent, dateIso: '2099-06-26', isActive: false};
-        renderEventCard(futureEvent);
-
-        fireEvent.click(screen.getByLabelText('Event options'));
-
-        expect(screen.getByText('Activate')).toBeInTheDocument();
-    });
-
-    test('shows Activate menu item for today events', () => {
-        const todayStr = new Date().toISOString().split('T')[0];
-        const todayEvent = {...mockEvent, dateIso: todayStr, isActive: false};
-        renderEventCard(todayEvent);
-
-        fireEvent.click(screen.getByLabelText('Event options'));
-
-        expect(screen.getByText('Activate')).toBeInTheDocument();
-    });
-
-    test('shows Deactivate for active event regardless of date', () => {
-        const pastActiveEvent = {...mockEvent, dateIso: '2020-06-26', isActive: true};
-        renderEventCard(pastActiveEvent);
-
-        fireEvent.click(screen.getByLabelText('Event options'));
-
-        expect(screen.getByText('Deactivate')).toBeInTheDocument();
-    });
-
-    test('shows StarBorder icon in menu', () => {
-        const inactiveEvent = {...mockEvent, isActive: false};
-        render(
-            <ThemeProvider>
-                <EventCard event={inactiveEvent} />
-            </ThemeProvider>,
-        );
-
-        fireEvent.click(screen.getByLabelText('Event options'));
-
-        expect(screen.getByText('Activate')).toBeInTheDocument();
-        // MUI Menu uses Portal so the icon renders outside container;
-        // verify the menu item is present with the icon text
-        const menuItem = screen.getByText('Activate').closest('li');
-        expect(menuItem).toBeInTheDocument();
-    });
-
-    test('glows red when event is active and date is in the past', () => {
-        renderEventCard({
-            ...mockEvent,
-            isActive: true,
-            dateIso: '2020-01-01',
-            date: {month: 'JAN', day: '1', accent: 'blue'},
-            dateTime: 'Wed, Jan 1, 2020',
-    entryPrice: '0',
-        });
-
-        const block = screen.getByTestId('event-date-block');
-        expect(getComputedStyle(block).boxShadow).toContain('rgba(239, 68, 68');
-        expect(getComputedStyle(block).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
-    });
-
-    test('does not glow red when active event is in the future', () => {
-        renderEventCard({...mockEvent, isActive: true});
-
-        const block = screen.getByTestId('event-date-block');
-        expect(getComputedStyle(block).boxShadow).toBe('');
     });
 
     test('explains the guest count on tap without opening the event', async () => {
@@ -453,7 +337,6 @@ describe('EventCard', () => {
 
             // THEN only the update entries remain
             expect(screen.getByText('Edit')).toBeInTheDocument();
-            expect(screen.getByText('Activate')).toBeInTheDocument();
             expect(screen.queryByText('Delete')).not.toBeInTheDocument();
         });
 

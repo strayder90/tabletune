@@ -1,7 +1,8 @@
 import React from 'react';
+import {LockOutlined} from '@mui/icons-material';
 
 import SettingsPageLayout from '@modules/settings/components/SettingsPageLayout';
-import SettingsSectionCard from '@modules/settings/components/SettingsSectionCard';
+import SettingsPanel from '@modules/settings/components/SettingsPanel';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import ChangePasswordForm from '@modules/settings/components/ChangePasswordForm';
@@ -19,9 +20,9 @@ function SecuritySettingsPage(): React.JSX.Element {
             hasError={isError || !profile}
             onRetry={() => { void refetch(); }}
         >
-            <SettingsSectionCard title='Password'>
+            <SettingsPanel title='Password' helper='Keep your account secure by updating your password.' Icon={LockOutlined}>
                 <ChangePasswordForm />
-            </SettingsSectionCard>
+            </SettingsPanel>
         </SettingsPageLayout>
     );
 }

@@ -48,14 +48,14 @@ describe('RestaurantBookingDialog', () => {
     it('shows no temporary dialog while loading, then opens the editor', () => {
         mocks.guestLoading = true;
         mocks.venueLoading = true;
-        const view = render(<RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />);
+        const view = render(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
 
         expect(screen.getByRole('progressbar', {name: 'Loading reservation'})).toBeInTheDocument();
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(screen.queryByText('Restaurant reservation')).not.toBeInTheDocument();
         mocks.guestLoading = false;
         mocks.venueLoading = false;
-        view.rerender(<RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />);
+        view.rerender(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
         expect(screen.getByText('table 08:00')).toBeInTheDocument();
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     });
@@ -63,28 +63,28 @@ describe('RestaurantBookingDialog', () => {
     it('waits for authentication and venue resolution before reporting missing access', () => {
         mocks.authInitialized = false;
         mocks.user = null;
-        const view = render(<RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />);
+        const view = render(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         mocks.authInitialized = true;
         mocks.user = {uid: 'user'};
         mocks.active = {...mocks.active, id: undefined, venuesResolved: false};
-        view.rerender(<RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />);
+        view.rerender(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         mocks.active = {...mocks.active, id: 'venue', venuesResolved: true};
-        view.rerender(<RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />);
+        view.rerender(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
         expect(screen.getByText('table 08:00')).toBeInTheDocument();
     });
 
     it('waits for guest data and reports a failed guest lookup', () => {
         mocks.guestLoading = true;
-        const view = render(<RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />);
+        const view = render(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         mocks.guestLoading = false;
         mocks.guestError = true;
-        view.rerender(<RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />);
+        view.rerender(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
         expect(screen.getByRole('alert')).toHaveTextContent('Guest details could not be loaded.');
         mocks.guestError = false;
     });

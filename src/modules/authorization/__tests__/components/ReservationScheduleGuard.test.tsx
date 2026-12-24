@@ -2,6 +2,7 @@ import {fireEvent, render, screen} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
+import {eventTimes} from '@/testing/eventTimes';
 import ReservationScheduleGuard from '@modules/authorization/components/ReservationScheduleGuard';
 
 const mocks = vi.hoisted(() => ({venue: vi.fn(), events: vi.fn(), retry: vi.fn(), can: vi.fn()}));
@@ -19,22 +20,31 @@ function TestRoutes({path = '/schedule'}: {path?: string}) {
     </Routes></MemoryRouter>;
 }
 
+const currentEvent = {id: 'event', status: 'confirmed', ...eventTimes()};
+
 describe('ReservationScheduleGuard', () => {
     beforeEach(() => {
-        mocks.venue.mockReturnValue({id: 'venue', organizationId: 'org', venuesResolved: true, dayToDayBusiness: false, refetchVenues: mocks.retry});
+        mocks.venue.mockReturnValue({id: 'venue', organizationId: 'org', venuesResolved: true, dayToDayBusiness: false, timeZone: 'UTC', refetchVenues: mocks.retry});
         mocks.events.mockReturnValue({data: [], refetch: mocks.retry});
         mocks.retry.mockReset();
         mocks.can.mockReset().mockReturnValue(true);
     });
 
     it('allows the schedule for an active event even when day-to-day operations are off', () => {
-        mocks.events.mockReturnValue({data: [{id: 'event', isActive: true, status: 'confirmed'}]});
+        mocks.events.mockReturnValue({data: [currentEvent]});
         render(<TestRoutes />);
         expect(screen.getByText('Schedule')).toBeInTheDocument();
     });
 
-    it('redirects a restaurant floor link to the schedule while an event is active', () => {
-        mocks.events.mockReturnValue({data: [{id: 'event', isActive: true, status: 'confirmed'}]});
+    it('keeps the restaurant floor open while an event runs at a day-to-day venue', () => {
+        mocks.venue.mockReturnValue({id: 'venue', organizationId: 'org', venuesResolved: true, dayToDayBusiness: true, timeZone: 'UTC'});
+        mocks.events.mockReturnValue({data: [currentEvent]});
+        render(<TestRoutes path='/operations/reservations/floor/floor' />);
+        expect(screen.getByText('Restaurant floor')).toBeInTheDocument();
+    });
+
+    it('redirects a restaurant floor link to the schedule when day-to-day operations are off', () => {
+        mocks.events.mockReturnValue({data: [currentEvent]});
         render(<TestRoutes path='/operations/reservations/floor/floor' />);
         expect(screen.getByText('Event schedule')).toBeInTheDocument();
         expect(screen.queryByText('Restaurant floor')).not.toBeInTheDocument();
@@ -47,7 +57,7 @@ describe('ReservationScheduleGuard', () => {
         unmount();
 
         mocks.can.mockImplementation((resource: string) => resource === 'reservations');
-        mocks.events.mockReturnValue({data: [{id: 'event', isActive: true, status: 'confirmed'}]});
+        mocks.events.mockReturnValue({data: [currentEvent]});
         render(<TestRoutes path='/operations/reservations/floor/floor' />);
         expect(screen.getByText('Reservations')).toBeInTheDocument();
     });

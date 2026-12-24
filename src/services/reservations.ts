@@ -217,6 +217,8 @@ export async function createReservation(data: CreateReservationInput): Promise<s
     try {
         return await writeReservationAtomically({create: data});
     } catch (error: unknown) {
+        if (error instanceof FirestoreServiceError && error.code === 'reservation/table-conflict') throw error;
+
         throw mapToFirestoreServiceError(error, 'Failed to create reservation');
     }
 }

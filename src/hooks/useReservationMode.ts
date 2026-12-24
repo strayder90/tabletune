@@ -1,23 +1,44 @@
+import {useMemo} from 'react';
+
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
-import {selectActiveEvent} from '@modules/dashboard/utils/dashboardOverview';
+import {useNow} from '@/hooks/useNow';
+import {getServicePhase, selectCancelledEvent, selectCurrentEvent, type VenueHours} from '@/utils/operations';
 
-/** An active event takes precedence over the venue's day-to-day setting. */
-export function useReservationMode() {
+/**
+ * What the active venue is doing by the clock: its day-to-day service and its current event.
+ * `activeEvent` is the confirmed event that is running, or else the next one. Nobody switches it on.
+ */
+export function useReservationMode(options?: {refetchInterval?: number}) {
     const venue = useActiveVenue();
-    const events = useEventsByVenue(venue.id, venue.organizationId);
-    const activeEvent = selectActiveEvent(events.data);
+    const events = useEventsByVenue(venue.id, venue.organizationId, options);
+    const now = useNow();
+    const {dayToDayBusiness, timeZone, serviceHours} = venue;
+    const hours = useMemo<VenueHours>(() => ({dayToDayBusiness, timeZone, serviceHours}), [dayToDayBusiness, timeZone, serviceHours]);
+    const {event: activeEvent, isLive: isEventLive} = useMemo(() => selectCurrentEvent(events.data, hours, now), [events.data, hours, now]);
+    const cancelledEvent = useMemo(() => selectCancelledEvent(events.data, hours, now), [events.data, hours, now]);
+    const servicePhase = useMemo(() => getServicePhase(hours, now), [hours, now]);
     const isResolved = venue.venuesResolved && (!venue.id || events.data !== undefined);
     const error = venue.venuesError || events.isError;
 
     return {
+        venueId: venue.id,
+        hours,
+        hasDayToDay: dayToDayBusiness === true,
         activeEvent,
+        /** Tonight's event if it was cancelled: the day-to-day service then simply goes on. */
+        cancelledEvent,
+        isEventLive,
+        servicePhase,
+        now,
         isResolved,
         error,
-        canOpenSchedule: isResolved && Boolean(activeEvent || venue.dayToDayBusiness),
+        canOpenSchedule: isResolved && Boolean(activeEvent || dayToDayBusiness),
         retry: () => {
             if (venue.venuesError) venue.refetchVenues();
             else void events.refetch();
         },
     };
 }
+
+export type ReservationMode = ReturnType<typeof useReservationMode>;

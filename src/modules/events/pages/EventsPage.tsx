@@ -26,6 +26,7 @@ import {searchFieldStyles} from '@utils/mui/searchFieldStyles';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
 import SuccessBanner from '@modules/app/components/SuccessBanner';
+import VenueTimeNotice from '@modules/app/components/VenueTimeNotice';
 import {dialogSlotProps} from '@constants';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -36,7 +37,6 @@ import EventCard from '@modules/events/components/EventCard';
 import LoadMoreButton from '@modules/events/components/LoadMoreButton';
 import EventFormDialog from '@modules/events/components/EventFormDialog';
 import DeleteEventDialog from '@modules/events/components/DeleteEventDialog';
-import ConfirmActivateDialog from '@modules/events/components/ConfirmActivateDialog';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import Can from '@modules/authorization/components/Can';
@@ -44,6 +44,7 @@ import {PermissionAction} from '@/utils/permission';
 import {useEventsCrud} from '@modules/events/hooks/useEventsCrud';
 import {useReservationsByVenue} from '@/hooks/reservations.hooks';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
+import {useNow} from '@/hooks/useNow';
 import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
 import {mapFirestoreEventsToDisplayData} from '@modules/events/utils/eventDisplayMapper';
 import {
@@ -95,7 +96,6 @@ function EventsPage(): React.JSX.Element {
     const {
         eventsQuery,
         isSubmitting,
-        isActivating,
         isDeleting,
         deleteTarget,
         deleteError,
@@ -109,15 +109,9 @@ function EventsPage(): React.JSX.Element {
         openDeleteDialog,
         closeDeleteDialog,
         handleDeleteConfirm,
-        handleSetActive,
         handleCategoryChange,
         savingCategoryId,
         clearCreateError,
-        pendingActivateEventId,
-        activeEventToReplace,
-        newEventToActivate,
-        closeActivateConfirm,
-        handleActivateConfirm,
         clearSuccessMessage,
         venuesError,
         handleRetry,
@@ -150,7 +144,8 @@ function EventsPage(): React.JSX.Element {
     const dialogOpen = isAddMode || isEditMode || isFormOpen;
     const editingEvent = isEditMode ? urlEditingEvent : isAddMode ? null : localEditingEvent;
 
-    const {id: activeVenueId, organizationId: activeOrgId, venues: activeVenues} = useActiveVenue();
+    const {id: activeVenueId, organizationId: activeOrgId, venues: activeVenues, dayToDayBusiness, timeZone, serviceHours} = useActiveVenue();
+    const now = useNow(60_000);
     const {data: reservations = []} = useReservationsByVenue(activeVenueId, activeOrgId);
     const {data: floorMaps = []} = useFloorMapsByVenue(activeVenueId, activeOrgId);
 
@@ -197,7 +192,7 @@ function EventsPage(): React.JSX.Element {
     // Convert Firestore Event[] to EventDisplayData[] with guest counts
     const allEvents = useMemo<EventDisplayData[]>(() => {
         const rawEvents = eventsQuery.data ?? [];
-        const events = mapFirestoreEventsToDisplayData(rawEvents, venueNameMap);
+        const events = mapFirestoreEventsToDisplayData(rawEvents, venueNameMap, {dayToDayBusiness, timeZone, serviceHours}, now);
 
         for (const evt of events) {
             const counts = guestCountMap[evt.id];
@@ -219,10 +214,10 @@ function EventsPage(): React.JSX.Element {
         }
 
         return events;
-    }, [eventsQuery.data, venueNameMap, guestCountMap, floorMapsByNameMap]);
+    }, [eventsQuery.data, venueNameMap, guestCountMap, floorMapsByNameMap, dayToDayBusiness, timeZone, serviceHours, now]);
 
     const tabFiltered = useMemo<EventDisplayData[]>(
-        () => filterEventsByTab(allEvents, activeTab, new Date()),
+        () => filterEventsByTab(allEvents, activeTab),
         [allEvents, activeTab]
     );
 
@@ -289,19 +284,6 @@ function EventsPage(): React.JSX.Element {
             }
         },
         [eventsQuery.data, openDeleteDialog]
-    );
-
-    const handleSetActiveFromCard = useCallback(
-        (displayEvent: EventDisplayData) => {
-            const firestoreEvent = eventsQuery.data?.find(
-                (e: Event) => e.id === displayEvent.id
-            );
-
-            if (firestoreEvent) {
-                handleSetActive(firestoreEvent.id);
-            }
-        },
-        [eventsQuery.data, handleSetActive]
     );
 
     const isEmpty = searchedEvents.length === 0;
@@ -497,12 +479,14 @@ function EventsPage(): React.JSX.Element {
                 </Container>
             )}
 
+            <Container maxWidth='lg' sx={{pt: 2.5, '&:empty': {display: 'none'}}}><VenueTimeNotice withLink /></Container>
+
             {activeTab === 'active' && isEmpty && !searchQuery && (
                 <Container maxWidth='lg' sx={{pt: 2.5}}>
                     <PageInfoBanner>
-                        <AlertTitle>No Active Events</AlertTitle>
+                        <AlertTitle>No event is running now</AlertTitle>
                         <Typography variant='body2' sx={{color: 'textMuted'}}>
-                            Activate an event to view it&#39;s data here.
+                            A confirmed event appears here by itself when it starts.
                         </Typography>
                     </PageInfoBanner>
                 </Container>
@@ -513,7 +497,7 @@ function EventsPage(): React.JSX.Element {
                     <EmptyListMessage icon={<EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />} title='No events found' description={<>{searchQuery
                             ? 'Try adjusting your search or filters to find what you\'re looking for.'
                             : activeTab === 'active'
-                                ? 'There are no active events to display in this section.'
+                                ? 'There is no running event to display in this section.'
                                 : 'There are no events to display in this section.'}</>} />
                 </Box>
             ) : (
@@ -525,7 +509,6 @@ function EventsPage(): React.JSX.Element {
                                     event={eventItem}
                                     onClick={() => handleEventClick(eventItem)}
                                     onEdit={() => handleEditEvent(eventItem)}
-                                    onSetActive={() => handleSetActiveFromCard(eventItem)}
                                     onDelete={() => handleDeleteFromCard(eventItem)}
                                     savingCategory={savingCategoryId === eventItem.id}
                                     onCategoryChange={(category) => handleCategoryChange(eventItem.id, category)}
@@ -573,16 +556,6 @@ function EventsPage(): React.JSX.Element {
                 submitError={deleteError}
                 onClose={closeDeleteDialog}
                 onConfirm={handleDeleteConfirm}
-            />
-
-            {/* ── Confirm Activate Dialog ── */}
-            <ConfirmActivateDialog
-                open={Boolean(pendingActivateEventId)}
-                activeEventName={activeEventToReplace}
-                newEventName={newEventToActivate}
-                isSubmitting={isActivating}
-                onClose={closeActivateConfirm}
-                onConfirm={handleActivateConfirm}
             />
 
             {/* No Floor Map Dialog */}

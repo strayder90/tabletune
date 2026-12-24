@@ -1,9 +1,9 @@
 import {collection, doc, getDocs, query, runTransaction, serverTimestamp, Timestamp, where} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import type {CreateReservationInput, CreateServiceReservationInput, ScheduleReservation, UpdateReservationInput, UpdateServiceReservationInput, Venue} from '@/types/firestore';
+import type {CreateReservationInput, CreateServiceReservationInput, Event, ScheduleReservation, UpdateReservationInput, UpdateServiceReservationInput, Venue} from '@/types/firestore';
 import {formatDocumentDates} from '@/utils/date-utils';
-import {ACTIVE_RESERVATION_STATUSES, bookingInterval, bookingsConflict, refreshBookingInterval, type TableBookingInterval} from '@/services/reservation-availability';
+import {ACTIVE_RESERVATION_STATUSES, bookingInterval, bookingsConflict, holdsSameTime, type TableBookingInterval} from '@/services/reservation-availability';
 import {FirestoreServiceError} from '@/services/errors';
 
 type Changes = UpdateReservationInput | UpdateServiceReservationInput;
@@ -120,6 +120,19 @@ export async function writeReservationAtomically(
             venue = {id: venueSnapshot.id, ...venueSnapshot.data()} as Venue;
         }
 
+        // An event booking keeps its table for as long as its event runs, so the event itself decides.
+        const events = new Map<string, Event | null>();
+        const intervalOf = async (booking: ScheduleReservation): Promise<TableBookingInterval | null> => {
+            const eventId = booking.bookingType === 'service' ? null : booking.eventId;
+
+            if (eventId && !events.has(eventId)) {
+                const eventSnapshot = await transaction.get(doc(db, 'events', eventId));
+                events.set(eventId, eventSnapshot.exists() ? formatDocumentDates({id: eventId, ...eventSnapshot.data()}) as Event : null);
+            }
+
+            return bookingInterval(booking, venue!, eventId ? events.get(eventId) : null);
+        };
+
         for (const tableId of tableIds) {
             const table = await transaction.get(doc(db, 'tables', tableId));
 
@@ -149,7 +162,7 @@ export async function writeReservationAtomically(
                     const booking = formatDocumentDates({id, ...bookingSnapshot.data()}) as ScheduleReservation;
 
                     if (booking.tableId !== tableId) continue;
-                    const interval = bookingInterval(booking, venue!);
+                    const interval = await intervalOf(booking);
 
                     if (interval) entries[id] = interval;
                 }
@@ -166,7 +179,7 @@ export async function writeReservationAtomically(
                     const booking = formatDocumentDates({id: item.id, ...item.data()}) as ScheduleReservation;
 
                     if (booking.tableId !== tableId) continue;
-                    const interval = bookingInterval(booking, venue!);
+                    const interval = await intervalOf(booking);
 
                     if (interval) entries[item.id] = interval;
                 }
@@ -179,14 +192,18 @@ export async function writeReservationAtomically(
             delete lock.entries[ref.id];
 
             if (after?.tableId === tableId) {
-                const interval = bookingInterval(after, venue!);
+                const interval = await intervalOf(after);
 
                 if (interval) {
                     const others = comparisons.get(tableId) ?? {};
+                    // A booking that keeps its table and time takes nothing new. Checking in must work even when
+                    // it already overlaps another one, for instance after the event moved.
+                    const held = before?.tableId === tableId ? await intervalOf(before) : null;
+                    const isUnchanged = held !== null && holdsSameTime(held, interval);
 
                     delete others[ref.id];
 
-                    if (Object.values(others).some((other) => bookingsConflict(interval, refreshBookingInterval(other, venue!)))) {
+                    if (!isUnchanged && Object.values(others).some((other) => bookingsConflict(interval, other))) {
                         throw new FirestoreServiceError('reservation/table-conflict', 'This table is already reserved during that time.');
                     }
 

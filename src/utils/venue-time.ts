@@ -45,6 +45,17 @@ export function instantToVenueParts(instant: string, timeZone: string): {date: s
     return localParts(new Date(instant), timeZone);
 }
 
+/** Both clocks when the venue's differs from the one on this device, otherwise `null`. */
+export function getVenueTimeGap(configured: string | undefined, now: number): {timeZone: string; venueTime: string; deviceTime: string} | null {
+    const {timeZone} = resolveVenueTimeZone(configured);
+    const venue = localParts(new Date(now), timeZone);
+    const device = localParts(new Date(now), resolveVenueTimeZone().timeZone);
+
+    if (venue.date === device.date && venue.time === device.time) return null;
+
+    return {timeZone, venueTime: venue.time, deviceTime: device.time};
+}
+
 export function getVenueToday(timeZone: string, now: Date = new Date()): string {
     return localParts(now, timeZone).date;
 }

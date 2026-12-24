@@ -1,10 +1,13 @@
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {renderHook} from '@testing-library/react';
+import {eventTimes, noonToday, openEveryDay} from '@/testing/eventTimes';
 import type {Event, FloorMap, GuestProfile, Reservation, Table, TableStatus} from '@/types/firestore';
 import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
 import {DASHBOARD_POLL_INTERVAL_MS} from '@modules/dashboard/utils/dashboardOverview';
 
 const mockUseActiveVenue = vi.hoisted(() => vi.fn());
+const mockUseAppSelector = vi.hoisted(() => vi.fn());
+const mockDayToDayHolds = vi.hoisted(() => [{id: 'dinner'}]);
 const mockUseEventsByVenue = vi.hoisted(() => vi.fn());
 const mockUseFloorMap = vi.hoisted(() => vi.fn());
 const mockUseEventFloorMap = vi.hoisted(() => vi.fn());
@@ -41,6 +44,12 @@ vi.mock('@/hooks/useTableStatusMap', () => ({
     useTableStatusMap: (...args: unknown[]) => mockUseTableStatusMap(...args),
 }));
 
+vi.mock('@/hooks/useTableHolds', () => ({
+    useDayToDayHolds: () => mockDayToDayHolds,
+}));
+
+vi.mock('@redux/hooks', () => ({useAppSelector: mockUseAppSelector, useAppDispatch: () => vi.fn()}));
+
 vi.mock('@/hooks/guests.hooks', () => ({
     useGuestsByOrganization: (...args: unknown[]) => mockUseGuestsByOrganization(...args),
 }));
@@ -55,11 +64,9 @@ const activeEvent: Event = {
     venueId: 'venue-1',
     name: 'Neon Night',
     description: '',
-    startDate: '2026-01-01T20:00:00.000Z',
-    endDate: '2026-01-02T04:00:00.000Z',
+    ...eventTimes(),
     floorMapSnapshotId: 'snap-1',
     status: 'confirmed',
-    isActive: true,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',
 };
@@ -169,13 +176,14 @@ describe('useDashboardOverview', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        mockUseActiveVenue.mockReturnValue({id: 'venue-1', organizationId: 'org-1', isLoading: false, venuesResolved: true});
+        mockUseActiveVenue.mockReturnValue({id: 'venue-1', organizationId: 'org-1', isLoading: false, venuesResolved: true, timeZone: 'UTC'});
         mockUseEventsByVenue.mockReturnValue(query<Event[]>([]));
         mockUseFloorMap.mockReturnValue(query<FloorMap | null>(null));
         mockUseEventFloorMap.mockReturnValue(query<{originalFloorMapId: string} | null>(null));
         mockUseReservationsByEvent.mockReturnValue(query<Reservation[]>([]));
         mockUseTablesByFloorMap.mockReturnValue(query<Table[]>([]));
         mockUseTableStatusMap.mockReturnValue({});
+        mockUseAppSelector.mockReturnValue(null);
         mockUseGuestsByOrganization.mockReturnValue(query<GuestProfile[]>([]));
     });
 
@@ -289,7 +297,7 @@ describe('useDashboardOverview', () => {
         expect(mockUseFloorMap).toHaveBeenCalledWith('map-orig', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(mockUseReservationsByEvent).toHaveBeenCalledWith('evt-1', 'org-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('venue-1', 'map-orig', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
-        expect(mockUseTableStatusMap).toHaveBeenCalledWith(reservations);
+        expect(mockUseTableStatusMap).toHaveBeenCalledWith(reservations, mockDayToDayHolds);
         expect(mockUseGuestsByOrganization).toHaveBeenCalledWith('org-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
 
         const metricById = new Map(result.current.metrics.map((m) => [m.id, m.value]));
@@ -368,6 +376,55 @@ describe('useDashboardOverview', () => {
 
         expect(result.current.floorMap?.id).toBe('map-orig');
         expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('venue-1', 'snap-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    });
+
+    test('counts tables that dinner guests still keep as taken for the event', () => {
+        mockUseEventsByVenue.mockReturnValue(query<Event[]>([activeEvent]));
+        renderHook(() => useDashboardOverview());
+
+        expect(mockUseTableStatusMap).toHaveBeenLastCalledWith([], mockDayToDayHolds);
+    });
+
+    describe('at a venue with day-to-day hours', () => {
+        const venue = (closes: string) => ({id: 'venue-1', organizationId: 'org-1', isLoading: false, venuesResolved: true,
+            timeZone: 'UTC', dayToDayBusiness: true, serviceHours: openEveryDay('08:00', closes)});
+
+        beforeEach(() => {
+            vi.setSystemTime(noonToday());
+            mockUseEventsByVenue.mockReturnValue(query<Event[]>([{...activeEvent, ...eventTimes(9)}]));
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        test('shows the day to day and loads no event data while working hours last', () => {
+            mockUseActiveVenue.mockReturnValue(venue('16:00'));
+            const {result} = renderHook(() => useDashboardOverview());
+
+            expect(result.current.operations).toMatchObject({tab: 'day', showTabs: true});
+            expect(result.current.activeEvent).toBeNull();
+            expect(mockUseReservationsByEvent).toHaveBeenLastCalledWith(undefined, undefined, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+        });
+
+        test('leaves only the event once working hours are over, whatever tab was picked', () => {
+            mockUseActiveVenue.mockReturnValue(venue('11:00'));
+            mockUseAppSelector.mockReturnValue({phase: 'venue-1:event', tab: 'day'});
+            const {result} = renderHook(() => useDashboardOverview());
+
+            expect(result.current.operations).toMatchObject({tab: 'event', isDayClosed: true});
+            expect(result.current.activeEvent?.id).toBe('evt-1');
+        });
+
+        test('stays on the day to day when tonight is cancelled, even with the next event picked elsewhere', () => {
+            mockUseActiveVenue.mockReturnValue(venue('11:00'));
+            mockUseEventsByVenue.mockReturnValue(query([{...activeEvent, ...eventTimes(4), status: 'cancelled'}, {...activeEvent, id: 'next', ...eventTimes(48)}]));
+            mockUseAppSelector.mockReturnValue({phase: 'venue-1:day:cancelled', tab: 'event'});
+            const {result} = renderHook(() => useDashboardOverview());
+
+            expect(result.current.operations).toMatchObject({tab: 'day', cancelledEvent: {id: 'evt-1'}});
+            expect(result.current.activeEvent).toBeNull();
+        });
     });
 
     test('switches to the newly selected venue', () => {

@@ -92,6 +92,7 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
 import type {DashboardMetricCard, UseDashboardOverviewResult} from '@modules/dashboard/types';
 import {DASHBOARD_POLL_INTERVAL_MS} from '@modules/dashboard/utils/dashboardOverview';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import {eventTimes} from '@/testing/eventTimes';
 import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
 import Dashboard from '@modules/dashboard/pages/Dashboard';
 
@@ -121,6 +122,8 @@ function makeMetric(overrides: Partial<DashboardMetricCard> & {id: string}): Das
 const emptyOverview: UseDashboardOverviewResult = {
     venueId: 'venue-1',
     dayToDayBusiness: true,
+    mode: {hours: {dayToDayBusiness: true, timeZone: 'UTC'}, now: Date.now(), isEventLive: false},
+    operations: {tab: 'day', event: null, setTab: vi.fn(), showTabs: false, isDayClosed: false, cancelledEvent: null},
     activeEvent: null,
     metrics: [
         makeMetric({id: 'metric-reservations', label: 'Reservations', value: '0'}),
@@ -138,17 +141,16 @@ const emptyOverview: UseDashboardOverviewResult = {
 
 const activeOverview: UseDashboardOverviewResult = {
     ...emptyOverview,
+    mode: {...emptyOverview.mode, isEventLive: true},
     activeEvent: {
         id: 'evt-1',
         organizationId: 'org-1',
         venueId: 'venue-1',
         name: 'Neon Night',
         description: '',
-        startDate: '2026-01-01T20:00:00.000Z',
-        endDate: '2026-01-02T04:00:00.000Z',
+        ...eventTimes(),
         floorMapSnapshotId: 'snap-1',
         status: 'confirmed',
-        isActive: true,
         createdAt: '2026-01-01T00:00:00.000Z',
         updatedAt: '2026-01-01T00:00:00.000Z',
     },
@@ -327,7 +329,7 @@ describe('Dashboard', () => {
         mockUseDashboardOverview.mockReturnValue({...emptyOverview, dayToDayBusiness: false});
         renderDashboard();
         expect(screen.queryByText('Restaurant service')).not.toBeInTheDocument();
-        expect(screen.getByRole('alert')).toHaveTextContent('No active event');
+        expect(screen.getByRole('alert')).toHaveTextContent('No upcoming event');
         expect(screen.getByRole('link', {name: 'Events'})).toHaveAttribute('href', '/operations/events');
     });
 
@@ -338,7 +340,7 @@ describe('Dashboard', () => {
         // "Overview" appears both as a heading and as the MobileBottomNav button
         expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);
         expect(screen.getByText('Restaurant service')).toBeInTheDocument();
-        expect(screen.queryByText('No active event')).not.toBeInTheDocument();
+        expect(screen.queryByText('No upcoming event')).not.toBeInTheDocument();
         expect(screen.queryByText('Average Occupancy')).not.toBeInTheDocument();
         // Feed header is gated on the active event — hidden in the empty state
         expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
@@ -352,7 +354,7 @@ describe('Dashboard', () => {
         expect(screen.queryByText('Neon Night')).not.toBeInTheDocument();
         expect(screen.queryByTestId('EventOutlinedIcon')).not.toBeInTheDocument();
         expect(screen.getByTestId('CalendarMonthOutlinedIcon')).toBeInTheDocument();
-        expect(screen.getByText(/Tonight's operations/)).toBeInTheDocument();
+        expect(screen.getByText(/Today's operations/)).toBeInTheDocument();
         expect(screen.queryByText(/snapshot/)).not.toBeInTheDocument();
     });
 
@@ -376,20 +378,57 @@ describe('Dashboard', () => {
         // "Reservations" appears as a stat card label and as the MobileBottomNav button
         expect(screen.getAllByText('Reservations').length).toBeGreaterThanOrEqual(1);
         expect(screen.queryByText('No data to show')).not.toBeInTheDocument();
-        expect(screen.queryByText('Activate an event to see tonight\'s operations here.')).not.toBeInTheDocument();
 
         // Header: event row (icon + name) and day row render; subtitle without "snapshot"
         // ('Neon Night' and the EventOutlined icon also appear in the LIVE STATUS card rows)
         expect(screen.getAllByText('Neon Night').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByTestId('EventOutlinedIcon').length).toBeGreaterThanOrEqual(1);
         expect(screen.getByTestId('CalendarMonthOutlinedIcon')).toBeInTheDocument();
-        expect(screen.getByText(/Tonight's operations/)).toBeInTheDocument();
+        expect(screen.getByText(/Today's operations/)).toBeInTheDocument();
         expect(screen.queryByText(/snapshot/)).not.toBeInTheDocument();
 
         // DOM order: event row precedes the day row (header instance, not the card row)
         const eventRow = screen.getAllByText('Neon Night')[0];
-        const dayRow = screen.getByText(/Tonight's operations/);
+        const dayRow = screen.getByText(/Today's operations/);
         expect(eventRow.compareDocumentPosition(dayRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    describe('day to day and event tabs', () => {
+        const setTab = vi.fn();
+        const upcoming = {...activeOverview.activeEvent!, ...eventTimes(48)};
+        const operations = {tab: 'day' as const, event: upcoming, setTab, showTabs: true, isDayClosed: false, cancelledEvent: null};
+
+        beforeEach(() => setTab.mockClear());
+
+        test('opens on the day to day and lets people look at the event ahead of time', () => {
+            mockUseDashboardOverview.mockReturnValue({...emptyOverview, operations});
+            renderDashboard();
+
+            expect(screen.getByRole('button', {name: /^Day to day/})).toHaveAttribute('aria-pressed', 'true');
+            fireEvent.click(screen.getByRole('button', {name: /^Event Neon Night/}));
+            expect(setTab).toHaveBeenCalledWith('event');
+        });
+
+        test('closes the day to day tab after working hours', () => {
+            mockUseDashboardOverview.mockReturnValue({
+                ...activeOverview, activeEvent: upcoming, mode: emptyOverview.mode, operations: {...operations, tab: 'event', isDayClosed: true},
+            });
+            renderDashboard();
+
+            expect(screen.getByRole('button', {name: /^Day to day/})).toBeDisabled();
+            // An event that has not started says when it does.
+            expect(screen.getByText(/^Starts .+ · \d{2}:\d{2}$/)).toBeInTheDocument();
+        });
+
+        test('keeps the day to day open and closes the event tab when tonight is cancelled', () => {
+            mockUseDashboardOverview.mockReturnValue({
+                ...emptyOverview, operations: {...operations, cancelledEvent: {...upcoming, name: 'Called Off', status: 'cancelled'}},
+            });
+            renderDashboard();
+
+            expect(screen.getByRole('button', {name: /^Event Called Off · Cancelled/})).toBeDisabled();
+            expect(screen.getByRole('button', {name: /^Day to day/})).toBeEnabled();
+        });
     });
 
     test('renders the two-column desktop layout grid when an active event exists', () => {
@@ -865,7 +904,7 @@ describe('Dashboard', () => {
         renderDashboard();
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
-        expect(screen.queryByText('No active event')).not.toBeInTheDocument();
+        expect(screen.queryByText('No upcoming event')).not.toBeInTheDocument();
         // LIVE STATUS card is gated behind the loading gate — hidden while the spinner shows
         expect(screen.queryByTestId('dashboard-live-status')).not.toBeInTheDocument();
         // Feed header is gated on the active event — hidden while the spinner shows
@@ -874,7 +913,7 @@ describe('Dashboard', () => {
 
         // Header row (Overview title, date subtitle) is gated on !isLoading — hidden while the spinner shows
         expect(screen.queryByTestId('dashboard-header-row')).not.toBeInTheDocument();
-        expect(screen.queryByText(/Tonight's operations/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Today's operations/)).not.toBeInTheDocument();
     });
 
     test('hides the header row and feed heading while the overview is loading even when the active event resolved', () => {
@@ -914,7 +953,7 @@ describe('Dashboard', () => {
 
         // Header stays intact alongside the error alert
         expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);
-        expect(screen.getByText(/Tonight's operations/)).toBeInTheDocument();
+        expect(screen.getByText(/Today's operations/)).toBeInTheDocument();
         // Feed header is gated on the active event — hidden in the error state
         expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
         expect(screen.queryByText('Real-time event operations and recent activity.')).not.toBeInTheDocument();

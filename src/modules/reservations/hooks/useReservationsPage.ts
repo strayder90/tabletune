@@ -1,11 +1,13 @@
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react';
 import {useNavigate, useSearchParams} from 'react-router-dom';
 import {useMediaQuery, useTheme} from '@mui/material';
 
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import {selectActiveEvent} from '@modules/dashboard/utils/dashboardOverview';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
+import {useOperationsTab} from '@/hooks/useOperationsTab';
+import {useReservationMode} from '@/hooks/useReservationMode';
+import {getEventPhase} from '@/utils/operations';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useServiceReservationsByVenue} from '@/hooks/reservations.hooks';
 import {useVenue} from '@/hooks/venues.hooks';
@@ -13,7 +15,7 @@ import {getVenueToday, resolveVenueTimeZone} from '@/utils/venue-time';
 import {useTablesByVenue} from '@/hooks/tables.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
-import {setReservationTab} from '@redux/reservations/ReservationsSlice';
+import {setReservationTab, type OperationsTab} from '@redux/reservations/ReservationsSlice';
 import {selectReservationTab} from '@redux/reservations/reservationsSelectors';
 import type {GuestProfile} from '@/types/firestore';
 import type {TabType, ReservationDisplayData, StatsData} from '@modules/reservations/types';
@@ -33,7 +35,6 @@ export function useReservationsPage() {
         venuesError,
         venuesResolved,
         refetchVenues,
-        dayToDayBusiness,
     } = useActiveVenue();
 
     // ORG SCOPE — the organization is the ACTIVE VENUE's owner uid, and for an
@@ -60,21 +61,15 @@ export function useReservationsPage() {
         refetch: refetchEvents,
     } = useEventsByVenue(venueId, orgId);
 
-    // Filter out past events — only show today & future (compare YYYY-MM-DD dates only)
-    const activeEvents = useMemo(
-        () =>
-            events?.filter((e) => {
-                // startDate is YYYY-MM-DD (from form)
-                if (!e.startDate) return false;
-                // Compare date-only: strip time from "today" for fair comparison
-                const today = new Date();
-                today.setHours(0, 0, 0, 0);
-                const [y, m, d] = e.startDate.split('T')[0]!.split('-').map(Number);
-                const eventDate = new Date(y, m - 1, d);
+    const mode = useReservationMode();
+    const operations = useOperationsTab(mode);
+    const {setTab: chooseTab} = operations;
+    const {hasDayToDay, activeEvent, hours, now} = mode;
 
-                return eventDate >= today;
-            }) ?? null,
-        [events]
+    // Only events that are running or still to come can be chosen.
+    const activeEvents = useMemo(
+        () => events?.filter((event) => getEventPhase(event, hours, now) !== 'past') ?? null,
+        [events, hours, now]
     );
 
     const {data: guests} = useGuestsByOrganization(orgId);
@@ -112,29 +107,17 @@ export function useReservationsPage() {
         }, {replace: true});
     }, [setSearchParams]);
 
-    // Keep active-event metadata available for the selector and past-event banner.
-    const activeEvent = useMemo(
-        () => selectActiveEvent(events),
-        [events]
-    );
+    // A link to one event, or to the restaurant list, wins over the tab the clock picks.
+    const linkedEventId = requestedEventId && events?.some((event) => event.id === requestedEventId) ? requestedEventId : null;
+    const isRestaurantLink = searchParams.get('mode') === 'restaurant';
+    const isGeneralMode = hasDayToDay && events !== undefined && (isRestaurantLink || (!linkedEventId && operations.tab === 'day'));
+    const selectedEventId = isGeneralMode || events === undefined ? null : linkedEventId ?? activeEvent?.id ?? null;
 
-    const previousActiveEventId = useRef<string | null | undefined>(undefined);
-    const activeEventId = activeEvent?.id ?? null;
-    const activeEventChanged = previousActiveEventId.current !== undefined && previousActiveEventId.current !== activeEventId;
-    const hasExplicitEvent = searchParams.get('mode') !== 'restaurant' &&
-        Boolean(requestedEventId && events?.some((event) => event.id === requestedEventId));
-    const isGeneralMode = dayToDayBusiness === true && events !== undefined && !activeEvent &&
-        (!hasExplicitEvent || activeEventChanged);
-    const selectedEventId = isGeneralMode || events === undefined ? null
-        : activeEventChanged || (searchParams.get('mode') === 'restaurant' && activeEventId) ? activeEventId
-        : events.some((event) => event.id === requestedEventId) ? requestedEventId : activeEventId;
-
-    useEffect(() => {
-        if (events === undefined) return;
-
-        if (activeEventChanged && requestedEventId) setSelectedEventId(null);
-        previousActiveEventId.current = activeEventId;
-    }, [events, activeEventChanged, activeEventId, requestedEventId, setSelectedEventId]);
+    /** Picking a tab by hand drops whatever the link asked for. */
+    const setTab = useCallback((tab: OperationsTab) => {
+        chooseTab(tab);
+        setSelectedEventId(null);
+    }, [chooseTab, setSelectedEventId]);
 
     // Reset selection when the chosen event no longer exists (e.g. it was
     // deleted/deactivated elsewhere mid-session). Check ALL events — a past
@@ -151,17 +134,6 @@ export function useReservationsPage() {
     const hasActiveEvent = Boolean(activeEvent);
     const hasUpcomingEvents = (activeEvents?.length ?? 0) > 0;
     const showEventFilter = !isGeneralMode && (hasActiveEvent || hasUpcomingEvents);
-
-    // True when an active event EXISTS but its startDate is before today (i.e.
-    // it did not survive the activeEvents >= today filter). activeEvents null
-    // (still loading) → false; activeEvents contains the active event
-    // (future/today active) → false; activeEvents empty + activeEvent exists
-    // → true (it must be past).
-    const isActiveEventPast = Boolean(activeEvent?.startDate) && (activeEvents
-        ? !activeEvents.some((e) => e.id === activeEvent?.id)
-        : false);
-
-    const showPassedEventBanner = isActiveEventPast && selectedEventId === activeEvent?.id;
 
     // Reservations query — by event or by venue fallback
     const {
@@ -384,8 +356,8 @@ export function useReservationsPage() {
         setWorkDate,
         hasActiveEvent,
         showEventFilter,
-        isActiveEventPast,
-        showPassedEventBanner,
+        mode,
+        operations: {...operations, tab: isGeneralMode ? 'day' as const : 'event' as const, setTab},
 
         // Reservations
         reservations,

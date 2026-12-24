@@ -71,7 +71,7 @@ function isUsZone(zone: string): boolean {
         zone.startsWith('America/Kentucky/') || zone.startsWith('America/North_Dakota/') || zone.startsWith('US/');
 }
 
-function isValidZone(zone: string): boolean {
+export function isValidZone(zone: string): boolean {
     return !resolveVenueTimeZone(zone).isFallback;
 }
 

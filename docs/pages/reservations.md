@@ -79,7 +79,7 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   Details show Reserved for pending or confirmed bookings. Operators with update access can check in an assigned
   reservation with Check. Unassigned bookings have no Check action. Schedule blocks use blue for reserved and orange for occupied. The floor shows the day's
   table statuses during assignment and checks the selected booking's time for conflicts. Floor reservation details
-  do not offer Add reservation.
+  offer Add reservation, because a table can be booked more than once a day.
 - `/operations/reservations?mode=restaurant` → restaurant bookings in the list. Add and edit use the shared
   service editor without an event. Details open the assigned table on its floor with a red highlight.
   Clicking that table or choosing Check opens a confirmation with the guest and table. Edit offers Delete
@@ -104,7 +104,7 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   Restaurant list add/edit forms show one Tag field alongside Reserved by. New list bookings save as Waiting,
   and edits preserve the existing status. Floor add/edit forms offer Tag above Status and Reserved by.
   A new booking on a table saves as Pending and appears in the Pending card on the reservations list.
-  The list opens the active event when one exists. Without one, Day to day operations on the venue enables restaurant bookings.
+  The list has the tabs Day to day and Event and opens the one that fits the time of day, see [Which mode applies](restaurant-schedule.md#which-mode-applies).
   Work date defaults to today in the venue timezone. Use the date picker or day arrows beside Search to filter
   restaurant rows and status counts. Search stays within the selected work date. Event views retain their event dates.
   Restaurant mode hides the event selector. Event views show it when events are available and hide Work date.
@@ -116,9 +116,9 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   Configure venue timezone and service hours in the venue form. Day, week and month views use service dates.
   Assigned service bookings can be moved or resized when the operator has UPDATE permission. Arrival-only bookings,
   including events, use a short visual marker without storing an end. Event entries without a usable time or visible
-  table appear in a separate notice. Unassigned active-event bookings appear in Assign reservations. With an active event, the schedule shows only that event and its original floor.
-  Otherwise it shows only restaurant service. Switching does not move or change reservations.
-  Add Reservation opens the event form in place for the active event. Event bookings can be dragged to a free table
+  table appear in a separate notice. Unassigned bookings of the event appear in Assign reservations. The Event tab shows only that event and its floor,
+  the Day to day tab only restaurant service. Switching does not move or change reservations.
+  On the Event tab, Add Reservation opens the event form in place. Event bookings can be dragged to a free table
   and time. A table already assigned in that event is unavailable regardless of arrival time.
   Restaurant floor and schedule statuses use the selected work date only. Checked-in bookings remain on their
   original date when navigating between days.
@@ -487,10 +487,9 @@ The floor-plan page has its own inline check-in confirmation dialog. It follows 
 
 ### Restaurant and event selection
 
-The bare route selects the active event when one exists. Without an active event it opens restaurant service.
-An explicit `eventId` selects event-scoped bookings, and `mode=restaurant` opens day-to-day bookings.
-Active events remain available in the selector, including past active events.
-The event selector lists events only. The explicit `mode=restaurant` route opens day-to-day bookings.
+The bare route follows the tab (Day to day or Event) that fits the time of day, see [Which mode applies](restaurant-schedule.md#which-mode-applies).
+An explicit `eventId` selects event-scoped bookings, and `mode=restaurant` opens day-to-day bookings; choosing a tab removes
+both. The event selector lists events only.
 
 ### Status-Card Filtering
 
@@ -772,20 +771,15 @@ Creates Reservation document with auto-ID. No table doc mutation.
 
 The dropdown is hidden in restaurant mode. In event mode its visibility follows the venue's event state:
 
-- **Hidden** when there is neither an active event nor any upcoming event (i.e. empty events, or only past
-  inactive events). In that case the sm+ tools row shows only Search + Add Reservation; the mobile sheet omits the
+- **Hidden** when there is neither a running nor an upcoming event. In that case the sm+ tools row shows only Search + Add Reservation; the mobile sheet omits the
   event row and keeps only the search field (with Add Reservation in the header).
-- **Shown** when an active event exists OR any upcoming event exists.
-- **Past-but-active event:** the event is appended to the option list when absent from the future/today options,
-  so it can still be selected.
-- Downstream data gating relies on `selectedEventId` alone (not on the filtered event list) so past-active
+- **Shown** when an event is running or upcoming.
+- **Event that started yesterday and still runs:** it is appended to the option list when absent from the future/today
+  options, so it can still be selected.
+- Downstream data gating relies on `selectedEventId` alone (not on the filtered event list) so its
   reservations render even though the filtered `events` list is empty.
-- **Past-but-active selected event shows an info banner:** when the selected/current event has already passed,
-  an info banner reads "The current event has already passed. Please adjust the event date or choose a different
-  one." above the reservations. It disappears when the user selects a different (upcoming) event.
 
-The hook exposes `hasActiveEvent`, `showEventFilter`, `isActiveEventPast`, and `showPassedEventBanner` to drive this
-without duplicating the event-filtering logic in the page.
+The hook exposes `hasActiveEvent` and `showEventFilter` to drive this without duplicating the event-filtering logic in the page.
 
 ## Dependencies
 
@@ -800,9 +794,9 @@ without duplicating the event-filtering logic in the page.
 | Query keys | `src/hooks/queryKeys.ts`                              | `reservationKeys` factory                                                                           |
 | Table sync | `src/services/tables.ts`                              | Referenced for table updates in batch writes                                                        |
 
-The schedule and restaurant floor routes are available with an active event or with Day to day operations enabled. The schedule uses the active event floor and bookings when an event is active, and returns to restaurant bookings after deactivation if the setting is enabled. No bookings are moved between contexts.
+The schedule route is available with a running or upcoming event or with Day to day operations enabled, the restaurant floor with Day to day operations enabled. No bookings are moved between the two.
 
-The Assign reservations picker includes unassigned bookings for the active event. Selecting one opens its details and the event table assignment flow. Event bookings with an assigned table outside the visible floor or an unusable arrival time remain in the notice.
+The Assign reservations picker includes unassigned bookings of the event on the Event tab. Selecting one opens its details and the event table assignment flow. Event bookings with an assigned table outside the visible floor or an unusable arrival time remain in the notice.
 
 ## Status lifecycle
 

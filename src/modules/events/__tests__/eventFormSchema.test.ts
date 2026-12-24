@@ -6,6 +6,7 @@ const validFormData = {
     description: 'A test event',
     startDate: '2026-06-15',
     startTime: '20:00',
+    endTime: '06:00',
     entryPrice: '0',
     status: 'draft',
     category: '',

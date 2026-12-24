@@ -10,7 +10,6 @@ import {
     countFloorStatuses,
     formatRelativeTime,
     getActivityTime,
-    selectActiveEvent,
     TABLE_STATUS_LABELS,
 } from '@modules/dashboard/utils/dashboardOverview';
 
@@ -81,40 +80,6 @@ describe('ACTIVE_RESERVATION_STATUSES', () => {
             'checked_in',
             'waiting',
         ]);
-    });
-});
-
-describe('selectActiveEvent', () => {
-    test('returns the event flagged isActive', () => {
-        const events = [
-            makeEvent({id: 'evt-1', isActive: false}),
-            makeEvent({id: 'evt-2', isActive: true, name: 'Active Night'}),
-        ];
-        expect(selectActiveEvent(events)?.id).toBe('evt-2');
-    });
-
-    test('returns null when no event is active', () => {
-        const events = [makeEvent({id: 'evt-1', isActive: false})];
-        expect(selectActiveEvent(events)).toBeNull();
-    });
-
-    test('returns null for undefined events', () => {
-        expect(selectActiveEvent(undefined)).toBeNull();
-    });
-
-    test('returns null when the active event is cancelled', () => {
-        const events = [makeEvent({id: 'evt-1', isActive: true, status: 'cancelled'})];
-        expect(selectActiveEvent(events)).toBeNull();
-    });
-
-    test('returns null when the active event is completed', () => {
-        const events = [makeEvent({id: 'evt-1', isActive: true, status: 'completed'})];
-        expect(selectActiveEvent(events)).toBeNull();
-    });
-
-    test('returns the event when active and status is confirmed', () => {
-        const events = [makeEvent({id: 'evt-1', isActive: true, status: 'confirmed'})];
-        expect(selectActiveEvent(events)?.id).toBe('evt-1');
     });
 });
 

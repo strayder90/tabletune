@@ -19,6 +19,7 @@ import MapOutlined from '@mui/icons-material/MapOutlined';
 import SearchInput from '@modules/app/components/SearchInput';
 import FloorPlanPageShell from '@modules/floorEditor/components/FloorPlanPageShell';
 import PageLoadError from '@modules/app/components/PageLoadError';
+import FloorPlanNotice from '@modules/floorEditor/components/FloorPlanNotice';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import ListPagination from '@modules/app/components/ListPagination';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
@@ -42,7 +43,10 @@ import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewpor
 import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout';
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 import {getOnFloorMapTables} from '@modules/floorEditor/utils/tableUtils';
+import {useActiveVenue} from '@/hooks/useActiveVenue';
+import {useDayToDayHolds} from '@/hooks/useTableHolds';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
+import {describeDayToDayHold, eventBookingDefaults} from '@/utils/operations';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import TableCard from '@modules/tables/components/TableCard';
@@ -154,7 +158,10 @@ function EventAllTablesPage(): React.JSX.Element {
     const canUpdateReservation = can('reservations', PermissionAction.UPDATE);
 
     // Derive per-event table status from reservations (not from table doc)
-    const tableStatusOverride = useTableStatusMap(reservations);
+    const {timeZone} = useActiveVenue();
+    const dayToDayHolds = useDayToDayHolds(event);
+    const tableStatusOverride = useTableStatusMap(reservations, dayToDayHolds);
+    const [notice, setNotice] = useState<string | null>(null);
 
     // Resolve org ID for guest lookup
     const pageOrganizationId = event?.organizationId ?? '';
@@ -319,6 +326,14 @@ function EventAllTablesPage(): React.JSX.Element {
                 return;
             }
 
+            const dayToDayHold = dayToDayHolds.find((item) => item.tableId === tableId);
+
+            if (dayToDayHold) {
+                setNotice(describeDayToDayHold(tableLabel, dayToDayHold, {timeZone}));
+
+                return;
+            }
+
             // ── Free table: CREATE opens the create form ──
             // A table with no active reservation has nothing to show in a read
             // view, so the only meaningful outcome is the create form — which
@@ -340,7 +355,7 @@ function EventAllTablesPage(): React.JSX.Element {
                 existingReservation: existing,
             });
         },
-        [tables, reservations, canCreateReservation, canUpdateReservation]
+        [tables, reservations, dayToDayHolds, timeZone, canCreateReservation, canUpdateReservation]
     );
 
     // This route is gated on `tables` READ, but the reservation dialog it opens
@@ -797,6 +812,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                 venueId={venueId}
                                 organizationId={organizationId}
                                 existingReservation={selectedReservationTable.existingReservation}
+                                {...eventBookingDefaults(event)}
                                 readOnly={isFormReadOnly}
                             />
                         )}
@@ -822,6 +838,7 @@ function EventAllTablesPage(): React.JSX.Element {
                         />
                     </Box>
                 )}
+            <FloorPlanNotice message={notice} onClose={() => setNotice(null)} />
         </FloorPlanPageShell>
     );
 }

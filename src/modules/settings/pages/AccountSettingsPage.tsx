@@ -1,7 +1,8 @@
 import React from 'react';
+import {ArticleOutlined} from '@mui/icons-material';
 
 import SettingsPageLayout from '@modules/settings/components/SettingsPageLayout';
-import SettingsSectionCard from '@modules/settings/components/SettingsSectionCard';
+import SettingsPanel from '@modules/settings/components/SettingsPanel';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import AccountOverviewCard from '@modules/settings/components/AccountOverviewCard';
@@ -29,14 +30,14 @@ function AccountSettingsPage(): React.JSX.Element {
             {profile && (
                 <>
                     <AccountProfileForm user={profile} />
-                    <SettingsSectionCard title='Account details'>
+                    <SettingsPanel title='Account details' helper='Your account information.' Icon={ArticleOutlined}>
                         <AccountOverviewCard
                             user={profile}
                             customRoleName={role && !role.kind ? role.name : undefined}
                             organizationName={organization?.name}
                             venueNames={venues?.map((venue) => venue.name)}
                         />
-                    </SettingsSectionCard>
+                    </SettingsPanel>
                 </>
             )}
         </SettingsPageLayout>

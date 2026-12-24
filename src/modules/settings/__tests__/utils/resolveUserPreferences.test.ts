@@ -16,14 +16,14 @@ describe('resolveUserPreferences', () => {
 
     test('given a partially stored profile, when resolved, then only the missing fields fall back', () => {
         // GIVEN only a currency was ever stored
-        const preferences: UserPreferences = {currency: 'EUR'};
+        const preferences: UserPreferences = {currency: 'GBP'};
 
         // WHEN it is resolved
         // THEN the stored value is kept and the rest default
         expect(resolveUserPreferences(preferences)).toEqual({
             timezone: 'UTC',
-            currency: 'EUR',
-            dateFormat: 'MMM D, YYYY',
+            currency: 'GBP',
+            dateFormat: 'DD/MM/YYYY',
         });
     });
 
@@ -58,22 +58,22 @@ describe('resolveUserPreferences', () => {
     });
 
     test('given an unrecognised currency, when resolved, then only the currency falls back', () => {
-        const preferences = {timezone: 'Europe/London', currency: 'XYZ', dateFormat: 'DD/MM/YYYY'};
+        const preferences = {timezone: 'Europe/London', currency: 'XYZ', dateFormat: 'YYYY-MM-DD'};
 
         expect(resolveUserPreferences(preferences)).toEqual({
             timezone: 'Europe/London',
-            currency: 'USD',
-            dateFormat: 'DD/MM/YYYY',
+            currency: 'EUR',
+            dateFormat: 'YYYY-MM-DD',
         });
     });
 
     test('given an unrecognised date format, when resolved, then only the format falls back', () => {
-        const preferences = {timezone: 'Europe/Berlin', currency: 'EUR', dateFormat: 'JULIAN'};
+        const preferences = {timezone: 'Europe/Berlin', currency: 'GBP', dateFormat: 'JULIAN'};
 
         expect(resolveUserPreferences(preferences)).toEqual({
             timezone: 'Europe/Berlin',
-            currency: 'EUR',
-            dateFormat: 'MMM D, YYYY',
+            currency: 'GBP',
+            dateFormat: 'DD/MM/YYYY',
         });
     });
 

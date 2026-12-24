@@ -1,33 +1,5 @@
-import type {CurrencyValue, DateFormatValue, TimezoneValue, UserPreferences} from '@/types/firestore';
+import type {CurrencyValue, DateFormatValue, UserPreferences} from '@/types/firestore';
 import type {PreferenceOption} from '@modules/settings/types';
-
-/**
- * Timezone allow-list for the General/Preferences surface. Every member of
- * `TimezoneValue` appears exactly once (the option list is the single source of
- * truth for the select and for `resolveUserPreferences`' membership check).
- *
- * Labels stay short — a zone abbreviation hint only, no city duplicates.
- */
-export const TIMEZONE_OPTIONS: readonly PreferenceOption<TimezoneValue>[] = [
-    {value: 'UTC', label: 'UTC'},
-    {value: 'America/New_York', label: 'New York (EST/EDT)'},
-    {value: 'America/Chicago', label: 'Chicago (CST/CDT)'},
-    {value: 'America/Denver', label: 'Denver (MST/MDT)'},
-    {value: 'America/Los_Angeles', label: 'Los Angeles (PST/PDT)'},
-    {value: 'America/Sao_Paulo', label: 'São Paulo (BRT)'},
-    {value: 'Europe/London', label: 'London (GMT/BST)'},
-    {value: 'Europe/Paris', label: 'Paris (CET/CEST)'},
-    {value: 'Europe/Berlin', label: 'Berlin (CET/CEST)'},
-    {value: 'Europe/Madrid', label: 'Madrid (CET/CEST)'},
-    {value: 'Africa/Cairo', label: 'Cairo (EET)'},
-    {value: 'Asia/Dubai', label: 'Dubai (GST)'},
-    {value: 'Asia/Karachi', label: 'Karachi (PKT)'},
-    {value: 'Asia/Kolkata', label: 'Kolkata (IST)'},
-    {value: 'Asia/Bangkok', label: 'Bangkok (ICT)'},
-    {value: 'Asia/Singapore', label: 'Singapore (SGT)'},
-    {value: 'Asia/Tokyo', label: 'Tokyo (JST)'},
-    {value: 'Australia/Sydney', label: 'Sydney (AEST/AEDT)'},
-];
 
 /** Currency allow-list for the General/Preferences surface (ISO-4217 codes). */
 export const CURRENCY_OPTIONS: readonly PreferenceOption<CurrencyValue>[] = [
@@ -58,13 +30,12 @@ export const DATE_FORMAT_OPTIONS: readonly PreferenceOption<DateFormatValue>[] =
 
 /**
  * Fallback preferences — used when a stored preference is absent **or is not a
- * recognised allow-list value**. `dateFormat` matches the format the app
- * already hardcodes (`src/utils/date-utils.ts`), currency matches existing
- * test data, and `UTC` is the timezone default (the app applies none of them
- * globally yet — see `docs/settingsProgress.md` §6).
+ * recognised allow-list value** — and what Reset on the General page selects.
+ * The app applies none of them globally yet: dates still use the format
+ * hardcoded in `src/utils/date-utils.ts`.
  */
 export const DEFAULT_USER_PREFERENCES: Required<UserPreferences> = {
     timezone: 'UTC',
-    currency: 'USD',
-    dateFormat: 'MMM D, YYYY',
+    currency: 'EUR',
+    dateFormat: 'DD/MM/YYYY',
 };
