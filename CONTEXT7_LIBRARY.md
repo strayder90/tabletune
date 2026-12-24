@@ -37,10 +37,7 @@ Use this file as the canonical library-ID map for Context7 lookups in this proje
 | `autoprefixer`                                                                                                | `10.7.1`            | `/postcss/autoprefixer`                        | Default  | CSS vendor prefix PostCSS plugin                          |
 | `@babel/core`, `@babel/eslint-parser`, `@babel/preset-env`, `@babel/preset-react`, `@babel/preset-typescript` | `8.1.9 / 8.1.8 / 8.1.5 / 8.1.5 / 8.1.8` | `/babel/babel`                                 | Default  | JavaScript compiler / build toolchain + ESLint parser     |
 | `redux-persist`                                                                                               | `6.0.0`             | `/rt2zz/redux-persist`                         | Default  | Store persistence docs                                    |
-| `react-datepicker`                                                                                            | `9.1.0`             | `/hacker0x01/react-datepicker`                 | Default  | Date picker component                                     |
-| `react-toastify`                                                                                              | `11.2.0`            | `/fkhadra/react-toastify`                      | Default  | Toast notifications                                       |
 | `eslint-plugin-react-refresh`                                                                                 | `0.5.8`             | *(no direct Context7 match)*                   | Unmapped | React Fast Refresh lint rule                              |
-| `eslint-plugin-jest`                                                                                          | `29.18.2`           | `/jestjs/jest`                                 | Default  | Jest test lint rules                                      |
 | `firebase-tools`, `firebase-admin`, `@firebase/rules-unit-testing` | `16.0.1 / 14.7.0 / 6.0.0` | *(no direct Context7 match)* | Unmapped | Firebase CLI, Admin SDK and emulator tests |
 | `fallow` | `3.59.1` | *(no direct Context7 match)* | Unmapped | Duplication checks |
 

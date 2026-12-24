@@ -218,6 +218,21 @@ export function getServicePhase(venue: VenueHours, now: number): ServicePhase {
     }
 }
 
+/** Whether the venue has opened for a new working day since the event began, as when last night's party is still going. */
+export function hasOpenedSince(event: EventTimes, venue: VenueHours, now: number): boolean {
+    const zoned = withTimeZone(venue);
+    const window = getEventWindow(event, zoned);
+
+    try {
+        const opening = serviceStarts(zoned, getVenueServiceDate(zoned, new Date(now)))[0];
+
+        // A venue that never closes also starts a new working day at midnight, but nobody opened the door.
+        return window !== null && opening !== undefined && window.start < opening && opening <= now && getServicePhase(zoned, opening - 1) !== 'open';
+    } catch {
+        return false;
+    }
+}
+
 /** When a day-to-day booking is planned to end. */
 export function getServiceBookingEnd(booking: Pick<ServiceReservation, 'startsAt' | 'endsAt'>): number {
     return booking.endsAt ? Date.parse(booking.endsAt) : Date.parse(booking.startsAt) + DEFAULT_STAY_MS;
@@ -309,20 +324,6 @@ export function getServiceHoldEnd(booking: ServiceReservation, forEvent: boolean
 /** Clock time of an instant at the venue, such as `21:00`. */
 export function formatVenueTime(instant: number, venue: VenueHours): string {
     return instantToVenueParts(new Date(instant).toISOString(), withTimeZone(venue).timeZone).time;
-}
-
-/** When an event takes place, as short as possible: `Live now`, `21:00` today, or `Fri, Dec 26 · 21:00`. */
-export function describeEventTime(event: EventTimes, venue: VenueHours, now: number): string {
-    if (getEventPhase(event, venue, now) === 'live') return 'Live now';
-
-    const date = event.startDate.slice(0, 10);
-    const time = event.startDate.slice(11, 16);
-
-    if ([date, getEventNight(event, venue)].includes(getVenueToday(withTimeZone(venue).timeZone, new Date(now)))) return time;
-
-    const day = new Intl.DateTimeFormat('en-US', {weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC'}).format(new Date(`${date}T00:00:00Z`));
-
-    return time ? `${day} · ${time}` : day;
 }
 
 /** Today's working hours in a few words: `Opens 08:00`, `Open until 16:00` or `Closed`. */

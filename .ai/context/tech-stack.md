@@ -29,7 +29,6 @@
 | Styling           | sass                           | ^1.90.0          |
 | Canvas            | konva                          | ^10.3.0          |
 | Canvas React      | react-konva                    | ^19.2.4          |
-| Notifications     | react-toastify                 | ^11.0.5          |
 | PWA               | vite-plugin-pwa                | ^2.0.0           |
 | PWA Assets        | @vite-pwa/assets-generator     | ^2.0.0           |
 

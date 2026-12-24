@@ -11,18 +11,20 @@ interface StatusPillProps {
     uppercase?: boolean;
     /** Takes the place of the dot. */
     Icon?: SvgIconComponent;
+    /** Smaller, for use inside a button. */
+    dense?: boolean;
 }
 
 /** Rounded status, for list cards, tables and details dialogs. */
-function StatusPill({label, color, dot = true, uppercase = true, Icon}: StatusPillProps) {
+function StatusPill({label, color, dot = true, uppercase = true, Icon, dense = false}: StatusPillProps) {
     return (
-        <Stack direction='row' spacing={Icon ? 0.5 : 1} sx={{
-            display: 'inline-flex', alignItems: 'center', px: 1.25, py: 0.25, borderRadius: '999px', color,
+        <Stack direction='row' spacing={Icon || dense ? 0.5 : 1} sx={{
+            display: 'inline-flex', alignItems: 'center', px: dense ? 0.75 : 1.25, py: dense ? 0 : 0.25, borderRadius: '999px', color,
             bgcolor: alpha(color, 0.12), border: `1px solid ${alpha(color, 0.35)}`,
         }}>
             {Icon && <Icon sx={{fontSize: 15}} />}
-            {dot && !Icon && <Box sx={{width: 8, height: 8, borderRadius: '50%', flexShrink: 0, bgcolor: color}} />}
-            <Typography variant='caption' sx={{fontWeight: 700, textTransform: uppercase ? 'uppercase' : 'none', color: 'inherit', whiteSpace: 'nowrap'}}>{label}</Typography>
+            {dot && !Icon && <Box sx={{width: dense ? 6 : 8, height: dense ? 6 : 8, borderRadius: '50%', flexShrink: 0, bgcolor: color}} />}
+            <Typography variant='caption' sx={{fontWeight: 700, ...(dense && {fontSize: '0.6875rem'}), textTransform: uppercase ? 'uppercase' : 'none', color: 'inherit', whiteSpace: 'nowrap'}}>{label}</Typography>
         </Stack>
     );
 }

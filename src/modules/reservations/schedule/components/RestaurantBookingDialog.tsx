@@ -10,7 +10,7 @@ import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useAppSelector} from '@redux/hooks';
 import {selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
 import {getEventNight} from '@/utils/operations';
-import {getServiceDayWindow, getVenueServiceDate, resolveVenueTimeZone} from '@/utils/venue-time';
+import {getCurrentWorkDate, getServiceDayWindow, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {Event, ReservationStatus, ServiceReservation} from '@/types/firestore';
 import {defaultBookingStart} from '@modules/reservations/schedule/utils/bookingTimes';
 
@@ -77,7 +77,7 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
     }
 
     const {timeZone: zone} = resolveVenueTimeZone(venue.data.timeZone);
-    const date = reservation?.serviceDate ?? serviceDate ?? getVenueServiceDate({...venue.data, timeZone: zone}, new Date());
+    const date = reservation?.serviceDate ?? serviceDate ?? getCurrentWorkDate(venue.data, Date.now());
     let serviceWindow: ReturnType<typeof getServiceDayWindow> = null;
 
     try {

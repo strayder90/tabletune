@@ -5,22 +5,23 @@ import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {setOperationsTab, type OperationsTab} from '@redux/reservations/ReservationsSlice';
 import {selectOperationsTab} from '@redux/reservations/reservationsSelectors';
 
-type OperationsMode = Pick<ReservationMode, 'venueId' | 'hasDayToDay' | 'activeEvent' | 'cancelledEvent' | 'isEventLive' | 'servicePhase'>;
+type OperationsMode = Pick<ReservationMode, 'venueId' | 'hasDayToDay' | 'activeEvent' | 'cancelledEvent' | 'isEventLive' | 'servicePhase' | 'hasOpenedSinceEvent'>;
 
 /**
  * Which half of a venue's day a page shows: day to day or the event.
  *
- * The clock picks it. A tab someone picks by hand stays, on every page, until the clock next moves from one to the other.
+ * The clock picks it: day to day while the venue is open, the event while it is closed or once the event starts. A tab someone picks by hand stays, on every page, until the clock next moves from one to the other.
  * When tonight's event is cancelled, day to day simply goes on and there is no event to switch to.
  *
  * `hold` keeps the current half on screen while a dialog is open, so a booking is never pulled away at the start of an event.
  */
 export function useOperationsTab(mode: OperationsMode, hold: boolean = false) {
-    const {venueId, hasDayToDay, activeEvent, cancelledEvent, isEventLive, servicePhase} = mode;
+    const {venueId, hasDayToDay, activeEvent, cancelledEvent, isEventLive, servicePhase, hasOpenedSinceEvent} = mode;
     const dispatch = useAppDispatch();
     const choice = useAppSelector(selectOperationsTab);
 
-    const eventTakesOver = activeEvent !== null && cancelledEvent === null && (isEventLive || servicePhase === 'over');
+    const isClosed = servicePhase !== 'open';
+    const eventTakesOver = activeEvent !== null && cancelledEvent === null && (isClosed || (isEventLive && !hasOpenedSinceEvent));
     const byClock: OperationsTab = !hasDayToDay || eventTakesOver ? 'event' : 'day';
     const phase = `${venueId ?? ''}:${byClock}${isEventLive ? ':live' : ''}${cancelledEvent ? ':cancelled' : ''}`;
     const showTabs = hasDayToDay && (activeEvent !== null || cancelledEvent !== null);
@@ -42,8 +43,8 @@ export function useOperationsTab(mode: OperationsMode, hold: boolean = false) {
         event: hold ? held.activeEvent : activeEvent,
         setTab,
         showTabs,
-        /** Today's working hours are over while there is an event to show instead. */
-        isDayClosed: byClock === 'event' && hasDayToDay && (servicePhase === 'over' || (isEventLive && servicePhase === 'before')),
+        /** The venue is closed for day to day while there is an event to show instead. */
+        isDayClosed: byClock === 'event' && hasDayToDay && isClosed,
         /** Tonight's event, when it was called off. */
         cancelledEvent: hasDayToDay ? cancelledEvent : null,
     };

@@ -1,11 +1,11 @@
-import {collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, query, where, serverTimestamp, runTransaction} from 'firebase/firestore';
-import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
+import {collection, doc, setDoc, updateDoc, deleteDoc, query, where, serverTimestamp, runTransaction} from 'firebase/firestore';
+import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {firebaseConfig} from '@/firebase/config';
 import {useFirebaseEmulators} from '@/firebase/emulator-config';
 import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
-import {formatDocumentDates} from '@/utils/date-utils';
 import type {AppUser, CreateAppUserInput, UpdateAppUserInput} from '@/types/firestore';
 
 const COLLECTION_NAME = 'users' as const;
@@ -32,17 +32,7 @@ function userDocRef(userId: string): DocumentReference {
  * Returns the user data, or `null` if the document does not exist.
  */
 export async function getUser(userId: string): Promise<AppUser | null> {
-    try {
-        const snapshot: DocumentSnapshot = await getDoc(userDocRef(userId));
-
-        if (!snapshot.exists()) {
-            return null;
-        }
-
-        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as AppUser;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get user ${userId}`);
-    }
+    return readFormattedDocument<AppUser>(() => userDocRef(userId), `Failed to get user ${userId}`);
 }
 
 /**
@@ -51,17 +41,10 @@ export async function getUser(userId: string): Promise<AppUser | null> {
  * Returns an empty array when no users are found.
  */
 export async function getUsersByOrganization(orgId: string): Promise<AppUser[]> {
-    try {
-        const q = query(
-            collection(db, COLLECTION_NAME),
-            where('organizationId', '==', orgId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as AppUser);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get users for organization ${orgId}`);
-    }
+    return readFormattedDocuments<AppUser>(() => query(
+        collection(db, COLLECTION_NAME),
+        where('organizationId', '==', orgId)
+    ), `Failed to get users for organization ${orgId}`);
 }
 
 /**

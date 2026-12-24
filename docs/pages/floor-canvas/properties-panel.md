@@ -338,7 +338,6 @@ src/modules/floorEditor/
 │   ├── snapUtils.ts                  # Grid snap utilities (snapToGrid, getViewportCenter), clampToRoomBounds
 │   └── tableUtils.ts                 # Table dimension/color constants + LIBRARY_TABLE_TEMPLATES
 ├── styles/
-│   ├── FloorEditorPage.styles.ts     # Reserved
 │   └── PropertiesPanel.styles.ts     # SX style objects for PropertiesPanel layout + Floor Settings
 ├── types.ts                          # Canvas + table + sidebar + viewport ref + selection + properties panel + toolbar + status bar types
 └── __tests__/

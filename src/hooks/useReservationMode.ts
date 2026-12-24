@@ -3,7 +3,7 @@ import {useMemo} from 'react';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useNow} from '@/hooks/useNow';
-import {getServicePhase, selectCancelledEvent, selectCurrentEvent, type VenueHours} from '@/utils/operations';
+import {getServicePhase, hasOpenedSince, selectCancelledEvent, selectCurrentEvent, type VenueHours} from '@/utils/operations';
 
 /**
  * What the active venue is doing by the clock: its day-to-day service and its current event.
@@ -18,6 +18,7 @@ export function useReservationMode(options?: {refetchInterval?: number}) {
     const {event: activeEvent, isLive: isEventLive} = useMemo(() => selectCurrentEvent(events.data, hours, now), [events.data, hours, now]);
     const cancelledEvent = useMemo(() => selectCancelledEvent(events.data, hours, now), [events.data, hours, now]);
     const servicePhase = useMemo(() => getServicePhase(hours, now), [hours, now]);
+    const hasOpenedSinceEvent = useMemo(() => isEventLive && activeEvent !== null && hasOpenedSince(activeEvent, hours, now), [isEventLive, activeEvent, hours, now]);
     const isResolved = venue.venuesResolved && (!venue.id || events.data !== undefined);
     const error = venue.venuesError || events.isError;
 
@@ -30,6 +31,8 @@ export function useReservationMode(options?: {refetchInterval?: number}) {
         cancelledEvent,
         isEventLive,
         servicePhase,
+        /** Last night's event still runs, but the venue is open for a new working day. */
+        hasOpenedSinceEvent,
         now,
         isResolved,
         error,

@@ -35,6 +35,18 @@ export function chartSx(theme: Theme) {
     };
 }
 
+function tickLabelStyle(theme: Theme) {
+    return {fill: theme.palette.text.secondary, fontSize: 11};
+}
+
+function reservationsAxis(theme: Theme) {
+    return {
+        tickLabelStyle: tickLabelStyle(theme),
+        label: 'Reservations',
+        labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},
+    };
+}
+
 export function ChartCard({testId, title, children, centerContent = false}: AnalyticsChartCardProps): React.JSX.Element {
     return (
         <Paper
@@ -104,7 +116,7 @@ export function ReservationsTrendChart({data}: {data: AnalyticsTrendPoint[]}): R
             : Array.from({length: labelCount}, (_unused, index) =>
                 Math.round(index * (data.length - 1) / (labelCount - 1)))
     );
-    const tickStyle = {fill: theme.palette.text.secondary, fontSize: 11};
+    const tickStyle = tickLabelStyle(theme);
 
     return (
         <LineChart
@@ -119,11 +131,7 @@ export function ReservationsTrendChart({data}: {data: AnalyticsTrendPoint[]}): R
                 label: 'Date',
                 labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},
             }]}
-            yAxis={[{
-                tickLabelStyle: tickStyle,
-                label: 'Reservations',
-                labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},
-            }]}
+            yAxis={[reservationsAxis(theme)]}
             series={[{
                 data: data.map((point) => point.count),
                 label: 'Reservations',
@@ -155,7 +163,7 @@ export function HorizontalCountChart({data, countLabel, ariaLabel, integerTicks 
 
     if (data.length === 0) return <ChartEmpty />;
 
-    const tickStyle = {fill: theme.palette.text.secondary, fontSize: 11};
+    const tickStyle = tickLabelStyle(theme);
     const maxCount = pagedData.reduce((max, point) => Math.max(max, point.count), 0);
 
     return (
@@ -206,7 +214,7 @@ export function ReservationsByEventChart({data}: {data: AnalyticsEventDatum[]}):
         return <ChartEmpty />;
     }
 
-    const tickStyle = {fill: theme.palette.text.secondary, fontSize: 11};
+    const tickStyle = tickLabelStyle(theme);
 
     return (
         <BarChart
@@ -217,11 +225,7 @@ export function ReservationsByEventChart({data}: {data: AnalyticsEventDatum[]}):
                 scaleType: 'band',
                 tickLabelStyle: tickStyle,
             }]}
-            yAxis={[{
-                tickLabelStyle: tickStyle,
-                label: 'Reservations',
-                labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},
-            }]}
+            yAxis={[reservationsAxis(theme)]}
             series={[{
                 data: data.map((point) => point.count),
                 label: 'Reservations',

@@ -6,7 +6,7 @@ import type {Auth} from 'firebase/auth';
 import type {Firestore} from 'firebase/firestore';
 
 import {firebaseConfig} from './config';
-import {assertLocalEmulatorBrowser, useFirebaseEmulators} from './emulator-config';
+import {assertLocalEmulatorBrowser, createFirestoreEmulatorHost, useFirebaseEmulators} from './emulator-config';
 
 if (useFirebaseEmulators) assertLocalEmulatorBrowser();
 
@@ -16,7 +16,7 @@ const db: Firestore = getFirestore(app);
 
 if (useFirebaseEmulators) {
     connectAuthEmulator(auth, 'http://127.0.0.1:9099', {disableWarnings: true});
-    connectFirestoreEmulator(db, '127.0.0.1', 8080);
+    connectFirestoreEmulator(db, createFirestoreEmulatorHost(), 8080);
 }
 
 export {app, auth, db};

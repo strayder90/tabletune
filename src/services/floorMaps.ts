@@ -2,8 +2,6 @@ import {
     collection,
     doc,
     addDoc,
-    getDoc,
-    getDocs,
     updateDoc,
     limit,
     query,
@@ -20,10 +18,11 @@ import type {
 } from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {readFirstFormattedDocument, readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
+import {getDoc, getDocs} from '@/services/timedReads';
 import {FirestoreServiceError, isFirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import {findReservedTable} from '@/services/reservations';
 import {getTablesByFloorMap} from '@/services/tables';
-import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     FloorMap,
     CreateFloorMapInput,
@@ -43,17 +42,7 @@ function floorMapDocRef(mapId: string): DocumentReference {
  * Returns the floor map data, or `null` if the document does not exist.
  */
 export async function getFloorMap(mapId: string): Promise<FloorMap | null> {
-    try {
-        const snapshot: DocumentSnapshot = await getDoc(floorMapDocRef(mapId));
-
-        if (!snapshot.exists()) {
-            return null;
-        }
-
-        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as FloorMap;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get floor map ${mapId}`);
-    }
+    return readFormattedDocument<FloorMap>(() => floorMapDocRef(mapId), `Failed to get floor map ${mapId}`);
 }
 
 /**
@@ -66,19 +55,12 @@ export async function getFloorMap(mapId: string): Promise<FloorMap | null> {
  * Returns an empty array when no floor maps are found.
  */
 export async function getFloorMapsByVenue(venueId: string, organizationId: string): Promise<FloorMap[]> {
-    try {
-        const q = query(
-            collection(db, COLLECTION_NAME),
-            where('organizationId', '==', organizationId),
-            where('venueId', '==', venueId),
-            orderBy('updatedAt', 'desc')
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as FloorMap);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get floor maps for venue ${venueId}`);
-    }
+    return readFormattedDocuments<FloorMap>(() => query(
+        collection(db, COLLECTION_NAME),
+        where('organizationId', '==', organizationId),
+        where('venueId', '==', venueId),
+        orderBy('updatedAt', 'desc')
+    ), `Failed to get floor maps for venue ${venueId}`);
 }
 
 /**
@@ -91,25 +73,12 @@ export async function getFloorMapsByVenue(venueId: string, organizationId: strin
  * Returns the active floor map, or `null` if no map is marked as active.
  */
 export async function getActiveFloorMap(venueId: string, organizationId: string): Promise<FloorMap | null> {
-    try {
-        const q = query(
-            collection(db, COLLECTION_NAME),
-            where('organizationId', '==', organizationId),
-            where('venueId', '==', venueId),
-            where('activeMap', '==', true)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        if (snapshot.empty) {
-            return null;
-        }
-
-        const docItem = snapshot.docs[0];
-
-        return formatDocumentDates({id: docItem.id, ...docItem.data()}) as FloorMap;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get active floor map for venue ${venueId}`);
-    }
+    return readFirstFormattedDocument<FloorMap>(() => query(
+        collection(db, COLLECTION_NAME),
+        where('organizationId', '==', organizationId),
+        where('venueId', '==', venueId),
+        where('activeMap', '==', true)
+    ), `Failed to get active floor map for venue ${venueId}`);
 }
 
 /**

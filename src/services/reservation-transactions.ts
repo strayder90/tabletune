@@ -1,6 +1,7 @@
-import {collection, doc, getDocs, query, runTransaction, serverTimestamp, Timestamp, where} from 'firebase/firestore';
+import {collection, doc, query, runTransaction, serverTimestamp, Timestamp, where} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {getDocs} from '@/services/timedReads';
 import type {CreateReservationInput, CreateServiceReservationInput, Event, ScheduleReservation, UpdateReservationInput, UpdateServiceReservationInput, Venue} from '@/types/firestore';
 import {formatDocumentDates} from '@/utils/date-utils';
 import {

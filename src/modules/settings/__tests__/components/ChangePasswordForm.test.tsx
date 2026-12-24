@@ -185,7 +185,7 @@ describe('ChangePasswordForm', () => {
         expect(screen.queryByText('Password updated.')).not.toBeInTheDocument();
     });
 
-    test('given typed passwords and errors, when Clear is clicked, then everything is emptied and nothing is sent', async () => {
+    test('given typed passwords and errors, when Reset is clicked, then everything is emptied and nothing is sent', async () => {
         renderForm();
         fillPasswords('old-secret', 'new-secret-1', 'different-1');
         await submit();
@@ -193,7 +193,7 @@ describe('ChangePasswordForm', () => {
         expect(screen.getByText('Passwords do not match')).toBeInTheDocument();
 
         await act(async () => {
-            fireEvent.click(screen.getByRole('button', {name: 'Clear'}));
+            fireEvent.click(screen.getByRole('button', {name: 'Reset'}));
         });
 
         expect(screen.getByLabelText(/^Current password/)).toHaveValue('');
@@ -330,11 +330,11 @@ describe('ChangePasswordForm', () => {
         expect(children[children.length - 1]).toBe(bar);
     });
 
-    test('given the password surface, when rendered, then the actions are Clear and Update password', () => {
+    test('given the password surface, when rendered, then the actions are Reset and Update password', () => {
         renderForm();
 
         expect(Array.from(actionBar().querySelectorAll('button')).map((button) => button.textContent)).toEqual([
-            'Clear',
+            'Reset',
             'Update password',
         ]);
         expect(screen.queryByRole('button', {name: 'Cancel'})).not.toBeInTheDocument();

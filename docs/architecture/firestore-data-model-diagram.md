@@ -187,7 +187,7 @@
 │  └────────────────┘    │  table positions,│   └──────────────────┘ │
 │                        │  shapes, labels) │                        │
 │  ┌────────────────┐    └──────────────────┘   ┌────────────────┐  │
-│  │ Reservation    │    │ EventFloorView   │   │ Staff          │  │
+│  │ Reservation    │    │ EventFloorPage   │   │ Staff          │  │
 │  │ Management     │    │ (table grid,     │   │ Management     │  │
 │  └────────────────┘    │  table status)   │   └────────────────┘  │
 │                        └──────────────────┘                        │

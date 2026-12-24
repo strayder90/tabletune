@@ -1,111 +1,93 @@
-# Design Patterns
+# Clean code and design patterns
 
-## SOLID Principles
+How to keep the codebase small, readable and easy to change. The short version is in `CLAUDE.md` under "Clean code"; this
+file adds the reasoning and the examples to copy. When this file and the code disagree, the code wins: fix this file.
 
-### Single Responsibility
-- Each class/function/module has exactly one reason to change.
-- Components render UI; hooks contain logic; services handle Firebase; forms manage field state.
-- Separate async orchestration (thunks) from state mutations (slices).
+## Reuse first
 
-### Open/Closed
-- Modules are open for extension, closed for modification.
-- Add features by creating new modules, not modifying existing ones.
-- Extend behavior through composition, not inheritance.
+Before writing a function, hook or component, search for one that already does the job:
 
-### Liskov Substitution
-- Subtypes must be substitutable for their base types.
-- Use interfaces to define contracts; implementations must fulfill them fully.
+| You need | Look in |
+|---|---|
+| A calculation or a rule | `src/utils/`, then the feature's `utils/` |
+| Data from Firestore | `src/hooks/*.hooks.ts` and `src/services/` |
+| A page frame, dialog, form part, table, card or banner | `src/modules/app/components/` |
+| A colour or spacing | `src/utils/mui/theme.ts`, `src/utils/layout/constants` |
 
-### Interface Segregation
-- Small, focused interfaces over large, monolithic ones.
-- Props interfaces should contain only what the component needs.
-- Split broad types into role-specific interfaces.
+Then decide:
 
-### Dependency Inversion
-- Depend on abstractions, not concretions.
-- Components depend on hooks; hooks depend on thunks; thunks depend on services.
-- High-level modules (pages) should not depend on low-level modules (Firebase SDK).
+- **A rule has one home from the first use.** If two places work out the same date, status, permission or price, they will
+  disagree one day. The Reservations page once worked out "today" by itself and moved to the next day while the restaurant
+  was still open; now every page calls `getCurrentWorkDate()`.
+- **Layout and glue code** move to a shared function or component on the second real use, not before.
+- **Two blocks that only look alike** and change for different reasons stay apart. Joining them behind flags is worse than
+  the repetition.
+- Put the shared part at the lowest level that all users can import: the feature's `utils/` or `components/`, then
+  `src/utils`, `src/hooks` or `modules/app`. See `.ai/rules/module-rules.md` for what may import what.
 
-## Composition Over Inheritance
+## SOLID, as used here
 
-- Prefer composing small, focused units over deep inheritance hierarchies.
-- Extract shared logic into hooks, utilities, or higher-order components.
-- React composability: `Page → Component → SubComponent` not `BasePage → ExtendedPage`.
+| Principle | In this codebase |
+|---|---|
+| Single responsibility | A page arranges, a component shows, a hook coordinates, a service talks to Firestore, a util calculates. If you need "and" to describe a unit, split it. |
+| Open/closed | Extend with props, children or a new entry in a list (`DataTable` columns), not with another `if` inside a shared part. |
+| Liskov substitution | A variant keeps the promises of the original: a banner built on `AppBanner` takes the same messages and closes the same way. |
+| Interface segregation | Pass only what is used. `getCurrentWorkDate` asks for the time zone and opening hours, not a whole venue. |
+| Dependency inversion | Components depend on hooks, hooks on services. Only `src/services` knows Firebase, so tests replace one layer at a time. |
 
-## Creational Patterns
+## Splitting code
 
-### Factory
-- Use factory functions for creating complex objects with configuration.
-- Example: `createAppStore()` in `store.ts` — encapsulates store creation logic.
+Split when a component nears 300 lines, when a function no longer fits on a screen, when a part has its own state, or when a
+name for the part comes to mind easily. Keep it together when the pieces would only make sense side by side.
 
-### Builder
-- Chain configuration methods for complex object construction.
-- Example: Vite config, MUI theme configuration.
+- Move calculations out of components into pure functions; they are the easiest thing to test.
+- Move state and effects that belong together into a hook.
+- Prefer early returns to nested conditions, and a named constant to a bare number.
 
-## Structural Patterns
+## Patterns that fit here
 
-### Adapter / Facade (Service Layer)
-- The service layer (`authService.ts`) acts as a facade over Firebase SDK.
-- Components never call Firebase directly — they call the service, which adapts Firebase types to app types.
-- This isolates Firebase SDK changes from the rest of the app.
+Use a pattern because the problem has that shape. These are in use; copy them before inventing another:
 
-### Proxy
-- Thunks act as proxies between components and services, adding error handling and Redux dispatch.
-- Components don't call services directly — they dispatch thunks.
+| Pattern | Use it for | Example |
+|---|---|---|
+| Composition | Shared frames with different contents | `FormDialog` + `FormSection` + `FormField`; `PageShell` + `PageHeader` |
+| Wrapper component | A check that several parts share | `VenueAccessGate`, used by `DashboardGuard` and `OnboardingGuard` |
+| Facade | Hiding an SDK behind app types | `src/services/*`, `services/formattedReads.ts` |
+| Decorator | Adding behaviour without changing callers | `services/timedReads.ts` adds a time limit to Firestore reads |
+| Strategy | Choosing behaviour by configuration | `DataTable` columns with their own `render`; Zod schemas |
+| Command | Actions that can be undone | `useFloorEditorHistory` |
+| Observer | One listener, many readers | `AuthStateBootstrap` for login, TanStack Query for data |
+| Factory | Building the same object in several places | `createPermissionGate` in tests |
 
-## Behavioral Patterns
+There is no class hierarchy and no service locator. Compose functions and components instead of inheriting.
 
-### Observer (Pub/Sub)
-- Firebase `onAuthStateChanged` is the canonical observer pattern.
-- `AuthStateBootstrap` subscribes once; Redux store notifies all subscribers (selectors) when state changes.
-- Clean up subscriptions on unmount.
-
-### Strategy
-- Extract algorithms behind an interface so they can be swapped.
-- Example: validation strategies — Zod schema defines the validation; the component picks which schema to apply.
-
-### Command
-- Encapsulate an action as an object (thunk) that can be dispatched, queued, or undone.
-- `createAsyncThunk` is the Redux Toolkit Command pattern.
-- Each thunk is a self-contained action with success/failure handling.
-
-## Module Pattern
-
-- Each `modules/<feature>/` is a self-contained module with its own components, services, types, and tests.
-- Modules communicate only through Redux or shared `@utils/`.
-- Internal implementation details are never imported across module boundaries.
-
-## Error Handling Pattern
-
-- Services throw typed errors (`AuthorizationServiceError` with `code` + `message`).
-- Thunks catch errors and return them as `rejectWithValue`.
-- Hooks expose errors as state (`serverError`).
-- Components render errors as `<ErrorBanner>`.
+## Errors
 
 ```
-Service → throws typed error
-  → Thunk → catches, maps to rejectWithValue
-    → Hook → exposes error state
-      → Component → renders <ErrorBanner>
+service  → throws FirestoreServiceError (mapToFirestoreServiceError)
+hook     → exposes error and refetch from TanStack Query
+component → ErrorBanner or PageLoadError with Retry
 ```
 
-## Dependency Injection Pattern (React Way)
+Login and logout are the exception: they go through a thunk and `authService`. Never swallow an error, and never leave a
+spinner without an end: every wait succeeds, fails or times out.
 
-- Dependencies are injected via React context (Redux Provider, BrowserRouter).
-- Hooks receive dependencies through closures (dispatch, navigate).
+## Avoid
 
-```tsx
-function useLoginActions() {
-    const dispatch = useAppDispatch();  // injected via context
-    const navigate = useNavigate();     // injected via context
-    // ...
-}
+- A near copy of an existing function "for now".
+- Shared components that collect flags until nobody knows which combinations work.
+- An abstraction, option or parameter with one user and no second in sight.
+- Module internals imported from another module without a line in `module-rules.md`.
+- Repeated raw strings for statuses, query keys or routes; use the typed constant.
+- Code left behind "just in case". Git remembers it.
+
+## Check your work
+
+```bash
+docker exec -w /usr/src/app tabletune-local-app-1 npx fallow dupes      # repeated blocks
+docker exec -w /usr/src/app tabletune-local-app-1 npx fallow dead-code  # unused files, exports, dependencies
 ```
 
-## Avoided Anti-Patterns
-
-- **Service Locator**: don't import `auth`/`db` directly in components — always go through service layer.
-- **God Object**: keep slices small; one concern per slice.
-- **Spaghetti Code**: follow dependency direction (`pages → hooks → services`).
-- **Tight Coupling**: modules don't import each other's internals.
-- **Magic Strings**: use typed enums or constants, not raw strings.
+Clean up what your change added; report older findings instead of removing them. "Unused export" may still be used inside
+its own file, so check before deleting. Leave the migration scripts in `scripts/` alone unless the task is about them: they
+change real data and most have no tests.

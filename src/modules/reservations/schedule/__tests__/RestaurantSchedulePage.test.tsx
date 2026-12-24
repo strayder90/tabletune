@@ -142,7 +142,7 @@ describe('RestaurantSchedulePage', () => {
             expect(lastScheduleCall()).toContain('2026-06-11');
 
             act(() => vi.advanceTimersByTime(10_000));
-            expect(screen.getByRole('button', {name: /Party/})).toHaveAttribute('aria-pressed', 'true');
+            expect(screen.getByRole('button', {name: 'Event'})).toHaveAttribute('aria-pressed', 'true');
             expect(lastScheduleCall()).toContain('2026-06-10');
             expect(screen.getByTestId('grid-bookings').textContent).toBe('table-for-party');
         } finally {
@@ -170,6 +170,25 @@ describe('RestaurantSchedulePage', () => {
         }
     });
 
+    it('keeps the tabs in place while the event side loads', () => {
+        vi.useFakeTimers();
+        try {
+            vi.setSystemTime(Date.parse('2026-06-10T20:59:50Z'));
+            mocks.events.mockReturnValue({data: [{id: 'party', name: 'Party', venueId: 'v', status: 'confirmed', floorMapSnapshotId: 'f',
+                startDate: '2026-06-10T21:00:00', endDate: '2026-06-11T03:00:00'}]});
+            render(<ScheduleTestApp />);
+            const eventTab = screen.getByRole('button', {name: 'Event'});
+            mocks.schedule.mockReturnValue({data: undefined, isLoading: true});
+            act(() => vi.advanceTimersByTime(10_000));
+
+            expect(screen.getByRole('progressbar')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Event'})).toBe(eventTab);
+            expect(eventTab).toHaveAttribute('aria-pressed', 'true');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     it('finishes an open restaurant booking before it moves to the event that just started', () => {
         vi.useFakeTimers();
         try {
@@ -182,7 +201,7 @@ describe('RestaurantSchedulePage', () => {
             expect(screen.getByText('Editor open')).toBeInTheDocument();
 
             fireEvent.click(screen.getByRole('button', {name: 'Save editor'}));
-            expect(screen.getByRole('button', {name: /Party/})).toHaveAttribute('aria-pressed', 'true');
+            expect(screen.getByRole('button', {name: 'Event'})).toHaveAttribute('aria-pressed', 'true');
         } finally {
             vi.useRealTimers();
         }

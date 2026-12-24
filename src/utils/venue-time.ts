@@ -158,6 +158,13 @@ export function getVenueServiceDate(venue: Pick<Venue, 'timeZone' | 'serviceHour
     }
 }
 
+/** The working day a venue is in now, for pages that open on "today". Until its hours are known that is the calendar date. */
+export function getCurrentWorkDate(venue: Partial<Pick<Venue, 'timeZone' | 'serviceHours'>> | null | undefined, now: number): string {
+    const {timeZone} = resolveVenueTimeZone(venue?.timeZone);
+
+    return venue ? getVenueServiceDate({...venue, timeZone}, new Date(now)) : getVenueToday(timeZone, new Date(now));
+}
+
 export function getVenueOperatingStatus(
     venue: Pick<Venue, 'timeZone' | 'serviceHours' | 'active'>,
     instant: string | Date

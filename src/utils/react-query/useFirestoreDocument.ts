@@ -1,8 +1,9 @@
 import {useQuery} from '@tanstack/react-query';
-import {doc, getDoc} from 'firebase/firestore';
+import {doc} from 'firebase/firestore';
 import type {DocumentReference, DocumentData} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {getDoc} from '@/services/timedReads';
 
 /**
  * EXAMPLE REFERENCE HOOK: Single Firestore document query.

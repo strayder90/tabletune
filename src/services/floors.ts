@@ -3,7 +3,6 @@ import {
     addDoc,
     doc,
     deleteDoc,
-    getDocs,
     query,
     updateDoc,
     where,
@@ -12,6 +11,7 @@ import {
 import type {DocumentReference, QuerySnapshot, Timestamp} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {getDocs} from '@/services/timedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
 import type {

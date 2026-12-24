@@ -85,7 +85,7 @@ function CurrentBilling({organization, plan, usage}: CurrentBillingProps): React
                     const Icon = LIMIT_ICONS[key];
                     const used = usage[key];
                     const limit = plan.limits[key];
-                    const isOver = limit !== null && used !== undefined && used > limit;
+                    const isOver = used !== undefined && used > limit;
 
                     return (
                         <Box
@@ -99,20 +99,18 @@ function CurrentBilling({organization, plan, usage}: CurrentBillingProps): React
                         >
                             <Icon aria-hidden sx={{...rowIconSx, gridArea: 'icon'}} />
                             <Typography variant='body2' sx={{gridArea: 'label'}}>{LIMIT_LABELS[key]}</Typography>
-                            {limit !== null && (
-                                <LinearProgress
-                                    variant='determinate'
-                                    aria-label={LIMIT_LABELS[key]}
-                                    color={isOver ? 'warning' : 'primary'}
-                                    value={Math.min(100, ((used ?? 0) / limit) * 100)}
-                                    sx={{gridArea: 'bar', height: 8, borderRadius: 4}}
-                                />
-                            )}
+                            <LinearProgress
+                                variant='determinate'
+                                aria-label={LIMIT_LABELS[key]}
+                                color={isOver ? 'warning' : 'primary'}
+                                value={Math.min(100, ((used ?? 0) / limit) * 100)}
+                                sx={{gridArea: 'bar', height: 8, borderRadius: 4}}
+                            />
                             <Typography
                                 variant='body2'
                                 sx={{gridArea: 'value', textAlign: 'right', fontWeight: 600, color: isOver ? 'warning.main' : 'text.primary'}}
                             >
-                                {used ?? '—'} {limit === null ? '· unlimited' : `of ${limit}`}
+                                {used ?? '—'} of {limit}
                             </Typography>
                         </Box>
                     );

@@ -44,6 +44,14 @@ export function isPermissionDeniedError(error: unknown): boolean {
     );
 }
 
+/** Code of a read that got no answer in time. */
+export const READ_TIMEOUT_CODE = 'deadline-exceeded';
+
+/** True when a read was given up because the connection stayed silent, so an automatic second try would only wait again. */
+export function isReadTimeoutError(error: unknown): boolean {
+    return isFirestoreServiceError(error) && error.code === READ_TIMEOUT_CODE;
+}
+
 /**
  * Maps an unknown error (typically thrown by the Firebase SDK) to a
  * {@link FirestoreServiceError} with the given `context` prefix.

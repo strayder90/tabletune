@@ -1,8 +1,9 @@
 import {useQuery} from '@tanstack/react-query';
-import {collection, getDocs, query, where} from 'firebase/firestore';
+import {collection, query, where} from 'firebase/firestore';
 import type {CollectionReference, DocumentData, Query} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {getDocs} from '@/services/timedReads';
 
 /**
  * EXAMPLE REFERENCE HOOK: Firestore collection query with filters.

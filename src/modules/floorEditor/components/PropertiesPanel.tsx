@@ -279,65 +279,29 @@ function PropertiesPanel({
         [updateTable, tableId, onFloorMapChange]
     );
 
-    const handleElemXBlur = useCallback(() => {
+    /** Snaps a typed number to the grid, shows the result and saves it when it changed. */
+    const commitGridValue = useCallback((
+        field: 'positionX' | 'positionY' | 'width' | 'height',
+        input: string,
+        show: (_value: string) => void,
+        minimum = -Infinity
+    ) => {
         if (!tableId) return;
 
-        const raw = parseInt(localElemX, 10);
-        const snapped = snapToGrid(Number.isNaN(raw) ? 0 : raw, gridStep);
-        const snappedStr = String(snapped);
-        setLocalElemX(snappedStr);
+        const typed = parseInt(input, 10);
+        const value = Math.max(snapToGrid(Number.isNaN(typed) ? 0 : typed, gridStep), minimum);
+        show(String(value));
 
-        if (snapped !== table?.positionX) {
-            updateTable.mutate({tableId, data: {positionX: snapped}});
+        if (value !== table?.[field]) {
+            updateTable.mutate({tableId, data: {[field]: value}});
             onFloorMapChange?.();
         }
-    }, [localElemX, table?.positionX, updateTable, tableId, gridStep, onFloorMapChange]);
+    }, [table, updateTable, tableId, gridStep, onFloorMapChange]);
 
-    const handleElemYBlur = useCallback(() => {
-        if (!tableId) return;
-
-        const raw = parseInt(localElemY, 10);
-        const snapped = snapToGrid(Number.isNaN(raw) ? 0 : raw, gridStep);
-        const snappedStr = String(snapped);
-        setLocalElemY(snappedStr);
-
-        if (snapped !== table?.positionY) {
-            updateTable.mutate({tableId, data: {positionY: snapped}});
-            onFloorMapChange?.();
-        }
-    }, [localElemY, table?.positionY, updateTable, tableId, gridStep, onFloorMapChange]);
-
-    const handleElemWidthBlur = useCallback(() => {
-        if (!tableId) return;
-
-        const raw = parseInt(localElemWidth, 10);
-        let value = Number.isNaN(raw) ? 0 : raw;
-        value = snapToGrid(value, gridStep);
-        value = Math.max(value, 1);
-        const strVal = String(value);
-        setLocalElemWidth(strVal);
-
-        if (value !== table?.width) {
-            updateTable.mutate({tableId, data: {width: value}});
-            onFloorMapChange?.();
-        }
-    }, [localElemWidth, table?.width, updateTable, tableId, gridStep, onFloorMapChange]);
-
-    const handleElemHeightBlur = useCallback(() => {
-        if (!tableId) return;
-
-        const raw = parseInt(localElemHeight, 10);
-        let value = Number.isNaN(raw) ? 0 : raw;
-        value = snapToGrid(value, gridStep);
-        value = Math.max(value, 1);
-        const strVal = String(value);
-        setLocalElemHeight(strVal);
-
-        if (value !== table?.height) {
-            updateTable.mutate({tableId, data: {height: value}});
-            onFloorMapChange?.();
-        }
-    }, [localElemHeight, table?.height, updateTable, tableId, gridStep, onFloorMapChange]);
+    const handleElemXBlur = () => commitGridValue('positionX', localElemX, setLocalElemX);
+    const handleElemYBlur = () => commitGridValue('positionY', localElemY, setLocalElemY);
+    const handleElemWidthBlur = () => commitGridValue('width', localElemWidth, setLocalElemWidth, 1);
+    const handleElemHeightBlur = () => commitGridValue('height', localElemHeight, setLocalElemHeight, 1);
 
     const handleDelete = useCallback(() => {
         if (!tableId) return;

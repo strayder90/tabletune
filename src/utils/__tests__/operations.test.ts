@@ -3,7 +3,7 @@ import {describe, expect, test} from 'vitest';
 import {openEveryDay} from '@/testing/eventTimes';
 import type {Event, Reservation, ServiceReservation} from '@/types/firestore';
 import {
-    describeEventTime, describeService, getEventPhase, getEventWindow, getServicePhase, getTableRelease, selectCancelledEvent, selectCurrentEvent,
+    describeService, getEventPhase, getEventWindow, getServicePhase, getTableRelease, hasOpenedSince, selectCancelledEvent, selectCurrentEvent,
     getEventNight, getEventStartDate, suggestEventEndTime, suggestEventStartTime,
 } from '@/utils/operations';
 
@@ -56,7 +56,6 @@ describe('an event that starts after midnight', () => {
         const event = {id: 'late', status: 'cancelled', ...startOf('2026-06-11T01:00:00', '2026-06-11T06:00:00')} as Event;
 
         expect(selectCancelledEvent([event], late, at('2026-06-10T20:00'))?.id).toBe('late');
-        expect(describeEventTime(event, late, at('2026-06-10T20:00'))).toBe('01:00');
     });
 });
 
@@ -144,6 +143,18 @@ test('working hours past midnight keep the day open until they end', () => {
     expect(getServicePhase(late, at('2026-06-11T02:00'))).toBe('before');
 });
 
+test.each([
+    ['before it opens the next morning', '08:00', '23:00', '2026-06-11T07:59', false],
+    ['from the moment it opens the next morning', '08:00', '23:00', '2026-06-11T08:00', true],
+    ['when the event began during working hours', '08:00', '23:00', '2026-06-10T22:00', false],
+    ['after midnight of the same working day', '08:00', '02:00', '2026-06-11T01:00', false],
+    ['at midnight in a venue that never closes', '00:00', '00:00', '2026-06-11T01:00', false],
+])('tells whether the venue opened since the event began: %s', (_when, opens, closes, now, expected) => {
+    const breakfast = {...party, endDate: '2026-06-11T10:00:00'};
+
+    expect(hasOpenedSince(breakfast, {...venue, serviceHours: openEveryDay(opens, closes)}, at(now))).toBe(expected);
+});
+
 describe('the current event', () => {
     const event = (id: string, startDate: string, endDate: string, status = 'confirmed') => ({id, startDate, endDate, status}) as Event;
     const tonight = event('tonight', party.startDate, party.endDate);
@@ -178,12 +189,6 @@ describe('the current event', () => {
         expect(calledOff([cancelled, {...tonight, id: 'other'}], '2026-06-10T12:00')).toBeNull();
         expect(calledOff([tonight], '2026-06-10T12:00')).toBeNull();
     });
-});
-
-test('names the time of an event as short as the day allows', () => {
-    expect(describeEventTime(party, venue, at('2026-06-10T22:00'))).toBe('Live now');
-    expect(describeEventTime(party, venue, at('2026-06-10T12:00'))).toBe('21:00');
-    expect(describeEventTime(party, venue, at('2026-06-08T12:00'))).toBe('Wed, Jun 10 · 21:00');
 });
 
 test('switches from the day to day to the event in the same minute', () => {

@@ -236,8 +236,7 @@ export interface BillingPlan {
     monthlyPrice: number;
     accentToken: AccentToken;
     recommended?: boolean;
-    /** `null` means unlimited. */
-    limits: Record<PlanLimit, number | null>;
+    limits: Record<PlanLimit, number>;
     features: readonly string[];
 }
 

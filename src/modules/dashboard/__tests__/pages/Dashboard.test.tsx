@@ -422,8 +422,16 @@ describe('Dashboard', () => {
 
             expect(screen.getByRole('button', {name: /^Day to day/})).toHaveAttribute('aria-pressed', 'true');
             expect(screen.getAllByRole('link', {name: 'Open schedule'})).toHaveLength(1);
-            fireEvent.click(screen.getByRole('button', {name: /^Event Neon Night/}));
+            fireEvent.click(screen.getByRole('button', {name: 'Event'}));
             expect(setTab).toHaveBeenCalledWith('event');
+        });
+
+        test('keeps the tabs in place while the other half loads', () => {
+            mockUseDashboardOverview.mockReturnValue({...emptyOverview, operations, isLoading: true});
+            renderDashboard();
+
+            expect(screen.getByRole('progressbar')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Event'})).toBeInTheDocument();
         });
 
         test('closes the day to day tab after working hours', () => {
@@ -433,7 +441,7 @@ describe('Dashboard', () => {
             renderDashboard();
 
             expect(screen.getByRole('button', {name: /^Day to day/})).toBeDisabled();
-            // The tab says when the event starts; until then these are not today's operations.
+            // Until the event starts these are not today's operations.
             expect(screen.queryByText(/Today's operations/)).not.toBeInTheDocument();
         });
 
@@ -443,7 +451,7 @@ describe('Dashboard', () => {
             });
             renderDashboard();
 
-            expect(screen.getByRole('button', {name: /^Event Called Off · Cancelled/})).toBeDisabled();
+            expect(screen.getByRole('button', {name: 'Event'})).toBeDisabled();
             expect(screen.getByRole('button', {name: /^Day to day/})).toBeEnabled();
         });
     });

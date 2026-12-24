@@ -19,7 +19,7 @@ Guard nesting is deliberate and must stay in this order (see the header comment 
 2. **`OnboardingGuard` / `DashboardGuard`** — does this account belong on this side of the app?
    - `OnboardingGuard` is a pathless group around `/venues` only (`/onboarding` sits outside it to avoid a loop).
    - `DashboardGuard` wraps the dashboard subtree.
-   - Both first settle the Firestore profile read, bypass org-assigned staff (`manager` / `hostess` / `staff` via
+   - Both share `VenueAccessGate`: they first settle the Firestore profile read, bypass org-assigned staff (`manager` / `hostess` / `staff` via
      `isStaffRole`), and render a retryable `ErrorState` on a failed read instead of an endless spinner. For owners they
      also run the venue-existence gate (`useOnboardingGate`: `hasVenues === null` → spinner / retryable error). See
      [Authentication Flow → Route Guard Flow](auth-flow.md#route-guard-flow).

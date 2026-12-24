@@ -1,0 +1,58 @@
+import type {ReactNode} from 'react';
+import {Navigate, Outlet, useLocation} from 'react-router-dom';
+
+import ErrorState from '@modules/app/components/ErrorState';
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import {useOnboardingGate} from '@modules/authorization/hooks/useOnboardingGate';
+import {useUser} from '@/hooks/users.hooks';
+import {selectUser} from '@redux/authentication/authenticationSelectors';
+import {useAppSelector} from '@redux/hooks';
+import {selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
+import {isStaffRole} from '@utils/roleUtils';
+
+interface VenueAccessGateProps {
+    /** What an owner sees once onboarding is complete. */
+    children: ReactNode;
+}
+
+/**
+ * The part `DashboardGuard` and `OnboardingGuard` share: who the visitor is, and whether an owner finished onboarding.
+ *
+ * Team members (manager, hostess, staff) skip the owner checks. Their venues come from `venueIds` on their profile, and
+ * onboarding is only for first-time owners.
+ */
+function VenueAccessGate({children}: VenueAccessGateProps) {
+    const location = useLocation();
+    const user = useAppSelector(selectUser);
+    const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
+    const {hasVenues, isError, refetch} = useOnboardingGate();
+    const {data: profile, isSuccess: profileLoaded, isError: profileFailed, refetch: refetchProfile} = useUser(user?.uid);
+
+    // The profile decides everything below, so it comes first: a role that is still unknown must neither be let through as
+    // staff nor sent to onboarding as an owner. A failed read is settled too, or the guard would show a spinner forever.
+    const profileSettled = profile !== undefined || profileLoaded || profileFailed;
+
+    if (!profileSettled && user?.uid) {
+        return <LoadingSpinner />;
+    }
+
+    if (profileFailed) {
+        return <ErrorState onRetry={() => { void refetchProfile(); }} />;
+    }
+
+    if (isStaffRole(profile?.role)) {
+        return <Outlet />;
+    }
+
+    if (hasVenues === null) {
+        return isError ? <ErrorState onRetry={refetch} /> : <LoadingSpinner />;
+    }
+
+    if (!isOnboardingComplete) {
+        return <Navigate to='/onboarding' replace state={{from: location}} />;
+    }
+
+    return children;
+}
+
+export default VenueAccessGate;

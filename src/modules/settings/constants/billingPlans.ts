@@ -32,7 +32,7 @@ export const BILLING_PLANS: readonly BillingPlan[] = [
         monthlyPrice: 149,
         accentToken: 'purple',
         recommended: true,
-        limits: {venues: 10, users: null, floorPlans: null},
+        limits: {venues: 10, users: 100, floorPlans: 5},
         features: [
             'Everything in Basic',
             'Analytics and team performance reports',

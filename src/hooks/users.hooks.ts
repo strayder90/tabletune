@@ -1,10 +1,15 @@
 import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
-import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
+import type {QueryClient, UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as userService from '@/services/users';
 import {FirestoreServiceError} from '@/services/errors';
 import {userKeys} from '@/hooks/queryKeys';
 import type {AppUser, CreateAppUserInput, UpdateAppUserInput} from '@/types/firestore';
+
+function refreshOrganizationUsers(queryClient: QueryClient, organizationId: string): void {
+    queryClient.invalidateQueries({queryKey: userKeys.byOrganization(organizationId)});
+    queryClient.invalidateQueries({queryKey: userKeys.all});
+}
 
 /**
  * Fetches a single user by ID.
@@ -45,8 +50,7 @@ export function useCreateUser(): UseMutationResult<void, FirestoreServiceError, 
     return useMutation<void, FirestoreServiceError, {userId: string; data: CreateAppUserInput}>({
         mutationFn: ({userId, data}) => userService.createUser(userId, data),
         onSuccess: (_data, variables) => {
-            queryClient.invalidateQueries({queryKey: userKeys.byOrganization(variables.data.organizationId)});
-            queryClient.invalidateQueries({queryKey: userKeys.all});
+            refreshOrganizationUsers(queryClient, variables.data.organizationId);
         },
     });
 }
@@ -66,8 +70,7 @@ export function useCreateUserIfAbsent(): UseMutationResult<boolean, FirestoreSer
             if (!created) return;
 
             queryClient.invalidateQueries({queryKey: userKeys.detail(variables.userId)});
-            queryClient.invalidateQueries({queryKey: userKeys.byOrganization(variables.data.organizationId)});
-            queryClient.invalidateQueries({queryKey: userKeys.all});
+            refreshOrganizationUsers(queryClient, variables.data.organizationId);
         },
     });
 }
@@ -88,8 +91,7 @@ export function useCreateUserAccount(): UseMutationResult<string, FirestoreServi
     return useMutation<string, FirestoreServiceError, {data: CreateAppUserInput; password: string}>({
         mutationFn: ({data, password}) => userService.createUserAccount(data, password),
         onSuccess: (_data, variables) => {
-            queryClient.invalidateQueries({queryKey: userKeys.byOrganization(variables.data.organizationId)});
-            queryClient.invalidateQueries({queryKey: userKeys.all});
+            refreshOrganizationUsers(queryClient, variables.data.organizationId);
         },
     });
 }

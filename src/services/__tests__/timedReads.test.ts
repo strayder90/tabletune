@@ -1,0 +1,47 @@
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import type {DocumentReference, Query} from 'firebase/firestore';
+
+import {isReadTimeoutError} from '@/services/errors';
+import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
+import {READ_TIMEOUT_MS} from '@/services/timedReads';
+
+const mocks = vi.hoisted(() => ({getDoc: vi.fn(), getDocs: vi.fn()}));
+
+vi.mock('firebase/firestore', () => mocks);
+
+const never = () => new Promise(() => undefined);
+const readOne = () => readFormattedDocument(() => ({}) as DocumentReference, 'Failed to get venue');
+const readList = () => readFormattedDocuments(() => ({}) as Query, 'Failed to get events');
+
+describe('reads with a time limit', () => {
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.resetAllMocks();
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    test.each([['a document', readOne], ['a list', readList]])('gives up on %s when the connection stays silent', async (_, read) => {
+        mocks.getDoc.mockImplementation(never);
+        mocks.getDocs.mockImplementation(never);
+        const failure = read().catch((error: unknown) => error);
+
+        await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
+
+        const error = await failure;
+        expect(isReadTimeoutError(error)).toBe(true);
+        expect((error as Error).message).toMatch(/^Failed to get \w+: The database did not answer in time\.$/);
+    });
+
+    test('returns a slow answer that still arrives, and leaves no timer behind', async () => {
+        mocks.getDocs.mockImplementation(() => new Promise((resolve) => {
+            setTimeout(() => resolve({docs: [{id: 'a', data: () => ({name: 'Party'})}]}), READ_TIMEOUT_MS - 1);
+        }));
+        const result = readList();
+
+        await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS - 1);
+
+        expect(await result).toEqual([{id: 'a', name: 'Party'}]);
+        expect(vi.getTimerCount()).toBe(0);
+    });
+});

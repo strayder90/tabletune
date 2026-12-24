@@ -1,6 +1,10 @@
-import {describe, expect, test} from 'vitest';
-import {QueryClient} from '@tanstack/react-query';
+import {createElement} from 'react';
+import type {ReactNode} from 'react';
+import {QueryClient, QueryClientProvider, useQuery} from '@tanstack/react-query';
+import {act, renderHook, waitFor} from '@testing-library/react';
+import {afterEach, describe, expect, test, vi} from 'vitest';
 
+import {FirestoreServiceError, READ_TIMEOUT_CODE} from '@/services/errors';
 import {queryClient} from '@utils/react-query/queryClient';
 
 describe('queryClient', () => {
@@ -18,9 +22,61 @@ describe('queryClient', () => {
         expect(defaultOptions.queries?.gcTime).toBe(30 * 60 * 1000);
     });
 
-    test('has retry set to 1', () => {
-        const defaultOptions = queryClient.getDefaultOptions();
-        expect(defaultOptions.queries?.retry).toBe(1);
+    test('retries a failed read once, but not one that already waited its full time', () => {
+        const retry = queryClient.getDefaultOptions().queries?.retry as (failures: number, error: Error) => boolean;
+        const denied = new FirestoreServiceError('permission-denied', 'Denied');
+
+        expect(retry(0, denied)).toBe(true);
+        expect(retry(1, denied)).toBe(false);
+        expect(retry(0, new FirestoreServiceError(READ_TIMEOUT_CODE, 'Too late'))).toBe(false);
+    });
+
+    describe('when a refresh fails while data is on screen', () => {
+        const timeout = new FirestoreServiceError(READ_TIMEOUT_CODE, 'Too late');
+        const denied = new FirestoreServiceError('permission-denied', 'Denied');
+
+        afterEach(() => queryClient.clear());
+
+        async function renderLoaded() {
+            const read = vi.fn().mockResolvedValueOnce('loaded');
+            const rendered: string[] = [];
+            const {result} = renderHook(() => {
+                const query = useQuery({queryKey: ['refresh'], queryFn: read, retry: false});
+                rendered.push(query.status);
+
+                return query;
+            }, {wrapper: ({children}: {children: ReactNode}) => createElement(QueryClientProvider, {client: queryClient}, children)});
+            await waitFor(() => expect(result.current.data).toBe('loaded'));
+
+            return {read, result, rendered, refresh: () => act(async () => { await result.current.refetch(); })};
+        }
+
+        test('keeps the page without ever rendering an error when the answer came too late', async () => {
+            const {read, result, rendered, refresh} = await renderLoaded();
+            read.mockRejectedValueOnce(timeout);
+
+            await refresh();
+
+            expect(read).toHaveBeenCalledTimes(2);
+            expect(result.current).toMatchObject({status: 'success', data: 'loaded', error: null});
+            expect(queryClient.getQueryState(['refresh'])?.isInvalidated).toBe(true);
+            expect(rendered).not.toContain('error');
+        });
+
+        test('shows a refusal, and a later timeout does not hide it until a read succeeds', async () => {
+            const {read, result, refresh} = await renderLoaded();
+            read.mockRejectedValueOnce(denied).mockRejectedValueOnce(timeout).mockResolvedValueOnce('again').mockRejectedValueOnce(timeout);
+
+            await refresh();
+            await waitFor(() => expect(result.current.status).toBe('error'));
+
+            await refresh();
+            expect(result.current.status).toBe('error');
+
+            await refresh();
+            await refresh();
+            await waitFor(() => expect(result.current).toMatchObject({status: 'success', data: 'again'}));
+        });
     });
 
     test('has refetchOnWindowFocus enabled', () => {

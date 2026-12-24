@@ -9,7 +9,7 @@ import type {Event} from '@/types/firestore';
 import reservationsReducer from '@redux/reservations/ReservationsSlice';
 
 const party = {id: 'party'} as Event;
-const lunch = {venueId: 'v', hasDayToDay: true, activeEvent: party as Event | null, cancelledEvent: null as Event | null, isEventLive: false, servicePhase: 'open' as 'before' | 'open' | 'over'};
+const lunch = {venueId: 'v', hasDayToDay: true, activeEvent: party as Event | null, cancelledEvent: null as Event | null, isEventLive: false, servicePhase: 'open' as 'before' | 'open' | 'over', hasOpenedSinceEvent: false};
 
 let store: ReturnType<typeof createStore>;
 
@@ -32,9 +32,10 @@ describe('useOperationsTab', () => {
 
     test.each([
         ['during working hours', {}, 'day', false],
-        ['before opening', {servicePhase: 'before'}, 'day', false],
+        ['before opening', {servicePhase: 'before'}, 'event', true],
         ['after working hours', {servicePhase: 'over'}, 'event', true],
         ['when the event starts during working hours', {isEventLive: true}, 'event', false],
+        ['when the venue opens while the event of last night still runs', {isEventLive: true, hasOpenedSinceEvent: true}, 'day', false],
         ['while the event of last night runs before opening', {isEventLive: true, servicePhase: 'before'}, 'event', true],
     ] as const)('%s it shows the right half', (_when, change, tab, isDayClosed) => {
         expect(renderTab({...lunch, ...change}).result.current).toMatchObject({tab, isDayClosed, showTabs: true});
@@ -56,7 +57,17 @@ describe('useOperationsTab', () => {
         expect(result.current.tab).toBe('event');
     });
 
-    test.each(['open', 'over'] as const)('stays on day to day when tonight is cancelled and working hours are %s', (servicePhase) => {
+    test('switches to the event at closing and back at opening, and keeps no tab picked in between', () => {
+        const {result, rerender} = renderTab(lunch);
+        rerender({mode: {...lunch, servicePhase: 'before'}, held: false});
+        expect(result.current.tab).toBe('event');
+        act(() => result.current.setTab('event'));
+
+        rerender({mode: lunch, held: false});
+        expect(result.current.tab).toBe('day');
+    });
+
+    test.each(['before', 'open', 'over'] as const)('stays on day to day when tonight is cancelled and working hours are %s', (servicePhase) => {
         const {result, rerender} = renderTab(lunch);
         act(() => result.current.setTab('event'));
         rerender({mode: {...lunch, activeEvent: null, cancelledEvent: party, servicePhase}, held: false});

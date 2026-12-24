@@ -12,12 +12,26 @@ import {
     CheckOutlined,
     ContentCopyOutlined,
 } from '@mui/icons-material';
+import type {SxProps, Theme} from '@mui/material/styles';
 
 import type {ErrorStateProps} from '@modules/app/types';
 
 const DEFAULT_TITLE = 'Something Went Wrong';
 const DEFAULT_DESCRIPTION =
     "We couldn't load your data right now. This may be a temporary issue. Please try again in a moment.";
+
+const mainButtonSx: SxProps<Theme> = {
+    fontWeight: 600,
+    borderRadius: 1.5,
+    px: 3,
+    py: 1,
+    textTransform: 'none',
+    background: (theme) => theme.palette.gradientPrimary,
+    boxShadow: (theme) => theme.shadows[4],
+    '&:hover': {
+        boxShadow: (theme) => theme.shadows[8],
+    },
+};
 
 function ErrorState({
     title = DEFAULT_TITLE,
@@ -152,18 +166,7 @@ function ErrorState({
                             variant='contained'
                             startIcon={<RefreshOutlined />}
                             onClick={onRetry}
-                            sx={{
-                                fontWeight: 600,
-                                borderRadius: 1.5,
-                                px: 3,
-                                py: 1,
-                                textTransform: 'none',
-                                background: (theme) => theme.palette.gradientPrimary,
-                                boxShadow: (theme) => theme.shadows[4],
-                                '&:hover': {
-                                    boxShadow: (theme) => theme.shadows[8],
-                                },
-                            }}
+                            sx={mainButtonSx}
                         >
                             Retry
                         </Button>
@@ -173,18 +176,7 @@ function ErrorState({
                         <Button
                             variant='contained'
                             onClick={primaryAction.onClick}
-                            sx={{
-                                fontWeight: 600,
-                                borderRadius: 1.5,
-                                px: 3,
-                                py: 1,
-                                textTransform: 'none',
-                                background: (theme) => theme.palette.gradientPrimary,
-                                boxShadow: (theme) => theme.shadows[4],
-                                '&:hover': {
-                                    boxShadow: (theme) => theme.shadows[8],
-                                },
-                            }}
+                            sx={mainButtonSx}
                         >
                             {primaryAction.label}
                         </Button>

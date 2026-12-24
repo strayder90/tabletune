@@ -1,9 +1,9 @@
-import {doc, getDoc, setDoc, updateDoc, deleteDoc, serverTimestamp} from 'firebase/firestore';
-import type {DocumentReference, DocumentSnapshot} from 'firebase/firestore';
+import {doc, setDoc, updateDoc, deleteDoc, serverTimestamp} from 'firebase/firestore';
+import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {readFormattedDocument} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
-import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     Organization,
     CreateOrganizationInput,
@@ -22,17 +22,7 @@ function orgDocRef(orgId: string): DocumentReference {
  * Returns the organization data, or `null` if the document does not exist.
  */
 export async function getOrganization(orgId: string): Promise<Organization | null> {
-    try {
-        const snapshot: DocumentSnapshot = await getDoc(orgDocRef(orgId));
-
-        if (!snapshot.exists()) {
-            return null;
-        }
-
-        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as Organization;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get organization ${orgId}`);
-    }
+    return readFormattedDocument<Organization>(() => orgDocRef(orgId), `Failed to get organization ${orgId}`);
 }
 
 /**

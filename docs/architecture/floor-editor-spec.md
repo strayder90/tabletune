@@ -814,7 +814,6 @@ module structure.
 | `src/modules/floorEditor/utils/snapUtils.ts`               | `snapToGrid`, `getViewportCenter`, `clampToRoomBounds`                                                                                             |
 | `src/modules/floorEditor/utils/tableUtils.ts`              | Table dimensions, status colors, library templates, shape helpers                                                                                  |
 | `src/modules/floorEditor/types.ts`                         | TypeScript interfaces for all component props and editor state                                                                                     |
-| `src/modules/floorEditor/styles/FloorEditorPage.styles.ts` | MUI sx styles for page layout                                                                                                                      |
 | `src/modules/floorEditor/components/PropertiesPanel.styles.ts` | MUI sx styles for properties panel (including Floor Settings styles)                                                                               |
 
 ---

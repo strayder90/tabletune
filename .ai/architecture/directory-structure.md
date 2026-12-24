@@ -66,7 +66,7 @@
 │   │   │   ├── components/     # Header, drawer, cards, grids, feed, bottom nav
 │   │   │   ├── hooks/          # Dashboard actions, drawer, dashboard view
 │   │   │   ├── layout/         # DashboardLayout
-│   │   │   ├── pages/          # Dashboard, EventFloorView, PlaceholderPage
+│   │   │   ├── pages/          # Dashboard
 │   │   │   ├── styles/         # Dashboard/Navigation/Placeholder styled MUI
 │   │   │   └── utils/          # Event filtering/sorting/formatting helpers
 │   │   │

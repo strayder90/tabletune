@@ -2,22 +2,19 @@ import {
     collection,
     addDoc,
     doc,
-    getDoc,
-    getDocs,
     deleteDoc,
     query,
     where,
     writeBatch,
     serverTimestamp,
 } from 'firebase/firestore';
-import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
+import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {readFormattedDocuments} from '@/services/formattedReads';
+import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {getFloorMap} from '@/services/floorMaps';
 import {getTablesByFloorMap} from '@/services/tables';
-import {formatDocumentDates} from '@/utils/date-utils';
 import {portableOrder} from '@/utils/floorOrder';
 import {isAreaType} from '@/utils/floorAreas';
 import type {
@@ -39,17 +36,7 @@ function eventFloorMapDocRef(snapshotId: string): DocumentReference {
  * Returns the snapshot data, or `null` if the document does not exist.
  */
 export async function getEventFloorMap(snapshotId: string): Promise<EventFloorMap | null> {
-    try {
-        const snapshot: DocumentSnapshot = await getDoc(eventFloorMapDocRef(snapshotId));
-
-        if (!snapshot.exists()) {
-            return null;
-        }
-
-        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as EventFloorMap;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get event floor map ${snapshotId}`);
-    }
+    return readFormattedDocument<EventFloorMap>(() => eventFloorMapDocRef(snapshotId), `Failed to get event floor map ${snapshotId}`);
 }
 
 /**
@@ -62,18 +49,11 @@ export async function getEventFloorMap(snapshotId: string): Promise<EventFloorMa
  * Returns an empty array when no snapshots are found.
  */
 export async function getEventFloorMapsByEvent(eventId: string, organizationId: string): Promise<EventFloorMap[]> {
-    try {
-        const q = query(
-            collection(db, COLLECTION_NAME),
-            where('organizationId', '==', organizationId),
-            where('eventId', '==', eventId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as EventFloorMap);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get event floor maps for event ${eventId}`);
-    }
+    return readFormattedDocuments<EventFloorMap>(() => query(
+        collection(db, COLLECTION_NAME),
+        where('organizationId', '==', organizationId),
+        where('eventId', '==', eventId)
+    ), `Failed to get event floor maps for event ${eventId}`);
 }
 
 /**

@@ -1,6 +1,5 @@
 import {Box, Button, CircularProgress} from '@mui/material';
 import {CheckRounded, RestartAltRounded} from '@mui/icons-material';
-import type {SvgIconComponent} from '@mui/icons-material';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import {settingsActionBarSx, settingsActionButtonSx} from '@modules/settings/styles/Settings.styles';
@@ -14,15 +13,13 @@ interface SettingsFormActionsProps {
     submitLabel: string;
     /** Adds an outlined button before the submit button. */
     onReset?: () => void;
-    resetLabel?: string;
-    ResetIcon?: SvgIconComponent;
     /** Draws a line above the buttons. */
     divided?: boolean;
 }
 
 /** Result banners and button row of a settings form. */
 function SettingsFormActions({
-    pending, error, saved, successMessage, submitLabel, onReset, resetLabel = 'Reset', ResetIcon = RestartAltRounded, divided = true,
+    pending, error, saved, successMessage, submitLabel, onReset, divided = true,
 }: SettingsFormActionsProps) {
     return (
         <>
@@ -37,10 +34,10 @@ function SettingsFormActions({
                         color='warning'
                         size='small'
                         disabled={pending}
-                        startIcon={<ResetIcon />}
+                        startIcon={<RestartAltRounded />}
                         sx={settingsActionButtonSx}
                     >
-                        {resetLabel}
+                        Reset
                     </Button>
                 )}
                 <Button

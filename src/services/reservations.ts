@@ -1,21 +1,18 @@
 import {
     collection,
     doc,
-    getDoc,
-    getDocs,
     limit,
     query,
     where,
 } from 'firebase/firestore';
 import type {
     DocumentReference,
-    DocumentSnapshot,
 } from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {readFormattedDocuments} from '@/services/formattedReads';
+import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
+import {getDocs} from '@/services/timedReads';
 import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
-import {formatDocumentDates} from '@/utils/date-utils';
 import {writeReservationAtomically} from '@/services/reservation-transactions';
 import type {AssignScheduledScope} from '@/services/reservation-transactions';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
@@ -45,17 +42,7 @@ function reservationDocRef(reservationId: string): DocumentReference {
  * Returns the reservation data, or `null` if the document does not exist.
  */
 export async function getReservation(reservationId: string): Promise<Reservation | null> {
-    try {
-        const snapshot: DocumentSnapshot = await getDoc(reservationDocRef(reservationId));
-
-        if (!snapshot.exists()) {
-            return null;
-        }
-
-        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as Reservation;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get reservation ${reservationId}`);
-    }
+    return readFormattedDocument<Reservation>(() => reservationDocRef(reservationId), `Failed to get reservation ${reservationId}`);
 }
 
 /**

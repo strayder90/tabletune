@@ -338,7 +338,7 @@ Login (/)
 | Card       | `src/modules/floors/components/MobileFloorMapCard.tsx`| Mobile card list                                                                       |
 | Thumbnail  | `src/modules/floors/components/FloorMapThumbnail.tsx` | Miniature on the card, drawn by the shared `FloorDrawing` that the dashboard preview also uses |
 | Dialogs    | `CreateFloorMapDialog.tsx`, `RenameFloorMapDialog.tsx`, `DeleteFloorMapDialog.tsx` | Create/edit, rename, delete |
-| Utils      | `src/modules/floors/utils/floorMapUtils.ts`           | `timeAgo`, `formatDate`, `formatDimensions`, `formatGridStep`, `isValidHexColor`; date-time formatting lives in `@utils/date-utils` |
+| Utils      | `src/modules/floors/utils/floorMapUtils.ts`           | `formatDate`, `isValidHexColor`; date-time formatting lives in `@utils/date-utils` |
 | Styles     | `src/modules/floors/styles/floorMaps.styles.ts`       | `activeRowBorderSx`, `emptyStateIconSx`                                                  |
 | Types      | `src/types/firestore.ts`                              | `FloorMap`, `CreateFloorMapInput`, `UpdateFloorMapInput`, `FloorMapUsageEvent`          |
 | Hooks      | `src/hooks/floorMaps.hooks.ts`                        | TanStack Query hooks (byVenue, create, update, setActive, delete)                       |

@@ -7,7 +7,7 @@ import type {Organization} from '@/types/firestore';
 const NOW = new Date();
 const inDays = (days: number) => new Date(NOW.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
 const organization = (changes: Partial<Organization>) => ({status: 'trial', trialEndsAt: null, ...changes}) as Organization;
-const [basic, pro] = BILLING_PLANS;
+const [basic] = BILLING_PLANS;
 
 describe('describeSubscription', () => {
     test.each([
@@ -35,7 +35,7 @@ describe('exceededLimits', () => {
         expect(exceededLimits(basic, {venues: 2, users: 12, floorPlans: 3})).toEqual(['venues', 'floorPlans']);
     });
 
-    test('never counts an unlimited or an unknown number', () => {
-        expect(exceededLimits(pro, {venues: undefined, users: 5000, floorPlans: 900})).toEqual([]);
+    test('never counts a number that is not known yet', () => {
+        expect(exceededLimits(basic, {venues: undefined, users: 13, floorPlans: undefined})).toEqual(['users']);
     });
 });

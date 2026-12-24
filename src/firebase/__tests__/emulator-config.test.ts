@@ -22,6 +22,14 @@ describe('local Firebase emulator configuration', () => {
         await expect(import('../emulator-config')).rejects.toThrow('local development server');
     });
 
+    it('gives every page its own Firestore address, so open pages cannot use up its connections', async () => {
+        const {createFirestoreEmulatorHost} = await import('../emulator-config');
+        const hosts = [createFirestoreEmulatorHost(), createFirestoreEmulatorHost()];
+
+        expect(new Set(hosts).size).toBe(2);
+        expect(hosts.every((host) => host.endsWith('.localhost'))).toBe(true);
+    });
+
     it('only accepts loopback browser addresses', async () => {
         const {assertLocalEmulatorBrowser} = await import('../emulator-config');
 

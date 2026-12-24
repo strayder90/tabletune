@@ -80,8 +80,11 @@ Persist, TanStack Query 5, React Hook Form 7 + Zod 4, Firebase 13, Vitest 5 + Re
 
 1. **MVP first.** No speculative abstractions, no premature optimisation. Flag scope beyond the current phase.
 2. **Consistency over creativity.** Copy the existing pattern.
-3. **Mobile first.** Every layout works on phone, tablet and desktop; tables become cards on phones.
-4. **Meaningful tests only.** New or changed behaviour is tested and every bug fix has a regression test. Don't test
+3. **Clean code.** Search for an existing function, hook or component before writing one, never paste a block twice, give
+   each unit one job (SOLID), split what grows too large, use a pattern only where it fits, and remove what your change
+   made useless. Rules: `.ai/rules/design-patterns.md`.
+4. **Mobile first.** Every layout works on phone, tablet and desktop; tables become cards on phones.
+5. **Meaningful tests only.** New or changed behaviour is tested and every bug fix has a regression test. Don't test
    styling, static text, constants, plain presentational components, library behaviour or mocks, and don't write tests for
    coverage. If nothing is worth testing, say why in one line. See `.ai/rules/testing-rules.md`.
 

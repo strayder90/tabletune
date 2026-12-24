@@ -80,17 +80,20 @@ venue has `dayToDayBusiness` on and a running or upcoming event. Otherwise there
 
 | Moment | Selected tab |
 |---|---|
-| Before opening, and during working hours | Day to day |
+| The venue opens, also while last night's event still runs | Day to day |
 | The event starts, also during working hours | Event |
-| Working hours are over | Event; on the dashboard Day to day is then disabled |
-| The event ends | Day to day |
+| The venue closes, until it opens again | Event; on the dashboard Day to day is then disabled |
+| The event ends during working hours | Day to day |
 | Tonight's event is cancelled | Day to day, also after closing time |
 
+- Closing after midnight counts the same: with hours until 00:30, Event is selected from 00:30 until the next opening. A break
+  between two periods of a day is not closing.
 - A tab picked by hand is shared by the three pages and lasts until the next change in this table.
 - A page with an open booking form or dialog waits until it is closed before it switches.
 - The Scheduler and Reservations keep Day to day open after closing time, so other days can still be booked. Under the tab
-  the working hours show in green while the venue is open ("Open until 16:00") and in red while it is not.
-- The Event tab is disabled, with "Cancelled" under it, when tonight's event is cancelled and no
+  the working hours show in a small pill, green while the venue is open ("Open until 16:00") and in red while it is not.
+- The two tabs are one pill whose highlight slides to the selected half. Event shows only its label, no event name or time.
+- The Event tab is disabled when tonight's event is cancelled and no
   other confirmed event replaces it. On the Scheduler and Reservations it then opens the next event, if there is one, so
   that one can still be booked.
 - `useNow()` ticks on the whole minute and half minute, and when a sleeping device wakes, so a switch is on time.

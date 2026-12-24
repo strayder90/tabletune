@@ -2,19 +2,17 @@ import {
     collection,
     addDoc,
     doc,
-    getDocs,
     updateDoc,
     deleteDoc,
     query,
     where,
     serverTimestamp,
 } from 'firebase/firestore';
-import type {DocumentReference, QuerySnapshot} from 'firebase/firestore';
+import type {DocumentReference} from 'firebase/firestore';
 
-import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {db} from '@/firebase/firebase';
+import {readFirstFormattedDocument, readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
-import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     GuestProfile,
     CreateGuestProfileInput,
@@ -60,24 +58,11 @@ export async function getGuestsByOrganization(orgId: string): Promise<GuestProfi
  * when no guest with that phone exists in the organization.
  */
 export async function getGuestByPhone(orgId: string, phoneNumber: string): Promise<GuestProfile | null> {
-    try {
-        const q = query(
-            collection(db, COLLECTION_NAME),
-            where('organizationId', '==', orgId),
-            where('phoneNumber', '==', phoneNumber)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        if (snapshot.empty) {
-            return null;
-        }
-
-        const docItem = snapshot.docs[0];
-
-        return formatDocumentDates({id: docItem.id, ...docItem.data()}) as GuestProfile;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get guest by phone for organization ${orgId}`);
-    }
+    return readFirstFormattedDocument<GuestProfile>(() => query(
+        collection(db, COLLECTION_NAME),
+        where('organizationId', '==', orgId),
+        where('phoneNumber', '==', phoneNumber)
+    ), `Failed to get guest by phone for organization ${orgId}`);
 }
 
 /**

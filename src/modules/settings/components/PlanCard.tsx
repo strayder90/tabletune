@@ -38,7 +38,7 @@ function PlanCard({plan, selected, onSelect}: PlanCardProps): React.JSX.Element 
                             <Stack key={key} direction='row' spacing={1.25} sx={{alignItems: 'center'}}>
                                 <Icon aria-hidden sx={{fontSize: 20, color: accent}} />
                                 <Typography variant='body2' sx={{flex: 1}}>{LIMIT_LABELS[key]}</Typography>
-                                <Typography variant='body2' sx={{fontWeight: 700}}>{plan.limits[key] ?? 'Unlimited'}</Typography>
+                                <Typography variant='body2' sx={{fontWeight: 700}}>{plan.limits[key]}</Typography>
                             </Stack>
                         );
                     })}

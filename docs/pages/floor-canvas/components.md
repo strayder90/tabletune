@@ -111,7 +111,6 @@ src/modules/floorEditor/
 │   ├── snapUtils.ts                # Grid snap (snapToGrid, getViewportCenter, DEFAULT_GRID_STEP), clampToRoomBounds
 │   └── tableUtils.ts               # Table dimension/color constants + LIBRARY_TABLE_TEMPLATES
 ├── styles/
-│   └── FloorEditorPage.styles.ts   # Reserved for future MUI styles
 ├── types.ts                        # CanvasPosition, CanvasState, ContainerSize, StatusColors,
 │                                   # CanvasViewportRef, PlaceTableParams, LibraryTableTemplate,
 │                                   # LibrarySidebarProps, updated FloorCanvasProps, TableLayerProps,

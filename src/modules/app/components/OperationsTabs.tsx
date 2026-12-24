@@ -1,11 +1,17 @@
 import {Box, Button, Typography} from '@mui/material';
-import {alpha} from '@mui/material/styles';
-import {EventOutlined, RestaurantOutlined} from '@mui/icons-material';
+import {alpha, useTheme} from '@mui/material/styles';
+import {EventOutlined, RestaurantRounded} from '@mui/icons-material';
 
+import StatusPill from '@modules/app/components/StatusPill';
 import type {ReservationMode} from '@/hooks/useReservationMode';
 import type {useOperationsTab} from '@/hooks/useOperationsTab';
-import {describeEventTime, describeService, getServicePhase} from '@/utils/operations';
+import {describeService, getServicePhase} from '@/utils/operations';
 import type {OperationsTab} from '@redux/reservations/ReservationsSlice';
+
+const RADIUS = '30px';
+/** Beside the calendar button on the smallest phones the working hours need more than half, and the room of the icons. */
+const TIGHT = '@container (max-width: 300px)';
+const TIGHT_DAY_SHARE = 62;
 
 interface OperationsTabsProps {
     mode: Pick<ReservationMode, 'hours' | 'now'>;
@@ -17,60 +23,82 @@ interface OperationsTabsProps {
 
 /** Day to day or event: the two halves of a venue that runs both on one floor. */
 function OperationsTabs({mode: {hours, now}, operations, todayOnly = false, onChange}: OperationsTabsProps) {
+    const {palette} = useTheme();
     const {tab, event, setTab, showTabs, isDayClosed, cancelledEvent} = operations;
     // Pages that also plan other days still open the next event, if there is one.
-    const calledOff = cancelledEvent && (todayOnly || !event) ? cancelledEvent : null;
+    const isCalledOff = cancelledEvent !== null && (todayOnly || !event);
 
     if (!showTabs) return null;
 
-    const eventDetail = calledOff ? `${calledOff.name} · Cancelled` : event ? `${event.name} · ${describeEventTime(event, hours, now)}` : '';
+    const service = describeService(hours, now);
+    const serviceColor = getServicePhase(hours, now) === 'open' ? palette.success.light : palette.error.light;
+    const isDay = tab === 'day';
 
     const tabs = [
-        {value: 'day', label: 'Day to day', detail: describeService(hours, now), detailColor: getServicePhase(hours, now) === 'open' ? 'success.main' : 'error.main',
-            Icon: RestaurantOutlined, disabled: todayOnly && isDayClosed},
-        {value: 'event', label: 'Event', detail: eventDetail, detailColor: calledOff ? 'inherit' : 'text.secondary', Icon: EventOutlined, disabled: calledOff !== null},
+        {
+            value: 'day', label: 'Day to day', Icon: RestaurantRounded, disabled: todayOnly && isDayClosed,
+            detail: service && <StatusPill dense uppercase={false} label={service} color={serviceColor} />,
+        },
+        {value: 'event', label: 'Event', Icon: EventOutlined, disabled: isCalledOff, detail: null},
     ] as const;
 
     return (
-        <Box
-            role='group'
-            aria-label='Day to day or event'
-            sx={{
-                display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 0.5, p: 0.5, width: '100%', maxWidth: {sm: 520},
-                border: 1, borderColor: 'glassBorder', borderRadius: '14px', bgcolor: 'glassBackground',
-            }}
-        >
-            {tabs.map(({value, label, detail, detailColor, Icon, disabled}) => {
-                const selected = tab === value;
+        <Box role='group' aria-label='Day to day or event' sx={{containerType: 'inline-size', width: '100%', maxWidth: {sm: 440}}}>
+            <Box
+                sx={{
+                    position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', borderRadius: RADIUS,
+                    bgcolor: 'glassBackground', boxShadow: `inset 0 0 0 1px ${palette.glassBorder}`,
+                    [TIGHT]: {gridTemplateColumns: `${TIGHT_DAY_SHARE}% minmax(0, 1fr)`},
+                }}
+            >
+                {/* One highlight for both halves, so it slides across instead of jumping. */}
+                <Box
+                    aria-hidden
+                    sx={{
+                        position: 'absolute', top: 0, bottom: 0, left: 0, width: '50%', borderRadius: RADIUS,
+                        // Moved by transform, which stays smooth while the page is busy loading the other half.
+                        transform: isDay ? 'none' : 'translateX(50cqw)', transition: 'transform 280ms cubic-bezier(0.4, 0, 0.2, 1)',
+                        border: 1, borderColor: alpha(palette.primary.main, 0.6),
+                        background: `linear-gradient(110deg, ${alpha(palette.primary.main, 0.38)}, ${alpha(palette.secondary.main, 0.3)})`,
+                        [TIGHT]: isDay ? {width: `${TIGHT_DAY_SHARE}%`} : {width: `${100 - TIGHT_DAY_SHARE}%`, transform: `translateX(${TIGHT_DAY_SHARE}cqw)`},
+                        '@media (prefers-reduced-motion: reduce)': {transition: 'none'},
+                    }}
+                />
+                {tabs.map(({value, label, detail, Icon, disabled}) => {
+                    const selected = tab === value;
 
-                return (
-                    <Button
-                        key={value}
-                        aria-pressed={selected}
-                        disabled={disabled}
-                        onClick={() => {
-                            if (selected) return;
+                    return (
+                        <Button
+                            key={value}
+                            aria-pressed={selected}
+                            disabled={disabled}
+                            onClick={() => {
+                                if (selected) return;
 
-                            setTab(value);
-                            onChange?.(value);
-                        }}
-                        sx={({palette}) => ({
-                            justifyContent: 'flex-start', gap: {xs: 0.75, sm: 1.25}, minWidth: 0, minHeight: 52, px: {xs: 1, sm: 1.5}, py: 0.75, borderRadius: '10px',
-                            border: 1, borderColor: selected ? alpha(palette.primary.main, 0.45) : 'transparent',
-                            bgcolor: selected ? alpha(palette.primary.main, 0.16) : 'transparent',
-                            color: selected ? 'text.primary' : 'text.secondary', textAlign: 'left', textTransform: 'none',
-                        })}
-                    >
-                        <Icon sx={{fontSize: 20, flexShrink: 0, color: selected ? 'primary.main' : 'inherit'}} />
-                        <Box sx={{minWidth: 0}}>
-                            <Typography component='span' sx={{display: 'block', fontSize: '0.875rem', fontWeight: 600, lineHeight: 1.3}}>{label}</Typography>
-                            <Typography component='span' noWrap title={detail} sx={{display: 'block', fontSize: '0.75rem', lineHeight: 1.3, color: detailColor}}>
+                                setTab(value);
+                                onChange?.(value);
+                            }}
+                            sx={{
+                                gap: {xs: 1, sm: 1.75}, minWidth: 0, minHeight: 58, px: 1, py: 0.75, borderRadius: RADIUS,
+                                color: 'text.primary', textAlign: 'left', textTransform: 'none',
+                            }}
+                        >
+                            <Icon
+                                sx={{
+                                    fontSize: {xs: 20, sm: 24}, flexShrink: 0, color: disabled ? 'inherit' : selected ? 'common.white' : 'primary.main',
+                                    transition: 'color 280ms', [TIGHT]: {display: 'none'},
+                                }}
+                            />
+                            <Box sx={{minWidth: 0}}>
+                                <Typography component='span' sx={{display: 'block', fontSize: {xs: '0.875rem', sm: '0.9375rem'}, fontWeight: 600, lineHeight: 1.4}}>
+                                    {label}
+                                </Typography>
                                 {detail}
-                            </Typography>
-                        </Box>
-                    </Button>
-                );
-            })}
+                            </Box>
+                        </Button>
+                    );
+                })}
+            </Box>
         </Box>
     );
 }

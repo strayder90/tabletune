@@ -25,7 +25,7 @@ import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 import {floorAtLevel, tablesAtLevel} from '@/utils/floorLevels';
 import {useOperationalFloorLevel} from '@modules/floorEditor/hooks/useOperationalFloorLevel';
 import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
-import {getVenueServiceDate, resolveVenueTimeZone} from '@/utils/venue-time';
+import {getCurrentWorkDate, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {Reservation, ReservationStatus, ServiceReservation, TableStatus} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES, isTableTaken, type TableBookingInterval} from '@/services/reservation-availability';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
@@ -102,7 +102,7 @@ function RestaurantFloorPage() {
     }, [notice]);
 
     const {timeZone} = resolveVenueTimeZone(venue.data?.timeZone);
-    const today = venue.data ? getVenueServiceDate({...venue.data, timeZone}, new Date(now)) : new Date(now).toISOString().slice(0, 10);
+    const today = getCurrentWorkDate(venue.data, now);
     const params = new URLSearchParams(location.search);
     const requestedDate = params.get('date');
     const requestedHighlight = params.get('highlight') ?? undefined;

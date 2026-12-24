@@ -11,7 +11,7 @@ import {getEventPhase} from '@/utils/operations';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useServiceReservationsByVenue} from '@/hooks/reservations.hooks';
 import {useVenue} from '@/hooks/venues.hooks';
-import {getVenueToday, resolveVenueTimeZone} from '@/utils/venue-time';
+import {getCurrentWorkDate, resolveVenueTimeZone} from '@/utils/venue-time';
 import {useTablesByVenue} from '@/hooks/tables.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
@@ -158,7 +158,7 @@ export function useReservationsPage() {
     const requestedWorkDate = searchParams.get('workDate');
     const workDate = requestedWorkDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedWorkDate) &&
         Number.isFinite(Date.parse(requestedWorkDate)) && new Date(requestedWorkDate).toISOString().slice(0, 10) === requestedWorkDate
-        ? requestedWorkDate : getVenueToday(timeZone);
+        ? requestedWorkDate : getCurrentWorkDate(venue, now);
     const setWorkDate = useCallback((date: string) => {
         setSearchParams((previous) => {
             const next = new URLSearchParams(previous);

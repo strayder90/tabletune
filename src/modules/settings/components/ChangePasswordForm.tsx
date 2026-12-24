@@ -1,5 +1,4 @@
 import {Box, Stack} from '@mui/material';
-import {ClearRounded} from '@mui/icons-material';
 
 import PasswordField from '@modules/app/components/PasswordField';
 import SettingsFormActions from '@modules/settings/components/SettingsFormActions';
@@ -64,8 +63,6 @@ function ChangePasswordForm(): React.JSX.Element {
                     successMessage='Password updated.'
                     submitLabel='Update password'
                     onReset={clearForm}
-                    resetLabel='Clear'
-                    ResetIcon={ClearRounded}
                 />
             </Stack>
         </Box>

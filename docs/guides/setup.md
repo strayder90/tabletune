@@ -103,7 +103,7 @@ src/
 │   ├── dashboard/             # Dashboard + Event Floor View
 │   │   ├── components/        # Header, stat cards, floor preview, feed header, recent activity
 │   │   ├── hooks/             # useDashboardActions
-│   │   ├── pages/             # Dashboard, EventFloorView
+│   │   ├── pages/             # Dashboard
 │   │   └── types.ts
 │   └── routes.tsx             # Route configuration
 ├── redux/                     # Redux store, auth slice, selectors

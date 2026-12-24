@@ -35,7 +35,7 @@
 - Define form hook in `forms/use<FormName>Form.ts`.
 - Validate on submit: leave `mode` out and use `zodResolver` from `@utils/zodResolver`. See the `forms` skill.
 - Disable submit button during submission (`isSubmitting` from RHF).
-- Display server errors via a top-level `Alert`, not inside field `helperText`.
+- Display server errors in a top-level `ErrorBanner` (never MUI's `Alert`), not inside field `helperText`.
 
 ## Edit Dialogs
 

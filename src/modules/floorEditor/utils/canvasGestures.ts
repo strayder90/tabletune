@@ -45,6 +45,21 @@ export function screenToCanvas(
     };
 }
 
+/** Centres the room in the container, with a small margin around it. */
+export function computeFitTransform(
+    container: {width: number; height: number},
+    room: {width: number; height: number}
+): TransformState {
+    const fitScale = Math.min(container.width / room.width, container.height / room.height) * 0.9;
+    const scale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, fitScale));
+
+    return {
+        x: (container.width - room.width * scale) / 2,
+        y: (container.height - room.height * scale) / 2,
+        scale,
+    };
+}
+
 /**
  * Compute new transform for finger-anchored pinch zoom.
  * The midpoint between two fingers stays at the same world position.

@@ -68,6 +68,26 @@ npm run test:migrations    # after changing the phone-number migration scripts
 - `npm test` is watch mode in a terminal; use `npx vitest run`.
 - Demo login and emulator reset: `docs/pages/local-emulators.md`.
 
+## Clean code
+
+Applies to every change. Details and examples: `.ai/rules/design-patterns.md`.
+
+- **Look before you write.** Search `src/utils`, `src/hooks`, `modules/app/components` and the feature's own folder for a
+  function, hook or component that already does it. Extend that one instead of adding a near copy.
+- **Never paste a block twice.** Logic that decides something (a date, a status, a permission, a price) has one home from
+  the start. Layout and glue code move to a shared function or component on the second real use.
+- **One job each (SOLID).** A component shows, a hook coordinates, a service reads and writes, a util calculates. Give a
+  function one reason to change and only the props or arguments it needs.
+- **Split when it helps the reader:** a component near 300 lines, a function you have to scroll through, or a part with
+  its own state. Don't split a short, clear function only to make it shorter.
+- **Name things after what they mean**, prefer early returns to nesting, and keep calculations in pure functions.
+- **Use a design pattern when the problem has its shape**, not to show one. No abstraction for a need that doesn't exist
+  yet: MVP first still wins.
+- **Leave no leftovers.** Remove the imports, exports, files and branches your change made useless. Report unrelated dead
+  code instead of removing it.
+- After a change run `npx fallow dupes` and `npx fallow dead-code` in the container and clean up what you added. "Unused
+  export" can still mean "used in its own file", so check before deleting.
+
 ## Architecture
 
 ```
@@ -89,8 +109,10 @@ login/logout: component → hook → thunk → authorization/services/authServic
 
 Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 
-- Wrap errors with `mapToFirestoreServiceError(error, 'Failed to …')`. For reads, use `readFormattedDocument(s)` from
-  `services/formattedReads.ts`; a missing document returns `null`.
+- Wrap errors with `mapToFirestoreServiceError(error, 'Failed to …')`. For reads, use `readFormattedDocument(s)` or
+  `readFirstFormattedDocument` from `services/formattedReads.ts`; a missing document returns `null`.
+- Never import `getDoc` or `getDocs` from the SDK: `services/timedReads.ts` has the same functions with a time limit, so a
+  dead connection ends in an error with Retry instead of an endless spinner. ESLint rejects the SDK ones.
 - Timestamps become ISO strings at the service boundary. Add a new timestamp field to `DATE_FIELDS` in
   `utils/date-utils.ts`, or it will leak through as a Firestore `Timestamp`.
 - Writes set `createdAt` / `updatedAt` with `serverTimestamp()`.
@@ -125,7 +147,8 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
   runs by its own times (`utils/operations.ts`), never by a flag; the tabs follow the clock (`useOperationsTab()`).
 - `eventFloorMaps` are immutable snapshots taken when an event is created.
 - Draft events are filtered by surface and event permission. Use `useEventVisibility()` and `utils/eventVisibility.ts`.
-- Service dates are in the venue's time zone and may cross midnight. Use `utils/venue-time.ts`, not raw `Date` maths.
+- Service dates are in the venue's time zone and may cross midnight. "Today" on
+  a restaurant page is `getCurrentWorkDate()`: the working day until closing. Use `utils/venue-time.ts`, not raw `Date` maths.
 
 ## UI
 

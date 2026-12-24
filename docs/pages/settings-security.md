@@ -94,7 +94,7 @@ gone. The Password card remains the single labelled `section` landmark in the re
   `mt: 1.5`, `pt: 1.5`, `gap: 1`): a single inline row from `xs`, right-aligned from `sm`. Its buttons are
   `minHeight: 44px`, share the row below `sm` and take natural widths from `sm`; the bar never stacks or
   column-reverses.
-- It holds **Clear** (outlined), then **Update password** (filled with `gradientPrimary`). There is no `Cancel` or dialog.
+- It holds **Reset** (outlined), then **Update password** (filled with `gradientPrimary`). There is no `Cancel` or dialog.
 - The geometry comes from the generic shared primitives in
   `src/modules/settings/styles/Settings.styles.ts` (`settingsActionBarSx`, `settingsActionButtonSx`), the same objects
   Account uses; no cross-module import or new token is involved.
@@ -108,7 +108,7 @@ gone. The Password card remains the single labelled `section` landmark in the re
 | Confirm new password | required; must equal the new password (form-level `refine` mapped onto this field) |
 
 - Submit button: **Update password**. Success alert: **"Password updated."**
-- **Clear** empties the three fields and removes every error and alert. It sends nothing and is disabled while a change
+- **Reset** empties the three fields and removes every error and alert. It sends nothing and is disabled while a change
   runs.
 - Validation is entirely schema-driven — a mismatched confirmation renders on `confirmPassword` before any auth call.
 
@@ -156,7 +156,7 @@ gone. The Password card remains the single labelled `section` landmark in the re
 | Type | File | Purpose |
 |------|------|---------|
 | Page | `src/modules/settings/pages/SecuritySettingsPage.tsx` | Profile gate + password-only layout |
-| Component | `src/modules/settings/components/ChangePasswordForm.tsx` | Password section (3 fields + toggles, Clear and Update password) |
+| Component | `src/modules/settings/components/ChangePasswordForm.tsx` | Password section (3 fields + toggles, Reset and Update password) |
 | Component | `src/modules/settings/components/SettingsPanel.tsx` | Gradient `section` landmark with icon, title and helper |
 | Hook | `src/modules/settings/hooks/useChangePasswordForm.ts` | RHF + `useChangePassword` bridge |
 | Bridge | `src/hooks/account.hooks.ts` | `useChangePassword` (sanctioned `authService` bridge) |

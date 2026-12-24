@@ -563,7 +563,7 @@ function ReservationsPage(): React.JSX.Element {
                             fullWidth
                             sheetMode
                         />
-                        {isGeneralMode && <ReservationWorkDate date={workDate} onChange={handleWorkDateChange} />}
+                        {isGeneralMode && <ReservationWorkDate date={workDate} onChange={handleWorkDateChange} fullWidth />}
                         {showEventFilter && !isGeneralMode && (
                             <Box
                                 data-testid='reservations-filter-row'

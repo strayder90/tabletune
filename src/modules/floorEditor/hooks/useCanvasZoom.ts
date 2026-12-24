@@ -20,6 +20,7 @@ import {
 import {
     clampPosition,
     computeCenterAnchoredZoom,
+    computeFitTransform,
     computePointerAnchoredZoom,
 } from '@modules/floorEditor/utils/canvasGestures';
 import type {TransformState} from '@modules/floorEditor/utils/canvasGestures';
@@ -142,29 +143,19 @@ export function useCanvasZoom(
         ) {
             hasAutoFittedRef.current = true;
 
-            const rw = roomWidth ?? panBoundsConfig?.roomWidth ?? 900;
-            const rh = roomHeight ?? panBoundsConfig?.roomHeight ?? 1305;
-
-            const newScale = Math.min(containerSize.width / rw, containerSize.height / rh) * 0.9;
-            const clampedScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newScale));
-
-            const cx = (containerSize.width - rw * clampedScale) / 2;
-            const cy = (containerSize.height - rh * clampedScale) / 2;
-
-            autoFitScaleRef.current = clampedScale;
-
-            const newTransform: TransformState = {x: cx, y: cy, scale: clampedScale};
+            const newTransform = computeFitTransform(containerSize, {width: roomWidth, height: roomHeight});
+            autoFitScaleRef.current = newTransform.scale;
             transformRef.current = newTransform;
             setCanvasState({
-                scale: clampedScale,
-                position: {x: cx, y: cy},
+                scale: newTransform.scale,
+                position: {x: newTransform.x, y: newTransform.y},
             });
 
             applyTransform(newTransform);
 
             prevContainerSizeRef.current = containerSize;
         }
-    }, [containerSize, roomWidth, roomHeight, panBoundsConfig, applyTransform, layoutKey]);
+    }, [containerSize, roomWidth, roomHeight, applyTransform, layoutKey]);
 
     // Persist the new center in both React and the gesture ref. A render-only
     // adjustment disappears on the next render and makes the first wheel zoom jump.
@@ -288,18 +279,11 @@ export function useCanvasZoom(
     const fitToScreen = useCallback(() => {
         if (!containerSize || containerSize.width === 0 || containerSize.height === 0) return;
 
-        const rw = roomWidth ?? panBoundsConfig?.roomWidth ?? 900;
-        const rh = roomHeight ?? panBoundsConfig?.roomHeight ?? 1305;
-
-        const newScale = Math.min(containerSize.width / rw, containerSize.height / rh) * 0.9;
-        const clampedScale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, newScale));
-
-        const cx = (containerSize.width - rw * clampedScale) / 2;
-        const cy = (containerSize.height - rh * clampedScale) / 2;
-
-        autoFitScaleRef.current = clampedScale;
-
-        const target: TransformState = {x: cx, y: cy, scale: clampedScale};
+        const target = computeFitTransform(containerSize, {
+            width: roomWidth ?? panBoundsConfig?.roomWidth ?? 900,
+            height: roomHeight ?? panBoundsConfig?.roomHeight ?? 1305,
+        });
+        autoFitScaleRef.current = target.scale;
         transformRef.current = target;
         applyTransform(target);
         commitTransform();

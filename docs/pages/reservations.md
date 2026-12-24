@@ -105,7 +105,8 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   and edits preserve the existing status. Floor add/edit forms offer Tag above Status and Reserved by.
   A new booking on a table saves as Pending and appears in the Pending card on the reservations list.
   The list has the tabs Day to day and Event and opens the one that fits the time of day, see [Which mode applies](restaurant-schedule.md#which-mode-applies).
-  Work date defaults to today in the venue timezone. Use the date picker or day arrows beside Search to filter
+  Work date defaults to the working day in the venue timezone: a venue open until 01:00 stays on the evening's date until
+  01:00, then moves to the next day. Use the date picker or day arrows beside Search to filter
   restaurant rows and status counts. Search stays within the selected work date. Event views retain their event dates.
   Restaurant mode hides the event selector. Event views show it when events are available and hide Work date.
   New schedule and restaurant list forms use the Add to Wait List title and show that no table is assigned.

@@ -16,6 +16,7 @@ import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
 import {useSelectVenue} from '@modules/venues/hooks/useSelectVenue';
 import {useVenueCrudDialogs} from '@modules/venues/hooks/useVenueCrudDialogs';
 import {useEnsureOwnerDoc} from '@modules/venues/hooks/useEnsureOwnerDoc';
+import {sortVenuesByName} from '@modules/venues/utils/sortVenuesByName';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import type {Venue} from '@/types/firestore';
@@ -52,12 +53,7 @@ function VenuesPage() {
     const location = useLocation();
     const navigate = useNavigate();
 
-    // Sort venues A-Z by name (case-insensitive, locale-aware)
-    const sortedVenues = useMemo(() => {
-        if (!venues) return [];
-
-        return [...venues].sort((a, b) => a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}));
-    }, [venues]);
+    const sortedVenues = useMemo(() => sortVenuesByName(venues), [venues]);
 
     // --- URL-derived dialog state ---
     const isAddMode = location.pathname.endsWith('/add');

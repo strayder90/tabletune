@@ -21,7 +21,6 @@
 
 ### `dashboard/`
 - `pages/Dashboard.tsx` -> primary post-login operations screen
-- `pages/EventFloorView.tsx` -> event floor handoff screen
 - `components/*` -> header, metrics, event cards, timeline
 - `hooks/useDashboardActions.ts` -> logout + event floor navigation
 - `utils/dashboardEvents.ts` -> formatting and metrics derivation
@@ -50,7 +49,6 @@
 - `utils/snapUtils.ts` -> grid snapping logic
 - `utils/canvasGestures.ts` -> canvas pan/gesture handling
 - `types.ts` -> floorEditor domain types
-- `styles/FloorEditorPage.styles.ts` -> MUI sx styles
 - `__tests__/` -> 22 test files covering all components, hooks, utils, and pages
 
 ### `staff/`

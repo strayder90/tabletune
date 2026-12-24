@@ -15,6 +15,7 @@ import {formValuesToCreate} from '@modules/events/utils/eventMapper';
 import {useVenueCrudDialogs} from '@modules/venues/hooks/useVenueCrudDialogs';
 import {useEnsureOwnerDoc} from '@modules/venues/hooks/useEnsureOwnerDoc';
 import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
+import {sortVenuesByName} from '@modules/venues/utils/sortVenuesByName';
 import {useRoles} from '@/hooks/roles.hooks';
 import {findDefaultRoleByKind} from '@/services/roles';
 import {useCreateFloorMap, useFloorMapsByVenue, useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
@@ -38,12 +39,7 @@ function VenuesOnboardingPage() {
     const updateFloorMap = useUpdateFloorMap();
     const createEvent = useCreateEvent();
 
-    // Sort venues A-Z by name (case-insensitive, locale-aware)
-    const sortedVenues = useMemo(() => {
-        if (!venues) return [];
-
-        return [...venues].sort((a, b) => a.name.localeCompare(b.name, undefined, {sensitivity: 'base'}));
-    }, [venues]);
+    const sortedVenues = useMemo(() => sortVenuesByName(venues), [venues]);
 
     const navigate = useNavigate();
     const createUser = useCreateUserAccount();

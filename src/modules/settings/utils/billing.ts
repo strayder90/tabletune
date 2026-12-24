@@ -38,9 +38,5 @@ export function daysLeft(until: string, now: Date = new Date()): number {
 
 /** The limits of a plan that the current use already exceeds. */
 export function exceededLimits({limits}: BillingPlan, usage: PlanUsage): PlanLimit[] {
-    return PLAN_LIMITS.filter((key) => {
-        const limit = limits[key];
-
-        return limit !== null && (usage[key] ?? 0) > limit;
-    });
+    return PLAN_LIMITS.filter((key) => (usage[key] ?? 0) > limits[key]);
 }

@@ -1,7 +1,9 @@
-import {collection, doc, getDoc, getDocs, serverTimestamp, setDoc} from 'firebase/firestore';
+import {collection, doc, serverTimestamp, setDoc} from 'firebase/firestore';
 import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {readFormattedDocument} from '@/services/formattedReads';
+import {getDoc, getDocs} from '@/services/timedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
 import type {Permission, PermissionDefinition} from '@/types/firestore';
@@ -18,17 +20,7 @@ function permissionDocRef(permissionId: string): DocumentReference {
  * Returns the permission data, or `null` if the document does not exist.
  */
 export async function getPermission(permissionId: string): Promise<Permission | null> {
-    try {
-        const snapshot = await getDoc(permissionDocRef(permissionId));
-
-        if (!snapshot.exists()) {
-            return null;
-        }
-
-        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as Permission;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get permission ${permissionId}`);
-    }
+    return readFormattedDocument<Permission>(() => permissionDocRef(permissionId), `Failed to get permission ${permissionId}`);
 }
 
 /**

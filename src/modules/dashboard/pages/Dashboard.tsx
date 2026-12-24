@@ -59,6 +59,8 @@ function Dashboard(): React.JSX.Element {
 
     const hasActiveEvent = activeEvent !== null;
     const showRestaurant = !hasActiveEvent && Boolean(venueId) && dayToDayBusiness;
+    // The tabs stay while the other half loads, so their highlight can slide across.
+    const showsHeaderRow = !isLoading || operations.showTabs;
     const now = useMemo(() => new Date(), []);
     const todaysDayName = useMemo(() => getTodaysDayName(now), [now]);
 
@@ -123,7 +125,7 @@ function Dashboard(): React.JSX.Element {
 
                 {/* Overview section — always visible (events/reservations have dedicated pages) */}
                 <Stack spacing={2.5}>
-                    {!isLoading ? (
+                    {showsHeaderRow ? (
                         <Box data-testid='dashboard-header-row' sx={DASHBOARD_COLUMNS_SX}>
                             {/* Only an event has a second column here, for the feed heading. */}
                             <Stack spacing={2.5} sx={{minWidth: 0, gridColumn: hasActiveEvent ? undefined : '1 / -1'}}>

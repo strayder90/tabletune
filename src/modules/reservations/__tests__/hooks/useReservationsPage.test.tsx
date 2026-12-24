@@ -22,6 +22,7 @@ const mockUseUsersByOrganization = vi.fn();
 const mockUseUser = vi.fn();
 const mockRefetchVenues = vi.fn();
 const mockNavigate = vi.fn();
+const mockVenueHours: {value: ReturnType<typeof openEveryDay> | undefined} = {value: undefined};
 
 vi.mock('@redux/authentication/authenticationSelectors', () => ({
     selectUser: (state: unknown) => state,
@@ -58,7 +59,7 @@ vi.mock('@/hooks/reservations.hooks', () => ({
 }));
 
 vi.mock('@/hooks/venues.hooks', () => ({
-    useVenue: () => ({data: {timeZone: 'UTC'}}),
+    useVenue: () => ({data: {timeZone: 'UTC', serviceHours: mockVenueHours.value}}),
 }));
 
 vi.mock('@/hooks/tables.hooks', () => ({
@@ -196,6 +197,23 @@ describe('useReservationsPage', () => {
             defaultOptions: {queries: {retry: false, gcTime: Infinity}},
         });
         setupDefaultMocks();
+    });
+
+    test('stays on the working day after midnight and moves on when the venue closes', () => {
+        mockVenueHours.value = openEveryDay('08:00', '01:00');
+        vi.useFakeTimers();
+
+        try {
+            vi.setSystemTime(Date.parse('2026-06-11T00:59:30Z'));
+            const {result} = renderHook(() => useReservationsPage(), {wrapper: restaurantWrapper});
+            expect(result.current.workDate).toBe('2026-06-10');
+
+            act(() => vi.advanceTimersByTime(30_000));
+            expect(result.current.workDate).toBe('2026-06-11');
+        } finally {
+            vi.useRealTimers();
+            mockVenueHours.value = undefined;
+        }
     });
 
     test('stores the chosen event in the URL while retaining other parameters', () => {

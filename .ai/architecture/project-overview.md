@@ -32,7 +32,6 @@
 - `vitest` `^4.0.6`
 - `sass` `^1.90.0`
 - `redux-persist` `^6.0.0`
-- `react-toastify` `^11.0.5`
 
 ## Module Feature Set
 

@@ -26,8 +26,8 @@ The owner compares the two plans, chooses how to pay and sees the current billin
    |---|---|---|
    | Price per month | €49 | €149 |
    | Venues | 1 | 10 |
-   | Users | 12 | Unlimited |
-   | Floor plans | 2 | Unlimited |
+   | Users | 12 | 100 |
+   | Floor plans | 2 | 5 |
 
 2. **Payment** (`PaymentSection`): PayPal as the only method, the chosen plan with its price, and the subscribe button. A
    warning appears when the organization already uses more than the chosen plan includes.

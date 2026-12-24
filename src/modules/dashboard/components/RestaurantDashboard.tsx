@@ -13,7 +13,7 @@ import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {useEventHolds, useServiceHolds} from '@/hooks/useTableHolds';
-import {addLocalDays, getVenueOperatingStatus, getVenueServiceDate, resolveVenueTimeZone} from '@/utils/venue-time';
+import {addLocalDays, getCurrentWorkDate, getVenueOperatingStatus, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {TableStatus} from '@/types/firestore';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
 import EventFloorPreview from '@modules/dashboard/components/EventFloorPreview';
@@ -33,7 +33,7 @@ function RestaurantDashboard() {
     const {bookings: eventBookings} = useEventHolds(activeEvent);
 
     const {timeZone} = resolveVenueTimeZone(venue.data?.timeZone);
-    const date = venue.data ? getVenueServiceDate({...venue.data, timeZone}, new Date(now)) : new Date(now).toISOString().slice(0, 10);
+    const date = getCurrentWorkDate(venue.data, now);
 
     // Guests from the evening before can still sit at their table.
     const reservations = useScheduleReservations(organizationId, id, addLocalDays(date, -1), date, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS, context: {kind: 'service'}});

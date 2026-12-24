@@ -9,8 +9,8 @@ import {
 } from 'firebase/firestore';
 import type {DocumentReference} from 'firebase/firestore';
 
-import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {db} from '@/firebase/firebase';
+import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import type {
     ActivityLog,

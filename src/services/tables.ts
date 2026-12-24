@@ -2,20 +2,17 @@ import {
     collection,
     doc,
     addDoc,
-    getDoc,
-    getDocs,
     updateDoc,
     deleteDoc,
     query,
     where,
     serverTimestamp,
 } from 'firebase/firestore';
-import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
+import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {readFormattedDocuments} from '@/services/formattedReads';
+import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
-import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     Table,
     CreateTableInput,
@@ -34,17 +31,7 @@ function tableDocRef(tableId: string): DocumentReference {
  * Returns the table data, or `null` if the document does not exist.
  */
 export async function getTable(tableId: string): Promise<Table | null> {
-    try {
-        const snapshot: DocumentSnapshot = await getDoc(tableDocRef(tableId));
-
-        if (!snapshot.exists()) {
-            return null;
-        }
-
-        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as Table;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get table ${tableId}`);
-    }
+    return readFormattedDocument<Table>(() => tableDocRef(tableId), `Failed to get table ${tableId}`);
 }
 
 /**
@@ -74,18 +61,11 @@ export async function getTablesByVenue(
  * Returns an empty array when no tables are found.
  */
 export async function getTablesByFloorMap(venueId: string, floorMapId: string): Promise<Table[]> {
-    try {
-        const q = query(
-            collection(db, COLLECTION_NAME),
-            where('venueId', '==', venueId),
-            where('floorMapId', '==', floorMapId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Table);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get tables for floor map ${floorMapId}`);
-    }
+    return readFormattedDocuments<Table>(() => query(
+        collection(db, COLLECTION_NAME),
+        where('venueId', '==', venueId),
+        where('floorMapId', '==', floorMapId)
+    ), `Failed to get tables for floor map ${floorMapId}`);
 }
 
 /**

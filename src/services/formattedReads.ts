@@ -1,7 +1,7 @@
-import {getDoc, getDocs} from 'firebase/firestore';
 import type {DocumentReference, Query} from 'firebase/firestore';
 
 import {mapToFirestoreServiceError} from '@/services/errors';
+import {getDoc, getDocs} from '@/services/timedReads';
 import {formatDocumentDates} from '@/utils/date-utils';
 
 export async function readFormattedDocument<T>(reference: () => DocumentReference, errorContext: string): Promise<T | null> {
@@ -12,6 +12,13 @@ export async function readFormattedDocument<T>(reference: () => DocumentReferenc
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, errorContext);
     }
+}
+
+/** The first match of a query, or `null` when nothing matches. */
+export async function readFirstFormattedDocument<T>(query: () => Query, errorContext: string): Promise<T | null> {
+    const [first] = await readFormattedDocuments<T>(query, errorContext);
+
+    return first ?? null;
 }
 
 export async function readFormattedDocuments<T>(query: () => Query, errorContext: string): Promise<T[]> {

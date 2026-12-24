@@ -10,6 +10,13 @@ import {floorMapKeys, tableKeys} from './queryKeys';
 
 export {FirestoreServiceError} from '@/services/errors';
 
+/** A floor map with the venue and organization whose lists it appears in. */
+interface VenueFloorMap {
+    venueId: string;
+    mapId: string;
+    organizationId: string;
+}
+
 /**
  * Fetches a single floor map by ID.
  *
@@ -144,17 +151,13 @@ export function useUpdateFloorMap(): UseMutationResult<void, FirestoreServiceErr
  * Invalidates the venue + organization scoped floor map list and active map
  * query on success (query keys carry the organizationId scope).
  */
-export function useSetActiveFloorMap(): UseMutationResult<
-    void,
-    FirestoreServiceError,
-    {venueId: string; mapId: string; organizationId: string}
-> {
+export function useSetActiveFloorMap(): UseMutationResult<void, FirestoreServiceError, VenueFloorMap> {
     const queryClient = useQueryClient();
 
-    return useMutation<void, FirestoreServiceError, {venueId: string; mapId: string; organizationId: string}>({
-        mutationFn: (params: {venueId: string; mapId: string; organizationId: string}) =>
+    return useMutation<void, FirestoreServiceError, VenueFloorMap>({
+        mutationFn: (params: VenueFloorMap) =>
             floorMapService.setActiveFloorMap(params.venueId, params.mapId),
-        onSuccess: (_data: void, params: {venueId: string; mapId: string; organizationId: string}) => {
+        onSuccess: (_data: void, params: VenueFloorMap) => {
             queryClient.invalidateQueries({queryKey: floorMapKeys.byVenue(params.venueId, params.organizationId)});
             queryClient.invalidateQueries({queryKey: floorMapKeys.active(params.venueId, params.organizationId)});
         },
@@ -167,17 +170,13 @@ export function useSetActiveFloorMap(): UseMutationResult<
  * Invalidates the venue + organization scoped floor map list and all floor map
  * queries on success (query keys carry the organizationId scope).
  */
-export function useDeleteFloorMap(): UseMutationResult<
-    void,
-    FirestoreServiceError,
-    {venueId: string; mapId: string; organizationId: string}
-> {
+export function useDeleteFloorMap(): UseMutationResult<void, FirestoreServiceError, VenueFloorMap> {
     const queryClient = useQueryClient();
 
-    return useMutation<void, FirestoreServiceError, {venueId: string; mapId: string; organizationId: string}>({
-        mutationFn: (params: {venueId: string; mapId: string; organizationId: string}) =>
+    return useMutation<void, FirestoreServiceError, VenueFloorMap>({
+        mutationFn: (params: VenueFloorMap) =>
             floorMapService.deleteFloorMap(params.mapId),
-        onSuccess: (_data: void, params: {venueId: string; mapId: string; organizationId: string}) => {
+        onSuccess: (_data: void, params: VenueFloorMap) => {
             queryClient.invalidateQueries({queryKey: floorMapKeys.byVenue(params.venueId, params.organizationId)});
             queryClient.invalidateQueries({queryKey: floorMapKeys.all});
             queryClient.invalidateQueries({queryKey: tableKeys.all});

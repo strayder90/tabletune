@@ -27,7 +27,6 @@ The active external surface is Firebase Auth, Firestore, and Hosting, plus the G
 - `npm run test:rules` runs four emulator suites via `@firebase/rules-unit-testing` and `firebase-tools` against project `demo-tabletune`.
 - `measurementId` is configured in `src/firebase/config.ts` (`firebaseConfig`), but no Analytics/Messaging SDK initialization was found.
 - Error normalization is local (`src/services/errors.ts` `FirestoreServiceError`, `GlobalErrorModal`, `getErrorMessage`); no remote telemetry sink exists.
-- `react-datepicker` is declared as a dependency; usage is not verified.
 
 ## Source Code References
 - `src/firebase/firebase.ts` (`app`) — initialized Firebase services.

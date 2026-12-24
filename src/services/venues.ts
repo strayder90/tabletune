@@ -3,8 +3,6 @@ import {
     collection,
     addDoc,
     doc,
-    getDoc,
-    getDocs,
     updateDoc,
     deleteDoc,
     query,
@@ -12,11 +10,11 @@ import {
     serverTimestamp,
     writeBatch,
 } from 'firebase/firestore';
-import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
+import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
-import {formatDocumentDates} from '@/utils/date-utils';
 import type {
     Venue,
     CreateVenueInput,
@@ -35,17 +33,7 @@ function venueDocRef(venueId: string): DocumentReference {
  * Returns the venue data, or `null` if the document does not exist.
  */
 export async function getVenue(venueId: string): Promise<Venue | null> {
-    try {
-        const snapshot: DocumentSnapshot = await getDoc(venueDocRef(venueId));
-
-        if (!snapshot.exists()) {
-            return null;
-        }
-
-        return formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as Venue;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get venue ${venueId}`);
-    }
+    return readFormattedDocument<Venue>(() => venueDocRef(venueId), `Failed to get venue ${venueId}`);
 }
 
 /**
@@ -54,17 +42,10 @@ export async function getVenue(venueId: string): Promise<Venue | null> {
  * Returns an empty array when no venues are found.
  */
 export async function getVenuesByOwner(ownerId: string): Promise<Venue[]> {
-    try {
-        const q = query(
-            collection(db, COLLECTION_NAME),
-            where('ownerId', '==', ownerId)
-        );
-        const snapshot: QuerySnapshot = await getDocs(q);
-
-        return snapshot.docs.map((docItem) => formatDocumentDates({id: docItem.id, ...docItem.data()}) as Venue);
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to get venues for owner ${ownerId}`);
-    }
+    return readFormattedDocuments<Venue>(() => query(
+        collection(db, COLLECTION_NAME),
+        where('ownerId', '==', ownerId)
+    ), `Failed to get venues for owner ${ownerId}`);
 }
 
 /**

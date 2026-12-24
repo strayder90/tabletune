@@ -36,7 +36,7 @@ import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import type {OperationsTab} from '@redux/reservations/ReservationsSlice';
 import {PermissionAction} from '@/utils/permission';
-import {getVenueOperatingStatus, getVenueServiceDate, getVenueToday, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
+import {getCurrentWorkDate, getVenueOperatingStatus, getVenueToday, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {Reservation, ScheduleReservation, ServiceReservation} from '@/types/firestore';
 import ScheduleToolbar from '@modules/reservations/schedule/components/ScheduleToolbar';
 import type {ScheduleFilters} from '@modules/reservations/schedule/components/ScheduleToolbar';
@@ -129,10 +129,7 @@ function RestaurantSchedulePage() {
     const {timeZone, isFallback} = resolveVenueTimeZone(venue?.timeZone);
     const configuredZone = Boolean(venue);
     const today = getVenueToday(timeZone, new Date(now));
-    const serviceToday = useMemo(
-        () => venue ? getVenueServiceDate({...venue, timeZone}, new Date(now)) : today,
-        [venue, timeZone, now, today]
-    );
+    const serviceToday = useMemo(() => getCurrentWorkDate(venue, now), [venue, now]);
     const eventDate = activeEvent?.startDate.slice(0, 10);
     const date = selectedDate ?? eventDate ?? serviceToday;
     const dates = useMemo(() => schedulePeriodDates(date, view), [date, view]);
@@ -377,6 +374,8 @@ function RestaurantSchedulePage() {
         venueQuery.isLoading || (!activeEvent && floor.isLoading) || tableQuery.isLoading || reservationsQuery.isLoading || guestQuery.isLoading));
     const failed = mode.error || venueQuery.isError || (!activeEvent && floor.isError) || tableQuery.isError ||
         reservationsQuery.isError || guestQuery.isError;
+    // They stay while the other half loads, so their highlight can slide across.
+    const showsTabs = Boolean(venue) && mode.isResolved && !failed;
 
     return (
         <PageShell>
@@ -387,6 +386,10 @@ function RestaurantSchedulePage() {
             </Container>}
             <PageScrollArea containerSx={{pt: {xs: 1, md: 2}}}>
                 <Stack spacing={2}>
+                    {showsTabs && isFallback && <AppBanner severity='warning' action={<Button component={Link} to='/venues' color='inherit'>Venues</Button>}>
+                        Using the device timezone ({timeZone}). Set the venue timezone to keep booking times consistent across devices.
+                    </AppBanner>}
+                    {showsTabs && <OperationsTabs mode={mode} operations={operations} onChange={() => setMessage(null)} />}
                     {loading ? <Box sx={{display: 'grid', placeItems: 'center', py: 8}}><CircularProgress /></Box> : failed ? (
                         <AppBanner severity='error' action={<Button color='inherit' onClick={() => {
                             mode.retry();
@@ -400,10 +403,6 @@ function RestaurantSchedulePage() {
                         <AppBanner severity='info'>Select a venue to view its schedule.</AppBanner>
                     ) : (
                         <>
-                            {isFallback && <AppBanner severity='warning' action={<Button component={Link} to='/venues' color='inherit'>Venues</Button>}>
-                                Using the device timezone ({timeZone}). Set the venue timezone to keep booking times consistent across devices.
-                            </AppBanner>}
-                            <OperationsTabs mode={mode} operations={operations} onChange={() => setMessage(null)} />
                             <Box sx={{border: 1, borderColor: 'glassBorder', borderRadius: '20px', bgcolor: 'backgroundSurface', overflow: 'hidden'}}>
                                 <Stack spacing={2} sx={{p: {xs: 1.5, md: 2}}}>
                                     <ScheduleToolbar view={view} date={date} filters={filters} canCreate={canCreate}
