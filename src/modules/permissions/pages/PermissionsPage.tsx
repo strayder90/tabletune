@@ -32,7 +32,7 @@ import PermissionsStatCards from '@/modules/permissions/components/PermissionsSt
 import PermissionsTabs from '@/modules/permissions/components/PermissionsTabs';
 import RolesSearch from '@/modules/permissions/components/RolesSearch';
 import RoleCard from '@/modules/permissions/components/RoleCard';
-import PermissionCatalogTab from '@/modules/permissions/components/PermissionCatalogTab';
+import PermissionComparison from '@/modules/permissions/components/PermissionComparison';
 import RoleFormDialog from '@/modules/permissions/components/RoleFormDialog';
 
 function PermissionsPage(): React.JSX.Element {
@@ -153,37 +153,31 @@ function PermissionsPage(): React.JSX.Element {
                         </AppBanner>
                     )}
 
-                    {activeTab === 'roles' ? (
-                        <>
-                            {/* Toolbar — search only (the three roles are fixed) */}
-                            <Stack
-                                direction='row'
-                                sx={{flexWrap: 'wrap', alignItems: 'center', gap: 1.5, mb: 2}}
-                            >
-                                <RolesSearch value={rolesSearch} onChange={setRolesSearch} />
-                            </Stack>
+                    {isError && (
+                        <Box sx={{textAlign: 'center', py: 6, color: 'text.secondary'}}>
+                            <Typography variant='body1'>Failed to load roles and permissions. Please try again later.</Typography>
+                        </Box>
+                    )}
 
-                            {isError && (
-                                <Box sx={{textAlign: 'center', py: 6, color: 'text.secondary'}}>
-                                    <Typography variant='body1'>Failed to load roles and permissions. Please try again later.</Typography>
-                                </Box>
-                            )}
+                    {!isError && !roles?.length && (
+                        <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8, color: 'text.secondary'}}>
+                            <ShieldOutlined sx={{fontSize: 48, mb: 2, opacity: 0.5}} />
+                            <Typography variant='h6' sx={{fontWeight: 600, mb: 0.5}}>No roles yet</Typography>
+                            <Typography variant='body2' color='text.disabled'>Default roles are seeded automatically.</Typography>
+                        </Box>
+                    )}
 
-                            {!isError && (roles?.length ?? 0) === 0 && (
-                                <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', py: 8, color: 'text.secondary'}}>
-                                    <ShieldOutlined sx={{fontSize: 48, mb: 2, opacity: 0.5}} />
-                                    <Typography variant='h6' sx={{fontWeight: 600, mb: 0.5}}>No roles yet</Typography>
-                                    <Typography variant='body2' color='text.disabled'>Default roles are seeded automatically.</Typography>
-                                </Box>
-                            )}
+                    {!isError && roles && roles.length > 0 && (activeTab === 'permissions' ? (
+                        <PermissionComparison roles={roles} usersPerRole={stats.usersPerRole} onEdit={handleEditRole} />
+                    ) : (
+                        <Stack spacing={2}>
+                            <RolesSearch value={rolesSearch} onChange={setRolesSearch} />
 
-                            {!isError && (roles?.length ?? 0) > 0 && filteredRoles.length === 0 && (
+                            {filteredRoles.length === 0 ? (
                                 <Box sx={{textAlign: 'center', py: 6, color: 'text.secondary'}}>
                                     <Typography variant='body1'>No roles match your search.</Typography>
                                 </Box>
-                            )}
-
-                            {!isError && filteredRoles.length > 0 && (
+                            ) : (
                                 <Grid container spacing={{xs: 1.5, md: 2}}>
                                     {filteredRoles.map((role) => (
                                         <Grid key={role.id} size={{xs: 12, md: 6, lg: 4}}>
@@ -197,10 +191,8 @@ function PermissionsPage(): React.JSX.Element {
                                     ))}
                                 </Grid>
                             )}
-                        </>
-                    ) : (
-                        <PermissionCatalogTab isLoading={permissionsLoading} />
-                    )}
+                        </Stack>
+                    ))}
                 </PageScrollArea>
 
             {/* Mobile bottom navigation */}

@@ -105,10 +105,6 @@ export interface RoleFormDialogProps {
     onSubmit: (values: RoleFormValues) => void;
 }
 
-export interface PermissionCatalogTabProps {
-    isLoading?: boolean;
-}
-
 // ── Hooks ──
 
 export interface UseRoleSeedResult {

@@ -55,7 +55,7 @@ export function defaultRoleDocId(orgId: string, kind: RoleKind): string {
 
 /**
  * Permission display groups — drive grouping in the permission group cards
- * and the read-only permission catalog.
+ * and the role comparison.
  */
 export const PERMISSION_GROUPS: PermissionGroup[] = [
     {id: 'dashboard', label: 'Dashboard'},
@@ -221,7 +221,7 @@ export const CAPABILITY_KEYS: readonly CapabilityKey[] = CAPABILITY_DEFS.map((de
  * Global permission catalog — 11 deterministic, idempotent permission
  * documents (6 CRUD resources + 5 capability flags). Seeded into Firestore by
  * `useRoleSeed` via `ensurePermissions`. This is the single source of truth
- * for the catalog tab and the role form groups.
+ * for the seeded permission documents.
  */
 export const DEFAULT_PERMISSIONS_CATALOG: readonly PermissionDefinition[] = [
     ...CRUD_RESOURCE_DEFS.map((def) => ({

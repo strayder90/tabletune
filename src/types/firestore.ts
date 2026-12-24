@@ -323,7 +323,7 @@ export interface AppUser {
 
 /**
  * Permission display groups — drive grouping in the role form and the
- * read-only permission catalog.
+ * role comparison.
  */
 export type PermissionGroupId = 'dashboard' | 'venue' | 'floors' | 'tables' | 'operations' | 'reservations' | 'staff' | 'administration';
 

@@ -324,15 +324,15 @@ describe('PermissionsPage', () => {
         expect(screen.getByTestId('role-name-org-1:manager')).toBeInTheDocument();
     });
 
-    test('switches to the permissions catalog tab', () => {
+    test('compares the roles on the permissions tab and opens the chosen one for editing', () => {
         renderPage();
 
         fireEvent.click(screen.getByRole('tab', {name: /permissions/i}));
 
         expect(screen.getByTestId('perm-row-dashboard.view')).toBeInTheDocument();
-        expect(screen.getByTestId('perm-row-reservations')).toBeInTheDocument();
-        expect(screen.getByTestId('perm-group-count-administration')).toHaveTextContent('1 permissions');
         expect(screen.queryByTestId('role-name-org-1:manager')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Edit Hostess'}));
+        expect(within(screen.getByRole('dialog')).getByDisplayValue('Hostess')).toBeInTheDocument();
     });
 
     test('filters role cards by search query', () => {

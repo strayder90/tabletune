@@ -133,7 +133,7 @@ src/modules/permissions/
 │   └── roleStats.ts                # countRoleAssignments / countRoleActions / deriveRoleStats / filter helpers
 ├── styles/PermissionsPage.styles.ts# StatCardTile, SectionCard, searchFieldSx
 ├── components/                     # PermissionsStatCards, PermissionsTabs, RolesSearch, RoleCard,
-│                                   # PermissionGroupCard, RoleFormDialog, PermissionCatalogTab, RoleSeedBootstrap
+│                                   # PermissionGroupCard, RoleFormDialog, PermissionComparison, RoleAvatar, RoleSeedBootstrap
 ├── pages/PermissionsPage.tsx       # Page shell + wiring
 └── index.ts                        # Barrel (exports PermissionsPage)
 ```
@@ -176,18 +176,15 @@ shell. Page-specific header values:
      "Custom Role" — legacy leftovers, 0 expected in the fixed-three model), name, full description,
      `N of M actions` (enabled permissions out of the catalog's 29 selectable actions), assigned-user count. Whole
      card opens the edit dialog.
-5. **Permissions tab** — read-only catalog grouped by the six `PERMISSION_GROUPS` (Dashboard, Venue, Events,
-   Reservations, Staff, Administration); each row shows name, description and its permission id. Rendered from the
-   shipped `DEFAULT_PERMISSIONS_CATALOG` constant (authoritative, never blank, never polluted by stale Firestore docs
-   awaiting migration pruning). CRUD rows display `[R][C][U][D]` operation chips; capability rows display a
-   single **Flag** chip. Search filters across groups.
-   - The `permissions-search` field in `src/modules/permissions/components/PermissionCatalogTab.tsx` uses the same
-     helper: one native `Clear search` button for a strictly non-empty local `search` value, clearing to `''` through
-     the existing `setSearch` and disappearing once empty. Its 44px mobile / ~24px `sm+` target is inside the existing
-     field; `permissions-search`, `aria-label='Search permissions'`, the catalog predicate, and responsive rules are
-     unchanged.
-   - **No control-count or contract change:** neither tab gained a field or control; both keep their existing test ids,
-     placeholders/labels, predicates, and display rules, with no new button test id, normalization, or debounce.
+5. **Permissions tab** (`PermissionComparison`) — who can do what: one card per `PERMISSION_GROUPS` entry, a row per
+   action and a column per role, with a check in the role's colour or a dash. The rows (`utils/permissionRows.ts`) come
+   from the shipped catalog and are worded like the role form; Venue offers only **Can view**, because the rest is
+   owner-only. The values are read from the loaded role documents, so the tab always shows the current permissions.
+   - **Only differences** hides every row that is the same for all roles.
+   - Search (`permissions-search`, shared `SearchInput`) matches the group, the action and a capability's description.
+   - A button per role, with its number of users from 600px, opens the same edit dialog as its card. The marks
+     themselves are read-only. Venue owners have no column: they bypass every check.
+   - The load error and the "No roles yet" state cover both tabs.
 6. **RoleFormDialog** — the edit dialog for the three fixed default roles: name, description, permission groups.
    **The name field is editable** — there are no locked system roles anymore. Built from the shared `FormDialog`,
    `FormField` and `EntityFormActions`: title "Edit Role" with a live `N actions` counter chip (`aria-live='polite'`) in the
@@ -465,7 +462,7 @@ field — it remains the coarse authorization pivot on `users.role`.
 | Edit the org's default Manager route (`/admin/roles/org-1:manager/edit`) | Loads the org-scoped doc by id, saves with `formToRoleUpdate` (orgId untouched), refetches on success — a venue_owner can rename/re-permission it |
 | Empty name / no selection | Zod blocks submit (name rules + "Select at least one permission" refinement); field and dialog errors |
 | Legacy-shaped role doc (flat `permissions: string[]` / missing `capabilities`) | Normalized at read (`normalizeRoleDoc` → empty maps) so cards/stats never crash; reconciled to canonical masks by the next seed run or the migration script |
-| Stale catalog docs in Firestore (pre-migration) | Catalog tab renders the shipped `DEFAULT_PERMISSIONS_CATALOG` constant — never blank, never polluted; pruning is owned by `migrate-role-bitmasks.mjs` |
+| Stale catalog docs in Firestore (pre-migration) | Permissions tab takes its rows from the shipped catalog constants — never blank, never polluted; pruning is owned by `migrate-role-bitmasks.mjs` |
 | `orgId` missing | `useRoles` disabled; no writes initiated |
 | Seeds already exist | `ensure*` skips well-shaped docs (idempotent, no overwrite); legacy-shaped role docs upgraded in place |
 | Unknown `:roleId` on `/admin/roles/:roleId/edit` | Redirects to `/admin/roles` (`replace`) once roles load — no edit dialog flash |
