@@ -19,10 +19,10 @@ vi.mock('react-router-dom', async () => {
 });
 
 const RESERVED_ROW_ICONS = [
-    'AccountCircleOutlinedIcon',
-    'CalendarMonthOutlinedIcon',
-    'ScheduleOutlinedIcon',
-    'PeopleOutlinedIcon',
+    'PersonOutlinedIcon',
+    'CalendarTodayRoundedIcon',
+    'AccessTimeRoundedIcon',
+    'GroupRoundedIcon',
 ] as const;
 
 function createMockTable(overrides: Partial<Table> = {}): Table {
@@ -132,40 +132,6 @@ describe('TableCard', () => {
         expect(screen.getByText('No data to show.')).toHaveStyle({fontStyle: 'normal'});
     });
 
-    test('centers the presentation table heading', () => {
-        renderComponent({table: {label: 'T3'}});
-
-        expect(screen.getByText('Table 3')).toHaveStyle({textAlign: 'center'});
-    });
-
-    test('stacks all reservation details on the left below the unchanged centered heading', () => {
-        renderComponent({
-            table: {label: 'T3'},
-            statusOverride: 'reserved',
-            reservation: createMockReservation(),
-            guestName: 'John Doe',
-        });
-
-        const layout = screen.getByTestId('table-card-main-layout');
-        const heading = screen.getByText('Table 3');
-        const detailsGrid = screen.getByTestId('table-card-desktop-details');
-        const detailFields = ['John Doe', '15-07-2026', '20:00', '4 guests'];
-        const fieldWrappers = detailFields.map(text => screen.getByText(text).parentElement);
-        const timeField = screen.getByText('20:00').parentElement;
-        const guestCountField = screen.getByText('4 guests').parentElement;
-        expect(layout).toHaveStyle({display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr)'});
-        expect(window.getComputedStyle(heading).gridColumn).toBe('1/-1');
-        expect(window.getComputedStyle(heading).textAlign).toBe('center');
-        expect(heading).toHaveStyle({fontWeight: '700'});
-        expect(window.getComputedStyle(detailsGrid).gridColumn).toBe('1/-1');
-        expect(window.getComputedStyle(detailsGrid).gridRow).toBe('2');
-        expect(detailsGrid).toHaveStyle({display: 'grid', width: 'calc(50% - 16px)', justifySelf: 'start'});
-        expect(window.getComputedStyle(detailsGrid).gridTemplateColumns).toBe('minmax(0, 1fr)');
-        expect(fieldWrappers.every(field => field?.parentElement === detailsGrid)).toBe(true);
-        expect(timeField).toHaveStyle({display: 'flex', alignItems: 'center'});
-        expect(guestCountField).toHaveStyle({display: 'flex', alignItems: 'center'});
-    });
-
     test('formats stored T3 label as presentation-only Table 3', () => {
         renderComponent({table: {label: 'T3'}});
         expect(screen.getByText('Table 3')).toBeInTheDocument();
@@ -203,61 +169,6 @@ describe('TableCard', () => {
         for (const iconTestId of RESERVED_ROW_ICONS) {
             expect(screen.getByTestId(iconTestId)).toBeInTheDocument();
         }
-    });
-
-    test('guest name uses normal weight and date uses DD-MM-YYYY', () => {
-        renderComponent({
-            statusOverride: 'reserved',
-            reservation: createMockReservation(),
-            guestName: 'John Doe',
-        });
-
-        expect(screen.getByText('John Doe')).not.toHaveStyle({fontWeight: '600'});
-        expect(screen.getByText('15-07-2026')).toBeInTheDocument();
-    });
-
-    test('reserved table renders all details in the left stack', () => {
-        window.matchMedia = vi.fn().mockImplementation((query: string) => ({
-            matches: query.includes('min-width'),
-            media: query,
-            onchange: null,
-            addListener: vi.fn(),
-            removeListener: vi.fn(),
-            addEventListener: vi.fn(),
-            removeEventListener: vi.fn(),
-            dispatchEvent: vi.fn(),
-        })) as unknown as typeof window.matchMedia;
-
-        renderComponent({
-            statusOverride: 'reserved',
-            reservation: createMockReservation(),
-            guestName: 'John Doe',
-        });
-
-        const details = screen.getByTestId('table-card-desktop-details');
-        expect(details).toHaveTextContent('John Doe');
-        expect(details).toHaveTextContent('15-07-2026');
-        expect(details).toHaveTextContent('20:00');
-        expect(details).toHaveTextContent('4 guests');
-        expect(['John Doe', '15-07-2026', '20:00', '4 guests'].every(text =>
-            screen.getByText(text).parentElement?.parentElement === details)).toBe(true);
-        expect(screen.queryByTestId('table-card-mobile-details')).not.toBeInTheDocument();
-    });
-
-    test('reserved table keeps the left-aligned detail stack on mobile', () => {
-        renderComponent({
-            statusOverride: 'reserved',
-            reservation: createMockReservation(),
-            guestName: 'John Doe',
-        });
-
-        const details = screen.getByTestId('table-card-desktop-details');
-        expect(details).toBeInTheDocument();
-        expect(details).toHaveTextContent('John Doe');
-        expect(details).toHaveTextContent('20:00');
-        expect(['John Doe', '15-07-2026', '20:00', '4 guests'].every(text =>
-            screen.getByText(text).parentElement?.parentElement === details)).toBe(true);
-        expect(screen.queryByTestId('table-card-mobile-details')).not.toBeInTheDocument();
     });
 
     test('reserved table shows singular guest label for one guest', () => {

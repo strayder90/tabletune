@@ -2,26 +2,26 @@ import React, {useCallback, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {
     Box, IconButton, Menu, MenuItem, ListItemIcon, ListItemText,
-    Typography,
+    Stack, Typography,
 } from '@mui/material';
 import {
-    AccountCircleOutlined, CalendarMonthOutlined, ChevronRight,
-    PeopleOutlined, ScheduleOutlined,
+    AccessTimeRounded, CalendarTodayRounded, ChevronRight,
+    GroupRounded, PersonOutlined, TableRestaurantOutlined,
     MoreVertOutlined, EditOutlined, EventAvailableOutlined, BlockOutlined, DeleteOutlined,
 } from '@mui/icons-material';
 
-import type {Reservation, Table} from '@/types/firestore';
+import CardFrame from '@modules/app/components/CardFrame';
+import CardMeta from '@modules/app/components/CardMeta';
+import DetailRow from '@modules/app/components/DetailRow';
+import StatusPill from '@modules/app/components/StatusPill';
+import type {Reservation, Table, TableStatus} from '@/types/firestore';
 import {formatDateDayMonthYear} from '@utils/date-utils';
 
-const STATUS_DISPLAY: Record<string, {label: string; color: string; bgColor: string; dotColor: string}> = {
-    free:      {label: 'Available',     color: '#9E9E9E',  bgColor: 'rgba(158, 158, 158, 0.12)', dotColor: '#9E9E9E'},
-    reserved:  {label: 'Reserved',      color: '#2196F3',  bgColor: 'rgba(33, 150, 243, 0.12)',  dotColor: '#2196F3'},
-    occupied:  {label: 'Occupied',      color: '#FF9800',  bgColor: 'rgba(255, 152, 0, 0.12)',   dotColor: '#FF9800'},
+const STATUS_DISPLAY: Record<TableStatus, {label: string; color: string}> = {
+    free: {label: 'Available', color: '#9E9E9E'},
+    reserved: {label: 'Reserved', color: '#2196F3'},
+    occupied: {label: 'Occupied', color: '#FF9800'},
 };
-
-const DETAIL_GRID_COLUMNS = {xs: 'minmax(0, 1fr) minmax(0, 1fr)', sm: 'minmax(0, 1fr) minmax(0, 1fr)'};
-const DETAIL_GRID_COLUMN_GAP = {xs: 1, sm: 2};
-const RESERVATION_LEFT_COLUMN_WIDTH = {xs: 'calc(50% - 8px)', sm: 'calc(50% - 16px)'};
 
 interface TableCardProps {
     table: Table;
@@ -30,7 +30,7 @@ interface TableCardProps {
     showMenu?: boolean;
     onCardClick?: (tableId: string) => void;
     /** Derived status override — when present, used instead of table.status */
-    statusOverride?: import('@/types/firestore').TableStatus;
+    statusOverride?: TableStatus;
     /** Reservation assigned to this table — when provided, card shows reservation data */
     reservation?: Reservation;
     /** Resolved guest name for the reservation */
@@ -76,148 +76,60 @@ function TableCard({table, eventId, floorMapSnapshotId, showMenu = true, onCardC
         setTimeout(() => { menuClickGuard.current = false; }, 0);
     }, []);
 
-    const effectiveStatus = statusOverride ?? 'free';
-    const statusInfo = STATUS_DISPLAY[effectiveStatus] ?? {label: 'Unknown', color: '#9E9E9E', bgColor: 'rgba(158, 158, 158, 0.10)', dotColor: '#9E9E9E'};
-    const statusHex = statusInfo.dotColor;
-
-    const hasReservation = !!reservation;
-    const displayName = reservation ? (guestName || 'Unknown') : table.label;
+    const {label: statusLabel, color: statusColor} = STATUS_DISPLAY[statusOverride ?? 'free'];
     const shorthandMatch = /^T(\d+)$/i.exec(table.label);
     const presentationLabel = shorthandMatch
         ? `Table ${shorthandMatch[1]}`
         : table.label;
 
     return (
-        <Box onClick={handleCardClick}
-            sx={(theme) => ({
-                position: 'relative',
-                padding: '16px',
-                borderRadius: '20px',
-                background: `linear-gradient(135deg, ${theme.palette.backgroundSurface}, ${statusHex}06)`,
-                border: `1px solid ${effectiveStatus === 'free' ? theme.palette.borderPrimary : `${statusHex}44`}`,
-                cursor: eventId ? 'pointer' : 'default',
-                transition: 'transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease',
-                WebkitTapHighlightColor: 'transparent',
-                boxShadow: effectiveStatus === 'free'
-                    ? '0 1px 2px rgba(0,0,0,0.3), 0 8px 24px rgba(0,0,0,0.1)'
-                    : `0 1px 2px ${statusHex}10, 0 8px 24px ${statusHex}12, 0 0 0 1px ${statusHex}08`,
-                overflow: 'hidden',
-                '&::before': effectiveStatus !== 'free' ? {
-                    content: '""',
-                    position: 'absolute',
-                    left: 0,
-                    top: 0,
-                    bottom: 0,
-                    width: '4px',
-                    background: `linear-gradient(180deg, ${statusHex}, ${statusHex}cc)`,
-                    borderTopLeftRadius: '20px',
-                    borderBottomLeftRadius: '20px',
-                } : {},
-                '&:hover': eventId ? {
-                    transform: 'translateY(-2px)',
-                    boxShadow: effectiveStatus === 'free'
-                        ? '0 1px 2px rgba(158,158,158,0.15), 0 12px 32px rgba(158,158,158,0.12), 0 0 0 1px rgba(158,158,158,0.30)'
-                        : `0 1px 2px ${statusHex}10, 0 12px 32px ${statusHex}18, 0 0 0 1px ${statusHex}55`,
-                    borderColor: effectiveStatus === 'free' ? `${theme.palette.borderPrimary}dd` : statusHex,
-                } : {},
-                '&:active': {
-                    backgroundColor: 'transparent',
-                },
-            })}
-        >
-            {/* Symmetric side tracks center the content while keeping the status rail at the right. */}
-            <Box
-                data-testid='table-card-main-layout'
-                sx={{
-                    display: 'grid',
-                    gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1fr)',
-                    columnGap: {xs: 0, sm: 1},
-                }}
-            >
-                <Box data-testid='table-card-content' sx={{gridColumn: '1 / -1', gridRow: 1, minWidth: 0}}>
-                    {/* Table label — first field, bigger font */}
-                    <Box
-                        data-testid='table-card-heading-grid'
-                        sx={{
-                            display: 'grid',
-                            gridTemplateColumns: DETAIL_GRID_COLUMNS,
-                            columnGap: DETAIL_GRID_COLUMN_GAP,
-                        }}
-                    >
-                        <Typography sx={{
-                            gridColumn: '1 / -1',
-                            fontWeight: 700,
-                            fontSize: {xs: '1.08rem', sm: '1.25rem'},
-                            color: 'text.primary',
-                            mb: 0.5,
-                            lineHeight: 1.3,
-                            textAlign: 'center',
-                        }}>
-                            {presentationLabel}
-                        </Typography>
-                    </Box>
+        <CardFrame accentColor={statusColor} onClick={onCardClick || eventId ? handleCardClick : undefined}>
+            <Stack direction='row' spacing={1.75} sx={{alignItems: 'center'}}>
+                <Stack
+                    sx={{
+                        alignItems: 'center', justifyContent: 'center', flexShrink: 0, width: 68, height: 68,
+                        borderRadius: '14px', border: 1, borderColor: 'glassBorder', bgcolor: 'glassBackground',
+                    }}
+                >
+                    <TableRestaurantOutlined sx={{fontSize: 30, color: statusColor}} />
+                </Stack>
 
-                    {/* Free-table empty state stays within the centered heading column. */}
-                    {!hasReservation && (
-                        <Box sx={{minHeight: '4.272rem'}}>
-                            <Typography sx={{fontSize: {xs: '0.78rem', sm: '0.86rem'}, color: 'text.secondary', lineHeight: 1.3}}>
-                                No data to show.
-                            </Typography>
-                        </Box>
+                <Stack spacing={0.5} sx={{flex: 1, minWidth: 0}}>
+                    <Typography noWrap title={presentationLabel} sx={{fontSize: '1.2rem', fontWeight: 700, color: 'text.primary', pr: 3}}>
+                        {presentationLabel}
+                    </Typography>
+                    {reservation ? (
+                        <Stack direction='row' useFlexGap sx={{flexWrap: 'wrap', columnGap: 2, rowGap: 0.5}}>
+                            <CardMeta Icon={CalendarTodayRounded}>{formatDateDayMonthYear(reservation.date)}</CardMeta>
+                            <CardMeta Icon={AccessTimeRounded}>{reservation.time}</CardMeta>
+                        </Stack>
+                    ) : (
+                        <Typography variant='body2' sx={{color: 'text.secondary'}}>No data to show.</Typography>
                     )}
-                </Box>
+                </Stack>
 
-                {hasReservation && (
-                    <Box
-                        data-testid='table-card-desktop-details'
-                        sx={{
-                            display: 'grid',
-                            gridColumn: '1 / -1',
-                            gridRow: 2,
-                            gridTemplateColumns: 'minmax(0, 1fr)',
-                            width: RESERVATION_LEFT_COLUMN_WIDTH,
-                            justifySelf: 'start',
-                            rowGap: {xs: 0.65, sm: 0.75},
-                        }}
-                    >
-                        <Box sx={{display: 'flex', alignItems: 'center', gap: 1, minWidth: 0}}>
-                            <AccountCircleOutlined sx={{fontSize: {xs: 15, sm: 16}, color: 'text.disabled', flexShrink: 0}} />
-                            <Typography sx={{fontSize: {xs: '0.82rem', sm: '0.9rem'}, fontWeight: 400, color: 'text.primary', lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
-                                {displayName}
-                            </Typography>
-                        </Box>
-                        <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 1, minWidth: 0}}>
-                            <ScheduleOutlined sx={{fontSize: {xs: 15, sm: 16}, color: 'text.disabled', flexShrink: 0}} />
-                            <Typography sx={{fontSize: {xs: '0.78rem', sm: '0.86rem'}, color: 'text.secondary', lineHeight: 1.3}}>
-                                {reservation.time}
-                            </Typography>
-                        </Box>
-                        <Box sx={{display: 'flex', alignItems: 'center', gap: 1, minWidth: 0}}>
-                            <CalendarMonthOutlined sx={{fontSize: {xs: 15, sm: 16}, color: 'text.disabled', flexShrink: 0}} />
-                            <Typography sx={{fontSize: {xs: '0.78rem', sm: '0.86rem'}, color: 'text.secondary', lineHeight: 1.3}}>
-                                {formatDateDayMonthYear(reservation.date)}
-                            </Typography>
-                        </Box>
-                        <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'flex-start', gap: 1, minWidth: 0}}>
-                            <PeopleOutlined sx={{fontSize: {xs: 15, sm: 16}, color: 'text.disabled', flexShrink: 0}} />
-                            <Typography sx={{fontSize: {xs: '0.78rem', sm: '0.86rem'}, color: 'text.secondary', lineHeight: 1.3}}>
-                                {`${reservation.guestsCount} ${reservation.guestsCount === 1 ? 'guest' : 'guests'}`}
-                            </Typography>
-                        </Box>
-                    </Box>
+                {!showMenu && <ChevronRight sx={{position: 'absolute', top: 18, right: 14, fontSize: 22, color: 'text.secondary'}} />}
+            </Stack>
+
+            {reservation && (
+                <Box sx={{py: 0.75, borderTop: 1, borderBottom: 1, borderColor: 'divider'}}>
+                    <DetailRow label='Guest' Icon={PersonOutlined} iconColor='text.secondary'>
+                        <Box component='span' sx={{fontWeight: 600}}>{guestName || 'Unknown'}</Box>
+                    </DetailRow>
+                </Box>
+            )}
+
+            {/* Pushed down so a free table lines up with a taller reserved one beside it. */}
+            <Stack direction='row' sx={{alignItems: 'center', gap: 1, mt: 'auto'}}>
+                {reservation && (
+                    <CardMeta Icon={GroupRounded}>
+                        {`${reservation.guestsCount} ${reservation.guestsCount === 1 ? 'guest' : 'guests'}`}
+                    </CardMeta>
                 )}
-
-                {/* Right: Chevron top-right, Status bottom-right */}
-                <Box data-testid='table-card-status-rail' sx={{display: 'flex', flexDirection: 'column', justifyContent: 'space-between', alignItems: 'flex-end', gridColumn: 3, gridRow: '1 / span 2', minWidth: 0, alignSelf: 'stretch'}}>
-                    <ChevronRight sx={{color: 'text.disabled', fontSize: 20}} />
-                    <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5, px: 1.25, py: 0.4, borderRadius: 1.5, bgcolor: statusInfo.bgColor}}>
-                        <Box sx={{width: 6, height: 6, borderRadius: '50%', bgcolor: statusInfo.dotColor, flexShrink: 0}} />
-                        <Typography variant='caption' sx={{fontWeight: 600, fontSize: '0.65rem', letterSpacing: '0.3px', color: statusInfo.color, lineHeight: 1}}>
-                            {statusInfo.label}
-                        </Typography>
-                    </Box>
+                <Box sx={{ml: 'auto'}}>
+                    <StatusPill label={statusLabel} color={statusColor} />
                 </Box>
-            </Box>
+            </Stack>
 
             {/* Three-dot menu (hidden by default) */}
             {showMenu && (
@@ -254,7 +166,7 @@ function TableCard({table, eventId, floorMapSnapshotId, showMenu = true, onCardC
                     <ListItemText><Typography variant='body2' sx={{color: 'text.primary'}}>Delete</Typography></ListItemText>
                 </MenuItem>
             </Menu>)}
-        </Box>
+        </CardFrame>
     );
 }
 

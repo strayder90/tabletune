@@ -1,6 +1,6 @@
 # Page: Tables
 
-> Last verified: 2026-12-12 (TableCard keeps all reservation details in a left-aligned vertical stack; Upcoming excludes
+> Last verified: 2026-12-12 (Upcoming excludes
 > active events. Earlier full docs↔code audit: 2026-11-21.)
 > 2026-11-29 additive: the EventAllTablesPage stat cards render `Reserved` → `Available` → `Occupied` →
 > `Total`, with `Reserved` selected on first load; the `All Tables (N)` / sort row and the on-screen zoom pill are
@@ -118,14 +118,14 @@ query (whitespace counts as non-empty), clears the existing `searchQuery` to `''
 44px mobile / ~24px `sm+` target sits inside the existing field; no new field/control count changed, and all existing
 test ids, placeholders, labels, predicates, and responsive display rules remain unchanged (no new button test id).
 The field uses the established left-aligned filter width: full width on `xs`, 300px from `sm` upward.
-Each reserved/occupied `TableCard` shows the table label as the heading. Guest name, date, time, and guest count appear
-in that order as one left-aligned vertical stack beneath it, on desktop and mobile. Icons remain paired with their fields.
-Stored table labels remain unchanged; their presentation heading formats shorthand labels such as `T3` / `T4` as
-`Table 3` / `Table 4`; other stored label text remains as authored. Reserved and occupied card headings remain centered
-above the detail fields.
-Free-card headings remain centered over their content block. Guest names use normal text weight. Reservation dates use
-`DD-MM-YYYY` via `formatDateDayMonthYear`. Free cards keep the “No data to show.” empty-state message in normal,
-non-italic text.
+`TableCard` uses the shared card parts (`CardFrame`, `CardMeta`, `DetailRow`, `StatusPill` in `src/modules/app/components/`),
+like the event and reservation cards, in the same layout on desktop and mobile:
+
+- **Top:** table icon in the status colour, table label, and the reservation's date (`DD-MM-YYYY`) and time. Shorthand labels
+  such as `T3` read as `Table 3`; the stored label is unchanged. A free table says "No data to show." instead
+- **Middle:** guest name (reserved and occupied tables only)
+- **Bottom:** guest count and the status
+
 On desktop, the grid/list `ToggleButtonGroup` is right-aligned in the same toolbar with `ml: 'auto'`; both controls and
 their existing behavior remain unchanged, and the pair stays hidden on mobile.
 

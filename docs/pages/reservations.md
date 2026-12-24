@@ -570,7 +570,7 @@ and the page returns to the status-filtered list.
 
 - Dark theme with radial-gradient background matching other operations pages
 - Status badges: free=#9E9E9E, reserved=#3b82f6, occupied=#FF9800
-- `ReservationCard` and `EventCard` share `CardFrame`, `CardMeta` and `CardMenu` (`src/modules/app/components/`)
+- `ReservationCard`, `EventCard` and `TableCard` share `CardFrame`, `CardMeta` and `CardMenu` (`src/modules/app/components/`)
 - Tags derived from GuestProfile.tags + keyword detection in notes (Birthday, Walk-in, Special Request)
 - Guest data resolved via guestLookup map built from organization-wide guest query
 
