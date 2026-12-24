@@ -41,9 +41,11 @@ interface ColorPickerFieldProps {
     onChange: (value: string) => void;
     /** Reports unfinished typing too, so a form can refuse to submit an invalid color. */
     onDraftChange?: (raw: string) => void;
+    /** For forms that show their own label above the field. */
+    hideLabel?: boolean;
 }
 
-export function ColorPickerField({label, value, disabled = false, onChange, onDraftChange}: ColorPickerFieldProps) {
+export function ColorPickerField({label, value, disabled = false, onChange, onDraftChange, hideLabel = false}: ColorPickerFieldProps) {
     const [draft, setDraft] = useState(value);
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     const [hsv, setHsv] = useState<HsvColor>(() => hexToHsv(value));
@@ -207,7 +209,7 @@ export function ColorPickerField({label, value, disabled = false, onChange, onDr
     }
 
     return <Box sx={{minWidth: 0}}>
-        <Typography variant='body2' sx={{mb: 0.75}}>{label}</Typography>
+        {!hideLabel && <Typography variant='body2' sx={{mb: 0.75}}>{label}</Typography>}
         <Stack direction='row' spacing={0.5} sx={{alignItems: 'center', minWidth: 0}}>
             <Tooltip title={'Choose ' + label.toLowerCase()}><span>
                 <ButtonBase aria-label={'Choose ' + label.toLowerCase()} disabled={disabled}

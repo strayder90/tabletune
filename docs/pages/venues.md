@@ -12,10 +12,11 @@ page is **table-only**: the onboarding wizard that used to live here moved to th
 
 The venue type dropdown offers Nightclub, Restaurant, Catering, Bar, and Lounge. Existing venues saved as Other retain that value until a different type is selected.
 
-In the add and edit dialog, search the **Venue timezone** dropdown by city, IANA timezone, or supported country keywords. The dropdown excludes Asia, India, Pacific, Atlantic, Australia, Africa, Antarctica, and Arctic. An existing timezone from an excluded region remains saved until you choose another. Choose the venue's location so daylight saving changes follow its timezone. Select **Configure** beside **Configure working hours** to expand the weekly editor. Each day can be opened or closed and can contain multiple time periods. Closing the editor keeps changes in the form.
+In the add and edit dialog, search the **Venue timezone** dropdown by city, IANA timezone, or supported country keywords. The dropdown excludes Asia, India, Pacific, Atlantic, Australia, Africa, Antarctica, and Arctic. An existing timezone from an excluded region remains saved until you choose another. Choose the venue's location so daylight saving changes follow its timezone. Open the **Configure working hours** panel to see the weekly editor. Each day can be opened or closed and can contain multiple time periods. Closing the panel keeps changes in the form.
 
-**Day to day operations** appears below Active and defaults to off for new and existing venues. Its info icon explains the recommendation for restaurants, lounges and bars. Turn it on to show Configure working hours. Switching it off preserves saved hours and unsaved hours edits. Save the venue to retain the setting.
-The form content scrolls without a visible scrollbar. Keyboard, touch and mouse scrolling remain available.
+**Day to day operations** appears below Active and defaults to off for new and existing venues. Turn it on to show Configure working hours. Switching it off preserves saved hours and unsaved hours edits. Save the venue to retain the setting.
+The fields scroll between a fixed header and button row, by keyboard, touch or mouse. A failed save shows a banner under the
+header.
 
 ## Route
 
@@ -142,6 +143,9 @@ and `tools` props — no `onBack` is passed.
 - "Retry" button (contained) — calls `refetch()`
 
 ### Dialog (`CreateVenueDialog`)
+
+Built from the shared form parts in `src/modules/app/components/` (`FormDialog`, `FormField`, `FormSwitch`, `FloorCountField`,
+`EntityFormActions`, `ConfirmDeleteDialog`).
 
 **Floors** sets a default of one or two floors for new maps. Existing venues start with one unless configured.
 Changing this preference leaves saved maps untouched. To add an upstairs layout, edit the [floor map](floor-maps.md).

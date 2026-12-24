@@ -189,7 +189,7 @@ shell. Page-specific header values:
 
 - **Dual mode:** Create (no `staff` prop) and Edit (`staff` prop pre-fills form)
 - **Title:** "Create New User" or "Edit User", in the shared `DialogHeader` (avatar, title, close button)
-- **Structure:** built from the shared `FormDialog`, `FormField`, `FormSection`, `EntityFormActions` and
+- **Structure:** built from the shared `FormDialog`, `FormField`, `FormSection`, `FormSwitch`, `EntityFormActions` and
   `ConfirmDeleteDialog` in `src/modules/app/components/`. `StaffDetailsModal` uses the same frame (`AppDialog`), which stays
   clear of the phone bottom bar. State lives in `hooks/useStaffForm.ts`, validation and payload in `utils/staffForm.ts`,
   the venue list in `components/StaffVenuesField.tsx`
@@ -216,8 +216,8 @@ shell. Page-specific header values:
 - **Active toggle:** MUI `Switch` at bottom — default ON for create, pre-filled for edit
 - **Validation:** Manual state-based — all required, email format, password length, at least one venue
 - **Actions (create):** \[Cancel\] \[Reset\] \[Create\] (house action-row pattern) — disabled until firstName, lastName, email, password, role, and at least one venueId are non-empty (venueIds array gated via `venueIds.length > 0`); format errors (email regex, password ≥8) surface on submit once enabled
-- **Actions (edit):** \[Delete\] \[Cancel\] \[Save\]. `EntityFormActions` with `prominent`: 44px buttons with icons and a gradient main
-  action; equal widths on phones, right-aligned from `sm` up. The venue form uses the same component without `prominent`
+- **Actions (edit):** \[Delete\] \[Cancel\] \[Save\]. `EntityFormActions`: 44px buttons with icons and a gradient main
+  action; equal widths on phones, right-aligned from `sm` up
 - **Save dirty-gating (edit):** Save disabled until a field changes — manual snapshot dirty-gate (`computeEditDirty`,
   snapshot captured on open vs current form). Password excluded — not rendered in edit mode (prevents permanent-dirty
   regression). `EDIT_DIRTY_FIELDS` includes Phone Number: a phone-only change enables Save, reverting it re-disables

@@ -47,7 +47,7 @@ function FormSection({title, description, Icon, action, collapsible = false, chi
                     >
                         {heading}
                     </ButtonBase>
-                    <Collapse in={expanded} id={contentId}>{content}</Collapse>
+                    <Collapse in={expanded} id={contentId} unmountOnExit>{content}</Collapse>
                 </>
             ) : (
                 <>

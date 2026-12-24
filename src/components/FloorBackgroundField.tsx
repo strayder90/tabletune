@@ -11,12 +11,13 @@ interface FloorBackgroundFieldProps {
     disabled: boolean;
     onChange: (color: string) => void;
     onDraftChange?: (raw: string) => void;
+    hideLabel?: boolean;
 }
 
 /** Colour picker with quick floor colours, shared by the floor editor and the floor map form. */
-export function FloorBackgroundField({label, value, disabled, onChange, onDraftChange}: FloorBackgroundFieldProps) {
+export function FloorBackgroundField({label, value, disabled, onChange, onDraftChange, hideLabel}: FloorBackgroundFieldProps) {
     return <Stack spacing={1.5}>
-        <ColorPickerField label={label} value={value} disabled={disabled} onChange={onChange} onDraftChange={onDraftChange}/>
+        <ColorPickerField label={label} value={value} disabled={disabled} onChange={onChange} onDraftChange={onDraftChange} hideLabel={hideLabel}/>
         <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 0.6}}>
             {colors.map((hex) => <Box key={hex} component='button' type='button' disabled={disabled}
                 aria-label={'Background ' + hex} aria-pressed={value.toLowerCase() === hex}

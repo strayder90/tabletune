@@ -381,6 +381,12 @@ function setupDetailsMode(staffId: string) {
     });
 }
 
+/** Opens the Venues accordion of the user form and ticks one venue. */
+function pickVenue(dialog: HTMLElement, name: string): void {
+    fireEvent.click(within(dialog).getByRole('button', {name: /^venues/i}));
+    fireEvent.click(within(dialog).getByRole('checkbox', {name}));
+}
+
 describe('StaffPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -671,7 +677,7 @@ describe('StaffPage', () => {
 
         // Select venue via card click (scoped to dialog — table rows render venue names too)
         const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
-        fireEvent.click(within(staffDialog).getByText('Luminus Vienna'));
+        pickVenue(staffDialog, 'Luminus Vienna');
 
         // Submit
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
@@ -738,7 +744,7 @@ describe('StaffPage', () => {
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
         const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
-        fireEvent.click(within(staffDialog).getByText('Luminus Vienna'));
+        pickVenue(staffDialog, 'Luminus Vienna');
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
@@ -808,7 +814,7 @@ describe('StaffPage', () => {
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
         const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
-        fireEvent.click(within(staffDialog).getByText('Luminus Vienna'));
+        pickVenue(staffDialog, 'Luminus Vienna');
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
@@ -1200,7 +1206,7 @@ describe('StaffPage', () => {
 
         // Select venue via card click (scoped to dialog — table rows render venue names too)
         const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
-        fireEvent.click(within(staffDialog).getByText('Luminus Vienna'));
+        pickVenue(staffDialog, 'Luminus Vienna');
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
@@ -1234,7 +1240,7 @@ describe('StaffPage', () => {
 
         // Select venue via card click (scoped to dialog — table rows render venue names too)
         const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
-        fireEvent.click(within(staffDialog).getByText('Luminus Vienna'));
+        pickVenue(staffDialog, 'Luminus Vienna');
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
@@ -1274,7 +1280,7 @@ describe('StaffPage', () => {
 
         // Select venue via card click (scoped to dialog — table rows render venue names too)
         const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
-        fireEvent.click(within(staffDialog).getByText('Luminus Vienna'));
+        pickVenue(staffDialog, 'Luminus Vienna');
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
@@ -1485,7 +1491,7 @@ describe('StaffPage', () => {
 
         // Select venue via card click (scoped to dialog — table rows render venue names too)
         const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
-        fireEvent.click(within(staffDialog).getByText('Luminus Vienna'));
+        pickVenue(staffDialog, 'Luminus Vienna');
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
@@ -1617,7 +1623,7 @@ describe('StaffPage', () => {
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
         const staffDialog = screen.getByRole('dialog', {name: /create new user/i});
-        fireEvent.click(within(staffDialog).getByText(venueName));
+        pickVenue(staffDialog, venueName);
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
     }

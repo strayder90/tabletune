@@ -1,20 +1,10 @@
 import React, {useEffect, useState, useRef} from 'react';
-import {
-    Box,
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    IconButton,
-    LinearProgress,
-    Stack,
-    TextField,
-} from '@mui/material';
-import {Close as CloseIcon} from '@mui/icons-material';
+import {BadgeOutlined, DriveFileRenameOutlineOutlined} from '@mui/icons-material';
 
-import AppBanner from '@modules/app/components/AppBanner';
-import {dialogSlotProps} from '@constants';
+import EntityFormActions from '@modules/app/components/EntityFormActions';
+import FormDialog from '@modules/app/components/FormDialog';
+import FormField from '@modules/app/components/FormField';
+import GradientAvatar from '@modules/app/components/GradientAvatar';
 import type {RenameFloorMapDialogProps} from '@modules/floors/types';
 
 function RenameFloorMapDialog({
@@ -51,9 +41,7 @@ function RenameFloorMapDialog({
         }
     }
 
-    function handleSubmit(event: React.FormEvent): void {
-        event.preventDefault();
-
+    function handleSubmit(): void {
         const trimmed = newName.trim();
 
         if (!trimmed) {
@@ -65,65 +53,34 @@ function RenameFloorMapDialog({
         onSubmit(trimmed);
     }
 
-    function handleKeyDown(event: React.KeyboardEvent): void {
-        if (event.key === 'Enter' && !isSubmitting) {
-            handleSubmit(event);
-        }
-    }
-
     return (
-        <Dialog open={open} onClose={handleClose} maxWidth='xs' fullWidth slotProps={dialogSlotProps}>
-            {isSubmitting && (
-                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
-            )}
-            <form onSubmit={handleSubmit} style={{width: '100%'}}>
-                <DialogTitle>
-                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                        Rename Floor Map
-                        <IconButton onClick={handleClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
-                            <CloseIcon />
-                        </IconButton>
-                    </Box>
-                </DialogTitle>
-                <DialogContent>
-                    <Stack spacing={2} sx={{mt: 1}}>
-                        <TextField
-                            label='Name'
-                            value={newName}
-                            onChange={(e) => {
-                                setNewName(e.target.value);
-                                setError('');
-                            }}
-                            fullWidth
-                            autoFocus
-                            disabled={isSubmitting}
-                            error={Boolean(error)}
-                            helperText={error}
-                            inputRef={inputRef}
-                            onKeyDown={handleKeyDown}
-                        />
-
-                        {/* Submit error */}
-                        {submitError ? (
-                            <AppBanner severity='error'>{submitError}</AppBanner>
-                        ) : null}
-                    </Stack>
-                </DialogContent>
-                <DialogActions sx={{px: 3, pb: 2}}>
-                    <Button onClick={handleClose} variant='outlined' size='small' disabled={isSubmitting}>
-                        Cancel
-                    </Button>
-                    <Button
-                        type='submit'
-                        variant='contained'
-                        size='small'
-                        disabled={isSubmitting}
-                    >
-                        {isSubmitting ? 'Saving...' : 'Save'}
-                    </Button>
-                </DialogActions>
-            </form>
-        </Dialog>
+        <FormDialog
+            open={open}
+            title='Rename Floor Map'
+            avatar={<GradientAvatar><DriveFileRenameOutlineOutlined /></GradientAvatar>}
+            maxWidth={444}
+            busy={isSubmitting}
+            closeDisabled={isSubmitting}
+            error={submitError}
+            onClose={handleClose}
+            onSubmit={handleSubmit}
+            actions={<EntityFormActions editing submitting={isSubmitting} saveDisabled={isSubmitting} onClose={handleClose} />}
+        >
+            <FormField
+                label='Name'
+                Icon={BadgeOutlined}
+                value={newName}
+                onChange={(e) => {
+                    setNewName(e.target.value);
+                    setError('');
+                }}
+                autoFocus
+                disabled={isSubmitting}
+                error={Boolean(error)}
+                helperText={error}
+                inputRef={inputRef}
+            />
+        </FormDialog>
     );
 }
 

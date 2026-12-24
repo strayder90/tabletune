@@ -1,32 +1,28 @@
 import {useId} from 'react';
-import {FormLabel, Stack, TextField} from '@mui/material';
+import {Stack, TextField} from '@mui/material';
 import type {TextFieldProps} from '@mui/material';
 import type {SvgIconComponent} from '@mui/icons-material';
 
-type FormFieldProps = Omit<TextFieldProps, 'id' | 'label' | 'slotProps' | 'sx'> & {
+import FormFieldLabel from '@modules/app/components/FormFieldLabel';
+
+type FormFieldProps = Omit<TextFieldProps, 'label' | 'sx'> & {
     label: string;
     Icon: SvgIconComponent;
 };
 
-/** Text field or select with its label and icon above the input instead of floating inside it. */
-function FormField({label, Icon, ...props}: FormFieldProps) {
-    const id = useId();
+/**
+ * Text field or select with its label and icon above the input instead of floating inside it.
+ * Also works as the input of an `Autocomplete`: spread its `params`.
+ */
+function FormField({label, Icon, id: givenId, slotProps, ...props}: FormFieldProps) {
+    const generatedId = useId();
+    const id = givenId ?? generatedId;
     const labelId = `${id}-label`;
 
     return (
         <Stack spacing={0.75} sx={{minWidth: 0}}>
-            <Stack direction='row' spacing={1} sx={{alignItems: 'center'}}>
-                <Icon sx={{fontSize: 20, color: 'text.primary'}} />
-                <FormLabel
-                    id={labelId}
-                    // A select is not a labelable element; it is named through `labelId` instead.
-                    htmlFor={props.select ? undefined : id}
-                    required={props.required}
-                    sx={{fontSize: '0.85rem', fontWeight: 600, color: 'text.secondary', '&.Mui-focused': {color: 'text.secondary'}}}
-                >
-                    {label}
-                </FormLabel>
-            </Stack>
+            {/* A select is not a labelable element; it is named through `labelId` instead. */}
+            <FormFieldLabel label={label} Icon={Icon} id={labelId} htmlFor={props.select ? undefined : id} required={props.required} />
             <TextField
                 {...props}
                 id={id}
@@ -37,13 +33,15 @@ function FormField({label, Icon, ...props}: FormFieldProps) {
                     '& .MuiSelect-select .MuiTypography-root': {color: 'text.primary'},
                 }}
                 slotProps={{
+                    ...slotProps,
                     select: {
                         labelId,
+                        // Opens upwards: on phones the bottom bar is drawn over menus.
                         MenuProps: {
-                            disablePortal: true,
                             anchorOrigin: {vertical: 'top', horizontal: 'left'},
                             transformOrigin: {vertical: 'bottom', horizontal: 'left'},
                         },
+                        ...slotProps?.select,
                     },
                 }}
             />

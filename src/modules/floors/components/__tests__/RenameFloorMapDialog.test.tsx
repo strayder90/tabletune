@@ -133,7 +133,7 @@ describe('RenameFloorMapDialog', () => {
 
         const input = screen.getByLabelText('Name');
         fireEvent.change(input, {target: {value: 'New Name'}});
-        fireEvent.keyDown(input, {key: 'Enter'});
+        fireEvent.submit(input.closest('form')!);
 
         expect(onSubmit).toHaveBeenCalledWith('New Name');
     });
@@ -143,7 +143,7 @@ describe('RenameFloorMapDialog', () => {
         renderComponent({onSubmit, currentName: 'Old Name', isSubmitting: true});
 
         const input = screen.getByLabelText('Name');
-        fireEvent.keyDown(input, {key: 'Enter'});
+        fireEvent.submit(input.closest('form')!);
 
         expect(onSubmit).not.toHaveBeenCalled();
     });

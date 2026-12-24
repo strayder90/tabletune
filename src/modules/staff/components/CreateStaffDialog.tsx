@@ -1,5 +1,4 @@
-import {useEffect, useState} from 'react';
-import {Grid, MenuItem, Switch} from '@mui/material';
+import {Grid, MenuItem} from '@mui/material';
 import {
     AdminPanelSettingsOutlined,
     BoltOutlined,
@@ -13,13 +12,14 @@ import ConfirmDeleteDialog from '@modules/app/components/ConfirmDeleteDialog';
 import EntityFormActions from '@modules/app/components/EntityFormActions';
 import FormDialog from '@modules/app/components/FormDialog';
 import FormField from '@modules/app/components/FormField';
-import FormSection from '@modules/app/components/FormSection';
+import FormSwitch from '@modules/app/components/FormSwitch';
 import StaffAvatar from '@modules/staff/components/StaffAvatar';
 import StaffRoleLabel from '@modules/staff/components/StaffRoleLabel';
 import StaffVenuesField from '@modules/staff/components/StaffVenuesField';
 import {useStaffForm} from '@modules/staff/hooks/useStaffForm';
 import type {CreateStaffDialogProps, StaffRole} from '@modules/staff/types';
 import {STAFF_ROLE_LABELS} from '@modules/staff/types';
+import {useConfirmation} from '@/hooks/useConfirmation';
 
 const ROLES = Object.keys(STAFF_ROLE_LABELS) as StaffRole[];
 
@@ -35,12 +35,8 @@ function CreateStaffDialog({
     isDeleting = false,
 }: CreateStaffDialogProps): React.JSX.Element {
     const {form, errors, isEditMode, shownStaff, canSubmit, setField, toggleVenue, reset, submit} = useStaffForm({open, staff, onSubmit});
-    const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+    const deleteConfirmation = useConfirmation(open);
     const fullName = shownStaff ? `${shownStaff.firstName} ${shownStaff.lastName}` : '';
-
-    useEffect(() => {
-        if (!open) setConfirmDeleteOpen(false);
-    }, [open]);
 
     const handleClose = () => {
         if (!isSubmitting) onClose();
@@ -67,14 +63,13 @@ function CreateStaffDialog({
                 onSubmit={submit}
                 actions={(
                     <EntityFormActions
-                        prominent
                         editing={isEditMode}
                         submitting={isSubmitting}
                         deleting={isDeleting}
                         saveDisabled={isSubmitting || !canSubmit}
                         onClose={handleClose}
-                        onReset={reset}
-                        onDelete={onDelete ? () => setConfirmDeleteOpen(true) : undefined}
+                        onReset={isEditMode ? undefined : reset}
+                        onDelete={onDelete ? deleteConfirmation.ask : undefined}
                     />
                 )}
             >
@@ -121,29 +116,24 @@ function CreateStaffDialog({
                     onToggle={toggleVenue}
                 />
 
-                <FormSection
+                <FormSwitch
                     title='Active'
                     description='Allow this user to access the system.'
                     Icon={BoltOutlined}
-                    action={(
-                        <Switch
-                            checked={form.isActive}
-                            onChange={(_e, checked) => setField('isActive', checked)}
-                            disabled={isSubmitting}
-                            slotProps={{input: {'aria-label': 'Active'}}}
-                        />
-                    )}
+                    checked={form.isActive}
+                    disabled={isSubmitting}
+                    onChange={(checked) => setField('isActive', checked)}
                 />
             </FormDialog>
 
             <ConfirmDeleteDialog
-                open={open && confirmDeleteOpen}
+                open={deleteConfirmation.isOpen}
                 title='Delete User?'
                 deleting={isDeleting}
-                onClose={() => setConfirmDeleteOpen(false)}
+                onClose={deleteConfirmation.close}
                 onConfirm={() => {
                     onDelete?.();
-                    setConfirmDeleteOpen(false);
+                    deleteConfirmation.close();
                 }}
             >
                 Are you sure you want to delete user {fullName}?

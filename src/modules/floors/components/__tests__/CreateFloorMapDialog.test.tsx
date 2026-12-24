@@ -268,7 +268,7 @@ describe('CreateFloorMapDialog', () => {
         renderComponent({isSubmitting: true});
 
         expect(screen.getByText('Cancel')).toBeDisabled();
-        expect(screen.getByText('Creating...')).toBeDisabled();
+        expect(screen.getByText('Saving...')).toBeDisabled();
     });
 
     // ── Error display ──

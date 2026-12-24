@@ -70,7 +70,7 @@ describe('CreateVenueDialog', () => {
         renderDialog({venue: editVenue});
 
         expect(screen.getByText('Update details for Main.')).toBeInTheDocument();
-        const fields = screen.getByRole('region', {name: 'Venue form fields'});
+        const fields = screen.getByRole('region', {name: 'Edit Venue fields'});
         expect(fields).toHaveAttribute('tabindex', '0');
         expect(fields).toContainElement(screen.getByRole('textbox', {name: /address/i}));
     });
@@ -332,7 +332,7 @@ describe('CreateVenueDialog', () => {
         }};
         renderDialog({venue, onSubmit});
 
-        const configure = screen.getByRole('button', {name: 'Configure'});
+        const configure = screen.getByRole('button', {name: /configure working hours/i});
         const save = screen.getByRole('button', {name: /^save$/i});
         expect(configure).toHaveAttribute('aria-expanded', 'false');
         expect(save).toBeDisabled();
@@ -356,9 +356,9 @@ describe('CreateVenueDialog', () => {
         fireEvent.click(screen.getByRole('switch', {name: 'Day to day operations'}));
         expect(screen.queryByText('Configure working hours')).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('switch', {name: 'Day to day operations'}));
-        fireEvent.click(screen.getByRole('button', {name: 'Configure'}));
+        fireEvent.click(screen.getByRole('button', {name: /configure working hours/i}));
         expect(within(screen.getByRole('group', {name: 'Monday period 1'})).getByLabelText('Closes')).toHaveValue('22:00');
-        fireEvent.click(screen.getByRole('button', {name: 'Configure'}));
+        fireEvent.click(screen.getByRole('button', {name: /configure working hours/i}));
         fireEvent.click(save);
         await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
             serviceHours: expect.objectContaining({
@@ -372,7 +372,7 @@ describe('CreateVenueDialog', () => {
         const onSubmit = vi.fn();
         const venue = {...editVenue, dayToDayBusiness: true, timeZone: 'Europe/Berlin', serviceHours: {...defaultServiceHours(), sunday: []}};
         renderDialog({venue, onSubmit});
-        fireEvent.click(screen.getByRole('button', {name: 'Configure'}));
+        fireEvent.click(screen.getByRole('button', {name: /configure working hours/i}));
         fireEvent.click(screen.getByRole('switch', {name: 'Sunday open'}));
         expect(screen.getByRole('group', {name: 'Sunday period 1'})).toBeInTheDocument();
         fireEvent.click(screen.getByRole('switch', {name: 'Monday open'}));

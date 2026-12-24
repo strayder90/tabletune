@@ -138,7 +138,7 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 - Reuse `ConfirmDialogShell`, `ConfirmDeleteDialog`, `AppDialog`, `DataTable`, `SearchInput`, `StatusBadge`,
   `PageLoadError` and `dialogSlotProps` before writing new ones.
 - **Every form dialog uses the same parts:** `FormDialog` (frame, header, scrolling), `FormField` (icon and label above the
-  input), `FormSection` (panel, optionally an accordion) and `EntityFormActions prominent`. Copy `CreateStaffDialog`. Forms
+  input), `FormSection` (panel, optionally an accordion), `FormSwitch` and `EntityFormActions`. Copy `CreateVenueDialog`. Forms
   still on `FormDialogTitle` are being moved over; don't build new ones on it.
 - **Every alert or banner is `AppBanner`** (`app/components/AppBanner.tsx`, `severity` error, success, warning or info), or
   one built on it: `ErrorBanner`, `SuccessBanner`, `PageInfoBanner`. This is mandatory, also inside a `Snackbar` or dialog.

@@ -225,7 +225,8 @@ mobile — the hint banner directs users to desktop.
   paste, and quick floor colors. Accepts `#RGB` / `#RRGGBB` and saves the six-digit form
 - **Save:** Create → `handleCreate` (sets `activeMap: false`, injects `venueId`, `organizationId`, `createdBy`); Edit →
   `handleUpdate` (name + canvas fields)
-- **Errors:** `submitError` rendered below the form; dialog stays open
+- **Errors:** `submitError` shows in a banner under the header; dialog stays open
+- **Structure:** this dialog and `RenameFloorMapDialog` use the shared `FormDialog`, `FormField` and `EntityFormActions`
 
 **RenameFloorMapDialog** (`src/modules/floors/components/RenameFloorMapDialog.tsx`):
 

@@ -1,24 +1,21 @@
 import React, {useEffect, useState} from 'react';
+import {Grid, Stack} from '@mui/material';
 import {
-    Box,
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Grid,
-    IconButton,
-    LinearProgress,
-    Stack,
-    TextField,
-    Typography,
-} from '@mui/material';
-import {Close as CloseIcon} from '@mui/icons-material';
+    BadgeOutlined,
+    Grid4x4Outlined,
+    MapOutlined,
+    PaletteOutlined,
+    SwapHorizOutlined,
+    SwapVertOutlined,
+} from '@mui/icons-material';
 
-import AppBanner from '@modules/app/components/AppBanner';
-import {dialogSlotProps} from '@constants';
+import EntityFormActions from '@modules/app/components/EntityFormActions';
+import FloorCountField from '@modules/app/components/FloorCountField';
+import FormDialog from '@modules/app/components/FormDialog';
+import FormField from '@modules/app/components/FormField';
+import FormFieldLabel from '@modules/app/components/FormFieldLabel';
+import GradientAvatar from '@modules/app/components/GradientAvatar';
 import {FloorBackgroundField} from '@/components/FloorBackgroundField';
-import {FloorCountField} from '@/components/FloorCountField';
 import {normalizeHex} from '@/utils/colorPicker';
 import {createSecondLevel} from '@/utils/floorLevels';
 import type {FloorMap} from '@/types/firestore';
@@ -26,6 +23,8 @@ import type {CreateFloorMapDialogProps} from '@modules/floors/types';
 import {floorMapSchema} from '@modules/floors/forms/floorMapSchema';
 
 const SECOND_FLOOR_LOCKED = 'You can’t go back to 1 floor, because that would delete the Floor 2 layout and its tables.';
+
+const WHOLE_NUMBER = {htmlInput: {min: 1, step: 1}};
 
 function CreateFloorMapDialog({
     open,
@@ -95,9 +94,7 @@ function CreateFloorMapDialog({
         backgroundColor: normalizeHex(backgroundColor) ?? backgroundColor,
     });
 
-    function handleSubmit(event: React.FormEvent): void {
-        event.preventDefault();
-
+    function handleSubmit(): void {
         if (!result.success) {
             const flattened = result.error.flatten().fieldErrors;
             const errors: Record<string, string> = {};
@@ -120,144 +117,67 @@ function CreateFloorMapDialog({
             : result.data);
     }
 
+    const textField = (field: string, value: string, setValue: (_value: string) => void) => ({
+        value,
+        onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValue(event.target.value),
+        disabled: isSubmitting,
+        error: Boolean(fieldErrors[field]),
+        helperText: fieldErrors[field],
+    });
+
     return (
-        <Dialog open={open} onClose={handleClose} maxWidth='xs' fullWidth slotProps={dialogSlotProps} sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}>
-            {isSubmitting && (
-                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
+        <FormDialog
+            open={open}
+            title={isEditMode ? 'Edit Floor Map' : 'New Floor Map'}
+            description={isEditMode ? `Update details for ${shownFloorMap?.name}.` : 'Set up a new floor to use it for events.'}
+            avatar={<GradientAvatar><MapOutlined /></GradientAvatar>}
+            busy={isSubmitting}
+            closeDisabled={isSubmitting}
+            error={submitError}
+            onClose={handleClose}
+            onSubmit={handleSubmit}
+            actions={(
+                <EntityFormActions
+                    editing={isEditMode}
+                    submitting={isSubmitting}
+                    saveDisabled={isSubmitting || !result.success || !hasChanges}
+                    onClose={handleClose}
+                    onReset={handleReset}
+                />
             )}
-            <form onSubmit={handleSubmit} noValidate>
-                <DialogTitle sx={{px: 3, pt: 2.5}}>
-                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                        <Box>
-                            <Typography
-                                variant='h5'
-                                sx={{fontWeight: 700, fontSize: '1.25rem', letterSpacing: '-0.02em'}}
-                            >
-                                {isEditMode ? 'Edit Floor Map' : 'New Floor Map'}
-                            </Typography>
-                            <Typography variant='body2' sx={{mt: '5px', color: 'text.disabled'}}>
-                                {isEditMode
-                                    ? `Update details for ${shownFloorMap?.name}.`
-                                    : 'Set up a new floor to use it for events.'}
-                            </Typography>
-                        </Box>
-                        <IconButton onClick={handleClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
-                            <CloseIcon />
-                        </IconButton>
-                    </Box>
-                </DialogTitle>
-                <DialogContent sx={{px: 1.5, py: 1}}>
-                    <Stack spacing={2} sx={{mt: 1, '& .MuiTextField-root': {width: '100%'}}}>
-                        {/* Name */}
-                        <TextField
-                            label='Name'
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            placeholder='e.g. Main Floor'
-                            fullWidth
-                            required
-                            size='small'
-                            disabled={isSubmitting}
-                            error={Boolean(fieldErrors.name)}
-                            helperText={fieldErrors.name}
-                            autoFocus
-                        />
+        >
+            <FormField label='Name' Icon={BadgeOutlined} placeholder='e.g. Main Floor' required autoFocus {...textField('name', name, setName)} />
 
-                        {/* Canvas Width + Height */}
-                        <Grid container spacing={1.5}>
-                            <Grid size={{xs: 6}}>
-                                <TextField
-                                    label='Canvas Width'
-                                    type='number'
-                                    value={canvasWidth}
-                                    onChange={(e) => setCanvasWidth(e.target.value)}
-                                    fullWidth
-                                    required
-                                    size='small'
-                                    disabled={isSubmitting}
-                                    error={Boolean(fieldErrors.canvasWidth)}
-                                    helperText={fieldErrors.canvasWidth}
-                                    slotProps={{
-                                        htmlInput: {min: 1, step: 1},
-                                    }}
-                                />
-                            </Grid>
-                            <Grid size={{xs: 6}}>
-                                <TextField
-                                    label='Canvas Height'
-                                    type='number'
-                                    value={canvasHeight}
-                                    onChange={(e) => setCanvasHeight(e.target.value)}
-                                    fullWidth
-                                    required
-                                    size='small'
-                                    disabled={isSubmitting}
-                                    error={Boolean(fieldErrors.canvasHeight)}
-                                    helperText={fieldErrors.canvasHeight}
-                                    slotProps={{
-                                        htmlInput: {min: 1, step: 1},
-                                    }}
-                                />
-                            </Grid>
-                        </Grid>
+            <Grid container spacing={1.5}>
+                <Grid size={{xs: 6, sm: 4}}>
+                    <FormField label='Canvas Width' Icon={SwapHorizOutlined} type='number' required slotProps={WHOLE_NUMBER}
+                        {...textField('canvasWidth', canvasWidth, setCanvasWidth)} />
+                </Grid>
+                <Grid size={{xs: 6, sm: 4}}>
+                    <FormField label='Canvas Height' Icon={SwapVertOutlined} type='number' required slotProps={WHOLE_NUMBER}
+                        {...textField('canvasHeight', canvasHeight, setCanvasHeight)} />
+                </Grid>
+                <Grid size={{xs: 12, sm: 4}}>
+                    <FormField label='Grid Step' Icon={Grid4x4Outlined} type='number' slotProps={WHOLE_NUMBER}
+                        {...textField('gridStep', gridStep, setGridStep)} />
+                </Grid>
+            </Grid>
 
-                        {/* Grid Step */}
-                        <TextField
-                            label='Grid Step'
-                            type='number'
-                            value={gridStep}
-                            onChange={(e) => setGridStep(e.target.value)}
-                            fullWidth
-                            size='small'
-                            disabled={isSubmitting}
-                            error={Boolean(fieldErrors.gridStep)}
-                            helperText={fieldErrors.gridStep}
-                            slotProps={{
-                                htmlInput: {min: 1, step: 1},
-                            }}
-                        />
+            <Stack spacing={0.75}>
+                <FormFieldLabel label='Background color' Icon={PaletteOutlined} />
+                <FloorBackgroundField hideLabel label='Background color' value={backgroundColor} disabled={isSubmitting}
+                    onChange={setBackgroundColor} onDraftChange={setBackgroundColor} />
+            </Stack>
 
-                        <FloorBackgroundField label='Background color' value={backgroundColor} disabled={isSubmitting}
-                            onChange={setBackgroundColor} onDraftChange={setBackgroundColor}/>
-                        <FloorCountField label='Number of floors' value={floorCount} onChange={setFloorCountOverride}
-                            disabled={isSubmitting || !!shownFloorMap?.secondLevel}
-                            info={shownFloorMap?.secondLevel ? SECOND_FLOOR_LOCKED : undefined}/>
-
-                        {/* Submit error */}
-                        {submitError ? (
-                            <AppBanner severity='error'>{submitError}</AppBanner>
-                        ) : null}
-                    </Stack>
-                </DialogContent>
-                <DialogActions
-                    sx={{
-                        px: 1.5,
-                        pb: 2,
-                        pt: 1.5,
-                        borderTop: '1px solid',
-                        borderColor: 'rgba(255, 255, 255, 0.22)',
-                    }}
-                >
-                    <Button onClick={handleClose} fullWidth variant='outlined' size='small' disabled={isSubmitting}>
-                        Cancel
-                    </Button>
-                    <Button onClick={handleReset} fullWidth variant='outlined' size='small' color='warning' disabled={isSubmitting}>
-                        Reset
-                    </Button>
-                    <Button
-                        type='submit'
-                        fullWidth
-                        variant='contained'
-                        size='small'
-                        disabled={isSubmitting || !result.success || (isEditMode && !hasChanges)}
-                    >
-                        {isSubmitting
-                            ? isEditMode ? 'Saving...' : 'Creating...'
-                            : isEditMode ? 'Save' : 'Create'}
-                    </Button>
-                </DialogActions>
-            </form>
-        </Dialog>
+            <FloorCountField
+                label='Number of floors'
+                description='Floors drawn on this map.'
+                value={floorCount}
+                onChange={setFloorCountOverride}
+                disabled={isSubmitting || Boolean(shownFloorMap?.secondLevel)}
+                info={shownFloorMap?.secondLevel ? SECOND_FLOOR_LOCKED : undefined}
+            />
+        </FormDialog>
     );
 }
 
