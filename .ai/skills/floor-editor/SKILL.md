@@ -33,7 +33,7 @@ Code: `src/modules/floorEditor/`. The list of floor maps is a different module, 
   `MAX_STRUCTURES`. A floor map overrides room size and step with `canvasWidth`, `canvasHeight` and `gridStep`.
 - Tables hold layout only. Status comes from `useTableStatusMap()`; shape and position never encode it.
 - Tables stay inside the room (`clampToRoomBounds`) and snap to the grid.
-- Selection in the editor is a static blue ring; the blinking red border belongs to operational
+- Selection in the editor is a static blue ring; the blinking red highlight belongs to operational
   floors only (event, restaurant, reservation and table floors).
 - A table referenced by a reservation can't be deleted. Labels are unique per floor, ignoring case.
 - Save writes only what the draft changed. A new table or floor field must be added to `utils/floorPlanChanges.ts`,

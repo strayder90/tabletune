@@ -23,8 +23,6 @@ import PageShell from '@modules/app/components/PageShell';
 import ErrorState from '@modules/app/components/ErrorState';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
-import {DashboardViewProvider} from '@modules/dashboard/hooks/useDashboardView';
-import type {MobileSection} from '@modules/dashboard/types';
 import {useFloorMaps} from '@modules/floors/hooks/useFloorMaps';
 import FloorMapsTable from '@modules/floors/components/FloorMapsTable';
 import MobileFloorMapCard from '@modules/floors/components/MobileFloorMapCard';
@@ -46,7 +44,6 @@ function FloorMapsPage(): React.JSX.Element {
     const theme = useTheme();
     // Cards until the table has room for all its columns, the actions included.
     const isMobile = useMediaQuery(theme.breakpoints.down(720));
-    const [navSection, setNavSection] = useState<MobileSection>('overview');
     const [drawerOpen, setDrawerOpen] = useState(false);
     const closeDrawer = useCallback(() => setDrawerOpen(false), []);
     const toggleDrawer = useCallback(() => setDrawerOpen((prev) => !prev), []);
@@ -350,21 +347,18 @@ function FloorMapsPage(): React.JSX.Element {
             </Snackbar>
 
             {/* Navigation drawer */}
-            <DashboardViewProvider>
-                <NavigationDrawer open={drawerOpen} onClose={closeDrawer} />
-            </DashboardViewProvider>
+            <NavigationDrawer open={drawerOpen} onClose={closeDrawer} />
 
             {/* Mobile bottom navigation */}
             {isMobile && (
                 <MobileBottomNav
-                    value={navSection}
+                    value={null}
                     isMenuActive={drawerOpen}
                     onChange={(section) => {
                         if (section === 'menu') {
                             toggleDrawer();
                         } else {
                             closeDrawer();
-                            setNavSection(section);
                             navigate(section === 'overview' ? '/dashboard' : `/operations/${section}`);
                         }
                     }}

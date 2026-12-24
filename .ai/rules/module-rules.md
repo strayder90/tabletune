@@ -38,7 +38,7 @@ routes   MUI/SASS   Redux    Firebase
 ## Cross-Module
 - Minimize direct imports between feature modules.
 - Communication should use Redux (`@redux/`) or shared global utils (`@utils/`).
-- Exception: All modules import dashboard layout components (`@modules/dashboard/components/MobileBottomNav`, `@modules/dashboard/hooks/useDrawer`, `@modules/dashboard/hooks/useDashboardView`) for shared layout — this is the current architectural pattern.
+- Exception: All modules import dashboard layout components (`@modules/dashboard/components/MobileBottomNav`, `@modules/dashboard/hooks/useDrawer`) for shared layout — this is the current architectural pattern.
 
 ## Sanctioned Cross-Module Exceptions
 

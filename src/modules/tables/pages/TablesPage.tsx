@@ -381,7 +381,7 @@ function TablesPage(): React.JSX.Element {
             {/* Mobile bottom navigation */}
             {isMobile && (
                 <MobileBottomNav
-                    value='overview'
+                    value={null}
                     isMenuActive={isDrawerOpen}
                     onChange={handleMobileNavChange}
                 />

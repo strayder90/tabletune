@@ -11,12 +11,11 @@ const SECTION_ROUTES = {
 };
 
 interface MobileNavOptions {
-    onSectionChange?: (section: MobileSection) => void;
     stayOnCurrent?: Exclude<MobileSection, 'menu'>;
     onToggleDrawer?: () => void;
 }
 
-export function useMobileNavHandler({onSectionChange, stayOnCurrent, onToggleDrawer}: MobileNavOptions = {}) {
+export function useMobileNavHandler({stayOnCurrent, onToggleDrawer}: MobileNavOptions = {}) {
     const navigate = useNavigate();
     const {toggleDrawer, closeDrawer} = useDrawer();
 
@@ -28,10 +27,9 @@ export function useMobileNavHandler({onSectionChange, stayOnCurrent, onToggleDra
         }
 
         closeDrawer();
-        onSectionChange?.(section);
 
         if (section !== stayOnCurrent) {
             navigate(SECTION_ROUTES[section]);
         }
-    }, [navigate, toggleDrawer, closeDrawer, onSectionChange, stayOnCurrent, onToggleDrawer]);
+    }, [navigate, toggleDrawer, closeDrawer, stayOnCurrent, onToggleDrawer]);
 }

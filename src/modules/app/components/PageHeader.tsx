@@ -9,14 +9,13 @@ interface PageHeaderProps {
     helper?: string;
     onBack?: () => void;
     onToggleDrawer?: () => void;
-    showDrawerOnMobile?: boolean;
     backAriaLabel?: string;
     drawerAriaLabel?: string;
     /** Rendered below the divider, inside the same Container (page tools row) */
     tools?: ReactNode;
 }
 
-function PageHeader({title, helper, onBack, onToggleDrawer, showDrawerOnMobile = false, backAriaLabel = 'Go back', drawerAriaLabel = 'Open navigation', tools}: PageHeaderProps) {
+function PageHeader({title, helper, onBack, onToggleDrawer, backAriaLabel = 'Go back', drawerAriaLabel = 'Open navigation', tools}: PageHeaderProps) {
     return (
         <Box sx={{flexShrink: 0, overflow: 'visible'}}>
             <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pb: 1}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
@@ -28,7 +27,7 @@ function PageHeader({title, helper, onBack, onToggleDrawer, showDrawerOnMobile =
                         {title}
                     </Typography>
                     {onToggleDrawer && (
-                        <IconButton onClick={onToggleDrawer} sx={{display: {xs: showDrawerOnMobile ? 'inline-flex' : 'none', md: 'inline-flex'}, color: 'text.secondary'}} aria-label={drawerAriaLabel}>
+                        <IconButton onClick={onToggleDrawer} sx={{display: {xs: 'none', sm: 'inline-flex'}, color: 'text.secondary'}} aria-label={drawerAriaLabel}>
                             <MenuOutlined />
                         </IconButton>
                     )}

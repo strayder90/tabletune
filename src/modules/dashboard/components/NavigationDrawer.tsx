@@ -41,7 +41,6 @@ import {DrawerFooterBox, DrawerHeaderBox, DrawerSection, DrawerSectionHeader} fr
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
-import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
 import {crudReadGate, isNavItemVisible} from '@modules/dashboard/utils/navGating';
 import {LANGUAGE_OPTIONS, readLanguagePreference, saveLanguagePreference, type LanguagePreference} from '@modules/dashboard/utils/languagePreference';
 import {formatOperationsDate, getGreeting} from '@modules/dashboard/utils/dashboardEvents';
@@ -70,7 +69,7 @@ const NAV_SECTIONS: NavSection[] = [
             {label: 'Events', path: '/operations/events', gate: crudReadGate('events')},
             {label: 'Tables', path: '/operations/tables', gate: crudReadGate('tables')},
             {label: 'Reservations', path: '/operations/reservations', gate: crudReadGate('reservations')},
-            {label: 'Restaurant Schedule', path: '/operations/reservations/schedule', gate: crudReadGate('reservations')},
+            {label: 'Restaurant Schedule', path: '/operations/schedule', gate: crudReadGate('reservations')},
         ],
     },
     {
@@ -114,7 +113,7 @@ function getIconForNavItem(item: NavItem): React.JSX.Element {
             return <TableRestaurantIcon />;
         case '/operations/reservations':
             return <BookOnlineIcon />;
-        case '/operations/reservations/schedule':
+        case '/operations/schedule':
             return <CalendarMonthOutlined />;
         case '/admin/staff':
             return <PeopleIcon />;
@@ -139,8 +138,6 @@ function sectionIcon(id: string): React.JSX.Element {
 function isActiveNavPath(path: string, pathname: string): boolean {
     if (path === '/dashboard') return pathname === '/dashboard';
 
-    if (path === '/operations/reservations' && pathname.startsWith('/operations/reservations/schedule')) return false;
-
     return pathname === path || pathname.startsWith(path + '/');
 }
 
@@ -156,7 +153,6 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const navigate = useNavigate();
     const user = useAppSelector(selectUser);
     const {handleLogout, isLoggingOut} = useDashboardActions();
-    const {setMobileSection} = useDashboardView();
     const now = useMemo(() => new Date(), []);
     const {info: buildInfo, error: buildError} = useBuildInfo();
     const [buildErrorDismissed, setBuildErrorDismissed] = useState(false);
@@ -175,7 +171,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
             .map((section) => ({
                 ...section,
                 items: section.items.filter((item) =>
-                    (item.path !== '/operations/reservations/schedule' || canOpenSchedule) && isNavItemVisible(item, permissions)),
+                    (item.path !== '/operations/schedule' || canOpenSchedule) && isNavItemVisible(item, permissions)),
             }))
             .filter((section) => section.items.length > 0),
         [permissions, canOpenSchedule]
@@ -201,10 +197,6 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     }, [user?.uid]);
 
     function handleNavClick(path: string): void {
-        if (path === '/dashboard') {
-            setMobileSection('overview');
-        }
-
         navigate(path);
         onClose();
     }

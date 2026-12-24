@@ -161,9 +161,9 @@ shell. Page-specific header values:
 ### Mobile Cards (`StaffCard`) — Mobile (<600px)
 
 - Replaces table on small screens via `isMobile` check
-- Shows: avatar with initials (role-based color), full name, role, email, venue names (joined `', '` via `venueNames?.join(', ')`, '—' fallback), status pill
+- Gradient accent on the left edge; shows avatar with initials, full name, role with its own icon, email, venue names (joined `', '` via `venueNames?.join(', ')`, '—' fallback), status pill
 - "View Details" outlined button → opens read-only `StaffDetailsModal`
-- Card click (non-button area) → opens edit dialog directly
+- Card click or the arrow button → opens the edit dialog, or the details view without the staff UPDATE bit
 
 ### Pagination — Both Viewports (10 per page)
 

@@ -334,7 +334,7 @@ npm run typecheck:prod # tsc --noEmit
 | Firestore Foundation | —                        | [Firestore Foundation](pages/firestore-foundation.md)                                       |
 | TanStack Query Hooks | —                        | [TanStack Query Hooks](pages/tanstack-query-hooks.md)                                       |
 | Reservations         | —                        | [Reservations](pages/reservations.md)                                                       |
-| Restaurant schedule and floor | `/operations/reservations/schedule`, `/operations/reservations/floor/:floorId` | [Restaurant schedule](pages/restaurant-schedule.md) |
+| Restaurant schedule and floor | `/operations/schedule`, `/operations/reservations/floor/:floorId` | [Restaurant schedule](pages/restaurant-schedule.md) |
 | Activity Logs        | —                        | [Activity Logs](pages/activity-logs.md)                                                     |
 | Staff / Users        | `/admin/staff`           | [Staff / Users](pages/staff.md)                                                             |
 | Settings             | `/admin/settings`        | [Settings](pages/settings.md)                                                               |

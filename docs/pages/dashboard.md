@@ -6,8 +6,10 @@
 
 Main operations overview hub for venue staff. Shows the active event's live operations at a glance — key metrics
 (reservations, guests, occupancy, VIP tables), a read-only scaled floor preview, and a recent-activity feed — all
-driven by real Firestore data via the `useDashboardOverview` query chain. When no event is active, it shows an
-activation banner and an empty state instead. Event and reservation management live on dedicated pages
+driven by real Firestore data via the `useDashboardOverview` query chain. When no event is active, a
+day-to-day venue shows its restaurant service cards (`RestaurantDashboard`), or, without an active floor map, only a
+"No active floor or event" banner with a **Floors** button. Other venues show a "No active event" banner with an
+**Events** button and an empty state. Event and reservation management live on dedicated pages
 (`/operations/events`, `/operations/reservations`), not on the Dashboard. For filterable historical reporting across the
 venue see [Analytics & Reports](analytics-reports.md); the Dashboard stays the live, 30s-polling operations view.
 
@@ -25,7 +27,7 @@ Its Venue Status value is green when open, red when closed, and amber when closi
   to `/venues` when no venue is selected)
 - **State:** Mounted after `authInitialized === true`, `isAuthenticated === true`, the venue-existence gate resolved
   (`hasVenues !== null`), and a venue is selected
-- **Layout:** Wrapped by `DashboardLayout` (provides `DrawerContextProvider` + `DashboardViewProvider` and renders the
+- **Layout:** Wrapped by `DashboardLayout` (provides `DrawerContextProvider` and renders the
   `NavigationDrawer`)
 
 ### Permissions (Phase 2 RBAC)
@@ -112,7 +114,7 @@ All venue staff who need to monitor and manage table and event operations for th
 - `dashboardEvents.ts` — greeting (`getGreeting`), date (`formatOperationsDate`), weekday (`getTodaysDayName`)
   formatters only (no data functions remain)
 - `useDashboardActions` — logout + logging-out/error state
-- `useDrawer` / `useDashboardView` — drawer toggle and mobile section state (providers mounted in `DashboardLayout`)
+- `useDrawer` — drawer toggle (provider mounted in `DashboardLayout`)
 - `MobileBottomNav` — mobile-only navigation to Overview / Events / Reservations / Menu
 
 ## UI Sections
@@ -425,8 +427,10 @@ All venue staff who need to monitor and manage table and event operations for th
 ### Mobile Bottom Navigation (`MobileBottomNav`)
 
 - Fixed bottom bar (`position: fixed`, `zIndex: 1400`), **mobile only** (`display: {xs: 'block', sm: 'none'}`)
-- Bar sits flush at the screen bottom (`bottom: 0`, no external padding/space under it — no safe-area padding on the Paper); icons/labels are nudged up inside the bar via 14px `paddingBottom` on the `BottomNavigation` root (64px border-box height → 50px content box, overrides MUI default 56px), which also covers the iOS home-indicator zone with the bar's own background
-- 4 tabs (selected color `beige.main`, fixed 0.7rem labels):
+- A 64px strip (`MOBILE_NAV_HEIGHT`, the space pages reserve) holds a 56px rounded, bordered panel with thin dividers
+  between the tabs; the 8px below it leaves room for the iOS home indicator
+- 4 tabs (selected color `secondary.light` with a `gradientPrimary` underline, fixed 0.7rem labels); pages without a tab
+  of their own pass `value={null}` and highlight nothing:
   - **Overview** — stays on `/dashboard` (Dashboard passes `value='overview'`)
   - **Events** — `navigate('/operations/events')`
   - **Reservations** — `navigate('/operations/reservations')`
@@ -486,7 +490,7 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Loading:** Spinner shown until every query in the chain settles
 - **Query error:** Red "Failed to load dashboard data." alert (events / direct floor-map / tables / reservations
   queries only — legacy eventFloorMaps-path errors are suppressed); empty-state sections still behave normally
-- **No active event:** Info banner + centered empty state shown; metric cards, Recent Activity card, floor preview,
+- **No active event (event-only venue or no venue):** Info banner + centered empty state shown; metric cards, Recent Activity card, floor preview,
   and the Live Operations Feed heading are all hidden
 - **Active event cancelled/completed:** Treated as no active event (banner + empty state)
 - **Zero tables on floor map:** Preview shows "No tables on this floor map"; occupancy `0%`; legend counts all zero
@@ -531,7 +535,6 @@ All venue staff who need to monitor and manage table and event operations for th
 | Hooks      | `hooks/useDashboardOverview.ts`                   | Composes venue → events → floor map → reservations → tables chain |
 | Hooks      | `hooks/useDashboardActions.ts`                    | Logout + logging-out/error state                                 |
 | Hooks      | `hooks/useDrawer.tsx`                             | Drawer open/close/toggle state (menu tab)                        |
-| Hooks      | `hooks/useDashboardView.tsx`                      | Mobile section state provider (mounted in DashboardLayout)       |
 | Hooks      | `src/hooks/useTableStatusMap.ts`                  | Derives per-table status from reservation docs                   |
 | Hooks      | `src/hooks/*.hooks.ts` (events, floorMaps, eventFloorMaps, reservations, tables) | Shared TanStack Query hooks used by the overview chain |
 | Hooks      | `src/hooks/guests.hooks.ts` (`useGuestsByOrganization`) | Polled guest profiles → `guestLookup` Map for feed guest names (additive `options.refetchInterval`; isolated from overview loading/error) |

@@ -8,7 +8,6 @@ import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 
@@ -25,9 +24,8 @@ function SettingsPageLayout({title, helper, isLoading, hasError, onRetry, childr
     const navigate = useNavigate();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const {mobileSection, setMobileSection} = useDashboardView();
     const {isDrawerOpen, toggleDrawer} = useDrawer();
-    const handleMobileNavChange = useMobileNavHandler({onSectionChange: setMobileSection});
+    const handleMobileNavChange = useMobileNavHandler();
     const header = (
         <PageHeader
             title={title}
@@ -55,7 +53,7 @@ function SettingsPageLayout({title, helper, isLoading, hasError, onRetry, childr
                     </PageScrollArea>
                     {isMobile && (
                         <MobileBottomNav
-                            value={mobileSection}
+                            value={null}
                             isMenuActive={isDrawerOpen}
                             onChange={handleMobileNavChange}
                         />

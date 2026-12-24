@@ -53,7 +53,6 @@ src/
 │           │   └── RecentActivityCard.test.tsx
 │           ├── hooks/
 │           │   ├── useDashboardOverview.test.tsx
-│           │   ├── useDashboardView.test.tsx
 │           │   └── useDrawer.test.tsx
 │           ├── layout/
 │           │   └── DashboardLayout.test.tsx

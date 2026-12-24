@@ -241,7 +241,7 @@ with no modal.
 **Query param preservation:** `?highlight` is preserved in the URL when navigating to a table (modals are opened with
 the highlight param intact). However, `?highlight` is **cleared** upon table interaction (clicking a table) and is
 **not restored** after modal close — this is intentional to avoid stale highlight state. A highlighted table uses the
-shared blinking red border (`#F87171`) from `TableShape`, drawn outside the status border; navigation and
+shared blinking red highlight (`#F87171`) from `TableShape`, drawn under the status border; navigation and
 selection semantics are unchanged.
 
 ### Interaction Modes
@@ -272,17 +272,16 @@ away from the floor view.
 | Tab           | Icon                             | Navigation Target    | Navigation Method |
 |---------------|----------------------------------|----------------------|-------------------|
 | Overview      | `HomeIcon`                       | `/dashboard`         | `navigate()`      |
-| Events        | `ContentPasteSearchOutlinedIcon` | `/operations/events` | `navigate()`      |
-| Reservations  | `CalendarMonthOutlinedIcon`      | `/operations/reservations` | `navigate()` |
+| Events        | `EventOutlinedIcon`              | `/operations/events` | `navigate()`      |
+| Reservations  | `EventNoteOutlinedIcon`          | `/operations/reservations` | `navigate()` |
 | Menu          | `MenuOutlinedIcon`               | —                    | `toggleDrawer()`  |
 
 **Behavior:**
 
-- State managed by `mobileSection` (`useState<MobileSection>`) in `EventFloorPage`
-- `handleMobileNavChange` callback dispatches navigation based on the selected section
+- `EventFloorPage` passes `value='events'`; `useMobileNavHandler` dispatches the navigation
 - Uses `useDrawer` hook for the Menu tab — opens the navigation drawer
-- Selected tab color uses `beige.main` theme color
-- Rendered inside a `Paper` with `elevation={8}` and `zIndex={1400}`
+- Selected tab uses `secondary.light` with a `gradientPrimary` underline
+- Rendered inside a fixed `Paper` with `zIndex={1400}`
 
 ### Fallback State (when no floor map)
 

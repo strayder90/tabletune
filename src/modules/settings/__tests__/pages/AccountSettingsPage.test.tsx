@@ -9,7 +9,6 @@ import type {AppUser} from '@/types/firestore';
 
 // ── Mocks ──
 const mockNavigate = vi.fn();
-const mockSetMobileSection = vi.fn();
 const mockToggleDrawer = vi.fn();
 const mockCloseDrawer = vi.fn();
 const mockRefetch = vi.fn();
@@ -41,10 +40,6 @@ vi.mock('@/hooks/organizations.hooks', () => ({
 
 vi.mock('@/hooks/venues.hooks', () => ({
     useVenuesByIds: (...args: unknown[]) => mockUseVenuesByIds(...args),
-}));
-
-vi.mock('@modules/dashboard/hooks/useDashboardView', () => ({
-    useDashboardView: () => ({mobileSection: 'overview', setMobileSection: mockSetMobileSection}),
 }));
 
 vi.mock('@modules/dashboard/hooks/useDrawer', () => ({
@@ -225,7 +220,6 @@ describe('AccountSettingsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'overview-action'}));
 
-        expect(mockSetMobileSection).toHaveBeenCalledWith('overview');
         expect(mockCloseDrawer).toHaveBeenCalledTimes(1);
         expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
     });
@@ -236,7 +230,6 @@ describe('AccountSettingsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'events-action'}));
 
-        expect(mockSetMobileSection).toHaveBeenCalledWith('events');
         expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
     });
 
@@ -246,7 +239,6 @@ describe('AccountSettingsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'reservations-action'}));
 
-        expect(mockSetMobileSection).toHaveBeenCalledWith('reservations');
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
     });
 });

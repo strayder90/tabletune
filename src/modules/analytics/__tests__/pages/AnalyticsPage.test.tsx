@@ -81,7 +81,7 @@ vi.mock('@modules/analytics/components/GuestAnalyticsCharts', () => ({
 }));
 
 interface MockMobileBottomNavProps {
-    value: MobileSection;
+    value: MobileSection | null;
     isMenuActive?: boolean;
     onChange: (newValue: MobileSection) => void;
 }
@@ -90,7 +90,7 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
     default: ({value, isMenuActive, onChange}: MockMobileBottomNavProps) => (
         <div
             data-testid='mobile-bottom-nav'
-            data-value={value}
+            data-value={String(value)}
             data-menu-active={isMenuActive ? 'true' : 'false'}
         >
             <button type='button' onClick={() => onChange('overview')}>nav-overview</button>
@@ -465,7 +465,7 @@ describe('AnalyticsPage', () => {
         // THEN a single bottom bar is rendered with overview selected and the drawer closed
         const navs = screen.getAllByTestId('mobile-bottom-nav');
         expect(navs).toHaveLength(1);
-        expect(navs[0]).toHaveAttribute('data-value', 'overview');
+        expect(navs[0]).toHaveAttribute('data-value', 'null');
         expect(navs[0]).toHaveAttribute('data-menu-active', 'false');
     });
 

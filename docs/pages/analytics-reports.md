@@ -193,7 +193,7 @@ A selected venue that is no longer in the role-aware list (a stale `venueId`) re
 - The page uses the shared shell (`PageShell` → `PageHeader` → `PageScrollArea`) with the filter bar in the header's
   `tools` slot and the standard back arrow (`Go back`, navigating one step back); see
   [Shared Page Shell](../features/shared-page-shell.md).
-- Exactly one `MobileBottomNav` sibling renders below `sm` (`value='overview'`, `isMenuActive={isDrawerOpen}`); the
+- Exactly one `MobileBottomNav` sibling renders below `sm` (`value={null}`, `isMenuActive={isDrawerOpen}`); the
   drawer state and `PageScrollArea`'s default bottom reserve are unchanged, so the bar never gets a second reserve. The mobile filters UI is a `SwipeableDrawer` anchored to the bottom **above** the page content; it does not replace the bottom nav.
 
 ## Source References

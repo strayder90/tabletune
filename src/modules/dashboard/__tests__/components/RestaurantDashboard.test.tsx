@@ -5,17 +5,17 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 import RestaurantDashboard from '@modules/dashboard/components/RestaurantDashboard';
 
 const today = new Date().toISOString().slice(0, 10);
-const mocks = vi.hoisted(() => ({reservations: vi.fn(), operatingStatus: vi.fn(), preview: false}));
+const mocks = vi.hoisted(() => ({reservations: vi.fn(), operatingStatus: vi.fn(), floor: vi.fn(), can: vi.fn(), preview: false}));
 vi.mock('@/utils/venue-time', async (importOriginal) => ({
     ...await importOriginal<typeof import('@/utils/venue-time')>(),
     getVenueOperatingStatus: mocks.operatingStatus,
 }));
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organizationId: 'o'})}));
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => ({data: {active: true, timeZone: 'UTC'}})}));
-vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => ({data: {id: 'f'}})}));
+vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => ({data: mocks.floor()})}));
 vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: () => ({data: [{id: 't'}, {id: 't2'}]})}));
 vi.mock('@/hooks/reservations.hooks', () => ({useScheduleReservations: () => mocks.reservations()}));
-vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({can: () => true, hasCapability: () => mocks.preview})}));
+vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({isReady: true, can: mocks.can, hasCapability: () => mocks.preview})}));
 vi.mock('@modules/dashboard/components/EventFloorPreview', () => ({
     default: ({onOpenFloor}: {onOpenFloor: () => void}) => <button onClick={onOpenFloor}>Open Floor Map</button>,
 }));
@@ -28,6 +28,8 @@ vi.mock('@modules/dashboard/components/DashboardStatCard', () => ({
 describe('RestaurantDashboard', () => {
     beforeEach(() => {
         mocks.preview = false;
+        mocks.can.mockReturnValue(true);
+        mocks.floor.mockReturnValue({id: 'f'});
         mocks.operatingStatus.mockReturnValue('unknown');
         mocks.reservations.mockReturnValue({data: [
             {bookingType: 'service', serviceDate: today, tableId: 't', status: 'checked_in', guestsCount: 2},
@@ -49,6 +51,24 @@ describe('RestaurantDashboard', () => {
         expect(card.getAttribute('data-value-color')).toBe(color);
     });
 
+    it('replaces the cards with a banner leading to Floors when no floor is active', () => {
+        mocks.floor.mockReturnValue(null);
+        render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
+
+        expect(screen.getByRole('alert')).toHaveTextContent('No active floor or event');
+        expect(screen.getByRole('link', {name: 'Floors'})).toHaveAttribute('href', '/floor-maps');
+        expect(screen.queryByText(/Expected Guests/)).not.toBeInTheDocument();
+    });
+
+    it('hides the Floors button from roles that cannot open Floors', () => {
+        mocks.floor.mockReturnValue(null);
+        mocks.can.mockImplementation((resource: string) => resource !== 'floors');
+        render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
+
+        expect(screen.getByRole('alert')).toBeInTheDocument();
+        expect(screen.queryByRole('link', {name: 'Floors'})).not.toBeInTheDocument();
+    });
+
     it('opens the operational restaurant floor from the dashboard', () => {
         mocks.preview = true;
         render(<MemoryRouter><Routes>
@@ -64,13 +84,13 @@ describe('RestaurantDashboard', () => {
         expect(screen.getByText('Table Occupancy 50%')).toBeInTheDocument();
         expect(screen.getByText('Expected Guests 5')).toHaveAttribute('data-description', 'Guest count');
         expect(screen.getByText('Reservations 2')).toHaveAttribute('data-description', 'Active reservations');
-        expect(screen.getByRole('link', {name: 'Open schedule'})).toHaveAttribute('href', '/operations/reservations/schedule');
+        expect(screen.getByRole('link', {name: 'Open schedule'})).toHaveAttribute('href', '/operations/schedule');
     });
 
     it('labels the schedule calendar icon and opens the schedule', async () => {
         render(<MemoryRouter><Routes>
             <Route path='/' element={<RestaurantDashboard />} />
-            <Route path='/operations/reservations/schedule' element={<div>Schedule destination</div>} />
+            <Route path='/operations/schedule' element={<div>Schedule destination</div>} />
         </Routes></MemoryRouter>);
 
         const link = screen.getByRole('link', {name: 'Open schedule'});

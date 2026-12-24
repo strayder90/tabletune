@@ -1,9 +1,10 @@
 import {useEffect, useMemo, useState} from 'react';
-import {Box, CircularProgress, IconButton, Stack, Tooltip, Typography} from '@mui/material';
+import {AlertTitle, Box, CircularProgress, IconButton, Stack, Tooltip, Typography} from '@mui/material';
 import {CalendarMonthOutlined} from '@mui/icons-material';
 import {Link, useNavigate} from 'react-router-dom';
 
 import AppBanner from '@modules/app/components/AppBanner';
+import BannerLinkButton from '@modules/app/components/BannerLinkButton';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useVenue} from '@/hooks/venues.hooks';
 import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
@@ -69,15 +70,22 @@ function RestaurantDashboard() {
                 <Typography variant='h6'>Restaurant service</Typography>
                 {can('reservations', 1) && (
                     <Tooltip title='Open schedule' placement='top-end' arrow describeChild slotProps={{tooltip: {sx: {fontSize: '0.8rem'}}}}>
-                        <IconButton component={Link} to='/operations/reservations/schedule' aria-label='Open schedule' sx={{color: 'common.white'}}>
+                        <IconButton component={Link} to='/operations/schedule' aria-label='Open schedule' sx={{color: 'common.white'}}>
                             <CalendarMonthOutlined />
                         </IconButton>
                     </Tooltip>
                 )}
             </Stack>
-            <Box sx={{display: 'grid', gridTemplateColumns: {xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))'}, gap: 2}}>
-                {metrics.map((metric) => <DashboardStatCard key={metric.id} metric={metric} />)}
-            </Box>
+            {floor.data === null ? (
+                <AppBanner severity='info' action={<BannerLinkButton to='/floor-maps' resource='floors'>Floors</BannerLinkButton>}>
+                    <AlertTitle>No active floor or event</AlertTitle>
+                    Activate a floor or an event to see tonight&#39;s operations here.
+                </AppBanner>
+            ) : (
+                <Box sx={{display: 'grid', gridTemplateColumns: {xs: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))'}, gap: 2}}>
+                    {metrics.map((metric) => <DashboardStatCard key={metric.id} metric={metric} />)}
+                </Box>
+            )}
             {hasCapability('floorPreview.view') && floor.data && (
                 <EventFloorPreview floorMap={floor.data} tables={floorTables} statusMap={statusMap}
                     onOpenFloor={can('reservations', 1) ? (level) => navigate(`/operations/reservations/floor/${floor.data!.id}${level === 2 ? '?level=2' : ''}`) : undefined} />

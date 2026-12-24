@@ -1,8 +1,9 @@
 import React, {useMemo} from 'react';
 import {BottomNavigation, BottomNavigationAction, Paper} from '@mui/material';
+import type {SxProps, Theme} from '@mui/material/styles';
 import HomeIcon from '@mui/icons-material/Home';
-import ContentPasteSearchOutlinedIcon from '@mui/icons-material/ContentPasteSearchOutlined';
-import CalendarMonthOutlinedIcon from '@mui/icons-material/CalendarMonthOutlined';
+import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
+import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
 
 import type {MobileBottomNavProps, MobileSection, NavItemGate} from '@modules/dashboard/types';
@@ -26,13 +27,13 @@ const MOBILE_SECTION_GATES: Record<MobileSection, NavItemGate | undefined> = {
     menu: undefined,
 };
 
-/** The order the bar renders in — also the fallback order for `value`. */
+/** The order the bar renders in. */
 const MOBILE_SECTION_ORDER: readonly MobileSection[] = ['overview', 'events', 'reservations', 'menu'];
 
 const SECTION_ICON: Record<MobileSection, React.ReactNode> = {
     overview: <HomeIcon />,
-    events: <ContentPasteSearchOutlinedIcon />,
-    reservations: <CalendarMonthOutlinedIcon />,
+    events: <EventOutlinedIcon />,
+    reservations: <EventNoteOutlinedIcon />,
     menu: <MenuOutlinedIcon />,
 };
 
@@ -43,11 +44,25 @@ const SECTION_LABEL: Record<MobileSection, string> = {
     menu: 'Menu',
 };
 
-const selectedActionSx = {
-    '&.Mui-selected': {
-        color: 'beige.main',
+const actionSx: SxProps<Theme> = {
+    position: 'relative',
+    minWidth: 0,
+    color: 'text.secondary',
+    '& .MuiSvgIcon-root': {fontSize: 22},
+    // Same label size for both states, so nothing shifts on selection.
+    '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': {
+        fontSize: '0.7rem',
+        transition: 'none',
     },
-} as const;
+    '& + &::before': {
+        content: '""', position: 'absolute', left: 0, top: '26%', bottom: '26%', width: '1px', bgcolor: 'borderPrimary',
+    },
+    '&.Mui-selected': {color: 'secondary.light'},
+    '&.Mui-selected::after': {
+        content: '""', position: 'absolute', left: '14%', right: '14%', bottom: 0, height: 3,
+        borderRadius: '3px 3px 0 0', background: ({palette}: Theme) => palette.gradientPrimary,
+    },
+};
 
 function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps): React.JSX.Element {
     const permissions = usePermissionGate();
@@ -60,17 +75,12 @@ function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps):
     // When drawer is open, mark the Menu tab as selected (matches drawer toggle state)
     const effectiveValue = isMenuActive ? 'menu' : value;
 
-    // The caller's `value` may name a section the current role cannot see (the
-    // page is reachable by deep link, or the role changed mid-session). MUI
-    // BottomNavigation would then render nothing selected — fall back to the
-    // first remaining action. `menu` is ungated, so the bar is never empty.
-    const safeValue = effectiveValue === null ? null : visibleSections.includes(effectiveValue)
-        ? effectiveValue
-        : (visibleSections[0] ?? 'menu');
+    // A hidden tab is never replaced by another one: the highlight must match the page.
+    const selectedValue = visibleSections.find((section) => section === effectiveValue) ?? null;
 
     return (
         <Paper
-            elevation={8}
+            elevation={0}
             sx={{
                 position: 'fixed',
                 bottom: 0,
@@ -78,31 +88,24 @@ function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps):
                 right: 0,
                 zIndex: 1400,
                 display: {xs: 'block', sm: 'none'},
-                // No external padding — the bar sits flush at the screen bottom (the iOS home
-                // indicator zone is covered by the bar's own background, not a gray band under it)
+                // Pages reserve exactly this height; the panel floats inside it.
+                height: MOBILE_NAV_HEIGHT,
                 borderRadius: 0,
+                background: ({palette}) => palette.background.default,
             }}
         >
             <BottomNavigation
-                value={safeValue}
+                value={selectedValue}
                 onChange={(_event, newValue: MobileSection) => onChange(newValue)}
                 showLabels
-                sx={{
-                    // Geometry: 64px border-box bar (overrides MUI default 56px) + 14px inner
-                    // bottom padding → 50px content box. Icons/labels center ~25px from the top,
-                    // giving comfortable air above the icons while the bar's own dark bg covers
-                    // the iOS home-indicator inset (no gray band under the bar).
-                    height: MOBILE_NAV_HEIGHT,
-                    paddingBottom: '14px',
-                    // Keep label size identical for selected and unselected states
-                    '& .MuiBottomNavigationAction-label': {
-                        fontSize: '0.7rem',
-                        transition: 'none',
-                    },
-                    '& .MuiBottomNavigationAction-root.Mui-selected .MuiBottomNavigationAction-label': {
-                        fontSize: '0.7rem',
-                    },
-                }}
+                sx={({palette}) => ({
+                    height: 56,
+                    mx: 1,
+                    overflow: 'hidden',
+                    borderRadius: '16px',
+                    border: `1px solid ${palette.borderPrimary}`,
+                    background: `linear-gradient(180deg, ${palette.backgroundSurfaceLight}, ${palette.backgroundSurface})`,
+                })}
             >
                 {visibleSections.map((section) => (
                     <BottomNavigationAction
@@ -110,7 +113,7 @@ function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps):
                         value={section}
                         icon={SECTION_ICON[section]}
                         label={SECTION_LABEL[section]}
-                        sx={selectedActionSx}
+                        sx={actionSx}
                     />
                 ))}
             </BottomNavigation>

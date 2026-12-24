@@ -146,15 +146,12 @@ after it opens.
   `closeDrawer`, `toggleDrawer`
 - **`DrawerContextProvider`**: Wraps all components that need drawer access
 
-**2. Dashboard view context** — handles mobile section switching in the bottom navigation:
+**2. Bottom bar highlight** — each page passes its own section to `MobileBottomNav`:
 
-- **`useDashboardView` hook** (`src/modules/dashboard/hooks/useDashboardView.tsx`): Returns `mobileSection` and
-  `setMobileSection`
-- **`DashboardViewProvider`**: Wraps all components that need mobile section state
-- `MobileSection` type: `'overview' | 'events' | 'reservations' | 'menu'` — used by `MobileBottomNav` to switch between dashboard
-  views on small screens
-- When a user taps a bottom nav tab, `setMobileSection(section)` updates the view; the `Dashboard` page reads
-  `mobileSection` and renders the corresponding content
+- `value` is `'overview' | 'events' | 'reservations'` on pages that belong to that tab, and `null` on every page without
+  a tab (Users, Roles, Settings, Floors, Tables, Analytics, restaurant schedule and floor), so nothing is highlighted there.
+- A tab hidden by permissions is never replaced by another highlighted tab. **Menu** is highlighted only while the drawer is open.
+- `useMobileNavHandler` handles taps: it closes the drawer and navigates, or toggles the drawer for Menu.
 
 ### Scroll Behavior
 

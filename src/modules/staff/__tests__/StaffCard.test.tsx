@@ -164,6 +164,15 @@ describe('StaffCard', () => {
         expect(onEdit).toHaveBeenCalledTimes(1);
     });
 
+    test('opens the editor once from the arrow button, reachable by keyboard', () => {
+        const {onEdit, onViewDetails} = renderComponent();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Edit Maria Schmidt'}));
+
+        expect(onEdit).toHaveBeenCalledTimes(1);
+        expect(onViewDetails).not.toHaveBeenCalled();
+    });
+
     test('renders View Details button', () => {
         renderComponent();
 

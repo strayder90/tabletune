@@ -21,7 +21,7 @@ and assigned venues are **never** editable here; the email address is read-only,
 | **URL**        | `/admin/settings/account`                                                   |
 | **Guard**      | `AuthorizationGuard` + `DashboardGuard` (delegated to the shared shell definition) |
 | **Permission** | **None** — self-service; no `PermissionGuard` and no card-level gate          |
-| **Layout**     | `DashboardLayout` (drawer + `DashboardViewProvider`)                         |
+| **Layout**     | `DashboardLayout` (drawer)                                                   |
 | **Back**       | `PageHeader onBack` → `navigate('/admin/settings')` (`backAriaLabel='Back to settings'`) |
 
 ## User

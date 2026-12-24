@@ -23,6 +23,7 @@ function AppBanner({severity, sx, ...props}: AppBannerProps) {
                         ...(severity === 'success' && {fontSize: '1rem', fontWeight: 600}),
                     },
                     '& .MuiAlert-icon': {color: accent},
+                    '&:has(.MuiButton-contained)': {alignItems: 'center', '& .MuiAlert-action': {pt: 0}},
                     '& .MuiAlertTitle-root': {color: theme.palette.text.primary, fontWeight: 600},
                 };
             },

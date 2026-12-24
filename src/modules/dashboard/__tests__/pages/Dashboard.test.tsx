@@ -91,7 +91,6 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
 
 import type {DashboardMetricCard, UseDashboardOverviewResult} from '@modules/dashboard/types';
 import {DASHBOARD_POLL_INTERVAL_MS} from '@modules/dashboard/utils/dashboardOverview';
-import {DashboardViewProvider} from '@modules/dashboard/hooks/useDashboardView';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
 import Dashboard from '@modules/dashboard/pages/Dashboard';
@@ -178,12 +177,10 @@ function renderDashboardUi(): React.JSX.Element {
     return (
         <MemoryRouter>
             <DrawerContextProvider>
-                <DashboardViewProvider>
-                    <ThemeProvider>
-                        <Dashboard />
-                        <DrawerStateObserver />
-                    </ThemeProvider>
-                </DashboardViewProvider>
+                <ThemeProvider>
+                    <Dashboard />
+                    <DrawerStateObserver />
+                </ThemeProvider>
             </DrawerContextProvider>
         </MemoryRouter>
     );
@@ -330,6 +327,8 @@ describe('Dashboard', () => {
         mockUseDashboardOverview.mockReturnValue({...emptyOverview, dayToDayBusiness: false});
         renderDashboard();
         expect(screen.queryByText('Restaurant service')).not.toBeInTheDocument();
+        expect(screen.getByRole('alert')).toHaveTextContent('No active event');
+        expect(screen.getByRole('link', {name: 'Events'})).toHaveAttribute('href', '/operations/events');
     });
 
     test('renders restaurant service when there are no active events', () => {
@@ -339,7 +338,7 @@ describe('Dashboard', () => {
         // "Overview" appears both as a heading and as the MobileBottomNav button
         expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);
         expect(screen.getByText('Restaurant service')).toBeInTheDocument();
-        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+        expect(screen.queryByText('No active event')).not.toBeInTheDocument();
         expect(screen.queryByText('Average Occupancy')).not.toBeInTheDocument();
         // Feed header is gated on the active event — hidden in the empty state
         expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
@@ -377,7 +376,7 @@ describe('Dashboard', () => {
         // "Reservations" appears as a stat card label and as the MobileBottomNav button
         expect(screen.getAllByText('Reservations').length).toBeGreaterThanOrEqual(1);
         expect(screen.queryByText('No data to show')).not.toBeInTheDocument();
-        expect(screen.queryByText('Activate an event to view it\'s data here.')).not.toBeInTheDocument();
+        expect(screen.queryByText('Activate an event to see tonight\'s operations here.')).not.toBeInTheDocument();
 
         // Header: event row (icon + name) and day row render; subtitle without "snapshot"
         // ('Neon Night' and the EventOutlined icon also appear in the LIVE STATUS card rows)
@@ -868,7 +867,7 @@ describe('Dashboard', () => {
         renderDashboard();
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
-        expect(screen.queryByText('No Active Events')).not.toBeInTheDocument();
+        expect(screen.queryByText('No active event')).not.toBeInTheDocument();
         // LIVE STATUS card is gated behind the loading gate — hidden while the spinner shows
         expect(screen.queryByTestId('dashboard-live-status')).not.toBeInTheDocument();
         // Feed header is gated on the active event — hidden while the spinner shows

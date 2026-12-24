@@ -37,7 +37,6 @@ import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import type {CreateStaffInput, StaffMember, StaffRole} from '@modules/staff/types';
 import StaffCard from '@modules/staff/components/StaffCard';
@@ -56,8 +55,7 @@ function StaffPage(): React.JSX.Element {
     const navigate = useNavigate();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const {mobileSection, setMobileSection} = useDashboardView();
-    const handleMobileNavChange = useMobileNavHandler({onSectionChange: setMobileSection});
+    const handleMobileNavChange = useMobileNavHandler();
     const {isDrawerOpen, toggleDrawer} = useDrawer();
     const user = useAppSelector(selectUser);
     // Role-aware venue + org resolution: `useActiveVenue` reads the OWNER's
@@ -428,7 +426,7 @@ function StaffPage(): React.JSX.Element {
         <PageShell>
             <PageHeader
                 title='Users'
-                helper={usersError ? 'Failed to load users.' : `Manage users - ${staffMembers.length} ${staffMembers.length === 1 ? 'user' : 'users'}`}
+                helper={usersError ? 'Failed to load users.' : `Manage users · ${staffMembers.length} ${staffMembers.length === 1 ? 'user' : 'users'}`}
                 onBack={() => navigate('/admin/settings')}
                 onToggleDrawer={toggleDrawer}
                 tools={isMobile ? (
@@ -596,7 +594,7 @@ function StaffPage(): React.JSX.Element {
             {/* Mobile bottom navigation */}
             {isMobile && (
                 <MobileBottomNav
-                    value={mobileSection}
+                    value={null}
                     isMenuActive={isDrawerOpen}
                     onChange={handleMobileNavChange}
                 />

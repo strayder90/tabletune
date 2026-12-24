@@ -46,13 +46,6 @@ vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: (...args: unknown[]) => mockUseUsersByOrganization(...args),
 }));
 
-vi.mock('@modules/dashboard/hooks/useDashboardView', () => ({
-    useDashboardView: () => ({
-        mobileSection: 'overview' as const,
-        setMobileSection: vi.fn(),
-    }),
-}));
-
 vi.mock('@modules/dashboard/hooks/useDrawer', () => ({
     useDrawer: () => ({
         isDrawerOpen: false,
@@ -186,6 +179,14 @@ describe('PermissionsPage', () => {
             isLoading: false,
             isError: false,
         });
+    });
+
+    test('highlights no bottom bar tab, because Roles has none of its own', () => {
+        setMatchMedia(true);
+        renderPage();
+
+        expect(screen.getByRole('button', {name: 'Menu', hidden: true})).toBeInTheDocument();
+        expect(document.querySelector('.MuiBottomNavigationAction-root.Mui-selected')).toBeNull();
     });
 
     test('renders the title, stat cards and role cards', () => {

@@ -523,7 +523,7 @@ function EventAllTablesPage(): React.JSX.Element {
     // ── Mobile bottom nav shared render ──
     const renderMobileNav = useCallback(() => (
         <MobileBottomNav
-            value='overview'
+            value={null}
             isMenuActive={isDrawerOpen}
             onChange={(newValue) => {
                 if (newValue === 'menu') {

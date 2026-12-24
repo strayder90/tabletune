@@ -111,17 +111,12 @@ export interface UseDashboardActionsResult {
 export type MobileSection = 'overview' | 'events' | 'reservations' | 'menu';
 
 export interface MobileBottomNavProps {
+    /** The section this page belongs to, or null when no tab matches it. */
     value: MobileSection | null;
 
     onChange: (_newValue: MobileSection) => void;
     /** When true, the Menu tab appears selected (drawer is open) */
     isMenuActive?: boolean;
-}
-
-export interface DashboardViewContextType {
-    mobileSection: MobileSection;
-
-    setMobileSection: (section: MobileSection) => void;
 }
 
 // ── Navigation Drawer Types ──

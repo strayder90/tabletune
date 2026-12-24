@@ -9,7 +9,6 @@ import type {AppUser} from '@/types/firestore';
 
 // ── Mocks ──
 const mockNavigate = vi.fn();
-const mockSetMobileSection = vi.fn();
 const mockToggleDrawer = vi.fn();
 const mockCloseDrawer = vi.fn();
 const mockRefetch = vi.fn();
@@ -31,10 +30,6 @@ vi.mock('@redux/hooks', () => ({
 vi.mock('@/hooks/users.hooks', () => ({
     useUser: (...args: unknown[]) => mockUseUser(...args),
     useUpdateUser: () => ({mutateAsync: vi.fn().mockResolvedValue(undefined), isPending: false}),
-}));
-
-vi.mock('@modules/dashboard/hooks/useDashboardView', () => ({
-    useDashboardView: () => ({mobileSection: 'overview', setMobileSection: mockSetMobileSection}),
 }));
 
 vi.mock('@modules/dashboard/hooks/useDrawer', () => ({
@@ -220,7 +215,6 @@ describe('GeneralSettingsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'overview-action'}));
 
-        expect(mockSetMobileSection).toHaveBeenCalledWith('overview');
         expect(mockCloseDrawer).toHaveBeenCalledTimes(1);
         expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
     });
@@ -231,7 +225,6 @@ describe('GeneralSettingsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'events-action'}));
 
-        expect(mockSetMobileSection).toHaveBeenCalledWith('events');
         expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
     });
 
@@ -241,7 +234,6 @@ describe('GeneralSettingsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'reservations-action'}));
 
-        expect(mockSetMobileSection).toHaveBeenCalledWith('reservations');
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
     });
 

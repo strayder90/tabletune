@@ -20,8 +20,8 @@ import {useRoles} from '@/hooks/roles.hooks';
 import {usePermissions} from '@/hooks/permissions.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import {useRoleSeed} from '@/modules/permissions/hooks/useRoleSeed';
 import {usePermissionsCrud} from '@/modules/permissions/hooks/usePermissionsCrud';
 import {deriveRoleStats, filterRolesBySearch} from '@/modules/permissions/utils/roleStats';
@@ -42,8 +42,8 @@ function PermissionsPage(): React.JSX.Element {
     const isEditMode = Boolean(roleId);
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const {mobileSection, setMobileSection} = useDashboardView();
-    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
+    const {isDrawerOpen, toggleDrawer} = useDrawer();
+    const handleMobileNavChange = useMobileNavHandler();
 
     const {seedError, orgId} = useRoleSeed();
     const {
@@ -206,25 +206,9 @@ function PermissionsPage(): React.JSX.Element {
             {/* Mobile bottom navigation */}
             {isMobile && (
                 <MobileBottomNav
-                    value={mobileSection}
+                    value={null}
                     isMenuActive={isDrawerOpen}
-                    onChange={(newValue) => {
-                        if (newValue === 'menu') {
-                            toggleDrawer();
-                        } else if (newValue === 'overview') {
-                            closeDrawer();
-                            setMobileSection(newValue);
-                            navigate('/dashboard');
-                        } else if (newValue === 'events') {
-                            closeDrawer();
-                            setMobileSection(newValue);
-                            navigate('/operations/events');
-                        } else if (newValue === 'reservations') {
-                            closeDrawer();
-                            setMobileSection(newValue);
-                            navigate('/operations/reservations');
-                        }
-                    }}
+                    onChange={handleMobileNavChange}
                 />
             )}
 

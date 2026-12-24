@@ -20,8 +20,11 @@ const EDITOR_SELECTION_COLOR = '#5B8CFF';
 // How far chairs stick out from the tabletop.
 const SEAT_REACH = 13;
 
-// The red border blinks between fully visible and this. It never disappears completely.
-const BLINK_LOW_OPACITY = 0.15;
+// Fills the highlighted table so it is easy to spot. The last two digits are 50% opacity.
+const OPERATIONAL_HIGHLIGHT_FILL = OPERATIONAL_HIGHLIGHT_COLOR + '80';
+
+// The highlight blinks between fully visible and this. It never disappears completely.
+const BLINK_LOW_OPACITY = 0.3;
 
 /**
  * Renders a single table as a Konva Group, color-coded by reservation status
@@ -32,9 +35,9 @@ const BLINK_LOW_OPACITY = 0.15;
  *
  * During drag, the position is clamped to room bounds in real time.
  * In preview mode, tables are non-interactive (listening=false, no selection ring).
- * Editor selection is always a static, non-red ring — the blinking red border is reserved
- * for operational floors (previewMode + tableClickable). It sits outside the tabletop, so
- * the status border stays visible.
+ * Editor selection is always a static, non-red ring — the blinking red highlight is reserved
+ * for operational floors (previewMode + tableClickable). The status border is drawn over it,
+ * so the status stays readable.
  * In a read-only (non-interactive) canvas the table is still selectable — the
  * read-only properties panel is a useful read view — but it is NOT draggable,
  * so a viewer can never fire a `tables` UPDATE the rules would refuse.
@@ -137,18 +140,18 @@ function TableShape({
         );
 
     // Selection ring — rendered slightly larger than the main shape.
-    // Blue and static in the editor, red and blinking for the operational highlight.
+    // Blue and static in the editor, filled red and blinking for the operational highlight.
+    const ring = {
+        stroke: highlightColor, strokeWidth: 3, shadowColor: highlightColor, shadowBlur: 12, shadowOpacity: 0.8,
+        ...(isOperationalHighlight ? {fill: OPERATIONAL_HIGHLIGHT_FILL} : {}),
+    };
     const selectionRingEl: React.JSX.Element | null = showSelection && !handles
         ? shape === 'round'
             ? (
                 <Circle
                     ref={circleRingRef}
                     radius={(dims as {radius: number}).radius + 6}
-                    stroke={highlightColor}
-                    strokeWidth={3}
-                    shadowColor={highlightColor}
-                    shadowBlur={12}
-                    shadowOpacity={0.8}
+                    {...ring}
                 />
             )
             : (
@@ -158,15 +161,16 @@ function TableShape({
                     y={-3}
                     width={dims.width + 6}
                     height={dims.height + 6}
-                    stroke={highlightColor}
-                    strokeWidth={3}
                     cornerRadius={cornerRadius}
-                    shadowColor={highlightColor}
-                    shadowBlur={12}
-                    shadowOpacity={0.8}
+                    {...ring}
                 />
             )
         : null;
+
+    const statusBorder = {stroke: colors.stroke, strokeWidth: borderWidth, listening: false};
+    const statusBorderEl = showSelection && isOperationalHighlight && (shape === 'round'
+        ? <Circle radius={dims.radius} {...statusBorder}/>
+        : <Rect width={dims.width} height={dims.height} cornerRadius={cornerRadius} {...statusBorder}/>);
 
     // Compute bounding-box center for text placement
     let centerX: number;
@@ -256,6 +260,8 @@ function TableShape({
                 {shapeEl}
 
                 {selectionRingEl}
+
+                {statusBorderEl}
 
                 <Text
                     text={label}

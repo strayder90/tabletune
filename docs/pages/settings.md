@@ -32,7 +32,7 @@ and no dialogs. Each card links to a sibling sub-route under the same `Dashboard
 | **URLs**   | `/admin/settings` (hub) · `/admin/settings/account` · `/admin/settings/security` · `/admin/settings/general` |
 | **Guard**  | `AuthorizationGuard` + `DashboardGuard` — venue-existence gate first (`hasVenues === null` → spinner, or ErrorState + retry on first-run query failure); redirects to `/onboarding` when no venue is selected and onboarding is incomplete, otherwise to `/venues`. Org-assigned staff (`manager` / `hostess` / `staff`) skip the owner-centric gate and are admitted directly |
 | **Permission** | **None at the route level** — the hub and all three sub-routes are ungated so every dashboard user (incl. hostess/staff) can manage their own account |
-| **Layout** | `DashboardLayout` (provides `DrawerContextProvider` + `DashboardViewProvider`, renders the `NavigationDrawer`) |
+| **Layout** | `DashboardLayout` (provides `DrawerContextProvider`, renders the `NavigationDrawer`) |
 | **Nav**    | Dashboard drawer → Administration → **Settings** (visible to all roles — no gate)          |
 
 The four URLs are **siblings** inside the `DashboardGuard → DashboardLayout` group, i.e. outside the `dashboard.view`

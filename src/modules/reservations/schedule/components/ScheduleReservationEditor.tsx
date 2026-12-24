@@ -411,7 +411,7 @@ function ScheduleReservationEditor({
         <>
         <Dialog open onClose={pending ? undefined : onClose} fullWidth maxWidth='xs' slotProps={dialogSlotProps}
             sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}>
-            <Stack component='form' onSubmit={handleSubmit} noValidate>
+            <Stack component='form' onSubmit={handleSubmit} noValidate sx={{minHeight: 0}}>
                 <FormDialogTitle title={reservation ? 'Edit Reservation' : addToWaitList ? 'Add to Wait List' : 'New Reservation'} onClose={onClose} closeDisabled={pending}
                     detail={addToWaitList ? (
                         <Typography variant='body2' sx={{mt: 0.25, color: '#7C5CFC', fontWeight: 600}}>Wait List — No table assigned</Typography>

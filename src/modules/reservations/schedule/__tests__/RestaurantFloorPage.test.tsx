@@ -90,7 +90,7 @@ function renderFloor(initialPath: Entry = '/operations/reservations/floor/floor'
             <Route path='/operations/reservations/floor/:floorId/tables/:tableId/add' element={<RestaurantFloorPage />} />
             <Route path='/operations/reservations/floor/:floorId/tables/:tableId/details' element={<RestaurantFloorPage />} />
             <Route path='/operations/reservations/floor/:floorId/tables/:tableId/reservations/:reservationId/edit' element={<RestaurantFloorPage />} />
-            <Route path='/operations/reservations/schedule' element={<div>Schedule destination</div>} />
+            <Route path='/operations/schedule' element={<div>Schedule destination</div>} />
         </Routes>
     </MemoryRouter></LocalizationProvider>);
 }
@@ -486,7 +486,7 @@ describe('RestaurantFloorPage', () => {
         renderFloor({pathname: '/operations/reservations/floor/floor', search: '?date=2026-01-15', state: {
             restaurantAssignment: {floorId: 'floor', venueId: 'venue', organizationId: 'org',
                 startsAt: '2026-01-15T12:00:00Z', endsAt: '2026-01-15T13:00:00Z', draft: {date: '2026-01-15', count: '2'}},
-        }}, {pathname: '/operations/reservations/schedule', state: {restaurantEditor: {draft: {notes: 'Window'}}}});
+        }}, {pathname: '/operations/schedule', state: {restaurantEditor: {draft: {notes: 'Window'}}}});
         fireEvent.click(screen.getByRole('button', {name: 'Browser back'}));
         expect(screen.getByText('Schedule destination')).toBeInTheDocument();
         expect(screen.getByTestId('location-state')).toHaveTextContent('"notes":"Window"');

@@ -250,7 +250,7 @@ mobile — the hint banner directs users to desktop.
 
 ### Navigation
 
-- `NavigationDrawer` wrapped in `DashboardViewProvider` (local drawer state — page renders outside `DashboardLayout`)
+- `NavigationDrawer` (local drawer state — page renders outside `DashboardLayout`)
 - `MobileBottomNav` on mobile: Overview → `/dashboard`, Events → `/operations/events`, Reservations →
   `/operations/reservations`, Menu → toggles drawer
 
@@ -344,5 +344,5 @@ Login (/)
 | Hooks      | `src/hooks/users.hooks.ts` (`useUsersByOrganization`) | User display-name lookup                                                               |
 | Query keys | `src/hooks/queryKeys.ts` (`floorMapKeys`)             | Cache invalidation                                                                      |
 | Redux      | `src/redux/venue` slice                               | `selectedVenueId`, resolved through `useActiveVenue`                                  |
-| Navigation | `NavigationDrawer`, `MobileBottomNav`, `DashboardViewProvider` | Drawer + bottom nav for standalone page                          |
+| Navigation | `NavigationDrawer`, `MobileBottomNav`                          | Drawer + bottom nav for standalone page                          |
 | Error      | `ErrorState` from `@modules/app/components`           | Page-level error state                                                                  |

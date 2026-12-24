@@ -11,7 +11,7 @@ vi.mock('@/hooks/events.hooks', () => ({useEventsByVenue: () => mocks.events()})
 function TestRoutes({path = '/schedule'}: {path?: string}) {
     return <MemoryRouter initialEntries={[path]}><Routes>
         <Route element={<ReservationScheduleGuard />}><Route path='/schedule' element={<div>Schedule</div>} />
-            <Route path='/operations/reservations/schedule' element={<div>Event schedule</div>} />
+            <Route path='/operations/schedule' element={<div>Event schedule</div>} />
             <Route path='/operations/reservations/floor/:id' element={<div>Restaurant floor</div>} /></Route>
         <Route path='/operations/reservations' element={<div>Reservations</div>} />
     </Routes></MemoryRouter>;

@@ -27,7 +27,7 @@ own `users/{uid}` document.
 | **URL**        | `/admin/settings/general`                                                   |
 | **Guard**      | `AuthorizationGuard` + `DashboardGuard` (delegated to the shared shell definition) |
 | **Permission** | **None** — self-service; no `PermissionGuard` and no card-level gate          |
-| **Layout**     | `DashboardLayout` (drawer + `DashboardViewProvider`)                         |
+| **Layout**     | `DashboardLayout` (drawer)                                                   |
 | **Back**       | `PageHeader onBack` → `navigate('/admin/settings')` (`backAriaLabel='Back to settings'`) |
 
 ## Data Flow

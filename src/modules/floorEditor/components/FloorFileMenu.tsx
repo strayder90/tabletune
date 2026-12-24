@@ -41,11 +41,11 @@ function FloorFileMenu({anchor, busy, canExportFile, onClose, onImport, onExport
             anchorOrigin={{vertical: 'bottom', horizontal: 'right'}} transformOrigin={{vertical: 'top', horizontal: 'right'}}
             slotProps={{
                 paper: {sx: (theme) => ({
-                    width: 460, maxWidth: 'calc(100vw - 32px)', mt: 1, borderRadius: 3, border: 1, borderColor: 'borderPrimary',
+                    width: 368, maxWidth: 'calc(100vw - 32px)', mt: 1, borderRadius: 2.5, border: 1, borderColor: 'borderPrimary',
                     background: `linear-gradient(160deg, ${theme.palette.backgroundSurface}, ${theme.palette.backgroundApp})`,
                     boxShadow: `0 24px 60px ${alpha(theme.palette.common.black, 0.6)}`,
                 })},
-                list: {sx: {p: 2, display: 'flex', flexDirection: 'column', gap: 1.25}},
+                list: {sx: {p: 1.25, display: 'flex', flexDirection: 'column', gap: 0.75}},
             }}>
             {ENTRIES.map(({format, label, hint, Icon}) => {
                 const unsaved = format === 'json' && !canExportFile;
@@ -64,18 +64,18 @@ function FloorFileMenu({anchor, busy, canExportFile, onClose, onImport, onExport
                             const surface = `linear-gradient(${palette.backgroundSurface}, ${palette.backgroundSurface}) padding-box`;
 
                             return {
-                                gap: 1.75, px: 1.5, py: 1.25, minHeight: 72, whiteSpace: 'normal', borderRadius: 2.5,
+                                gap: 1.25, px: 1, py: 0.75, minHeight: 52, whiteSpace: 'normal', borderRadius: 2,
                                 border: '1px solid transparent',
                                 background: `${surface}, linear-gradient(${palette.borderPrimary}, ${palette.borderPrimary}) border-box`,
                                 '& .file-menu-icon': {
-                                    flexShrink: 0, display: 'grid', placeItems: 'center', width: 48, height: 48, borderRadius: 2,
+                                    flexShrink: 0, display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: 1.5,
                                     color: 'text.primary', bgcolor: 'backgroundSurfaceLight',
                                     transition: transitions.create('background-color', {duration: transitions.duration.shortest}),
                                 },
                                 '&:hover, &:focus, &.Mui-focusVisible': {
                                     background: `linear-gradient(110deg, ${alpha(palette.primary.main, 0.4)}, ${alpha(palette.secondary.main, 0.35)}) padding-box, `
                                         + `${surface}, ${palette.gradientPrimary} border-box`,
-                                    boxShadow: `0 0 18px ${alpha(palette.primary.main, 0.35)}`,
+                                    boxShadow: `0 0 12px ${alpha(palette.primary.main, 0.35)}`,
                                     '& .file-menu-icon': {bgcolor: 'primary.main'},
                                 },
                                 '&.Mui-disabled': {opacity: 0.5},
@@ -84,18 +84,18 @@ function FloorFileMenu({anchor, busy, canExportFile, onClose, onImport, onExport
                         <Box className='file-menu-icon'><Icon/></Box>
                         <Divider orientation='vertical' flexItem sx={{my: 0.5}}/>
                         <Box sx={{flex: 1, minWidth: 0}}>
-                            <Typography sx={{fontWeight: 700}}>{label}</Typography>
-                            <Typography variant='body2' sx={{color: 'text.secondary'}}>{unsaved ? 'Save your changes first' : hint}</Typography>
+                            <Typography variant='body2' sx={{fontWeight: 700}}>{label}</Typography>
+                            <Typography variant='caption' sx={{display: 'block', lineHeight: 1.4, color: 'text.secondary'}}>{unsaved ? 'Save your changes first' : hint}</Typography>
                         </Box>
-                        <ChevronRightRounded sx={{color: 'text.secondary'}}/>
+                        <ChevronRightRounded fontSize='small' sx={{color: 'text.secondary'}}/>
                     </MenuItem>
                 );
             })}
             <Box component='li' role='none' sx={{
-                display: 'flex', alignItems: 'center', gap: 1.25, mt: 0.5, pt: 1.75, px: 0.5, borderTop: 1, borderColor: 'borderPrimary', outline: 0,
+                display: 'flex', alignItems: 'center', gap: 1, mt: 0.25, pt: 1, px: 0.5, borderTop: 1, borderColor: 'borderPrimary', outline: 0,
             }}>
-                <InfoOutlined fontSize='small' color='primary'/>
-                <Typography variant='body2' color='text.secondary'>Choose an option to export or import your floor plan.</Typography>
+                <InfoOutlined color='primary' sx={{fontSize: 16}}/>
+                <Typography variant='caption' color='text.secondary'>Choose an option to export or import your floor plan.</Typography>
             </Box>
         </Menu>
     );

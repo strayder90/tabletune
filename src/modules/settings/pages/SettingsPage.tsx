@@ -8,8 +8,8 @@ import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
 import ErrorState from '@modules/app/components/ErrorState';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import {useDashboardView} from '@modules/dashboard/hooks/useDashboardView';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {SETTINGS_CATEGORIES} from '@modules/settings/constants/settingsCategories';
 import {isSettingsGateSatisfied} from '@modules/settings/utils/settingsGates';
@@ -35,12 +35,6 @@ import SettingsCard from '@modules/settings/components/SettingsCard';
  * navigation drawer instead of routing — so it is deliberately absent: the
  * narrowed union left after that guard is exactly this map's key set.
  */
-const MOBILE_SECTION_ROUTES = {
-    overview: '/dashboard',
-    events: '/operations/events',
-    reservations: '/operations/reservations',
-} as const;
-
 /**
  * Settings hub — renders the catalogue of settings destinations.
  *
@@ -56,8 +50,8 @@ function SettingsPage(): React.JSX.Element {
     const navigate = useNavigate();
     const theme = useTheme();
     const permissions = usePermissionGate();
-    const {mobileSection, setMobileSection} = useDashboardView();
-    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
+    const {isDrawerOpen, toggleDrawer} = useDrawer();
+    const handleMobileNavChange = useMobileNavHandler();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
 
     const visibleCategories = useMemo(
@@ -136,19 +130,9 @@ function SettingsPage(): React.JSX.Element {
                 shell pages (menu toggles the drawer, sections navigate). */}
             {isMobile && (
                 <MobileBottomNav
-                    value={mobileSection}
+                    value={null}
                     isMenuActive={isDrawerOpen}
-                    onChange={(newValue) => {
-                        if (newValue === 'menu') {
-                            toggleDrawer();
-
-                            return;
-                        }
-
-                        closeDrawer();
-                        setMobileSection(newValue);
-                        navigate(MOBILE_SECTION_ROUTES[newValue]);
-                    }}
+                    onChange={handleMobileNavChange}
                 />
             )}
         </PageShell>

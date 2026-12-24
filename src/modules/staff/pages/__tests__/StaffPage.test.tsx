@@ -75,13 +75,6 @@ vi.mock('@redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
 }));
 
-vi.mock('@modules/dashboard/hooks/useDashboardView', () => ({
-    useDashboardView: () => ({
-        mobileSection: 'overview' as const,
-        setMobileSection: vi.fn(),
-    }),
-}));
-
 vi.mock('@modules/dashboard/hooks/useDrawer', () => ({
     useDrawer: () => ({
         isDrawerOpen: false,
@@ -449,8 +442,8 @@ describe('StaffPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText(/Manage users - 1 user/)).toBeInTheDocument();
-        expect(screen.queryByText(/Manage users - 1 users/)).not.toBeInTheDocument();
+        expect(screen.getByText(/Manage users · 1 user/)).toBeInTheDocument();
+        expect(screen.queryByText(/Manage users · 1 users/)).not.toBeInTheDocument();
     });
 
     test('renders staff members for the default (current) venue on initial load', () => {
@@ -507,7 +500,7 @@ describe('StaffPage', () => {
 
         expect(screen.getByText('Failed to load users.')).toBeInTheDocument();
         expect(screen.getByText('Failed to load users. Please try again later.')).toBeInTheDocument();
-        expect(screen.queryByText(/Manage users -/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Manage users ·/)).not.toBeInTheDocument();
     });
 
     test('shows empty state when no users', () => {
@@ -1522,6 +1515,8 @@ describe('StaffPage', () => {
         setupListView();
         renderComponent();
 
+        // Users has no tab of its own, so nothing may look selected.
+        expect(document.querySelector('.MuiBottomNavigationAction-root.Mui-selected')).toBeNull();
         fireEvent.click(screen.getByText('Events'));
 
         expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
@@ -2389,7 +2384,7 @@ describe('StaffPage', () => {
             expect(screen.getByText('Page1 User')).toBeInTheDocument();
             expect(screen.getByText('Page10 User')).toBeInTheDocument();
             expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11);
-            expect(screen.getByText('Manage users - 10 users')).toBeInTheDocument();
+            expect(screen.getByText('Manage users · 10 users')).toBeInTheDocument();
         });
 
         test('shows pagination at 11 users and pages to the second page', () => {
@@ -2402,7 +2397,7 @@ describe('StaffPage', () => {
             expect(screen.getByText('Page10 User')).toBeInTheDocument();
             expect(screen.queryByText('Page11 User')).not.toBeInTheDocument();
             expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(11);
-            expect(screen.getByText('Manage users - 11 users')).toBeInTheDocument();
+            expect(screen.getByText('Manage users · 11 users')).toBeInTheDocument();
 
             fireEvent.click(within(pagination).getByRole('button', {name: 'Go to page 2'}));
 
@@ -2550,7 +2545,7 @@ describe('StaffPage', () => {
             expect(screen.queryByText('Page11 User')).not.toBeInTheDocument();
             expect(screen.queryByText('Page15 User')).not.toBeInTheDocument();
             // The header still reports the full, unfiltered collection.
-            expect(screen.getByText('Manage users - 30 users')).toBeInTheDocument();
+            expect(screen.getByText('Manage users · 30 users')).toBeInTheDocument();
         });
 
         test('resets to page 1 when the venue filter still yields multiple pages', () => {
@@ -2572,7 +2567,7 @@ describe('StaffPage', () => {
             expect(screen.getByText('Page1 User')).toBeInTheDocument();
             expect(screen.getByText('Page19 User')).toBeInTheDocument();
             expect(screen.queryByText('Page21 User')).not.toBeInTheDocument();
-            expect(screen.getByText('Manage users - 30 users')).toBeInTheDocument();
+            expect(screen.getByText('Manage users · 30 users')).toBeInTheDocument();
         });
 
         test('shows ten mobile cards per page and no table', async () => {

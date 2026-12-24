@@ -238,7 +238,9 @@ export const RoutesConfig: RouteObject[] = [
                                     {
                                         element: <ReservationScheduleGuard />,
                                         children: [
-                                            {path: 'operations/reservations/schedule', element: <RestaurantSchedulePage />},
+                                            {path: 'operations/schedule', element: <RestaurantSchedulePage />},
+                                            // Old address, kept so saved links still open.
+                                            {path: 'operations/reservations/schedule', element: <Navigate to='/operations/schedule' replace />},
                                             {path: 'operations/reservations/floor', element: <RestaurantFloorPage />},
                                             {path: 'operations/reservations/floor/:floorId', element: <RestaurantFloorPage />},
                                             {path: 'operations/reservations/floor/:floorId/tables/:tableId/add', element: <RestaurantFloorPage />},

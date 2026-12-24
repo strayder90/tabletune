@@ -11,7 +11,6 @@ import {PermissionAction} from '@/utils/permission';
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseDashboardActions = vi.hoisted(() => vi.fn());
-const mockUseDashboardView = vi.hoisted(() => vi.fn());
 const mockUseBuildInfo = vi.hoisted(() => vi.fn());
 const mockUsePermissionGate = vi.hoisted(() => vi.fn());
 const mockUseReservationMode = vi.hoisted(() => vi.fn());
@@ -27,10 +26,6 @@ vi.mock('@redux/authentication/authenticationSelectors', () => ({
 
 vi.mock('@modules/dashboard/hooks/useDashboardActions', () => ({
     useDashboardActions: mockUseDashboardActions,
-}));
-
-vi.mock('@modules/dashboard/hooks/useDashboardView', () => ({
-    useDashboardView: mockUseDashboardView,
 }));
 
 vi.mock('@modules/app/hooks/useBuildInfo', () => ({
@@ -76,10 +71,6 @@ describe('NavigationDrawer', () => {
         vi.clearAllMocks();
         mockUseAppSelector.mockReturnValue(defaultUser);
         mockUseDashboardActions.mockReturnValue({...defaultActions, handleLogout: vi.fn()});
-        mockUseDashboardView.mockReturnValue({
-            mobileSection: 'overview',
-            setMobileSection: vi.fn(),
-        });
         mockUseBuildInfo.mockReturnValue({
             info: {version: '0.0.0', buildDate: '2026-05-30 17:21:27 UTC'},
             error: null,
@@ -321,12 +312,7 @@ describe('NavigationDrawer', () => {
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 
-    test('clicking Dashboard nav item sets mobileSection to overview', () => {
-        const setMobileSection = vi.fn();
-        mockUseDashboardView.mockReturnValue({
-            mobileSection: 'overview',
-            setMobileSection,
-        });
+    test('clicking the Dashboard nav item closes the drawer', () => {
         const onClose = vi.fn();
         renderDrawer(true, onClose);
 
@@ -335,8 +321,6 @@ describe('NavigationDrawer', () => {
         const dashboardNavItem = screen.getAllByText('Dashboard')[1];
         fireEvent.click(dashboardNavItem);
 
-        expect(setMobileSection).toHaveBeenCalledTimes(1);
-        expect(setMobileSection).toHaveBeenCalledWith('overview');
         expect(onClose).toHaveBeenCalledTimes(1);
     });
 

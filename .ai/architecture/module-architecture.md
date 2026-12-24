@@ -26,7 +26,6 @@ modules/<feature>/
 All feature modules (events, tables, staff, floors, reservations) import dashboard layout components:
 - `@modules/dashboard/components/MobileBottomNav` — mobile navigation bar
 - `@modules/dashboard/hooks/useDrawer` — drawer open/close state
-- `@modules/dashboard/hooks/useDashboardView` — current view tracking
 
 These cross-module imports are the current architectural pattern for shared layout/dashboard concerns. Future refactoring may move these to a shared layout module.
 
@@ -103,7 +102,7 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 
 ### `dashboard` (matured)
 - Pages: `Dashboard`, `PlaceholderPage`
-- Hooks: `useDashboardActions`, `useDashboardOverview` (+ `useDrawer`, `useDashboardView` layout hooks)
+- Hooks: `useDashboardActions`, `useDashboardOverview` (+ `useDrawer` layout hook)
 - Components: `DashboardHeader`, `DashboardStatCard`, `EventFloorPreview`, `LiveOperationsFeedHeader`, `LiveStatusCard`, `RecentActivityCard`, `ActivityRow`, `MobileBottomNav`, `NavigationDrawer`
 - Layout: `DashboardLayout`
 - Utils: `dashboardOverview` (active-event selection, metrics, live-status rows, activity feed, relative time), `dashboardEvents` (greeting/date/weekday formatters only)

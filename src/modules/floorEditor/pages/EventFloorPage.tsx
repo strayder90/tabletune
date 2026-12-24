@@ -20,8 +20,8 @@ import type {Table, TableStatus} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservations';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {NAV_CONTENT_HEIGHT_SM, NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
-import type {MobileSection} from '@modules/dashboard/types';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 import {buildReservationDisplayData, type ReservationDisplayData} from '@modules/reservations/types';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
@@ -310,30 +310,8 @@ function EventFloorPage(): React.JSX.Element {
     );
 
     // ── Mobile bottom nav ──
-    const [mobileSection, setMobileSection] = useState<MobileSection>('overview');
-    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
-
-    const handleMobileNavChange = useCallback((section: MobileSection) => {
-        setMobileSection(section);
-
-        switch (section) {
-            case 'overview':
-                closeDrawer();
-                navigate('/dashboard');
-                break;
-            case 'events':
-                closeDrawer();
-                navigate('/operations/events');
-                break;
-            case 'reservations':
-                closeDrawer();
-                navigate('/operations/reservations');
-                break;
-            case 'menu':
-                toggleDrawer();
-                break;
-        }
-    }, [navigate, toggleDrawer, closeDrawer]);
+    const {isDrawerOpen, toggleDrawer} = useDrawer();
+    const handleMobileNavChange = useMobileNavHandler();
 
     // ── Loading state — block rendering until ALL queries settle ──
     const isLoading = eventLoading
@@ -501,7 +479,7 @@ function EventFloorPage(): React.JSX.Element {
                 </Box>
             </Box>
             <MobileBottomNav
-                value={mobileSection}
+                value='events'
                 isMenuActive={isDrawerOpen}
                 onChange={handleMobileNavChange}
             />

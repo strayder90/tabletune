@@ -685,15 +685,16 @@ describe('TableShape', () => {
         test.each([
             ['round', 'circle', {shape: 'round', capacity: 4}],
             ['VIP booth', TABLE_RECT, {shape: 'vip_booth', width: 80, height: 60, capacity: 4}],
-        ] as const)('adds a red border to a %s table and keeps its status border and colour', (_name, selector, table) => {
+        ] as const)('fills a %s table with red and keeps its status border on top', (_name, selector, table) => {
             render(<TableShape {...createTableProps(table)} isSelected previewMode tableClickable statusOverride='reserved'/>);
 
             const shapes = document.querySelectorAll(selector);
 
-            expect(shapes).toHaveLength(2);
-            expect(shapes[0]).toHaveAttribute('data-stroke', '#3b82f6');
+            expect(shapes).toHaveLength(3);
             expect(shapes[1]).toHaveAttribute('data-stroke', '#F87171');
-            expect(shapes[1]).not.toHaveAttribute('data-fill');
+            expect(shapes[1]).toHaveAttribute('data-fill', '#F8717180');
+            expect(shapes[2]).toHaveAttribute('data-stroke', '#3b82f6');
+            expect(shapes[2]).not.toHaveAttribute('data-fill');
         });
     });
 
@@ -712,7 +713,7 @@ describe('TableShape', () => {
             expect(konvaMocks.tweens).toHaveLength(0);
         });
 
-        test('blinks the red border forever without hiding it completely', () => {
+        test('blinks the red highlight forever without hiding it completely', () => {
             render(
                 <TableShape
                     {...createTableProps({shape: 'round', capacity: 4})}
@@ -726,7 +727,7 @@ describe('TableShape', () => {
             expect(konvaMocks.tweens).toHaveLength(1);
             expect(konvaMocks.tweens[0].config).toEqual({
                 node: konvaMocks.circleNodes[0],
-                opacity: 0.15,
+                opacity: 0.3,
                 duration: 0.6,
                 easing: konvaMocks.easeInOut,
                 yoyo: true,
@@ -735,7 +736,7 @@ describe('TableShape', () => {
             expect(konvaMocks.tweens[0].play).toHaveBeenCalledTimes(1);
         });
 
-        test('blinks the border of a VIP booth table', () => {
+        test('blinks the highlight of a VIP booth table', () => {
             render(
                 <TableShape
                     {...createTableProps({shape: 'vip_booth', width: 80, height: 60, capacity: 4})}
@@ -791,7 +792,7 @@ describe('TableShape', () => {
             expect(konvaMocks.tweens).toHaveLength(0);
         });
 
-        test('leaves a fully visible border when the table switches to editor selection', () => {
+        test('leaves a fully visible ring when the table switches to editor selection', () => {
             const props = createTableProps({shape: 'round', capacity: 4});
             const {rerender} = render(
                 <TableShape {...props} isSelected={true} previewMode={true} tableClickable={true} />

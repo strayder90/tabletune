@@ -13,7 +13,6 @@ import type {SettingsCategory} from '@modules/settings/types';
 // ── Mocks ──
 const mockNavigate = vi.fn();
 const mockPermissionGate = vi.hoisted(() => vi.fn());
-const mockSetMobileSection = vi.fn();
 const mockRetry = vi.fn();
 
 /**
@@ -46,13 +45,6 @@ vi.mock('react-router-dom', async () => {
 
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: () => mockPermissionGate(),
-}));
-
-vi.mock('@modules/dashboard/hooks/useDashboardView', () => ({
-    useDashboardView: () => ({
-        mobileSection: 'overview',
-        setMobileSection: mockSetMobileSection,
-    }),
 }));
 
 function emotionCss(): string {
@@ -364,7 +356,6 @@ describe('SettingsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: /^Overview$/, hidden: true}));
 
-        expect(mockSetMobileSection).toHaveBeenCalledWith('overview');
         expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
     });
 
@@ -375,7 +366,6 @@ describe('SettingsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: /^Events$/, hidden: true}));
 
-        expect(mockSetMobileSection).toHaveBeenCalledWith('events');
         expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
     });
 
@@ -386,7 +376,6 @@ describe('SettingsPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: /^Reservations$/, hidden: true}));
 
-        expect(mockSetMobileSection).toHaveBeenCalledWith('reservations');
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
     });
 

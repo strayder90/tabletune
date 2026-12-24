@@ -56,7 +56,7 @@ target is itself gated, so a redirect would loop. A denied route renders an inli
 
 ### Schedule, event and reservation guards
 
-`/operations/reservations/schedule` uses the dashboard and reservations READ guards inside `DashboardLayout`. Its shared page header opens the navigation drawer on desktop and mobile and provides a back action to the reservations list.
+`/operations/schedule` uses the dashboard and reservations READ guards inside `DashboardLayout`. Its shared page header opens the navigation drawer on desktop and mobile and provides a back action to the reservations list.
 
 `/operations/reservations/floor/:floorId` and its table action routes use the same guards and open the
 selected venue's operational floor. The floor route without an ID remains available for the active floor.

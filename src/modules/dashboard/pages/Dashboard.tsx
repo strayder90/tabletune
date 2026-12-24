@@ -4,7 +4,7 @@ import {AlertTitle, Box, Stack, Typography} from '@mui/material';
 import {CalendarMonthOutlined, EventBusyOutlined, EventOutlined} from '@mui/icons-material';
 
 import AppBanner from '@modules/app/components/AppBanner';
-import PageInfoBanner from '@modules/app/components/PageInfoBanner';
+import BannerLinkButton from '@modules/app/components/BannerLinkButton';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
@@ -45,6 +45,7 @@ function Dashboard(): React.JSX.Element {
     } = useDashboardOverview();
 
     const hasActiveEvent = activeEvent !== null;
+    const showRestaurant = !hasActiveEvent && Boolean(venueId) && dayToDayBusiness;
     const now = useMemo(() => new Date(), []);
     const todaysDayName = useMemo(() => getTodaysDayName(now), [now]);
 
@@ -165,13 +166,11 @@ function Dashboard(): React.JSX.Element {
                         <LoadingSpinner />
                     ) : (
                         <>
-                            {!hasActiveEvent && !venueId ? (
-                                <PageInfoBanner>
-                                    <AlertTitle>No Active Events</AlertTitle>
-                                    <Typography variant='body2' sx={{color: 'textMuted'}}>
-                                        Activate an event to view it&#39;s data here.
-                                    </Typography>
-                                </PageInfoBanner>
+                            {!hasActiveEvent && !showRestaurant ? (
+                                <AppBanner severity='info' action={<BannerLinkButton to='/operations/events' resource='events'>Events</BannerLinkButton>}>
+                                    <AlertTitle>No active event</AlertTitle>
+                                    Activate an event to see tonight&#39;s operations here.
+                                </AppBanner>
                             ) : null}
 
                             {isError ? (
@@ -287,7 +286,7 @@ function Dashboard(): React.JSX.Element {
                                         </Box>
                                     ) : null}
                                 </Box>
-                            ) : venueId && dayToDayBusiness ? <RestaurantDashboard /> : (
+                            ) : showRestaurant ? <RestaurantDashboard /> : (
                                 <Box
                                     sx={{
                                         display: 'flex',

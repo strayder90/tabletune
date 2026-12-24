@@ -7,6 +7,7 @@ import dayjs from 'dayjs';
 import {Link, useLocation, useNavigate, useParams} from 'react-router-dom';
 
 import AppBanner from '@modules/app/components/AppBanner';
+import BannerLinkButton from '@modules/app/components/BannerLinkButton';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useVenue} from '@/hooks/venues.hooks';
 import {useActiveFloorMap, useFloorMap} from '@/hooks/floorMaps.hooks';
@@ -211,12 +212,12 @@ function RestaurantFloorPage() {
         const draft = tableIdToAssign ? {...assignment.draft, tableId: tableIdToAssign,
             status: ACTIVE_RESERVATION_STATUSES.includes(assignment.draft.status) && assignment.draft.status !== 'waiting'
                 ? assignment.draft.status : 'confirmed' as const} : assignment.draft;
-        navigate(`/operations/reservations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}`,
+        navigate(`/operations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}`,
             {replace: true, state: {restaurantEditor: {reservation: assignment.reservation, draft}}});
     }
 
     function returnToSchedule() {
-        navigate(`/operations/reservations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}`,
+        navigate(`/operations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}`,
             {replace: true, state: {restaurantScheduleDate: existing?.date ?? date}});
     }
 
@@ -348,7 +349,8 @@ function RestaurantFloorPage() {
                 onBack={() => routeState?.fromRestaurantList ? navigate('/operations/reservations?mode=restaurant')
                     : existing || routeState?.fromRestaurantSchedule ? returnToSchedule() : assignment ? returnToEditor() : onMobileNav('overview')} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0}
                 actions={<Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap'}}>
-                    {floor.data?.secondLevel && <FloorLevelSwitch level={level} onChange={setLevel}/>}
+                    {/* Under the date on phones, before it on wider screens. */}
+                    {floor.data?.secondLevel && <Box sx={{order: {xs: 1, sm: 0}}}><FloorLevelSwitch level={level} onChange={setLevel}/></Box>}
                 {!assignment && !existing && (
                     <Stack direction='row' useFlexGap spacing={{xs: 0.5, sm: 1}} sx={{alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', width: {xs: '100%', sm: 'auto'}}}>
                         <Button variant='outlined' sx={{flex: {xs: '1 0 auto', sm: '0 0 auto'}, px: {xs: 1, sm: 2}}} onClick={() => changeWorkingDate()}>Today</Button>
@@ -366,7 +368,7 @@ function RestaurantFloorPage() {
                             <IconButton aria-label='Next day' onClick={() => changeWorkingDate(shiftScheduleDate(date, 1))}><ChevronRight /></IconButton>
                         </Stack>
                         <Tooltip title='Open schedule' placement='top-end' arrow describeChild slotProps={{tooltip: {sx: {fontSize: '0.8rem'}}}}>
-                            <IconButton component={Link} to={`/operations/reservations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}`}
+                            <IconButton component={Link} to={`/operations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}`}
                                 state={{restaurantScheduleDate: date}} aria-label='Open schedule' sx={{color: 'common.white'}}>
                                 <CalendarMonthOutlined sx={{fontSize: 28}} />
                             </IconButton>
@@ -399,18 +401,23 @@ function RestaurantFloorPage() {
                 <AppBanner severity='warning'>This reservation is no longer available for assignment.</AppBanner>
             </Container>}
             <Box sx={{flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden'}}>
-                {failed ? <AppBanner severity='error' sx={{m: 2}} action={<Button color='inherit' onClick={() => {
-                    void venue.refetch(); void floor.refetch(); void tables.refetch(); void bookings.refetch();
-                }}>Retry</Button>}>Unable to load the restaurant floor.</AppBanner>
-                    : loading ? (
-                        <Box sx={{position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none'}}>
-                            <FloorLoader label='Loading restaurant floor'/>
-                        </Box>
+                {!failed && loading ? (
+                    <Box sx={{position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none'}}>
+                        <FloorLoader label='Loading restaurant floor'/>
+                    </Box>
+                )
+                    : failed || !validFloor || !floor.data ? (
+                        <Container maxWidth='lg' sx={{pt: 2}}>
+                            {failed ? <AppBanner severity='error' action={<Button color='inherit' onClick={() => {
+                                void venue.refetch(); void floor.refetch(); void tables.refetch(); void bookings.refetch();
+                            }}>Retry</Button>}>Unable to load the restaurant floor.</AppBanner>
+                                : !validFloor ? <AppBanner severity='error'>This floor does not belong to the selected venue.</AppBanner>
+                                    : <AppBanner severity='info' action={<BannerLinkButton to='/floor-maps' resource='floors'>Floors</BannerLinkButton>}>
+                                        Activate a floor map for this venue to view its tables.
+                                    </AppBanner>}
+                        </Container>
                     )
-                        : !validFloor ? <AppBanner severity='error' sx={{m: 2}}>This floor does not belong to the selected venue.</AppBanner>
-                            : !floor.data ? <AppBanner severity='info' sx={{m: 2}} action={<Button component={Link} to='/floor-maps'>Floor maps</Button>}>
-                            Activate a floor map for this venue to view its tables.
-                        </AppBanner> : (
+                        : (
                             <FloorCanvas {...viewport} floorMapId={floor.data.id} venueId={active.id ?? ''}
                                 structureElements={currentFloor?.structureElements}
                                 decorElements={currentFloor?.decorElements}

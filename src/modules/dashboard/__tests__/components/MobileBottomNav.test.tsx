@@ -5,6 +5,7 @@ import {render, screen} from '@testing-library/react';
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
 import {createPermissionGate, createRoleGate} from '@/testing/permissionGate';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
+import {MOBILE_NAV_HEIGHT} from '@utils/layout/constants';
 
 const mockUsePermissionGate = vi.hoisted(() => vi.fn());
 
@@ -12,7 +13,7 @@ vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: mockUsePermissionGate,
 }));
 
-function renderNav(value: 'overview' | 'events' | 'reservations' | 'menu', onChange = vi.fn(), isMenuActive = false) {
+function renderNav(value: 'overview' | 'events' | 'reservations' | 'menu' | null, onChange = vi.fn(), isMenuActive = false) {
     return render(
         <ThemeProvider>
             <MobileBottomNav value={value} onChange={onChange} isMenuActive={isMenuActive} />
@@ -82,7 +83,7 @@ describe('MobileBottomNav', () => {
 
         // MUI BottomNavigation renders SVG icons inside each action
         const svgElements = document.querySelectorAll('svg');
-        // At minimum, should have 4 icons (Home, ContentPasteSearch, CalendarMonth, Menu)
+        // At minimum, should have 4 icons (Home, Event, EventNote, Menu)
         expect(svgElements.length).toBeGreaterThanOrEqual(4);
     });
 
@@ -206,25 +207,18 @@ describe('MobileBottomNav', () => {
         expect(ruleBody).not.toMatch(/padding-bottom/);
     });
 
-    test('renders a 64px bar with 14px inner padding lifting icons/labels (50px content box)', () => {
-        const onChange = vi.fn();
-        render(
-            <ThemeProvider>
-                <MobileBottomNav value='overview' onChange={onChange} />
-            </ThemeProvider>
-        );
+    test('stays exactly as tall as the space pages reserve for it', () => {
+        renderNav('overview');
 
-        const navRoot = document.querySelector('.MuiBottomNavigation-root');
-        expect(navRoot).not.toBeNull();
+        const paper = screen.getByText('Overview').closest('.MuiPaper-root');
 
-        // The 'padding-bottom:14px' marker pins the lookup to the sx rule on the BottomNavigation
-        // root (MUI's base rule carries no bottom padding), proving the inner nudge is emitted.
-        const ruleBody = getRuleBodyContaining(navRoot!, 'padding-bottom:14px');
+        expect(getRuleBodyContaining(paper!, 'position:fixed')).toContain(`height:${MOBILE_NAV_HEIGHT}px`);
+    });
 
-        expect(ruleBody).toContain('padding-bottom:14px');
-        // The bar must be 64px border-box (overrides MUI default 56px) so the
-        // 14px inner padding leaves a 50px content box — icons don't touch the top.
-        expect(ruleBody).toContain('height:64px');
+    test('highlights nothing on a page that has no tab of its own', () => {
+        renderNav(null);
+
+        expect(document.querySelector('.Mui-selected')).toBeNull();
     });
 
     describe('permission-filtered tabs', () => {
@@ -274,13 +268,13 @@ describe('MobileBottomNav', () => {
             // WHEN the bar renders
             renderNav('overview');
 
-            // THEN Menu is the sole action, so it becomes the selected fallback
+            // THEN Menu is the sole action, and it is only lit while the drawer is open
             expect(screen.getByText('Menu')).toBeInTheDocument();
             expect(screen.queryByText('Overview')).not.toBeInTheDocument();
-            expect(screen.getByText('Menu').closest('button')).toHaveClass('Mui-selected');
+            expect(document.querySelector('.Mui-selected')).toBeNull();
         });
 
-        test('given value names a hidden section, when the bar renders, then the first visible tab is selected instead', () => {
+        test('given value names a hidden section, when the bar renders, then no other tab is highlighted in its place', () => {
             // GIVEN the caller asks for 'overview' (deep link / stale section state)
             // but the role cannot see it
             mockUsePermissionGate.mockReturnValue(createRoleGate({resources: ['events', 'reservations']}));
@@ -288,24 +282,9 @@ describe('MobileBottomNav', () => {
             // WHEN the bar renders
             renderNav('overview');
 
-            // THEN MUI still has a selected action — 'events', the first visible one
-            expect(screen.getByText('Events').closest('button')).toHaveClass('Mui-selected');
+            // THEN Events stays unlit, because this is not the Events page
+            expect(document.querySelector('.Mui-selected')).toBeNull();
             expect(screen.queryByText('Overview')).not.toBeInTheDocument();
-        });
-
-        test('given a hidden reservations value, when the bar renders, then the fallback is Overview', () => {
-            // GIVEN 'reservations' is requested but denied, while Overview stays visible
-            mockUsePermissionGate.mockReturnValue(createRoleGate({
-                resources: ['events'],
-                capabilities: ['dashboard.view'],
-            }));
-
-            // WHEN the bar renders
-            renderNav('reservations');
-
-            // THEN the first remaining section carries the selection
-            expect(screen.queryByText('Reservations')).not.toBeInTheDocument();
-            expect(screen.getByText('Overview').closest('button')).toHaveClass('Mui-selected');
         });
 
         test('given the drawer is open, when the value names a hidden section, then Menu is still selected', () => {

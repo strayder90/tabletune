@@ -1,4 +1,4 @@
-import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {MemoryRouter, Route, Routes, useLocation, useNavigate} from 'react-router-dom';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -25,7 +25,7 @@ vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
         </div>
     ),
 }));
-vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({can: () => true})}));
+vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({isReady: true, can: () => true, hasCapability: () => true})}));
 vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'u'})}));
 vi.mock('@modules/reservations/schedule/components/ScheduleToolbar', () => ({
     default: ({onView, onCreate, onFilters, onShift, levels}: {levels?: {onChange: (level: number) => void}; onView: (view: string) => void; onCreate: () => void; onShift: (direction: number) => void; onFilters: (filters: {status: string}) => void}) => (
@@ -367,8 +367,8 @@ describe('RestaurantSchedulePage', () => {
             mocks.schedule.mockReturnValue({data: [{id: 'booking', bookingType: 'service', organizationId: 'o', venueId: 'v',
                 serviceDate: '2026-06-10', startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z',
                 guestId: 'guest', tableId: null, guestsCount: 2, status: 'waiting', createdAt: '2026-06-01T10:00:00Z'}]});
-            render(<MemoryRouter initialEntries={['/operations/reservations/schedule']}><DrawerContextProvider>
-                <Routes><Route path='/operations/reservations/schedule' element={<RestaurantSchedulePage />} />
+            render(<MemoryRouter initialEntries={['/operations/schedule']}><DrawerContextProvider>
+                <Routes><Route path='/operations/schedule' element={<RestaurantSchedulePage />} />
                     <Route path='/operations/reservations/floor/:floorId' element={<FloorDestination />} /></Routes>
             </DrawerContextProvider></MemoryRouter>);
             expect(screen.getByRole('button', {name: 'Assign reservations'})).toBeInTheDocument();
@@ -409,8 +409,8 @@ describe('RestaurantSchedulePage', () => {
             mocks.schedule.mockReturnValue({data: [{id: 'booking', bookingType: 'service', organizationId: 'o', venueId: 'v',
                 serviceDate: '2026-06-10', startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z',
                 guestId: 'guest', tableId: 't', guestsCount: 2, status: 'confirmed', createdAt: '2026-06-01T10:00:00Z'}]});
-            render(<MemoryRouter initialEntries={['/operations/reservations/schedule']}><DrawerContextProvider>
-                <Routes><Route path='/operations/reservations/schedule' element={<RestaurantSchedulePage />} />
+            render(<MemoryRouter initialEntries={['/operations/schedule']}><DrawerContextProvider>
+                <Routes><Route path='/operations/schedule' element={<RestaurantSchedulePage />} />
                     <Route path='/operations/reservations/floor/:floorId' element={<FloorDestination />} /></Routes>
             </DrawerContextProvider></MemoryRouter>);
             fireEvent.click(screen.getByText('Open booking'));
@@ -434,8 +434,8 @@ describe('RestaurantSchedulePage', () => {
                 {id: 'other-event', bookingType: 'event', eventId: 'other', date: '2026-06-10',
                     time: '13:00', guestId: 'other', tableId: null, guestsCount: 4, status: 'waiting'},
             ]});
-            render(<MemoryRouter initialEntries={['/operations/reservations/schedule']}><DrawerContextProvider>
-                <Routes><Route path='/operations/reservations/schedule' element={<RestaurantSchedulePage />} />
+            render(<MemoryRouter initialEntries={['/operations/schedule']}><DrawerContextProvider>
+                <Routes><Route path='/operations/schedule' element={<RestaurantSchedulePage />} />
                     <Route path='/operations/reservations/assign/:id' element={<FloorDestination />} /></Routes>
             </DrawerContextProvider></MemoryRouter>);
             expect(screen.queryByText(/Event reservations without a visible table or arrival time/)).not.toBeInTheDocument();
@@ -511,6 +511,25 @@ describe('RestaurantSchedulePage', () => {
         expect(screen.getByTestId('drawer-state')).toHaveTextContent('true');
         fireEvent.click(menu);
         expect(screen.getByTestId('drawer-state')).toHaveTextContent('false');
+    });
+
+    it('opens the menu and leaves for the reservations list from the bottom bar', () => {
+        render(<ScheduleTestApp />);
+        fireEvent.click(screen.getByText('Menu'));
+        expect(screen.getByTestId('drawer-state')).toHaveTextContent('true');
+        fireEvent.click(within(screen.getByText('Menu').closest('.MuiBottomNavigation-root') as HTMLElement).getByText('Reservations'));
+        expect(screen.getByTestId('drawer-state')).toHaveTextContent('false');
+        expect(screen.getByTestId('schedule-location').textContent).toBe('/operations/reservations');
+    });
+
+    it('hides the bottom bar while the reservation form is open so its buttons stay reachable', () => {
+        mocks.venue.mockReturnValue({data: {id: 'v', active: true, timeZone: 'UTC'}});
+        render(<ScheduleTestApp />);
+        fireEvent.click(screen.getByText('New'));
+        expect(screen.getByText('Editor open')).toBeInTheDocument();
+        expect(screen.queryByText('Menu')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByText('Save editor'));
+        expect(screen.getByText('Menu')).toBeInTheDocument();
     });
 
     it('opens the previous service date during an overnight service', () => {

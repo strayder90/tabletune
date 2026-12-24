@@ -4,12 +4,15 @@ import {CloseRounded, SearchRounded} from '@mui/icons-material';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 
 import AppBanner from '@modules/app/components/AppBanner';
+import BannerLinkButton from '@modules/app/components/BannerLinkButton';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageShell from '@modules/app/components/PageShell';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import SuccessBanner from '@modules/app/components/SuccessBanner';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
+import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useVenue} from '@/hooks/venues.hooks';
 import {useActiveFloorMap, useFloorMap} from '@/hooks/floorMaps.hooks';
@@ -50,7 +53,8 @@ function RestaurantSchedulePage() {
     const location = useLocation();
     const routeState = location.state as {restaurantEditor?: RestaurantEditorReturn; restaurantScheduleDate?: string; assignmentSuccess?: boolean} | null;
     const returning = routeState?.restaurantEditor;
-    const {toggleDrawer} = useDrawer();
+    const {isDrawerOpen, toggleDrawer} = useDrawer();
+    const handleMobileNavChange = useMobileNavHandler();
     const active = useActiveVenue();
     const venueQuery = useVenue(active.id);
     const venue = venueQuery.data;
@@ -325,11 +329,11 @@ function RestaurantSchedulePage() {
     return (
         <PageShell>
             <PageHeader title='Reservation Schedule' helper='Manage daily restaurant reservations and table availability.'
-                onBack={() => navigate('/operations/reservations')} onToggleDrawer={toggleDrawer} showDrawerOnMobile />
+                onBack={() => navigate('/operations/reservations')} onToggleDrawer={toggleDrawer} />
             {message?.severity === 'success' && <Container maxWidth='lg' sx={{pt: 2.5}}>
                 <SuccessBanner message={message.text} onClose={() => setMessage(null)} />
             </Container>}
-            <PageScrollArea withNavReserve={false} containerSx={{pt: {xs: 1, md: 2}}}>
+            <PageScrollArea containerSx={{pt: {xs: 1, md: 2}}}>
                 <Stack spacing={2}>
                     {loading ? <Box sx={{display: 'grid', placeItems: 'center', py: 8}}><CircularProgress /></Box> : failed ? (
                         <AppBanner severity='error' action={<Button color='inherit' onClick={() => {
@@ -398,7 +402,7 @@ function RestaurantSchedulePage() {
                                                 action={<Button color='inherit' onClick={() => setLevel(otherLevel)}>Show floor {otherLevel}</Button>}>
                                                 {otherLevelMatches} {otherLevelMatches === 1 ? 'match' : 'matches'} on Floor {otherLevel}
                                             </AppBanner>}
-                                            {!(activeEvent ? eventFloorId : floor.data) && <AppBanner severity='info' action={<Button component={Link} to='/floor-maps' color='inherit'>Floor maps</Button>}>
+                                            {!(activeEvent ? eventFloorId : floor.data) && <AppBanner severity='info' action={<BannerLinkButton to='/floor-maps' resource='floors'>Floors</BannerLinkButton>}>
                                                 Activate a floor map to display table columns.
                                             </AppBanner>}
                                             {windowRange && visibleTables.length > 0 && (
@@ -461,6 +465,10 @@ function RestaurantSchedulePage() {
                     )}
                 </Stack>
             </PageScrollArea>
+            {/* The bar sits above dialogs and would cover the form buttons on short phones. */}
+            {!editor && !eventCreateId && (
+                <MobileBottomNav value={null} isMenuActive={isDrawerOpen} onChange={handleMobileNavChange} />
+            )}
         </PageShell>
     );
 }

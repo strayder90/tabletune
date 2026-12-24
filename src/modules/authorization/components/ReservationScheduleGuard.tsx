@@ -17,7 +17,7 @@ function ReservationScheduleGuard() {
 
     // Restaurant floor routes must not expose service bookings while an event is active.
     if (activeEvent && pathname.startsWith('/operations/reservations/floor')) {
-        return <Navigate to='/operations/reservations/schedule' replace />;
+        return <Navigate to='/operations/schedule' replace />;
     }
 
     return <Outlet />;

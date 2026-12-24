@@ -3,7 +3,6 @@ import {Box} from '@mui/material';
 import {Outlet, useLocation} from 'react-router-dom';
 
 import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
-import {DashboardViewProvider} from '@modules/dashboard/hooks/useDashboardView';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 
 function DashboardLayoutInner(): React.JSX.Element {
@@ -29,9 +28,7 @@ function DashboardLayoutInner(): React.JSX.Element {
 function DashboardLayout(): React.JSX.Element {
     return (
         <DrawerContextProvider>
-            <DashboardViewProvider>
-                <DashboardLayoutInner />
-            </DashboardViewProvider>
+            <DashboardLayoutInner />
         </DrawerContextProvider>
     );
 }

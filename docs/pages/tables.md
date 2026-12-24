@@ -143,7 +143,7 @@ field; view-mode state, pagination, stat filters and the Floor Plan tab are unch
 - Pagination uses `filteredTables.length` (not the paged length); on first load the active `Reserved` filter therefore scopes the pages to reserved tables. The Floor Plan tab is untouched and renders no pagination.
 
 Clicking a table card switches to the Floor Plan tab and highlights that table with the shared blinking red
-border (`#F87171`, `TableShape`). Clicking a table on the canvas opens
+highlight (`#F87171`, `TableShape`). Clicking a table on the canvas opens
 the appropriate reservation surface. The card-origin highlight target is tracked separately from map interaction
 selection: clicking or tapping another table keeps its existing reservation behavior but does not move the red border.
 Clicking a table directly on the floor plan also leaves it unmarked when no card highlight is active.

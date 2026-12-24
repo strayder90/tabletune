@@ -11,8 +11,10 @@ on the other floor stays assigned. The assignment list checks all tables on the 
 and schedule use the optional `level=1` or `level=2` query parameter to retain the selected floor alongside
 the working date. A table link without a level can resolve the floor from its target table.
 
-The `/operations/reservations/schedule` workspace uses the shared page shell, header and responsive `lg` container.
-The header opens the shared navigation drawer on desktop and mobile. The calendar sits below the header in a bordered panel with its own scrolling area. On the current service day,
+The `/operations/schedule` workspace uses the shared page shell, header and responsive `lg` container.
+The old `/operations/reservations/schedule` address redirects here.
+On phones the shared bottom bar (no tab highlighted) opens the navigation drawer and is hidden while a reservation
+form is open; from `sm` up the header menu button does. The calendar sits below the header in a bordered panel with its own scrolling area. On the current service day,
 the grid initially scrolls to the current time. The workspace supports service-day bookings without an event.
 It uses the active venue's floor map, timezone and service hours. Day view positions bookings by table and
 arrival time and optional duration, while week and month views summarize dates. Staff can create, edit, move and resize bookings with
@@ -20,6 +22,9 @@ reservation permissions. The selected date's occupancy counts distinct tables wi
 Bookings outside opening hours remain visible and can be created. Overnight service periods retain their
 opening date. Missing hours default to 08:00–23:00 daily. An unset timezone uses the device zone
 until configured in the venue form.
+
+Without an active floor map, the day view and the restaurant floor show an info banner with a **Floors** button
+(`BannerLinkButton`, `floors` READ) that opens `/floor-maps`.
 
 ## Event bookings on the schedule
 
@@ -94,7 +99,7 @@ assignment stays on the floor with a success banner and no pulse; cancellation a
 The confirmation follows the floor check-in dialog styling, including its divider, body spacing, outlined actions
 and pending progress indicator.
 Scheduled bookings open the details modal. Its view action opens the active floor with `?highlight=` for the assigned
-table. `FloorCanvas` uses the shared `TableShape` blinking red border around the usual reserved blue border. Normal table
+table. `FloorCanvas` uses the shared `TableShape` blinking red highlight and keeps the usual reserved blue border. Normal table
 clicks do not move the highlight.
 
 ## Search, dates and grid
