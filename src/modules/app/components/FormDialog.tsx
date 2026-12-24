@@ -1,0 +1,44 @@
+import type {FormEvent, ReactNode} from 'react';
+import {Box, DialogContent, Stack} from '@mui/material';
+
+import AppDialog from '@modules/app/components/AppDialog';
+import DialogHeader from '@modules/app/components/DialogHeader';
+
+interface FormDialogProps {
+    open: boolean;
+    title: string;
+    description?: ReactNode;
+    avatar?: ReactNode;
+    maxWidth?: number;
+    busy?: boolean;
+    closeDisabled?: boolean;
+    onClose: () => void;
+    onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+    /** Button row, usually `EntityFormActions`; it stays in view while the fields scroll. */
+    actions: ReactNode;
+    children: ReactNode;
+}
+
+/** Dialog with a header, a scrolling column of fields and a fixed button row. */
+function FormDialog({
+    open, title, description, avatar, maxWidth = 600, busy, closeDisabled, onClose, onSubmit, actions, children,
+}: FormDialogProps) {
+    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        onSubmit(event);
+    };
+
+    return (
+        <AppDialog open={open} onClose={onClose} maxWidth={maxWidth} busy={busy}>
+            <DialogHeader title={title} detail={description} avatar={avatar} closeDisabled={closeDisabled} onClose={onClose} />
+            <Box component='form' onSubmit={handleSubmit} noValidate sx={{display: 'flex', flexDirection: 'column', minHeight: 0}}>
+                <DialogContent dividers sx={{px: 2, py: 1.5, borderColor: 'borderPrimary', borderBottom: 0}}>
+                    <Stack spacing={1.5}>{children}</Stack>
+                </DialogContent>
+                {actions}
+            </Box>
+        </AppDialog>
+    );
+}
+
+export default FormDialog;

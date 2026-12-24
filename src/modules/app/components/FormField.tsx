@@ -3,13 +3,13 @@ import {FormLabel, Stack, TextField} from '@mui/material';
 import type {TextFieldProps} from '@mui/material';
 import type {SvgIconComponent} from '@mui/icons-material';
 
-type StaffFormFieldProps = Omit<TextFieldProps, 'id' | 'label' | 'slotProps' | 'sx'> & {
+type FormFieldProps = Omit<TextFieldProps, 'id' | 'label' | 'slotProps' | 'sx'> & {
     label: string;
     Icon: SvgIconComponent;
 };
 
 /** Text field or select with its label and icon above the input instead of floating inside it. */
-function StaffFormField({label, Icon, ...props}: StaffFormFieldProps) {
+function FormField({label, Icon, ...props}: FormFieldProps) {
     const id = useId();
     const labelId = `${id}-label`;
 
@@ -51,4 +51,4 @@ function StaffFormField({label, Icon, ...props}: StaffFormFieldProps) {
     );
 }
 
-export default StaffFormField;
+export default FormField;

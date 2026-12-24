@@ -4,7 +4,7 @@ import {Box, ButtonBase, Collapse, Stack, Typography} from '@mui/material';
 import {ExpandMore} from '@mui/icons-material';
 import type {SvgIconComponent} from '@mui/icons-material';
 
-interface StaffFormSectionProps {
+interface FormSectionProps {
     title: string;
     description: string;
     Icon: SvgIconComponent;
@@ -15,7 +15,7 @@ interface StaffFormSectionProps {
     children?: ReactNode;
 }
 
-function StaffFormSection({title, description, Icon, action, collapsible = false, children}: StaffFormSectionProps) {
+function FormSection({title, description, Icon, action, collapsible = false, children}: FormSectionProps) {
     const contentId = useId();
     const [expanded, setExpanded] = useState(false);
 
@@ -59,4 +59,4 @@ function StaffFormSection({title, description, Icon, action, collapsible = false
     );
 }
 
-export default StaffFormSection;
+export default FormSection;

@@ -1,5 +1,5 @@
 import type {ReactNode} from 'react';
-import {Box, Button, Dialog, DialogActions, DialogContent, Stack, Typography} from '@mui/material';
+import {Box, Button, DialogActions, DialogContent, Stack, Typography} from '@mui/material';
 import {alpha} from '@mui/material/styles';
 import type {SvgIconComponent} from '@mui/icons-material';
 import {
@@ -14,14 +14,14 @@ import {
     WorkOutlined,
 } from '@mui/icons-material';
 
-import {dialogSlotProps} from '@constants';
+import AppDialog from '@modules/app/components/AppDialog';
+import DialogHeader from '@modules/app/components/DialogHeader';
 import {formatDateTime} from '@utils/date-utils';
 import type {StaffMember} from '@modules/staff/types';
-import StaffDialogHeader from '@modules/staff/components/StaffDialogHeader';
+import StaffAvatar from '@modules/staff/components/StaffAvatar';
 import StaffRoleLabel from '@modules/staff/components/StaffRoleLabel';
 import StaffStatusPill from '@modules/staff/components/StaffStatusPill';
 import {STATUS_STYLE} from '@modules/staff/styles/staffColors';
-import {staffDialogSx} from '@modules/staff/styles/staffDialog.styles';
 
 interface StaffDetailsModalProps {
     open: boolean;
@@ -96,19 +96,12 @@ function StaffDetails({staff}: {staff: StaffMember}) {
 
 function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): React.JSX.Element {
     return (
-        <Dialog
-            open={open}
-            onClose={onClose}
-            maxWidth='xs'
-            fullWidth
-            slotProps={dialogSlotProps}
-            sx={staffDialogSx(444)}
-        >
+        <AppDialog open={open} onClose={onClose} maxWidth={444}>
             {staff && (
-                <StaffDialogHeader
+                <DialogHeader
                     title={`${staff.firstName} ${staff.lastName}`}
                     detail={<StaffRoleLabel role={staff.role} iconColor='primary.main' />}
-                    staff={staff}
+                    avatar={<StaffAvatar firstName={staff.firstName} lastName={staff.lastName} />}
                     closeLabel='Close details'
                     onClose={onClose}
                 />
@@ -123,7 +116,7 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
                     Close
                 </Button>
             </DialogActions>
-        </Dialog>
+        </AppDialog>
     );
 }
 

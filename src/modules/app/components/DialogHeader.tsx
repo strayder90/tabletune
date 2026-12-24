@@ -2,29 +2,28 @@ import type {ReactNode} from 'react';
 import {DialogTitle, Divider, IconButton, Stack, Typography} from '@mui/material';
 import {Close} from '@mui/icons-material';
 
-import type {StaffMember} from '@modules/staff/types';
-import StaffAvatar from '@modules/staff/components/StaffAvatar';
-
-interface StaffDialogHeaderProps {
+interface DialogHeaderProps {
     title: string;
-    /** Line under the title. */
-    detail: ReactNode;
-    /** Omitted while creating a user, who has no initials yet. */
-    staff?: StaffMember;
-    closeLabel: string;
+    /** Line under the title; plain text gets the standard style. */
+    detail?: ReactNode;
+    /** Usually a `GradientAvatar`. */
+    avatar?: ReactNode;
+    closeLabel?: string;
     closeDisabled?: boolean;
     onClose: () => void;
 }
 
-function StaffDialogHeader({title, detail, staff, closeLabel, closeDisabled, onClose}: StaffDialogHeaderProps) {
+function DialogHeader({title, detail, avatar, closeLabel = 'Close dialog', closeDisabled, onClose}: DialogHeaderProps) {
     return (
         <DialogTitle component='div' sx={{px: 2, py: 2}}>
             <Stack direction='row' spacing={2} sx={{alignItems: 'center'}}>
-                <StaffAvatar firstName={staff?.firstName} lastName={staff?.lastName} />
-                <Divider orientation='vertical' flexItem />
+                {avatar}
+                {avatar && <Divider orientation='vertical' flexItem />}
                 <Stack spacing={0.5} sx={{flex: 1, minWidth: 0}}>
                     <Typography component='h2' sx={{fontWeight: 700, fontSize: '1.15rem', lineHeight: 1.3, overflowWrap: 'anywhere'}}>{title}</Typography>
-                    {detail}
+                    {typeof detail === 'string'
+                        ? <Typography variant='body2' sx={{color: 'text.secondary', overflowWrap: 'anywhere'}}>{detail}</Typography>
+                        : detail}
                 </Stack>
                 <IconButton
                     aria-label={closeLabel}
@@ -39,4 +38,4 @@ function StaffDialogHeader({title, detail, staff, closeLabel, closeDisabled, onC
     );
 }
 
-export default StaffDialogHeader;
+export default DialogHeader;

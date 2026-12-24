@@ -17,7 +17,7 @@ and match it.
 | Error, success, info message | `ErrorBanner`, `SuccessBanner`, `PageInfoBanner`, or `AppBanner` for a warning, an action or a `Snackbar`; `ErrorDialog`. **Never MUI's `Alert`** (ESLint rejects it) |
 | Empty list | `EmptyListMessage` |
 | Confirm dialog | `ConfirmDialogShell` |
-| Form dialog | `FormDialogTitle`, `EntityFormActions`, `dialogSlotProps` (see the `forms` skill) |
+| Form dialog | `FormDialog`, `FormField`, `FormSection`, `EntityFormActions` (see the `forms` skill) |
 | Data | `DataTable` on larger screens, cards on mobile; `StatusBadge`, `MetricCard` |
 | Search and filters | `SearchInput`, `MobileFilterButton`; mobile filter sheet: skill `replicating-native-mobile-filters` |
 

@@ -1,13 +1,14 @@
-import {Avatar} from '@mui/material';
 import {PersonAddAlt1Outlined} from '@mui/icons-material';
 
+import GradientAvatar from '@modules/app/components/GradientAvatar';
 import type {StaffMember} from '@modules/staff/types';
 
+/** Initials of a staff member, or an "add person" icon while there is no one yet. */
 function StaffAvatar({firstName = '', lastName = ''}: Partial<Pick<StaffMember, 'firstName' | 'lastName'>>) {
     return (
-        <Avatar sx={{width: 56, height: 56, fontSize: '1.2rem', fontWeight: 700, color: 'common.white', background: ({palette}) => palette.gradientPrimary}}>
+        <GradientAvatar>
             {(firstName.charAt(0) + lastName.charAt(0)).toUpperCase() || <PersonAddAlt1Outlined />}
-        </Avatar>
+        </GradientAvatar>
     );
 }
 

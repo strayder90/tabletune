@@ -188,10 +188,13 @@ shell. Page-specific header values:
 **CreateStaffDialog** (`src/modules/staff/components/CreateStaffDialog.tsx`):
 
 - **Dual mode:** Create (no `staff` prop) and Edit (`staff` prop pre-fills form)
-- **Title:** "Create New User" or "Edit User", in the shared `StaffDialogHeader` (avatar, title, close button). `staffDialogSx`
-  gives this dialog and `StaffDetailsModal` the same frame and keeps both clear of the phone bottom bar
-- **Layout:** `StaffFormField` puts each label and icon above its input; Venues and Active are `StaffFormSection` panels.
-  Venue Owner appears in the Role list only when editing an owner. Spacing is slightly tighter in create mode
+- **Title:** "Create New User" or "Edit User", in the shared `DialogHeader` (avatar, title, close button)
+- **Structure:** built from the shared `FormDialog`, `FormField`, `FormSection`, `EntityFormActions` and
+  `ConfirmDeleteDialog` in `src/modules/app/components/`. `StaffDetailsModal` uses the same frame (`AppDialog`), which stays
+  clear of the phone bottom bar. State lives in `hooks/useStaffForm.ts`, validation and payload in `utils/staffForm.ts`,
+  the venue list in `components/StaffVenuesField.tsx`
+- **Layout:** each label and icon is above its input; Venues and Active are panels. Venue Owner appears in the Role list
+  only when editing an owner. Enter submits the form when the main button is enabled
 - **Fields (create mode):** First Name, Last Name, Email (`@luminus.org` suffix), Password (min 8 chars), Phone Number
   (optional, left of Role in the same two-column Grid row), Role, Venues (stacked multi-select rows), Active toggle
 - **Fields (edit mode):** Same minus Password — not changeable via this form. Phone Number pre-fills from
@@ -222,7 +225,7 @@ shell. Page-specific header values:
   repopulate or reset the in-progress phone edit. Reverting a change back to the original re-disables Save.
   Validation still runs on submit (format errors surface once Save is enabled). There is no Edit Reset control;
   Create keeps \[Cancel\] \[Reset\] \[Create\].
-- **Delete (edit):** Separate nested "Delete User?" confirmation dialog (`maxWidth='xs' fullWidth`, paper `borderRadius: 16px`) — body "Are you sure you want to delete X?"; actions Cancel (outlined) + Delete (contained, `color='error'`), both `size='small'`, disabled while deleting, Delete shows "Deleting..."
+- **Delete (edit):** Separate "Delete User?" confirmation (`ConfirmDeleteDialog`) with Cancel and Delete
 - **LinearProgress** shown when submitting or deleting
 
 ## States

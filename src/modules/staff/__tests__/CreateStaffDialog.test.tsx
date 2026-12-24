@@ -3,8 +3,9 @@ import {describe, expect, test, vi, afterEach} from 'vitest';
 
 import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import {ThemeProvider} from '@utils/mui';
-import CreateStaffDialog, {validateForm, computeEditDirty} from '@modules/staff/components/CreateStaffDialog';
+import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
 import type {StaffMember} from '@modules/staff/types';
+import {computeEditDirty, validateForm} from '@modules/staff/utils/staffForm';
 
 const defaultProps = {
     open: true,
@@ -1084,6 +1085,32 @@ describe('CreateStaffDialog', () => {
             expect(screen.getByRole('button', {name: /^save$/i})).toBeInTheDocument();
             expect(screen.queryByRole('button', {name: /^reset$/i})).not.toBeInTheDocument();
         });
+    });
+
+    test('pressing Enter in a field submits the filled form', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({onSubmit});
+        await fillAllFields();
+
+        fireEvent.submit(getFirstNameInput().closest('form')!);
+
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({firstName: 'John', email: 'john.doe@luminus.org'}));
+    });
+
+    test('a delete confirmation left open does not come back when the form is opened again', async () => {
+        const dialog = (open: boolean) => (
+            <ThemeProvider>
+                <CreateStaffDialog {...defaultProps} staff={editStaff} onDelete={vi.fn()} open={open} />
+            </ThemeProvider>
+        );
+        const {rerender} = render(dialog(true));
+        fireEvent.click(screen.getByRole('button', {name: /^delete$/i}));
+
+        rerender(dialog(false));
+        await waitFor(() => expect(screen.queryByText('Delete User?')).not.toBeInTheDocument());
+        rerender(dialog(true));
+
+        expect(screen.queryByText('Delete User?')).not.toBeInTheDocument();
     });
 
     describe('legacy and in-flight edge interactions', () => {

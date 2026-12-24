@@ -43,8 +43,11 @@ export function useExampleForm() {
 
 ## Dialog
 
-- `<Box component='form' onSubmit={handleSubmit(submit)} noValidate>`
-- `FormDialogTitle` on top, `EntityFormActions` below, `LinearProgress` while submitting, `dialogSlotProps` on the dialog.
+- `<FormDialog onSubmit={handleSubmit(submit)} busy={isSubmitting} actions={<EntityFormActions prominent … />}>` supplies the
+  frame, header, `<form noValidate>`, scrolling and progress bar. Layout example: `CreateStaffDialog`. `FormDialogTitle` is
+  the old header; don't use it in new forms.
+- Fields are `FormField` (label and icon above the input); grouped controls and switches go in a `FormSection`; deleting is
+  confirmed with `ConfirmDeleteDialog`, rendered next to the form dialog rather than inside it.
 - Text fields: `{...register('name')}` with `error` and `helperText`. Pickers, `Select`, `Switch`, `Autocomplete`:
   `Controller`, or `setValue` with `shouldDirty: true`.
 - Field errors go in `helperText`; server errors go in an `ErrorBanner` (never MUI's `Alert`).

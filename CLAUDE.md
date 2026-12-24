@@ -135,8 +135,11 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
   For the exact switch point (`sm` or `md`), match the neighbouring page.
 - Every data view handles loading, error with retry, empty and success. Page loading is the same header plus
   `<LoadingSpinner />`; no skeletons. Submitting dialogs show a top `LinearProgress`.
-- Reuse `ConfirmDialogShell`, `FormDialogTitle`, `EntityFormActions`, `DataTable`, `SearchInput`, `StatusBadge`,
+- Reuse `ConfirmDialogShell`, `ConfirmDeleteDialog`, `AppDialog`, `DataTable`, `SearchInput`, `StatusBadge`,
   `PageLoadError` and `dialogSlotProps` before writing new ones.
+- **Every form dialog uses the same parts:** `FormDialog` (frame, header, scrolling), `FormField` (icon and label above the
+  input), `FormSection` (panel, optionally an accordion) and `EntityFormActions prominent`. Copy `CreateStaffDialog`. Forms
+  still on `FormDialogTitle` are being moved over; don't build new ones on it.
 - **Every alert or banner is `AppBanner`** (`app/components/AppBanner.tsx`, `severity` error, success, warning or info), or
   one built on it: `ErrorBanner`, `SuccessBanner`, `PageInfoBanner`. This is mandatory, also inside a `Snackbar` or dialog.
   Never use MUI's `Alert` or restyle a banner locally; ESLint rejects the import.
