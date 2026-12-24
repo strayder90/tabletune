@@ -595,7 +595,7 @@ function ReservationFormDialog({
                     </Grid>
                 ) : reservedByField}
 
-                <FormField label='Special request' Icon={NotesOutlined} multiline rows={2} {...register('notes')} {...fieldState('notes')} />
+                <FormField label='Notes' Icon={NotesOutlined} multiline rows={2} {...register('notes')} {...fieldState('notes')} />
             </FormDialog>
 
             <ConfirmDeleteDialog

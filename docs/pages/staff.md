@@ -182,7 +182,8 @@ shell. Page-specific header values:
 - Header: avatar with initials, name, role with its icon, close button. `StaffAvatar`, `StaffRoleLabel` and `StaffStatusPill`
   are shared with `StaffCard`
 - Sections: Personal Information (First Name → `PersonOutlined`, Last Name → `BadgeOutlined`), Contact & Role (Email → `EmailOutlined`, Role → `AdminPanelSettingsOutlined`, Venue/Venues → `StorefrontOutlined` — label flips to "Venues" when the member has more than one venue; value = venue names joined `', '`, '—' fallback), Status (Current Status → `CheckCircleOutlined`), Dates (Created, Last Updated → `CalendarMonthOutlined`; Created by, Updated by → `PersonOutlined`)
-- Each section is a bordered panel; the role and status values are pills. On phones the dialog stays clear of the bottom bar
+- Built from the shared `DetailsDialog`, `DetailSection` and `DetailRow` in `src/modules/app/components/`, like the
+  reservation details. Each section is a bordered panel; the role and status values are pills. On phones the dialog stays clear of the bottom bar
   and its content scrolls
 
 **CreateStaffDialog** (`src/modules/staff/components/CreateStaffDialog.tsx`):
@@ -190,7 +191,7 @@ shell. Page-specific header values:
 - **Dual mode:** Create (no `staff` prop) and Edit (`staff` prop pre-fills form)
 - **Title:** "Create New User" or "Edit User", in the shared `DialogHeader` (avatar, title, close button)
 - **Structure:** built from the shared `FormDialog`, `FormField`, `FormSection`, `FormSwitch`, `EntityFormActions` and
-  `ConfirmDeleteDialog` in `src/modules/app/components/`. `StaffDetailsModal` uses the same frame (`AppDialog`), which stays
+  `ConfirmDeleteDialog` in `src/modules/app/components/`. Details dialogs use the same frame (`AppDialog`), which stays
   clear of the phone bottom bar. State lives in `hooks/useStaffForm.ts`, validation and payload in `utils/staffForm.ts`,
   the venue list in `components/StaffVenuesField.tsx`
 - **Layout:** each label and icon is above its input; Venues and Active are panels. Venue Owner appears in the Role list

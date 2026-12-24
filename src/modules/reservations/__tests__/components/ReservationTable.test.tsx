@@ -86,7 +86,7 @@ describe('ReservationTable', () => {
         expect(dashes.length).toBeGreaterThanOrEqual(1);
     });
 
-    test('renders check mark for special request and dash without it', () => {
+    test('renders check mark for notes and dash without it', () => {
         renderComponent({
             reservations: [
                 createMockReservation({id: 'res-1', guestName: 'With Notes', notes: 'Window seat'}),

@@ -113,10 +113,10 @@ describe('ReservationDetailModal', () => {
         expect(screen.getByText('4 Guests')).toBeInTheDocument();
     });
 
-    test('displays "No special requests" when notes empty', () => {
+    test('displays "No notes" when notes empty', () => {
         renderModal(true, mockReservationNoNotes);
 
-        expect(screen.getByText('No special requests')).toBeInTheDocument();
+        expect(screen.getByText('No notes')).toBeInTheDocument();
     });
 
     test('displays notes text when notes present', () => {

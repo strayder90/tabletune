@@ -53,7 +53,7 @@ function ReservationTable({
         <>
             <DataTable header={(
                 <>
-                    {['Name', ...(showServiceDetails ? ['Date', 'Table'] : []), 'Time', 'People', 'Tag', 'Special request', 'Creator', 'Created At', 'Status', 'Actions'].map(
+                    {['Name', ...(showServiceDetails ? ['Date', 'Table'] : []), 'Time', 'People', 'Tag', 'Notes', 'Creator', 'Created At', 'Status', 'Actions'].map(
                         (label) => <CenteredHeaderCell key={label}>{label}</CenteredHeaderCell>
                     )}
                 </>

@@ -139,6 +139,7 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
   `PageLoadError` and `dialogSlotProps` before writing new ones.
 - **Every form dialog uses the same parts:** `FormDialog` (frame, header, scrolling), `FormField` (icon and label above the
   input), `FormSection` (panel, optionally an accordion), `FormSwitch` and `EntityFormActions`. Copy `CreateVenueDialog`.
+- **Every read-only details dialog uses** `DetailsDialog`, `DetailSection` and `DetailRow`. Copy `StaffDetailsModal`.
 - **Every alert or banner is `AppBanner`** (`app/components/AppBanner.tsx`, `severity` error, success, warning or info), or
   one built on it: `ErrorBanner`, `SuccessBanner`, `PageInfoBanner`. This is mandatory, also inside a `Snackbar` or dialog.
   Never use MUI's `Alert` or restyle a banner locally; ESLint rejects the import.

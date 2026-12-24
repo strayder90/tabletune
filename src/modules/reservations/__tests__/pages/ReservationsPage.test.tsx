@@ -200,8 +200,8 @@ const mockReservation: Reservation = {
     tag: null,
     reservedBy: 'user-1',
     createdBy: 'user-1',
-    createdAt: {seconds: 0, nanoseconds: 0} as never,
-    updatedAt: {seconds: 0, nanoseconds: 0} as never,
+    createdAt: '1970-01-01T00:00:00.000Z',
+    updatedAt: '1970-01-01T00:00:00.000Z',
 };
 
 const defaultMockData = {

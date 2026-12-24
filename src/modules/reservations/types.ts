@@ -65,6 +65,19 @@ export const STATUS_STYLE: Record<string, {dot: string; bg: string; label: strin
     no_show: {dot: '#EF4444', bg: 'rgba(239, 68, 68, 0.12)', label: 'No Show'},
 };
 
+const RESERVED_STYLE = {dot: '#3B82F6', bg: 'rgba(59, 130, 246, 0.12)', label: 'Reserved'};
+
+/** A restaurant booking that still holds its table and can be checked in. */
+export function isServiceReserved(status: string, bookingType?: 'service' | 'event'): boolean {
+    return bookingType === 'service' && ['confirmed', 'pending', 'arrived', 'waiting'].includes(status);
+}
+
+export function reservationStatusStyle(status: string, bookingType?: 'service' | 'event') {
+    if (isServiceReserved(status, bookingType)) return RESERVED_STYLE;
+
+    return STATUS_STYLE[status] ?? STATUS_STYLE.pending;
+}
+
 export const TAG_COLORS: Record<string, string> = {
     VIP: '#F59E0B',
     Influencer: '#3B82F6',

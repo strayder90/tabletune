@@ -1,7 +1,6 @@
 import {useEffect, useMemo, useState} from 'react';
-import {Box, Button, Chip, Container, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Stack, Tooltip, Typography} from '@mui/material';
-import type {Theme} from '@mui/material/styles';
-import {CalendarMonthOutlined, ChevronLeft, ChevronRight, Close} from '@mui/icons-material';
+import {Box, Button, Container, IconButton, Stack, Tooltip, Typography} from '@mui/material';
+import {CalendarMonthOutlined, ChevronLeft, ChevronRight} from '@mui/icons-material';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
 import {Link, useLocation, useNavigate, useParams} from 'react-router-dom';
@@ -20,10 +19,9 @@ import {PermissionAction} from '@/utils/permission';
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 import {floorAtLevel, tablesAtLevel} from '@/utils/floorLevels';
 import {useOperationalFloorLevel} from '@modules/floorEditor/hooks/useOperationalFloorLevel';
-import {dialogPaperSx, dialogSlotProps} from '@constants';
 import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
-import {getVenueServiceDate, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
-import type {ReservationStatus, TableStatus} from '@/types/firestore';
+import {getVenueServiceDate, resolveVenueTimeZone} from '@/utils/venue-time';
+import type {ReservationStatus, ServiceReservation, TableStatus} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES, bookingInterval, bookingsConflict, type TableBookingInterval} from '@/services/reservation-availability';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import SuccessBanner from '@modules/app/components/SuccessBanner';
@@ -42,6 +40,7 @@ import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 import {deriveTableStatusMap} from '@modules/floorEditor/utils/tableUtils';
 import {guestDisplayName} from '@modules/reservations/schedule/utils/scheduleData';
 import RestaurantBookingDialog from '@modules/reservations/schedule/components/RestaurantBookingDialog';
+import TableReservationsDialog from '@modules/reservations/schedule/components/TableReservationsDialog';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 import {buildReservationDisplayData} from '@modules/reservations/types';
 import type {RestaurantExistingAssignment, RestaurantTableAssignment} from '@modules/reservations/schedule/types';
@@ -122,7 +121,7 @@ function RestaurantFloorPage() {
         item.bookingType === 'service' && item.organizationId === active.organizationId && item.venueId === active.id &&
         item.serviceDate === date && (item.tableId ?? null) === existing?.originalTableId && ACTIVE_RESERVATION_STATUSES.includes(item.status)) : undefined;
     const dayBookings = useMemo(() => {
-        const items = (bookings.data ?? []).filter((item) => item.bookingType === 'service' && item.serviceDate === date);
+        const items = (bookings.data ?? []).filter((item): item is ServiceReservation => item.bookingType === 'service' && item.serviceDate === date);
 
         return recentAssignment?.date === date ? items.map((item) => item.id === recentAssignment.id
             ? {...item, tableId: recentAssignment.tableId, status: 'confirmed' as const} : item) : items;
@@ -165,7 +164,7 @@ function RestaurantFloorPage() {
     const selectedTable = tables.data?.find((table) => table.id === tableId);
     const editing = dayBookings.find((item) => item.id === reservationId && item.tableId === tableId && item.bookingType === 'service');
     const validFloor = !floor.data || (floor.data.venueId === active.id && floor.data.organizationId === active.organizationId);
-    const singleServiceBooking = tableBookings.length === 1 && tableBookings[0]?.bookingType === 'service' ? tableBookings[0] : null;
+    const singleServiceBooking = tableBookings.length === 1 ? tableBookings[0] : null;
     const detail = singleServiceBooking ? buildReservationDisplayData(
         singleServiceBooking,
         new Map((guests.data ?? []).map((guest) => [guest.id, guest])),
@@ -438,47 +437,11 @@ function RestaurantFloorPage() {
                     isCheckInPending={update.isPending} errorMessage={error} onErrorClose={() => setError('')} errorRevision={errorRevision} />
             )}
             {action === 'details' && !loading && !failed && selectedTable && validFloor && !detail && (
-            <Dialog open onClose={closeTable} fullWidth maxWidth='xs' slotProps={{...dialogSlotProps, paper: {sx: (theme: Theme) => ({
-                ...dialogPaperSx(theme), borderRadius: 2, bgcolor: 'background.paper', maxHeight: {xs: '75dvh', sm: 'none'}, m: {xs: 1, sm: 2},
-            })}}}>
-                <DialogTitle>
-                    <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                        <Typography variant='h6' sx={{fontWeight: 400}}>Table {selectedTable?.label ?? ''}</Typography>
-                        <IconButton onClick={closeTable} size='small' aria-label='Close' sx={{color: 'text.secondary'}}><Close fontSize='small' /></IconButton>
-                    </Box>
-                </DialogTitle>
-                <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-                <DialogContent>
-                    <Stack spacing={1.5}>
-                        {error && <ErrorBanner message={error} onClose={() => setError('')} resetKey={errorRevision} />}
-                        {!tableBookings.length && <Typography>No active reservations for this service date.</Typography>}
-                        {tableBookings.map((item) => (
-                            <Box key={item.id} sx={{p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2}}>
-                                <Typography sx={{fontWeight: 600}}>{guestDisplayName(guests.data?.find((guest) => guest.id === item.guestId))}</Typography>
-                                <Typography variant='body2'>{item.bookingType === 'service'
-                                    ? `${instantToVenueParts(item.startsAt, venue.data?.timeZone || 'UTC').time}${item.endsAt ? ` – ${instantToVenueParts(item.endsAt, venue.data?.timeZone || 'UTC').time}` : ''}`
-                                    : item.time} · {item.guestsCount} guests</Typography>
-                                <Chip size='small' label={item.status.replace('_', ' ')} sx={{mt: 1}} />
-                                {item.bookingType === 'service' && canUpdate && (
-                                    <Stack direction='row' spacing={1} sx={{mt: 1}}>
-                                        <Button variant='outlined' size='small' sx={{textTransform: 'none'}} onClick={() => openTable(tableId!, `reservations/${item.id}/edit`)}>Edit</Button>
-                                        {item.status !== 'checked_in' && <Button variant='outlined' color='success' size='small' sx={{textTransform: 'none'}} disabled={update.isPending} onClick={() => { void checkIn(item.id); }}>Check in</Button>}
-                                    </Stack>
-                                )}
-                                {item.bookingType !== 'service' && (
-                                    <Button variant='outlined' size='small' sx={{textTransform: 'none'}} component={Link} to={`/operations/reservations/${item.id}/details?eventId=${encodeURIComponent(item.eventId)}`}>
-                                        View event reservation
-                                    </Button>
-                                )}
-                            </Box>
-                        ))}
-                    </Stack>
-                </DialogContent>
-                <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-                <DialogActions sx={{px: 3, pb: 2, pt: 1.5, borderTop: '1px solid', borderColor: 'rgba(255, 255, 255, 0.22)'}}>
-                    <Button onClick={closeTable} variant='outlined' size='small' sx={{textTransform: 'none', fontWeight: 600}}>Close</Button>
-                </DialogActions>
-            </Dialog>
+                <TableReservationsDialog tableLabel={selectedTable.label} bookings={tableBookings} guests={guests.data ?? []}
+                    timeZone={venue.data?.timeZone || 'UTC'} canUpdate={canUpdate} checkInPending={update.isPending}
+                    error={error} errorRevision={errorRevision} onErrorClose={() => setError('')}
+                    onEdit={(id) => openTable(selectedTable.id, `reservations/${id}/edit`)}
+                    onCheckIn={(id) => { void checkIn(id); }} onClose={closeTable} />
             )}
             {!loading && !failed && validFloor && selectedTable && ((action === 'add' && canCreate) || (action === 'edit' && canUpdate && editing)) && (
                 <RestaurantBookingDialog key={reservationId ?? 'new'}

@@ -395,8 +395,8 @@ instances per viewport is unchanged.
 | `ReservationSearch`      | `src/modules/reservations/components/ReservationSearch.tsx`      | Search field — legacy mobile/desktop fields; every field shows one small end `ClearRounded` `IconButton` only when the value is non-empty and calls `onChange('')`; the desktop variant is compact, while `search-mobile` and `reservations-sheet-search` use a 44×44px touch target; `sheetMode` renders one full-width field in the mobile sheet |
 | `StatCards`              | `src/modules/reservations/components/StatCards.tsx`              | 4 compact gradient cards and the status filter control, in DOM order: `Pending`, `Waiting`, `CHECKED`, `Total` |
 | `ReservationCard`        | `src/modules/reservations/components/ReservationCard.tsx`        | Mobile card: time left, guest/table/party/tags center, status right               |
-| `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table: Name, Time, People, Tag, Special request, Creator (credited `reservedBy`), Created At, Status, Actions |
-| `ReservationDetailModal` | `src/modules/reservations/components/ReservationDetailModal.tsx` | Read-only dialog (Guest/Reservation/Notes/Special Requests) + Check In; supports `hideFloorPlanAction` |
+| `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table: Name, Time, People, Tag, Notes, Creator (credited `reservedBy`), Created At, Status, Actions |
+| `ReservationDetailModal` | `src/modules/reservations/components/ReservationDetailModal.tsx` | Read-only dialog (Guest, Reservation and Notes panels) + Check In; supports `hideFloorPlanAction` |
 
 #### Filter component props (mobile sheet)
 
@@ -453,10 +453,13 @@ to `null`. Both contact fields live on `guestProfiles` only — no `email` or `p
 | `isCheckInPending`    | `boolean`                        | `false` | Disables Check In button while the mutation runs ("Checking In...")                                                            |
 | `hideFloorPlanAction` | `boolean`                        | `false` | Suppresses the left "view floor plan / assign" icon button. Used by `EventFloorPage` (`/operations/events/:eventId/floors/:floorId`) where the user is already on the floor; ReservationsPage usage unaffected |
 
+- Built from the shared `DetailsDialog`, `DetailSection` and `DetailRow` (`src/modules/app/components/`), with
+  `ReservationStatusPill` for the status. Footer: floor-plan/assign icon and Edit on the left, Close and Check on the right
+- The X button is named "Dismiss details" for screen readers, so it differs from the footer's Close
 - Check In button hidden for `checked_in` and `waiting` reservations
 - `waiting` reservations show "Not assigned" as the table value; the left action becomes the assign flow
 - `reservation` can be `null` (modal renders nothing until display data is ready)
-- **Check In is `variant='outlined'`** (`color='success'`, `startIcon` unchanged), matching the **Close** button beside it
+- **Check In is `variant='outlined'`** (`color='success'` with a light green fill), matching the **Close** button beside it
   in the same `DialogActions` row. It was `contained`, which made one filled green pill read as a heavier,
   higher-emphasis action than it is — Check In is the same UPDATE-gated status change as Edit, and it is disabled while
   pending. Every other control in that row (floor-plan/assign, Edit, Close) is outlined. A highlighted table uses the

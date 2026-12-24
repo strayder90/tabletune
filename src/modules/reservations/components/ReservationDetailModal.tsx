@@ -1,39 +1,30 @@
 import {useNavigate} from 'react-router-dom';
-import {
-    Box,
-    Button,
-    Chip,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Divider,
-    IconButton,
-    LinearProgress,
-    Stack,
-    Tooltip,
-    Typography,
-} from '@mui/material';
+import {Box, Button, Chip, Tooltip, Typography} from '@mui/material';
 import {
     AccessTimeOutlined,
     CalendarMonthOutlined,
     CheckCircleOutlined,
-    Close, DateRange,
     EditOutlined,
     EmailOutlined,
+    EventAvailableOutlined,
     LocalOfferOutlined,
     PeopleOutlined,
+    PersonAddAltOutlined,
     PersonOutlined,
     PhoneOutlined,
     TableRestaurantOutlined,
 } from '@mui/icons-material';
-import type {Theme} from '@mui/material';
 
-import {dialogPaperSx, dialogSlotProps} from '@constants';
+import DetailRow from '@modules/app/components/DetailRow';
+import DetailSection from '@modules/app/components/DetailSection';
+import DetailsDialog from '@modules/app/components/DetailsDialog';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
-import {formatDateTime} from '@utils/date-utils';
+import ReservationStatusPill from '@modules/reservations/components/ReservationStatusPill';
+import {detailCheckInButtonSx, detailCloseButtonSx} from '@modules/reservations/styles/reservationDetails.styles';
+import {isServiceReserved, TAG_COLORS, TAG_BG_COLORS} from '@modules/reservations/types';
 import type {ReservationDisplayData} from '@modules/reservations/types';
-import {STATUS_STYLE, TAG_COLORS, TAG_BG_COLORS} from '@modules/reservations/types';
+import {formatDateTime} from '@utils/date-utils';
+import {formButtonSx} from '@utils/mui/formButtonSx';
 
 /**
  * Read-only reservation detail.
@@ -49,7 +40,6 @@ interface ReservationDetailModalProps {
     onClose: () => void;
     onEdit?: () => void;
     onCheckIn?: (id: string) => void;
-    onAddForTable?: () => void;
     onAssignTable?: () => void;
     onViewTable?: () => void;
     errorMessage?: string;
@@ -71,34 +61,62 @@ interface ReservationDetailModalProps {
      * one.
      */
     canUpdateReservation?: boolean;
-    floorMapId?: string; // NEW — floor map doc ID for the reservation's event
+    /** Floor map of the reservation's event. */
+    floorMapId?: string;
 }
 
-function InfoRow({
-    label,
-    value,
-    icon: Icon,
-}: {
-    label: string;
-    value: string | React.ReactNode;
-    icon?: React.ElementType;
-}): React.JSX.Element {
+function ReservationDetails({reservation}: {reservation: ReservationDisplayData}) {
+    const {tag, partySize, notes} = reservation;
+
     return (
-        <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.5}}>
-            <Box sx={{display: 'flex', alignItems: 'center', gap: 0.8}}>
-                {Icon && <Icon sx={{fontSize: 16, color: 'text.disabled'}} />}
-                <Typography variant='caption' color='text.disabled'>
-                    {label}
+        <>
+            <DetailSection title='Guest'>
+                <DetailRow label='Name' Icon={PersonOutlined}>{reservation.guestName}</DetailRow>
+                <DetailRow label='Phone' Icon={PhoneOutlined}>{reservation.guestPhone}</DetailRow>
+                <DetailRow label='Email' Icon={EmailOutlined}>{reservation.guestEmail}</DetailRow>
+            </DetailSection>
+
+            <DetailSection title='Reservation'>
+                <DetailRow label='Date' Icon={CalendarMonthOutlined}>{reservation.date}</DetailRow>
+                <DetailRow label='Time' Icon={AccessTimeOutlined}>{reservation.time}</DetailRow>
+                <DetailRow label='Table' Icon={TableRestaurantOutlined}>
+                    {reservation.status === 'waiting'
+                        ? <Box component='span' sx={{color: 'warning.main', fontWeight: 600}}>Not assigned</Box>
+                        : reservation.tableLabel}
+                </DetailRow>
+                {tag && (
+                    <DetailRow label='Tag' Icon={LocalOfferOutlined}>
+                        <Chip
+                            label={tag}
+                            size='small'
+                            sx={{
+                                height: 22,
+                                fontSize: '0.7rem',
+                                fontWeight: 600,
+                                textTransform: 'uppercase',
+                                color: TAG_COLORS[tag] ?? 'statusDisabled',
+                                bgcolor: TAG_BG_COLORS[tag] ?? 'glassBackground',
+                            }}
+                        />
+                    </DetailRow>
+                )}
+                <DetailRow label='Party Size' Icon={PeopleOutlined}>{`${partySize} Guest${partySize !== 1 ? 's' : ''}`}</DetailRow>
+                <DetailRow label='Status' Icon={CheckCircleOutlined}>
+                    <ReservationStatusPill status={reservation.status} bookingType={reservation.bookingType} />
+                </DetailRow>
+                <DetailRow label='Creator' Icon={PersonAddAltOutlined}>{reservation.creatorName}</DetailRow>
+                <DetailRow label='Created at' Icon={EventAvailableOutlined}>{formatDateTime(reservation.createdAt)}</DetailRow>
+            </DetailSection>
+
+            <DetailSection title='Notes'>
+                <Typography
+                    variant='body2'
+                    sx={{py: 0.5, overflowWrap: 'anywhere', ...(notes ? {} : {color: 'textMuted', fontStyle: 'italic'})}}
+                >
+                    {notes || 'No notes'}
                 </Typography>
-            </Box>
-            {typeof value === 'string' ? (
-                <Typography variant='caption' color='text.primary' sx={{textAlign: 'right'}}>
-                    {value}
-                </Typography>
-            ) : (
-                value
-            )}
-        </Box>
+            </DetailSection>
+        </>
     );
 }
 
@@ -108,7 +126,6 @@ function ReservationDetailModal({
     onClose,
     onEdit,
     onCheckIn,
-    onAddForTable,
     onAssignTable,
     onViewTable,
     errorMessage,
@@ -124,14 +141,14 @@ function ReservationDetailModal({
 
     if (!reservation) return <></>;
 
-    const statusKey = reservation.status as keyof typeof STATUS_STYLE;
-    const serviceReserved = reservation.bookingType === 'service' && ['confirmed', 'pending', 'arrived', 'waiting'].includes(statusKey);
-    const statusStyle = serviceReserved
-        ? {label: 'Reserved', dot: '#3b82f6', bg: 'rgba(59, 130, 246, 0.12)'}
-        : STATUS_STYLE[statusKey] ?? STATUS_STYLE.pending;
-    const isCheckedIn = statusKey === 'checked_in';
-    const isWaitList = statusKey === 'waiting';
-    const StatusIcon = isCheckedIn ? CheckCircleOutlined : AccessTimeOutlined;
+    const isCheckedIn = reservation.status === 'checked_in';
+    const isWaitList = reservation.status === 'waiting';
+    const isService = reservation.bookingType === 'service';
+    const canCheckIn = isService
+        ? isServiceReserved(reservation.status, reservation.bookingType) && Boolean(reservation.tableId)
+        : !isCheckedIn && !isWaitList;
+    const showFloorPlanAction = !hideFloorPlanAction &&
+        (onViewTable || (canUpdateReservation && (onAssignTable || isWaitList || Boolean(reservation.tableId && floorMapId))));
 
     const handleViewFloorPlan = () => {
         if (onViewTable) {
@@ -163,247 +180,81 @@ function ReservationDetailModal({
         navigate(`/operations/reservations/${reservation.eventId}/floors/${floorMapId}/tables/${tableId}/edit`);
     };
 
-    return (
-        <Dialog
-            open={open}
-            onClose={() => {
-                if (!isCheckInPending) onClose();
-            }}
-            maxWidth='xs'
-            fullWidth
-            slotProps={{
-                ...dialogSlotProps,
-                paper: {
-                    sx: (theme: Theme) => ({
-                        ...dialogPaperSx(theme),
-                        borderRadius: 2,
-                        bgcolor: 'background.paper',
-                        maxHeight: {xs: '75dvh', sm: 'none'},
-                        m: {xs: 1, sm: 2},
-                    }),
-                },
-            }}
-        >
-            {isCheckInPending && (
-                <LinearProgress sx={{position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10}} />
+    // Floor plan and Edit stay on the left, Close and Check on the right.
+    const actions = (
+        <>
+            {showFloorPlanAction && (
+                <Tooltip
+                    title={!onViewTable && (onAssignTable || isWaitList) ? 'Assign reservation to a table' : 'View table on a floor.'}
+                    arrow
+                    placement='top-end'
+                >
+                    <Button
+                        variant='outlined'
+                        color={isWaitList ? 'warning' : 'primary'}
+                        onClick={handleViewFloorPlan}
+                        {...(onViewTable ? {'aria-label': isService ? 'View table on floor' : 'View table on a floor'} : onAssignTable ? {'aria-label': 'Assign table'} : {})}
+                        disabled={isCheckInPending}
+                        size='small'
+                        sx={{...(isWaitList ? formButtonSx : detailCloseButtonSx), minWidth: 44, px: 1, mr: onEdit ? 0 : 'auto'}}
+                    >
+                        <TableRestaurantOutlined sx={{fontSize: 22}} />
+                    </Button>
+                </Tooltip>
             )}
-            <DialogTitle>
-                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between'}}>
-                    <Typography variant='h6' sx={{fontWeight: 400}}>
-                        Reservation Details
-                    </Typography>
-                    <IconButton
-                        onClick={onClose}
-                        size='small'
-                        disabled={isCheckInPending}
-                        sx={{color: 'text.secondary'}}
-                    >
-                        <Close fontSize='small' />
-                    </IconButton>
-                </Box>
-            </DialogTitle>
-            <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-            <DialogContent>
-                <Stack spacing={1.5}>
-                    {errorMessage && <ErrorBanner message={errorMessage} onClose={onErrorClose} resetKey={errorRevision} />}
-                    {/* Guest Section */}
-                    <Box>
-                        <Typography variant='overline' sx={{fontSize: '0.65rem', color: 'text.disabled', mb: 0.5, display: 'block'}}>
-                            Guest
-                        </Typography>
-                        <Stack spacing={0.25}>
-                            <InfoRow label='Name' value={reservation.guestName} icon={PersonOutlined} />
-                            <InfoRow label='Phone' value={reservation.guestPhone} icon={PhoneOutlined} />
-                            <InfoRow label='Email' value={reservation.guestEmail} icon={EmailOutlined} />
-                        </Stack>
+            {onEdit && (
+                <Button
+                    variant='outlined'
+                    color='warning'
+                    onClick={onEdit}
+                    disabled={isCheckInPending}
+                    aria-label='Edit reservation'
+                    size='small'
+                    sx={{...formButtonSx, px: {xs: 1.5, sm: 2}, mr: 'auto'}}
+                >
+                    <EditOutlined sx={{fontSize: 18, mr: 1}} />
+                    <Box component='span' sx={{display: {sm: 'inline'}}}>
+                        Edit
                     </Box>
-
-                    <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-
-                    {/* Reservation Section */}
-                    <Box>
-                        <Typography variant='overline' sx={{fontSize: '0.65rem', color: 'text.disabled', mb: 0.5, display: 'block'}}>
-                            Reservation
-                        </Typography>
-                        <Stack spacing={0.25}>
-                            <InfoRow label='Date' value={reservation.date} icon={CalendarMonthOutlined} />
-                            <InfoRow label='Time' value={reservation.time} icon={AccessTimeOutlined} />
-                            <InfoRow
-                                label='Table'
-                                icon={TableRestaurantOutlined}
-                                value={
-                                    isWaitList ? (
-                                        <Typography variant='body2' sx={{color: '#FF9800', fontWeight: 600, textAlign: 'right'}}>
-                                            Not assigned
-                                        </Typography>
-                                    ) : (
-                                        reservation.tableLabel
-                                    )
-                                }
-                            />
-                            {reservation.tag && (
-                                <InfoRow
-                                    label='Tag'
-                                    icon={LocalOfferOutlined}
-                                    value={
-                                        <Chip
-                                            label={reservation.tag}
-                                            size='small'
-                                            sx={{
-                                                height: 20,
-                                                fontSize: '0.6rem',
-                                                fontWeight: 600,
-                                                textTransform: 'uppercase',
-                                                color: TAG_COLORS[reservation.tag] || '#9E9E9E',
-                                                bgcolor: TAG_BG_COLORS[reservation.tag] || 'rgba(158, 158, 158, 0.10)',
-                                                '& .MuiChip-label': {px: 0.75},
-                                            }}
-                                        />
-                                    }
-                                />
-                            )}
-                            <InfoRow label='Party Size' value={`${reservation.partySize} Guest${reservation.partySize !== 1 ? 's' : ''}`} icon={PeopleOutlined} />
-                            <InfoRow
-                                label='Status'
-                                icon={StatusIcon}
-                                value={
-                                    <Box
-                                        sx={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: 0.5,
-                                            px: 1,
-                                            py: 0.25,
-                                            borderRadius: 1,
-                                            bgcolor: statusStyle.bg,
-                                        }}
-                                    >
-                                        <Box sx={{width: 6, height: 6, borderRadius: '50%', bgcolor: statusStyle.dot}} />
-                                        <Typography variant='caption' sx={{fontWeight: 600, fontSize: '0.65rem', color: statusStyle.dot, textTransform: 'uppercase', lineHeight: 1.5}}>
-                                            {statusStyle.label}
-                                        </Typography>
-                                    </Box>
-                                }
-                            />
-                            <InfoRow label='Creator' value={`${reservation.creatorName}`} icon={PeopleOutlined} />
-                            <InfoRow label='Created at' value={`${formatDateTime(reservation.createdAt)}`} icon={DateRange} />
-                        </Stack>
-                    </Box>
-
-                    <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-
-                    {/* Special Requests Section */}
-                    <Box>
-                        <Typography variant='overline' sx={{fontSize: '0.65rem', color: 'text.disabled', mb: 0.5, display: 'block'}}>
-                            Special Requests
-                        </Typography>
-                        {reservation.notes ? (
-                            <Typography variant='body2' sx={{color: 'text.secondary', fontSize: '0.85rem'}}>
-                                {reservation.notes}
-                            </Typography>
-                        ) : (
-                            <Typography variant='body2' sx={{color: 'rgba(255,255,255,0.25)', fontStyle: 'italic', fontSize: '0.85rem'}}>
-                                No special requests
-                            </Typography>
-                        )}
-                    </Box>
-                </Stack>
-            </DialogContent>
-            <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-            <DialogActions sx={{
-                px: 3,
-                pb: 2,
-                pt: 1.5,
-                borderTop: '1px solid',
-                borderColor: 'rgba(255, 255, 255, 0.22)',
-            }}>
-                {onAddForTable && <Button onClick={onAddForTable} disabled={isCheckInPending}>Add reservation</Button>}
-                {/* Footer layout: [floor-plan/assign (mr:auto → left)] [Edit (mr:auto → left)] ... [Close] [Check In (right)]
-                    Check In is OUTLINED, like Close and Edit beside it — one contained
-                    green pill among three outlined controls read as a different,
-                    higher-emphasis action than it is (it is the same UPDATE-gated
-                    status change as Edit, and it stays disabled while pending). */}
-                {!hideFloorPlanAction && (onViewTable || (canUpdateReservation && (onAssignTable || isWaitList || Boolean(reservation.tableId && floorMapId)))) && (
-                    <Tooltip
-                        title={onViewTable ? 'View table on a floor.' : onAssignTable || isWaitList ? 'Assign reservation to a table' : 'View table on a floor.'}
-                        arrow
-                        placement='top-end'
-                    >
-                        <Button
-                            variant='outlined'
-                            onClick={handleViewFloorPlan}
-                            {...(onViewTable ? {'aria-label': reservation.bookingType === 'service' ? 'View table on floor' : 'View table on a floor'} : onAssignTable ? {'aria-label': 'Assign table'} : {})}
-                            disabled={isCheckInPending}
-                            size='small'
-                            sx={{
-                                mr: 'auto',
-                                ml: 0.5,
-                                minWidth: 44,
-                                px: 1,
-                                py: 0.5,
-                                textTransform: 'none',
-                                fontWeight: 600,
-                                borderColor: isWaitList ? '#FF9800' : 'rgba(255,255,255,0.5)',
-                                color: isWaitList ? '#FF9800' : 'text.secondary',
-                                '&:hover': {
-                                    borderColor: isWaitList ? '#FFB74D' : 'primary.main',
-                                    color: isWaitList ? '#FFB74D' : 'primary.main',
-                                    bgcolor: isWaitList ? 'rgba(255, 152, 0, 0.08)' : 'action.hover',
-                                },
-                            }}
-                        >
-                            <TableRestaurantOutlined sx={{fontSize: 22}} />
-                        </Button>
-                    </Tooltip>
-                )}
-                {onEdit && (
-                    <Button
-                        variant='outlined'
-                        onClick={onEdit}
-                        disabled={isCheckInPending}
-                        aria-label='Edit reservation'
-                        size='small'
-                        sx={{
-                            mr: 'auto',
-                            minWidth: 44,
-                            px: 1.5,
-                            textTransform: 'none',
-                            fontWeight: 600,
-                            gap: {sm: 1},
-                            borderColor: '#FF9800',
-                            color: '#FF9800',
-                            '&:hover': {
-                                borderColor: '#FFB74D',
-                                color: '#FFB74D',
-                                bgcolor: 'rgba(255, 152, 0, 0.08)',
-                            },
-                        }}
-                    >
-                        <EditOutlined sx={{fontSize: 15, mr: 1}} />
-                        <Box component='span' sx={{display: {sm: 'inline'}}}>
-                            Edit
-                        </Box>
-                    </Button>
-                )}
-                <Button size='small' onClick={onClose} variant='outlined' disabled={isCheckInPending} sx={{textTransform: 'none', fontWeight: 600}}>
-                    Close
                 </Button>
-                {onCheckIn && (reservation.bookingType === 'service'
-                    ? serviceReserved && Boolean(reservation.tableId) : !isCheckedIn && !isWaitList) && (
-                    <Button
-                        onClick={() => onCheckIn(reservation.id)}
-                        variant='outlined'
-                        color='success'
-                        size='small'
-                        disabled={isCheckInPending}
-                        startIcon={<CheckCircleOutlined />}
-                        sx={{textTransform: 'none', fontWeight: 400}}
-                    >
-                        {isCheckInPending ? 'Checking...' : 'Check'}
-                    </Button>
-                )}
-            </DialogActions>
-        </Dialog>
+            )}
+            <Button
+                size='small'
+                onClick={onClose}
+                variant='outlined'
+                disabled={isCheckInPending}
+                sx={{...detailCloseButtonSx, px: {xs: 1.5, sm: 3}}}
+            >
+                Close
+            </Button>
+            {onCheckIn && canCheckIn && (
+                <Button
+                    onClick={() => onCheckIn(reservation.id)}
+                    variant='outlined'
+                    color='success'
+                    size='small'
+                    disabled={isCheckInPending}
+                    startIcon={<CheckCircleOutlined />}
+                    sx={{...detailCheckInButtonSx, px: {xs: 1.5, sm: 2}}}
+                >
+                    {isCheckInPending ? 'Checking...' : 'Check'}
+                </Button>
+            )}
+        </>
+    );
+
+    return (
+        <DetailsDialog
+            open={open}
+            title='Reservation Details'
+            closeLabel='Dismiss details'
+            busy={isCheckInPending}
+            onClose={onClose}
+            actions={actions}
+        >
+            {errorMessage && <ErrorBanner message={errorMessage} onClose={onErrorClose} resetKey={errorRevision} />}
+            <ReservationDetails reservation={reservation} />
+        </DetailsDialog>
     );
 }
 

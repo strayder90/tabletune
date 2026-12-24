@@ -247,6 +247,24 @@ describe('RestaurantFloorPage', () => {
         expect(screen.getByText('Booking for table')).toBeTruthy();
     });
 
+    test('lists every booking of a table and acts on the chosen one', () => {
+        const booking = {bookingType: 'service', tableId: 'table', guestId: 'guest', serviceDate: '2026-01-15', guestsCount: 2};
+        mocks.bookings = [
+            {...booking, id: 'seated', status: 'checked_in', startsAt: '2026-01-15T12:00:00Z', endsAt: '2026-01-15T13:00:00Z'},
+            {...booking, id: 'later', status: 'confirmed', startsAt: '2026-01-15T18:00:00Z', endsAt: '2026-01-15T19:00:00Z'},
+        ];
+        renderFloor('/operations/reservations/floor/floor/tables/table/details?date=2026-01-15');
+
+        expect(screen.getByText('Checked In')).toBeInTheDocument();
+        expect(screen.getByText('Reserved')).toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Check in'}));
+        expect(mocks.update).toHaveBeenCalledWith({reservationId: 'later', data: {status: 'checked_in'}});
+
+        fireEvent.click(screen.getAllByRole('button', {name: 'Edit'})[1]);
+        expect(screen.getByTestId('location')).toHaveTextContent('/tables/table/reservations/later/edit');
+    });
+
     test('does not open a create form for a read-only operator', () => {
         mocks.can.mockReturnValue(false);
         renderFloor();

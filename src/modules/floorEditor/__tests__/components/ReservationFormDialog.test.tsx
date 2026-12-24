@@ -835,7 +835,7 @@ describe('ReservationFormDialog', () => {
 
         expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
 
-        fireEvent.change(screen.getByLabelText(/Special request/), {target: {value: 'Window seat'}});
+        fireEvent.change(screen.getByLabelText('Notes'), {target: {value: 'Window seat'}});
         await clickSave();
 
         await waitFor(() => {
@@ -1504,7 +1504,7 @@ describe('ReservationFormDialog', () => {
         renderDialog();
 
         fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: ''}});
-        fireEvent.change(screen.getByLabelText(/Special request/), {target: {value: 'note'}});
+        fireEvent.change(screen.getByLabelText('Notes'), {target: {value: 'note'}});
 
         expect(await screen.findByText('Required field')).toBeInTheDocument();
         expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
