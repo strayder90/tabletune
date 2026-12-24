@@ -394,7 +394,7 @@ instances per viewport is unchanged.
 | `EventSelector`          | `src/modules/reservations/components/EventSelector.tsx`          | Dropdown to pick event (MUI menu by default; `native` renders a real `<select>` in the mobile sheet); shows relative day labels (Today/Tomorrow/This Week/date) |
 | `ReservationSearch`      | `src/modules/reservations/components/ReservationSearch.tsx`      | Search field — legacy mobile/desktop fields; every field shows one small end `ClearRounded` `IconButton` only when the value is non-empty and calls `onChange('')`; the desktop variant is compact, while `search-mobile` and `reservations-sheet-search` use a 44×44px touch target; `sheetMode` renders one full-width field in the mobile sheet |
 | `StatCards`              | `src/modules/reservations/components/StatCards.tsx`              | 4 compact gradient cards and the status filter control, in DOM order: `Pending`, `Waiting`, `CHECKED`, `Total` |
-| `ReservationCard`        | `src/modules/reservations/components/ReservationCard.tsx`        | Mobile card: time left, guest/table/party/tags center, status right               |
+| `ReservationCard`        | `src/modules/reservations/components/ReservationCard.tsx`        | Mobile card: time block, guest name and date (and table for a restaurant booking), Tag ("None" when empty) and Reserved by rows, guests and status at the bottom |
 | `ReservationTable`       | `src/modules/reservations/components/ReservationTable.tsx`       | Desktop table: Name, Time, People, Tag, Notes, Creator (credited `reservedBy`), Created At, Status, Actions |
 | `ReservationDetailModal` | `src/modules/reservations/components/ReservationDetailModal.tsx` | Read-only dialog (Guest, Reservation and Notes panels) + Check In; supports `hideFloorPlanAction` |
 
@@ -570,7 +570,7 @@ and the page returns to the status-filtered list.
 
 - Dark theme with radial-gradient background matching other operations pages
 - Status badges: free=#9E9E9E, reserved=#3b82f6, occupied=#FF9800
-- Cards use same border/shadow/hover pattern as EventCard
+- `ReservationCard` and `EventCard` share `CardFrame`, `CardMeta` and `CardMenu` (`src/modules/app/components/`)
 - Tags derived from GuestProfile.tags + keyword detection in notes (Birthday, Walk-in, Special Request)
 - Guest data resolved via guestLookup map built from organization-wide guest query
 

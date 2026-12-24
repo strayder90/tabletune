@@ -91,10 +91,19 @@ describe('ReservationCard', () => {
         expect(screen.getByText('VIP')).toBeInTheDocument();
     });
 
-    test('does not render tag section when tag is null', () => {
+    test('says None when the reservation has no tag', () => {
         renderReservationCard(mockReservationNoTag);
 
+        expect(screen.getByText('None')).toBeInTheDocument();
         expect(screen.queryByText('VIP')).not.toBeInTheDocument();
+    });
+
+    test('shows the date and who reserved it', () => {
+        renderReservationCard();
+
+        expect(screen.getByText('15/06/2026')).toBeInTheDocument();
+        expect(screen.getByText('Reserved by')).toBeInTheDocument();
+        expect(screen.getByText('Alice')).toBeInTheDocument();
     });
 
     test('calls onClick when clicked', () => {
@@ -128,6 +137,20 @@ describe('ReservationCard', () => {
             </ThemeProvider>
         );
     }
+
+    test('using the menu does not open the reservation behind it', () => {
+        const onClick = vi.fn();
+        render(
+            <ThemeProvider>
+                <ReservationCard reservation={mockReservation} onClick={onClick} onEdit={vi.fn()} />
+            </ThemeProvider>
+        );
+
+        fireEvent.click(screen.getByLabelText('Actions for John Doe'));
+        fireEvent.click(screen.getByText('Edit'));
+
+        expect(onClick).not.toHaveBeenCalled();
+    });
 
     test('given only onEdit, when the menu opens, then Edit is offered and Delete is not', () => {
         const onEdit = vi.fn();

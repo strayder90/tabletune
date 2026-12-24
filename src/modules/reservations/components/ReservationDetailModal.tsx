@@ -1,5 +1,5 @@
 import {useNavigate} from 'react-router-dom';
-import {Box, Button, Chip, Tooltip, Typography} from '@mui/material';
+import {Box, Button, Tooltip, Typography} from '@mui/material';
 import {
     AccessTimeOutlined,
     CalendarMonthOutlined,
@@ -20,8 +20,9 @@ import DetailSection from '@modules/app/components/DetailSection';
 import DetailsDialog from '@modules/app/components/DetailsDialog';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
 import ReservationStatusPill from '@modules/reservations/components/ReservationStatusPill';
+import ReservationTagChip from '@modules/reservations/components/ReservationTagChip';
 import {detailCheckInButtonSx, detailCloseButtonSx} from '@modules/reservations/styles/reservationDetails.styles';
-import {isServiceReserved, TAG_COLORS, TAG_BG_COLORS} from '@modules/reservations/types';
+import {isServiceReserved} from '@modules/reservations/types';
 import type {ReservationDisplayData} from '@modules/reservations/types';
 import {formatDateTime} from '@utils/date-utils';
 import {formButtonSx} from '@utils/mui/formButtonSx';
@@ -86,18 +87,7 @@ function ReservationDetails({reservation}: {reservation: ReservationDisplayData}
                 </DetailRow>
                 {tag && (
                     <DetailRow label='Tag' Icon={LocalOfferOutlined}>
-                        <Chip
-                            label={tag}
-                            size='small'
-                            sx={{
-                                height: 22,
-                                fontSize: '0.7rem',
-                                fontWeight: 600,
-                                textTransform: 'uppercase',
-                                color: TAG_COLORS[tag] ?? 'statusDisabled',
-                                bgcolor: TAG_BG_COLORS[tag] ?? 'glassBackground',
-                            }}
-                        />
+                        <ReservationTagChip tag={tag} />
                     </DetailRow>
                 )}
                 <DetailRow label='Party Size' Icon={PeopleOutlined}>{`${partySize} Guest${partySize !== 1 ? 's' : ''}`}</DetailRow>

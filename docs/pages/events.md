@@ -200,7 +200,8 @@ Rendered via the shared `PageHeader` component; the shell, header rhythm, and sc
 
 ### EventCard Layout
 
-Same on phones and desktop (`EventCard`, with `EventCardMenu`, `EventCategoryPicker` and `EventCardDetail`). The status
+Same on phones and desktop (`EventCard`, with `EventCardMenu`, `EventCategoryPicker` and `EventCardDetail`, on the shared `CardFrame`,
+`CardMeta` and `CardMenu`). The status
 colour draws the left edge and the status badge.
 
 - **Top:** date block (month and day; red when an active event is in the past), name, date and start time, entry price (no

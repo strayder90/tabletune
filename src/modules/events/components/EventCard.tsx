@@ -1,4 +1,3 @@
-import type {ReactNode} from 'react';
 import {Box, Divider, Stack, Typography} from '@mui/material';
 import {
     AccessTimeRounded,
@@ -17,6 +16,8 @@ import {alpha} from '@mui/material/styles';
 
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
+import CardFrame from '@modules/app/components/CardFrame';
+import CardMeta from '@modules/app/components/CardMeta';
 import EventCardDetail from '@modules/events/components/EventCardDetail';
 import EventCardMenu from '@modules/events/components/EventCardMenu';
 import EventCategoryPicker from '@modules/events/components/EventCategoryPicker';
@@ -31,16 +32,6 @@ const STATUS_ICONS: Record<EventDisplayStatus, SvgIconComponent> = {
     cancelled: CancelOutlined,
     completed: TaskAltRounded,
 };
-
-/** Small icon with text, for the lines under the event name. */
-function MetaItem({Icon, children}: {Icon: SvgIconComponent; children: ReactNode}) {
-    return (
-        <Stack direction='row' spacing={0.75} sx={{alignItems: 'center', color: 'text.secondary'}}>
-            <Icon sx={{fontSize: 17}} />
-            <Typography variant='body2' noWrap>{children}</Typography>
-        </Stack>
-    );
-}
 
 function EventCard({
     event, savingCategory = false, onClick, onEdit, onSetActive, onDelete, onCategoryChange,
@@ -59,41 +50,7 @@ function EventCard({
     const StatusIcon = STATUS_ICONS[event.status];
 
     return (
-        <Box
-            onClick={onClick}
-            sx={{
-                position: 'relative',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 1.5,
-                p: 2,
-                pl: 2.5,
-                overflow: 'hidden',
-                borderRadius: '20px',
-                border: 1,
-                borderColor: alpha(statusColor, 0.28),
-                bgcolor: 'backgroundSurface',
-                boxShadow: `0 8px 24px ${alpha(statusColor, 0.08)}`,
-                cursor: onClick ? 'pointer' : 'default',
-                transition: 'transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease',
-                WebkitTapHighlightColor: 'transparent',
-                '&::before': {
-                    content: '""',
-                    position: 'absolute',
-                    inset: '0 auto 0 0',
-                    width: 4,
-                    bgcolor: statusColor,
-                    boxShadow: `0 0 8px ${alpha(statusColor, 0.3)}`,
-                },
-                ...(onClick && {
-                    '&:hover': {
-                        transform: 'translateY(-2px)',
-                        borderColor: statusColor,
-                        boxShadow: `0 12px 32px ${alpha(statusColor, 0.16)}`,
-                    },
-                }),
-            }}
-        >
+        <CardFrame accentColor={statusColor} onClick={onClick}>
             <Stack direction='row' spacing={1.75}>
                 <Stack
                     data-testid='event-date-block'
@@ -146,19 +103,19 @@ function EventCard({
                                 '& > *': {px: 1.5, borderLeft: 1, borderColor: 'borderLight'},
                             }}
                         >
-                            <MetaItem Icon={CalendarTodayRounded}>{event.dateTime}</MetaItem>
-                            <MetaItem Icon={AccessTimeRounded}>{event.startTime}</MetaItem>
+                            <CardMeta Icon={CalendarTodayRounded}>{event.dateTime}</CardMeta>
+                            <CardMeta Icon={AccessTimeRounded}>{event.startTime}</CardMeta>
                         </Stack>
                     </Box>
                     <Box sx={{mt: 0.75}}>
-                        <MetaItem Icon={ConfirmationNumberOutlined}>
+                        <CardMeta Icon={ConfirmationNumberOutlined}>
                             Entry Price:{' '}
                             <Box component='span' sx={{fontWeight: 600, color: 'text.primary'}}>{event.entryPrice}</Box>
-                        </MetaItem>
+                        </CardMeta>
                     </Box>
                     {event.isActive && (
                         <Stack direction='row' spacing={1} sx={{alignItems: 'center', mt: 0.75}}>
-                            <MetaItem Icon={FlagOutlined}>Status</MetaItem>
+                            <CardMeta Icon={FlagOutlined}>Status</CardMeta>
                             <Stack
                                 direction='row'
                                 spacing={0.75}
@@ -219,7 +176,7 @@ function EventCard({
                     <Typography sx={{fontSize: '0.78rem', fontWeight: 600}}>{statusDisplayLabels[event.status]}</Typography>
                 </Stack>
             </Stack>
-        </Box>
+        </CardFrame>
     );
 }
 
