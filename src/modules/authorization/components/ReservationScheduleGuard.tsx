@@ -1,6 +1,7 @@
 import {Navigate, Outlet, useLocation} from 'react-router-dom';
-import {Alert, Button} from '@mui/material';
+import {Button} from '@mui/material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 
@@ -8,7 +9,7 @@ function ReservationScheduleGuard() {
     const {activeEvent, canOpenSchedule, isResolved, error, retry} = useReservationMode();
     const {pathname} = useLocation();
 
-    if (error) return <Alert severity='error' action={<Button onClick={retry}>Retry</Button>}>Unable to load venue reservation settings.</Alert>;
+    if (error) return <AppBanner severity='error' sx={{m: 2}} action={<Button onClick={retry}>Retry</Button>}>Unable to load venue reservation settings.</AppBanner>;
 
     if (!isResolved) return <LoadingSpinner />;
 

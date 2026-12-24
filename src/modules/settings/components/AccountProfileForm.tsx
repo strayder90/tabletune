@@ -1,5 +1,6 @@
-import {Alert, Box, Button, Card, CardContent, CircularProgress, Stack, TextField, Typography} from '@mui/material';
+import {Box, Button, Card, CardContent, CircularProgress, Stack, TextField, Typography} from '@mui/material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import {useAccountForm} from '@modules/settings/hooks/useAccountForm';
 import {
     settingsActionBarSx,
@@ -78,8 +79,8 @@ function AccountProfileForm({user}: AccountProfileFormProps): React.JSX.Element 
                             helperText={errors.phone?.message ?? PHONE_HELP_TEXT}
                         />
 
-                        {submitError && <Alert severity='error'>{submitError}</Alert>}
-                        {isSaved && <Alert severity='success'>Profile updated.</Alert>}
+                        {submitError && <AppBanner severity='error'>{submitError}</AppBanner>}
+                        {isSaved && <AppBanner severity='success'>Profile updated.</AppBanner>}
 
                         <Box sx={settingsActionBarSx}>
                             <Button

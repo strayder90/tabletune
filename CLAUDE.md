@@ -136,7 +136,10 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 - Every data view handles loading, error with retry, empty and success. Page loading is the same header plus
   `<LoadingSpinner />`; no skeletons. Submitting dialogs show a top `LinearProgress`.
 - Reuse `ConfirmDialogShell`, `FormDialogTitle`, `EntityFormActions`, `DataTable`, `SearchInput`, `StatusBadge`,
-  `ErrorBanner`, `PageLoadError` and `dialogSlotProps` before writing new ones.
+  `PageLoadError` and `dialogSlotProps` before writing new ones.
+- **Every alert or banner is `AppBanner`** (`app/components/AppBanner.tsx`, `severity` error, success, warning or info), or
+  one built on it: `ErrorBanner`, `SuccessBanner`, `PageInfoBanner`. This is mandatory, also inside a `Snackbar` or dialog.
+  Never use MUI's `Alert` or restyle a banner locally; ESLint rejects the import.
 - **Most dialogs are routes** (`/venues/add`, `/venues/:venueId/edit`). For a new one, add the route, add its path to
   `DIALOG_PATHS` in `RouteHistoryProvider.tsx`, and close it with `useCloseRouteDialog(fallback)`.
 - MUI 9: `<Grid size={{xs: 12, md: 6}}>`, not `<Grid item>`; `slotProps`, not `PaperProps`.
@@ -144,7 +147,7 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 ### Forms
 
 - React Hook Form + Zod 4, with `zodResolver` from `@utils/zodResolver` (`@hookform/resolvers` is not installed).
-- Validate on submit and set `noValidate`; don't add `onBlur` validation. Server errors go in an `<Alert>`.
+- Validate on submit and set `noValidate`; don't add `onBlur` validation. Server errors go in an `ErrorBanner`.
 - In edit mode, Save stays disabled until something changes.
 - Keep a dialog's `open` separate from its edited entity, and don't clear the entity on close, or the title flashes to
   "Create" during the exit animation.

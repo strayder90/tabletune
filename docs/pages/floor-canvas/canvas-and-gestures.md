@@ -29,7 +29,7 @@ type UseCanvasZoomReturn = {
     setZoom: (newScale: number) => void;
     relativeZoom: number;
     /** Direct position update by delta (screen pixels). Position clamped to panBoundsConfig.
-     *  Used by right-click drag and programmatic controls (zoom buttons). */
+     *  Used by programmatic controls (zoom buttons). */
     updatePanBy: (deltaX: number, deltaY: number) => void;
     /** Shared mutable transform state — single source of truth during gestures.
      *  Touch handlers write directly to this ref (no React state batching). */
@@ -100,7 +100,6 @@ operation — it adds to the existing position rather than computing an absolute
 Used by:
 
 - **Programmatic zoom buttons** — Zoom In/Out/Fit in toolbar
-- **Right-click drag** — delta from `mousemove` screen position differences
 
 > **Note:** Touch gestures no longer use `updatePanBy`. Touch handlers in `FloorCanvas.tsx` write directly to
 > `transformRef.current` and call `commitTransform()` on gesture end. This bypasses React state batching for 60fps
@@ -195,7 +194,7 @@ export function useContainerSize(): ContainerSize & {ref: React.RefCallback<HTML
 | **Zoom out**               | `newScale = Math.max(prevScale * 0.9, 0.1)`                                            |
 | **Clamp range**            | `[0.1 — 2.0]` (10% to 200%)                                                            |
 | **Pan (left-drag)**        | Konva built-in `draggable` on Stage                                                    |
-| **Pan (right-click drag)** | Native `mousedown`/`mousemove`/`mouseup` on container; delta applied via `updatePanBy` |
+| **Pan (right/middle drag)** | Floor editor only: `useButtonPan`, written directly to `transformRef`                 |
 | **Bounded pan**            | `clampPanBounds` on wheel zoom and drag end                                            |
 | **Centering**              | When room fits viewport, position auto-centers                                         |
 | **Cursor**                 | `grab` (idle) → `grabbing` (any drag active) → `default` (table drag/preview)          |
@@ -228,10 +227,10 @@ Container Box
   ├── touchstart         ← passive: false, set stage.draggable(false), start pan/pinch/double-tap detection
   ├── touchmove          ← passive: false, apply pan delta or pinch-zoom-and-pan
   ├── touchend           ← clampAndCommit(), restore stage.draggable(true), handle 2→1 finger transition
-  ├── mousedown          ← button: 2 detection for right-click drag
-  ├── mousemove          ← apply right-click drag delta
-  ├── contextmenu        ← preventDefault() to suppress browser context menu
-  └── (window) mouseup   ← end right-click drag
+  ├── mousedown          ← capture phase, right or middle button: start panning (floor editor)
+  ├── (window) mousemove ← apply the pan delta
+  ├── (window) mouseup   ← end panning
+  └── (window) contextmenu ← preventDefault() over the canvas and right after a pan
 ```
 
 ---
@@ -392,30 +391,16 @@ touchstart (1 touch, second within 300ms)
   → reset lastTapTime to 0 (prevents re-trigger)
 ```
 
-### Right-Click Drag Pan
+### Right and Middle Button Pan
 
-Desktop right-click drag provides an alternative pan mechanism when the Konva Stage `draggable` might be disabled
-(e.g., during table interaction or in `tableClickable` mode). It uses native mouse events with `e.button === 2`
-detection. Unlike touch handlers, right-click drag uses `updatePanBy` from `useCanvasZoom` (goes through React state
-batching, acceptable for desktop performance):
+In the floor editor the left button selects, so `useButtonPan` moves the floor while the right or middle button is held.
 
-```
-mousedown (button: 2)
-  → e.preventDefault()
-  → set isRightDragging = true
-  → store mouse position
-
-mousemove (while right-dragging)
-  → compute delta from previous position
-  → updatePanBy(deltaX, deltaY)
-  → update lastMousePos
-
-mouseup
-  → set isRightDragging = false
-
-contextmenu
-  → e.preventDefault() → suppress browser context menu
-```
+- `mousedown` is caught in the capture phase and stopped, because Konva would read it as a click or an object drag. A pan
+  can therefore start anywhere, including on a table, and never selects or moves anything.
+- `mousemove` writes the delta to `transformRef` and the stage. React hears about it once, through `clampAndCommit()`, when
+  the button is released.
+- A move without the button held ends the pan: the button was released outside the window.
+- The browser's context menu stays closed over the canvas, and for a moment after a pan that ended outside it.
 
 ### Event Cleanup
 
@@ -438,8 +423,8 @@ useEffect(() => {
 }, [handleTouchStart, handleTouchMove, handleTouchEnd]);
 ```
 
-Right-click drag listeners use the same cleanup pattern with `mousedown`/`mousemove`/`contextmenu`/`mouseup`. The
-`mouseup` listener is attached to `window` to ensure the drag ends even if the mouse leaves the canvas area.
+`useButtonPan` cleans up the same way. Its `mousemove` and `mouseup` listeners are on `window`, so a pan goes on and ends
+properly when the mouse leaves the canvas.
 
 ---
 

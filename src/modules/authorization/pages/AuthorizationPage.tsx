@@ -1,9 +1,10 @@
 import React, {useEffect, useState} from 'react';
-import {Alert, CircularProgress, IconButton, InputAdornment} from '@mui/material';
+import {CircularProgress, IconButton, InputAdornment} from '@mui/material';
 import {Visibility, VisibilityOff} from '@mui/icons-material';
 import {useNavigate} from 'react-router-dom';
 import {z} from 'zod';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import ErrorState from '@modules/app/components/ErrorState';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {loginSchema, type LoginFormValues} from '@modules/authorization/forms/loginSchema';
@@ -136,30 +137,12 @@ function AuthorizationPage(): React.JSX.Element {
     return (
         <Form onSubmit={handleSubmit(onSubmit)} noValidate>
             {serverError ?
-                <Alert
+                <AppBanner
                     severity='error'
-                    sx={(t) => ({
-                        width: '100%',
-                        m: 1,
-                        borderRadius: 2,
-                        color: 'text.primary',
-                        border: '1px solid',
-                        borderColor: 'rgba(239, 68, 68, 0.45)',
-                        bgcolor: 'rgba(239, 68, 68, 0.10)',
-                        boxShadow: `0 8px 24px ${t.palette.error.main}55`,
-                        '& .MuiAlert-icon': {
-                            color: 'error.light',
-                            fontSize: 22,
-                        },
-                        '& .MuiAlert-message': {
-                            fontSize: '0.9rem',
-                            fontWeight: 500,
-                            lineHeight: 1.5,
-                        },
-                    })}
+                    sx={{width: '100%', m: 1}}
                 >
                     {serverError}
-                </Alert> : null
+                </AppBanner> : null
             }
 
             <StyledTextField

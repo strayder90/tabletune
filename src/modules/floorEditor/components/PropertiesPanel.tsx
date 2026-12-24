@@ -1,7 +1,8 @@
 import {memo, useCallback, useEffect, useMemo, useState, type JSX} from 'react';
-import {Alert, Box, Button, CircularProgress, Divider, MenuItem, Paper, TextField, Typography, Tabs, Tab} from '@mui/material';
+import {Box, Button, CircularProgress, Divider, MenuItem, Paper, TextField, Typography, Tabs, Tab} from '@mui/material';
 import {ContentCopyOutlined, DeleteOutlined, LockOpenOutlined, LockOutlined} from '@mui/icons-material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import {useTable, useUpdateTable, useDeleteTable} from '@/hooks/tables.hooks';
 import {useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
 import type {TableShape, UpdateTableInput, UpdateFloorMapInput} from '@/types/firestore';
@@ -401,9 +402,7 @@ function PropertiesPanel({
                         {/* ── Error state ── */}
                         {(isTableError || (!isTableLoading && !table)) && (
                             <Box sx={{px: 2}}>
-                                <Typography variant='body2' color='text.secondary' role='alert'>
-                                    Failed to load table data
-                                </Typography>
+                                <AppBanner severity='error'>Failed to load table data</AppBanner>
                             </Box>
                         )}
 
@@ -589,9 +588,9 @@ function PropertiesPanel({
                                     {canDeleteTable && (
                                         <Box sx={deleteButtonSx}>
                                             {deleteError && (
-                                                <Alert severity='error' onClose={() => setDeleteError(null)} sx={{mb: 1}} role='alert'>
+                                                <AppBanner severity='error' onClose={() => setDeleteError(null)} sx={{mb: 1}} role='alert'>
                                                     {deleteError}
-                                                </Alert>
+                                                </AppBanner>
                                             )}
                                             <Button
                                                 color='error'
@@ -676,9 +675,9 @@ function PropertiesPanel({
 
                         {/* Floor settings error alert (F2) */}
                         {floorSettingsError && (
-                            <Alert severity='error' onClose={() => setFloorSettingsError(null)} sx={{mt: 1}} role='alert'>
+                            <AppBanner severity='error' onClose={() => setFloorSettingsError(null)} sx={{mt: 1}} role='alert'>
                                 {floorSettingsError}
-                            </Alert>
+                            </AppBanner>
                         )}
                     </Box>
                 ) : (

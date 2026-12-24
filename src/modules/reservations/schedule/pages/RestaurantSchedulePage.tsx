@@ -1,8 +1,9 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {Alert, Box, Button, CircularProgress, Container, IconButton, InputAdornment, Stack, TextField, Tooltip, Typography} from '@mui/material';
+import {Box, Button, CircularProgress, Container, IconButton, InputAdornment, Stack, TextField, Tooltip, Typography} from '@mui/material';
 import {CloseRounded, SearchRounded} from '@mui/icons-material';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageShell from '@modules/app/components/PageShell';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
@@ -331,7 +332,7 @@ function RestaurantSchedulePage() {
             <PageScrollArea withNavReserve={false} containerSx={{pt: {xs: 1, md: 2}}}>
                 <Stack spacing={2}>
                     {loading ? <Box sx={{display: 'grid', placeItems: 'center', py: 8}}><CircularProgress /></Box> : failed ? (
-                        <Alert severity='error' action={<Button color='inherit' onClick={() => {
+                        <AppBanner severity='error' action={<Button color='inherit' onClick={() => {
                             active.refetchVenues();
                             void venueQuery.refetch();
                             void events.refetch();
@@ -339,14 +340,14 @@ function RestaurantSchedulePage() {
                             void tableQuery.refetch();
                             void guestQuery.refetch();
                             void reservationsQuery.refetch();
-                        }}>Retry</Button>}>Unable to load the restaurant schedule.</Alert>
+                        }}>Retry</Button>}>Unable to load the restaurant schedule.</AppBanner>
                     ) : !venue ? (
-                        <Alert severity='info'>Select a venue to view its schedule.</Alert>
+                        <AppBanner severity='info'>Select a venue to view its schedule.</AppBanner>
                     ) : (
                         <>
-                            {isFallback && <Alert severity='warning' action={<Button component={Link} to='/venues' color='inherit'>Venues</Button>}>
+                            {isFallback && <AppBanner severity='warning' action={<Button component={Link} to='/venues' color='inherit'>Venues</Button>}>
                                 Using the device timezone ({timeZone}). Set the venue timezone to keep booking times consistent across devices.
-                            </Alert>}
+                            </AppBanner>}
                             <Box sx={{border: '1px solid', borderColor: 'borderPrimary', borderRadius: 2, bgcolor: 'backgroundSurface', overflow: 'hidden'}}>
                                 <Stack spacing={1.5} sx={{p: {xs: 1.5, md: 2}}}>
                                     <ScheduleToolbar view={view} date={date} filters={filters} canCreate={canCreate}
@@ -355,7 +356,7 @@ function RestaurantSchedulePage() {
                                         onToday={() => { setSelectedDate(null); setMessage(null); }} onFilters={setFilters} onCreate={openNew}
                                         levels={hasSecondLevel ? {level, onChange: setLevel} : undefined} />
                                     {message?.severity === 'error' && <ErrorBanner message={message.text} onClose={() => setMessage(null)} resetKey={message} />}
-                                    {message?.severity === 'info' && <Alert severity='info' onClose={() => setMessage(null)}>{message.text}</Alert>}
+                                    {message?.severity === 'info' && <AppBanner severity='info' onClose={() => setMessage(null)}>{message.text}</AppBanner>}
                                     <Stack direction='row' sx={{alignItems: 'center', minWidth: 0}}>
                                         <Typography variant='h6' sx={{fontWeight: 700, flex: 1, minWidth: 0, fontSize: {xs: '1rem', sm: '1.25rem'}}}>
                                             {formatScheduleDate(date, {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'})}
@@ -393,13 +394,13 @@ function RestaurantSchedulePage() {
                                     </Box>}
                                     {view === 'day' ? (
                                         <>
-                                            {searchOpen && otherLevelMatches > 0 && <Alert severity='info' role='status' data-keep-guest-search
+                                            {searchOpen && otherLevelMatches > 0 && <AppBanner severity='info' role='status' data-keep-guest-search
                                                 action={<Button color='inherit' onClick={() => setLevel(otherLevel)}>Show floor {otherLevel}</Button>}>
                                                 {otherLevelMatches} {otherLevelMatches === 1 ? 'match' : 'matches'} on Floor {otherLevel}
-                                            </Alert>}
-                                            {!(activeEvent ? eventFloorId : floor.data) && <Alert severity='info' action={<Button component={Link} to='/floor-maps' color='inherit'>Floor maps</Button>}>
+                                            </AppBanner>}
+                                            {!(activeEvent ? eventFloorId : floor.data) && <AppBanner severity='info' action={<Button component={Link} to='/floor-maps' color='inherit'>Floor maps</Button>}>
                                                 Activate a floor map to display table columns.
-                                            </Alert>}
+                                            </AppBanner>}
                                             {windowRange && visibleTables.length > 0 && (
                                                 <Box sx={{height: {xs: 440, md: 'clamp(380px, 55vh, 680px)'}, display: 'flex', minWidth: 0}}>
                                                     <ScheduleGrid tables={visibleTables} bookings={bookings} windowStart={windowRange.start}
@@ -410,12 +411,12 @@ function RestaurantSchedulePage() {
                                                 </Box>
                                             )}
                                             {unplaced.length > 0 && <ScheduleAssignmentPicker bookings={unplaced} matchedIds={matchedIds} onSelect={setDetailId} />}
-                                            {unplacedEvents.length > 0 && <Alert severity='info'>
+                                            {unplacedEvents.length > 0 && <AppBanner severity='info'>
                                                 Event reservations without a visible table or arrival time
                                                 {unplacedEvents.map((item) => <Button key={item.id} onClick={() => setDetailId(item.id)}>
                                                     {guestDisplayName(guests.find((guest) => guest.id === item.guestId))} · {item.bookingType !== 'service' ? item.time || 'Time unavailable' : 'Time unavailable'}
                                                 </Button>)}
-                                            </Alert>}
+                                            </AppBanner>}
                                         </>
                                     ) : <SchedulePeriodOverview dates={dates} selectedDate={date} reservations={filtered} tables={allTables} matchedDates={matchedDates}
                                         onSelect={(next) => { selectDate(next); setView('day'); }} />}

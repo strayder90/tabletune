@@ -1,8 +1,9 @@
 import React, {useEffect, useMemo, useReducer} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {Alert, AlertTitle, Box, Stack, Typography} from '@mui/material';
+import {AlertTitle, Box, Stack, Typography} from '@mui/material';
 import {CalendarMonthOutlined, EventBusyOutlined, EventOutlined} from '@mui/icons-material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
@@ -174,29 +175,19 @@ function Dashboard(): React.JSX.Element {
                             ) : null}
 
                             {isError ? (
-                                <Alert
+                                <AppBanner
                                     severity='error'
-                                    sx={{
-                                        borderRadius: 2,
-                                        border: 1,
-                                        borderColor: 'error.main',
-                                    }}
                                 >
                                     Failed to load dashboard data.
-                                </Alert>
+                                </AppBanner>
                             ) : null}
 
                             {logoutError ? (
-                                <Alert
+                                <AppBanner
                                     severity='error'
-                                    sx={{
-                                        borderRadius: 2,
-                                        border: 1,
-                                        borderColor: 'error.main',
-                                    }}
                                 >
                                     {logoutError}
-                                </Alert>
+                                </AppBanner>
                             ) : null}
 
                             {hasActiveEvent ? (

@@ -40,7 +40,7 @@ Code: `src/modules/floorEditor/`. The list of floor maps is a different module, 
 - Create, update and delete have separate permission bits on `tables`; room and structure changes need `floors` UPDATE.
 - Event floors are immutable snapshots: editing the venue floor doesn't change existing events.
 - Canvas objects are memoized: use `useStableCallback` for handlers. Batch drawing into one Konva `Shape` where possible, and remove native listeners on unmount.
-- After gesture changes, check wheel, right-button drag, pinch and double-tap.
+- After gesture changes, check wheel, right- and middle-button drag (`useButtonPan`), pinch and double-tap.
 
 ## Tests and docs
 

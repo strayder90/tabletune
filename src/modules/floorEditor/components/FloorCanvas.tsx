@@ -8,6 +8,7 @@ import TableLayer from '@modules/floorEditor/components/TableLayer';
 import {StructureLayer} from '@modules/floorEditor/components/StructureLayer';
 import type {FloorCanvasProps, TransformState} from '@modules/floorEditor/types';
 import {MIN_ZOOM, MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
+import {useButtonPan} from '@modules/floorEditor/hooks/useButtonPan';
 import {claimForPinch, clampPosition} from '@modules/floorEditor/utils/canvasGestures';
 import {zoneRectangle} from '@modules/floorEditor/utils/zoneGeometry';
 import {groupTranslation, type CanvasKey, type CanvasObject} from '@modules/floorEditor/utils/canvasTools';
@@ -339,6 +340,20 @@ function FloorCanvas({
         };
     }, [handleTouchStart, handleTouchMove, handleTouchEnd]);
 
+    // The left button selects in the editor, so the right and middle ones move the floor.
+    const panBy = useCallback((dx: number, dy: number) => {
+        const t = transformRef.current;
+
+        if (stageRef.current) pauseHitDetection(stageRef.current);
+        transformRef.current = {...t, x: t.x + dx, y: t.y + dy};
+        applyTransform();
+    }, [stageRef, transformRef, applyTransform]);
+    const endPan = useCallback(() => {
+        resumeHitDetection(stageRef.current);
+        clampAndCommit();
+    }, [stageRef, clampAndCommit]);
+
+    useButtonPan({enabled: !!editor, containerRef: localContainerRef, onPan: panBy, onPanEnd: endPan});
 
     const handleTableDragStart = useCallback((_tableId: string) => {
         stageRef.current?.draggable(false);
@@ -380,9 +395,6 @@ function FloorCanvas({
     function startDrawing(event?: Konva.KonvaEventObject<MouseEvent | TouchEvent>) {
         const button = marquee && event && 'button' in event.evt && event.target === event.currentTarget ? event.evt.button : null;
         const selecting = button === 0;
-
-        // Drag selection takes the left button, so the middle one still pans.
-        if (button === 1) stageRef.current?.startDrag(event);
 
         if (!drawStructureType && !zoneDrawing && !selecting) return;
         drawStart.current = stageRef.current?.getRelativePointerPosition() ?? null;
@@ -582,6 +594,7 @@ function FloorCanvas({
                 position: 'relative',
                 minHeight: '100%',
                 touchAction: 'none',
+                '&[data-panning] *': {cursor: 'grabbing !important'},
             }}
             data-event-id={eventId}
             data-testid='floor-canvas-container'

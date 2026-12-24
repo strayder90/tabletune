@@ -1,8 +1,9 @@
 import {useEffect, useMemo, useState} from 'react';
-import {Alert, Box, CircularProgress, IconButton, Stack, Tooltip, Typography} from '@mui/material';
+import {Box, CircularProgress, IconButton, Stack, Tooltip, Typography} from '@mui/material';
 import {CalendarMonthOutlined} from '@mui/icons-material';
 import {Link, useNavigate} from 'react-router-dom';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useVenue} from '@/hooks/venues.hooks';
 import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
@@ -55,7 +56,7 @@ function RestaurantDashboard() {
     ];
 
     if (venue.isError || floor.isError || tables.isError || reservations.isError) {
-        return <Alert severity='error'>Unable to load restaurant dashboard data.</Alert>;
+        return <AppBanner severity='error'>Unable to load restaurant dashboard data.</AppBanner>;
     }
 
     if (venue.isLoading || floor.isLoading || (floor.data && tables.isLoading) || reservations.isLoading) {

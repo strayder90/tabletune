@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-    Alert,
     Box,
     Button,
     TableCell,
@@ -9,6 +8,7 @@ import {
 } from '@mui/material';
 import {ChevronRight, EventOutlined} from '@mui/icons-material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import DataTable, {CenteredHeaderCell, headerCellSx} from '@modules/app/components/DataTable';
 import StatusBadge from '@modules/app/components/StatusBadge';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
@@ -33,17 +33,16 @@ function EventsTable({
     // ── Error state ──
     if (isError) {
         return (
-            <Alert
+            <AppBanner
                 severity='error'
                 action={
                     <Button color='inherit' size='small' onClick={onRefetch}>
                         Retry
                     </Button>
                 }
-                sx={{borderRadius: 2}}
             >
                 {error?.message || 'Failed to load events'}
-            </Alert>
+            </AppBanner>
         );
     }
 

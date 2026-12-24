@@ -1,5 +1,6 @@
-import {Alert, Box, Button, CircularProgress} from '@mui/material';
+import {Box, Button, CircularProgress} from '@mui/material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import {settingsActionBarSx, settingsActionButtonSx} from '@modules/settings/styles/Settings.styles';
 
 interface SettingsFormActionsProps {
@@ -13,8 +14,8 @@ interface SettingsFormActionsProps {
 function SettingsFormActions({pending, error, saved, successMessage, submitLabel}: SettingsFormActionsProps) {
     return (
         <>
-            {error && <Alert severity='error'>{error}</Alert>}
-            {saved && <Alert severity='success'>{successMessage}</Alert>}
+            {error && <AppBanner severity='error'>{error}</AppBanner>}
+            {saved && <AppBanner severity='success'>{successMessage}</AppBanner>}
             <Box sx={settingsActionBarSx}>
                 <Button
                     type='submit'

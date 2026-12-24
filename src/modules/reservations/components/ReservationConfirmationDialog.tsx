@@ -1,7 +1,8 @@
 import type {ReactNode} from 'react';
-import {Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, LinearProgress, Typography} from '@mui/material';
+import {Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, LinearProgress, Typography} from '@mui/material';
 import {CheckCircleOutlined, Close} from '@mui/icons-material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import {dialogSlotProps} from '@constants';
 
 interface ReservationConfirmationDialogProps {
@@ -29,7 +30,7 @@ function ReservationConfirmationDialog({open, title, children, action, pendingAc
             </DialogTitle>
             <Divider />
             <DialogContent>
-                {error && <Alert severity='error' sx={{mb: 1}}>{error}</Alert>}
+                {error && <AppBanner severity='error' sx={{mb: 1}}>{error}</AppBanner>}
                 {children}
             </DialogContent>
             <DialogActions sx={{px: 3, pb: 2}}>

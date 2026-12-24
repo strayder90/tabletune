@@ -1,5 +1,6 @@
-import {Alert, Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle} from '@mui/material';
+import {Box, Button, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle} from '@mui/material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useVenue} from '@/hooks/venues.hooks';
 import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
@@ -62,7 +63,7 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
             <Dialog open onClose={onClose} fullWidth maxWidth='xs'>
                 <DialogTitle>Unable to open reservation</DialogTitle>
                 <DialogContent>
-                    <Alert severity='error'>{reason}</Alert>
+                    <AppBanner severity='error'>{reason}</AppBanner>
                 </DialogContent>
                 <DialogActions><Button onClick={onClose}>Close</Button></DialogActions>
             </Dialog>

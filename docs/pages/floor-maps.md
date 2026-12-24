@@ -238,10 +238,10 @@ mobile — the hint banner directs users to desktop.
 
 ### Feedback
 
-- **Success:** `Snackbar` bottom-center with `Alert severity='success'` (filled), auto-hides after 4s — messages like
+- **Success:** `Snackbar` bottom-center with `AppBanner severity='success'`, auto-hides after 4s — messages like
   "Floor map created successfully", "Floor map renamed successfully", "Floor map updated successfully", "Floor map
   status updated", "Floor map deleted successfully"
-- **Set-active failure:** `Snackbar` with `Alert severity='error'`, auto-hides after 6s
+- **Set-active failure:** `Snackbar` with `AppBanner severity='error'`, auto-hides after 6s
 
 ### Navigation
 

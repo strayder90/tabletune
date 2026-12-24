@@ -1,19 +1,14 @@
 import {memo, useRef, useState} from 'react';
-import {Box, Button, Chip, CircularProgress, Divider, IconButton, Menu, MenuItem, Stack, Tooltip, Typography} from '@mui/material';
+import {Box, Button, Chip, CircularProgress, Divider, IconButton, Stack, Tooltip, Typography} from '@mui/material';
 import {
-    AddRounded, ArrowBackRounded, CheckRounded, ChevronRightRounded, CloudDoneOutlined, DeleteOutlined, EditNoteOutlined, FileDownloadOutlined, ImageOutlined, PictureAsPdfOutlined,
+    AddRounded, ArrowBackRounded, CheckRounded, ChevronRightRounded, CloudDoneOutlined, DeleteOutlined, EditNoteOutlined,
     FitScreenRounded, GridOnRounded, MoreHorizRounded, NearMeOutlined, PanToolOutlined, RedoRounded,
-    RemoveRounded, SaveOutlined, UndoRounded, UploadFileOutlined, ViewSidebarOutlined, VisibilityOutlined, VisibilityOffOutlined,
+    RemoveRounded, SaveOutlined, UndoRounded, ViewSidebarOutlined, VisibilityOutlined, VisibilityOffOutlined,
 } from '@mui/icons-material';
 
+import FloorFileMenu from '@modules/floorEditor/components/FloorFileMenu';
 import type {FloorEditorTopBarProps} from '@modules/floorEditor/types';
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
-
-const EXPORTS = [
-    {format: 'json', label: 'Export floor plan', hint: 'TableTune JSON · Can be imported again', Icon: FileDownloadOutlined},
-    {format: 'png', label: 'Export as image', hint: 'PNG · The floor on screen', Icon: ImageOutlined},
-    {format: 'pdf', label: 'Export as PDF', hint: 'A4 · Every floor on its own page', Icon: PictureAsPdfOutlined},
-] as const;
 
 function FloorEditorTopBar({
     levels,
@@ -74,23 +69,8 @@ function FloorEditorTopBar({
                         if (picked) onImport?.(picked);
                         event.target.value = '';
                     }} />
-                <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)}>
-                    <MenuItem aria-label='Import floor plan' disabled={busy || !onImport} onClick={() => {setAnchor(null); file.current?.click();}}>
-                        <UploadFileOutlined sx={{mr: 1}}/><Box>Import floor plan
-                            <Typography sx={{display: 'block'}} variant='caption' color='text.secondary'>TableTune JSON · Creates an inactive copy</Typography>
-                        </Box>
-                    </MenuItem>
-                    <Divider/>
-                    {EXPORTS.map(({format, label, hint, Icon}) => <MenuItem key={format} aria-label={label}
-                        disabled={busy || !onExport || (format === 'json' && !canExportFile)}
-                        onClick={() => {setAnchor(null); onExport?.(format);}}>
-                        <Icon sx={{mr: 1}}/><Box>{label}
-                            <Typography sx={{display: 'block'}} variant='caption' color='text.secondary'>
-                                {format === 'json' && !canExportFile ? 'Save your changes first' : hint}
-                            </Typography>
-                        </Box>
-                    </MenuItem>)}
-                </Menu>
+                <FloorFileMenu anchor={anchor} busy={busy} canExportFile={canExportFile} onClose={() => setAnchor(null)}
+                    onImport={onImport && (() => file.current?.click())} onExport={onExport}/>
             </>}
         </Box>
         {!isPreviewMode && <Stack direction='row' role='toolbar' aria-label='Canvas tools' sx={{

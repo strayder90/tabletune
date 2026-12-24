@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-    Alert,
     Button,
     DialogActions,
     DialogContent,
@@ -8,6 +7,7 @@ import {
     Typography,
 } from '@mui/material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import ConfirmDialogShell from '@modules/app/components/ConfirmDialogShell';
 import type {DeleteEventDialogProps} from '@modules/events/types';
 
@@ -38,7 +38,7 @@ function DeleteEventDialog({
                 <Typography variant='body2' sx={{color: 'text.disabled'}}>
                     Are you sure you want to delete event <strong>{eventName}</strong>?
                 </Typography>
-                {submitError ? <Alert severity='error'>{submitError}</Alert> : null}
+                {submitError ? <AppBanner severity='error'>{submitError}</AppBanner> : null}
             </DialogContent>
             <DialogActions sx={{px: 3, pb: 2}}>
                 <Button onClick={handleClose} variant='outlined' size='small' disabled={isSubmitting}>

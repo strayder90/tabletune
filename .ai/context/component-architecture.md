@@ -125,7 +125,7 @@ This ensures autofill styling is handled (critical for dark theme). Every new fi
 
         {/* Error display */}
         {formError && (
-            <Alert severity="error">{formError}</Alert>
+            <ErrorBanner message={formError}/>
         )}
 
         {/* Buttons — Stack that flips from column to row */}
@@ -165,53 +165,40 @@ This ensures autofill styling is handled (critical for dark theme). Every new fi
 
 ### Validation Error Display
 - Field-level errors: show using `TextField`'s `error` and `helperText` props
-- Form-level errors: show via `<Alert severity="error">` between fields and buttons
-- Do not use `alert()` or custom toast for form errors (use Alert or react-toastify for success/info)
+- Form-level errors: show via `ErrorBanner` between fields and buttons
+- Do not use `alert()` or custom toast for form errors (use `SuccessBanner` or `PageInfoBanner` for success/info)
 
 ---
 
-## 2b. Info Alert / Banner Pattern
+## 2b. Alert / Banner Pattern
 
-Standard pattern for info banners used in ReservationsPage and EventsPage:
+Every alert in the app is `AppBanner` from `@modules/app/components/AppBanner`, or one built on it. MUI's `Alert` is not
+allowed; ESLint rejects the import.
+
+| Component | Use for |
+|---|---|
+| `ErrorBanner` | An error message; a table conflict closes itself after 5 seconds |
+| `SuccessBanner` | A success message that can be closed |
+| `PageInfoBanner` | Information on a page, usually with `AlertTitle` and body text |
+| `AppBanner` | Everything else: a warning, a banner with an `action`, a banner in a `Snackbar` |
 
 ```tsx
-<Alert
-    severity='info'
-    icon={<InfoOutlined />}
-    sx={(theme) => ({
-        borderRadius: 2,
-        backgroundColor: theme.palette.backgroundInput,
-        border: `1px solid ${theme.palette.borderPrimary}`,
-        borderLeft: `4px solid ${theme.palette.primary.main}`,
-        '& .MuiAlert-message': {
-            color: theme.palette.text.primary,
-        },
-        '& .MuiAlert-icon': {
-            color: theme.palette.primary.main,
-        },
-        '& .MuiAlertTitle-root': {
-            color: theme.palette.text.primary,
-            fontWeight: 600,
-        },
-    })}
->
+<PageInfoBanner>
     <AlertTitle>Title Text</AlertTitle>
     <Typography variant='body2' sx={{color: 'textMuted'}}>
         Body description text.
     </Typography>
-</Alert>
+</PageInfoBanner>
+
+<AppBanner severity='error' action={<Button color='inherit' onClick={retry}>Retry</Button>}>
+    Unable to load the restaurant schedule.
+</AppBanner>
 ```
 
 Rules:
-- Always use `AlertTitle` for heading, `Typography variant='body2'` for body
-- `borderRadius: 2` (theme shape, not raw px)
-- Left accent border: `4px solid theme.palette.primary.main`
-- Icon color: `theme.palette.primary.main`
-- Message/Title: `theme.palette.text.primary`
-- Body: `theme.palette.textMuted`
+- The look lives in `AppBanner`: a thick left edge and a thin border in the colour of the severity (success green, error
+  red, warning amber, info blue). Pass `sx` for position and spacing only.
 - Position under tabs with `mt: 2.5` or Container `pt: 2.5`
-- Import `AlertTitle` from `@mui/material`
-- Import `InfoOutlined` from `@mui/icons-material`
 
 ---
 

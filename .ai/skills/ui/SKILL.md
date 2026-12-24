@@ -14,7 +14,7 @@ and match it.
 |---|---|
 | Page frame | `PageShell` + `PageHeader` + `PageScrollArea`, usually `MobileBottomNav` |
 | Loading, failed page | `LoadingSpinner`, `PageLoadError` (with retry) |
-| Error, success, info message | `ErrorBanner`, `ErrorDialog`, `SuccessBanner`, `PageInfoBanner` |
+| Error, success, info message | `ErrorBanner`, `SuccessBanner`, `PageInfoBanner`, or `AppBanner` for a warning, an action or a `Snackbar`; `ErrorDialog`. **Never MUI's `Alert`** (ESLint rejects it) |
 | Empty list | `EmptyListMessage` |
 | Confirm dialog | `ConfirmDialogShell` |
 | Form dialog | `FormDialogTitle`, `EntityFormActions`, `dialogSlotProps` (see the `forms` skill) |

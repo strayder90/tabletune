@@ -196,14 +196,7 @@ describe('AuthorizationPage', () => {
 
         renderPage();
 
-        expect(screen.getByText('Invalid credentials')).toBeInTheDocument();
-        const alert = screen.getByRole('alert');
-        expect(alert).toBeInTheDocument();
-
-        const alertStyle = getComputedStyle(alert);
-        expect(alertStyle.borderRadius).toBe('16px');
-        expect(alertStyle.borderColor).toContain('rgba(239, 68, 68');
-        expect(alertStyle.boxShadow).toContain(`${theme.palette.error.main}55`);
+        expect(screen.getByRole('alert')).toHaveTextContent('Invalid credentials');
     });
 
     test('already-authenticated user shows spinner and redirects', () => {

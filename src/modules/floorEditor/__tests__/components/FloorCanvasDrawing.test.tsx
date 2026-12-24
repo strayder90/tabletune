@@ -40,8 +40,7 @@ function setup(zoneDrawing = false, invalid = false, selecting = false) {
     const onMarquee = vi.fn();
     const onCanvasClick = vi.fn();
     const transformRef = {current: {x: 0, y: 0, scale: 1}};
-    const startDrag = vi.fn();
-    const stageRef = {current: {draggable: vi.fn(), startDrag, getRelativePointerPosition: () => konva.pointer,
+    const stageRef = {current: {draggable: vi.fn(), getRelativePointerPosition: () => konva.pointer,
         x: vi.fn(), y: vi.fn(), scaleX: vi.fn(), scaleY: vi.fn(), setAttrs: vi.fn(), getLayers: () => [], batchDraw: vi.fn(), width: vi.fn(), height: vi.fn(),
     } as unknown as Konva.Stage};
 
@@ -54,7 +53,7 @@ function setup(zoneDrawing = false, invalid = false, selecting = false) {
         scale={1} position={{x: 0, y: 0}} handleWheel={vi.fn()} handleDragStart={vi.fn()} handleDragEnd={vi.fn()}
         isDragging={false} transformRef={transformRef} commitTransform={vi.fn()}/>);
 
-    return {onDrawStructure, onZoneDraw, onMarquee, onCanvasClick, transformRef, startDrag};
+    return {onDrawStructure, onZoneDraw, onMarquee, onCanvasClick, transformRef};
 }
 
 describe('drag selection', () => {
@@ -74,21 +73,45 @@ describe('drag selection', () => {
         expect(onMarquee).toHaveBeenCalledExactlyOnceWith({x: 30, y: 40, width: 120, height: 80});
     });
 
-    it('pans instead of selecting with the middle button', () => {
-        const {onMarquee, startDrag} = setup(false, false, true);
+    it.each([['right', 2, 2], ['middle', 1, 4]])('moves the floor with the %s button and keeps the press from the objects', (_, button, buttons) => {
+        const {transformRef} = setup(false, false, true);
+        const onPress = vi.fn();
+        // Konva listens on an element inside the container.
+        const inside = screen.getByTestId('floor-canvas-container').firstElementChild!;
 
-        press(1);
-        konva.pointer = {x: 500, y: 500};
-        fireEvent.mouseUp(window);
-        expect(startDrag).toHaveBeenCalledOnce();
-        expect(onMarquee).not.toHaveBeenCalled();
+        inside.addEventListener('mousedown', onPress);
+        fireEvent.mouseDown(inside, {button, buttons, clientX: 100, clientY: 100});
+        fireEvent.mouseMove(window, {buttons, clientX: 70, clientY: 80});
+        fireEvent.mouseMove(window, {buttons, clientX: 60, clientY: 75});
+        expect(transformRef.current).toEqual({x: -40, y: -25, scale: 1});
+        expect(fireEvent.contextMenu(inside)).toBe(false);
+        expect(onPress).not.toHaveBeenCalled();
+
+        fireEvent.mouseUp(window, {button});
+        const settled = transformRef.current;
+
+        fireEvent.mouseMove(window, {buttons: 0, clientX: 0, clientY: 0});
+        expect(transformRef.current).toEqual(settled);
+        fireEvent.mouseDown(inside, {button: 0, buttons: 1});
+        expect(onPress).toHaveBeenCalledOnce();
     });
 
-    it.each([['an object', 0, 'table'], ['the right button', 2, 'stage']])('does not start from %s', (_, button, target) => {
+    it('stops moving the floor when the button was released outside the window', () => {
+        const {transformRef} = setup(false, false, true);
+
+        fireEvent.mouseDown(screen.getByTestId('floor-canvas-container'), {button: 2, buttons: 2, clientX: 100, clientY: 100});
+        fireEvent.mouseMove(window, {buttons: 0, clientX: 60, clientY: 60});
+        const settled = transformRef.current;
+
+        fireEvent.mouseMove(window, {buttons: 2, clientX: 20, clientY: 20});
+        expect(transformRef.current).toEqual(settled);
+    });
+
+    it('does not start from an object', () => {
         const {onMarquee} = setup(false, false, true);
 
         konva.pointer = {x: 0, y: 0};
-        press(button, target);
+        press(0, 'table');
         konva.pointer = {x: 100, y: 100};
         fireEvent.mouseUp(window);
         expect(onMarquee).not.toHaveBeenCalled();

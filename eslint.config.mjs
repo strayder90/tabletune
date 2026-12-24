@@ -164,6 +164,17 @@ export default defineConfig([
             'jsx-a11y/lang': 'error', // Lang attribute must be valid
         }
     },
+    // Alerts have one look: AppBanner and the banners built on it
+    {
+        files: ['src/**/*.{ts,tsx}'],
+        ignores: ['src/modules/app/components/AppBanner.tsx'],
+        rules: {
+            'no-restricted-imports': ['error', {paths: [
+                {name: '@mui/material', importNames: ['Alert'], message: "Use '@modules/app/components/AppBanner' (or ErrorBanner, SuccessBanner, PageInfoBanner)."},
+                {name: '@mui/material/Alert', message: "Use '@modules/app/components/AppBanner' (or ErrorBanner, SuccessBanner, PageInfoBanner)."},
+            ]}],
+        },
+    },
     // Legacy scripts override (.cjs files) — applied after TS recommended config
     {
         files: ['**/*.cjs'],

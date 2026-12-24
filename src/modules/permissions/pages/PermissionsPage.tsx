@@ -1,7 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {
-    Alert,
     Box,
     Grid,
     Stack,
@@ -11,6 +10,7 @@ import {
 } from '@mui/material';
 import {ShieldOutlined} from '@mui/icons-material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -148,9 +148,9 @@ function PermissionsPage(): React.JSX.Element {
                     </Box>
 
                     {seedError && (
-                        <Alert severity='error' sx={{mb: 2}}>
+                        <AppBanner severity='error' sx={{mb: 2}}>
                             Failed to seed default roles and permissions: {seedError}
-                        </Alert>
+                        </AppBanner>
                     )}
 
                     {activeTab === 'roles' ? (

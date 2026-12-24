@@ -2,7 +2,6 @@ import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import {useForm, Controller} from 'react-hook-form';
 import {z} from 'zod';
 import {
-    Alert,
     Box,
     Button,
     Dialog,
@@ -21,6 +20,7 @@ import {Close as CloseIcon} from '@mui/icons-material';
 import dayjs from 'dayjs';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import FormTimePicker from '@modules/app/components/FormTimePicker';
 import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
 import FormDialogTitle from '@modules/app/components/FormDialogTitle';
@@ -720,33 +720,13 @@ function ReservationFormDialog({
             <form onSubmit={handleSubmit(onSubmit)} noValidate>
                 <DialogContent sx={{px: 1.5, py: 1}}>
                     {submitError && (
-                        <Alert
+                        <AppBanner
                             severity='error'
-                            sx={(t) => ({
-                                mb: 4,
-                                borderRadius: 1.5,
-                                color: 'text.primary',
-                                border: '1px solid',
-                                borderColor: 'rgba(239, 68, 68, 0.45)',
-                                bgcolor: 'rgba(239, 68, 68, 0.10)',
-                                boxShadow: `0 2px 16px ${t.palette.error.main}55`,
-                                '& .MuiAlert-icon': {
-                                    color: 'error.light',
-                                    fontSize: 22,
-                                },
-                                '& .MuiAlert-message': {
-                                    fontSize: '0.8125rem',
-                                    lineHeight: 1.5,
-                                    py: 0,
-                                },
-                                '& .MuiAlert-action': {
-                                    paddingTop: 0,
-                                },
-                            })}
+                            sx={{mb: 4}}
                             onClose={() => setSubmitError(null)}
                         >
                             {submitError}
-                        </Alert>
+                        </AppBanner>
                     )}
 
                     <Stack spacing={1.5}>
@@ -928,7 +908,7 @@ function ReservationFormDialog({
                         : guestProfile ? <> <strong>{guestProfile?.firstName} {guestProfile?.lastName}</strong></> : '-'}
                     ?
                 </Typography>
-                {submitError ? <Alert severity='error'>{submitError}</Alert> : null}
+                {submitError ? <AppBanner severity='error'>{submitError}</AppBanner> : null}
             </DialogContent>
             <DialogActions sx={{px: 3, pb: 2}}>
                 <Button

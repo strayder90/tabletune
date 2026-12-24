@@ -1,7 +1,6 @@
 import React, {useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {
-    Alert,
     Box,
     Button,
     IconButton,
@@ -21,6 +20,7 @@ import {
     StarBorder,
 } from '@mui/icons-material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import DataTable, {CenteredHeaderCell, headerCellSx} from '@modules/app/components/DataTable';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import FloorMapStatusBadge from '@modules/floors/components/FloorMapStatusBadge';
@@ -84,17 +84,16 @@ function FloorMapsTable({
     // ── Error state ──
     if (isError) {
         return (
-            <Alert
+            <AppBanner
                 severity='error'
                 action={
                     <Button color='inherit' size='small' onClick={onRefetch}>
                         Retry
                     </Button>
                 }
-                sx={{borderRadius: 2}}
             >
                 {error?.message || 'Failed to load floor maps'}
-            </Alert>
+            </AppBanner>
         );
     }
 

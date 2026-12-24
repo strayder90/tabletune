@@ -1,5 +1,6 @@
-import {Alert, Box, Button, CircularProgress, Stack, Typography} from '@mui/material';
+import {Box, Button, CircularProgress, Stack, Typography} from '@mui/material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import {useSendPasswordReset} from '@modules/settings/hooks/useSendPasswordReset';
 import {settingsActionBarSx, settingsActionButtonSx} from '@modules/settings/styles/Settings.styles';
 import type {PasswordResetSectionProps} from '@modules/settings/types';
@@ -22,8 +23,8 @@ function PasswordResetSection({email}: PasswordResetSectionProps): React.JSX.Ele
                 new password from your inbox.
             </Typography>
 
-            {error && <Alert severity='error'>{error}</Alert>}
-            {isSent && <Alert severity='success'>Reset link sent to {email}.</Alert>}
+            {error && <AppBanner severity='error'>{error}</AppBanner>}
+            {isSent && <AppBanner severity='success'>Reset link sent to {email}.</AppBanner>}
 
             <Box sx={settingsActionBarSx}>
                 <Button

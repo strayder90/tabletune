@@ -47,7 +47,7 @@ export function useExampleForm() {
 - `FormDialogTitle` on top, `EntityFormActions` below, `LinearProgress` while submitting, `dialogSlotProps` on the dialog.
 - Text fields: `{...register('name')}` with `error` and `helperText`. Pickers, `Select`, `Switch`, `Autocomplete`:
   `Controller`, or `setValue` with `shouldDirty: true`.
-- Field errors go in `helperText`; server errors go in an `<Alert severity='error'>`.
+- Field errors go in `helperText`; server errors go in an `ErrorBanner` (never MUI's `Alert`).
 - Block closing and double submits while submitting. On failure keep the dialog open with its values.
 
 ## Create and edit in one dialog

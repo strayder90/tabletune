@@ -715,7 +715,7 @@ describe('PropertiesPanel', () => {
 
         const errorEl = screen.getByText('Failed to load table data');
         expect(errorEl).toBeInTheDocument();
-        expect(errorEl).toHaveAttribute('role', 'alert');
+        expect(errorEl.closest('[role="alert"]')).toBeInTheDocument();
     });
 
     test('shows error message when table data is null', () => {

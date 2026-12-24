@@ -171,7 +171,7 @@ Every action is one undo step.
 | Space and drag | Pan |
 
 On a Mac, Cmd replaces Ctrl. Shortcuts do nothing while typing in a field or while a dialog or menu is open. To pan with the mouse,
-use Space, the Pan tool or the middle button; one finger on an empty spot still pans on touch screens. Two fingers zoom, also when
+hold the right or middle button and drag, from an empty spot or an object, or use Space or the Pan tool; one finger on an empty spot still pans on touch screens. Two fingers zoom, also when
 they rest on objects, which stay where they are. While one finger is dragging an object, a second finger is ignored.
 
 Before a save that deletes tables, the editor asks whether any of them is reserved. If one is, nothing is written and the

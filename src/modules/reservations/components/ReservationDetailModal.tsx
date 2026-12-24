@@ -30,7 +30,7 @@ import {
 import type {Theme} from '@mui/material';
 
 import {dialogPaperSx, dialogSlotProps} from '@constants';
-import ErrorBanner, {TABLE_CONFLICT_MESSAGE} from '@modules/app/components/ErrorBanner';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 import {formatDateTime} from '@utils/date-utils';
 import type {ReservationDisplayData} from '@modules/reservations/types';
 import {STATUS_STYLE, TAG_COLORS, TAG_BG_COLORS} from '@modules/reservations/types';
@@ -205,9 +205,7 @@ function ReservationDetailModal({
             <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
             <DialogContent>
                 <Stack spacing={1.5}>
-                    {errorMessage && (errorMessage === TABLE_CONFLICT_MESSAGE && onErrorClose
-                        ? <ErrorBanner message={errorMessage} onClose={onErrorClose} resetKey={errorRevision} />
-                        : <Typography role='alert' color='error'>{errorMessage}</Typography>)}
+                    {errorMessage && <ErrorBanner message={errorMessage} onClose={onErrorClose} resetKey={errorRevision} />}
                     {/* Guest Section */}
                     <Box>
                         <Typography variant='overline' sx={{fontSize: '0.65rem', color: 'text.disabled', mb: 0.5, display: 'block'}}>

@@ -57,4 +57,5 @@ See `.ai/context/component-architecture.md` for the full guide with code example
 9. **Colors**: use theme palette tokens only — `bgcolor: 'background.paper'`, `color: 'text.secondary'`, etc.
     - Note: hardcoded hex colors remain project-wide in status style maps (StaffTable, TablesPage, StaffCard). These should gradually migrate to theme palette tokens.
 10. **No inline `<form>` styling** in JSX — use `styled('form')` or `sx` prop.
-11. **Error display**: field errors via `TextField error+helperText`, form errors via `<Alert severity="error">`.
+11. **Error display**: field errors via `TextField error+helperText`, form errors via `ErrorBanner`.
+12. **Alerts and banners**: always `AppBanner` or one built on it (`ErrorBanner`, `SuccessBanner`, `PageInfoBanner`). MUI's `Alert` is not allowed; ESLint rejects the import.

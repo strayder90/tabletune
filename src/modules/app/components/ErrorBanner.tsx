@@ -1,5 +1,6 @@
 import {useEffect, useRef} from 'react';
-import {Alert} from '@mui/material';
+
+import AppBanner from '@modules/app/components/AppBanner';
 
 export const TABLE_CONFLICT_MESSAGE = 'This table is already reserved during that time.';
 
@@ -22,16 +23,7 @@ function ErrorBanner({message, onClose, resetKey}: ErrorBannerProps) {
     }, [message, resetKey]);
 
     return (
-        <Alert severity='error' onClose={onClose} sx={(theme) => ({
-            borderRadius: 2,
-            backgroundColor: theme.palette.backgroundInput,
-            border: `1px solid ${theme.palette.borderPrimary}`,
-            borderLeft: `4px solid ${theme.palette.error.main}`,
-            '& .MuiAlert-message': {color: theme.palette.text.primary},
-            '& .MuiAlert-icon': {color: theme.palette.error.main},
-        })}>
-            {message}
-        </Alert>
+        <AppBanner severity='error' onClose={onClose}>{message}</AppBanner>
     );
 }
 

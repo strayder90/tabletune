@@ -1,6 +1,5 @@
 import React, {useEffect, useState, useRef} from 'react';
 import {
-    Alert,
     Box,
     Button,
     Dialog,
@@ -14,6 +13,7 @@ import {
 } from '@mui/material';
 import {Close as CloseIcon} from '@mui/icons-material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import {dialogSlotProps} from '@constants';
 import type {RenameFloorMapDialogProps} from '@modules/floors/types';
 
@@ -105,7 +105,7 @@ function RenameFloorMapDialog({
 
                         {/* Submit error */}
                         {submitError ? (
-                            <Alert severity='error'>{submitError}</Alert>
+                            <AppBanner severity='error'>{submitError}</AppBanner>
                         ) : null}
                     </Stack>
                 </DialogContent>

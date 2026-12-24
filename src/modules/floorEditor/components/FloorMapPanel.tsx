@@ -1,8 +1,8 @@
 import type {ReactNode} from 'react';
-import {Alert, Box, Typography} from '@mui/material';
+import {Box, Typography} from '@mui/material';
 import TableBarOutlined from '@mui/icons-material/TableBarOutlined';
-import InfoOutlined from '@mui/icons-material/InfoOutlined';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 
 export function FloorMapPanel({loading, hasFloorMap, children}: {
@@ -34,13 +34,11 @@ export function NoFloorMap({description = "This event doesn't have a floor map y
 
 export function FloorMapNotice({message}: {message: string}) {
     return (
-        <Alert severity='info' icon={<InfoOutlined />} sx={(theme) => ({
-            position: 'absolute', top: 8, left: 0, right: 0, mx: 1, maxWidth: 'none', borderRadius: 2,
-            backgroundColor: theme.palette.backgroundInput, border: `1px solid ${theme.palette.borderPrimary}`,
-            '& .MuiAlert-message': {color: theme.palette.text.primary, fontSize: '0.8rem', textAlign: 'center', width: '100%'},
-            '& .MuiAlert-icon': {color: theme.palette.primary.main},
-        })}>
+        <AppBanner severity='info' sx={{
+            position: 'absolute', top: 8, left: 0, right: 0, mx: 1,
+            '& .MuiAlert-message': {fontSize: '0.8rem', textAlign: 'center', width: '100%'},
+        }}>
             {message}
-        </Alert>
+        </AppBanner>
     );
 }

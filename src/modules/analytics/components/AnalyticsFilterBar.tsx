@@ -1,9 +1,10 @@
 import React from 'react';
-import {Alert, Box, MenuItem, TextField} from '@mui/material';
+import {Box, MenuItem, TextField} from '@mui/material';
 import type {Theme} from '@mui/material';
 import dayjs from 'dayjs';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import type {AnalyticsFilterBarProps, AnalyticsPresetKey} from '@modules/analytics/types';
 
 const PRESET_OPTIONS: ReadonlyArray<{value: AnalyticsPresetKey; label: string}> = [
@@ -238,14 +239,14 @@ function AnalyticsFilterBar({
             </Box>
 
             {rangeError && (
-                <Alert
+                <AppBanner
                     data-testid='analytics-range-error'
                     severity='error'
                     role='alert'
                     sx={{mt: 1}}
                 >
                     {rangeError}
-                </Alert>
+                </AppBanner>
             )}
         </Box>
     );

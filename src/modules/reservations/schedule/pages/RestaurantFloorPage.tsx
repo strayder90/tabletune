@@ -1,11 +1,12 @@
 import {useEffect, useMemo, useState} from 'react';
-import {Alert, Box, Button, Chip, Container, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Stack, Tooltip, Typography} from '@mui/material';
+import {Box, Button, Chip, Container, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Stack, Tooltip, Typography} from '@mui/material';
 import type {Theme} from '@mui/material/styles';
 import {CalendarMonthOutlined, ChevronLeft, ChevronRight, Close} from '@mui/icons-material';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
 import {Link, useLocation, useNavigate, useParams} from 'react-router-dom';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useVenue} from '@/hooks/venues.hooks';
 import {useActiveFloorMap, useFloorMap} from '@/hooks/floorMaps.hooks';
@@ -375,9 +376,11 @@ function RestaurantFloorPage() {
                     Please assign the selected reservation to a free table
                 </PageInfoBanner>
             </Container>}
-            {error && !tableId && (error === TABLE_CONFLICT_MESSAGE
-                ? <ErrorBanner message={error} onClose={() => setError('')} resetKey={errorRevision} />
-                : <Alert severity='warning' onClose={() => setError('')}>{error}</Alert>)}
+            {error && !tableId && <Container maxWidth='lg' sx={{pt: 1, flexShrink: 0}}>
+                {error === TABLE_CONFLICT_MESSAGE
+                    ? <ErrorBanner message={error} onClose={() => setError('')} resetKey={errorRevision} />
+                    : <AppBanner severity='warning' onClose={() => setError('')}>{error}</AppBanner>}
+            </Container>}
             {notice && <Container maxWidth='lg' sx={{pt: 2.5, flexShrink: 0}}>
                 <SuccessBanner message={notice} onClose={() => setNotice('')} />
             </Container>}
@@ -390,20 +393,22 @@ function RestaurantFloorPage() {
                     </Stack>
                 </PageInfoBanner>
             </Container>}
-            {existingAssignmentMode && !browsingOtherDate && !loading && !failed && !existingBooking && <Alert severity='warning'>This reservation is no longer available for assignment.</Alert>}
+            {existingAssignmentMode && !browsingOtherDate && !loading && !failed && !existingBooking && <Container maxWidth='lg' sx={{pt: 1, flexShrink: 0}}>
+                <AppBanner severity='warning'>This reservation is no longer available for assignment.</AppBanner>
+            </Container>}
             <Box sx={{flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden'}}>
-                {failed ? <Alert severity='error' action={<Button color='inherit' onClick={() => {
+                {failed ? <AppBanner severity='error' sx={{m: 2}} action={<Button color='inherit' onClick={() => {
                     void venue.refetch(); void floor.refetch(); void tables.refetch(); void bookings.refetch();
-                }}>Retry</Button>}>Unable to load the restaurant floor.</Alert>
+                }}>Retry</Button>}>Unable to load the restaurant floor.</AppBanner>
                     : loading ? (
                         <Box sx={{position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none'}}>
                             <FloorLoader label='Loading restaurant floor'/>
                         </Box>
                     )
-                        : !validFloor ? <Alert severity='error'>This floor does not belong to the selected venue.</Alert>
-                            : !floor.data ? <Alert severity='info' action={<Button component={Link} to='/floor-maps'>Floor maps</Button>}>
+                        : !validFloor ? <AppBanner severity='error' sx={{m: 2}}>This floor does not belong to the selected venue.</AppBanner>
+                            : !floor.data ? <AppBanner severity='info' sx={{m: 2}} action={<Button component={Link} to='/floor-maps'>Floor maps</Button>}>
                             Activate a floor map for this venue to view its tables.
-                        </Alert> : (
+                        </AppBanner> : (
                             <FloorCanvas {...viewport} floorMapId={floor.data.id} venueId={active.id ?? ''}
                                 structureElements={currentFloor?.structureElements}
                                 decorElements={currentFloor?.decorElements}
@@ -436,9 +441,7 @@ function RestaurantFloorPage() {
                 <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
                 <DialogContent>
                     <Stack spacing={1.5}>
-                        {error && (error === TABLE_CONFLICT_MESSAGE
-                            ? <ErrorBanner message={error} onClose={() => setError('')} resetKey={errorRevision} />
-                            : <Alert severity='error'>{error}</Alert>)}
+                        {error && <ErrorBanner message={error} onClose={() => setError('')} resetKey={errorRevision} />}
                         {!tableBookings.length && <Typography>No active reservations for this service date.</Typography>}
                         {tableBookings.map((item) => (
                             <Box key={item.id} sx={{p: 1.5, border: 1, borderColor: 'divider', borderRadius: 2}}>

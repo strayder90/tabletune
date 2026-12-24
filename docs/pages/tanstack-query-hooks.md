@@ -80,8 +80,8 @@ type UseTable = (tableId: string | undefined | null) => UseQueryResult<Table | n
 const {data: table, isLoading, error} = useTable(tableId);
 
 if (isLoading) return <LoadingSpinner />;
-if (error) return <Alert severity="error">{error.message}</Alert>;
-if (!table) return <Alert severity="info">Table not found</Alert>;
+if (error) return <AppBanner severity="error">{error.message}</AppBanner>;
+if (!table) return <AppBanner severity="info">Table not found</AppBanner>;
 
 return <div>{table.label} — {table.capacity} seats</div>;
 ```
@@ -462,11 +462,11 @@ const {data, error, isLoading} = useTablesByFloorMap(mapId);
 
 if (error) {
     return (
-        <Alert severity="error">
+        <AppBanner severity="error">
             {error.code === 'firestore/permission-denied'
                 ? 'You don\'t have access to this data.'
                 : error.message}
-        </Alert>
+        </AppBanner>
     );
 }
 ```

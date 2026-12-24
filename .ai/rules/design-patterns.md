@@ -80,13 +80,13 @@
 - Services throw typed errors (`AuthorizationServiceError` with `code` + `message`).
 - Thunks catch errors and return them as `rejectWithValue`.
 - Hooks expose errors as state (`serverError`).
-- Components render errors as `<Alert>`.
+- Components render errors as `<ErrorBanner>`.
 
 ```
 Service → throws typed error
   → Thunk → catches, maps to rejectWithValue
     → Hook → exposes error state
-      → Component → renders <Alert>
+      → Component → renders <ErrorBanner>
 ```
 
 ## Dependency Injection Pattern (React Way)

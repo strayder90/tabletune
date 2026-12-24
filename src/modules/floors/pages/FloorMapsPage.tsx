@@ -1,7 +1,6 @@
 import React, {useCallback, useEffect, useState} from 'react';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {
-    Alert,
     AlertTitle,
     Box,
     Button,
@@ -14,6 +13,7 @@ import {
 } from '@mui/material';
 import {Add, MapOutlined} from '@mui/icons-material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
@@ -322,14 +322,13 @@ function FloorMapsPage(): React.JSX.Element {
                 anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
                 sx={snackbarSx}
             >
-                <Alert
+                <AppBanner
                     onClose={clearSuccessMessage}
                     severity='success'
-                    variant='filled'
                     sx={{width: '100%'}}
                 >
                     {successMessage}
-                </Alert>
+                </AppBanner>
             </Snackbar>
 
             {/* ── Set Active Error Snackbar ── */}
@@ -340,14 +339,13 @@ function FloorMapsPage(): React.JSX.Element {
                 anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
                 sx={snackbarSx}
             >
-                <Alert
+                <AppBanner
                     onClose={clearSetActiveError}
                     severity='error'
-                    variant='filled'
                     sx={{width: '100%'}}
                 >
                     {setActiveError}
-                </Alert>
+                </AppBanner>
             </Snackbar>
 
             {/* Navigation drawer */}

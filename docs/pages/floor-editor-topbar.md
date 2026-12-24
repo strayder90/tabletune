@@ -57,7 +57,8 @@ while the controls keep their 48px row; on desktop `env()` resolves to `0`, so t
 
 ### Import / Export
 
-The **Floor menu** (⋯) holds:
+The **Floor menu** (⋯, `FloorFileMenu`) shows each entry as a card with an icon and a short hint. One card is highlighted at a
+time, following the pointer or the arrow keys. It holds:
 
 | Entry             | Result                                                | Available                                             |
 | ----------------- | ----------------------------------------------------- | ----------------------------------------------------- |

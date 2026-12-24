@@ -1,6 +1,5 @@
 import React, {useEffect, useState} from 'react';
 import {
-    Alert,
     Box,
     Button,
     Dialog,
@@ -16,6 +15,7 @@ import {
 } from '@mui/material';
 import {Close as CloseIcon} from '@mui/icons-material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import {dialogSlotProps} from '@constants';
 import {FloorBackgroundField} from '@/components/FloorBackgroundField';
 import {FloorCountField} from '@/components/FloorCountField';
@@ -225,7 +225,7 @@ function CreateFloorMapDialog({
 
                         {/* Submit error */}
                         {submitError ? (
-                            <Alert severity='error'>{submitError}</Alert>
+                            <AppBanner severity='error'>{submitError}</AppBanner>
                         ) : null}
                     </Stack>
                 </DialogContent>

@@ -93,6 +93,8 @@ Persist, TanStack Query 5, React Hook Form 7 + Zod 4, Firebase 13, Vitest 5 + Re
 - Auth from Redux selectors, never `localStorage`; check `authInitialized` before `isAuthenticated`.
 - Permissions through `PermissionGuard`, `Can` or `usePermissionGate`; they fail closed. `firestore.rules` is the real
   boundary.
+- Every alert or banner is `AppBanner` (`src/modules/app/components/AppBanner.tsx`) or one built on it: `ErrorBanner`,
+  `SuccessBanner`, `PageInfoBanner`. Never MUI's `Alert`; ESLint rejects the import.
 - Forms: `zodResolver` from `@utils/zodResolver`, validation on submit, `noValidate`.
 - No `any` or `object` types, no `React.FC`, no file extensions in imports, aliases for new imports.
 - Ask the user before a new dependency, a schema change or a looser security rule. Never deploy, never run a script with
