@@ -6,22 +6,36 @@ import {
     Dialog,
     DialogActions,
     DialogContent,
-    DialogTitle, Divider,
+    DialogTitle,
+    Divider,
     Grid,
     IconButton,
     LinearProgress,
     MenuItem,
     Stack,
     Switch,
-    TextField,
     Typography,
 } from '@mui/material';
-import {Close as CloseIcon} from '@mui/icons-material';
+import {
+    AdminPanelSettingsOutlined,
+    BoltOutlined,
+    Close as CloseIcon,
+    EmailOutlined,
+    LockOutlined,
+    PersonOutlined,
+    PhoneOutlined,
+    StorefrontOutlined,
+} from '@mui/icons-material';
 
 import EntityFormActions from '@modules/app/components/EntityFormActions';
 import {dialogSlotProps} from '@constants';
 import type {CreateStaffDialogProps, CreateStaffInput, StaffMember, StaffRole} from '@modules/staff/types';
 import {STAFF_ROLE_LABELS} from '@modules/staff/types';
+import StaffDialogHeader from '@modules/staff/components/StaffDialogHeader';
+import StaffFormField from '@modules/staff/components/StaffFormField';
+import StaffFormSection from '@modules/staff/components/StaffFormSection';
+import StaffRoleLabel from '@modules/staff/components/StaffRoleLabel';
+import {staffDialogSx} from '@modules/staff/styles/staffDialog.styles';
 import {normalizePhoneNumber} from '@modules/staff/utils/phoneNumber';
 
 interface FormState {
@@ -163,6 +177,7 @@ function CreateStaffDialog({
         form.venueIds.length > 0
     );
     const isCreateDisabled = !isEditMode && !isCreateFormComplete;
+    const selectedVenueNames = (venues ?? []).filter(({id}) => form.venueIds.includes(id)).map(({name}) => name).join(', ');
     const isEditDirty = computeEditDirty(dirtySnapshot, form, isEditMode);
 
     const [errors, setErrors] = useState<FormErrors>({});
@@ -358,37 +373,21 @@ function CreateStaffDialog({
     }, [form, onSubmit, isEditMode]);
 
     return (
-        <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth slotProps={dialogSlotProps} sx={{'& .MuiPaper-root': {borderRadius: '20px'}}}>
-            <DialogTitle
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    px: {xs: 2, sm: 3},
-                    pb: {xs: 1, sm: 1.5},
-                }}
-            >
-                <Box>
-                    <Typography
-                        variant='h5'
-                        sx={{
-                            fontWeight: 700,
-                            fontSize: '1.25rem',
-                            letterSpacing: '-0.02em',
-                        }}
-                    >
-                        {isEditMode ? 'Edit User' : 'Create New User'}
-                    </Typography>
-                    <Typography variant='body2' sx={{mt: '5px', color: 'text.disabled'}}>
+        <Dialog open={open} onClose={handleClose} maxWidth='sm' fullWidth slotProps={dialogSlotProps} sx={staffDialogSx(600)}>
+            <StaffDialogHeader
+                title={isEditMode ? 'Edit User' : 'Create New User'}
+                detail={(
+                    <Typography variant='body2' sx={{color: 'text.secondary', overflowWrap: 'anywhere'}}>
                         {isEditMode && showStaff
                             ? `Update details for ${showStaff.firstName} ${showStaff.lastName}.`
                             : 'Add members and assign them to your venues.'}
                     </Typography>
-                </Box>
-                <IconButton onClick={handleClose} size='small' disabled={isSubmitting} sx={{color: 'text.disabled'}}>
-                    <CloseIcon />
-                </IconButton>
-            </DialogTitle>
+                )}
+                staff={showStaff}
+                closeLabel='Close form'
+                closeDisabled={isSubmitting}
+                onClose={handleClose}
+            />
             {(isSubmitting || isDeleting) && (
                 <LinearProgress
                     sx={{
@@ -400,33 +399,31 @@ function CreateStaffDialog({
                     }}
                 />
             )}
-            <DialogContent sx={{px: 1.5, pt: 0.625, pb: 1}}>
-                <Stack spacing={2} sx={{mt: 1, '& .MuiTextField-root': {width: '100%'}}}>
+            <DialogContent dividers sx={{px: 2, py: isEditMode ? 2 : 1.5, borderColor: 'borderPrimary', borderBottom: 0}}>
+                <Stack spacing={isEditMode ? 2 : 1.5}>
                     {/* First Name + Last Name */}
                     <Grid container spacing={1.5}>
                         <Grid size={{xs: 6}}>
-                            <TextField
+                            <StaffFormField
                                 label='First Name'
+                                Icon={PersonOutlined}
                                 value={form.firstName}
                                 onChange={handleFieldChange('firstName')}
                                 disabled={isSubmitting}
-                                fullWidth
                                 required
-                                size='small'
                                 error={Boolean(errors.firstName)}
                                 helperText={errors.firstName}
                                 autoFocus
                             />
                         </Grid>
                         <Grid size={{xs: 6}}>
-                            <TextField
+                            <StaffFormField
                                 label='Last Name'
+                                Icon={PersonOutlined}
                                 value={form.lastName}
                                 onChange={handleFieldChange('lastName')}
                                 disabled={isSubmitting}
-                                fullWidth
                                 required
-                                size='small'
                                 error={Boolean(errors.lastName)}
                                 helperText={errors.lastName}
                             />
@@ -434,29 +431,27 @@ function CreateStaffDialog({
                     </Grid>
 
                     {/* Email */}
-                    <TextField
+                    <StaffFormField
                         label='Email'
+                        Icon={EmailOutlined}
                         value={form.email}
                         onChange={handleFieldChange('email')}
                         disabled={isSubmitting}
-                        fullWidth
                         required
-                        size='small'
                         error={Boolean(errors.email)}
                         helperText={errors.email}
                     />
 
                     {/* Password — only in create mode */}
                     {!isEditMode && (
-                        <TextField
+                        <StaffFormField
                             label='Password'
+                            Icon={LockOutlined}
                             type='password'
                             value={form.password}
                             onChange={handleFieldChange('password')}
                             disabled={isSubmitting}
-                            fullWidth
                             required
-                            size='small'
                             error={Boolean(errors.password)}
                             helperText={errors.password}
                         />
@@ -465,23 +460,21 @@ function CreateStaffDialog({
                     {/* Phone Number + Role Select */}
                     <Grid container spacing={1.5}>
                         <Grid size={{xs: 6}}>
-                            <TextField
+                            <StaffFormField
                                 label='Phone Number'
-                                placeholder='+1 (555) 000-0000'
+                                Icon={PhoneOutlined}
+                                placeholder='Enter number...'
                                 type='tel'
                                 value={form.phoneNumber}
                                 onChange={handleFieldChange('phoneNumber')}
                                 disabled={isSubmitting}
-                                size='small'
-                                fullWidth
                             />
                         </Grid>
                         <Grid size={{xs: 6}}>
-                            <TextField
+                            <StaffFormField
                                 select
-                                fullWidth
-                                size='small'
                                 label='Role'
+                                Icon={AdminPanelSettingsOutlined}
                                 value={form.role}
                                 onChange={handleSelectChange('role')}
                                 disabled={isSubmitting}
@@ -489,43 +482,33 @@ function CreateStaffDialog({
                                 error={Boolean(errors.role)}
                                 helperText={errors.role}
                                 name='role'
-                                slotProps={{
-                                    select: {
-                                        MenuProps: {
-                                            disablePortal: true,
-                                            anchorOrigin: {vertical: 'top', horizontal: 'left'},
-                                            transformOrigin: {vertical: 'bottom', horizontal: 'left'},
-                                        },
-                                    },
-                                }}
                             >
                                 {(Object.keys(STAFF_ROLE_LABELS) as StaffRole[])
-                                    .filter((role) => role !== 'venue_owner')
+                                    // Owner cannot be assigned here; it is listed only so an owner's own role shows.
+                                    .filter((role) => role !== 'venue_owner' || showStaff?.role === 'venue_owner')
                                     .map((role) => (
-                                    <MenuItem key={role} value={role}>
-                                        {STAFF_ROLE_LABELS[role]}
-                                    </MenuItem>
-                                ))}
-                            </TextField>
+                                        <MenuItem key={role} value={role}>
+                                            <StaffRoleLabel role={role} />
+                                        </MenuItem>
+                                    ))}
+                            </StaffFormField>
                         </Grid>
                     </Grid>
 
                     {/* Venues */}
-                    <Box>
-                        <Typography variant='body2' sx={{fontWeight: 600, mb: 0.5}}>
-                            Venues
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary' sx={{display: 'block', mb: 1}}>
-                            Select which venues this user can access.
-                        </Typography>
+                    <StaffFormSection
+                        title='Venues *'
+                        description={selectedVenueNames || 'Select which venues this user can access.'}
+                        Icon={StorefrontOutlined}
+                        // Loading problems and the empty hint must stay visible, so only a real list folds away.
+                        collapsible={Boolean(venues?.length)}
+                    >
                         {venues && venues.length > 0 ? (
                             <Box sx={{
                                 display: 'grid',
-                                gridTemplateColumns: 'minmax(0, max-content) max-content',
-                                columnGap: 2,
-                                rowGap: 0.25,
-                                justifyContent: 'start',
-                                maxWidth: '100%',
+                                gridTemplateColumns: 'max-content minmax(0, max-content) 1fr',
+                                columnGap: 1.5,
+                                rowGap: 0.5,
                             }}>
                                 {venues.map((venue) => {
                                     const isSelected = form.venueIds.includes(venue.id);
@@ -551,7 +534,10 @@ function CreateStaffDialog({
                                                 gridColumn: '1 / -1',
                                                 gridTemplateColumns: 'subgrid',
                                                 alignItems: 'center',
-                                                minHeight: {xs: 44, sm: 32},
+                                                minHeight: 44,
+                                                px: 1.5,
+                                                borderRadius: '10px',
+                                                bgcolor: 'background.default',
                                                 cursor: isSubmitting ? 'default' : 'pointer',
                                                 '&:focus-visible': {
                                                     outline: '2px solid',
@@ -560,6 +546,7 @@ function CreateStaffDialog({
                                                 },
                                             }}
                                         >
+                                            <StorefrontOutlined sx={{fontSize: 20, color: 'text.primary'}} />
                                             <Typography variant='body2' sx={{minWidth: 0, overflowWrap: 'anywhere'}}>
                                                 {venue.name}
                                             </Typography>
@@ -583,25 +570,28 @@ function CreateStaffDialog({
                                 No venues yet — create a venue first.
                             </Typography>
                         )}
-                        {errors.venueIds && (
-                            <Typography variant='caption' color='error' sx={{mt: 0.5, display: 'block'}}>
-                                {errors.venueIds}
-                            </Typography>
-                        )}
-                    </Box>
+                    </StaffFormSection>
+                    {errors.venueIds && (
+                        <Typography variant='caption' color='error'>{errors.venueIds}</Typography>
+                    )}
 
-                    {/* Active toggle */}
-                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1}}>
-                        <Typography variant='body2'>Active</Typography>
-                        <Switch
-                            checked={form.isActive}
-                            onChange={handleSwitchChange}
-                            disabled={isSubmitting}
-                        />
-                    </Box>
+                    <StaffFormSection
+                        title='Active'
+                        description='Allow this user to access the system.'
+                        Icon={BoltOutlined}
+                        action={(
+                            <Switch
+                                checked={form.isActive}
+                                onChange={handleSwitchChange}
+                                disabled={isSubmitting}
+                                slotProps={{input: {'aria-label': 'Active'}}}
+                            />
+                        )}
+                    />
                 </Stack>
             </DialogContent>
             <EntityFormActions
+                prominent
                 editing={isEditMode}
                 submitting={isSubmitting}
                 deleting={Boolean(isDeleting)}

@@ -1,13 +1,12 @@
 import type {ReactNode} from 'react';
-import {Avatar, Box, Button, Card, Divider, IconButton, Stack, Typography} from '@mui/material';
+import {Button, Card, Divider, IconButton, Stack, Typography} from '@mui/material';
 import type {SvgIconComponent} from '@mui/icons-material';
 import {ChevronRight, EmailOutlined, StorefrontOutlined, VisibilityOutlined} from '@mui/icons-material';
-import {ConciergeBell, Crown, ShieldHalf, UserRound} from 'lucide-react';
-import type {LucideIcon} from 'lucide-react';
 
-import type {StaffMember, StaffRole} from '@modules/staff/types';
-import {STAFF_ROLE_LABELS} from '@modules/staff/types';
-import {STATUS_STYLE} from '@modules/staff/styles/staffColors';
+import type {StaffMember} from '@modules/staff/types';
+import StaffAvatar from '@modules/staff/components/StaffAvatar';
+import StaffRoleLabel from '@modules/staff/components/StaffRoleLabel';
+import StaffStatusPill from '@modules/staff/components/StaffStatusPill';
 
 interface StaffCardProps {
     member: StaffMember;
@@ -16,21 +15,10 @@ interface StaffCardProps {
     onViewDetails: (member: StaffMember) => void;
 }
 
-const ROLE_ICONS: Record<StaffRole, LucideIcon> = {
-    venue_owner: Crown,
-    manager: ShieldHalf,
-    hostess: ConciergeBell,
-    staff: UserRound,
-};
-
-function getInitials(firstName: string, lastName: string): string {
-    return (firstName.charAt(0) + lastName.charAt(0)).toUpperCase();
-}
-
 function DetailRow({Icon, children}: {Icon: SvgIconComponent; children: ReactNode}) {
     return (
         <Stack direction='row' spacing={1.5} sx={{alignItems: 'center'}}>
-            <Icon sx={{fontSize: 20, color: 'secondary.light'}} />
+            <Icon sx={{fontSize: 20, color: 'text.primary'}} />
             <Typography variant='body2' sx={{color: 'text.secondary', minWidth: 0, overflowWrap: 'anywhere'}}>{children}</Typography>
         </Stack>
     );
@@ -38,8 +26,6 @@ function DetailRow({Icon, children}: {Icon: SvgIconComponent; children: ReactNod
 
 function StaffCard({member, onEdit, onViewDetails}: StaffCardProps): React.JSX.Element {
     const name = `${member.firstName} ${member.lastName}`;
-    const status = STATUS_STYLE[member.status];
-    const RoleIcon = ROLE_ICONS[member.role] ?? UserRound;
 
     return (
         <Card
@@ -60,16 +46,11 @@ function StaffCard({member, onEdit, onViewDetails}: StaffCardProps): React.JSX.E
             onClick={() => (onEdit ? onEdit(member) : onViewDetails(member))}
         >
             <Stack direction='row' spacing={2} sx={{alignItems: 'center'}}>
-                <Avatar sx={{width: 56, height: 56, fontSize: '1.2rem', fontWeight: 700, color: 'common.white', background: ({palette}) => palette.gradientPrimary}}>
-                    {getInitials(member.firstName, member.lastName)}
-                </Avatar>
-                <Box sx={{flex: 1, minWidth: 0}}>
+                <StaffAvatar firstName={member.firstName} lastName={member.lastName} />
+                <Stack spacing={0.5} sx={{flex: 1, minWidth: 0}}>
                     <Typography sx={{fontWeight: 700, fontSize: '1.15rem', lineHeight: 1.3, overflowWrap: 'anywhere'}}>{name}</Typography>
-                    <Stack direction='row' spacing={1} sx={{alignItems: 'center', mt: 0.5, color: 'secondary.light'}}>
-                        <RoleIcon size={18} aria-hidden />
-                        <Typography variant='body2' sx={{color: 'text.secondary'}}>{STAFF_ROLE_LABELS[member.role]}</Typography>
-                    </Stack>
-                </Box>
+                    <StaffRoleLabel role={member.role} />
+                </Stack>
                 {/* No handler of its own: the click bubbles to the card. */}
                 <IconButton
                     aria-label={`${onEdit ? 'Edit' : 'Open'} ${name}`}
@@ -87,10 +68,7 @@ function StaffCard({member, onEdit, onViewDetails}: StaffCardProps): React.JSX.E
             </Stack>
 
             <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'center', mt: 1.5, gap: 1}}>
-                <Stack direction='row' spacing={1} sx={{alignItems: 'center', px: 1.5, py: 0.5, borderRadius: '999px', bgcolor: status.bg, color: status.text}}>
-                    <Box sx={{width: 8, height: 8, borderRadius: '50%', bgcolor: status.dot}} />
-                    <Typography variant='caption' sx={{fontWeight: 700, textTransform: 'uppercase', color: 'inherit'}}>{status.label}</Typography>
-                </Stack>
+                <StaffStatusPill status={member.status} />
                 <Button
                     variant='outlined'
                     startIcon={<VisibilityOutlined />}
@@ -100,7 +78,7 @@ function StaffCard({member, onEdit, onViewDetails}: StaffCardProps): React.JSX.E
                     }}
                     sx={{
                         minHeight: 44, px: 1.75, borderRadius: '12px', textTransform: 'none', whiteSpace: 'nowrap',
-                        color: 'text.primary', borderColor: 'borderLight', '& .MuiButton-startIcon': {color: 'secondary.light'},
+                        color: 'text.primary', borderColor: 'borderLight', '& .MuiButton-startIcon': {color: 'text.primary'},
                     }}
                 >
                     View Details

@@ -1,23 +1,27 @@
+import type {ReactNode} from 'react';
+import {Box, Button, Dialog, DialogActions, DialogContent, Stack, Typography} from '@mui/material';
+import {alpha} from '@mui/material/styles';
+import type {SvgIconComponent} from '@mui/icons-material';
 import {
-    Avatar,
-    Box,
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Divider,
-    IconButton,
-    Stack,
-    Typography,
-} from '@mui/material';
-import {CalendarMonthOutlined, CheckCircleOutlined, Close as CloseIcon, EmailOutlined, StorefrontOutlined, PersonOutlined, BadgeOutlined, WorkOutlined} from '@mui/icons-material';
+    AdminPanelSettingsOutlined,
+    BadgeOutlined,
+    CalendarMonthOutlined,
+    CheckCircleOutlined,
+    EmailOutlined,
+    PersonOutlined,
+    StorefrontOutlined,
+    TimelineOutlined,
+    WorkOutlined,
+} from '@mui/icons-material';
 
 import {dialogSlotProps} from '@constants';
 import {formatDateTime} from '@utils/date-utils';
 import type {StaffMember} from '@modules/staff/types';
-import {STAFF_ROLE_LABELS} from '@modules/staff/types';
-import {STATUS_STYLE, ROLE_AVATAR_COLORS, ROLE_FALLBACK} from '@modules/staff/styles/staffColors';
+import StaffDialogHeader from '@modules/staff/components/StaffDialogHeader';
+import StaffRoleLabel from '@modules/staff/components/StaffRoleLabel';
+import StaffStatusPill from '@modules/staff/components/StaffStatusPill';
+import {STATUS_STYLE} from '@modules/staff/styles/staffColors';
+import {staffDialogSx} from '@modules/staff/styles/staffDialog.styles';
 
 interface StaffDetailsModalProps {
     open: boolean;
@@ -25,64 +29,72 @@ interface StaffDetailsModalProps {
     staff: StaffMember | null;
 }
 
-function getInitials(firstName: string, lastName: string): string {
-    return (firstName.charAt(0) + lastName.charAt(0)).toUpperCase();
-}
+const dateWithDot = (date: string | null) => formatDateTime(date).replace(' - ', ' · ');
 
-function InfoRow({label, value, icon: Icon}: {label: string; value: string; icon?: React.ElementType}): React.JSX.Element {
+function Section({title, Icon, children}: {title: string; Icon: SvgIconComponent; children: ReactNode}) {
     return (
-        <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
-            <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                {Icon && <Icon sx={{fontSize: 14, color: 'text.disabled'}} />}
-                <Typography variant='caption' color='text.disabled'>
-                    {label}
-                </Typography>
-            </Box>
-            <Typography variant='body2' color='text.primary' sx={{textAlign: 'right'}}>
-                {value}
-            </Typography>
+        <Box sx={{px: 1.75, py: 1, borderRadius: '14px', border: 1, borderColor: 'borderPrimary', bgcolor: 'glassBackground'}}>
+            <Stack direction='row' spacing={1.5} sx={{alignItems: 'center', mb: 0.5, color: 'primary.main'}}>
+                <Icon sx={{fontSize: 20}} />
+                <Typography component='h3' sx={{fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.04em', textTransform: 'uppercase'}}>{title}</Typography>
+            </Stack>
+            {children}
         </Box>
     );
 }
 
+function InfoRow({label, Icon, iconColor = 'primary.main', children}: {label: string; Icon: SvgIconComponent; iconColor?: string; children: ReactNode}) {
+    return (
+        <Stack direction='row' spacing={1.5} sx={{alignItems: 'center', '&:last-of-type > .info-row': {borderBottom: 0}}}>
+            <Icon sx={{fontSize: 20, color: iconColor}} />
+            <Stack className='info-row' direction='row' spacing={2} sx={{
+                flex: 1, minWidth: 0, minHeight: 33, py: 0.25, alignItems: 'center', justifyContent: 'space-between',
+                borderBottom: 1, borderColor: 'glassBorder',
+            }}>
+                <Typography variant='body2' sx={{color: 'text.secondary', flexShrink: 0}}>{label}</Typography>
+                <Typography component='div' variant='body2' sx={{textAlign: 'right', minWidth: 0, overflowWrap: 'anywhere'}}>{children}</Typography>
+            </Stack>
+        </Stack>
+    );
+}
+
+function StaffDetails({staff}: {staff: StaffMember}) {
+    return (
+        <Stack spacing={1}>
+            <Section title='Personal Information' Icon={PersonOutlined}>
+                <InfoRow label='First Name' Icon={PersonOutlined}>{staff.firstName}</InfoRow>
+                <InfoRow label='Last Name' Icon={BadgeOutlined}>{staff.lastName}</InfoRow>
+            </Section>
+            <Section title='Contact & Role' Icon={WorkOutlined}>
+                <InfoRow label='Email' Icon={EmailOutlined}>{staff.email}</InfoRow>
+                <InfoRow label='Role' Icon={AdminPanelSettingsOutlined}>
+                    <Box sx={({palette}) => ({
+                        px: 1.25, py: 0.25, borderRadius: '999px',
+                        bgcolor: alpha(palette.primary.main, 0.18), border: `1px solid ${alpha(palette.primary.main, 0.45)}`,
+                    })}>
+                        <StaffRoleLabel role={staff.role} iconColor='primary.main' />
+                    </Box>
+                </InfoRow>
+                <InfoRow label={staff.venueNames && staff.venueNames.length > 1 ? 'Venues' : 'Venue'} Icon={StorefrontOutlined}>
+                    {staff.venueNames?.join(', ') || '—'}
+                </InfoRow>
+            </Section>
+            <Section title='Status' Icon={TimelineOutlined}>
+                <InfoRow label='Current Status' Icon={CheckCircleOutlined} iconColor={STATUS_STYLE[staff.status].dot}>
+                    <StaffStatusPill status={staff.status} />
+                </InfoRow>
+            </Section>
+            <Section title='Dates' Icon={CalendarMonthOutlined}>
+                <InfoRow label='Created' Icon={CalendarMonthOutlined}>{dateWithDot(staff.createdAt)}</InfoRow>
+                <InfoRow label='Last Updated' Icon={CalendarMonthOutlined}>{dateWithDot(staff.updatedAt)}</InfoRow>
+                <InfoRow label='Created by' Icon={PersonOutlined}>{staff.createdBy || '—'}</InfoRow>
+                <InfoRow label='Updated by' Icon={PersonOutlined}>{staff.updatedBy || '—'}</InfoRow>
+            </Section>
+        </Stack>
+    );
+}
+
 function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): React.JSX.Element {
-    if (!staff) {
-        return (
-            <Dialog
-                open={open}
-                onClose={onClose}
-                maxWidth='xs'
-                fullWidth
-                slotProps={dialogSlotProps}
-                sx={{
-                    '& .MuiDialog-paper': {
-                        maxHeight: {xs: '75dvh', sm: 'none'},
-                        m: {xs: 1, sm: 2},
-                    },
-                }}
-            >
-                <DialogContent>
-                    <Typography variant='body2' color='text.secondary'>
-                        No staff member selected.
-                    </Typography>
-                </DialogContent>
-                <DialogActions sx={{
-                    px: 3,
-                    pb: 2,
-                    pt: 1.5,
-                    borderTop: '1px solid',
-                    borderColor: 'rgba(255, 255, 255, 0.22)',
-                }}>
-                    <Button onClick={onClose}>Close</Button>
-                </DialogActions>
-            </Dialog>
-        );
-    }
-
-    const initials = getInitials(staff.firstName, staff.lastName);
-    const avatarColor = ROLE_AVATAR_COLORS[staff.role] ?? ROLE_FALLBACK;
-    const statusStyle = STATUS_STYLE[staff.status];
-
     return (
         <Dialog
             open={open}
@@ -90,131 +102,23 @@ function StaffDetailsModal({open, onClose, staff}: StaffDetailsModalProps): Reac
             maxWidth='xs'
             fullWidth
             slotProps={dialogSlotProps}
-            sx={{
-                '& .MuiDialog-paper': {
-                    maxHeight: {xs: '75dvh', sm: 'none'},
-                    m: {xs: 1, sm: 2},
-                },
-            }}
+            sx={staffDialogSx(444)}
         >
-            <DialogTitle>
-                <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1.5}}>
-                    <Box sx={{display: 'flex', alignItems: 'center', gap: 1.5}}>
-                        <Avatar
-                            sx={{
-                                width: 44,
-                                height: 44,
-                                fontSize: '0.95rem',
-                                fontWeight: 600,
-                                bgcolor: avatarColor,
-                            }}
-                        >
-                            {initials}
-                        </Avatar>
-                        <Box>
-                            <Typography variant='subtitle1' sx={{fontWeight: 600}}>
-                                {staff.firstName} {staff.lastName}
-                            </Typography>
-                            <Typography variant='caption' color='text.secondary'>
-                                {STAFF_ROLE_LABELS[staff.role]}
-                            </Typography>
-                        </Box>
-                    </Box>
-                    <IconButton onClick={onClose} size='small' sx={{color: 'text.disabled'}}>
-                        <CloseIcon />
-                    </IconButton>
-                </Box>
-            </DialogTitle>
-            <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-            {/* cosmetic dialog spacing; not bottom-nav clearance */}
-            <DialogContent sx={{pb: {xs: 1, sm: 2}}}>
-                <Stack spacing={1.5}>
-                    {/* Personal Info */}
-                    <Box>
-                        <Typography variant='overline' sx={{fontSize: '0.65rem', color: 'text.disabled', mb: 0.5, display: 'block'}}>
-                            Personal Information
-                        </Typography>
-                        <Stack spacing={0.25}>
-                            <InfoRow label='First Name' value={staff.firstName} icon={PersonOutlined} />
-                            <InfoRow label='Last Name' value={staff.lastName} icon={BadgeOutlined} />
-                        </Stack>
-                    </Box>
-
-                    <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-
-                    {/* Contact & Role */}
-                    <Box>
-                        <Typography variant='overline' sx={{fontSize: '0.65rem', color: 'text.disabled', mb: 0.5, display: 'block'}}>
-                            Contact & Role
-                        </Typography>
-                        <Stack spacing={0.25}>
-                            <InfoRow label='Email' value={staff.email} icon={EmailOutlined} />
-                            <InfoRow label='Role' value={STAFF_ROLE_LABELS[staff.role]} icon={WorkOutlined} />
-                            <InfoRow
-                                label={staff.venueNames && staff.venueNames.length > 1 ? 'Venues' : 'Venue'}
-                                value={staff.venueNames?.join(', ') || '—'}
-                                icon={StorefrontOutlined}
-                            />
-                        </Stack>
-                    </Box>
-
-                    <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-
-                    {/* Status */}
-                    <Box>
-                        <Typography variant='overline' sx={{fontSize: '0.65rem', color: 'text.disabled', mb: 0.5, display: 'block'}}>
-                            Status
-                        </Typography>
-                        <Box sx={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 0.75}}>
-                            <Box sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>
-                                <CheckCircleOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
-                                <Typography variant='caption' color='text.disabled'>
-                                    Current Status
-                                </Typography>
-                            </Box>
-                            <Box
-                                sx={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    gap: 0.5,
-                                    px: 1,
-                                    py: 0.25,
-                                    borderRadius: 1,
-                                    bgcolor: statusStyle.bg,
-                                }}
-                            >
-                                <Box sx={{width: 6, height: 6, borderRadius: '50%', bgcolor: statusStyle.dot}} />
-                                <Typography variant='caption' sx={{fontWeight: 600, fontSize: '0.65rem', color: statusStyle.text, textTransform: 'uppercase', lineHeight: 1.5}}>
-                                    {statusStyle.label}
-                                </Typography>
-                            </Box>
-                        </Box>
-                    </Box>
-
-                    <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-
-                    {/* Dates */}
-                    <Box>
-                        <Typography variant='overline' sx={{fontSize: '0.65rem', color: 'text.disabled', mb: 0.5, display: 'block'}}>
-                            Dates
-                        </Typography>
-                        <Stack spacing={0.25}>
-                            <InfoRow label='Created' value={formatDateTime(staff.createdAt)} icon={CalendarMonthOutlined} />
-                            <InfoRow label='Last Updated' value={formatDateTime(staff.updatedAt)} icon={CalendarMonthOutlined} />
-                            <InfoRow label='Created by' value={staff.createdBy || '—'} icon={CalendarMonthOutlined} />
-                            <InfoRow label='Updated by' value={staff.updatedBy || '—'} icon={CalendarMonthOutlined} />
-                        </Stack>
-                    </Box>
-                </Stack>
+            {staff && (
+                <StaffDialogHeader
+                    title={`${staff.firstName} ${staff.lastName}`}
+                    detail={<StaffRoleLabel role={staff.role} iconColor='primary.main' />}
+                    staff={staff}
+                    closeLabel='Close details'
+                    onClose={onClose}
+                />
+            )}
+            <DialogContent dividers sx={{px: 1.5, py: 1.25, borderColor: 'borderPrimary'}}>
+                {staff ? <StaffDetails staff={staff} /> : (
+                    <Typography variant='body2' color='text.secondary'>No staff member selected.</Typography>
+                )}
             </DialogContent>
-            <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-            <DialogActions sx={{
-                px: 3,
-                pb: 2,
-                pt: 1.5,
-                borderTop: '1px solid',
-                borderColor: 'rgba(255, 255, 255, 0.22)',
-            }}>
+            <DialogActions sx={{px: 2, py: 1.25}}>
                 <Button size='small' onClick={onClose} variant='outlined'>
                     Close
                 </Button>

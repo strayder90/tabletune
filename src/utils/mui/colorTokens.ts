@@ -12,13 +12,6 @@ export const STATUS_PENDING = '#FFA726';
 export const STATUS_DISABLED = '#9E9E9E';
 export const STATUS_INACTIVE = '#9E9E9E';
 
-// ── Role avatar colors ──
-export const ROLE_VENUE_OWNER = '#7C5CFC';
-export const ROLE_MANAGER = '#5B8CFF';
-export const ROLE_HOSTESS = '#FF6B9D';
-export const ROLE_STAFF = '#4CAF50';
-export const ROLE_FALLBACK = '#9E9E9E';
-
 // ── Event accent colors ──
 export const ACCENT_BLUE = '#3B82F6';
 export const ACCENT_ORANGE = '#F59E0B';

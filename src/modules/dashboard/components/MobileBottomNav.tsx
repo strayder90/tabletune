@@ -57,10 +57,10 @@ const actionSx: SxProps<Theme> = {
     '& + &::before': {
         content: '""', position: 'absolute', left: 0, top: '26%', bottom: '26%', width: '1px', bgcolor: 'borderPrimary',
     },
-    '&.Mui-selected': {color: 'secondary.light'},
+    '&.Mui-selected': {color: 'beige.main'},
     '&.Mui-selected::after': {
         content: '""', position: 'absolute', left: '14%', right: '14%', bottom: 0, height: 3,
-        borderRadius: '3px 3px 0 0', background: ({palette}: Theme) => palette.gradientPrimary,
+        borderRadius: '3px 3px 0 0', background: ({palette}: Theme) => palette.gradientGold,
     },
 };
 

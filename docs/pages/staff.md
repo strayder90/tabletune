@@ -173,32 +173,39 @@ shell. Page-specific header values:
 - The centered control appears only when `totalPages > 1`, inside the existing `PageScrollArea` after the card stack/table. It is a 1-based MUI `Pagination` (`size='small'`, `shape='rounded'`) with `aria-label='Staff pagination'` and no new test id.
 - Its responsive `sx` sets `minWidth: {xs: 44, sm: 26}` and `minHeight: {xs: 44, sm: 'auto'}` only on `.MuiPaginationItem-page` and `.MuiPaginationItem-previousNext`; ellipsis and all color/height/padding/margin/borderRadius rules stay untouched.
 - Typing or clearing search in either `StaffFilters` mount, changing Role, or changing Venue calls a page-local wrapper that also sets page 1. Opening or closing the create/edit dialog does not reset the page.
-- The header helper remains `Manage users - N user(s)` using `staffMembers.length` (not the paged length).
+- The header helper is `Manage users · N user(s)` using `staffMembers.length` (not the paged length).
 
 ### Dialogs
 
 **StaffDetailsModal** (`src/modules/staff/components/StaffDetailsModal.tsx`):
 - Read-only modal triggered by "View Details" button on mobile card
-- Shows: avatar with initials, name, role subtitle
-- Sections: Personal Information (First Name → `PersonOutlined`, Last Name → `BadgeOutlined`), Contact & Role (Email → `EmailOutlined`, Role → `WorkOutlined`, Venue/Venues → `StorefrontOutlined` — label flips to "Venues" when the member has more than one venue; value = venue names joined `', '`, '—' fallback), Status (Current Status → `CheckCircleOutlined`), Dates (Created, Last Updated, Created By, Updated By → `CalendarMonthOutlined`)
-- Fields aligned left with 14px icons in `text.disabled` color
+- Header: avatar with initials, name, role with its icon, close button. `StaffAvatar`, `StaffRoleLabel` and `StaffStatusPill`
+  are shared with `StaffCard`
+- Sections: Personal Information (First Name → `PersonOutlined`, Last Name → `BadgeOutlined`), Contact & Role (Email → `EmailOutlined`, Role → `AdminPanelSettingsOutlined`, Venue/Venues → `StorefrontOutlined` — label flips to "Venues" when the member has more than one venue; value = venue names joined `', '`, '—' fallback), Status (Current Status → `CheckCircleOutlined`), Dates (Created, Last Updated → `CalendarMonthOutlined`; Created by, Updated by → `PersonOutlined`)
+- Each section is a bordered panel; the role and status values are pills. On phones the dialog stays clear of the bottom bar
+  and its content scrolls
 
 **CreateStaffDialog** (`src/modules/staff/components/CreateStaffDialog.tsx`):
 
 - **Dual mode:** Create (no `staff` prop) and Edit (`staff` prop pre-fills form)
-- **Title:** "Create New User" or "Edit User"
+- **Title:** "Create New User" or "Edit User", in the shared `StaffDialogHeader` (avatar, title, close button). `staffDialogSx`
+  gives this dialog and `StaffDetailsModal` the same frame and keeps both clear of the phone bottom bar
+- **Layout:** `StaffFormField` puts each label and icon above its input; Venues and Active are `StaffFormSection` panels.
+  Venue Owner appears in the Role list only when editing an owner. Spacing is slightly tighter in create mode
 - **Fields (create mode):** First Name, Last Name, Email (`@luminus.org` suffix), Password (min 8 chars), Phone Number
   (optional, left of Role in the same two-column Grid row), Role, Venues (stacked multi-select rows), Active toggle
 - **Fields (edit mode):** Same minus Password — not changeable via this form. Phone Number pre-fills from
   `staff.phoneNumber ?? ''`; clearing it writes `null`. Neither a `null` nor a missing legacy value renders the text
   "null".
-- **Phone Number contract:** label `Phone Number`, placeholder `+1 (555) 000-0000`, `type='tel'`, `size='small'`,
+- **Phone Number contract:** label `Phone Number`, placeholder `Enter number...`, `type='tel'`, `size='small'`,
   `fullWidth`, disabled while submitting. Blank, whitespace-only, or malformed input (letters, misplaced `+`, fewer
   than 7 or more than 15 digits) is silently normalized to `null` by `@modules/staff/utils/phoneNumber`; valid input
   keeps its trimmed notation. There is no `required` prop, no inline error, no helper text, and no submit blocking.
 - **Presence gating & validation:** unchanged — Phone Number is not part of `isCreateFormComplete` or `validateForm`,
   so it can never enable/disable Create on its own or surface a field error
-- **Venue selection:** Plain venue names appear on separate lines, with checkboxes aligned in a shared column
+- **Venue selection:** The Venues panel is an accordion, closed when the form opens; its heading lists the chosen venues or
+  a hint. It does not fold when there are no venues or they failed to load, and the validation error shows below it. Venue
+  names with an icon appear on separate rows, with checkboxes aligned in a shared column
   after the longest name — select
   one or more venues; at least one required (`venueIds` array). A11y: each row is `role="checkbox"` with
   `aria-checked` + venue name as `aria-label`, keyboard-toggleable via Enter/Space. The focused row has a
@@ -206,7 +213,8 @@ shell. Page-specific header values:
 - **Active toggle:** MUI `Switch` at bottom — default ON for create, pre-filled for edit
 - **Validation:** Manual state-based — all required, email format, password length, at least one venue
 - **Actions (create):** \[Cancel\] \[Reset\] \[Create\] (house action-row pattern) — disabled until firstName, lastName, email, password, role, and at least one venueId are non-empty (venueIds array gated via `venueIds.length > 0`); format errors (email regex, password ≥8) surface on submit once enabled
-- **Actions (edit):** \[Delete\] \[Cancel\] \[Save\] — house action-row pattern: all `size='small' fullWidth` in a `gap: 1` flex Box (`width: {xs: '100%', sm: 'auto'}`) inside DialogActions with `justifyContent: {xs: 'stretch', sm: 'flex-end'}` and `borderTop: rgba(255, 255, 255, 0.22)`; mobile (<sm): buttons stretch full-width side by side (equal widths), desktop (sm+): right-aligned auto-width group. No far-left pinned Delete
+- **Actions (edit):** \[Delete\] \[Cancel\] \[Save\]. `EntityFormActions` with `prominent`: 44px buttons with icons and a gradient main
+  action; equal widths on phones, right-aligned from `sm` up. The venue form uses the same component without `prominent`
 - **Save dirty-gating (edit):** Save disabled until a field changes — manual snapshot dirty-gate (`computeEditDirty`,
   snapshot captured on open vs current form). Password excluded — not rendered in edit mode (prevents permanent-dirty
   regression). `EDIT_DIRTY_FIELDS` includes Phone Number: a phone-only change enables Save, reverting it re-disables

@@ -59,6 +59,16 @@ function getPhoneInput(): HTMLInputElement {
     return screen.getByRole('textbox', {name: 'Phone Number'}) as HTMLInputElement;
 }
 
+function openVenues(): void {
+    fireEvent.click(screen.getByRole('button', {name: /^venues/i, expanded: false}));
+}
+
+function toggleVenue(name: string): void {
+    if (screen.queryByRole('button', {name: /^venues/i, expanded: false})) openVenues();
+
+    fireEvent.click(screen.getByRole('checkbox', {name}));
+}
+
 /** Fill all required fields with valid data. Assumes dialog is in create mode. */
 async function fillAllFields(): Promise<void> {
     fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
@@ -72,7 +82,7 @@ async function fillAllFields(): Promise<void> {
     const roleListbox = await screen.findByRole('listbox', {hidden: true});
     fireEvent.click(within(roleListbox).getByText('Manager'));
     // Select venue via card click
-    fireEvent.click(screen.getByText('Luminus Vienna'));
+    toggleVenue('Luminus Vienna');
 }
 
 describe('CreateStaffDialog', () => {
@@ -114,7 +124,7 @@ describe('CreateStaffDialog', () => {
         expect(createButton).toBeDisabled();
 
         // Select venue via card click → enabled
-        fireEvent.click(screen.getByText('Luminus Vienna'));
+        toggleVenue('Luminus Vienna');
         expect(createButton).toBeEnabled();
 
         expect(onSubmit).not.toHaveBeenCalled();
@@ -251,7 +261,7 @@ describe('CreateStaffDialog', () => {
                 fireEvent.mouseDown(screen.getByLabelText(/^role/i));
                 fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Hostess'));
             },
-            () => fireEvent.click(screen.getByText('Luminus Downtown')),
+            () => toggleVenue('Luminus Downtown'),
             () => fireEvent.click(screen.getByRole('switch')),
         ];
 
@@ -386,7 +396,7 @@ describe('CreateStaffDialog', () => {
         fireEvent.click(within(roleListbox).getByText('Manager'));
 
         // Select venue via card click
-        fireEvent.click(screen.getByText('Luminus Vienna'));
+        toggleVenue('Luminus Vienna');
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
@@ -497,7 +507,7 @@ describe('CreateStaffDialog', () => {
         expect(screen.getByRole('button', {name: /create/i})).toBeDisabled();
 
         // Select venue via card click → enabled
-        fireEvent.click(screen.getByText('Luminus Vienna'));
+        toggleVenue('Luminus Vienna');
 
         expect(screen.getByRole('button', {name: /create/i})).toBeEnabled();
     });
@@ -602,6 +612,12 @@ describe('CreateStaffDialog', () => {
         expect(screen.getByText('Reset').closest('button')).toBeDisabled();
     });
 
+    test('shows the role of a venue owner who is being edited', () => {
+        renderDialog({staff: {...editStaff, role: 'venue_owner'}});
+
+        expect(screen.getByLabelText(/^role/i)).toHaveTextContent('Venue Owner');
+    });
+
     test('renders limited role options (no Venue Owner)', () => {
         renderDialog();
 
@@ -615,6 +631,7 @@ describe('CreateStaffDialog', () => {
 
     test('venue card toggles via keyboard (Enter and Space)', async () => {
         renderDialog();
+        openVenues();
 
         const card = screen.getByRole('checkbox', {name: 'Luminus Vienna'});
         expect(card).toHaveAttribute('aria-checked', 'false');
@@ -630,6 +647,7 @@ describe('CreateStaffDialog', () => {
 
     test.each(['create', 'edit'] as const)('shows plain venue names before their checkboxes in stacked %s rows', (mode) => {
         renderDialog(mode === 'edit' ? {staff: editStaff, onDelete: vi.fn()} : {});
+        openVenues();
 
         const rows = ['Luminus Vienna', 'Luminus Downtown', 'Luminus Rooftop'].map((name) => {
             const row = screen.getByRole('checkbox', {name});
@@ -650,19 +668,21 @@ describe('CreateStaffDialog', () => {
 
     test('venue card has accessible name from venue name', () => {
         renderDialog();
+        openVenues();
 
         expect(screen.getByRole('checkbox', {name: 'Luminus Vienna'})).toBeInTheDocument();
         expect(screen.getByRole('checkbox', {name: 'Luminus Downtown'})).toBeInTheDocument();
         expect(screen.getByRole('checkbox', {name: 'Luminus Rooftop'})).toBeInTheDocument();
     });
 
-    test('renders all venue options', () => {
-        renderDialog();
+    test('keeps the venue list folded and names the chosen venues on its heading', () => {
+        renderDialog({staff: {...editStaff, venueIds: ['venue-1', 'venue-2']}, onDelete: vi.fn()});
 
-        // Venue cards always display venue names — no dropdown needed
-        expect(screen.getByText('Luminus Vienna')).toBeInTheDocument();
-        expect(screen.getByText('Luminus Downtown')).toBeInTheDocument();
-        expect(screen.getByText('Luminus Rooftop')).toBeInTheDocument();
+        expect(screen.queryByRole('checkbox', {name: 'Luminus Rooftop'})).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: /^venues/i})).toHaveTextContent('Luminus Vienna, Luminus Downtown');
+
+        toggleVenue('Luminus Rooftop');
+        expect(screen.getByRole('button', {name: /^venues/i})).toHaveTextContent('Luminus Vienna, Luminus Downtown, Luminus Rooftop');
     });
 
     test('empty venues in create mode shows hint and keeps Create disabled', () => {
@@ -728,8 +748,8 @@ describe('CreateStaffDialog', () => {
         fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Manager'));
 
         // Select two venues
-        fireEvent.click(screen.getByText('Luminus Vienna'));
-        fireEvent.click(screen.getByText('Luminus Rooftop'));
+        toggleVenue('Luminus Vienna');
+        toggleVenue('Luminus Rooftop');
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
@@ -755,8 +775,8 @@ describe('CreateStaffDialog', () => {
         fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Manager'));
 
         // Click Rooftop (venue-3) FIRST, then Vienna (venue-1) — written array must be sorted
-        fireEvent.click(screen.getByText('Luminus Rooftop'));
-        fireEvent.click(screen.getByText('Luminus Vienna'));
+        toggleVenue('Luminus Rooftop');
+        toggleVenue('Luminus Vienna');
 
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
@@ -782,8 +802,8 @@ describe('CreateStaffDialog', () => {
         fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Manager'));
 
         // Select then deselect
-        fireEvent.click(screen.getByText('Luminus Vienna'));
-        fireEvent.click(screen.getByText('Luminus Vienna'));
+        toggleVenue('Luminus Vienna');
+        toggleVenue('Luminus Vienna');
 
         // All venues deselected → create gate re-locks
         expect(screen.getByRole('button', {name: /create/i})).toBeDisabled();
@@ -794,7 +814,7 @@ describe('CreateStaffDialog', () => {
         renderDialog({staff: editStaff, onDelete: vi.fn(), onSubmit});
 
         // Deselect the only assigned venue — form becomes dirty (Save enabled)
-        fireEvent.click(screen.getByText('Luminus Vienna'));
+        toggleVenue('Luminus Vienna');
         const saveButton = screen.getByRole('button', {name: /save/i});
         expect(saveButton).toBeEnabled();
 
@@ -807,7 +827,7 @@ describe('CreateStaffDialog', () => {
         expect(onSubmit).not.toHaveBeenCalled();
 
         // Re-selecting a venue clears the touched venue error
-        fireEvent.click(screen.getByText('Luminus Vienna'));
+        toggleVenue('Luminus Vienna');
 
         await waitFor(() => {
             expect(screen.queryByText('At least one venue is required')).not.toBeInTheDocument();
@@ -817,6 +837,7 @@ describe('CreateStaffDialog', () => {
     test('edit mode pre-populates multiple venue cards; deselect dirties, reselect restores pristine', () => {
         const multiVenueStaff: StaffMember = {...editStaff, venueIds: ['venue-1', 'venue-2']};
         renderDialog({staff: multiVenueStaff, onDelete: vi.fn()});
+        openVenues();
 
         // Both pre-assigned venues check in on open; the unassigned card stays unchecked
         expect(screen.getByRole('checkbox', {name: 'Luminus Vienna'})).toHaveAttribute('aria-checked', 'true');
@@ -828,12 +849,12 @@ describe('CreateStaffDialog', () => {
         expect(saveButton).toBeDisabled();
 
         // Deselect one assigned venue → dirty → Save enables
-        fireEvent.click(screen.getByText('Luminus Downtown'));
+        toggleVenue('Luminus Downtown');
         expect(screen.getByRole('checkbox', {name: 'Luminus Downtown'})).toHaveAttribute('aria-checked', 'false');
         expect(screen.getByRole('button', {name: /save/i})).toBeEnabled();
 
         // Reselect → matches the original snapshot again → Save re-disables
-        fireEvent.click(screen.getByText('Luminus Downtown'));
+        toggleVenue('Luminus Downtown');
         expect(screen.getByRole('checkbox', {name: 'Luminus Downtown'})).toHaveAttribute('aria-checked', 'true');
         expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
     });
@@ -853,7 +874,7 @@ describe('CreateStaffDialog', () => {
         fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
         fireEvent.mouseDown(screen.getByLabelText(/^role/i));
         fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Manager'));
-        fireEvent.click(screen.getByText('Luminus Vienna'));
+        toggleVenue('Luminus Vienna');
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
@@ -934,7 +955,7 @@ describe('CreateStaffDialog', () => {
             renderDialog();
 
             const phoneInput = getPhoneInput();
-            expect(phoneInput).toHaveAttribute('placeholder', '+1 (555) 000-0000');
+            expect(phoneInput).toHaveAttribute('placeholder', 'Enter number...');
             expect(phoneInput).toHaveAttribute('type', 'tel');
             expect(phoneInput).not.toBeRequired();
             expect(phoneInput).not.toHaveAttribute('aria-invalid', 'true');
@@ -1068,6 +1089,7 @@ describe('CreateStaffDialog', () => {
     describe('legacy and in-flight edge interactions', () => {
         test('given a staff member with no venueIds, when edit opens, then no venues are selected', () => {
             renderDialog({staff: {...editStaff, venueIds: undefined} as StaffMember, onDelete: vi.fn()});
+            openVenues();
 
             expect(screen.getByRole('checkbox', {name: 'Luminus Vienna'})).toHaveAttribute('aria-checked', 'false');
             expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
@@ -1075,6 +1097,7 @@ describe('CreateStaffDialog', () => {
 
         test('given a submitting dialog, when venue cards receive keys, then toggles stay locked', () => {
             renderDialog({isSubmitting: true});
+            openVenues();
 
             const card = screen.getByRole('checkbox', {name: 'Luminus Vienna'});
             fireEvent.keyDown(card, {key: 'Enter'});

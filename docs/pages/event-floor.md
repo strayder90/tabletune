@@ -280,7 +280,7 @@ away from the floor view.
 
 - `EventFloorPage` passes `value='events'`; `useMobileNavHandler` dispatches the navigation
 - Uses `useDrawer` hook for the Menu tab — opens the navigation drawer
-- Selected tab uses `secondary.light` with a `gradientPrimary` underline
+- Selected tab uses `beige.main` with a `gradientGold` underline
 - Rendered inside a fixed `Paper` with `zIndex={1400}`
 
 ### Fallback State (when no floor map)

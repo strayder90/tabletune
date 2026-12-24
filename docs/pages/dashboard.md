@@ -429,7 +429,7 @@ All venue staff who need to monitor and manage table and event operations for th
 - Fixed bottom bar (`position: fixed`, `zIndex: 1400`), **mobile only** (`display: {xs: 'block', sm: 'none'}`)
 - A 64px strip (`MOBILE_NAV_HEIGHT`, the space pages reserve) holds a 56px rounded, bordered panel with thin dividers
   between the tabs; the 8px below it leaves room for the iOS home indicator
-- 4 tabs (selected color `secondary.light` with a `gradientPrimary` underline, fixed 0.7rem labels); pages without a tab
+- 4 tabs (selected color `beige.main` with a `gradientGold` underline, fixed 0.7rem labels); pages without a tab
   of their own pass `value={null}` and highlight nothing:
   - **Overview** — stays on `/dashboard` (Dashboard passes `value='overview'`)
   - **Events** — `navigate('/operations/events')`

@@ -1,7 +1,6 @@
 import {describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 
-import {formatDateTime} from '@utils/date-utils';
 import {ThemeProvider} from '@utils/mui';
 import StaffDetailsModal from '@modules/staff/components/StaffDetailsModal';
 import type {StaffMember} from '@modules/staff/types';
@@ -139,16 +138,16 @@ describe('StaffDetailsModal', () => {
         expect(screen.getByText('Last Updated')).toBeInTheDocument();
         expect(screen.getByText('Created by')).toBeInTheDocument();
         expect(screen.getByText('Updated by')).toBeInTheDocument();
-        expect(screen.getByText(formatDateTime('2026-03-01T12:00:00.000Z'))).toBeInTheDocument();
-        expect(screen.getByText(formatDateTime('2026-03-15T14:30:00.000Z'))).toBeInTheDocument();
+        expect(screen.getByText(/^Mar 1, 2026 · \d\d:\d\d$/)).toBeInTheDocument();
+        expect(screen.getByText(/^Mar 15, 2026 · \d\d:\d\d$/)).toBeInTheDocument();
         // admin-1 appears as both Created by and Updated by
         expect(screen.getAllByText('admin-1')).toHaveLength(2);
     });
 
-    test('renders Close button and calls onClose when clicked', () => {
+    test.each(['Close', 'Close details'])('calls onClose from the "%s" button', (name) => {
         const {onClose} = renderModal();
 
-        const closeBtn = screen.getByRole('button', {name: /close/i});
+        const closeBtn = screen.getByRole('button', {name});
         expect(closeBtn).toBeInTheDocument();
 
         fireEvent.click(closeBtn);

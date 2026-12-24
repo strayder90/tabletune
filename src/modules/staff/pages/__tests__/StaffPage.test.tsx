@@ -617,7 +617,7 @@ describe('StaffPage', () => {
         renderComponent();
 
         // Find and click the close button in the details modal
-        const closeButton = screen.getByRole('button', {name: /close/i});
+        const closeButton = screen.getByRole('button', {name: 'Close'});
         fireEvent.click(closeButton);
 
         expect(mockNavigate).toHaveBeenCalledWith('/admin/staff');
