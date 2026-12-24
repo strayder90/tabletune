@@ -31,6 +31,7 @@ function CreateStaffDialog({
     venues,
     venuesError,
     staff,
+    roleLocked = false,
     onDelete,
     isDeleting = false,
 }: CreateStaffDialogProps): React.JSX.Element {
@@ -94,7 +95,7 @@ function CreateStaffDialog({
                         <FormField label='Phone Number' Icon={PhoneOutlined} type='tel' placeholder='Enter number...' {...textField('phoneNumber')} />
                     </Grid>
                     <Grid size={{xs: 6}}>
-                        <FormField select name='role' label='Role' Icon={AdminPanelSettingsOutlined} required {...textField('role')}>
+                        <FormField select name='role' label='Role' Icon={AdminPanelSettingsOutlined} required {...textField('role')} {...(roleLocked ? {disabled: true} : {})}>
                             {ROLES
                                 // Owner cannot be assigned here; it is listed only so an owner's own role shows.
                                 .filter((role) => role !== 'venue_owner' || shownStaff?.role === 'venue_owner')

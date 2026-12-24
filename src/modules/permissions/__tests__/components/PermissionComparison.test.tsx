@@ -32,11 +32,12 @@ describe('PermissionComparison', () => {
         expect(marks('roles.manage')).toEqual(['Hostess: no', 'Manager: yes']);
     });
 
-    test('offers only viewing for venues, which only the owner can change', () => {
+    test('compares every venue and scheduler action', () => {
         renderComparison();
 
         expect(marks('venues.view')).toEqual(['Hostess: no', 'Manager: yes']);
-        expect(screen.queryByTestId('perm-row-venues.delete')).not.toBeInTheDocument();
+        expect(marks('venues.delete')).toEqual(['Hostess: no', 'Manager: no']);
+        expect(marks('schedule.delete')).toEqual(['Hostess: no', 'Manager: yes']);
     });
 
     test('narrows the list to what differs between the roles', () => {

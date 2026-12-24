@@ -11,6 +11,7 @@ import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useScheduleReservations} from '@/hooks/reservations.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {PermissionAction} from '@/utils/permission';
 import {getVenueOperatingStatus, getVenueServiceDate, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {TableStatus} from '@/types/firestore';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
@@ -68,7 +69,7 @@ function RestaurantDashboard() {
         <Stack spacing={2} data-testid='restaurant-dashboard'>
             <Stack direction='row' sx={{alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1}}>
                 <Typography variant='h6'>Restaurant service</Typography>
-                {can('reservations', 1) && (
+                {can('schedule', PermissionAction.READ) && (
                     <Tooltip title='Open schedule' placement='top-end' arrow describeChild slotProps={{tooltip: {sx: {fontSize: '0.8rem'}}}}>
                         <IconButton component={Link} to='/operations/schedule' aria-label='Open schedule' sx={{color: 'common.white'}}>
                             <CalendarMonthOutlined />
@@ -88,7 +89,7 @@ function RestaurantDashboard() {
             )}
             {hasCapability('floorPreview.view') && floor.data && (
                 <EventFloorPreview floorMap={floor.data} tables={floorTables} statusMap={statusMap}
-                    onOpenFloor={can('reservations', 1) ? (level) => navigate(`/operations/reservations/floor/${floor.data!.id}${level === 2 ? '?level=2' : ''}`) : undefined} />
+                    onOpenFloor={can('reservations', PermissionAction.READ) || can('schedule', PermissionAction.READ) ? (level) => navigate(`/operations/reservations/floor/${floor.data!.id}${level === 2 ? '?level=2' : ''}`) : undefined} />
             )}
         </Stack>
     );

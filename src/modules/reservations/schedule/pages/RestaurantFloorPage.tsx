@@ -14,6 +14,7 @@ import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useScheduleReservations, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
 import {useGuestsByOrganization} from '@/hooks/guests.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
+import {useReservationAccess} from '@/hooks/useReservationAccess';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
@@ -157,8 +158,8 @@ function RestaurantFloorPage() {
     const highlightedTableId = requestedHighlight && (statusMap[requestedHighlight] === 'reserved' || statusMap[requestedHighlight] === 'occupied')
         ? requestedHighlight : undefined;
     const tableBookings = dayBookings.filter((item) => item.tableId === tableId && ACTIVE_RESERVATION_STATUSES.includes(item.status));
-    const canCreate = can('reservations', PermissionAction.CREATE);
-    const canUpdate = can('reservations', PermissionAction.UPDATE);
+    const {canCreate, canUpdate, canDelete, canAssign} = useReservationAccess();
+    const canOpenSchedule = can('schedule', PermissionAction.READ);
     const failed = venue.isError || floor.isError || tables.isError || bookings.isError;
     const loading = venue.isLoading || floor.isLoading || (Boolean(floor.data) && tables.isLoading) || bookings.isLoading;
     const selectedTable = tables.data?.find((table) => table.id === tableId);
@@ -231,7 +232,7 @@ function RestaurantFloorPage() {
     }
 
     async function confirmExistingAssignment() {
-        if (!existing || !existingBooking || !selectedAssignTable || !canUpdate || update.isPending) return;
+        if (!existing || !existingBooking || !selectedAssignTable || !canAssign || update.isPending) return;
 
         setError('');
 
@@ -266,7 +267,7 @@ function RestaurantFloorPage() {
                 return;
             }
 
-            if (existing ? !canUpdate : assignment?.reservation ? !canUpdate : !canCreate) {
+            if (existing ? !canAssign : assignment?.reservation ? !canUpdate : !canCreate) {
                 setError('You do not have permission to assign this reservation.');
 
                 return;
@@ -366,12 +367,12 @@ function RestaurantFloorPage() {
                             </Box>
                             <IconButton aria-label='Next day' onClick={() => changeWorkingDate(shiftScheduleDate(date, 1))}><ChevronRight /></IconButton>
                         </Stack>
-                        <Tooltip title='Open schedule' placement='top-end' arrow describeChild slotProps={{tooltip: {sx: {fontSize: '0.8rem'}}}}>
+                        {canOpenSchedule && <Tooltip title='Open schedule' placement='top-end' arrow describeChild slotProps={{tooltip: {sx: {fontSize: '0.8rem'}}}}>
                             <IconButton component={Link} to={`/operations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}`}
                                 state={{restaurantScheduleDate: date}} aria-label='Open schedule' sx={{color: 'common.white'}}>
                                 <CalendarMonthOutlined sx={{fontSize: 28}} />
                             </IconButton>
-                        </Tooltip>
+                        </Tooltip>}
                     </Stack>
                 )}</Stack>} />
             {assignmentPromptId && dismissedAssignmentPrompt !== assignmentPromptId && <Container maxWidth='lg' sx={{pt: 1, flexShrink: 0}}>
@@ -446,7 +447,7 @@ function RestaurantFloorPage() {
             {!loading && !failed && validFloor && selectedTable && ((action === 'add' && canCreate) || (action === 'edit' && canUpdate && editing)) && (
                 <RestaurantBookingDialog key={reservationId ?? 'new'}
                     reservation={editing?.bookingType === 'service' ? editing : undefined}
-                    canDelete={can('reservations', PermissionAction.DELETE)}
+                    canDelete={canDelete}
                     floorId={floor.data?.id} tableId={selectedTable.id} serviceDate={date} onClose={closeTable} onSaved={finishBooking} />
             )}
             {existing && <AssignTableConfirmation table={selectedAssignTable}

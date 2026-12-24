@@ -25,7 +25,8 @@ interface ScheduleGridProps {
     now: number;
     intervalMinutes: number;
     matchedIds?: ReadonlySet<string>;
-    onEdit: (id: string) => void;
+    /** Opens a booking; without it the blocks can at most be moved. */
+    onEdit?: (id: string) => void;
     onMove: (move: ScheduleMove) => void;
 }
 
@@ -58,7 +59,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
     const drag = useRef<DragState | null>(null);
     const resize = useRef<ResizeState | null>(null);
     const pan = useRef<PanState | null>(null);
-    const bookingElements = useRef(new Map<string, HTMLButtonElement>());
+    const bookingElements = useRef(new Map<string, HTMLElement>());
     const [preview, setPreview] = useState<{id: string; end: number} | null>(null);
     const [panning, setPanning] = useState(false);
     const sortedTables = useMemo(() => [...tables].sort((a, b) => {
@@ -121,7 +122,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
         const target = event.target;
 
         if (event.pointerType !== 'mouse' || event.button !== 0 || !(target instanceof Element) ||
-            !target.closest('[data-schedule-pan-surface]') || target.closest('button, a, input, [role="button"]')) return;
+            !target.closest('[data-schedule-pan-surface]') || target.closest('button, a, input, [role="button"], [draggable="true"]')) return;
 
         event.preventDefault();
         pan.current = {pointerId: event.pointerId, x: event.clientX, y: event.clientY,
@@ -209,16 +210,15 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                             return (
                                 <Box
                                     key={booking.id}
-                                    component='button'
-                                    ref={(element: HTMLButtonElement | null) => {
+                                    component={onEdit ? 'button' : 'div'}
+                                    ref={(element: HTMLElement | null) => {
                                         if (element) bookingElements.current.set(booking.id, element);
                                         else bookingElements.current.delete(booking.id);
                                     }}
-                                    type='button'
+                                    {...(onEdit ? {type: 'button', onClick: () => onEdit(booking.id)} : {role: 'group'})}
                                     draggable={booking.editable}
                                     aria-label={`${booking.guestName}, ${guestsLabel}, ${formatScheduleTime(booking.startsAt, timeZone)}`}
-                                    onClick={() => onEdit(booking.id)}
-                                    onDragStart={(event) => {
+                                    onDragStart={(event: React.DragEvent<HTMLElement>) => {
                                         const offsetMinutes = (event.clientY - event.currentTarget.getBoundingClientRect().top) / PIXELS_PER_MINUTE;
                                         drag.current = {booking, offsetMinutes};
                                         event.dataTransfer.effectAllowed = 'move';
@@ -229,7 +229,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                                         position: 'absolute', top: position.top * PIXELS_PER_MINUTE + 1,
                                         height: Math.max(1, position.height * PIXELS_PER_MINUTE - 2),
                                         left: 4, right: 4, width: 'calc(100% - 8px)', overflow: 'hidden',
-                                        textAlign: 'left', cursor: booking.editable ? 'grab' : 'pointer',
+                                        textAlign: 'left', cursor: booking.editable ? 'grab' : onEdit ? 'pointer' : 'default',
                                         color: 'text.primary', borderRadius: '10px', py: 0.25, pr: 0.75, pl: 1.25,
                                         boxShadow: `inset 4px 0 0 ${color}`,
                                         border: matchedIds?.has(booking.id) ? `2px solid ${theme.palette.error.main}` : `1px solid ${alpha(color, 0.65)}`,

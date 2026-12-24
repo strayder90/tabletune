@@ -53,6 +53,7 @@ function ReservationFormDialog({
     enableEventSelection = false,
     initialDate,
     initialTime,
+    permissionResource = 'reservations',
     onSaved,
 }: ReservationFormDialogProps): React.JSX.Element {
     const isRO = !!readOnly;
@@ -143,13 +144,13 @@ function ReservationFormDialog({
     const isSubmitting = createReservationWithTableAssignment.isPending || updateReservation.isPending || moveReservationToWaitingList.isPending || deleteReservation.isPending || updateGuest.isPending;
 
     // The dialog is opened from table clicks (a READ affordance), never from a
-    // permission-gated route, so it re-checks the `reservations` DELETE bit
+    // permission-gated route, so it re-checks the page's DELETE bit
     // itself instead of trusting the caller: the Delete button is hidden when
     // the bit is absent, AND `handleConfirmDelete` re-asserts it before firing
     // the mutation (an already-open confirm dialog can outlive a permission
     // flip). Fail-closed: an unresolved role grants nothing.
     const {can} = usePermissionGate();
-    const canDelete = can('reservations', PermissionAction.DELETE);
+    const canDelete = can(permissionResource, PermissionAction.DELETE);
 
     const editFormValues = useMemo(
         () => effectiveReservation && toReservationFormValues(effectiveReservation, guestProfile),

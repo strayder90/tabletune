@@ -64,7 +64,7 @@ import {getFirestore} from 'firebase-admin/firestore';
 // ── Canonical catalog (must mirror src/modules/permissions/constants/roleCatalog.ts) ──
 const CRUD_ACTION_BITS = {read: 1, create: 2, update: 4, delete: 8};
 
-const CRUD_RESOURCES = ['venues', 'floors', 'tables', 'events', 'reservations', 'staff'];
+const CRUD_RESOURCES = ['venues', 'floors', 'tables', 'events', 'reservations', 'schedule', 'staff'];
 const CAPABILITY_KEYS = [
     'dashboard.view',
     'activityLogs.view',
@@ -80,6 +80,7 @@ const NEW_PERMISSION_META = {
     tables: {name: 'Tables', description: 'Add, edit and remove tables.', groupId: 'venue', groupLabel: 'Venue'},
     events: {name: 'Events', description: 'Create and manage events.', groupId: 'operations', groupLabel: 'Operations'},
     reservations: {name: 'Reservations', description: 'Create, edit and manage reservations.', groupId: 'reservations', groupLabel: 'Reservations'},
+    schedule: {name: 'Scheduler', description: 'Add, move, edit and remove reservations in the scheduler.', groupId: 'schedule', groupLabel: 'Scheduler'},
     staff: {name: 'Staff', description: 'Manage the staff list and profiles.', groupId: 'staff', groupLabel: 'Staff'},
     'dashboard.view': {name: 'View Dashboard', description: 'View the operations dashboard.', groupId: 'dashboard', groupLabel: 'Dashboard'},
     'activityLogs.view': {name: 'View Activity Logs', description: 'View operational activity logs.', groupId: 'dashboard', groupLabel: 'Dashboard'},
@@ -178,6 +179,10 @@ function zeroMasks(baseMasks = {}) {
         if (CRUD_RESOURCES.includes(resource) && typeof value === 'number' && value >= 0) {
             masks[resource] = value;
         }
+    }
+    // Without the key a role uses its `reservations` value; a 0 would take the Scheduler away.
+    if (!Object.hasOwn(baseMasks, 'schedule')) {
+        delete masks.schedule;
     }
     return masks;
 }

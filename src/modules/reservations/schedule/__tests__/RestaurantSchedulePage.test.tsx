@@ -21,8 +21,8 @@ vi.mock('@/hooks/reservations.hooks', () => ({
     useDeleteReservation: () => ({mutate: mocks.remove, reset: vi.fn(), isPending: false, error: null}),
 }));
 vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
-    default: ({eventId, initialDate, onClose, onSaved}: {eventId: string; initialDate: string; onClose: () => void; onSaved: () => void}) => (
-        <div role='dialog' aria-label='Event reservation form'>Event {eventId} on {initialDate}
+    default: ({eventId, initialDate, existingReservation, onClose, onSaved}: {existingReservation?: {id: string}; eventId: string; initialDate: string; onClose: () => void; onSaved: () => void}) => (
+        <div role='dialog' aria-label='Event reservation form'>Event {eventId} on {initialDate} {existingReservation?.id}
             <button onClick={onClose}>Cancel event form</button><button onClick={() => { onSaved(); onClose(); }}>Save event form</button>
         </div>
     ),
@@ -30,8 +30,8 @@ vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
 vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({isReady: true, can: mocks.can, hasCapability: () => true})}));
 vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'u'})}));
 vi.mock('@modules/reservations/schedule/components/ScheduleToolbar', () => ({
-    default: ({onView, onCreate, onFilters, onShift, levels}: {levels?: {onChange: (level: number) => void}; onView: (view: string) => void; onCreate: () => void; onShift: (direction: number) => void; onFilters: (filters: {status: string}) => void}) => (
-        <>{levels && <button onClick={() => levels.onChange(2)}>Floor 2</button>}<button onClick={() => onView('week')}>Week</button><button onClick={onCreate}>New</button>
+    default: ({onView, onCreate, onFilters, onShift, levels, canCreate}: {canCreate: boolean; levels?: {onChange: (level: number) => void}; onView: (view: string) => void; onCreate: () => void; onShift: (direction: number) => void; onFilters: (filters: {status: string}) => void}) => (
+        <>{levels && <button onClick={() => levels.onChange(2)}>Floor 2</button>}<button onClick={() => onView('week')}>Week</button><button disabled={!canCreate} onClick={onCreate}>New</button>
             <button onClick={() => onShift(-1)}>Previous date</button><button onClick={() => onShift(1)}>Next date</button>
             <button onClick={() => onFilters({status: 'free'})}>Free filter</button>
             <button onClick={() => onFilters({status: 'reserved'})}>Reserved filter</button>
@@ -39,11 +39,11 @@ vi.mock('@modules/reservations/schedule/components/ScheduleToolbar', () => ({
     ),
 }));
 vi.mock('@modules/reservations/schedule/components/ScheduleGrid', () => ({
-    default: ({onMove, onEdit, tables, bookings, matchedIds}: {onMove: (move: {id: string; tableId: string; startsAt: number; endsAt: number}) => void; onEdit: (id: string) => void;
+    default: ({onMove, onEdit, tables, bookings, matchedIds}: {onMove: (move: {id: string; tableId: string; startsAt: number; endsAt: number}) => void; onEdit?: (id: string) => void;
         tables: {id: string}[]; bookings: {id: string}[]; matchedIds: ReadonlySet<string>}) => (
         <><button onClick={() => onMove({id: 'b', tableId: 't', startsAt: 0, endsAt: 60_000})}>Move</button>
             <button onClick={() => onMove({id: 'b', tableId: 't2', startsAt: Date.parse('2026-06-10T18:30:00Z'), endsAt: Date.parse('2026-06-10T19:00:00Z'), arrivalOnly: true})}>Move event</button>
-            <button onClick={() => onEdit('booking')}>Open booking</button>
+            {onEdit && <button onClick={() => onEdit('booking')}>Open booking</button>}
             <output data-testid='grid-tables'>{tables.map((table) => table.id).join(',')}</output>
             <output data-testid='grid-bookings'>{bookings.map((booking) => booking.id).join(',')}</output>
             <output data-testid='grid-matches'>{[...matchedIds].join(',')}</output></>
@@ -248,7 +248,7 @@ describe('RestaurantSchedulePage', () => {
 
     it('opens the editor and changes calendar views', () => {
         render(<ScheduleTestApp />);
-        expect(screen.getByText('Reservation Schedule')).toBeInTheDocument();
+        expect(screen.getByText('Scheduler')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Go back'})).toBeInTheDocument();
         fireEvent.click(screen.getByText('New'));
         expect(screen.getByText('Editor open')).toBeInTheDocument();
@@ -460,7 +460,7 @@ describe('RestaurantSchedulePage', () => {
         }
     });
 
-    it('shows Reserved and checks in an assigned service booking without an Edit action', async () => {
+    it('shows Reserved and checks in an assigned service booking from its details', async () => {
         const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
         try {
             mocks.schedule.mockReturnValue({data: [{id: 'booking', bookingType: 'service', organizationId: 'o', venueId: 'v',
@@ -470,7 +470,6 @@ describe('RestaurantSchedulePage', () => {
             render(<ScheduleTestApp />);
             fireEvent.click(screen.getByText('Open booking'));
             expect(screen.getByText('Reserved')).toBeInTheDocument();
-            expect(screen.queryByLabelText('Edit reservation')).not.toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', {name: 'Check'}));
             expect(await screen.findByText('Check-in failed')).toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', {name: 'Check'}));
@@ -507,6 +506,79 @@ describe('RestaurantSchedulePage', () => {
             openDetails();
             expect(screen.getByText('Reservation Details')).toBeInTheDocument();
             expect(screen.queryByRole('button', {name: 'Delete reservation'})).not.toBeInTheDocument();
+        });
+    });
+
+    describe('what each scheduler permission allows', () => {
+        const {READ, CREATE, UPDATE} = PermissionAction;
+        const renderWith = (actions: number[], booking: Record<string, unknown> = {}) => {
+            const serviceDate = new Date().toISOString().slice(0, 10);
+            mocks.can.mockImplementation((resource: string, action: number) => resource === 'schedule' && actions.includes(action));
+            mocks.guests.mockReturnValue([{id: 'guest', firstName: 'Alex', lastName: 'Lee'}]);
+            mocks.schedule.mockReturnValue({data: [{id: 'booking', bookingType: 'service', serviceDate,
+                startsAt: `${serviceDate}T12:00:00Z`, endsAt: `${serviceDate}T13:00:00Z`,
+                guestId: 'guest', tableId: null, guestsCount: 2, status: 'waiting', ...booking}]});
+            render(<MemoryRouter initialEntries={['/operations/schedule']}><DrawerContextProvider><Routes>
+                <Route path='/operations/schedule' element={<RestaurantSchedulePage />} />
+                <Route path='*' element={<FloorDestination />} />
+            </Routes></DrawerContextProvider></MemoryRouter>);
+        };
+        const assignButton = () => screen.getByRole('button', {name: /Assign reservations/});
+
+        it('view only: everything is readable and nothing can be opened, added, assigned or moved', () => {
+            renderWith([READ], {id: 'b'});
+
+            expect(screen.getByRole('button', {name: 'New'})).toBeDisabled();
+            expect(assignButton()).toBeDisabled();
+            expect(screen.queryByRole('button', {name: 'Open booking'})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /Total guests/i})).not.toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: /^Reservations.*\d/i})).not.toBeInTheDocument();
+            fireEvent.click(screen.getByText('Move'));
+            expect(mocks.update).not.toHaveBeenCalled();
+        });
+
+        it('create: adds, moves and assigns, but does not open a reservation', async () => {
+            mocks.update.mockResolvedValue(undefined);
+            renderWith([READ, CREATE], {id: 'b'});
+
+            expect(screen.getByRole('button', {name: 'New'})).toBeEnabled();
+            expect(screen.queryByRole('button', {name: 'Open booking'})).not.toBeInTheDocument();
+            fireEvent.click(screen.getByText('Move'));
+            await waitFor(() => expect(mocks.update).toHaveBeenCalled());
+
+            fireEvent.click(assignButton());
+            fireEvent.click(await screen.findByText(/Alex Lee/));
+            expect(await screen.findByText('Floor destination')).toBeInTheDocument();
+            expect(screen.getByTestId('floor-state').textContent).toContain('"reservationId":"b"');
+        });
+
+        it('create: explains why a guest who already arrived cannot be assigned', async () => {
+            renderWith([READ, CREATE], {status: 'checked_in'});
+            fireEvent.click(assignButton());
+            fireEvent.click(await screen.findByText(/Alex Lee/));
+
+            expect(await screen.findByText(/already arrived/)).toBeInTheDocument();
+            expect(screen.queryByText('Floor destination')).not.toBeInTheDocument();
+        });
+
+        it('update: opens a reservation and edits it, without Delete', () => {
+            renderWith([READ, CREATE, UPDATE], {tableId: 't'});
+            fireEvent.click(screen.getByRole('button', {name: 'Open booking'}));
+
+            expect(screen.queryByRole('button', {name: 'Delete reservation'})).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: /edit/i}));
+            expect(screen.getByText('Editor open')).toBeInTheDocument();
+        });
+
+        it('update: edits an event reservation in the event form', () => {
+            const date = new Date().toISOString().slice(0, 10);
+            mocks.events.mockReturnValue({data: [{id: 'event', status: 'confirmed', isActive: true, date, eventFloorMapId: 'ef'}]});
+            mocks.eventFloor.mockReturnValue({data: {id: 'ef', tables: [{id: 't', label: 'T1', capacity: 4}]}});
+            renderWith([READ, CREATE, UPDATE], {bookingType: undefined, eventId: 'event', date, time: '12:00', tableId: 't', status: 'confirmed'});
+            fireEvent.click(screen.getByRole('button', {name: 'Open booking'}));
+            fireEvent.click(screen.getByRole('button', {name: /edit/i}));
+
+            expect(screen.getByRole('dialog', {name: 'Event reservation form'})).toHaveTextContent('booking');
         });
     });
 

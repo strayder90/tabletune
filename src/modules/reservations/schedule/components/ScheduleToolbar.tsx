@@ -16,6 +16,7 @@ interface ScheduleToolbarProps {
     view: ScheduleView;
     date: string;
     filters: ScheduleFilters;
+    /** Add Reservation stays visible but disabled without it. */
     canCreate: boolean;
     intervalMinutes: number;
     onInterval: (minutes: number) => void;
@@ -105,14 +106,12 @@ function ScheduleToolbar({view, date, filters, canCreate, intervalMinutes, onInt
                     sx={{...pillButtonSx, color: 'text.primary', textTransform: 'none', ...(activeFilters && {borderColor: 'primary.main'})}}>
                     Filters
                 </Button>
-                {canCreate && (
-                    <Button variant='contained' startIcon={<Add />} onClick={onCreate} sx={(theme) => ({
-                        ...pillButtonSx, flex: {xs: '1 0 100%', sm: 'none'}, border: 0, background: theme.palette.gradientPrimary,
-                        color: 'common.white', textTransform: 'none', boxShadow: 'none',
-                    })}>
-                        Add Reservation
-                    </Button>
-                )}
+                <Button variant='contained' startIcon={<Add />} disabled={!canCreate} onClick={onCreate} sx={(theme) => ({
+                    ...pillButtonSx, flex: {xs: '1 0 100%', sm: 'none'}, border: 0, textTransform: 'none', boxShadow: 'none',
+                    '&:not(.Mui-disabled)': {background: theme.palette.gradientPrimary, color: 'common.white'},
+                })}>
+                    Add Reservation
+                </Button>
             </Stack>
             <Popover open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)} anchorOrigin={{vertical: 'bottom', horizontal: 'left'}}>
                 <Stack spacing={2} sx={{p: 2, minWidth: 240}}>

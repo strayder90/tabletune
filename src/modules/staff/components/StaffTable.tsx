@@ -32,13 +32,13 @@ const DATA_COLUMNS: DataColumn<StaffMember>[] = [
     {label: 'Status', render: (member) => <StaffStatusPill status={member.status} />},
 ];
 
-function StaffTable({staff, onEditStaff, onViewDetails}: StaffTableProps) {
+function StaffTable({staff, onEditStaff, canEditStaff, onViewDetails}: StaffTableProps) {
     return (
         <DataTable
             columns={[
                 ...DATA_COLUMNS,
                 // Without the staff UPDATE bit only the arrow stays: the row itself still opens the details.
-                {label: '', render: (member) => <RowEditAction label='Edit user' onEdit={onEditStaff && (() => onEditStaff(member))} />},
+                {label: '', render: (member) => <RowEditAction label='Edit user' onEdit={onEditStaff && (canEditStaff?.(member) ?? true) ? () => onEditStaff(member) : undefined} />},
             ]}
             rows={staff}
             getRowKey={(member) => member.id}

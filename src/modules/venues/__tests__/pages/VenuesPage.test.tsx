@@ -54,8 +54,14 @@ vi.mock('@modules/venues/hooks/useSelectVenue', () => ({
 
 vi.mock('@/hooks/venues.hooks', () => ({
     useCreateVenue: mockUseCreateVenue,
+    useCreateAssignedVenue: mockUseCreateVenue,
     useUpdateVenue: mockUseUpdateVenue,
     useDeleteVenue: mockUseDeleteVenue,
+}));
+
+vi.mock('@/hooks/users.hooks', () => ({
+    useUser: () => ({data: undefined}),
+    useUsersByOrganization: () => ({data: undefined}),
 }));
 
 // Both owner-bootstrap call sites delegate to the shared module-local hook
@@ -347,42 +353,13 @@ describe('VenuesPage', () => {
             expect(getLastDialogProps().onDelete).toBeDefined();
         });
 
-        // ── H3: ownership is ANDed on top of the venues bits ──
-        //
-        // The Firestore rules require `resource.data.ownerId == request.auth.uid`
-        // for venue update/delete, so an org-assigned manager holding the UPDATE
-        // bit would otherwise be offered an Edit control whose Save is refused.
-        // The page derives `isVenueOwner` from the signed-in user and hands it to
-        // both the table and the cards as a per-row predicate.
-
-        test('given the venues UPDATE bit and an owned venue, when the page renders, then edit is offered', () => {
-            // GIVEN the signed-in user owns Club A (makeVenue sets ownerId 'user-1')
-            renderWithVenues([makeVenue('v1', 'Club A')]);
-
-            // WHEN / THEN the affordance survives on both the table and the card
-            expect(editButtons().length).toBeGreaterThan(0);
-        });
-
-        test('given the venues UPDATE bit and a venue owned by someone else, when the page renders, then edit is withheld', () => {
-            // GIVEN an org-assigned manager browsing another owner's venue
-            const foreignVenue: Venue = {...makeVenue('v2', 'Theirs'), ownerId: 'user-2'};
-
-            renderWithVenues([foreignVenue]);
-
-            // THEN no edit control is offered, while the row itself stays listed
-            expect(editButtons()).toHaveLength(0);
-            expect(screen.getAllByText('Theirs').length).toBeGreaterThan(0);
-        });
-
-        test('given the venues UPDATE bit and a non-owned venue, when the edit route renders, then the delete handler is withheld', () => {
-            // GIVEN DELETE is granted but the venue is not owned
+        test('given the UPDATE and DELETE bits, when an assigned venue of the owner is listed, then a team member can edit and delete it', () => {
             mockPermissionGate.mockReturnValue(createPermissionGate());
-            const foreignVenue: Venue = {...makeVenue('v1', 'Theirs'), ownerId: 'user-2'};
 
-            renderWithVenues([foreignVenue], undefined, ['/venues/v1/edit']);
+            renderWithVenues([{...makeVenue('v1', 'Assigned'), ownerId: 'the-owner'}], undefined, ['/venues/v1/edit']);
 
-            // THEN the destructive action is not passed to the dialog
-            expect(getLastDialogProps().onDelete).toBeUndefined();
+            expect(editButtons().length).toBeGreaterThan(0);
+            expect(getLastDialogProps().onDelete).toBeDefined();
         });
 
         test('given an unresolved gate, when the page renders, then no mutation affordance is shown', () => {

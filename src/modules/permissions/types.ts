@@ -87,8 +87,9 @@ export interface PermissionGroupCardProps {
     isSubmitting?: boolean;
     /** Initial collapse state — dialog computes from the role's permission set. */
     defaultOpen?: boolean;
-    /** CRUD actions rendered per resource row; defaults to all four (CRUD_ACTION_BITS). */
-    visibleActions?: readonly PermissionActionValue[];
+    /** CRUD actions shown but not changeable; `lockedHint` says why. */
+    lockedActions?: readonly PermissionActionValue[];
+    lockedHint?: string;
     onToggleCrudAction: (resource: CrudResourceKey, action: PermissionActionValue) => void;
     onToggleCrudAll: (resource: CrudResourceKey) => void;
     onToggleCapability: (cap: CapabilityKey) => void;

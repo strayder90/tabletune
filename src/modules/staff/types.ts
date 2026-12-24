@@ -53,6 +53,8 @@ export interface CreateStaffDialogProps {
     venuesError?: boolean;
     /** Existing staff data for edit mode. Omit for create mode. */
     staff?: StaffMember;
+    /** Shows the role without letting it change: only the owner may change their own. */
+    roleLocked?: boolean;
     onDelete?: () => void;
     isDeleting?: boolean;
 }
@@ -80,6 +82,8 @@ export interface StaffFiltersProps {
 export interface StaffTableProps {
     staff: StaffMember[];
     onEditStaff?: (member: StaffMember) => void;
+    /** False hides the edit button of a row, such as the owner's for anybody but an owner. */
+    canEditStaff?: (member: StaffMember) => boolean;
     onViewDetails?: (member: StaffMember) => void;
 }
 

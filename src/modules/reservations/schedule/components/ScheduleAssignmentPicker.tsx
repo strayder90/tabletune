@@ -14,10 +14,11 @@ export interface ScheduleAssignmentOption {
 interface ScheduleAssignmentPickerProps {
     bookings: ScheduleAssignmentOption[];
     matchedIds: ReadonlySet<string>;
+    disabled?: boolean;
     onSelect: (id: string) => void;
 }
 
-function ScheduleAssignmentPicker({bookings, matchedIds, onSelect}: ScheduleAssignmentPickerProps) {
+function ScheduleAssignmentPicker({bookings, matchedIds, disabled = false, onSelect}: ScheduleAssignmentPickerProps) {
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
     const [query, setQuery] = useState('');
     const [page, setPage] = useState(0);
@@ -41,7 +42,7 @@ function ScheduleAssignmentPicker({bookings, matchedIds, onSelect}: ScheduleAssi
 
     return (
         <>
-            <Button variant='outlined' startIcon={<ChecklistRounded />} aria-haspopup='dialog' aria-expanded={Boolean(anchor)}
+            <Button variant='outlined' startIcon={<ChecklistRounded />} disabled={disabled} aria-haspopup='dialog' aria-expanded={Boolean(anchor)}
                 aria-controls={anchor ? id : undefined} onClick={(event) => setAnchor(event.currentTarget)} sx={{
                     minHeight: {xs: 44, sm: 40}, px: 2, borderRadius: '999px', borderColor: 'glassBorder', bgcolor: 'glassBackground', textTransform: 'none',
                     color: 'beige.main',

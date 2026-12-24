@@ -24,9 +24,9 @@ import {PermissionAction, hasCapability, hasPermission} from '@/utils/permission
 import type {CapabilityKey, CrudResourceKey} from '@/types/firestore';
 
 describe('roleCatalog', () => {
-    test('defines exactly 11 permission catalog entries (6 CRUD + 5 capabilities)', () => {
-        expect(DEFAULT_PERMISSIONS_CATALOG).toHaveLength(11);
-        expect(CRUD_RESOURCE_KEYS).toHaveLength(6);
+    test('defines exactly 12 permission catalog entries (7 CRUD + 5 capabilities)', () => {
+        expect(DEFAULT_PERMISSIONS_CATALOG).toHaveLength(12);
+        expect(CRUD_RESOURCE_KEYS).toHaveLength(7);
         expect(CAPABILITY_KEYS).toHaveLength(5);
     });
 
@@ -52,7 +52,7 @@ describe('roleCatalog', () => {
         }
     });
 
-    test('defines the 8 permission display groups', () => {
+    test('defines the 9 permission display groups', () => {
         expect(PERMISSION_GROUPS.map((group) => group.id)).toEqual([
             'dashboard',
             'venue',
@@ -60,12 +60,13 @@ describe('roleCatalog', () => {
             'tables',
             'operations',
             'reservations',
+            'schedule',
             'staff',
             'administration',
         ]);
     });
 
-    test('permissionGroupMeta covers exactly the 8 groups with label, icon and color', () => {
+    test('permissionGroupMeta covers exactly the 9 groups with label, icon and color', () => {
         expect(Object.keys(permissionGroupMeta)).toEqual([
             'dashboard',
             'venue',
@@ -73,6 +74,7 @@ describe('roleCatalog', () => {
             'tables',
             'operations',
             'reservations',
+            'schedule',
             'staff',
             'administration',
         ]);
@@ -268,8 +270,8 @@ describe('roleCatalog', () => {
         }
     });
 
-    test('CATALOG_TOTAL_ACTIONS equals 6×4 CRUD actions + 5 capabilities = 29', () => {
-        expect(CATALOG_TOTAL_ACTIONS).toBe(29);
+    test('CATALOG_TOTAL_ACTIONS equals 7×4 CRUD actions + 5 capabilities = 33', () => {
+        expect(CATALOG_TOTAL_ACTIONS).toBe(33);
     });
 
     test('default role kinds, labels, descriptions and doc id namespacing are stable', () => {
@@ -303,7 +305,7 @@ describe('roleCatalog', () => {
         const crudKeys = new Set<CrudResourceKey>(CRUD_RESOURCE_KEYS);
         const capKeys = new Set<CapabilityKey>(CAPABILITY_KEYS);
 
-        expect(crudKeys.size).toBe(6);
+        expect(crudKeys.size).toBe(7);
         expect(capKeys.size).toBe(5);
     });
 });

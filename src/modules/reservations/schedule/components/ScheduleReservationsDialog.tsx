@@ -22,7 +22,8 @@ interface ScheduleReservationsDialogProps {
     guests: GuestProfile[];
     tables: ScheduleTable[];
     timeZone: string;
-    onSelect: (id: string) => void;
+    /** Opens a reservation; without it the rows are only for reading. */
+    onSelect?: (id: string) => void;
     onClose: () => void;
 }
 
@@ -69,7 +70,7 @@ function buildRows(reservations: ScheduleReservation[], guests: GuestProfile[], 
     });
 }
 
-function ReservationListItem({row: {reservation, guestName, time, tableLabel}, onClick}: {row: ReservationRow; onClick: () => void}) {
+function ReservationListItem({row: {reservation, guestName, time, tableLabel}, onClick}: {row: ReservationRow; onClick?: () => void}) {
     const {guestsCount, status, bookingType, tag} = reservation;
     const {dot: color} = reservationStatusStyle(status, bookingType);
     const guestsText = `${guestsCount} ${guestsCount === 1 ? 'guest' : 'guests'}`;
@@ -77,6 +78,7 @@ function ReservationListItem({row: {reservation, guestName, time, tableLabel}, o
     return (
         <ButtonBase
             onClick={onClick}
+            disabled={!onClick}
             aria-label={`${guestName}, ${guestsText}, ${time}`}
             sx={{
                 width: '100%', gap: 1.5, py: 1.25, pl: 2, pr: 1.5, textAlign: 'left', borderRadius: '14px', border: 1, borderColor: 'borderPrimary',
@@ -165,7 +167,7 @@ function ScheduleReservationsDialog({dateLabel, reservations, guests, tables, ti
                             </Stack>
                         )}
                     </Stack>
-                    {shown.map((row) => <ReservationListItem key={row.reservation.id} row={row} onClick={() => onSelect(row.reservation.id)} />)}
+                    {shown.map((row) => <ReservationListItem key={row.reservation.id} row={row} onClick={onSelect && (() => onSelect(row.reservation.id))} />)}
                     {shown.length === 0 && (
                         <Box sx={{py: 4}}>
                             <EmptyListMessage

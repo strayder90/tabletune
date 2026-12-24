@@ -177,7 +177,7 @@ function StaffPage(): React.JSX.Element {
     // add / edit URLs are deep-linkable by a read-only viewer. The dialog and
     // the bounce below re-assert the finer bit: a missing CREATE/UPDATE must
     // never open a form the viewer may not submit.
-    const {can} = usePermissionGate();
+    const {can, isBypass} = usePermissionGate();
     const canCreateStaff = can('staff', PermissionAction.CREATE);
     const canUpdateStaff = can('staff', PermissionAction.UPDATE);
     const canDeleteStaff = can('staff', PermissionAction.DELETE);
@@ -186,15 +186,19 @@ function StaffPage(): React.JSX.Element {
     const isDetailsMode = location.pathname.endsWith('/details');
     const isEditMode = Boolean(staffId) && !isAddMode && !isDetailsMode;
 
-    // Read-only viewer who deep-linked an add/edit URL: bounce to the list
-    // instead of rendering a form they cannot submit.
-    const isForbiddenMode = (isAddMode && !canCreateStaff) || (isEditMode && !canUpdateStaff);
-
-    const dialogOpen = (isAddMode || isEditMode) && !isForbiddenMode;
+    // Only an owner may change or delete an owner's account; the rules refuse anybody else.
+    const canEditMember = (member: StaffMember) => canUpdateStaff && (isBypass || member.role !== 'venue_owner');
 
     const editingStaff = isEditMode
         ? staffMembers.find((m) => m.id === staffId)
         : undefined;
+
+    // Someone who deep-linked an add/edit URL they may not use: bounce to the
+    // list instead of rendering a form they cannot submit.
+    const isForbiddenMode = (isAddMode && !canCreateStaff) ||
+        (isEditMode && (editingStaff ? !canEditMember(editingStaff) : !canUpdateStaff));
+
+    const dialogOpen = (isAddMode || isEditMode) && !isForbiddenMode;
 
     const detailsStaff = isDetailsMode
         ? (staffMembers.find((m) => m.id === staffId) ?? null)
@@ -516,11 +520,11 @@ function StaffPage(): React.JSX.Element {
                     {isMobile ? (
                         <Stack spacing={1.5} sx={{mb: 2}}>
                             {pagedStaff.map((member) => (
-                                <StaffCard key={member.id} member={member} onEdit={canUpdateStaff ? handleEditStaff : undefined} onViewDetails={handleViewDetails} />
+                                <StaffCard key={member.id} member={member} onEdit={canEditMember(member) ? handleEditStaff : undefined} onViewDetails={handleViewDetails} />
                             ))}
                         </Stack>
                     ) : (
-                        <StaffTable staff={pagedStaff} onEditStaff={canUpdateStaff ? handleEditStaff : undefined} onViewDetails={handleViewDetails} />
+                        <StaffTable staff={pagedStaff} onEditStaff={canUpdateStaff ? handleEditStaff : undefined} canEditStaff={canEditMember} onViewDetails={handleViewDetails} />
                     )}
                     <ListPagination
                         total={filteredStaff.length}
@@ -596,6 +600,7 @@ function StaffPage(): React.JSX.Element {
                 venues={activeVenues}
                 venuesError={venuesError}
                 staff={editingStaff}
+                roleLocked={!isBypass && Boolean(editingStaff) && editingStaff?.id === user?.uid}
                 onDelete={canDeleteStaff ? handleDeleteStaff : undefined}
                 isDeleting={isDeleting}
             />

@@ -17,8 +17,6 @@ import {useSelectVenue} from '@modules/venues/hooks/useSelectVenue';
 import {useVenueCrudDialogs} from '@modules/venues/hooks/useVenueCrudDialogs';
 import {useEnsureOwnerDoc} from '@modules/venues/hooks/useEnsureOwnerDoc';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
-import {selectUser} from '@redux/authentication/authenticationSelectors';
-import {useAppSelector} from '@redux/hooks';
 import {PermissionAction} from '@/utils/permission';
 import type {Venue} from '@/types/firestore';
 
@@ -32,22 +30,11 @@ function VenuesPage() {
     // buttons that would dead-end a denied click. The Create button lives in
     // `VenuesHeader`, which gates itself through `Can`.
     //
-    // The bit is necessary but NOT sufficient for Edit/Delete: the Firestore
-    // rules additionally require `resource.data.ownerId == request.auth.uid`
-    // (firestore.rules `venues` update/delete). An owner who grants a manager
-    // `venues: UPDATE` would otherwise see an Edit button whose submit the rules
-    // refuse — the app must not out-share the rules, so ownership is ANDed in
-    // here. Reads (`/venues` itself) are unaffected: those clauses are
-    // org-scoped, not mask-gated.
+    // The rules also require owning the venue or being assigned to it. This page
+    // lists exactly those venues (`useVenuesQuery`), so the bit is enough here.
     const {can} = usePermissionGate();
-    const currentUser = useAppSelector(selectUser);
     const hasVenuesUpdate = can('venues', PermissionAction.UPDATE);
     const hasVenuesDelete = can('venues', PermissionAction.DELETE);
-
-    const isVenueOwner = useCallback(
-        (venue: Venue): boolean => Boolean(currentUser) && venue.ownerId === currentUser?.uid,
-        [currentUser]
-    );
 
     // Hook for mutations — we sync its internal dialog state with URL
     const {
@@ -174,7 +161,6 @@ function VenuesPage() {
                                     error={null}
                                     selectedVenueId={editingVenue?.id}
                                     onEditVenue={hasVenuesUpdate ? handleEditVenue : undefined}
-                                    canEditVenue={isVenueOwner}
                                 />
                             </Box>
 
@@ -187,7 +173,6 @@ function VenuesPage() {
                                             onSelectClick={selectVenue}
                                             isSelecting={false}
                                             onEditVenue={hasVenuesUpdate ? handleEditVenue : undefined}
-                                            canEditVenue={isVenueOwner}
                                         />
                                     </Grid>
                                 ))}
@@ -204,7 +189,7 @@ function VenuesPage() {
                 isSubmitting={isSubmittingVenue}
                 submitError={submitError}
                 venue={isEditMode ? editingVenue : undefined}
-                onDelete={isEditMode && hasVenuesDelete && editingVenue && isVenueOwner(editingVenue) ? handleDeleteVenue : undefined}
+                onDelete={isEditMode && hasVenuesDelete && editingVenue ? handleDeleteVenue : undefined}
                 isDeleting={isDeletingVenue}
             />
         </PageShell>

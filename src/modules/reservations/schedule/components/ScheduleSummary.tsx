@@ -26,8 +26,9 @@ interface ScheduleSummaryProps {
     floorUnavailable?: boolean;
     date: string;
     level?: FloorLevel;
-    onShowGuests: () => void;
-    onShowReservations: () => void;
+    /** Without these the two cards only show their numbers. */
+    onShowGuests?: () => void;
+    onShowReservations?: () => void;
 }
 
 interface SummaryCard {

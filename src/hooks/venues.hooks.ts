@@ -3,6 +3,7 @@ import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as venueService from '@/services/venues';
 import {FirestoreServiceError} from '@/services/errors';
+import {userKeys} from '@/hooks/queryKeys';
 import type {Venue, CreateVenueInput, UpdateVenueInput} from '@/types/firestore';
 
 const venueKeys = {
@@ -71,6 +72,19 @@ export function useCreateVenue(): UseMutationResult<string, FirestoreServiceErro
     });
 }
 
+/** Creates a venue for the owner and assigns it to the team member who creates it. */
+export function useCreateAssignedVenue(): UseMutationResult<string, FirestoreServiceError, {data: CreateVenueInput; userId: string}> {
+    const queryClient = useQueryClient();
+
+    return useMutation<string, FirestoreServiceError, {data: CreateVenueInput; userId: string}>({
+        mutationFn: ({data, userId}) => venueService.createAssignedVenue(data, userId),
+        onSuccess: () => {
+            queryClient.invalidateQueries({queryKey: venueKeys.all});
+            // The assignment lives on the user document, which decides what the venue list loads.
+            queryClient.invalidateQueries({queryKey: userKeys.all});
+        },
+    });
+}
 
 /**
  * Updates an existing venue with partial data.

@@ -248,7 +248,7 @@ describe('useRoleForm', () => {
         expect(result.current.groupCounts(crudRows, capRows)).toEqual({selected: 2, total: 10});
     });
 
-    test('toggleGroup preserves hidden CRUD bits for a restricted visible action set', () => {
+    test('toggleGroup leaves locked CRUD bits alone', () => {
         const venueRole: Role = {
             ...editRole,
             permissions: {venues: 4},
@@ -282,7 +282,7 @@ describe('useRoleForm', () => {
         });
     });
 
-    test('toggleGroup with full CRUD visible actions keeps ALL/0 equivalence', () => {
+    test('toggleGroup switches everything when nothing is locked', () => {
         const venueRole: Role = {
             ...editRole,
             permissions: {venues: 4},
@@ -303,7 +303,7 @@ describe('useRoleForm', () => {
         expect(result.current.permissions.venues).toBe(0);
     });
 
-    test('isGroupChecked and groupCounts honor visible actions', () => {
+    test('isGroupChecked and groupCounts honor the changeable actions', () => {
         const venueRole: Role = {
             ...editRole,
             permissions: {venues: 15},

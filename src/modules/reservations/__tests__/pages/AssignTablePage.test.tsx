@@ -23,6 +23,7 @@ const mockUseTableStatusMap = vi.hoisted(() => vi.fn());
 const mockUseGuest = vi.hoisted(() => vi.fn());
 const mockNavigate = vi.hoisted(() => vi.fn());
 const mockUseParams = vi.hoisted(() => vi.fn());
+const locationState = vi.hoisted((): {current: unknown} => ({current: null}));
 const mockFitToScreen = vi.hoisted(() => vi.fn());
 
 vi.mock('@modules/floorEditor/hooks/useCanvasZoom', async () => {
@@ -106,7 +107,7 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
 vi.mock('react-router-dom', () => ({
     useInRouterContext: () => false,
     useNavigate: () => mockNavigate,
-    useLocation: () => ({pathname: '/', search: '', hash: '', state: null}),
+    useLocation: () => ({pathname: '/', search: '', hash: '', state: locationState.current}),
     useParams: (...args: unknown[]) => mockUseParams(...args),
     useSearchParams: () => [new URLSearchParams(), vi.fn()],
 }));
@@ -311,6 +312,25 @@ describe('AssignTablePage', () => {
 
         expect(screen.getByText('Assign Table')).toBeInTheDocument();
         expect(screen.getAllByRole('button', {name: 'recenter floor map'})).toHaveLength(1);
+    });
+
+    test('returns to the scheduler and its date when opened from there', async () => {
+        locationState.current = {fromScheduleDate: '2030-01-02'};
+        try {
+            renderPage();
+            fireEvent.click(screen.getByTestId('ArrowBackRoundedIcon').closest('button')!);
+            expect(mockNavigate).toHaveBeenLastCalledWith('/operations/schedule', {state: {restaurantScheduleDate: '2030-01-02'}});
+
+            act(() => {
+                MockFloorCanvas.mock.calls[0][0].onTableClick('table-1');
+            });
+            fireEvent.click(screen.getByRole('button', {name: 'Assign'}));
+
+            await waitFor(() => expect(mockNavigate).toHaveBeenLastCalledWith('/operations/schedule',
+                {state: {restaurantScheduleDate: '2030-01-02', assignmentSuccess: true}}));
+        } finally {
+            locationState.current = null;
+        }
     });
 
     test('back arrow navigates to reservations list', () => {

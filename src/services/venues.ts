@@ -1,4 +1,5 @@
 import {
+    arrayUnion,
     collection,
     addDoc,
     doc,
@@ -9,6 +10,7 @@ import {
     query,
     where,
     serverTimestamp,
+    writeBatch,
 } from 'firebase/firestore';
 import type {DocumentReference, DocumentSnapshot, QuerySnapshot} from 'firebase/firestore';
 
@@ -137,6 +139,29 @@ export async function createVenue(data: CreateVenueInput): Promise<string> {
         });
 
         return docRef.id;
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, 'Failed to create venue');
+    }
+}
+
+/**
+ * Creates a venue and assigns it to the team member who creates it.
+ *
+ * Both writes are one commit: team members only see venues they are assigned
+ * to, and the rules let them add only a venue created in that same commit.
+ *
+ * Returns the newly created document ID.
+ */
+export async function createAssignedVenue(data: CreateVenueInput, userId: string): Promise<string> {
+    try {
+        const venueRef = doc(collection(db, COLLECTION_NAME));
+        const batch = writeBatch(db);
+
+        batch.set(venueRef, {...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp()});
+        batch.update(doc(db, 'users', userId), {venueIds: arrayUnion(venueRef.id), updatedAt: serverTimestamp()});
+        await batch.commit();
+
+        return venueRef.id;
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, 'Failed to create venue');
     }

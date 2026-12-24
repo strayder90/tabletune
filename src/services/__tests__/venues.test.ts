@@ -4,6 +4,7 @@ import {
     getVenue,
     getVenuesByOwner,
     getVenuesByIds,
+    createAssignedVenue,
     createVenue,
     updateVenue,
     deleteVenue,
@@ -26,6 +27,7 @@ const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
         orderByMock: vi.fn(),
         serverTimestampMock: vi.fn(),
         writeBatchMock: vi.fn(),
+        arrayUnionMock: vi.fn(),
     })
 );
 
@@ -49,6 +51,7 @@ vi.mock('firebase/firestore', () => ({
     orderBy: firestoreModuleMocks.orderByMock,
     serverTimestamp: firestoreModuleMocks.serverTimestampMock,
     writeBatch: firestoreModuleMocks.writeBatchMock,
+    arrayUnion: firestoreModuleMocks.arrayUnionMock,
 }));
 
 vi.mock('@/firebase/firebase', () => ({
@@ -63,6 +66,31 @@ describe('venues service', () => {
     const venueId = 'venue-1';
     const ownerId = 'user-1';
     const docRef = {kind: 'doc-ref'};
+
+    describe('createAssignedVenue', () => {
+        const batch = {set: vi.fn(), update: vi.fn(), commit: vi.fn()};
+        const data = {name: 'New', type: 'nightclub', address: 'Street 1', ownerId: 'owner', organizationId: 'org', active: true} as const;
+
+        test('creates the venue and assigns it to its creator in one commit', async () => {
+            firestoreModuleMocks.writeBatchMock.mockReturnValue(batch);
+            firestoreModuleMocks.docMock.mockReturnValueOnce({id: 'new-venue'}).mockReturnValueOnce({id: 'member'});
+            firestoreModuleMocks.arrayUnionMock!.mockImplementation((id: string) => ({union: id}));
+            batch.commit.mockResolvedValue(undefined);
+
+            await expect(createAssignedVenue(data, 'member')).resolves.toBe('new-venue');
+            expect(batch.set).toHaveBeenCalledWith({id: 'new-venue'}, expect.objectContaining(data));
+            expect(batch.update).toHaveBeenCalledWith({id: 'member'}, expect.objectContaining({venueIds: {union: 'new-venue'}}));
+            expect(batch.commit).toHaveBeenCalledTimes(1);
+        });
+
+        test('reports a refused commit', async () => {
+            firestoreModuleMocks.writeBatchMock.mockReturnValue(batch);
+            firestoreModuleMocks.docMock.mockReturnValue({id: 'new-venue'});
+            batch.commit.mockRejectedValue(new Error('denied'));
+
+            await expect(createAssignedVenue(data, 'member')).rejects.toBeInstanceOf(FirestoreServiceError);
+        });
+    });
 
     describe('getVenue', () => {
         test('returns venue data when document exists', async () => {

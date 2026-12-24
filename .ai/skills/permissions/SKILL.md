@@ -11,7 +11,7 @@ description: Table Tune auth, guards, roles and Firestore security rules. Use wh
 
 - `users.role`: `super_admin | venue_owner | manager | hostess | staff`. The first two bypass role checks in the app.
 - Others get a role document through `users.roleId`, owned by their organisation, holding:
-  - CRUD masks per resource (`venues`, `floors`, `tables`, `events`, `reservations`, `staff`): READ 1, CREATE 2,
+  - CRUD masks per resource (`venues`, `floors`, `tables`, `events`, `reservations`, `schedule`, `staff`): READ 1, CREATE 2,
     UPDATE 4, DELETE 8
   - capability flags: `dashboard.view`, `activityLogs.view`, `floorPreview.view`, `analytics.view`, `roles.manage`
 - Write bits are enforced in the rules. READ bits and capabilities are enforced **in the app only**; reads in the rules

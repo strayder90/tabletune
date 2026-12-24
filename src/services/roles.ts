@@ -20,6 +20,19 @@ function roleDocRef(roleId: string): DocumentReference {
 }
 
 /**
+ * A role saved before the Scheduler had its own permission uses its
+ * `reservations` value there, until the role is saved again. `roleMask` in
+ * `firestore.rules` falls back the same way.
+ */
+function withSchedulePermission(permissions: unknown): unknown {
+    if (!isPlainObject(permissions) || permissions.schedule !== undefined || permissions.reservations === undefined) {
+        return permissions;
+    }
+
+    return {...permissions, schedule: permissions.reservations};
+}
+
+/**
  * Normalizes a raw Firestore role document into the canonical `Role` shape.
  *
  * Legacy/custom role documents may lack the `permissions`/`capabilities` maps
@@ -32,7 +45,7 @@ function normalizeRoleDoc(id: string, data: Record<string, unknown>): Role {
     return formatDocumentDates({
         id,
         ...data,
-        permissions: data.permissions ?? {},
+        permissions: withSchedulePermission(data.permissions ?? {}),
         capabilities: data.capabilities ?? {},
     }) as Role;
 }

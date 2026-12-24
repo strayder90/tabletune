@@ -233,7 +233,7 @@ export const RoutesConfig: RouteObject[] = [
                                 ],
                             },
                             {
-                                element: <PermissionGuard resource='reservations' action={READ}/>,
+                                element: <PermissionGuard resource='schedule' action={READ}/>,
                                 children: [
                                     {
                                         element: <ReservationScheduleGuard />,
@@ -241,6 +241,17 @@ export const RoutesConfig: RouteObject[] = [
                                             {path: 'operations/schedule', element: <RestaurantSchedulePage />},
                                             // Old address, kept so saved links still open.
                                             {path: 'operations/reservations/schedule', element: <Navigate to='/operations/schedule' replace />},
+                                        ],
+                                    },
+                                ],
+                            },
+                            {
+                                // The Reservations page and the Scheduler both lead to the restaurant floor.
+                                element: <PermissionGuard any={[{resource: 'reservations', action: READ}, {resource: 'schedule', action: READ}]}/>,
+                                children: [
+                                    {
+                                        element: <ReservationScheduleGuard />,
+                                        children: [
                                             {path: 'operations/reservations/floor', element: <RestaurantFloorPage />},
                                             {path: 'operations/reservations/floor/:floorId', element: <RestaurantFloorPage />},
                                             {path: 'operations/reservations/floor/:floorId/tables/:tableId/add', element: <RestaurantFloorPage />},
@@ -248,6 +259,29 @@ export const RoutesConfig: RouteObject[] = [
                                             {path: 'operations/reservations/floor/:floorId/tables/:tableId/reservations/:reservationId/edit', element: <RestaurantFloorPage />},
                                         ],
                                     },
+                                ],
+                            },
+                            {
+                                // Scheduler CREATE includes giving a waiting reservation its table.
+                                element: (
+                                    <PermissionGuard any={[
+                                        {resource: 'reservations', action: UPDATE},
+                                        {resource: 'schedule', action: CREATE},
+                                        {resource: 'schedule', action: UPDATE},
+                                    ]}/>
+                                ),
+                                children: [
+                                    {
+                                        element: <ReservationVisibilityGuard />,
+                                        children: [
+                                            {path: 'operations/reservations/assign/:reservationId', element: <AssignTablePage />},
+                                        ],
+                                    },
+                                ],
+                            },
+                            {
+                                element: <PermissionGuard resource='reservations' action={READ}/>,
+                                children: [
                                     // ONE shared pathless guard around the list and
                                     // the details modal keeps `ReservationsPage` at
                                     // the same element position for both routes, so
@@ -279,10 +313,6 @@ export const RoutesConfig: RouteObject[] = [
                                                     {
                                                         path: 'operations/reservations/:reservationId/edit',
                                                         element: <ReservationsPage />,
-                                                    },
-                                                    {
-                                                        path: 'operations/reservations/assign/:reservationId',
-                                                        element: <AssignTablePage />,
                                                     },
                                                 ],
                                             },

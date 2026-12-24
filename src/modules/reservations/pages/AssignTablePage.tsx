@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useState} from 'react';
-import {useNavigate, useParams} from 'react-router-dom';
+import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {
     useMediaQuery,
     useTheme,
@@ -29,6 +29,7 @@ import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 
 function AssignTablePage(): React.JSX.Element {
     const navigate = useNavigate();
+    const scheduleDate = (useLocation().state as {fromScheduleDate?: string} | null)?.fromScheduleDate;
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const {isDrawerOpen, toggleDrawer} = useDrawer();
@@ -116,14 +117,19 @@ function AssignTablePage(): React.JSX.Element {
                 },
             });
             setSelectedAssignTable(null);
-            navigate('/operations/reservations');
+
+            if (scheduleDate) navigate('/operations/schedule', {state: {restaurantScheduleDate: scheduleDate, assignmentSuccess: true}});
+            else navigate('/operations/reservations');
         } catch {
             setSnackbarMessage('Failed to assign table. Please try again.');
             setSelectedAssignTable(null);
         }
-    }, [selectedAssignTable, reservationId, updateReservation, navigate]);
+    }, [selectedAssignTable, reservationId, updateReservation, navigate, scheduleDate]);
 
-    const handleBack = useCallback(() => navigate('/operations/reservations'), [navigate]);
+    const handleBack = useCallback(() => {
+        if (scheduleDate) navigate('/operations/schedule', {state: {restaurantScheduleDate: scheduleDate}});
+        else navigate('/operations/reservations');
+    }, [navigate, scheduleDate]);
 
     const guestName = guestProfile
         ? `${guestProfile.firstName} ${guestProfile.lastName}`
@@ -143,7 +149,7 @@ function AssignTablePage(): React.JSX.Element {
             <PageLoadError
                 title='Reservation not found'
                 description="This reservation may have been deleted or you don't have access."
-                actionLabel='Back to Reservations'
+                actionLabel={scheduleDate ? 'Back to Scheduler' : 'Back to Reservations'}
                 onAction={handleBack}
                 reserveNav={false}
                 footer={isMobile && <MobileBottomNav value='reservations' isMenuActive={isDrawerOpen} onChange={handleMobileNavChange} />}

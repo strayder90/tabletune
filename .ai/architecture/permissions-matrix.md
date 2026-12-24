@@ -15,9 +15,9 @@
   marker (`RoleKind`). The legacy `type` field is **gone**. `venue_owner` is deliberately NOT a role document — it
   stays on `users.role` as the org-admin pivot.
 - **Permissions are bitmasks**: `Role.permissions: Record<CrudResourceKey, number>` (READ=1 / CREATE=2 / UPDATE=4 /
-  DELETE=8 / ALL=15 over six resources: venues, floors, tables, events, reservations, staff) + `Role.capabilities:
+  DELETE=8 / ALL=15 over seven resources: venues, floors, tables, events, reservations, schedule, staff) + `Role.capabilities:
   Record<CapabilityKey, boolean>` (dashboard.view, activityLogs.view, floorPreview.view, analytics.view,
-  roles.manage). The catalog is the **11-doc** `DEFAULT_PERMISSIONS_CATALOG`
+  roles.manage). The catalog is the **12-doc** `DEFAULT_PERMISSIONS_CATALOG`
   (`src/modules/permissions/constants/roleCatalog.ts`); the old 15 string permissions (`reservations.cancel`,
   `venues.manage`, …) no longer exist. `hasPermission`/`hasCapability`/`actionCount`/`maskHasAny`
   (`src/utils/permission.ts`) are the single centralized check utilities. `venues.switch` was **retired 2026-12-12**
@@ -49,6 +49,12 @@
   `organizations/*`, `activity_logs/*` — the last four remain gated on the coarse `users.role` allow-list, a
   documented scope decision, not an oversight. New emulator suite:
   `scripts/rules-tests/resource-permissions-rules.test.mjs` (appended to `npm run test:rules`).
+- **Scheduler and venue permissions (2026-12-24).** `schedule` is its own resource; reservation writes accept
+  `reservations` **or** `schedule`, a role without the key falls back to `reservations`, and `schedule` CREATE also moves
+  bookings (`movesReservationOnly`: table, date, time, waiting → confirmed). Venue update/delete work for the owner and
+  for team members **assigned** to the venue; a member creates venues for the owner and is assigned in the same commit
+  (`addsOnlyVenueCreatedNow`). On `roles/*`, a non-owner may change only the venue write bits their own role holds
+  (`mayChangeVenueBits`). Suite: `scripts/rules-tests/venue-schedule-rules.test.mjs`.
 - **Phase 2 — in-app role-based UI gating is implemented (SHIPPED).** `usePermissionGate()`
   (`src/hooks/permissions.hooks.ts`) resolves the chain `selectUser(uid) → useUser(uid) → useRole(profile.roleId)` and
   exposes `{isReady, isBypass, can, hasCapability}`; the role document is server state cached under `['roles',
@@ -136,6 +142,7 @@ enforced by `usePermissionGate()` in-app (reads + UI) and by `can(...)` in the r
 | Manage staff              | ✅          | ✅          | ✅      | ❌      | ❌    |
 | Configure tables          | ✅          | ✅          | ✅      | ❌      | ❌    |
 | Manage roles & permissions | ✅         | ✅          | ✅      | ❌      | ❌    |
+| Create / update / delete venues | ✅    | ✅          | if the owner allows it, assigned venues only | same | same |
 | Create reservations       | ✅          | ✅          | ✅      | ✅      | ✅    |
 | Edit reservations         | ✅          | ✅          | ✅      | ✅      | ✅    |
 | Cancel reservations       | ✅          | ✅          | ✅      | ✅      | ✅    |
@@ -182,11 +189,11 @@ Role (per-organization document)
   ├── name, description
   ├── kind?: 'manager' | 'hostess' | 'staff'   (seeded-default marker; create-gate + stats only)
   ├── permissions: { venues: 0-15, floors: 0-15, tables: 0-15, events: 0-15,
-  │                   reservations: 0-15, staff: 0-15 }   (bitmask: READ=1 CREATE=2 UPDATE=4 DELETE=8)
+  │                   reservations: 0-15, schedule: 0-15, staff: 0-15 }   (bitmask: READ=1 CREATE=2 UPDATE=4 DELETE=8)
   ├── capabilities: { 'dashboard.view': bool, 'activityLogs.view': bool,
   │                    'floorPreview.view': bool, 'analytics.view': bool,
   │                    'roles.manage': bool }
-  │                    (6 CRUD + 5 flags = 11 catalog docs / 29 actions; `venues.switch` retired 2026-12-12)
+  │                    (7 CRUD + 5 flags = 12 catalog docs / 33 actions; `venues.switch` retired 2026-12-12)
   └── organizationId                          (owning org; immutable)
 
 Venue

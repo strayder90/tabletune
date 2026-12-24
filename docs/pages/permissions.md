@@ -1,10 +1,8 @@
 # Page: Roles & Permissions
 
-> Last verified: 2026-12-12 (`venues.switch` retired; `/venues` is `venues` READ-only; catalog 11 docs / 5 capabilities / 29 actions)
+> Last verified: 2026-12-24 (Scheduler permission added; venue create / update / delete can be granted; catalog 12 docs / 5 capabilities / 33 actions)
 > 2026-11-29 additive check: Roles search and permission-catalog search now share the `Clear search` end adornment;
 > no field/control count or filtering predicate changed.
-> 2026-12-10 additive check (UI-only): Venue group hides write rows / Can do all (owner-only in UI + rules); shows only
-> Can view in the role form; master/count reflect visible items and preserve stored hidden write bits. No schema/rules change.
 > 2026-12-12 (`venues.switch` retired): the Venue group no longer exposes a Switch Venues toggle; `/venues` is gated on
 > the `venues` READ bit only. Legacy role / permission documents may still carry an inert `venues.switch` capability
 > until the operator runs `scripts/migrate-role-bitmasks.mjs --apply` (or an equivalent backfill) to prune it.
@@ -18,7 +16,7 @@ an organization-scoped document** (`roles/<orgId>:<kind>` for the three seeded d
 permissions, and lifecycle. There are **no global/system roles**: Manager, Hostess, and Staff are seeded **per
 organization** as independent copies, so editing one company's Manager can never touch another's.
 
-The page owns the **idempotent seed** of the 11-document global permission catalog (6 CRUD resources + 5 capability
+The page owns the **idempotent seed** of the 12-document global permission catalog (7 CRUD resources + 5 capability
 flags — see `src/modules/permissions/constants/roleCatalog.ts`) and the organization's default roles on the first authenticated render. The UI is **edit-only**: the role model
 is fixed at the three seeded defaults (Manager / Hostess / Staff) and the page lets a venue owner rename and
 re-permission them — there are no create, delete, duplicate, or reset flows in the app.
@@ -174,12 +172,11 @@ shell. Page-specific header values:
    - **Role cards** grid on the shared `CardFrame` — round icon and left edge in the role's accent colour, **DEFAULT**/CUSTOM badge (a `kind` marker on the
      document drives the DEFAULT badge + kind label "Manager/Hostess/Staff"; role docs without `kind` show CUSTOM /
      "Custom Role" — legacy leftovers, 0 expected in the fixed-three model), name, full description,
-     `N of M actions` (enabled permissions out of the catalog's 29 selectable actions), assigned-user count. Whole
+     `N of M actions` (enabled permissions out of the catalog's 33 selectable actions), assigned-user count. Whole
      card opens the edit dialog.
 5. **Permissions tab** (`PermissionComparison`) — who can do what: one card per `PERMISSION_GROUPS` entry, a row per
    action and a column per role, with a check in the role's colour or a dash. The rows (`utils/permissionRows.ts`) come
-   from the shipped catalog and are worded like the role form; Venue offers only **Can view**, because the rest is
-   owner-only. The values are read from the loaded role documents, so the tab always shows the current permissions.
+   from the shipped catalog and are worded like the role form. The values are read from the loaded role documents, so the tab always shows the current permissions.
    - **Only differences** hides every row that is the same for all roles.
    - Search (`permissions-search`, shared `SearchInput`) matches the group, the action and a capability's description.
    - A button per role, with its number of users from 600px, opens the same edit dialog as its card. The marks
@@ -196,19 +193,21 @@ shell. Page-specific header values:
    permission. There are no create, delete, duplicate, or reset flows. (The old system-role **Reset** affordance,
    `ResetRoleDialog`, `DeleteRoleDialog`, and the create path were removed with the system-role model.)
 
-   **CRUD row layout (2026-12, UI-only):** the five full-width vertical CRUD rows apply to the five resource groups
-   (Floor Maps, Tables, Events, Reservations, Staff) in fixed order — **Can view** (READ/1), **Can create** (CREATE/2),
+   **CRUD row layout (2026-12, UI-only):** the five full-width vertical CRUD rows apply to the resource groups
+   (Venue, Floor Maps, Tables, Events, Reservations, Scheduler, Staff) in fixed order — **Can view** (READ/1), **Can create** (CREATE/2),
    **Can update** (UPDATE/4), **Can delete** (DELETE/8), **Can do all** (ALL/15 toggle; indeterminate when
    0 < mask < 15) — with the action label on the left and the checkbox on the right (`minHeight: 44px` touch target,
    same structure on desktop and mobile). Since the shipped groups have one CRUD resource each, rows render directly
    under the group header (no redundant resource heading); a multi-resource group would show a resource subheading before
-   each five-row block. **Venue is the exception:** it exposes only **Can view** for every role in
-   the role form — the write rows (Can create / Can update / Can delete) and **Can do all** are hidden because venue
-   writes are owner-only in the UI and Firestore rules (dead switches removed from the form). The Venue group master
-   checkbox/counter reflects only that visible item and toggling it preserves any pre-existing hidden Venue write
-   bits. The retired `venues.switch` capability is no longer shown. Capability-only groups (Dashboard, Administration)
-   keep their existing label-left / checkbox-right capability rows unchanged. No permission key, bitmask, Firestore
-   schema, rules, or migration changes.
+   each five-row block. Capability-only groups (Dashboard, Administration) keep their label-left / checkbox-right rows.
+
+   **Venue: only the owner hands out create, update and delete.** Someone who edits roles without being the owner sees
+   these three checkboxes locked, with a short explanation, unless their own role holds that action; then they can pass
+   on exactly that one. Locked actions keep their value when the group checkbox is used, and **Can do all** is hidden
+   while something is locked. `mayChangeVenueBits()` in the rules enforces the same. So that nobody gets
+   around it, a staff manager who is not the owner cannot make anybody a venue owner, change or delete
+   an owner's account, or change their own role
+   (`keepsOwnerPowersWithOwner()`); on the Staff page their own Role field is locked.
 7. **No delete/error dialogs** — role deletion is **not** part of the app: the rules allow `delete` on `roles/*` for
    `super_admin` only, and the UI exposes no delete affordance (see `docs/security/roles-refactor.md`).
 8. **Inline error text** — mutation failures render as an error `Typography` inside the dialog (`submitError`); seed
@@ -279,6 +278,7 @@ flag is required.
 | Read / list roles (own org) | ✅ | ✅ | ✅ |
 | Create role — seed path only (`kind` must be one of the three defaults) | ✅ | ✅ | ❌ |
 | Edit role (rename, re-permission) | ✅ | ✅ | ❌ |
+| Change a role's venue create / update / delete | ✅ | only the actions their own role holds | ❌ |
 | Delete any role | ❌ | ❌ | ❌ |
 
 - Role **reads** are open to any authenticated member of the org; **writes** are gated by the caller's `users.role`
@@ -316,11 +316,11 @@ the migration script (`scripts/migrate-role-bitmasks.mjs --apply --purge-custom`
 
 The Phase-1 permission model has two layers:
 
-1. **Global permission catalog** — **11 deterministic documents** in the `permissions` collection: 6 CRUD resources
-   (`venues`, `floors`, `tables`, `events`, `reservations`, `staff` — each exposing the 4 actions READ / CREATE /
+1. **Global permission catalog** — **12 deterministic documents** in the `permissions` collection: 7 CRUD resources
+   (`venues`, `floors`, `tables`, `events`, `reservations`, `schedule`, `staff` — each exposing the 4 actions READ / CREATE /
    UPDATE / DELETE) + 5 capability flags (`dashboard.view`, `activityLogs.view`, `floorPreview.view`,
-   `analytics.view`, `roles.manage`). That is **29 selectable actions total**
-   (`CATALOG_TOTAL_ACTIONS`: 6 × 4 + 5).
+   `analytics.view`, `roles.manage`). That is **33 selectable actions total**
+   (`CATALOG_TOTAL_ACTIONS`: 7 × 4 + 5).
    There is **no separate `reservations.cancel` permission** — cancelling a reservation is a status change covered by
    the `reservations` UPDATE bit. `venues.switch` was retired 2026-12-12 (pruned by migration; legacy docs may carry an
    inert key until then).
@@ -334,9 +334,15 @@ Exact defaults — source of truth: `DEFAULT_ROLE_MASK_BY_KIND` in `src/modules/
 
 | Default role | permissions (per-resource bitmask) | capabilities |
 |--------------|------------------------------------|--------------|
-| `manager` (Manager) | venues `READ`; floors `ALL`; tables `ALL`; events `READ\|CREATE\|UPDATE`; reservations `ALL`; staff `READ\|CREATE\|UPDATE` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `analytics.view` ✅ · `roles.manage` ✅ |
-| `hostess` (Hostess) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `READ` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `analytics.view` ✕ · `roles.manage` ✕ |
-| `staff` (Staff) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; staff `—` (0) | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `analytics.view` ✕ · `roles.manage` ✕ |
+| `manager` (Manager) | venues `READ`; floors `ALL`; tables `ALL`; events `READ\|CREATE\|UPDATE`; reservations `ALL`; schedule `ALL`; staff `READ\|CREATE\|UPDATE` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `analytics.view` ✅ · `roles.manage` ✅ |
+| `hostess` (Hostess) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; schedule `READ\|CREATE\|UPDATE`; staff `READ` | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `analytics.view` ✕ · `roles.manage` ✕ |
+| `staff` (Staff) | venues `—` (0); floors `—` (0); tables `—` (0); events `READ`; reservations `READ\|CREATE\|UPDATE`; schedule `READ\|CREATE\|UPDATE`; staff `—` (0) | `dashboard.view` ✅ · `activityLogs.view` ✅ · `floorPreview.view` ✅ · `analytics.view` ✕ · `roles.manage` ✕ |
+
+**Scheduler (`schedule`)** covers `/operations/schedule` and is separate from `reservations`, which covers the
+Reservations page. Both change the same documents, so the rules accept either one. What each action allows is listed in
+[Restaurant schedule](restaurant-schedule.md#permissions). A role saved before this permission existed has no `schedule`
+key: the app (`withSchedulePermission`) and the rules (`storedMask`) then use its `reservations` value, so nobody loses
+access and no migration is needed. A role with Can create but not Can update there can therefore also move bookings. The key is written the next time the role is saved.
 
 `venue_owner` is deliberately **not** a row here: it is the user-level org-admin pivot stored on `users.role`, not a
 seedable role `kind`.
@@ -381,11 +387,11 @@ model and are no longer asserted anywhere.
 
 | Field | Type | Notes |
 |-------|------|-------|
-| document id | string | Deterministic — CRUD entries use the plain resource key (`venues`, `floors`, `tables`, `events`, `reservations`, `staff`); capability entries use the dotted key (`dashboard.view`, …) |
+| document id | string | Deterministic — CRUD entries use the plain resource key (`venues`, `floors`, `tables`, `events`, `reservations`, `schedule`, `staff`); capability entries use the dotted key (`dashboard.view`, …) |
 | `id` | string | Redundant id stored on the document |
 | `name` | string | Display name |
 | `description` | string | Display description |
-| `groupId` | `PermissionGroupId` | One of six groups: `dashboard`, `venue`, `operations`, `reservations`, `staff`, `administration` |
+| `groupId` | `PermissionGroupId` | One of nine groups: `dashboard`, `venue`, `floors`, `tables`, `operations`, `reservations`, `schedule`, `staff`, `administration` |
 | `groupLabel` | string | Display label of the group |
 | `type` | `'crud' \| 'capability'` | Whether the entry is a CRUD resource or a capability flag |
 | `resource?` / `capability?` | `CrudResourceKey` / `CapabilityKey` | Present on the matching `type` |

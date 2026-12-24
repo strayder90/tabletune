@@ -1,13 +1,13 @@
 import React, {useCallback, useState} from 'react';
 import {Box, Button, Checkbox, Collapse, Divider, Stack, Typography} from '@mui/material';
-import {ExpandMoreRounded} from '@mui/icons-material';
+import {ExpandMoreRounded, LockOutlined} from '@mui/icons-material';
 import {alpha, useTheme} from '@mui/material/styles';
 
 import type {PermissionGroupCardProps} from '@/modules/permissions/types';
 import {deriveGroupSelectionStats} from '@/modules/permissions/utils/roleStats';
 import {SectionCard} from '@/modules/permissions/styles/PermissionsPage.styles';
 import {permissionGroupMeta, resolveGroupColor} from '@/modules/permissions/constants/roleCatalog';
-import {CRUD_ACTION_BITS, PermissionAction} from '@/utils/permission';
+import {PermissionAction} from '@/utils/permission';
 import type {PermissionActionValue} from '@/utils/permission';
 import {maskToChecked} from '@/modules/permissions/utils/roleMapper';
 
@@ -38,7 +38,8 @@ function PermissionGroupCard({
     capabilities,
     isSubmitting = false,
     defaultOpen = false,
-    visibleActions,
+    lockedActions = [],
+    lockedHint,
     onToggleCrudAction,
     onToggleCrudAll,
     onToggleCapability,
@@ -47,16 +48,12 @@ function PermissionGroupCard({
     const theme = useTheme();
     const meta = permissionGroupMeta[groupId];
     const groupColor = resolveGroupColor(theme, meta.color);
-    const resolvedVisibleActions = visibleActions ?? CRUD_ACTION_BITS;
-    const visibleActionBits = new Set<PermissionActionValue>(resolvedVisibleActions);
-    const actionRows = CRUD_ACTION_ROWS.filter((row) => visibleActionBits.has(row.bit));
-    const showAllRow = CRUD_ACTION_ROWS.every((row) => visibleActionBits.has(row.bit));
+    const hasLockedActions = lockedActions.length > 0;
     const {selectedCount, totalCount, allChecked, partial} = deriveGroupSelectionStats(
         permissions,
         capabilities,
         crudRows,
-        capRows,
-        resolvedVisibleActions
+        capRows
     );
 
     const [open, setOpen] = useState<boolean>(defaultOpen);
@@ -180,6 +177,12 @@ function PermissionGroupCard({
                 <Divider sx={{borderColor: 'divider'}} />
 
                 <Stack divider={<Divider sx={{borderColor: 'divider'}} />} spacing={0}>
+                    {hasLockedActions && lockedHint && (
+                        <Stack direction='row' spacing={1} sx={{alignItems: 'center', px: 2, py: 1, color: 'text.secondary'}}>
+                            <LockOutlined sx={{fontSize: 16}} />
+                            <Typography variant='caption'>{lockedHint}</Typography>
+                        </Stack>
+                    )}
                     {/* CRUD resource rows — one full-width labeled row per action */}
                     {crudRows.map((row, rowIndex) => {
                         const mask = permissions[row.key] ?? 0;
@@ -207,8 +210,9 @@ function PermissionGroupCard({
                                     aria-label={`${row.name} actions`}
                                     data-testid={`crud-actions-${row.key}`}
                                 >
-                                    {actionRows.map((actionRow) => {
+                                    {CRUD_ACTION_ROWS.map((actionRow) => {
                                         const isChecked = checked[actionRow.key];
+                                        const isDisabled = isSubmitting || lockedActions.includes(actionRow.bit);
 
                                         return (
                                             <Box
@@ -224,22 +228,22 @@ function PermissionGroupCard({
                                                     minHeight: 44,
                                                     px: 2,
                                                     py: 0.75,
-                                                    cursor: isSubmitting ? 'default' : 'pointer',
+                                                    cursor: isDisabled ? 'default' : 'pointer',
                                                     bgcolor: isChecked ? alpha(groupColor, 0.08) : (hasSelection ? alpha(groupColor, 0.03) : undefined),
                                                     transition: 'background-color 0.2s ease',
-                                                    '&:hover': {bgcolor: isSubmitting ? undefined : (isChecked ? alpha(groupColor, 0.12) : 'action.hover')},
+                                                    '&:hover': {bgcolor: isDisabled ? undefined : (isChecked ? alpha(groupColor, 0.12) : 'action.hover')},
                                                 }}
                                             >
                                                 <Typography
                                                     variant='body2'
-                                                    sx={{fontWeight: 500, color: 'text.primary', flex: 1, minWidth: 0}}
+                                                    sx={{fontWeight: 500, color: lockedActions.includes(actionRow.bit) ? 'text.secondary' : 'text.primary', flex: 1, minWidth: 0}}
                                                 >
                                                     {actionRow.label}
                                                 </Typography>
                                                 <Checkbox
                                                     size='small'
                                                     checked={isChecked}
-                                                    disabled={isSubmitting}
+                                                    disabled={isDisabled}
                                                     onChange={() => onToggleCrudAction(row.key, actionRow.bit)}
                                                     slotProps={{
                                                         input: {
@@ -258,7 +262,7 @@ function PermissionGroupCard({
                                         );
                                     })}
 
-                                    {showAllRow && (
+                                    {!hasLockedActions && (
                                         <Box
                                             component='label'
                                             data-testid={`crud-action-row-${row.key}-all`}

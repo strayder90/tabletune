@@ -3,7 +3,9 @@ import {useCallback, useState} from 'react';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {completeStep} from '@redux/venue/VenueSlice';
-import {useCreateVenue, useUpdateVenue, useDeleteVenue} from '@/hooks/venues.hooks';
+import {useCreateAssignedVenue, useCreateVenue, useUpdateVenue, useDeleteVenue} from '@/hooks/venues.hooks';
+import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
+import {isStaffRole} from '@utils/roleUtils';
 import {useEnsureOwnerUserDoc} from '@modules/venues/hooks/useEnsureOwnerUserDoc';
 import type {UseVenueCrudDialogsReturn} from '@modules/venues/types';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
@@ -31,8 +33,16 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
     const dispatch = useAppDispatch();
     const user = useAppSelector(selectUser);
     const createVenue = useCreateVenue();
+    const createAssignedVenue = useCreateAssignedVenue();
     const updateVenue = useUpdateVenue();
     const deleteVenue = useDeleteVenue();
+
+    // A team member adds venues for the owner of their organization.
+    const {data: profile} = useUser(user?.uid);
+    const memberOrgId = profile && isStaffRole(profile.role) ? profile.organizationId : null;
+    const {data: orgUsers} = useUsersByOrganization(memberOrgId);
+    const owners = (orgUsers ?? []).filter(({role}) => role === 'venue_owner');
+    const orgOwnerId = (owners.find(({id}) => id === memberOrgId) ?? owners[0])?.id;
 
     // Owner user doc is bootstrapped through the shared, non-destructive guard
     // (silent — no error surfaced to user).
@@ -70,6 +80,23 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
                 return;
             }
 
+            const onError = (err: Error) => setSubmitError(err.message);
+
+            if (memberOrgId) {
+                if (!orgOwnerId) {
+                    setSubmitError('The venue owner could not be loaded. Please try again.');
+
+                    return;
+                }
+
+                createAssignedVenue.mutate(
+                    {data: {ownerId: orgOwnerId, organizationId: memberOrgId, ...venueDetails(values)}, userId: user.uid},
+                    {onSuccess: handleCloseDialog, onError}
+                );
+
+                return;
+            }
+
             const input: CreateVenueInput = {
                 ownerId: user.uid,
                 organizationId: user.uid,
@@ -85,12 +112,10 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
                     // never overwritten, unresolved reads defer the write.
                     ensureOwnerUserDoc();
                 },
-                onError: (err) => {
-                    setSubmitError(err.message);
-                },
+                onError,
             });
         },
-        [user, createVenue, ensureOwnerUserDoc, handleCloseDialog, dispatch]
+        [user, memberOrgId, orgOwnerId, createVenue, createAssignedVenue, ensureOwnerUserDoc, handleCloseDialog, dispatch]
     );
 
     const handleUpdateVenue = useCallback(
@@ -134,7 +159,7 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
         editingVenue,
         submitError,
         isEditMode,
-        isSubmittingVenue: createVenue.isPending || updateVenue.isPending,
+        isSubmittingVenue: createVenue.isPending || createAssignedVenue.isPending || updateVenue.isPending,
         isDeletingVenue: deleteVenue.isPending,
         openCreateDialog,
         openEditDialog,

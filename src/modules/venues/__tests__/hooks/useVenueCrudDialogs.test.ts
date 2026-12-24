@@ -14,6 +14,8 @@ import {store} from '@redux/store';
 
 const usersHooksMocks = vi.hoisted(() => ({
     useCreateUser: vi.fn(),
+    useUser: vi.fn(),
+    useUsersByOrganization: vi.fn(),
 }));
 
 const ownerBootstrapMocks = vi.hoisted(() => ({
@@ -22,12 +24,15 @@ const ownerBootstrapMocks = vi.hoisted(() => ({
 
 const venuesHooksMocks = vi.hoisted(() => ({
     useCreateVenue: vi.fn(),
+    useCreateAssignedVenue: vi.fn(),
     useUpdateVenue: vi.fn(),
     useDeleteVenue: vi.fn(),
 }));
 
 vi.mock('@/hooks/users.hooks', () => ({
     useCreateUser: usersHooksMocks.useCreateUser,
+    useUser: usersHooksMocks.useUser,
+    useUsersByOrganization: usersHooksMocks.useUsersByOrganization,
 }));
 
 vi.mock('@modules/venues/hooks/useEnsureOwnerUserDoc', () => ({
@@ -36,6 +41,7 @@ vi.mock('@modules/venues/hooks/useEnsureOwnerUserDoc', () => ({
 
 vi.mock('@/hooks/venues.hooks', () => ({
     useCreateVenue: venuesHooksMocks.useCreateVenue,
+    useCreateAssignedVenue: venuesHooksMocks.useCreateAssignedVenue,
     useUpdateVenue: venuesHooksMocks.useUpdateVenue,
     useDeleteVenue: venuesHooksMocks.useDeleteVenue,
 }));
@@ -84,6 +90,10 @@ describe('useVenueCrudDialogs', () => {
         usersHooksMocks.useCreateUser.mockReset();
         usersHooksMocks.useCreateUser.mockReturnValue({mutate: vi.fn(), isPending: false});
 
+        usersHooksMocks.useUser.mockReset().mockReturnValue({data: undefined});
+        usersHooksMocks.useUsersByOrganization.mockReset().mockReturnValue({data: undefined});
+        venuesHooksMocks.useCreateAssignedVenue.mockReset().mockReturnValue({mutate: vi.fn(), isPending: false});
+
         ensureOwnerUserDoc = vi.fn(() => 'present');
         ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReset();
         ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReturnValue(ensureOwnerUserDoc);
@@ -101,6 +111,41 @@ describe('useVenueCrudDialogs', () => {
     function renderCrudDialogs() {
         return renderHook(() => useVenueCrudDialogs(), {wrapper: createWrapper()});
     }
+
+    describe('created by a team member', () => {
+        const submitAsManager = (orgUsers: {id: string; role: string}[] | undefined) => {
+            const createOwn = vi.fn();
+            const createAssigned = vi.fn();
+            venuesHooksMocks.useCreateVenue.mockReturnValue({mutate: createOwn, isPending: false});
+            venuesHooksMocks.useCreateAssignedVenue.mockReturnValue({mutate: createAssigned, isPending: false});
+            usersHooksMocks.useUser.mockReturnValue({data: {id: 'user-1', role: 'manager', organizationId: 'owner-1'}});
+            usersHooksMocks.useUsersByOrganization.mockReturnValue({data: orgUsers});
+            store.dispatch(login(mockUser));
+            const {result} = renderCrudDialogs();
+            act(() => result.current.openCreateDialog());
+            act(() => result.current.handleSubmitVenue(formValues));
+
+            return {result, createOwn, createAssigned};
+        };
+
+        test('the venue belongs to the organization and its owner, and is assigned to the creator', () => {
+            const {createOwn, createAssigned} = submitAsManager([{id: 'user-1', role: 'manager'}, {id: 'owner-1', role: 'venue_owner'}]);
+
+            expect(createOwn).not.toHaveBeenCalled();
+            expect(createAssigned).toHaveBeenCalledWith(
+                {data: expect.objectContaining({ownerId: 'owner-1', organizationId: 'owner-1', name: 'Club A'}), userId: 'user-1'},
+                expect.anything()
+            );
+        });
+
+        test('nothing is written while the owner is unknown', () => {
+            const {result, createOwn, createAssigned} = submitAsManager(undefined);
+
+            expect(createOwn).not.toHaveBeenCalled();
+            expect(createAssigned).not.toHaveBeenCalled();
+            expect(result.current.submitError).toMatch(/owner could not be loaded/);
+        });
+    });
 
     test('starts with the dialog closed, no editing venue and no pending flags', () => {
         const {result} = renderCrudDialogs();

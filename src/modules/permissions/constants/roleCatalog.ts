@@ -8,6 +8,7 @@ import MapRounded from '@mui/icons-material/MapRounded';
 import RestaurantRounded from '@mui/icons-material/RestaurantRounded';
 import SecurityRounded from '@mui/icons-material/SecurityRounded';
 import TableRestaurantRounded from '@mui/icons-material/TableRestaurantRounded';
+import ViewTimelineRounded from '@mui/icons-material/ViewTimelineRounded';
 
 import {CRUD_ACTION_BITS, PermissionAction} from '@/utils/permission';
 import type {
@@ -64,6 +65,7 @@ export const PERMISSION_GROUPS: PermissionGroup[] = [
     {id: 'tables', label: 'Tables'},
     {id: 'operations', label: 'Events'},
     {id: 'reservations', label: 'Reservations'},
+    {id: 'schedule', label: 'Scheduler'},
     {id: 'staff', label: 'Staff'},
     {id: 'administration', label: 'Administration'},
 ];
@@ -95,6 +97,7 @@ export const permissionGroupMeta: Record<PermissionGroupId, PermissionGroupMeta>
     tables: {label: 'Tables', icon: TableRestaurantRounded, color: 'secondary.main'},
     operations: {label: 'Events', icon: EventAvailableRounded, color: 'info.main'},
     reservations: {label: 'Reservations', icon: CalendarMonthRounded, color: 'secondary.main'},
+    schedule: {label: 'Scheduler', icon: ViewTimelineRounded, color: 'primary.main'},
     staff: {label: 'Staff', icon: GroupsRounded, color: 'warning.main'},
     administration: {label: 'Administration', icon: SecurityRounded, color: 'error.main'},
 };
@@ -128,7 +131,7 @@ export interface CrudResourceDef {
     groupId: PermissionGroupId;
 }
 
-/** The six CRUD resources. Each maps to a bitmask on the role document. */
+/** The seven CRUD resources. Each maps to a bitmask on the role document. */
 export const CRUD_RESOURCE_DEFS: readonly CrudResourceDef[] = [
     {
         key: 'venues',
@@ -159,6 +162,12 @@ export const CRUD_RESOURCE_DEFS: readonly CrudResourceDef[] = [
         name: 'Reservations',
         description: 'Add, edit and remove reservations.',
         groupId: 'reservations',
+    },
+    {
+        key: 'schedule',
+        name: 'Scheduler',
+        description: 'Add, move, edit and remove reservations in the scheduler.',
+        groupId: 'schedule',
     },
     {
         key: 'staff',
@@ -218,8 +227,8 @@ export const CAPABILITY_DEFS: readonly CapabilityDef[] = [
 export const CAPABILITY_KEYS: readonly CapabilityKey[] = CAPABILITY_DEFS.map((def) => def.key);
 
 /**
- * Global permission catalog — 11 deterministic, idempotent permission
- * documents (6 CRUD resources + 5 capability flags). Seeded into Firestore by
+ * Global permission catalog — 12 deterministic, idempotent permission
+ * documents (7 CRUD resources + 5 capability flags). Seeded into Firestore by
  * `useRoleSeed` via `ensurePermissions`. This is the single source of truth
  * for the seeded permission documents.
  */
@@ -285,6 +294,7 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
             tables: PermissionAction.ALL,
             events: PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE,
             reservations: PermissionAction.ALL,
+            schedule: PermissionAction.ALL,
             staff: PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE,
         },
         capabilities: {
@@ -302,6 +312,7 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
             tables: 0,
             events: PermissionAction.READ,
             reservations: PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE,
+            schedule: PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE,
             staff: PermissionAction.READ,
         },
         capabilities: {
@@ -319,6 +330,7 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
             tables: 0,
             events: PermissionAction.READ,
             reservations: PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE,
+            schedule: PermissionAction.READ | PermissionAction.CREATE | PermissionAction.UPDATE,
             staff: 0,
         },
         capabilities: {
@@ -333,7 +345,7 @@ export const DEFAULT_ROLE_MASK_BY_KIND: Record<RoleKind, RoleMaskDefaults> = {
 
 /**
  * Total number of selectable actions across the catalog: 4 CRUD actions per
- * resource × 6 resources + 5 capability flags = 29. Used for the
+ * resource × 7 resources + 5 capability flags = 33. Used for the
  * "N of M actions" readouts on role cards.
  */
 export const CATALOG_TOTAL_ACTIONS: number =

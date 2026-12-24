@@ -109,10 +109,10 @@ export function useRoleForm({open, role}: UseRoleFormParams) {
         (
             crudRows: CrudRowDef[],
             capRows: CapRowDef[],
-            visibleActions: readonly PermissionActionValue[] = CRUD_ACTION_BITS
+            changeableActions: readonly PermissionActionValue[] = CRUD_ACTION_BITS
         ): boolean => {
-            const visibleMask = visibleActions.reduce<number>((acc, bit) => acc | bit, 0);
-            const allCrud = crudRows.every((row) => ((permissions[row.key] ?? 0) & visibleMask) === visibleMask);
+            const changeableMask = changeableActions.reduce<number>((acc, bit) => acc | bit, 0);
+            const allCrud = crudRows.every((row) => ((permissions[row.key] ?? 0) & changeableMask) === changeableMask);
             const allCaps = capRows.every((row) => capabilities[row.key] === true);
 
             return (crudRows.length + capRows.length) > 0 && allCrud && allCaps;
@@ -124,15 +124,15 @@ export function useRoleForm({open, role}: UseRoleFormParams) {
         (
             crudRows: CrudRowDef[],
             capRows: CapRowDef[],
-            visibleActions: readonly PermissionActionValue[] = CRUD_ACTION_BITS
+            changeableActions: readonly PermissionActionValue[] = CRUD_ACTION_BITS
         ): {selected: number; total: number} => {
-            const visibleMask = visibleActions.reduce<number>((acc, bit) => acc | bit, 0);
+            const changeableMask = changeableActions.reduce<number>((acc, bit) => acc | bit, 0);
             let selected = 0;
             let total = 0;
 
             for (const row of crudRows) {
-                selected += actionCount((permissions[row.key] ?? 0) & visibleMask);
-                total += visibleActions.length;
+                selected += actionCount((permissions[row.key] ?? 0) & changeableMask);
+                total += changeableActions.length;
             }
 
             for (const row of capRows) {
@@ -149,8 +149,8 @@ export function useRoleForm({open, role}: UseRoleFormParams) {
     );
 
     const isGroupPartial = useCallback(
-        (crudRows: CrudRowDef[], capRows: CapRowDef[], visibleActions: readonly PermissionActionValue[] = CRUD_ACTION_BITS): boolean => {
-            const {selected, total} = groupCounts(crudRows, capRows, visibleActions);
+        (crudRows: CrudRowDef[], capRows: CapRowDef[], changeableActions: readonly PermissionActionValue[] = CRUD_ACTION_BITS): boolean => {
+            const {selected, total} = groupCounts(crudRows, capRows, changeableActions);
 
             return selected > 0 && selected < total;
         },
@@ -161,17 +161,16 @@ export function useRoleForm({open, role}: UseRoleFormParams) {
         (
             crudRows: CrudRowDef[],
             capRows: CapRowDef[],
-            visibleActions: readonly PermissionActionValue[] = CRUD_ACTION_BITS
+            changeableActions: readonly PermissionActionValue[] = CRUD_ACTION_BITS
         ): void => {
-            const visibleMask = visibleActions.reduce<number>((acc, bit) => acc | bit, 0);
-            // Restricted groups preserve hidden CRUD bits: only visible bits are
-            // added/cleared (bitwise OR/AND-NOT). When visibleMask is 15 (default),
-            // this is identical to the historic ALL/0 behavior.
-            const nextAll = !isGroupChecked(crudRows, capRows, visibleActions);
+            const changeableMask = changeableActions.reduce<number>((acc, bit) => acc | bit, 0);
+            // Locked CRUD bits keep their value: only changeable bits are
+            // added/cleared (bitwise OR/AND-NOT).
+            const nextAll = !isGroupChecked(crudRows, capRows, changeableActions);
 
             for (const row of crudRows) {
                 const current = permissions[row.key] ?? 0;
-                const next = nextAll ? (current | visibleMask) : (current & ~visibleMask);
+                const next = nextAll ? (current | changeableMask) : (current & ~changeableMask);
 
                 setValue(`permissions.${row.key}`, next, {
                     shouldDirty: true,
@@ -192,8 +191,7 @@ export function useRoleForm({open, role}: UseRoleFormParams) {
     );
 
     /**
-     * Counts all stored CRUD bits (including hidden venue write bits) plus enabled
-     * capabilities, independent of the per-group visible-action filtering.
+     * Counts all stored CRUD bits plus enabled capabilities.
      */
     const totalSelected = useCallback(
         (): number => {

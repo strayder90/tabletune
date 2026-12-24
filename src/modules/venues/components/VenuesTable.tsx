@@ -53,10 +53,8 @@ const DATA_COLUMNS: DataColumn<Venue>[] = [
     {label: 'Status', Icon: FlagOutlined, render: (venue) => <ActiveStatusPill active={venue.active} />},
 ];
 
-function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, onEditVenue, canEditVenue}: VenuesTableProps) {
+function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, onEditVenue}: VenuesTableProps) {
     if (error || isLoading) return null;
-
-    const mayEdit = (venue: Venue) => canEditVenue === undefined || canEditVenue(venue);
 
     return (
         <>
@@ -66,7 +64,7 @@ function VenuesTable({venues, onVenueClick, isLoading, error, selectedVenueId, o
                     {
                         label: '',
                         render: (venue) => (
-                            <RowEditAction label='Edit venue' onEdit={onEditVenue && mayEdit(venue) ? () => onEditVenue(venue) : undefined} />
+                            <RowEditAction label='Edit venue' onEdit={onEditVenue ? () => onEditVenue(venue) : undefined} />
                         ),
                     },
                 ]}

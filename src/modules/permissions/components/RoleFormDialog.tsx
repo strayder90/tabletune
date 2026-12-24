@@ -15,10 +15,12 @@ import {
 import {useRoleForm} from '@/modules/permissions/hooks/useRoleForm';
 import type {RoleFormDialogProps} from '@/modules/permissions/types';
 import PermissionGroupCard from '@/modules/permissions/components/PermissionGroupCard';
+import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {CRUD_ACTION_BITS, PermissionAction} from '@/utils/permission';
 import type {PermissionActionValue} from '@/utils/permission';
 
-const VENUE_VISIBLE_ACTIONS: readonly PermissionActionValue[] = [PermissionAction.READ];
+const VENUE_WRITE_ACTIONS: readonly PermissionActionValue[] = [PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE];
+const NO_LOCKED_ACTIONS: readonly PermissionActionValue[] = [];
 
 /**
  * Extracts the field-level message for the permissions group (the mask-level
@@ -52,6 +54,9 @@ function RoleFormDialog({
     onSubmit,
 }: RoleFormDialogProps): React.JSX.Element {
     const isEditMode = Boolean(role);
+    const {can} = usePermissionGate();
+    // Nobody can hand out a venue permission they don't have themselves; firestore.rules enforces the same.
+    const lockedVenueActions = VENUE_WRITE_ACTIONS.filter((action) => !can('venues', action));
 
     const {
         register,
@@ -82,7 +87,7 @@ function RoleFormDialog({
         capRows: CAPABILITY_DEFS
             .filter((def) => def.groupId === group.id)
             .map(({key, name, description}) => ({key, name, description})),
-        visibleActions: group.id === 'venue' ? VENUE_VISIBLE_ACTIONS : CRUD_ACTION_BITS,
+        lockedActions: group.id === 'venue' ? lockedVenueActions : NO_LOCKED_ACTIONS,
     })).filter(({crudRows, capRows}) => crudRows.length > 0 || capRows.length > 0);
 
     const selectedCount = isEditMode ? totalSelected() : 0;
@@ -158,9 +163,10 @@ function RoleFormDialog({
             />
 
             <Stack data-testid='permission-groups' role='region' aria-label='Permission groups' spacing={1.5}>
-                {groupRows.map(({group, crudRows, capRows, visibleActions}) => {
+                {groupRows.map(({group, crudRows, capRows, lockedActions}) => {
                     // Auto-expand in edit mode when the group has any selection
-                    const {selected} = groupCounts(crudRows, capRows, visibleActions);
+                    const {selected} = groupCounts(crudRows, capRows);
+                    const changeableActions = CRUD_ACTION_BITS.filter((action) => !lockedActions.includes(action));
 
                     return (
                         <PermissionGroupCard
@@ -172,11 +178,12 @@ function RoleFormDialog({
                             capabilities={capabilities}
                             isSubmitting={isSubmitting}
                             defaultOpen={isEditMode && selected > 0}
-                            visibleActions={visibleActions}
+                            lockedActions={lockedActions}
+                            lockedHint='Only the venue owner can allow the locked actions.'
                             onToggleCrudAction={toggleCrudAction}
                             onToggleCrudAll={toggleCrudAll}
                             onToggleCapability={toggleCapability}
-                            onToggleGroup={() => toggleGroup(crudRows, capRows, visibleActions)}
+                            onToggleGroup={() => toggleGroup(crudRows, capRows, changeableActions)}
                         />
                     );
                 })}

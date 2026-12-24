@@ -95,7 +95,8 @@ describe('roles service', () => {
 
             const result = await getRole(roleId);
 
-            expect(result).toEqual({id: roleId, ...orgRoleData});
+            // No scheduler permission stored yet: it follows `reservations`.
+            expect(result).toEqual({id: roleId, ...orgRoleData, permissions: {...orgRoleData.permissions, schedule: 7}});
             expect(firestoreModuleMocks.docMock).toHaveBeenCalledWith(
                 firebaseInstanceMocks.dbMock,
                 'roles',
@@ -187,6 +188,22 @@ describe('roles service', () => {
             const result = await getRolesByOrganization(orgId);
 
             expect(result).toEqual([]);
+        });
+
+        test.each([
+            ['takes the reservations permission when the role has no scheduler permission yet', {reservations: 7}, 7],
+            ['keeps a stored scheduler permission, also when it is 0', {reservations: 7, schedule: 0}, 0],
+        ])('%s', async (_name, permissions, expected) => {
+            firestoreModuleMocks.collectionMock.mockReturnValue(colRef);
+            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
+            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({
+                docs: [{id: 'role', data: () => ({...orgRoleData, permissions})}],
+            });
+
+            const [role] = await getRolesByOrganization(orgId);
+
+            expect(role.permissions.schedule).toBe(expected);
         });
 
         test('normalizes legacy docs missing permissions/capabilities maps', async () => {

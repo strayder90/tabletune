@@ -4,8 +4,9 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import ReservationScheduleGuard from '@modules/authorization/components/ReservationScheduleGuard';
 
-const mocks = vi.hoisted(() => ({venue: vi.fn(), events: vi.fn(), retry: vi.fn()}));
+const mocks = vi.hoisted(() => ({venue: vi.fn(), events: vi.fn(), retry: vi.fn(), can: vi.fn()}));
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => mocks.venue()}));
+vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({can: mocks.can})}));
 vi.mock('@/hooks/events.hooks', () => ({useEventsByVenue: () => mocks.events()}));
 
 function TestRoutes({path = '/schedule'}: {path?: string}) {
@@ -14,6 +15,7 @@ function TestRoutes({path = '/schedule'}: {path?: string}) {
             <Route path='/operations/schedule' element={<div>Event schedule</div>} />
             <Route path='/operations/reservations/floor/:id' element={<div>Restaurant floor</div>} /></Route>
         <Route path='/operations/reservations' element={<div>Reservations</div>} />
+        <Route path='/dashboard' element={<div>Dashboard</div>} />
     </Routes></MemoryRouter>;
 }
 
@@ -22,6 +24,7 @@ describe('ReservationScheduleGuard', () => {
         mocks.venue.mockReturnValue({id: 'venue', organizationId: 'org', venuesResolved: true, dayToDayBusiness: false, refetchVenues: mocks.retry});
         mocks.events.mockReturnValue({data: [], refetch: mocks.retry});
         mocks.retry.mockReset();
+        mocks.can.mockReset().mockReturnValue(true);
     });
 
     it('allows the schedule for an active event even when day-to-day operations are off', () => {
@@ -35,6 +38,18 @@ describe('ReservationScheduleGuard', () => {
         render(<TestRoutes path='/operations/reservations/floor/floor' />);
         expect(screen.getByText('Event schedule')).toBeInTheDocument();
         expect(screen.queryByText('Restaurant floor')).not.toBeInTheDocument();
+    });
+
+    it('sends people only to a page their permissions open', () => {
+        mocks.can.mockImplementation((resource: string) => resource === 'schedule');
+        const {unmount} = render(<TestRoutes />);
+        expect(screen.getByText('Dashboard')).toBeInTheDocument();
+        unmount();
+
+        mocks.can.mockImplementation((resource: string) => resource === 'reservations');
+        mocks.events.mockReturnValue({data: [{id: 'event', isActive: true, status: 'confirmed'}]});
+        render(<TestRoutes path='/operations/reservations/floor/floor' />);
+        expect(screen.getByText('Reservations')).toBeInTheDocument();
     });
 
     it('allows day-to-day scheduling only when enabled if there is no active event', () => {

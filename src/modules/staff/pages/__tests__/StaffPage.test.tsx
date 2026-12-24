@@ -1,5 +1,5 @@
 import React from 'react';
-import {describe, expect, test, vi, beforeEach} from 'vitest';
+import {describe, expect, test, vi, afterEach, beforeEach} from 'vitest';
 import {act, render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
@@ -45,12 +45,13 @@ vi.mock('@/hooks/useActiveVenue', () => ({
 // pre-existing behaviour tests keep their baseline.
 const mockGate = vi.hoisted(() => ({
     revoked: new Set<string>(),
+    isBypass: false,
 }));
 
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: () => ({
         isReady: true,
-        isBypass: false,
+        isBypass: mockGate.isBypass,
         can: (resource: string, action: number) => !mockGate.revoked.has(`${resource}:${action}`),
         hasCapability: () => true,
     }),
@@ -567,6 +568,50 @@ describe('StaffPage', () => {
         renderComponent();
 
         expect(screen.getByText('Edit User')).toBeInTheDocument();
+    });
+
+    describe('the owner in the list', () => {
+        const showOwner = () => mockUseUsersByOrganization.mockReturnValue({
+            data: [{...mockUsers[0], id: 'owner', firstName: 'Olivia', role: 'venue_owner'}], isLoading: false, isError: false,
+        });
+
+        afterEach(() => {
+            mockGate.isBypass = false;
+        });
+
+        test('cannot be edited by a staff manager, also not through the address', () => {
+            showOwner();
+            const list = renderComponent();
+            expect(screen.getAllByText(/Olivia/).length).toBeGreaterThan(0);
+            expect(screen.queryByRole('button', {name: /^edit/i})).not.toBeInTheDocument();
+            list.unmount();
+
+            setupEditMode('owner');
+            renderComponent();
+            expect(screen.queryByText('Edit User')).not.toBeInTheDocument();
+            expect(mockNavigate).toHaveBeenCalledWith('/admin/staff', {replace: true});
+        });
+
+        test('can be edited by an owner', () => {
+            mockGate.isBypass = true;
+            showOwner();
+            setupEditMode('owner');
+            renderComponent();
+            expect(screen.getByText('Edit User')).toBeInTheDocument();
+        });
+    });
+
+    test('a staff manager cannot change their own role, only that of others', () => {
+        mockUseAppSelector.mockReturnValue({uid: 'user-1'});
+        setupEditMode('user-1');
+        const own = renderComponent();
+        const roleField = () => within(screen.getByRole('dialog')).getByRole('combobox', {name: /^role/i});
+        expect(roleField()).toHaveAttribute('aria-disabled', 'true');
+        own.unmount();
+
+        setupEditMode('user-2');
+        renderComponent();
+        expect(roleField()).not.toHaveAttribute('aria-disabled');
     });
 
     test('maps null or missing user phone to an empty edit input, never the text "null"', () => {

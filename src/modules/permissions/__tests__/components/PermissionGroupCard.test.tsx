@@ -4,7 +4,7 @@ import {render, screen, fireEvent, waitFor, within} from '@testing-library/react
 
 import {ThemeProvider} from '@utils/mui';
 import PermissionGroupCard from '@/modules/permissions/components/PermissionGroupCard';
-import {CRUD_ACTION_BITS, PermissionAction} from '@/utils/permission';
+import {PermissionAction} from '@/utils/permission';
 import type {CapRowDef, CrudRowDef} from '@/modules/permissions/types';
 
 const crudRows: CrudRowDef[] = [
@@ -303,53 +303,23 @@ describe('PermissionGroupCard', () => {
         expect(collapseToggle()).toHaveAttribute('aria-expanded', 'true');
     });
 
-    test('renders a venue-like group with only the visible READ action and preserves hidden-bit count semantics', () => {
+    test('shows locked actions with the reason, but does not let them change', () => {
         renderCard({
             groupId: 'venue',
             crudRows: [{key: 'venues', name: 'Venues', description: 'Manage venues'}],
             capRows: [],
-            visibleActions: [PermissionAction.READ],
-            permissions: {venues: 4},
+            lockedActions: [PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE],
+            lockedHint: 'Only the venue owner can allow the locked actions.',
+            permissions: {venues: 5},
             capabilities: {},
         });
 
-        expect(screen.getByTestId('crud-action-row-venues-read')).toBeInTheDocument();
-        expect(screen.queryByTestId('crud-action-row-venues-create')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('crud-action-row-venues-update')).not.toBeInTheDocument();
-        expect(screen.queryByTestId('crud-action-row-venues-delete')).not.toBeInTheDocument();
+        expect(screen.getByText('Only the venue owner can allow the locked actions.')).toBeInTheDocument();
+        expect(crudActionCheckbox('venues', 'read')).toBeEnabled();
+        expect(crudActionCheckbox('venues', 'create')).toBeDisabled();
+        expect(crudActionCheckbox('venues', 'update')).toBeDisabled();
+        expect(crudActionCheckbox('venues', 'update')).toBeChecked();
         expect(screen.queryByTestId('crud-all-venues')).not.toBeInTheDocument();
-        // totalCount is 1 (READ only). Hidden UPDATE bit is preserved in permissions but not counted.
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 1');
-
-        const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox') as HTMLInputElement;
-        expect(master).not.toBeChecked();
-        expect(master).not.toHaveAttribute('data-indeterminate', 'true');
-    });
-
-    test('renders restricted venue as fully selected when visible READ is enabled', () => {
-        renderCard({
-            groupId: 'venue',
-            crudRows: [{key: 'venues', name: 'Venues', description: 'Manage venues'}],
-            capRows: [],
-            visibleActions: [PermissionAction.READ],
-            permissions: {venues: 15},
-            capabilities: {},
-        });
-
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('1 / 1');
-        const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox') as HTMLInputElement;
-        expect(master).toBeChecked();
-        expect(master).not.toHaveAttribute('data-indeterminate', 'true');
-    });
-
-    test('explicit CRUD_ACTION_BITS visibleActions renders all four actions and Can do all', () => {
-        renderCard({visibleActions: CRUD_ACTION_BITS, permissions: {staff: 7}});
-
-        const group = screen.getByTestId('crud-actions-staff');
-        const labels = ['Can view', 'Can create', 'Can update', 'Can delete', 'Can do all'];
-        const rows = labels.map((label) => within(group).getByText(label).closest('label') as HTMLLabelElement);
-
-        expect(rows.map((row) => row.textContent)).toEqual(labels);
-        expect(screen.getByTestId('crud-all-staff')).toBeInTheDocument();
+        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('2 / 4');
     });
 });

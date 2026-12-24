@@ -42,6 +42,9 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 - **In-page controls:** the "Add User" button (mobile: header tools row beside Filters; desktop/tablet: filter bar),
   the per-row edit affordance and the row actions are omitted when the matching bit is absent; the details modal
   (read-only) stays available to any role with `staff` READ.
+- **Owner accounts:** only an owner can edit or delete an owner. For everybody else the owner's row has no edit button,
+  the card opens the details, and the edit address returns to the list. People other than the owner also see their own
+  Role locked. The rules enforce both (`keepsOwnerPowersWithOwner`).
 - **Server side:** the org-admin `users` create / update / delete branches are mask-gated
   (`can('staff', 2|4|8)`) on top of the unchanged org match, the `request.resource.data.role in
   ['venue_owner','manager','hostess','staff']` allow-list, the never-`super_admin` rule, and `roleIdIsOrgOwned`. The

@@ -88,6 +88,7 @@ vi.mock('@modules/venues/hooks/useSelectVenue', () => ({
 
 vi.mock('@/hooks/venues.hooks', () => ({
     useCreateVenue: mockUseCreateVenue,
+    useCreateAssignedVenue: mockUseCreateVenue,
     useUpdateVenue: mockUseUpdateVenue,
     useDeleteVenue: mockUseDeleteVenue,
 }));
@@ -100,6 +101,8 @@ const mockUseCreateUserAccount = vi.hoisted(() => vi.fn(() => ({
 
 vi.mock('@/hooks/users.hooks', () => ({
     useCreateUserAccount: mockUseCreateUserAccount,
+    useUser: () => ({data: undefined}),
+    useUsersByOrganization: () => ({data: undefined}),
 }));
 
 // Both owner-bootstrap call sites delegate to the shared module-local hook

@@ -11,20 +11,39 @@ on the other floor stays assigned. The assignment list checks all tables on the 
 and schedule use the optional `level=1` or `level=2` query parameter to retain the selected floor alongside
 the working date. A table link without a level can resolve the floor from its target table.
 
-The `/operations/schedule` workspace uses the shared page shell, header and responsive `lg` container.
+The **Scheduler** (`/operations/schedule`, same name in the sidebar) uses the shared page shell, header and responsive `lg` container.
 The old `/operations/reservations/schedule` address redirects here.
 On phones the shared bottom bar (no tab highlighted) opens the navigation drawer and is hidden while a reservation
 form is open; from `sm` up the header menu button does. The calendar sits below the header in a bordered panel with its own scrolling area. On the current service day,
 the grid initially scrolls to the current time. The workspace supports service-day bookings without an event.
 It uses the active venue's floor map, timezone and service hours. Day view positions bookings by table and
-arrival time and optional duration, while week and month views summarize dates. Staff can create, edit, move and resize bookings with
-reservation permissions. The selected date's occupancy counts distinct tables with checked-in bookings.
+arrival time and optional duration, while week and month views summarize dates. What someone can do here depends on the
+[Scheduler permissions](#permissions). The selected date's occupancy counts distinct tables with checked-in bookings.
 Bookings outside opening hours remain visible and can be created. Overnight service periods retain their
 opening date. Missing hours default to 08:00–23:00 daily. An unset timezone uses the device zone
 until configured in the venue form.
 
 Without an active floor map, the day view and the restaurant floor show an info banner with a **Floors** button
 (`BannerLinkButton`, `floors` READ) that opens `/floor-maps`.
+
+## Permissions
+
+The Scheduler has its own permission, `schedule`, next to `reservations` for the Reservations page. Each action builds on
+the ones before it:
+
+| Permission | What it allows |
+|---|---|
+| Can view | The sidebar entry and the page. Add Reservation and Assign reservations are visible but disabled; reservations cannot be opened or moved, and the Total Guests and Reservations cards cannot be clicked. |
+| + Can create | Add reservations, move them to another table, date or time, give a waiting one its table, and open the two cards. |
+| + Can update | Click a reservation (in the grid, the picker or the Reservations card) for its details, with Edit, Assign table and Check. |
+| + Can delete | Delete in the details, after a confirmation. It needs Can update as well, because that opens the details. |
+
+With Can create but not Can update, picking a reservation under Assign reservations goes straight to the table choice.
+The rules allow such a user to change only the table, date and time, and to confirm a pending or waiting reservation by
+giving it a table (`movesReservationOnly`). A guest who already arrived can only be reassigned with Can update.
+
+The restaurant floor and the event assign-table page are reached from both pages, so they accept either permission
+(`useReservationAccess`). Opened from the Scheduler, the assign-table page returns there.
 
 ## Event bookings on the schedule
 

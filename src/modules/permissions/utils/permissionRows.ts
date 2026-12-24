@@ -22,8 +22,6 @@ const ACTIONS = [
 
 export const PERMISSION_ROWS: readonly PermissionRow[] = [
     ...CRUD_RESOURCE_DEFS.flatMap(({key, groupId}) => ACTIONS
-        // Only the owner can change a venue, so the role form offers no more than viewing it.
-        .filter(({bit}) => key !== 'venues' || bit === PermissionAction.READ)
         .map(({id, label, bit}): PermissionRow => ({
             id: `${key}.${id}`,
             groupId,

@@ -63,7 +63,7 @@ const NAV_SECTIONS: NavSection[] = [
             {label: 'Events', path: '/operations/events', gate: crudReadGate('events')},
             {label: 'Tables', path: '/operations/tables', gate: crudReadGate('tables')},
             {label: 'Reservations', path: '/operations/reservations', gate: crudReadGate('reservations')},
-            {label: 'Restaurant Schedule', path: '/operations/schedule', gate: crudReadGate('reservations')},
+            {label: 'Scheduler', path: '/operations/schedule', gate: crudReadGate('schedule')},
         ],
     },
     {

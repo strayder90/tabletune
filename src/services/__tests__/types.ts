@@ -15,6 +15,7 @@ export interface MockedFirestoreModule {
     orderByMock: ReturnType<typeof vi.fn>;
     serverTimestampMock: ReturnType<typeof vi.fn>;
     writeBatchMock: ReturnType<typeof vi.fn>;
+    arrayUnionMock?: ReturnType<typeof vi.fn>;
 }
 
 export interface MockedFirebaseInstance {

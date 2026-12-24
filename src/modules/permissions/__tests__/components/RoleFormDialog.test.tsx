@@ -1,10 +1,16 @@
 import React from 'react';
-import {describe, expect, test, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 
 import {ThemeProvider} from '@utils/mui';
 import RoleFormDialog from '@/modules/permissions/components/RoleFormDialog';
 import type {Role} from '@/types/firestore';
+import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
+import {PermissionAction} from '@/utils/permission';
+
+const mocks = vi.hoisted(() => ({usePermissionGate: vi.fn()}));
+
+vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: mocks.usePermissionGate}));
 
 const managerRole: Role = {
     id: 'org-1:manager',
@@ -61,6 +67,10 @@ function checkboxInput(testId: string): HTMLInputElement {
 }
 
 describe('RoleFormDialog', () => {
+    beforeEach(() => {
+        mocks.usePermissionGate.mockReturnValue(createPermissionGate());
+    });
+
     test('renders the edit dialog with title, subtitle and role fields', () => {
         renderDialog();
 
@@ -84,7 +94,7 @@ describe('RoleFormDialog', () => {
         expect(screen.getByTestId('permissions-counter')).toHaveTextContent('6 actions');
     });
 
-    test('renders all eight permission group cards', () => {
+    test('renders all nine permission group cards', () => {
         renderDialog();
 
         expect(screen.getByTestId('group-card-dashboard')).toBeInTheDocument();
@@ -93,6 +103,7 @@ describe('RoleFormDialog', () => {
         expect(screen.getByTestId('group-card-tables')).toBeInTheDocument();
         expect(screen.getByTestId('group-card-operations')).toBeInTheDocument();
         expect(screen.getByTestId('group-card-reservations')).toBeInTheDocument();
+        expect(screen.getByTestId('group-card-schedule')).toBeInTheDocument();
         expect(screen.getByTestId('group-card-staff')).toBeInTheDocument();
         expect(screen.getByTestId('group-card-administration')).toBeInTheDocument();
     });
@@ -330,7 +341,7 @@ describe('RoleFormDialog', () => {
         expect(saveButton()).toBeEnabled();
     });
 
-    test('renders CRUD groups as five labeled rows in exact order (Floor Maps/Tables/Events/Reservations/Staff)', () => {
+    test('renders CRUD groups as five labeled rows in exact order', () => {
         renderDialog();
 
         const expected = ['Can view', 'Can create', 'Can update', 'Can delete', 'Can do all'];
@@ -339,6 +350,7 @@ describe('RoleFormDialog', () => {
             ['tables', 'tables'],
             ['operations', 'events'],
             ['reservations', 'reservations'],
+            ['schedule', 'schedule'],
             ['staff', 'staff'],
         ];
 
@@ -361,136 +373,50 @@ describe('RoleFormDialog', () => {
         });
     });
 
-    test('renders Venue as view-only CRUD only (no capability rows) and hides other venue CRUD actions', () => {
-        renderDialog();
+    describe('venue permissions', () => {
+        const venueRole: Role = {...managerRole, permissions: {venues: 1}, capabilities: {}};
 
-        const venueCard = screen.getByTestId('group-card-venue');
-        expect(within(venueCard).getByTestId('crud-row-venues')).toBeInTheDocument();
-        expect(within(venueCard).queryByText('Venues')).not.toBeInTheDocument();
+        test('the owner can change all four', async () => {
+            const onSubmit = vi.fn();
+            renderDialog({role: venueRole, onSubmit});
 
-        const actionsGroup = within(venueCard).getByTestId('crud-actions-venues');
-        expect(within(actionsGroup).getAllByTestId(/^crud-action-row-venues-/)).toHaveLength(1);
-        expect(within(venueCard).getByTestId('crud-action-row-venues-read')).toBeInTheDocument();
-        expect(within(venueCard).queryByTestId('crud-action-row-venues-create')).not.toBeInTheDocument();
-        expect(within(venueCard).queryByTestId('crud-action-row-venues-update')).not.toBeInTheDocument();
-        expect(within(venueCard).queryByTestId('crud-action-row-venues-delete')).not.toBeInTheDocument();
-        expect(within(venueCard).queryByTestId('crud-all-venues')).not.toBeInTheDocument();
-        expect(within(venueCard).queryByTestId('crud-action-venues-create')).not.toBeInTheDocument();
-        expect(within(venueCard).queryByTestId('crud-action-venues-update')).not.toBeInTheDocument();
-        expect(within(venueCard).queryByTestId('crud-action-venues-delete')).not.toBeInTheDocument();
+            for (const action of ['create', 'update', 'delete']) {
+                fireEvent.click(checkboxInput(`crud-action-venues-${action}`));
+            }
 
-        // venue-switch capability retired — no capability rows in venue group.
-        const retiredVenueSwitchTestId = 'cap-toggle-' + 'venues' + '.switch';
-        expect(within(venueCard).queryByTestId(retiredVenueSwitchTestId)).not.toBeInTheDocument();
-    });
+            fireEvent.click(saveButton());
 
-    test('shows Venue master/count states from visible actions only (READ-only, no capabilities)', () => {
-        const {rerender} = renderDialog({role: {...managerRole, permissions: {}, capabilities: {}}});
-
-        const venueCard = () => screen.getByTestId('group-card-venue');
-        const master = () => within(screen.getByTestId('group-master-venue')).getByRole('checkbox', {hidden: true});
-
-        expect(within(venueCard()).getByTestId('group-count-venue')).toHaveTextContent('0 / 1');
-        expect(master()).not.toBeChecked();
-        expect(master()).not.toHaveAttribute('data-indeterminate', 'true');
-
-        rerender(
-            <ThemeProvider>
-                <RoleFormDialog
-                    open={true}
-                    role={{...managerRole, permissions: {venues: 1}, capabilities: {}}}
-                    isSubmitting={false}
-                    submitError={null}
-                    onClose={vi.fn()}
-                    onSubmit={vi.fn()}
-                />
-            </ThemeProvider>
-        );
-        expect(within(venueCard()).getByTestId('group-count-venue')).toHaveTextContent('1 / 1');
-        expect(master()).toBeChecked();
-    });
-
-    test('venue master toggle only touches visible actions and preserves hidden CRUD bits', async () => {
-        const onSubmit = vi.fn();
-        renderDialog({role: {...managerRole, permissions: {venues: 4}, capabilities: {}}, onSubmit});
-
-        const venueCard = screen.getByTestId('group-card-venue');
-        const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox', {hidden: true});
-        const read = within(within(venueCard).getByTestId('crud-action-venues-read')).getByRole('checkbox', {hidden: true}) as HTMLInputElement;
-
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 1');
-        expect(master).not.toBeChecked();
-        expect(master).not.toHaveAttribute('data-indeterminate', 'true');
-        expect(screen.getByTestId('group-collapse-venue')).toHaveAttribute('aria-expanded', 'false');
-
-        fireEvent.click(screen.getByTestId('group-collapse-venue'));
-        fireEvent.click(master);
-
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('1 / 1');
-        expect(read).toBeChecked();
-
-        fireEvent.click(master);
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 1');
-        expect(read).not.toBeChecked();
-
-        fireEvent.change(roleNameInput(), {target: {value: 'Manager v2'}});
-        fireEvent.click(saveButton());
-
-        await waitFor(() => {
-            expect(onSubmit).toHaveBeenCalledTimes(1);
+            await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+            expect(onSubmit.mock.calls[0][0].permissions.venues).toBe(15);
         });
 
-        const values = onSubmit.mock.calls[0][0] as {
-            permissions: Record<string, number>;
-            capabilities: Record<string, boolean>;
-        };
-        // Hidden UPDATE bit (4) preserved; READ not selected.
-        expect(values.permissions.venues).toBe(4);
-        expect(values.capabilities).not.toHaveProperty('venues' + '.switch');
-    });
+        test('a manager without them sees create, update and delete locked, and "all" leaves them alone', async () => {
+            mocks.usePermissionGate.mockReturnValue(createDenyAllGate({userRole: 'manager'}));
+            const onSubmit = vi.fn();
+            renderDialog({role: {...venueRole, permissions: {venues: 4}}, onSubmit});
 
-    test('venue master preserves hidden bits when toggling a full mask off then on', async () => {
-        const onSubmit = vi.fn();
-        renderDialog({role: {...managerRole, permissions: {venues: 15}, capabilities: {}}, onSubmit});
+            expect(checkboxInput('crud-action-venues-read')).toBeEnabled();
+            expect(checkboxInput('crud-action-venues-create')).toBeDisabled();
+            expect(checkboxInput('crud-action-venues-update')).toBeDisabled();
+            expect(checkboxInput('crud-action-venues-delete')).toBeDisabled();
 
-        const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox', {hidden: true});
-        fireEvent.click(screen.getByTestId('group-collapse-venue'));
+            fireEvent.click(within(screen.getByTestId('group-master-venue')).getByRole('checkbox', {hidden: true}));
+            fireEvent.click(saveButton());
 
-        // Fully selected (READ visible). First click clears visible READ but preserves hidden bits.
-        fireEvent.click(master);
-        // Second click re-selects visible READ; hidden bits still preserved.
-        fireEvent.click(master);
-
-        fireEvent.change(roleNameInput(), {target: {value: 'Manager v2'}});
-        fireEvent.click(saveButton());
-
-        await waitFor(() => {
-            expect(onSubmit).toHaveBeenCalledTimes(1);
+            await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+            expect(onSubmit.mock.calls[0][0].permissions.venues).toBe(5);
         });
 
-        const values = onSubmit.mock.calls[0][0] as {permissions: Record<string, number>};
-        // READ (1) restored + hidden UPDATE/DELETE/CREATE bits preserved = 15.
-        expect(values.permissions.venues).toBe(15);
-    });
+        test('a manager can pass on exactly the venue permissions they have', () => {
+            mocks.usePermissionGate.mockReturnValue(createPermissionGate({
+                can: (resource, action) => resource === 'venues' && action === PermissionAction.CREATE,
+            }));
+            renderDialog({role: venueRole});
 
-    test('venue master toggle affects only visible actions for a partially selected venue', () => {
-        renderDialog({role: {...managerRole, permissions: {venues: 1}, capabilities: {}}});
-
-        const venueCard = screen.getByTestId('group-card-venue');
-        const master = within(screen.getByTestId('group-master-venue')).getByRole('checkbox', {hidden: true});
-        const read = within(within(venueCard).getByTestId('crud-action-venues-read')).getByRole('checkbox', {hidden: true}) as HTMLInputElement;
-
-        fireEvent.click(screen.getByTestId('group-collapse-venue'));
-        // venues:1 means READ already checked (1/1) — toggle off then on.
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('1 / 1');
-
-        fireEvent.click(master);
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('0 / 1');
-        expect(read).not.toBeChecked();
-
-        fireEvent.click(master);
-        expect(screen.getByTestId('group-count-venue')).toHaveTextContent('1 / 1');
-        expect(read).toBeChecked();
+            expect(checkboxInput('crud-action-venues-create')).toBeEnabled();
+            expect(checkboxInput('crud-action-venues-update')).toBeDisabled();
+            expect(checkboxInput('crud-action-venues-delete')).toBeDisabled();
+        });
     });
 
     test('restores the floors/tables masks from the role and auto-expands floors', () => {

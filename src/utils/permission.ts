@@ -3,7 +3,7 @@ import type {CapabilityKey, CapabilityMap, CrudResourceKey, UserRole} from '@/ty
 /**
  * Bitmask CRUD permission actions.
  *
- * Every CRUD resource (venues, floors, tables, events, reservations, staff)
+ * Every CRUD resource (venues, floors, tables, events, reservations, schedule, staff)
  * stores a 4-bit mask on a role; each bit answers one question:
  * can the role READ / CREATE / UPDATE / DELETE that resource?
  *

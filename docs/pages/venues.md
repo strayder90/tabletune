@@ -46,7 +46,7 @@ header.
 
 - **Single gate (2026-12-12):** `/venues` requires the `venues` READ bit only. The `venues.switch` capability was retired
   (no catalog/default/route/nav consumer; active-venue switching is a client-side selection on this page). The generic
-  `PermissionGuard any` OR mechanism remains available as a primitive but has no current production consumer.
+  `PermissionGuard any` OR mechanism is used by the restaurant floor and assign-table routes.
 - **Access impact (intended):** hostess/staff do not reach `/venues` by default (`venues: 0`). Manager reaches it via
   READ. `venue_owner` bypass is unchanged.
 - **In-page controls:** the "Add Venue" button in `VenuesHeader` is wrapped in `Can resource='venues' action={CREATE}`;
@@ -55,7 +55,12 @@ header.
   may never perform.
 - **Server side:** `venues` create is mask-gated on the organization-scoped branch (`can('venues', 2)`) — the
   owner-bootstrap branch that creates a new org's first venue is deliberately untouched — update requires
-  `can('venues', 4)` and delete requires `can('venues', 8)` plus the pre-existing `ownerId` check.
+  `can('venues', 4)` and delete requires `can('venues', 8)`, each on a venue the caller owns **or is assigned to**
+  (`users.venueIds`). A team member can never change a venue's owner or organization.
+- **Team members and venues:** no default role may create, update or delete venues; the owner can allow it per role (see
+  [Permissions](permissions.md)). A venue created by a team member belongs to the owner and their organization
+  (`createAssignedVenue`), and the same commit assigns it to its creator, who could not see it otherwise. The rules let
+  someone add only a venue created in that commit to their own `venueIds`.
 - `/onboarding` remains **ungated** on purpose: gating it would deadlock a partially onboarded owner.
 - Full enforcement story: [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
 
