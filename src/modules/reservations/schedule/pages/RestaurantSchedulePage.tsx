@@ -43,6 +43,7 @@ import ScheduleSummary from '@modules/reservations/schedule/components/ScheduleS
 import SchedulePeriodOverview from '@modules/reservations/schedule/components/SchedulePeriodOverview';
 import ScheduleReservationEditor from '@modules/reservations/schedule/components/ScheduleReservationEditor';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
+import DeleteReservationDialog from '@modules/reservations/components/DeleteReservationDialog';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 import {buildReservationDisplayData} from '@modules/reservations/types';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
@@ -89,6 +90,7 @@ function RestaurantSchedulePage() {
         () => routeState?.assignmentSuccess ? {severity: 'success', text: 'Table assigned.'} : null
     );
     const [detailId, setDetailId] = useState<string | null>(null);
+    const [deletingId, setDeletingId] = useState<string | null>(null);
     const [detailError, setDetailError] = useState('');
     const [detailErrorRevision, setDetailErrorRevision] = useState(0);
     const [guestSearch, setGuestSearch] = useState('');
@@ -233,6 +235,12 @@ function RestaurantSchedulePage() {
             setDetailError(error instanceof Error ? error.message : 'Unable to check in this reservation.');
             setDetailErrorRevision((revision) => revision + 1);
         }
+    }
+
+    function handleDeleted() {
+        setDeletingId(null);
+        setDetailId(null);
+        setMessage({severity: 'success', text: 'Reservation deleted.'});
     }
 
     function openNew() {
@@ -396,6 +404,7 @@ function RestaurantSchedulePage() {
                                 guests={guests} tables={allTables} timeZone={timeZone} onSelect={setDetailId} onClose={() => setSummaryDialog(null)} />}
                             {detail && <ReservationDetailModal open reservation={detail} onClose={() => { setDetailId(null); setDetailError(''); }}
                                 canUpdateReservation={permissions.can('reservations', PermissionAction.UPDATE)}
+                                onDelete={permissions.can('reservations', PermissionAction.DELETE) ? () => setDeletingId(detail.id) : undefined}
                                 hideFloorPlanAction={!selectedDetail || (activeEvent ? !activeEvent.floorMapSnapshotId : !floor.data) ||
                                     !ACTIVE_RESERVATION_STATUSES.includes(selectedDetail.status)}
                                 onViewTable={(activeEvent && selectedDetail?.tableId && allTables.some((table) => table.id === selectedDetail.tableId)) || assignedToActiveFloor
@@ -407,6 +416,7 @@ function RestaurantSchedulePage() {
                                     ? (id) => { void checkIn(id); } : undefined}
                                 isCheckInPending={update.isPending || updateEvent.isPending} errorMessage={detailError} onErrorClose={() => setDetailError('')}
                                 errorRevision={detailErrorRevision} />}
+                            <DeleteReservationDialog reservationId={deletingId} onClose={() => setDeletingId(null)} onDeleted={handleDeleted} />
                             {activeEvent && eventCreateId === activeEvent.id && canCreate && active.id && active.organizationId && (
                                 <ReservationFormDialog key={eventCreateId} open eventId={activeEvent.id} venueId={active.id}
                                     organizationId={active.organizationId} initialDate={date}

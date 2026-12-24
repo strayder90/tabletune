@@ -4,8 +4,9 @@ import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import {PermissionAction} from '@/utils/permission';
 
-const mocks = vi.hoisted(() => ({schedule: vi.fn(), update: vi.fn(), updateEvent: vi.fn(), venue: vi.fn(), tables: vi.fn(), guests: vi.fn(), events: vi.fn(), eventFloor: vi.fn(), dayToDay: vi.fn(), floor: vi.fn()}));
+const mocks = vi.hoisted(() => ({schedule: vi.fn(), update: vi.fn(), updateEvent: vi.fn(), venue: vi.fn(), tables: vi.fn(), guests: vi.fn(), events: vi.fn(), eventFloor: vi.fn(), dayToDay: vi.fn(), floor: vi.fn(), can: vi.fn(), remove: vi.fn()}));
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organizationId: 'o', ownerId: 'owner', dayToDayBusiness: mocks.dayToDay()})}));
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => mocks.venue()}));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => mocks.floor(), useFloorMap: () => mocks.floor()}));
@@ -17,6 +18,7 @@ vi.mock('@/hooks/users.hooks', () => ({useUser: () => ({}), useUsersByOrganizati
 vi.mock('@/hooks/reservations.hooks', () => ({
     useScheduleReservations: (...args: unknown[]) => mocks.schedule(...args), useUpdateServiceReservation: () => ({mutateAsync: mocks.update}),
     useUpdateReservation: () => ({mutateAsync: mocks.updateEvent}),
+    useDeleteReservation: () => ({mutate: mocks.remove, reset: vi.fn(), isPending: false, error: null}),
 }));
 vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
     default: ({eventId, initialDate, onClose, onSaved}: {eventId: string; initialDate: string; onClose: () => void; onSaved: () => void}) => (
@@ -25,7 +27,7 @@ vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
         </div>
     ),
 }));
-vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({isReady: true, can: () => true, hasCapability: () => true})}));
+vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({isReady: true, can: mocks.can, hasCapability: () => true})}));
 vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'u'})}));
 vi.mock('@modules/reservations/schedule/components/ScheduleToolbar', () => ({
     default: ({onView, onCreate, onFilters, onShift, levels}: {levels?: {onChange: (level: number) => void}; onView: (view: string) => void; onCreate: () => void; onShift: (direction: number) => void; onFilters: (filters: {status: string}) => void}) => (
@@ -88,6 +90,8 @@ describe('RestaurantSchedulePage', () => {
         mocks.guests.mockReturnValue([]);
         mocks.update.mockReset();
         mocks.updateEvent.mockReset();
+        mocks.can.mockReset().mockReturnValue(true);
+        mocks.remove.mockReset();
     });
 
     it('switches floor columns without treating reservations on the other level as unassigned', () => {
@@ -475,6 +479,35 @@ describe('RestaurantSchedulePage', () => {
         } finally {
             clock.mockRestore();
         }
+    });
+
+    describe('deleting from the details', () => {
+        const openDetails = () => {
+            const serviceDate = new Date().toISOString().slice(0, 10);
+            mocks.schedule.mockReturnValue({data: [{id: 'booking', bookingType: 'service', serviceDate,
+                startsAt: `${serviceDate}T12:00:00Z`, endsAt: `${serviceDate}T13:00:00Z`,
+                guestId: 'guest', tableId: 't', guestsCount: 2, status: 'pending'}]});
+            render(<ScheduleTestApp />);
+            fireEvent.click(screen.getByText('Open booking'));
+        };
+
+        it('deletes only after confirmation, then closes the details', async () => {
+            mocks.remove.mockImplementation((_id: string, options: {onSuccess: () => void}) => options.onSuccess());
+            openDetails();
+            fireEvent.click(screen.getByRole('button', {name: 'Delete reservation'}));
+            expect(mocks.remove).not.toHaveBeenCalled();
+            fireEvent.click(within(screen.getByRole('dialog', {name: /Delete Reservation/})).getByRole('button', {name: 'Delete'}));
+            expect(mocks.remove).toHaveBeenCalledWith('booking', expect.anything());
+            expect(await screen.findByText('Reservation deleted.')).toBeInTheDocument();
+            expect(screen.queryByText('Reservation Details')).not.toBeInTheDocument();
+        });
+
+        it('hides Delete without the delete permission', () => {
+            mocks.can.mockImplementation((_resource: string, action: number) => action !== PermissionAction.DELETE);
+            openDetails();
+            expect(screen.getByText('Reservation Details')).toBeInTheDocument();
+            expect(screen.queryByRole('button', {name: 'Delete reservation'})).not.toBeInTheDocument();
+        });
     });
 
     it('opens and closes navigation from the header', () => {

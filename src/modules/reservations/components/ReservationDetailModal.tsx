@@ -4,6 +4,7 @@ import {
     AccessTimeOutlined,
     CalendarMonthOutlined,
     CheckCircleOutlined,
+    DeleteOutlined,
     EditOutlined,
     EmailOutlined,
     EventAvailableOutlined,
@@ -30,9 +31,9 @@ import {formButtonSx} from '@utils/mui/formButtonSx';
 /**
  * Read-only reservation detail.
  *
- * `onEdit` and `onCheckIn` are both optional and each hides its own action.
+ * `onEdit`, `onDelete` and `onCheckIn` are optional and each hides its own action.
  * That is what makes the modal safe for a read-only operator: omitting the
- * callbacks (reservations without the UPDATE bit) yields a genuinely
+ * callbacks (reservations without the UPDATE or DELETE bit) yields a genuinely
  * view-only modal rather than buttons that fail on click.
  */
 interface ReservationDetailModalProps {
@@ -40,6 +41,8 @@ interface ReservationDetailModalProps {
     reservation: ReservationDisplayData | null;
     onClose: () => void;
     onEdit?: () => void;
+    /** Asks for confirmation; the caller resolved `reservations` DELETE. */
+    onDelete?: () => void;
     onCheckIn?: (id: string) => void;
     onAssignTable?: () => void;
     onViewTable?: () => void;
@@ -115,6 +118,7 @@ function ReservationDetailModal({
     reservation,
     onClose,
     onEdit,
+    onDelete,
     onCheckIn,
     onAssignTable,
     onViewTable,
@@ -170,7 +174,7 @@ function ReservationDetailModal({
         navigate(`/operations/reservations/${reservation.eventId}/floors/${floorMapId}/tables/${tableId}/edit`);
     };
 
-    // Floor plan and Edit stay on the left, Close and Check on the right.
+    // Floor plan and Edit stay on the left; Delete, Close and Check on the right.
     const actions = (
         <>
             {showFloorPlanAction && (
@@ -206,6 +210,21 @@ function ReservationDetailModal({
                     <Box component='span' sx={{display: {sm: 'inline'}}}>
                         Edit
                     </Box>
+                </Button>
+            )}
+            {onDelete && (
+                <Button
+                    variant='outlined'
+                    color='error'
+                    size='small'
+                    onClick={onDelete}
+                    disabled={isCheckInPending}
+                    aria-label='Delete reservation'
+                    sx={{...formButtonSx, minWidth: 44, px: {xs: 1, sm: 2}}}
+                >
+                    <DeleteOutlined sx={{fontSize: 20, mr: {sm: 1}}} />
+                    {/* A phone has no room for a fourth label. */}
+                    <Box component='span' sx={{display: {xs: 'none', sm: 'inline'}}}>Delete</Box>
                 </Button>
             )}
             <Button

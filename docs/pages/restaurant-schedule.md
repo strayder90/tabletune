@@ -149,6 +149,8 @@ and hides the slot label that the current time would cover.
 `SchedulePeriodOverview` colors reservation, guest and seated counts purple, green and orange. Successful changes
 use `SuccessBanner` and dismiss after five seconds. Table conflicts show the shared service error message directly.
 Schedule details offer Check for assigned reserved bookings with update access. Unassigned bookings hide Check.
+With delete access they also offer Delete, left of Close, for restaurant and event bookings. `DeleteReservationDialog` asks
+first; a failed delete keeps it open with the reason.
 Schedule blocks use the shared floor
 status colors, blue for reserved and orange for occupied. Floor reservation details omit Add reservation.
 Create or Save writes the booking and table together using the existing conflict transaction. The floor fixes the selected table and offers

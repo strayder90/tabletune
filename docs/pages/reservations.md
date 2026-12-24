@@ -450,11 +450,12 @@ to `null`. Both contact fields live on `guestProfiles` only — no `email` or `p
 | `reservation`         | `ReservationDisplayData \| null` | —       | Display data (guest/reservation/table info)                                                                                    |
 | `onClose`             | `() => void`                     | —       | Close handler                                                                                                                  |
 | `onCheckIn`           | `(id: string) => void`           | —       | Check In action — consumer runs `useUpdateReservation` → `{status: 'checked_in'}`                                              |
+| `onDelete`            | `() => void`                     | —       | Shows Delete left of Close; pass it only with `reservations` DELETE. The caller confirms (`DeleteReservationDialog`). Only the schedule passes it |
 | `isCheckInPending`    | `boolean`                        | `false` | Disables Check In button while the mutation runs ("Checking In...")                                                            |
 | `hideFloorPlanAction` | `boolean`                        | `false` | Suppresses the left "view floor plan / assign" icon button. Used by `EventFloorPage` (`/operations/events/:eventId/floors/:floorId`) where the user is already on the floor; ReservationsPage usage unaffected |
 
 - Built from the shared `DetailsDialog`, `DetailSection` and `DetailRow` (`src/modules/app/components/`), with
-  `ReservationStatusPill` for the status. Footer: floor-plan/assign icon and Edit on the left, Close and Check on the right
+  `ReservationStatusPill` for the status. Footer: floor-plan/assign icon and Edit on the left; Delete, Close and Check on the right
 - The X button is named "Dismiss details" for screen readers, so it differs from the footer's Close
 - Check In button hidden for `checked_in` and `waiting` reservations
 - `waiting` reservations show "Not assigned" as the table value; the left action becomes the assign flow
