@@ -163,7 +163,7 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 - **Description:** "Pick a floor and manage it's tables." (low-opacity text, `helper` prop)
 - **Divider:** under header, before content (from `PageHeader`)
 - **Add Floor button:** in the `tools` row below the divider, right-aligned, gradient (`#5B8CFF → #7C5CFC`) contained button with `Add` icon
-- **Mobile hint (xs only):** "Switch to a desktop browser to open and edit floor maps in the interactive editor." —
+- **Mobile hint (with the cards):** "Switch to a desktop browser to open and edit floor maps in the interactive editor." —
   canonical MUI `Alert severity='info'` banner per the shared banner pattern (matches EventsPage "No Active Events"):
   `AlertTitle` "Desktop Editor", `InfoOutlined` icon, 4px primary left border accent, `backgroundInput` background,
   body2 `textMuted` sentence (also part of the `tools` row)
@@ -183,7 +183,7 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
   `handleRetry` → `refetchVenues()`
 - **Empty:** `MapOutlined` icon (64px, disabled color) + "No floor maps yet" + "Create a floor to get started."
 
-### Table — Desktop/Tablet (≥600px)
+### Table — Desktop/Tablet (≥720px)
 
 `FloorMapsTable` in a `TableContainer`/`Paper` with dark border, dark header (`rgba(18,22,33,0.85)`), uppercase labels:
 
@@ -192,18 +192,23 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 | **Name**      | `name`                     | Bold text                                                            |
 | **Status**    | `activeMap`                | Dot + label chip: "Active" (green) / "Inactive" (disabled color)     |
 | **Width/Height** | `canvasWidth` × `canvasHeight` | e.g. "1200×800"                                                  |
+| **Background** | `backgroundColor`         | Color swatch + hex value                                             |
+| **Floors**    | `secondLevel`              | Layers icon + number of floors, 1 or 2 (`floorCount`)                |
 | **Created**   | `createdAt`                | `formatDateTime` from `@utils/date-utils` (e.g. "Aug 19, 2026 - 14:08") |
 | **Created By**| `createdBy` (UID)          | Resolved via `userLookup` → "First Last"; "—" if unset               |
 | **Last Updated** | `updatedAt`             | `formatDateTime`; "—" if null                                        |
 | **Actions**   | —                          | ⋮ action menu (Open in Editor / Rename / Activate or Deactivate / Duplicate / Delete) |
 
+Created and Created By are hidden below 900px, so the Actions column always fits.
+
 Row action menu handles: **Open in Editor** (navigates to `/floor-maps/floors/{id}/edit`), **Rename** (opens
 `CreateFloorMapDialog` in edit mode), **Activate/Deactivate** (toggles `activeMap`), **Delete** (opens delete dialog).
 
-### Mobile Cards (`MobileFloorMapCard`) — Mobile (<600px)
+### Mobile Cards (`MobileFloorMapCard`) — Mobile (<720px)
 
-Stack of cards, one per floor map. Each card shows: name, active chip, width/height, grid step, created + last-updated
-timestamps, background color swatch, and an action menu (Rename / Activate or Deactivate / Duplicate / Delete). No editor entry on
+Stack of cards, one per floor map. The top of a card shows a miniature of the first floor (`FloorMapThumbnail`), the name,
+the number of floors and the active chip; the active map has a blue-purple gradient border. Below it: width/height, floors,
+created + last-updated timestamps, background color swatch, and an action menu (Rename / Activate or Deactivate / Duplicate / Delete). No editor entry on
 mobile — the hint banner directs users to desktop.
 
 - **Scroll area padding:** responsive top padding on the card-list scroll area — `pt: {xs: 4, md: 2.5}` — extra
@@ -329,6 +334,7 @@ Login (/)
 | Hook       | `src/modules/floors/hooks/useFloorMaps.ts`            | Orchestration: queries, mutations, dialog/error/success state                           |
 | Table      | `src/modules/floors/components/FloorMapsTable.tsx`    | Desktop/tablet data table                                                              |
 | Card       | `src/modules/floors/components/MobileFloorMapCard.tsx`| Mobile card list                                                                       |
+| Thumbnail  | `src/modules/floors/components/FloorMapThumbnail.tsx` | Miniature on the card, drawn by the shared `FloorDrawing` that the dashboard preview also uses |
 | Dialogs    | `CreateFloorMapDialog.tsx`, `RenameFloorMapDialog.tsx`, `DeleteFloorMapDialog.tsx` | Create/edit, rename, delete |
 | Utils      | `src/modules/floors/utils/floorMapUtils.ts`           | `timeAgo`, `formatDate`, `formatDimensions`, `formatGridStep`, `isValidHexColor`; date-time formatting lives in `@utils/date-utils` |
 | Styles     | `src/modules/floors/styles/floorMaps.styles.ts`       | `activeRowBorderSx`, `emptyStateIconSx`                                                  |

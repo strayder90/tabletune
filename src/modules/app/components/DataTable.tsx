@@ -9,8 +9,11 @@ export const headerCellSx = {
     textTransform: 'uppercase' as const,
 };
 
-export function CenteredHeaderCell({children}: {children: ReactNode}) {
-    return <TableCell sx={{...headerCellSx, textAlign: 'center'}}>{children}</TableCell>;
+/** For the header and cells of a column that a tablet has no room for. */
+export const wideOnlySx = {display: {xs: 'none', md: 'table-cell'}};
+
+export function CenteredHeaderCell({children, wideOnly = false}: {children: ReactNode; wideOnly?: boolean}) {
+    return <TableCell sx={{...headerCellSx, textAlign: 'center', ...(wideOnly && wideOnlySx)}}>{children}</TableCell>;
 }
 
 function DataTable({header, children}: {header: ReactNode; children: ReactNode}) {

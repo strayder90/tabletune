@@ -75,6 +75,8 @@ vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: () => mockPermissionGate(),
 }));
 
+vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: () => ({data: []})}));
+
 vi.mock('@modules/floors/hooks/useFloorMaps', () => ({
     useFloorMaps: mockUseFloorMaps,
 }));

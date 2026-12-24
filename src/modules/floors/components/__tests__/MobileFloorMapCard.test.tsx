@@ -15,6 +15,12 @@ vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: mockUsePermissionGate,
 }));
 
+const mockUseTables = vi.hoisted(() => vi.fn());
+
+vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: mockUseTables}));
+
+const shown = (date: string) => formatDateTime(date).replace(' - ', ' • ');
+
 function createMockFloorMap(overrides: Partial<FloorMap> = {}): FloorMap {
     return {
         id: 'map-123',
@@ -47,6 +53,7 @@ function renderComponent(props: Partial<MobileFloorMapCardProps> = {}): ReturnTy
 describe('MobileFloorMapCard', () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        mockUseTables.mockReturnValue({data: undefined});
         // Default: a role with every floors bit, so the pre-existing action-menu
         // assertions keep their meaning. Suites asserting hiding override this.
         mockUsePermissionGate.mockReturnValue(createPermissionGate());
@@ -62,13 +69,13 @@ describe('MobileFloorMapCard', () => {
     test('renders dimensions', () => {
         renderComponent();
 
-        expect(screen.getByText('1200×800')).toBeInTheDocument();
+        expect(screen.getByText('1200 × 800')).toBeInTheDocument();
     });
 
     test('renders created date', () => {
         renderComponent();
 
-        expect(screen.getByText(`Created at ${formatDateTime('2026-06-18T10:00:00Z')}`)).toBeInTheDocument();
+        expect(screen.getByText(`Created at ${shown('2026-06-18T10:00:00Z')}`)).toBeInTheDocument();
     });
 
     test('renders last update date', () => {
@@ -79,7 +86,22 @@ describe('MobileFloorMapCard', () => {
             }),
         });
 
-        expect(screen.getByText(`Last updated ${formatDateTime('2026-06-20T14:30:00Z')}`)).toBeInTheDocument();
+        expect(screen.getByText(`Last updated ${shown('2026-06-20T14:30:00Z')}`)).toBeInTheDocument();
+    });
+
+    test('shows the number of floors and draws only the first one', () => {
+        const table = {venueId: 'venue-123', floorMapId: 'map-123', shape: 'square', capacity: 4, positionX: 100, positionY: 100};
+
+        mockUseTables.mockReturnValue({data: [{...table, id: 'a', label: 'T1'}, {...table, id: 'b', label: 'T2', level: 2, capacity: 8}]});
+        const {rerender} = renderComponent();
+
+        expect(screen.getByText('Floors: 1')).toBeInTheDocument();
+        expect(screen.getByRole('img', {name: 'Floor preview: Test Floor'}).querySelectorAll('[data-seat]')).toHaveLength(4);
+        rerender(<MobileFloorMapCard {...defaultProps} floorMap={createMockFloorMap({
+            secondLevel: {canvasWidth: 1200, canvasHeight: 800, gridStep: 24, backgroundColor: '#333333'},
+        })}/>);
+        expect(screen.getByText('Floors: 2')).toBeInTheDocument();
+        expect(screen.getByRole('img', {name: 'Floor preview: Test Floor'}).querySelectorAll('[data-seat]')).toHaveLength(4);
     });
 
     // ── Status badge ──
@@ -218,7 +240,7 @@ describe('MobileFloorMapCard', () => {
 
             // THEN the summary remains readable
             expect(screen.getByText('Test Floor')).toBeInTheDocument();
-            expect(screen.getByText('1200×800')).toBeInTheDocument();
+            expect(screen.getByText('1200 × 800')).toBeInTheDocument();
         });
 
         test('given no floors UPDATE, when the action menu opens, then only Delete is offered', () => {

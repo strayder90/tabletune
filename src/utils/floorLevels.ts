@@ -2,6 +2,8 @@ import type {FloorLevelLayout, FloorMap} from '@/types/firestore';
 
 export type FloorLevel = 1 | 2;
 
+export const floorCount = (map: Pick<FloorMap, 'secondLevel'>): 1 | 2 => map.secondLevel ? 2 : 1;
+
 export function createSecondLevel({canvasWidth, canvasHeight, gridStep, backgroundColor}: FloorLevelLayout): FloorLevelLayout {
     return {canvasWidth, canvasHeight, gridStep, backgroundColor, structureElements: [], decorElements: [], objectOrder: []};
 }

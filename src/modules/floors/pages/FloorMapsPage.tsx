@@ -44,7 +44,8 @@ function FloorMapsPage(): React.JSX.Element {
     const closeRouteDialog = useCloseRouteDialog('/floor-maps');
     const navigate = useNavigate();
     const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    // Cards until the table has room for all its columns, the actions included.
+    const isMobile = useMediaQuery(theme.breakpoints.down(720));
     const [navSection, setNavSection] = useState<MobileSection>('overview');
     const [drawerOpen, setDrawerOpen] = useState(false);
     const closeDrawer = useCallback(() => setDrawerOpen(false), []);

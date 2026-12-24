@@ -15,14 +15,16 @@ import {
     ContentCopyOutlined,
     DeleteOutlined,
     EditOutlined,
+    LayersOutlined,
     MapOutlined,
     MoreVert,
     StarBorder,
 } from '@mui/icons-material';
 
 import AppBanner from '@modules/app/components/AppBanner';
-import DataTable, {CenteredHeaderCell, headerCellSx} from '@modules/app/components/DataTable';
+import DataTable, {CenteredHeaderCell, headerCellSx, wideOnlySx} from '@modules/app/components/DataTable';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import BackgroundSwatch from '@modules/floors/components/BackgroundSwatch';
 import FloorMapStatusBadge from '@modules/floors/components/FloorMapStatusBadge';
 import Can from '@modules/authorization/components/Can';
 import {useFloorMapActions} from '@modules/floors/hooks/useFloorMapActions';
@@ -30,6 +32,7 @@ import {PermissionAction} from '@/utils/permission';
 import type {FloorMap} from '@/types/firestore';
 import type {FloorMapsTableProps} from '@modules/floors/types';
 import {formatDateTime} from '@utils/date-utils';
+import {floorCount} from '@/utils/floorLevels';
 import {activeRowBorderSx, emptyStateIconSx} from '@modules/floors/styles/floorMaps.styles';
 import {GOLD_ACCENT} from '@utils/mui/colorTokens';
 
@@ -123,8 +126,10 @@ function FloorMapsTable({
                     <TableCell sx={headerCellSx}>Name</TableCell>
                     <CenteredHeaderCell>Status</CenteredHeaderCell>
                     <CenteredHeaderCell>Width/Height</CenteredHeaderCell>
-                    <CenteredHeaderCell>Created</CenteredHeaderCell>
-                    <CenteredHeaderCell>Created By</CenteredHeaderCell>
+                    <CenteredHeaderCell>Background</CenteredHeaderCell>
+                    <CenteredHeaderCell>Floors</CenteredHeaderCell>
+                    <CenteredHeaderCell wideOnly>Created</CenteredHeaderCell>
+                    <CenteredHeaderCell wideOnly>Created By</CenteredHeaderCell>
                     <CenteredHeaderCell>Last Updated</CenteredHeaderCell>
                     {showActions && <CenteredHeaderCell>Actions</CenteredHeaderCell>}
                 </>
@@ -147,7 +152,6 @@ function FloorMapsTable({
                                 <Typography variant='body2' sx={{fontWeight: 600, color: 'text.primary'}}>
                                     {map.name}
                                 </Typography>
-                                {map.secondLevel && <Typography variant='caption' color='primary.main'>2 floors</Typography>}
                             </TableCell>
                             <TableCell sx={{textAlign: 'center'}}>
                                 <FloorMapStatusBadge active={map.activeMap} />
@@ -160,6 +164,15 @@ function FloorMapsTable({
                                 </Typography>
                             </TableCell>
                             <TableCell sx={{textAlign: 'center'}}>
+                                <BackgroundSwatch color={map.backgroundColor}/>
+                            </TableCell>
+                            <TableCell sx={{textAlign: 'center'}}>
+                                <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
+                                    <LayersOutlined sx={{fontSize: 16, color: 'text.disabled'}}/>
+                                    <Typography variant='body2' sx={{color: 'text.secondary'}}>{floorCount(map)}</Typography>
+                                </Box>
+                            </TableCell>
+                            <TableCell sx={{textAlign: 'center', ...wideOnlySx}}>
                                 <Box sx={{display: 'inline-flex', alignItems: 'center', gap: 0.5}}>
                                     <CalendarMonthOutlined sx={{fontSize: 14, color: 'text.disabled'}} />
                                     <Typography variant='body2' color='text.disabled'>
@@ -167,7 +180,7 @@ function FloorMapsTable({
                                     </Typography>
                                 </Box>
                             </TableCell>
-                            <TableCell sx={{textAlign: 'center'}}>
+                            <TableCell sx={{textAlign: 'center', ...wideOnlySx}}>
                                 <Typography variant='caption' color='text.disabled'>
                                     {userLookup[map.createdBy ?? ''] || map.createdBy || '—'}
                                 </Typography>
