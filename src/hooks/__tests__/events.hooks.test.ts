@@ -734,4 +734,18 @@ describe('useDeleteEvent', () => {
 
         expect(queryClient.getQueryState(['events', 'venue', 'venue-1'])?.isInvalidated).toBe(true);
     });
+
+    test('reads the reservations again even when the delete stopped halfway', async () => {
+        vi.mocked(eventService.deleteEvent).mockRejectedValue(new FirestoreServiceError('unavailable', 'No connection'));
+        const {queryClient, Wrapper} = createTestContext();
+
+        queryClient.setQueryData(['reservations', 'event', 'event-1'], []);
+
+        const {result} = renderHook(() => useDeleteEvent(), {wrapper: Wrapper});
+        await act(async () => {
+            await result.current.mutateAsync('event-1').catch(() => undefined);
+        });
+
+        expect(queryClient.getQueryState(['reservations', 'event', 'event-1'])?.isInvalidated).toBe(true);
+    });
 });

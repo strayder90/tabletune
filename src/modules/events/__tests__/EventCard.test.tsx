@@ -77,7 +77,7 @@ const mockEventCancelled: EventDisplayData = {
 function renderEventCard(event?: EventDisplayData, onClick?: () => void) {
     return render(
         <ThemeProvider>
-            <EventCard event={event ?? mockEvent} onClick={onClick} />
+            <EventCard event={event ?? mockEvent} onClick={onClick} onEdit={vi.fn()} onDelete={vi.fn()} />
         </ThemeProvider>,
     );
 }
@@ -310,9 +310,9 @@ describe('EventCard', () => {
         });
 
         test('given no events UPDATE, when the overflow menu opens, then only Delete is offered', () => {
-            // GIVEN a delete-only role
+            // GIVEN a delete-only role, which includes the reservations that go with an event
             mockUsePermissionGate.mockReturnValue(createPermissionGate({
-                can: (resource, action) => resource === 'events' && action === PermissionAction.DELETE,
+                can: (resource, action) => ['events', 'reservations'].includes(resource) && action === PermissionAction.DELETE,
             }));
 
             // WHEN the overflow menu is opened

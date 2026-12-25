@@ -47,7 +47,7 @@ StrictMode
 ```
 pages → components → hooks → services → utils
   ↓         ↓          ↓         ↓
-routes   MUI/SASS   Redux/    Firebase
+routes   MUI        Redux/    Firebase
                     React Query
 ```
 

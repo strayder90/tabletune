@@ -175,7 +175,7 @@ Service: venues.ts adds `getVenuesByIds` (parallel `getDoc` per id — rules-saf
 - Redux `User` is still `{uid, email, name}`; the richer authorization model (`role`, `organizationId`, `venueIds[]`, `roleId`) lives on the Firestore `AppUser` document (`src/types/firestore.ts:181`).
 
 ## Design / UI Patterns
-- Dark theme only. MUI sx prop dominant (90%+). SASS layer dead (all imports commented).
+- Dark theme only. MUI sx prop dominant (90%+). No SASS.
 - Search field pattern: SearchRounded icon, 44/42px height, borderRadius 14px, backgroundInput (#202736), borderPrimary/Light/Focus colors
 - Info alert/banner pattern: `<Alert severity='info'>` with `AlertTitle` + `Typography variant='body2'`, `borderRadius: 2`, `backgroundInput` bg, `borderPrimary` border + 4px left `primary.main`, icon `primary.main`, title `text.primary` weight 600, body `textMuted`. See `.ai/context/component-architecture.md#2b-info-alert--banner-pattern`
 - Empty state pattern: centered icon + 18px bold title + 14px muted description (maxWidth 320px)
@@ -196,7 +196,6 @@ Service: venues.ts adds `getVenuesByIds` (parallel `getDoc` per id — rules-saf
 
 - **React.FC** — 0 occurrences left in `src/` (all converted to function declarations, incl. `TabletuneRouter`).
 - **ImportMetaEnv location** — moved to `src/types/env.d.ts`; `src/firebase/types.ts` is an empty stub.
-- **Build artifacts committed** — `src/sass/style.css` + `style.css.map` are git-ignored (`src/sass/*.css`, `src/sass/*.css.map` in `.gitignore`) but **still exist on disk** (untracked).
 - **Unused `router` dependency** — absent from `package.json` (no server-side router package).
 - **Missing `useTableStatusMap` test** — `src/hooks/__tests__/useTableStatusMap.test.ts` exists.
 - **`console.warn` in snapUtils.ts** — resolved; no `console.warn` remains in `src/modules/floorEditor`.
@@ -209,7 +208,6 @@ Service: venues.ts adds `getVenuesByIds` (parallel `getDoc` per id — rules-saf
 
 - `console.warn` in `src/modules/reservations/hooks/useReservationsPage.ts:66` (orgId unavailable → guest names "Unknown").
 - 58 distinct hardcoded hex values (336 occurrences) in `src/modules` `.ts/.tsx` files instead of theme tokens.
-- SASS layer dead-but-imported — `main.tsx` still imports `@sass/style.scss`; `style.scss` body is fully commented out.
 - `console.error` in `ErrorState.tsx` (intentional — logs render errors).
 
 ### Anti-Patterns (do NOT repeat)
@@ -217,7 +215,7 @@ Service: venues.ts adds `getVenuesByIds` (parallel `getDoc` per id — rules-saf
 - Hardcoded hex colors — use theme.palette variables
 - Relative imports — use path aliases (@)
 - File extensions in imports — NEVER include .ts/.tsx
-- SASS imports — don't add new SASS, use MUI sx
+- No SASS: use MUI sx
 
 ## Testing Status (refreshed 2026-11-27)
 

@@ -57,6 +57,7 @@ export function useThing(id: string | undefined | null): UseQueryResult<Thing | 
   `reservationTableLocks` against double booking.
 - One collection holds two kinds of reservation: event (`eventId`, `date`, `time`) and restaurant
   (`bookingType: 'service'`, `serviceDate`, `startsAt`). Handle or exclude both on purpose.
+- Deleting an event or a venue deletes everything in it: `src/services/cascadeDelete.ts`. Add a new collection there too.
 - `eventFloorMaps` are immutable snapshots. Draft events are filtered with `src/utils/eventVisibility.ts`.
 - Service dates use the venue's time zone and can cross midnight: `src/utils/venue-time.ts`.
 

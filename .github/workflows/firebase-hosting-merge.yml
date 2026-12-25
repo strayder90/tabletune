@@ -7,7 +7,7 @@ on:
   pull_request:
   push:
     branches:
-      - main
+      - master
       - develop
 
   workflow_dispatch:
@@ -32,7 +32,7 @@ jobs:
           TARGET: ${{ inputs.environment || 'staging' }}
         run: |
           case "$EVENT_NAME:$GITHUB_REF:$TARGET" in
-            push:refs/heads/develop:staging|workflow_dispatch:refs/heads/develop:staging|workflow_dispatch:refs/heads/main:production) ;;
+            push:refs/heads/develop:staging|workflow_dispatch:refs/heads/develop:staging|workflow_dispatch:refs/heads/master:production) ;;
             *) echo "Unsupported deployment branch or target" >&2; exit 1 ;;
           esac
 

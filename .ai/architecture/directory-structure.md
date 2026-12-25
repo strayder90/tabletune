@@ -218,22 +218,6 @@
 │   │   │   └── reset.css       # CSS reset
 │   │   └── images/             # App images and assets
 │   │
-│   ├── sass/                   # Global SASS styles
-│   │   ├── style.scss          # Main entry (imports all partials)
-│   │   ├── style.css           # Build artifact (git-ignored via src/sass/*.css, still on disk)
-│   │   ├── style.css.map       # Build artifact (git-ignored via src/sass/*.css.map, still on disk)
-│   │   ├── abstracts/
-│   │   │   ├── _index.scss     # Barrel export
-│   │   │   ├── _colors.scss    # Design tokens — color palette
-│   │   │   ├── _font.scss      # Typography tokens
-│   │   │   ├── _size.scss      # Spacing/sizing tokens
-│   │   │   ├── _spacing.scss   # Additional spacing
-│   │   │   ├── _breakpoints.scss # Responsive breakpoints (DUPLICATE)
-│   │   │   ├── _mixins.scss    # Reusable mixins
-│   │   │   └── _variables.scss # General variables
-│   │   ├── base/
-│   │   │   └── _base.scss      # Global base styles
-│   │
 │   ├── testing/                # Vitest setup + test-only mocks
 │   │   ├── setup.ts
 │   │   └── __mocks__/

@@ -8,8 +8,11 @@ import {
     updateEvent,
     deleteEvent,
 } from '@/services/events';
+import {deleteEventWithContents} from '@/services/cascadeDelete';
 import {FirestoreServiceError} from '@/services/errors';
 import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
+
+vi.mock('@/services/cascadeDelete', () => ({deleteEventWithContents: vi.fn()}));
 
 const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
     (): MockedFirestoreModule => ({
@@ -357,23 +360,23 @@ describe('events service', () => {
     });
 
     describe('deleteEvent', () => {
-        test('deletes event document', async () => {
+        beforeEach(() => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.deleteDocMock.mockResolvedValue(undefined);
+        });
+
+        test('does nothing when it is already gone', async () => {
+            firestoreModuleMocks.getDocMock.mockResolvedValue({exists: () => false});
 
             await deleteEvent(eventId);
 
-            expect(firestoreModuleMocks.deleteDocMock).toHaveBeenCalledWith(docRef);
+            expect(deleteEventWithContents).not.toHaveBeenCalled();
         });
 
-        test('throws FirestoreServiceError on SDK error', async () => {
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.deleteDocMock.mockRejectedValue({
-                code: 'firestore/permission-denied',
-                message: 'No permission.',
-            });
+        test('throws FirestoreServiceError when a part can not be deleted', async () => {
+            firestoreModuleMocks.getDocMock.mockResolvedValue({exists: () => true, data: () => ({organizationId: 'org-1'})});
+            vi.mocked(deleteEventWithContents).mockRejectedValueOnce({code: 'unavailable', message: 'No connection.'});
 
-            await expect(deleteEvent(eventId)).rejects.toThrow(FirestoreServiceError);
+            await expect(deleteEvent(eventId)).rejects.toMatchObject({code: 'unavailable'});
         });
     });
 });

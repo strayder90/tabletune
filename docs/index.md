@@ -107,7 +107,7 @@ LocalizationProvider (AdapterDayjs) wraps App inside PersistGate so every page h
 |------------------|---------------------------------------------------|
 | Framework        | React 19 (TypeScript strict mode)                 |
 | Build Tool       | Vite 8 + vite-tsconfig-paths                      |
-| UI               | MUI 9 + Emotion 11 + SASS                         |
+| UI               | MUI 9 + Emotion 11                                |
 | Routing          | React Router DOM 7 (useRoutes)                    |
 | State Management | Redux Toolkit 2 + Redux Persist 6                 |
 | Server State     | TanStack Query 5 + @tanstack-query-firebase/react |
@@ -233,7 +233,6 @@ src/
 ├── services/                   # Firestore CRUD services
 ├── types/                      # Shared TypeScript types (firestore, global)
 ├── testing/                    # Test setup, mocks
-├── sass/                       # Global SASS styles
 └── assets/                     # CSS reset, static files
 ```
 

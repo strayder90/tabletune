@@ -238,7 +238,8 @@ mobile — the hint banner directs users to desktop.
 - **In-use guard context:** when deletion is blocked (`floor-map-in-use`), the error branch additionally lists
   `Used by events (N):` — each event name, deduped by `eventId` (priority direct > snapshot > orphan), sorted
   ascending. Snapshot references show one of two badges depending on why their owning event doc is absent: an
-  **orphan** badge ("event deleted — snapshot remains") when the event doc genuinely does not exist, or a neutral
+  **orphan** badge ("event deleted — snapshot remains") when the event doc genuinely does not exist (events deleted before
+  2026-12-25, or by a team member; such a copy no longer blocks deleting the floor), or a neutral
   **unreadable** badge ("could not load event") when the event doc exists but could not be read (transient or
   permission error). The list is best-effort decoration with no navigation links (MVP).
 

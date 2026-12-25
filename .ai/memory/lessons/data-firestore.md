@@ -41,8 +41,17 @@
 | **Prevention** | When creating fixtures for Firebase document interfaces that include `Timestamp` fields, always append `as InterfaceName` to the fixture definition. Never try to import and instantiate the real `Timestamp` class — it has complex internal state. Rule: `const mockDoc = { ..., createdAt: {seconds: N, nanoseconds: 0} } as DocType;` |
 | **Files**      | `src/hooks/__tests__/tables.hooks.test.ts`, `src/hooks/__tests__/floorMaps.hooks.test.ts`                                                                                                                                                                                                                                                 |
 
+### 2026-12-25 — deleting something together with its contents
+
+- **Delete children first and the parent last.** An interrupted delete then leaves a parent that can be deleted again.
+- **Bulk deletes can't keep `reservationTableLocks` in step.** The rules want one lock update per booking. The owner may
+  delete bookings without it: an entry whose booking is gone counts for nothing (`reservation-transactions.ts`).
+- **Offer a cascade only to someone who may delete every part of it**, or it stops halfway.
+
 ### 2026-09-01 — delete-guard patterns + documentation epistemology
 
+- **(REPLACED 2026-12-25, owner's decision)** Deleting an event now deletes its bookings and saved floor, so a floor that
+  only a deleted event used can be deleted again. The next lesson is history.
 - **Monotonic template-lock semantics break silently if any path cascade-cleans the reference on event delete (2026-09-01):** in-use = ANY event including past events. Never release the lock on deleteEvent — snapshots are the audit trail. Any Firestore path that cascade-removes event-to-template references on delete can silently unlock a template the system considers in-use.
 
 ### 2026-09-02 — dialog slotProps stability, tsconfig variant sweep, merge-site spread order

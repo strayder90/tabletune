@@ -66,7 +66,7 @@ All service functions are in `src/services/` and share:
 | `getVenuesByOrganization(orgId)` | `Venue[]`       | Query by `organizationId`        |
 | `createVenue(id, data)`          | `void`          | Manual ID via `setDoc`           |
 | `updateVenue(id, data)`          | `void`          | Partial update, auto `updatedAt` |
-| `deleteVenue(id)`                | `void`          |                                  |
+| `deleteVenue(id)`                | `void`          | With everything in it            |
 
 ### `tables.ts`
 

@@ -3,7 +3,7 @@ import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as venueService from '@/services/venues';
 import {FirestoreServiceError} from '@/services/errors';
-import {userKeys} from '@/hooks/queryKeys';
+import {eventFloorMapKeys, eventKeys, floorMapKeys, reservationKeys, tableKeys, userKeys} from '@/hooks/queryKeys';
 import type {Venue, CreateVenueInput, UpdateVenueInput} from '@/types/firestore';
 
 const venueKeys = {
@@ -104,17 +104,18 @@ export function useUpdateVenue(): UseMutationResult<void, FirestoreServiceError,
 }
 
 /**
- * Deletes a venue by ID.
+ * Deletes a venue with its bookings, events, floors and tables.
  *
- * Invalidates all venue queries on success.
+ * A failed delete may have removed a part already, so the lists are read again either way.
  */
 export function useDeleteVenue(): UseMutationResult<void, FirestoreServiceError, string> {
     const queryClient = useQueryClient();
 
     return useMutation<void, FirestoreServiceError, string>({
         mutationFn: (venueId: string) => venueService.deleteVenue(venueId),
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: venueKeys.all});
+        onSettled: () => {
+            [venueKeys, userKeys, eventKeys, eventFloorMapKeys, floorMapKeys, tableKeys, reservationKeys]
+                .forEach(({all}) => queryClient.invalidateQueries({queryKey: all}));
         },
     });
 }

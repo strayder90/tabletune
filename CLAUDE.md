@@ -153,7 +153,7 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 ## UI
 
 - Dark theme. Use palette tokens from `utils/mui/theme.ts`; don't add hardcoded colours. Style with `sx`, or `styled()`
-  in `styles/*.styles.ts` when reused. The SASS layer is effectively dead; don't extend it.
+  in `styles/*.styles.ts` when reused. There is no SASS.
 - Build pages from `PageShell` + `PageHeader` + `PageScrollArea`, usually with `MobileBottomNav`. Reserve space for the
   bottom nav once, through `PageScrollArea` or `MOBILE_NAV_LIFT`, never both.
 - Mobile first: tables on larger screens, **cards on mobile**, touch targets ≥ 44px, no horizontal scroll from 320px.

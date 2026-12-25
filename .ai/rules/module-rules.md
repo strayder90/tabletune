@@ -27,7 +27,7 @@ types.ts       # Named exports only
 ```
 pages → components → hooks → services → utils
   ↓         ↓          ↓         ↓
-routes   MUI/SASS   Redux    Firebase
+routes   MUI        Redux    Firebase
 ```
 
 - Pages may import components, forms, hooks, types, and utils from their own module.

@@ -3,7 +3,6 @@ import {
     addDoc,
     doc,
     updateDoc,
-    deleteDoc,
     query,
     where,
     serverTimestamp,
@@ -11,8 +10,10 @@ import {
 import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {deleteEventWithContents} from '@/services/cascadeDelete';
 import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
+import {getDoc} from '@/services/timedReads';
 import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
 
 export {createEventWithSnapshot} from '@/services/eventFloorMaps';
@@ -110,12 +111,12 @@ export async function updateEvent(eventId: string, data: UpdateEventInput): Prom
     }
 }
 
-/**
- * Deletes an event document by ID.
- */
+/** Deletes an event with everything that belongs to it, see `deleteEventWithContents`. */
 export async function deleteEvent(eventId: string): Promise<void> {
     try {
-        await deleteDoc(eventDocRef(eventId));
+        const event = await getDoc(eventDocRef(eventId));
+
+        if (event.exists()) await deleteEventWithContents(eventDocRef(eventId), event.data().organizationId);
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to delete event ${eventId}`);
     }

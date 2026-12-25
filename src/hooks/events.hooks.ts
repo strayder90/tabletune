@@ -4,7 +4,7 @@ import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 import * as eventService from '@/services/events';
 import {FirestoreServiceError} from '@/services/errors';
 import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
-import {eventKeys, eventFloorMapKeys} from '@/hooks/queryKeys';
+import {eventKeys, eventFloorMapKeys, reservationKeys} from '@/hooks/queryKeys';
 import {useEventVisibility} from '@/hooks/useEventVisibility';
 import {filterVisibleEvents, hideDraftEvent} from '@/utils/eventVisibility';
 
@@ -138,17 +138,17 @@ export function useUpdateEvent(): UseMutationResult<
 }
 
 /**
- * Deletes an event by ID.
+ * Deletes an event with its bookings and its saved floor.
  *
- * Invalidates all event queries on success.
+ * A failed delete may have removed a part already, so the lists are read again either way.
  */
 export function useDeleteEvent(): UseMutationResult<void, FirestoreServiceError, string> {
     const queryClient = useQueryClient();
 
     return useMutation<void, FirestoreServiceError, string>({
         mutationFn: (eventId: string) => eventService.deleteEvent(eventId),
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: eventKeys.all});
+        onSettled: () => {
+            [eventKeys, eventFloorMapKeys, reservationKeys].forEach(({all}) => queryClient.invalidateQueries({queryKey: all}));
         },
     });
 }

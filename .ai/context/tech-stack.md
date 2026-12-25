@@ -26,7 +26,6 @@
 | Validation        | zod                            | ^4.0.17          |
 | Backend           | firebase                       | ^13.5.1          |
 | Server State      | @tanstack/react-query          | ^5.100.14        |
-| Styling           | sass                           | ^1.90.0          |
 | Canvas            | konva                          | ^10.3.0          |
 | Canvas React      | react-konva                    | ^19.2.4          |
 | PWA               | vite-plugin-pwa                | ^2.0.0           |
@@ -48,16 +47,15 @@
 | TS ESLint Plugin  | @typescript-eslint/eslint-plugin | ^8.39.1          |
 | TS ESLint Parser  | @typescript-eslint/parser      | ^8.39.1          |
 | Babel             | @babel/core                    | ^8.1.9           |
-| Babel Parser      | @babel/eslint-parser           | ^8.1.8           |
 | Babel Presets     | @babel/preset-env / preset-react / preset-typescript | ^8.1.5 / ^8.1.5 / ^8.1.8 |
 | Vite Plugin       | @vitejs/plugin-react           | ^6.0.1           |
 | PostCSS           | autoprefixer                   | ^10.4.21         |
-| ESLint Plugins    | eslint-plugin-import / react / react-hooks / react-refresh / jsx-a11y / jest | ^2.32.0 / ^7.37.5 / ^7.0.1 / ^0.5.2 / ^6.10.2 / ^29.0.1 |
-| ESLint Resolvers  | eslint-import-resolver-alias / typescript | ^1.1.2 / ^4.4.4  |
+| ESLint Plugins    | eslint-plugin-import / react / react-hooks / jsx-a11y / jest | ^2.32.0 / ^7.37.5 / ^7.0.1 / ^6.10.2 / ^29.0.1 |
+| ESLint Resolvers  | eslint-import-resolver-typescript         | ^4.4.4           |
 | Globals           | globals                        | ^17.6.0          |
 | Service Worker    | workbox-window                 | ^7.4.1           |
 | Type Types        | @types/react / @types/react-dom / @types/node | ^19.1.10 / ^19.1.7 / ^24.19.5 |
-| ESLint Compat     | @eslint/compat / @eslint/eslintrc / @eslint/js | ^2.0.5 / ^3.3.1 / ^9.39.4 |
+| ESLint Rules      | @eslint/js                     | ^9.39.4          |
 
 ## Config Files
 

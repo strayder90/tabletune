@@ -36,10 +36,10 @@ Use the **semantic breakpoint**, not a raw pixel value:
 ### Golden Rule
 
 ```
-MUI `sx` responsive arrays/objects → MUI `Grid`/`Stack` → `styled()` → SASS media queries
+MUI `sx` responsive arrays/objects → MUI `Grid`/`Stack` → `styled()`
 ```
 
-Prefer the leftmost option. SASS media queries are last resort for global/page-level layouts only.
+Prefer the leftmost option.
 
 ### Grid System (MUI Grid v2)
 
@@ -98,10 +98,8 @@ MUI 9 supports the responsive array syntax:
 
 ## What NOT to Do
 
-- ❌ Don't use SASS media queries for component-level responsive behavior — use MUI `sx` responsive syntax
 - ❌ Don't hardcode `width` in px — use % or MUI Grid
 - ❌ Don't use `max-width` media queries (desktop-first) — use `min-width` (mobile-first)
-- ❌ Don't target MUI classes in SASS for responsive tweaks — use `sx` prop
 - ❌ Don't set `overflow: hidden` on `body` — scope to containers
 - ❌ Don't use `display: grid` manually — use MUI Grid component
 - ❌ Don't set fixed heights on containers — let content determine height

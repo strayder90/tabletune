@@ -257,6 +257,29 @@ async function customRoles() {
     await deny(planner.doc('eventFloorMaps/vs-copy-4').set(snapshot), 'a deleted role grants nothing any more');
 }
 
+async function deletingWithContents() {
+    console.log('\n3d — what goes along with an event or a venue: only the owner deletes it directly');
+    const ofOrg = {organizationId: ORG, venueId: VENUE};
+    const paths = ['eventFloorMaps/vs-gone', 'reservationTableLocks/vs-gone', 'reservations/vs-gone'];
+    const manager = await member('vs-delete-manager', {venues: 15, events: 15, floors: 15, tables: 15, reservations: 15});
+
+    await seed((fs) => fs.doc(paths[0]).set({...ofOrg, eventId: 'vs-gone-event'}));
+    await seed((fs) => fs.doc(paths[1]).set({...ofOrg, revision: 1, lastReservationId: 'x', entries: {}}));
+    await seed((fs) => fs.doc(paths[2]).set({...ofOrg, tableId: 'vs-gone', eventId: 'vs-gone-event', status: 'confirmed'}));
+    await seed((fs) => fs.doc('users/vs-other-owner').set({role: 'venue_owner', organizationId: OTHER_ORG}));
+    await seed((fs) => fs.doc('users/vs-off-owner').set({role: 'venue_owner', organizationId: ORG, isActive: false}));
+    await seed((fs) => fs.doc('users/vs-no-org-owner').set({role: 'venue_owner'}));
+    await seed((fs) => fs.doc('eventFloorMaps/vs-no-org').set({venueId: VENUE}));
+    await deny(as('vs-no-org-owner').doc('eventFloorMaps/vs-no-org').delete(), 'no organization on both sides is not a match');
+
+    for (const path of paths) {
+        await deny(manager.doc(path).delete(), `a team member with every permission cannot delete ${path}`);
+        await deny(as('vs-other-owner').doc(path).delete(), `nor the owner of another organization: ${path}`);
+        await deny(as('vs-off-owner').doc(path).delete(), `nor a second owner whose account is off: ${path}`);
+        await allow(as(OWNER).doc(path).delete(), `the owner deletes ${path}`);
+    }
+}
+
 async function scheduler() {
     console.log('\n4 — scheduler: its own bits, and moving with Can create');
     const viewer = await member('vs-sched-viewer', {reservations: 0, schedule: 1});
@@ -315,6 +338,7 @@ async function main() {
     await roleGrants();
     await selfPromotion();
     await customRoles();
+    await deletingWithContents();
     await roleAssignment();
     await scheduler();
     console.log(`\n✓ venue and scheduler rules test run finished (exitCode=${process.exitCode ?? '0'})`);

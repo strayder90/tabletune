@@ -56,7 +56,7 @@ The hook IS the boundary. Components never touch Firebase SDK directly.
   verify live posture via the Firebase Console → Firestore → Rules tab before trusting production — note
   `firebase rules:list` / `firestore:rules:list` do NOT exist in firebase-tools v15).
 - **Hardened ruleset detail**: granular role-based rules for `users`, `organizations`, `venues`, `tables`, `events`,
-  `eventFloorMaps` (immutable), `floorMaps` (heterogeneous prod/legacy), `guestProfiles`, `reservations`, `roles`,
+  `eventFloorMaps` (immutable; the owner may delete), `floorMaps` (heterogeneous prod/legacy), `guestProfiles`, `reservations`, `roles`,
   `permissions` (global catalog), `activity_logs` (append-only). Collection names are **camelCase**, matching
   `src/services/*` exactly — **no snake_case mismatch** (the earlier "snake_case backup" claim referred to
   `.config/firebase/firestore.rules.backup.2`, an old unused file, NOT the wired ruleset).

@@ -50,7 +50,7 @@ import RestaurantBookingDialog from '@modules/reservations/schedule/components/R
 import TableReservationsDialog from '@modules/reservations/schedule/components/TableReservationsDialog';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 import {buildReservationDisplayData} from '@modules/reservations/types';
-import type {RestaurantExistingAssignment, RestaurantTableAssignment} from '@modules/reservations/schedule/types';
+import type {RestaurantExistingAssignment} from '@modules/reservations/schedule/types';
 import AssignTableConfirmation from '@modules/reservations/components/AssignTableConfirmation';
 import CheckInReservationConfirmation from '@modules/reservations/components/CheckInReservationConfirmation';
 import {shiftScheduleDate} from '@modules/reservations/schedule/utils/scheduleLayout';
@@ -62,9 +62,8 @@ function RestaurantFloorPage() {
     const {floorId, tableId, reservationId} = useParams<{floorId?: string; tableId?: string; reservationId?: string}>();
     const navigate = useNavigate();
     const location = useLocation();
-    const routeState = location.state as {restaurantAssignment?: RestaurantTableAssignment; restaurantExistingAssignment?: RestaurantExistingAssignment;
+    const routeState = location.state as {restaurantExistingAssignment?: RestaurantExistingAssignment;
         fromRestaurantSchedule?: boolean; fromRestaurantList?: boolean; restaurantCheckInReservationId?: string} | null;
-    const assignment = routeState?.restaurantAssignment;
     const existing = routeState?.restaurantExistingAssignment;
     const action = location.pathname.split('/').at(-1);
     const active = useActiveVenue();
@@ -113,22 +112,17 @@ function RestaurantFloorPage() {
     const search = `?date=${encodeURIComponent(date)}${floor.data?.secondLevel ? `&level=${level}` : ''}`;
     const viewSearch = requestedHighlight ? `${search}&highlight=${encodeURIComponent(requestedHighlight)}` : search;
     const floorPath = `/operations/reservations/floor/${floor.data?.id ?? floorId ?? ''}`;
-    const draftAssignmentMode = Boolean(assignment && assignment.floorId === floorId && assignment.venueId === active.id &&
-        assignment.organizationId === active.organizationId &&
-        Number.isFinite(Date.parse(assignment.startsAt)) && (!assignment.endsAt || Date.parse(assignment.endsAt) > Date.parse(assignment.startsAt)));
-    const existingAssignmentMode = Boolean(existing && existing.floorId === floorId && existing.venueId === active.id &&
+    const assignmentMode = Boolean(existing && existing.floorId === floorId && existing.venueId === active.id &&
         existing.organizationId === active.organizationId);
-    const assignmentMode = draftAssignmentMode || existingAssignmentMode;
-    const assignmentPromptId = existingAssignmentMode ? existing?.reservationId : draftAssignmentMode
-        ? assignment?.reservation?.id ?? assignment?.startsAt : undefined;
-    const assignmentDate = assignmentMode ? existing?.date ?? assignment?.draft.date : undefined;
+    const assignmentPromptId = assignmentMode ? existing?.reservationId : undefined;
+    const assignmentDate = assignmentMode ? existing?.date : undefined;
     const browsingOtherDate = Boolean(assignmentDate && assignmentDate !== date);
     // Guests from the evening before can still sit at their table.
     const bookings = useScheduleReservations(active.organizationId, active.id,
         shiftScheduleDate(date, assignmentMode ? -2 : date === today ? -1 : 0), assignmentMode ? shiftScheduleDate(date, 2) : date,
         {refetchInterval: 30_000, context: {kind: 'service'}});
     const guests = useBookingGuests(active.organizationId, [...(bookings.data ?? []), ...eventBookings]);
-    const existingBooking = existingAssignmentMode ? (bookings.data ?? []).find((item) => item.id === existing?.reservationId &&
+    const existingBooking = assignmentMode ? (bookings.data ?? []).find((item) => item.id === existing?.reservationId &&
         item.bookingType === 'service' && item.organizationId === active.organizationId && item.venueId === active.id &&
         item.serviceDate === date && (item.tableId ?? null) === existing?.originalTableId && ACTIVE_RESERVATION_STATUSES.includes(item.status)) : undefined;
     const knownBookings = useMemo(() => {
@@ -146,15 +140,14 @@ function RestaurantFloorPage() {
     const heldBookings = useMemo(() => date === today ? [...keptNow, ...eventBookings] : knownBookings.filter((item) => item.serviceDate === date),
         [keptNow, eventBookings, knownBookings, date, today]);
     const conflictingBookings = useMemo(() => {
-        if (!assignmentMode || (existingAssignmentMode && !existingBooking) || (!existingAssignmentMode && !assignment)) return [];
+        if (existingBooking?.bookingType !== 'service') return [];
 
-        const times = existingBooking?.bookingType === 'service' ? existingBooking : assignment!;
-        const proposed: TableBookingInterval = {kind: 'service', eventId: null, serviceDate: assignment?.draft.date ?? existing?.date,
-            start: Date.parse(times.startsAt), end: getServiceBookingEnd(times)};
+        const proposed: TableBookingInterval = {kind: 'service', eventId: null, serviceDate: existingBooking.serviceDate,
+            start: Date.parse(existingBooking.startsAt), end: getServiceBookingEnd(existingBooking)};
 
         return [...(bookings.data ?? []), ...eventPlan].filter((booking) =>
-            booking.id !== (existing?.reservationId ?? assignment?.reservation?.id) && isTableTaken(booking, proposed, hours, now, activeEvent));
-    }, [assignmentMode, existingAssignmentMode, existingBooking, existing, assignment, bookings.data, eventPlan, hours, now, activeEvent]);
+            booking.id !== existingBooking.id && isTableTaken(booking, proposed, hours, now, activeEvent));
+    }, [existingBooking, bookings.data, eventPlan, hours, now, activeEvent]);
     const roomWidth = currentFloor?.canvasWidth ?? ROOM_WIDTH;
     const roomHeight = currentFloor?.canvasHeight ?? ROOM_HEIGHT;
     const {viewport, containerSize, fitToScreen} = useFloorMapViewport(roomWidth, roomHeight);
@@ -224,16 +217,6 @@ function RestaurantFloorPage() {
         navigate(`${floorPath}/tables/${id}/${suffix}${viewSearch}`, {state: routeState?.fromRestaurantList || routeState?.fromRestaurantSchedule ? routeState : null});
     }
 
-    function returnToEditor(tableIdToAssign?: string) {
-        if (!assignment) return;
-
-        const draft = tableIdToAssign ? {...assignment.draft, tableId: tableIdToAssign,
-            status: ACTIVE_RESERVATION_STATUSES.includes(assignment.draft.status) && assignment.draft.status !== 'waiting'
-                ? assignment.draft.status : 'confirmed' as const} : assignment.draft;
-        navigate(`/operations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}`,
-            {replace: true, state: {restaurantEditor: {reservation: assignment.reservation, draft}}});
-    }
-
     function returnToSchedule() {
         navigate(`/operations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}`,
             {replace: true, state: {restaurantScheduleDate: existing?.date ?? date}});
@@ -272,7 +255,7 @@ function RestaurantFloorPage() {
     function selectTable(id: string) {
         if (failed || loading) return;
 
-        if ((assignment || existing) && !assignmentMode) {
+        if (existing && !assignmentMode) {
             setError('This assignment is no longer available for the selected venue. Return to the reservation.');
 
             return;
@@ -285,7 +268,7 @@ function RestaurantFloorPage() {
                 return;
             }
 
-            if (existing ? !canAssign : assignment?.reservation ? !canUpdate : !canCreate) {
+            if (!canAssign) {
                 setError('You do not have permission to assign this reservation.');
 
                 return;
@@ -293,15 +276,15 @@ function RestaurantFloorPage() {
 
             const table = tables.data?.find((item) => item.id === id);
 
-            if (existing && (!existingBooking || existingBooking.bookingType !== 'service' ||
+            if (existingBooking?.bookingType !== 'service' ||
                 !Number.isFinite(Date.parse(existingBooking.startsAt)) || (existingBooking.endsAt &&
-                (!Number.isFinite(Date.parse(existingBooking.endsAt)) || Date.parse(existingBooking.endsAt) <= Date.parse(existingBooking.startsAt))))) {
+                (!Number.isFinite(Date.parse(existingBooking.endsAt)) || Date.parse(existingBooking.endsAt) <= Date.parse(existingBooking.startsAt)))) {
                 setError('This reservation is no longer available for assignment.');
 
                 return;
             }
 
-            if (existingBooking?.tableId === id) {
+            if (existingBooking.tableId === id) {
                 setError('');
                 setTableNotice('Table already has this reservation assigned.');
 
@@ -317,7 +300,7 @@ function RestaurantFloorPage() {
                 return;
             }
 
-            const count = existing ? existingBooking?.guestsCount ?? 0 : Number(assignment?.draft.count);
+            const count = existingBooking.guestsCount;
 
             if (!table || !Number.isInteger(count) || count < 1 || table.capacity < count) {
                 setError('This table cannot accommodate the selected party.');
@@ -326,12 +309,7 @@ function RestaurantFloorPage() {
             }
 
             setTableNotice(null);
-
-            if (existing) {
-                setSelectedAssignTable({id, label: table.label});
-            } else {
-                returnToEditor(id);
-            }
+            setSelectedAssignTable({id, label: table.label});
 
             return;
         }
@@ -371,11 +349,11 @@ function RestaurantFloorPage() {
         <FloorPlanPageShell footer={<MobileBottomNav value={null} isMenuActive={isDrawerOpen} onChange={onMobileNav} />}>
             <FloorPlanPageHeader title='Restaurant floor' description={assignmentMode ? 'Select a table for this reservation.' : 'Select a table to view or add a reservation.'}
                 onBack={() => routeState?.fromRestaurantList ? navigate('/operations/reservations?mode=restaurant')
-                    : existing || routeState?.fromRestaurantSchedule ? returnToSchedule() : assignment ? returnToEditor() : onMobileNav('overview')} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0}
+                    : existing || routeState?.fromRestaurantSchedule ? returnToSchedule() : onMobileNav('overview')} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0}
                 actions={<Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap'}}>
                     {/* Under the date on phones, before it on wider screens. */}
                     {floor.data?.secondLevel && <Box sx={{order: {xs: 1, sm: 0}}}><FloorLevelSwitch level={level} onChange={setLevel}/></Box>}
-                {!assignment && !existing && (
+                {!existing && (
                     <Stack direction='row' useFlexGap spacing={{xs: 0.5, sm: 1}} sx={{alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', width: {xs: '100%', sm: 'auto'}}}>
                         <Button variant='outlined' sx={{flex: {xs: '1 0 auto', sm: '0 0 auto'}, px: {xs: 1, sm: 2}}} onClick={() => changeWorkingDate()}>Today</Button>
                         {/* On a phone the date never shrinks below its full text; the schedule button wraps instead. */}
@@ -421,7 +399,7 @@ function RestaurantFloorPage() {
                     </Stack>
                 </PageInfoBanner>
             </Container>}
-            {existingAssignmentMode && !browsingOtherDate && !loading && !failed && !existingBooking && <Container maxWidth='lg' sx={BANNER_SX}>
+            {assignmentMode && !browsingOtherDate && !loading && !failed && !existingBooking && <Container maxWidth='lg' sx={BANNER_SX}>
                 <AppBanner severity='warning'>This reservation is no longer available for assignment.</AppBanner>
             </Container>}
             <Box sx={{flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden'}}>

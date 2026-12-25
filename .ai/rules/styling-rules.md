@@ -1,25 +1,11 @@
 # Styling Rules
 
-## MUI vs SASS
+Styles are MUI only: `sx`, `styled()` and the theme. There is no SASS; the one global stylesheet is
+`src/assets/css/reset.css`.
 
-| Use MUI (`sx`, `styled()`, theme)  | Use SASS                           |
-|------------------------------------|------------------------------------|
-| Component-level styles             | Global resets, base styles         |
-| Layout spacing (`theme.spacing()`) | Page-level layout (auth centering) |
-| Theme colors (`theme.palette.*`)   | Background colors on body/html     |
-| Responsive breakpoints (MUI `sx`)  | Media queries for global elements  |
-
-## SASS
-- Import abstracts via barrel: `@use '../abstracts' as a;`
-- NEVER use `@use` with `.scss` extension — omit it.
-- NEVER use `!important`. Use `sx` prop or `styled()` instead.
+- NEVER use `!important`. Use `sx` or `styled()` instead.
 - NEVER use `transition: all`. Specify exact properties.
 - NEVER use `overflow: hidden` on `body` globally.
-- Keep color values only in `abstracts/_colors.scss` — never hardcode hex values in component SASS.
-- NEVER target `.Mui*` classes in SASS. Use MUI's `sx` prop or `styled()` API instead.
-- Use `min-width` for mobile-first responsive breakpoints.
-- Use kebab-case for SASS color variables: `$obsidian-blue`, `$midnight-violet`.
-- Never misname colors — use descriptive names (e.g. `$off-white` not `$white` for `#f9f9f9`).
 
 ## Styled Components (.styles.ts)
 
@@ -35,11 +21,10 @@ See `.ai/context/responsive-strategy.md` for the full strategy. These are the no
 
 1. **Mobile-first**: always use `min-width` breakpoints (via MUI's `{xs}|sm|md|lg|xl` object syntax). Never use `max-width`.
 2. **MUI Grid for page layout**: use `<Grid container>` + `<Grid size={{xs: 12, md: 6}}>` — never raw CSS `display: grid`.
-3. **Responsive `sx` over media queries**: component-level responsive styles go in the `sx` prop with responsive objects, never in SASS media queries.
-4. **SASS media queries**: only for global/base elements (body, html, app-level containers), and must use `min-width`.
-5. **Touch targets**: minimum 44x44px for all interactive elements (buttons, links, inputs).
-6. **No fixed heights**: use `minHeight` instead of `height` for containers, or let content flow.
-7. **No horizontal scroll**: test all widths from 320px to 1440px.
+3. **Responsive `sx` over media queries**: component-level responsive styles go in the `sx` prop with responsive objects.
+4. **Touch targets**: minimum 44x44px for all interactive elements (buttons, links, inputs).
+5. **No fixed heights**: use `minHeight` instead of `height` for containers, or let content flow.
+6. **No horizontal scroll**: test all widths from 320px to 1440px.
 8. **Container for page width**: use MUI `<Container>` with `maxWidth` prop — never hardcode `max-width` in CSS.
 
 ## Component Styling Rules

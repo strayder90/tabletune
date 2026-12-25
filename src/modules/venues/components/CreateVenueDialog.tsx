@@ -235,7 +235,8 @@ function CreateVenueDialog({
                     deleteConfirmation.close();
                 }}
             >
-                Are you sure you want to delete this venue?
+                Are you sure you want to delete <strong>{venue?.name}</strong>? All its events, floors, tables and reservations
+                will be deleted too. Guests and team members stay. This can&apos;t be undone.
             </ConfirmDeleteDialog>
         </>
     );

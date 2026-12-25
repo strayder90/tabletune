@@ -39,7 +39,7 @@ They live in `src/modules/app/components/`; `dialogSlotProps` is in `src/modules
 
 ## Styling
 
-- `sx` for local styles; `styled()` in the module's `styles/*.styles.ts` when reused. Don't extend the SASS layer.
+- `sx` for local styles; `styled()` in the module's `styles/*.styles.ts` when reused. There is no SASS.
 - Colours come from `src/utils/mui/theme.ts` through palette tokens (`text.secondary`, `background.paper`,
   `primary.main`). No new hardcoded colours, even where older files have them.
 - MUI 9: `<Grid size={{xs: 12, md: 6}}>`, not `<Grid item>`; `slotProps`, not `PaperProps`.

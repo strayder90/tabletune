@@ -18,10 +18,10 @@ Versions below come from `package-lock.json`. The manifest contains the permitte
 | UI | `@mui/material` 9.6.0, `@mui/icons-material` 9.6.0, `@mui/x-charts` 9.20.0, `@mui/x-date-pickers` 9.20.0, `@emotion/react` 11.14.0, `@emotion/styled` 11.14.1 |
 | Forms and utilities | `react-hook-form` 7.94.0, `zod` 4.6.7, `dayjs` 1.11.23, `konva` 10.14.0, `react-konva` 19.3.2 |
 | Data | `firebase` 13.5.1, `@tanstack/react-query` 5.108.9, `@tanstack/react-query-devtools` 5.108.9, `firebase-admin` 14.7.0, `firebase-tools` 16.0.1, `@firebase/rules-unit-testing` 6.0.0 |
-| Build and PWA | `vite` 8.4.4, `@vitejs/plugin-react` 6.3.1, `vite-plugin-pwa` 2.0.0, `@vite-pwa/assets-generator` 2.0.0, `workbox-window` 7.4.1, `sass` 1.109.0, `autoprefixer` 10.7.1 |
-| Babel | `@babel/core` 8.1.9, `@babel/eslint-parser` 8.1.8, `@babel/preset-env` 8.1.5, `@babel/preset-react` 8.1.5, `@babel/preset-typescript` 8.1.8 |
-| TypeScript | `typescript` 6.0.3, `typescript-eslint` 8.76.0, `@typescript-eslint/parser` 8.76.0, `@typescript-eslint/eslint-plugin` 8.76.0, `@types/node` 24.19.5, `@types/react` 19.3.4, `@types/react-dom` 19.3.0 |
-| Lint | `eslint` 9.39.5, `@eslint/compat` 2.1.1, `@eslint/eslintrc` 3.3.7, `@eslint/js` 9.39.5, `globals` 17.15.0, `eslint-import-resolver-alias` 1.1.2, `eslint-import-resolver-typescript` 4.4.6, `eslint-plugin-import` 2.32.0, `eslint-plugin-jsx-a11y` 6.10.2, `eslint-plugin-react` 7.37.5, `eslint-plugin-react-hooks` 7.1.1, `eslint-plugin-react-refresh` 0.5.2 |
+| Build and PWA | `vite` 8.4.4, `@vitejs/plugin-react` 6.3.1, `vite-plugin-pwa` 2.0.0, `@vite-pwa/assets-generator` 2.0.0, `workbox-window` 7.4.1, `autoprefixer` 10.7.1 |
+| Babel | `@babel/core` 8.1.9, `@babel/preset-env` 8.1.5, `@babel/preset-react` 8.1.5, `@babel/preset-typescript` 8.1.8 |
+| TypeScript | `typescript` 6.0.3, `typescript-eslint` 8.76.0, `@types/node` 24.19.5, `@types/react` 19.3.4, `@types/react-dom` 19.3.0 |
+| Lint | `eslint` 9.39.5, `@eslint/js` 9.39.5, `globals` 17.15.0, `eslint-import-resolver-typescript` 4.4.6, `eslint-plugin-import` 2.32.0, `eslint-plugin-jsx-a11y` 6.10.2, `eslint-plugin-react` 7.37.5, `eslint-plugin-react-hooks` 7.1.1 |
 | Tests and quality | `vitest` 5.1.2, `@vitest/coverage-v8` 5.1.2, `happy-dom` 21.0.4, `@testing-library/dom` 10.4.2, `@testing-library/react` 16.3.3, `@testing-library/jest-dom` 8.0.0, `fallow` 3.59.1 |
 
 ## Held majors and migration notes

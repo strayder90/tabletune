@@ -40,7 +40,7 @@ with cross-cutting access:
 
 ## Alias Map (tsconfig.app.json paths)
 
-- `@*` -> `./src/*` (wildcard — also resolves `@sass/*`, `@firebase/*`, etc.)
+- `@*` -> `./src/*` (wildcard — also resolves `@firebase/*`, etc.)
 - `@assets/*` -> `./src/assets/*`
 - `@modules/*` -> `./src/modules/*`
 - `@appComponents/*` -> `./src/modules/app/components/*`
@@ -60,7 +60,6 @@ with cross-cutting access:
 - `react-router-dom` + auth guards (redirect behavior)
 - `redux-persist` + auth listener synchronization
 - Firebase error handling/mapping in service layer
-- MUI + SASS coexistence (avoid class-target drift)
 
 ## Upgrade Sensitivity
 

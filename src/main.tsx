@@ -16,7 +16,6 @@ import {ThemeProvider} from '@utils/mui';
 
 import App from './App';
 import '@assets/css/reset.css';
-import '@sass/style.scss';
 
 // Dev-only: retire any service worker registered by an earlier dev session
 // (vite-plugin-pwa devOptions.enabled was true; registerType:'prompt' +

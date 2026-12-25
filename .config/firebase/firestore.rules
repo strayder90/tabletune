@@ -202,6 +202,12 @@ service cloud.firestore {
         || roleMask(resourceName) % (action * 2) >= action;
     }
 
+    // Deleting an event or a venue takes everything in it along. For that the
+    // owner, and nobody else, may delete what the app otherwise never deletes.
+    function ownsOrganization(orgId) {
+      return getUserRole() == 'venue_owner' && orgId != null && orgId == getUserOrgId();
+    }
+
     // Org scope where orgId == uid() covers single-owner orgs whose
     // organizationId is the owner's auth UID (onboarding default).
     function isOrgScope(orgId) {
@@ -598,7 +604,7 @@ service cloud.firestore {
              == request.resource.data.organizationId
         );
       allow update: if false; // IMMUTABLE — snapshots never change
-      allow delete: if isSuperAdmin(); // super_admin cleanup (deleteEventFloorMap)
+      allow delete: if isSuperAdmin() || ownsOrganization(resource.data.organizationId);
     }
 
     // ── floorMaps — HETEROGENEOUS collection ────────────────────────────────
@@ -789,7 +795,10 @@ service cloud.firestore {
         && reservationEntryMatches(tableId, request.resource.data.lastReservationId)
         && request.resource.data.entries.diff(resource.data.entries).affectedKeys()
              .hasOnly([request.resource.data.lastReservationId]);
-      allow delete: if false;
+      // Together with its table. A table that was never booked has no lock. The
+      // next booking makes a missing one again from the bookings of the table.
+      allow delete: if isAuthenticated()
+        && (resource == null || ownsOrganization(resource.data.organizationId));
     }
 
     match /reservations/{reservationId} {
@@ -819,8 +828,10 @@ service cloud.firestore {
         && reservationLockUpdated(resource.data.get('tableId', null), reservationId)
         && reservationLockUpdated(request.resource.data.get('tableId', null), reservationId);
       // ORG-SCOPED delete (stricter than the drafted contract; same rationale
-      // as events delete).
-      allow delete: if (isSuperAdmin()
+      // as events delete). The owner deletes hundreds at once with an event or a
+      // venue, too many to update the lock of each table. What stays in a lock
+      // counts for nothing without its booking (reservation-transactions.ts).
+      allow delete: if ownsOrganization(resource.data.organizationId) || (isSuperAdmin()
         || (
           canChangeReservations(8)
           && resource.data.organizationId == getUserOrgId()

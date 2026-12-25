@@ -6,14 +6,14 @@ This page describes the CI workflow, hosting targets, and the rules/indexes depl
 
 ## Overview
 
-`.github/workflows/firebase-hosting-merge.yml` runs checks on pull requests and pushes to `develop` and `main`. Pushes to `develop` deploy staging Hosting. Manual dispatch selects staging from `develop` or production from `main`.
+`.github/workflows/firebase-hosting-merge.yml` runs checks on pull requests and pushes to `develop` and `master`. Pushes to `develop` deploy staging Hosting. Manual dispatch selects staging from `develop` or production from `master`.
 
 | Aspect | Behaviour |
 |---|---|
 | Push to `develop` | Deploy staging |
 | Manual dispatch | Choose staging or production |
 | Indexes | Deployed before Hosting to `tabletuneio` |
-| Rules | Manual deployment |
+| Rules | Deployed with a production deployment only |
 | Runtime | `ubuntu-latest`, Node 22 |
 
 ## Architecture
@@ -27,7 +27,7 @@ The workflow injects the seven `VITE_FIREBASE_*` keys from GitHub secrets and wr
 - The service-account secret is written to a temporary JSON file, validated, and used for Firebase CLI auth.
 - Hosting deploy targets `staging` on push and either target on manual dispatch.
 - Firestore indexes are deployed before Hosting. Index builds may continue after the deploy command returns.
-- Firestore rules require a separate operator deployment. `npm run test:rules` runs in the emulator in CI.
+- Firestore rules are deployed only by a production dispatch from `master`, before Hosting. `npm run test:rules` runs in the emulator in CI.
 
 ## Source Code References
 

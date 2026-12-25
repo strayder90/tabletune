@@ -9,8 +9,11 @@ import {
     updateVenue,
     deleteVenue,
 } from '@/services/venues';
+import {deleteVenueWithContents} from '@/services/cascadeDelete';
 import {FirestoreServiceError} from '@/services/errors';
 import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
+
+vi.mock('@/services/cascadeDelete', () => ({deleteVenueWithContents: vi.fn()}));
 
 const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
     (): MockedFirestoreModule => ({
@@ -52,6 +55,7 @@ vi.mock('firebase/firestore', () => ({
     serverTimestamp: firestoreModuleMocks.serverTimestampMock,
     writeBatch: firestoreModuleMocks.writeBatchMock,
     arrayUnion: firestoreModuleMocks.arrayUnionMock,
+    arrayRemove: vi.fn(),
 }));
 
 vi.mock('@/firebase/firebase', () => ({
@@ -354,23 +358,46 @@ describe('venues service', () => {
     });
 
     describe('deleteVenue', () => {
-        test('deletes venue document', async () => {
+        beforeEach(() => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.deleteDocMock.mockResolvedValue(undefined);
+        });
+
+        test('does nothing when it is already gone', async () => {
+            firestoreModuleMocks.getDocMock.mockResolvedValue({exists: () => false});
 
             await deleteVenue(venueId);
 
-            expect(firestoreModuleMocks.deleteDocMock).toHaveBeenCalledWith(docRef);
+            expect(deleteVenueWithContents).not.toHaveBeenCalled();
         });
 
-        test('throws FirestoreServiceError on SDK error', async () => {
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.deleteDocMock.mockRejectedValue({
-                code: 'firestore/permission-denied',
-                message: 'No permission.',
-            });
+        test('takes the venue off the people who were assigned to it', async () => {
+            const [assigned, other] = [{id: 'assigned'}, {id: 'other'}];
 
-            await expect(deleteVenue(venueId)).rejects.toThrow(FirestoreServiceError);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({exists: () => true, data: () => ({organizationId: 'org-1'})});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [
+                {ref: assigned, data: () => ({venueIds: [venueId, 'venue-2']})},
+                {ref: other, data: () => ({venueIds: ['venue-2']})},
+            ]});
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+            await deleteVenue(venueId);
+
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledTimes(1);
+            expect(firestoreModuleMocks.updateDocMock.mock.calls[0]?.[0]).toBe(assigned);
+        });
+
+        test('succeeds when the team list can not be read after the venue is gone', async () => {
+            firestoreModuleMocks.getDocMock.mockResolvedValue({exists: () => true, data: () => ({organizationId: 'org-1'})});
+            firestoreModuleMocks.getDocsMock.mockRejectedValue({code: 'permission-denied', message: 'No permission.'});
+
+            await expect(deleteVenue(venueId)).resolves.toBeUndefined();
+        });
+
+        test('throws FirestoreServiceError when a part can not be deleted', async () => {
+            firestoreModuleMocks.getDocMock.mockResolvedValue({exists: () => true, data: () => ({organizationId: 'org-1'})});
+            vi.mocked(deleteVenueWithContents).mockRejectedValueOnce({code: 'unavailable', message: 'No connection.'});
+
+            await expect(deleteVenue(venueId)).rejects.toMatchObject({code: 'unavailable'});
         });
     });
 });

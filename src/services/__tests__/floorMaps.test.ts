@@ -538,9 +538,10 @@ describe('floorMaps service', () => {
             firestoreModuleMocks.getDocsMock
                 .mockResolvedValueOnce({docs: [], empty: true})
                 .mockResolvedValueOnce({
-                    docs: [{id: 'snapshot-1'}],
+                    docs: [{id: 'snapshot-1', data: () => ({eventId: 'event-1'})}],
                     empty: false,
                 });
+            firestoreModuleMocks.getDocMock.mockResolvedValueOnce({exists: () => true});
 
             const result = deleteFloorMap(mapId);
             await expect(result).rejects.toBeInstanceOf(FirestoreServiceError);

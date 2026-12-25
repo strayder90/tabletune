@@ -47,7 +47,9 @@
   self-register / owner-bootstrap / self-update, `guestProfiles/*`, `roles/*`, `permissions/*`,
   `organizations/*`, `activity_logs/*` — the last four remain gated on the coarse `users.role` allow-list, a
   documented scope decision, not an oversight. `eventFloorMaps` create needs `events` CREATE, like the event it is saved
-  with. New emulator suite:
+  with. **Deleting with contents (2026-12-25):** only the owner may delete `eventFloorMaps`, `reservationTableLocks`, and
+  reservations without updating their table lock (`ownsOrganization`); team members keep the stricter rules.
+  New emulator suite:
   `scripts/rules-tests/resource-permissions-rules.test.mjs` (appended to `npm run test:rules`).
 - **Scheduler and venue permissions (2026-12-24).** `schedule` is its own resource; reservation writes accept
   `reservations` **or** `schedule`, a role without the key falls back to `reservations`, and `schedule` CREATE also moves

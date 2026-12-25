@@ -1,37 +1,4 @@
-import type {ReservationStatus, ReservationTag, ServiceReservation, Table} from '@/types/firestore';
-
-export interface RestaurantEditorDraft {
-    firstName: string;
-    lastName: string;
-    phoneNumber: string;
-    email: string;
-    date: string;
-    start: string;
-    end: string;
-    count: string;
-    status: ReservationStatus;
-    tag?: ReservationTag | null;
-    reservedBy: string;
-    notes: string;
-    tableId: string;
-    knownInstants: {start: string | null; end: string | null};
-    initialInstants: {start: string; end: string};
-    initialValues: {firstName: string; lastName: string; phoneNumber: string; email: string; date: string;
-        count: number; status: ReservationStatus; tag?: ReservationTag | null; reservedBy: string; notes: string};
-}
-
-export interface RestaurantEditorReturn {
-    reservation?: ServiceReservation;
-    draft: RestaurantEditorDraft;
-}
-
-export interface RestaurantTableAssignment extends RestaurantEditorReturn {
-    organizationId: string;
-    venueId: string;
-    floorId: string;
-    startsAt: string;
-    endsAt: string;
-}
+import type {ReservationStatus, ReservationTag, Table} from '@/types/firestore';
 
 export interface RestaurantExistingAssignment {
     reservationId: string;

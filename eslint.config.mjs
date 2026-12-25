@@ -112,7 +112,7 @@ export default defineConfig([
                 variableDeclarationIgnoreFunction: true,  // Ignore variables initialized with a function expression
             }],
             // Imports
-            'import/no-unresolved': ['error', {commonjs: true, amd: true, ignore: ['\\.(scss|css)$', 'virtual:.*']}],
+            'import/no-unresolved': ['error', {commonjs: true, amd: true, ignore: ['\\.css$', 'virtual:.*']}],
             'import/named': 'warn',
             'import/namespace': 'warn',
             'import/default': 'error',

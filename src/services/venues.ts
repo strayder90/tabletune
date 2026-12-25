@@ -1,10 +1,10 @@
 import {
+    arrayRemove,
     arrayUnion,
     collection,
     addDoc,
     doc,
     updateDoc,
-    deleteDoc,
     query,
     where,
     serverTimestamp,
@@ -13,8 +13,10 @@ import {
 import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {deleteVenueWithContents} from '@/services/cascadeDelete';
 import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
+import {getDoc, getDocs} from '@/services/timedReads';
 import type {
     Venue,
     CreateVenueInput,
@@ -165,12 +167,29 @@ export async function updateVenue(venueId: string, data: UpdateVenueInput): Prom
     }
 }
 
-/**
- * Deletes a venue document by ID.
- */
+/** Takes a deleted venue off the people who were assigned to it. The venue is gone by then, so a failure is not reported. */
+async function unassignVenue(venueId: string, organizationId: string): Promise<void> {
+    try {
+        const users = await getDocs(query(collection(db, 'users'), where('organizationId', '==', organizationId)));
+        const assigned = users.docs.filter((user) => user.data().venueIds?.includes(venueId));
+
+        await Promise.allSettled(assigned.map(({ref}) => updateDoc(ref, {venueIds: arrayRemove(venueId), updatedAt: serverTimestamp()})));
+    } catch {
+        // An id of a venue that no longer exists does no harm.
+    }
+}
+
+/** Deletes a venue with everything that belongs to it, see `deleteVenueWithContents`. */
 export async function deleteVenue(venueId: string): Promise<void> {
     try {
-        await deleteDoc(venueDocRef(venueId));
+        const venue = await getDoc(venueDocRef(venueId));
+
+        if (!venue.exists()) return;
+
+        const {organizationId} = venue.data();
+
+        await deleteVenueWithContents(venueDocRef(venueId), organizationId);
+        await unassignVenue(venueId, organizationId);
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to delete venue ${venueId}`);
     }

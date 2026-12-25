@@ -12,7 +12,7 @@
 
 ### Spacing Scale
 
-Use `theme.spacing()` in `sx`/`styled()` or the raw rem values in SASS:
+Use `theme.spacing()` in `sx`/`styled()`:
 
 | Token         | Value    | Usage                              |
 |---------------|----------|------------------------------------|
@@ -23,35 +23,15 @@ Use `theme.spacing()` in `sx`/`styled()` or the raw rem values in SASS:
 | `spacing(5)`  | 40px     | Extra page spacing                 |
 | `spacing(6)`  | 48px     | Major layout spacing               |
 
-SASS equivalent (use only in `.scss` files):
-
-| Token      | Value    | Usage                     |
-|------------|----------|---------------------------|
-| `$space-1` | 4px      | Micro spacing, icons      |
-| `$space-2` | 8px      | Tight gaps, small padding |
-| `$space-3` | 12px     | Comfortable small gaps    |
-| `$space-4` | 16px     | Standard spacing          |
-| `$space-5` | 24px     | Section spacing           |
-| `$space-6` | 32px     | Large layout gaps         |
-
 ### Border Radius
 
 | Token                      | Value | Usage                      |
 |----------------------------|-------|----------------------------|
 | `theme.shape.borderRadius` | 8px   | Default for all components |
-| `$radius-sm`               | 4px   | Small elements, badges     |
-| `$radius-md`               | 8px   | Cards, inputs, default     |
-| `$radius-lg`               | 16px  | Large surfaces, modals     |
 
 ### Z-Index Layers
 
-| Token        | Value | Usage                    |
-|--------------|-------|--------------------------|
-| `$z-header`  | 1000  | Header / top navigation  |
-| `$z-modal`   | 2000  | Dialogs, modals          |
-| `$z-tooltip` | 3000  | Tooltips, popovers       |
-
-Use these constants in SASS. In MUI `sx`, use `zIndex: theme.zIndex.modal`, `zIndex: theme.zIndex.appBar`, etc. (MUI has built-in z-index tokens).
+Use MUI's tokens: `theme.zIndex.appBar`, `theme.zIndex.modal`, `theme.zIndex.tooltip`.
 
 ### Color Tokens
 
@@ -505,7 +485,7 @@ This table tells you WHICH styling approach to use for each scenario:
 | One-off spacing, color, display on a component | `sx` prop                                     |
 | Responsive layout (direction, width, grid)     | `sx` with responsive object `{xs, sm, md}`    |
 | Repeated styled component across a module      | `styled()` in `styles/<Name>.styles.ts`       |
-| Global styles (body, html, resets)             | SASS `.scss` files                            |
+| Global styles (body, html, resets)             | `src/assets/css/reset.css`                    |
 | Page-level layout (grid template areas)        | MUI Grid component                            |
 | Simple flex layout with consistent gap         | MUI Stack component                           |
 | Theming (colors, fonts, shape)                 | `theme.ts` (never hardcode)                   |
@@ -515,15 +495,13 @@ This table tells you WHICH styling approach to use for each scenario:
 ### The Golden Hierarchy (from most to least preferred)
 
 ```
-sx prop → styled() in .styles.ts → MUI Grid/Stack/Container → SASS .scss
+sx prop → styled() in .styles.ts → MUI Grid/Stack/Container
 ```
 
 ### Anti-Patterns
-- ❌ Do NOT put component-level responsive styles in SASS — use `sx` responsive objects
 - ❌ Do NOT hardcode colors — use theme palette tokens
 - ❌ Do NOT use `!important` — use `sx` or higher specificity in `styled()`
 - ❌ Prefer MUI Grid component over raw CSS `display: grid`. Exception: `EventsPage.tsx` uses `sx={{display: 'grid', gridTemplateColumns: {...}}}` for the event card grid. Follow the project's existing pattern — if surrounding code uses MUI Grid, use MUI Grid; if it uses raw CSS grid, maintain consistency.
-- ❌ Do NOT target `.Mui*` classes in SASS — override via theme or `sx`
 - ❌ Do NOT set `overflow: hidden` on `body` — scope to containers
 
 ---

@@ -111,7 +111,6 @@ src/
 │   ├── mui/                   # MUI theme + ThemeProvider
 │   └── react-query/           # TanStack Query client + QueryProvider
 ├── firebase/                  # Firebase init + config
-├── sass/                      # Global styles
 ├── assets/                    # CSS reset, images
 ├── testing/                   # Test utilities
 └── types/                     # Global type declarations

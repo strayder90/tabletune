@@ -61,6 +61,13 @@ header.
   [Permissions](permissions.md)). A venue created by a team member belongs to the owner and their organization
   (`createAssignedVenue`), and the same commit assigns it to its creator, who could not see it otherwise. The rules let
   someone add only a venue created in that commit to their own `venueIds`.
+- **Deleting a venue deletes everything in it:** its events, saved event floors, floors, tables, reservations and table
+  locks (`deleteVenueWithContents` in `src/services/cascadeDelete.ts`). The venue goes last, so after a lost connection
+  deleting it again finishes the job. Guests, users and the activity log belong to the organization and stay; the venue
+  is taken off the users who were assigned to it. Delete is offered only to someone who may also delete events, floors,
+  tables and reservations (`canDeleteVenue`). For a team member the saved event floors and table locks stay behind,
+  because the rules let only the owner delete those. If a team member loses the permission while the dialog is open, the
+  contents can go before the venue itself is refused; the owner can then delete the rest.
 - `/onboarding` remains **ungated** on purpose: gating it would deadlock a partially onboarded owner.
 - Full enforcement story: [Phase 2 RBAC summary](../phase-2-rbac-summary.md).
 

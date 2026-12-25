@@ -141,9 +141,13 @@ loaded, or the venues read failed) a create is a no-op rather than a write again
 ### Delete
 
 - EventCard 3-dot menu → Delete → opens `DeleteEventDialog` (the shared `ConfirmDeleteDialog`)
-- The confirmation shows the event name; a failed delete shows an error banner inside the dialog
+- The confirmation shows the event name and says that all its reservations go too; a failed delete shows an error banner
+  inside the dialog
+- Everything of the event is deleted: its reservations (whatever their status) and its saved floor. Guest profiles and
+  the activity log stay. The event goes last, so after a lost connection deleting it again finishes the job
+- Delete is offered only to someone who may also delete reservations (`canDeleteEvent` in `src/utils/permission.ts`)
 - Success: Snackbar "Event deleted successfully"
-- Query invalidation: `eventKeys.all` on success
+- Query invalidation: events, saved floors and reservations, also after a failure, because a part may be gone already
 
 ### Search & Filtering
 
@@ -349,7 +353,8 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 7. Events drive reservation scoping — all reservations belong to exactly one event
 8. Create/Edit form uses RHF + Zod validation (manual via `eventFormSchema.safeParse(values)` in onSubmit handler),
    which also rejects a negative entry price
-9. Delete does NOT cascade-delete reservations — caller responsibility
+9. Deleting an event also deletes its reservations and its saved floor (`deleteEventWithContents` in
+   `src/services/cascadeDelete.ts`)
 10. Events are never activated by hand. A `confirmed` event runs from its start to its end; to start a draft, set its status
     to Confirmed
 11. **A failed read is not an empty list.** A failed venue read (`venuesError`) or a failed event read
@@ -369,7 +374,7 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 | `getEventsByOrganization(orgId)` | `Event[]`         | All events for org                                            |
 | `createEvent(data)`              | `string` (new ID) | Auto-ID via `addDoc`; new fields default to `null`/`'public'` |
 | `updateEvent(id, data)`          | `void`            | Partial update                                                |
-| `deleteEvent(id)`                | `void`            | Does not cascade to reservations                              |
+| `deleteEvent(id)`                | `void`            | Also deletes its reservations and saved floor                 |
 
 ## Hooks
 
@@ -381,7 +386,7 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 | `useCreateEvent`               | Mutation | `CreateEventInput`        | `string`           | `eventKeys.all`                           |
 | `useCreateEventWithSnapshot`   | Mutation | `{eventData, floorMapId}` | `string`           | `eventKeys.all` + `eventFloorMapKeys.all` |
 | `useUpdateEvent`               | Mutation | `{eventId, data}`         | `void`             | `eventKeys.detail` + `all`                |
-| `useDeleteEvent`               | Mutation | `eventId`                 | `void`             | `eventKeys.all`                           |
+| `useDeleteEvent`               | Mutation | `eventId`                 | `void`             | `eventKeys`, `eventFloorMapKeys`, `reservationKeys` |
 | `useEventsCrud` (module-level) | State    | (none)                    | `EventsCrudReturn` | Manages dialog state + triggers mutations |
 
 ## Validation (Zod Schema)
@@ -417,13 +422,13 @@ Form validation in `src/modules/events/validation/eventFormSchema.ts`:
 | `useCreateEvent`             | Mutation | `CreateEventInput`        | `string`        | `eventKeys.all`                           |
 | `useCreateEventWithSnapshot` | Mutation | `{eventData, floorMapId}` | `string`        | `eventKeys.all` + `eventFloorMapKeys.all` |
 | `useUpdateEvent`             | Mutation | `{eventId, data}`         | `void`          | `eventKeys.detail` + `all`                |
-| `useDeleteEvent`             | Mutation | `eventId`                 | `void`          | `eventKeys.all`                           |
+| `useDeleteEvent`             | Mutation | `eventId`                 | `void`          | `eventKeys`, `eventFloorMapKeys`, `reservationKeys` |
 
 ## Edge Cases
 
 - **Missing floor map:** `createEventWithSnapshot()` throws "FloorMap {id} not found" — callers must validate
 - **Empty results:** `getEventsByVenue`/`getEventsByOrganization` return `[]` when no events exist
-- **Event with reservations:** Deleting an event does NOT cascade-delete reservations (caller responsibility)
+- **Event with reservations:** they are deleted with it, and their tables are free again
 - **Concurrent creation:** Auto-ID via Firestore `addDoc` — no ID collision possible
 - **Org not resolved yet:** the query stays `enabled: false`; the page shows the loader (`isOrgPending` folded into
   `eventsQuery.isLoading`), never the empty state

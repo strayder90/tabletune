@@ -12,7 +12,7 @@
 | Routing    | React Router DOM 7 (`useRoutes` + `RouteObject`) |
 | State Mgmt | Redux Toolkit 2 + Redux Persist 6                |
 | Forms      | React Hook Form 7 + Zod 4                        |
-| Styling    | MUI `sx`/`styled()` (SASS layer legacy/dead — see `.ai/context/design-tokens.md`) |
+| Styling    | MUI `sx`/`styled()` |
 | Backend    | Firebase 13 (Auth + Firestore)                   |
 | Testing    | Vitest 5 + React Testing Library + happy-dom     |
 | PWA        | `vite-plugin-pwa` 1 + Workbox                    |
@@ -30,7 +30,6 @@
 - `vite` `^8.0.13`
 - `typescript` `^5.9.3`
 - `vitest` `^4.0.6`
-- `sass` `^1.90.0`
 - `redux-persist` `^6.0.0`
 
 ## Module Feature Set
@@ -55,6 +54,6 @@ npm run build          # tsc -b + vite build
 npm run lint           # ESLint (exits on warnings)
 npm test               # Vitest
 npm run typecheck:prod # tsc --noEmit with prod config
-npm start              # Vite compiles and watches imported SASS
+npm start              # Vite dev server
 npm run preview        # Preview production build
 ```

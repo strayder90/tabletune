@@ -18,7 +18,7 @@ The app is a single-package Vite project on Node 22 in Docker. `npm start` runs 
 
 ## Architecture
 
-Scripts in `package.json` invoke local tooling: Vite, TypeScript, ESLint, Vitest, Sass, and the Firebase CLI. `prebuild` and `prestart` call `scripts/generate-build-info.mjs`. Config files (`vite.config.ts`, `vitest.config.ts`, `tsconfig.json`, `tsconfig.app.json`, `eslint.config.mjs`) define aliases, PWA behaviour, and test environments.
+Scripts in `package.json` invoke local tooling: Vite, TypeScript, ESLint, Vitest, and the Firebase CLI. `prebuild` and `prestart` call `scripts/generate-build-info.mjs`. Config files (`vite.config.ts`, `vitest.config.ts`, `tsconfig.json`, `tsconfig.app.json`, `eslint.config.mjs`) define aliases, PWA behaviour, and test environments.
 
 ## Implementation Details
 

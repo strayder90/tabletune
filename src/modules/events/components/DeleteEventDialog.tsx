@@ -18,7 +18,8 @@ function DeleteEventDialog({
             onClose={onClose}
             onConfirm={onConfirm}
         >
-            Are you sure you want to delete event <strong>{eventName}</strong>?
+            Are you sure you want to delete event <strong>{eventName}</strong>? All its reservations will be
+            deleted too. This can&apos;t be undone.
         </ConfirmDeleteDialog>
     );
 }

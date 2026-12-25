@@ -175,7 +175,7 @@
 
 ## Path Aliases (tsconfig.app.json)
 
-- `@*` -> `src/*` (wildcard; also resolves `@sass/*` → `src/sass/*`, `@firebase/*` → `src/firebase/*`, etc.)
+- `@*` -> `src/*` (wildcard; also resolves `@firebase/*` → `src/firebase/*`, etc.)
 - `@modules/*` -> `src/modules/*`
 - `@redux/*` -> `src/redux/*`
 - `@utils/*` -> `src/utils/*`
@@ -185,7 +185,6 @@
 
 ## Style Layer
 
-- `src/sass/` global SASS architecture — **dead**: `style.scss` imports are commented out, only `@sass/style.scss` import remains in `main.tsx`
 - MUI component-level styling with `sx`/`styled()`
 
 ## AI Knowledge Layer

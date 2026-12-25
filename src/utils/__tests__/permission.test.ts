@@ -3,6 +3,8 @@ import {describe, expect, test, vi} from 'vitest';
 import {
     PermissionAction,
     actionCount,
+    canDeleteEvent,
+    canDeleteVenue,
     hasCapability,
     hasPermission,
     isPermissionExpressionSatisfied,
@@ -10,7 +12,7 @@ import {
     maskHasAny,
 } from '@/utils/permission';
 import type {PermissionEvaluationContext} from '@/utils/permission';
-import type {CapabilityKey, CapabilityMap} from '@/types/firestore';
+import type {CapabilityKey, CapabilityMap, CrudResourceKey} from '@/types/firestore';
 
 const ALL_SINGLE_BITS = [PermissionAction.READ, PermissionAction.CREATE, PermissionAction.UPDATE, PermissionAction.DELETE] as const;
 
@@ -252,5 +254,24 @@ describe('isPermissionExpressionSatisfied', () => {
         const gate = evaluationContext({userRole: 'manager'});
 
         expect(isPermissionExpressionSatisfied({capability: 'roles.manage', roles: ['manager']}, gate)).toBe(false);
+    });
+});
+
+describe('deleting something together with what is in it', () => {
+    const allowing = (...resources: CrudResourceKey[]) => (resource: CrudResourceKey, action: number) =>
+        action === PermissionAction.DELETE && resources.includes(resource);
+
+    test('an event needs the permission for its reservations, from either page', () => {
+        expect(canDeleteEvent(allowing('events'))).toBe(false);
+        expect(canDeleteEvent(allowing('reservations'))).toBe(false);
+        expect(canDeleteEvent(allowing('events', 'reservations'))).toBe(true);
+        expect(canDeleteEvent(allowing('events', 'schedule'))).toBe(true);
+    });
+
+    test('a venue needs the permission for everything in it', () => {
+        const all: CrudResourceKey[] = ['venues', 'events', 'floors', 'tables', 'reservations'];
+
+        expect(canDeleteVenue(allowing(...all))).toBe(true);
+        all.forEach((missing) => expect(canDeleteVenue(allowing(...all.filter((resource) => resource !== missing)))).toBe(false));
     });
 });

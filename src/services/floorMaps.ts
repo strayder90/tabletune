@@ -222,14 +222,16 @@ async function isFloorMapInUse(map: FloorMap): Promise<boolean> {
         ? query(
               snapshotsRef,
               where('organizationId', '==', map.organizationId),
-              where('originalFloorMapId', '==', mapId),
-              limit(1)
+              where('originalFloorMapId', '==', mapId)
           )
-        : query(snapshotsRef, where('originalFloorMapId', '==', mapId), limit(1));
+        : query(snapshotsRef, where('originalFloorMapId', '==', mapId));
 
-    const snapshotsHit = await getDocs(snapshotsQuery);
+    const snapshots = await getDocs(snapshotsQuery);
+    // The saved floor of an event that was deleted can stay behind. It holds nothing any more.
+    const eventIds = [...new Set(snapshots.docs.map((snapshot) => snapshot.data().eventId as string))];
+    const events = await Promise.all(eventIds.map((eventId) => getDoc(doc(db, 'events', eventId))));
 
-    return !snapshotsHit.empty;
+    return events.some((event) => event.exists());
 }
 
 /**

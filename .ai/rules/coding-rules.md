@@ -20,7 +20,7 @@
   - Known violation: staff module uses relative imports (`../types`, `../components/*`) extensively — needs migration.
 - **NEVER include file extensions** in imports.
 - **NEVER import Firebase SDK directly in components or pages** — use the service layer.
-- Group imports in this order, separated by blank lines: `1) externals (react, mui) → 2) internals (@alias) → 3) styles (.scss, .css)`.
+- Group imports in this order, separated by blank lines: `1) externals (react, mui) → 2) internals (@alias) → 3) styles (.css)`.
 - Prefer `import type { ... }` for type-only imports.
 
 ## Functions & Components

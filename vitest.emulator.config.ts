@@ -7,6 +7,8 @@ export default defineConfig({
         globals: true,
         environment: 'node',
         setupFiles: [],
-        include: ['src/services/__tests__/reservation-transactions.emulator.test.ts'],
+        include: ['src/services/__tests__/*.emulator.test.ts'],
+        // They share one emulator and each empties it before a test.
+        fileParallelism: false,
     },
 });

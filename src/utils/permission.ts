@@ -43,6 +43,20 @@ export function hasPermission(userMask: number, required: PermissionActionValue)
     return (userMask & required) === required;
 }
 
+type CanCheck = (resource: CrudResourceKey, action: PermissionActionValue) => boolean;
+
+/** Deleting an event takes its reservations along, so it needs the permission for both. */
+export function canDeleteEvent(can: CanCheck): boolean {
+    return can('events', PermissionAction.DELETE)
+        && (can('reservations', PermissionAction.DELETE) || can('schedule', PermissionAction.DELETE));
+}
+
+/** Deleting a venue takes its events, floors, tables and reservations along. */
+export function canDeleteVenue(can: CanCheck): boolean {
+    return can('venues', PermissionAction.DELETE) && can('floors', PermissionAction.DELETE)
+        && can('tables', PermissionAction.DELETE) && canDeleteEvent(can);
+}
+
 /** Counts how many of the four CRUD bits are set in a mask (popcount over 0..15). */
 export function actionCount(mask: number): number {
     let count = 0;

@@ -1,7 +1,7 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
-import {Button, Grid, MenuItem} from '@mui/material';
+import {Grid, MenuItem} from '@mui/material';
 import {
-    BadgeOutlined, EventSeatOutlined, FlagOutlined, GroupsOutlined, NotesOutlined, ScheduleOutlined, TableRestaurantOutlined,
+    BadgeOutlined, EventSeatOutlined, FlagOutlined, GroupsOutlined, NotesOutlined, ScheduleOutlined,
 } from '@mui/icons-material';
 import {z} from 'zod';
 
@@ -11,7 +11,6 @@ import EntityFormActions from '@modules/app/components/EntityFormActions';
 import FormDatePicker from '@modules/app/components/FormDatePicker';
 import FormDialog from '@modules/app/components/FormDialog';
 import FormField from '@modules/app/components/FormField';
-import FormSection from '@modules/app/components/FormSection';
 import FormTimePicker from '@modules/app/components/FormTimePicker';
 import GradientAvatar from '@modules/app/components/GradientAvatar';
 import {useFindOrCreateGuest, useUpdateGuest} from '@/hooks/guests.hooks';
@@ -20,8 +19,8 @@ import {useReservationAccess} from '@/hooks/useReservationAccess';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 import {DEFAULT_STAY_MS} from '@/utils/operations';
 import {venueLocalToInstant} from '@/utils/venue-time';
-import type {Event, FloorMap, GuestProfile, ReservationStatus, ReservationTag, ScheduleReservation, ServiceReservation, TableStatus} from '@/types/firestore';
-import type {RestaurantEditorDraft, ScheduleTable} from '@modules/reservations/schedule/types';
+import type {Event, GuestProfile, ReservationStatus, ReservationTag, ScheduleReservation, ServiceReservation, TableStatus} from '@/types/firestore';
+import type {ScheduleTable} from '@modules/reservations/schedule/types';
 import {localInput, resolveInputInstant, sameBookingInstant, validBookingTimes} from '@modules/reservations/schedule/utils/bookingTimes';
 import type {KnownInstants} from '@modules/reservations/schedule/utils/bookingTimes';
 import {shiftScheduleDate} from '@modules/reservations/schedule/utils/scheduleLayout';
@@ -44,16 +43,12 @@ interface ScheduleReservationEditorProps {
     nextDayBefore?: string;
     initialTableId?: string;
     bookingSource?: 'schedule' | 'floor' | 'list';
-    floorMap?: FloorMap | null;
-    canSelectTable?: boolean;
     canDelete?: boolean;
     /** Something to know about the table before booking it. */
     hint?: string;
     /** Event on this floor whose guests can be given the table too, on the work date it belongs to. */
     seatableEvent?: Event | null;
     seatableEventDate?: string;
-    restoredDraft?: RestaurantEditorDraft;
-    onPickTable?: (draft: RestaurantEditorDraft, startsAt: string, endsAt: string) => void;
     tables: ScheduleTable[];
     guests: GuestProfile[];
     operators: {id: string; label: string}[];
@@ -77,7 +72,7 @@ function tableStatusForReservation(status: ReservationStatus): TableStatus {
 }
 
 function ScheduleReservationEditor({
-    reservation, organizationId, venueId, userId, serviceDate, timeZone, defaultTime, nextDayBefore, initialTableId, bookingSource = 'schedule', floorMap, canSelectTable, canDelete = false, hint, seatableEvent, seatableEventDate, restoredDraft, onPickTable, tables, guests, operators, onClose, onSaved, onDeleted,
+    reservation, organizationId, venueId, userId, serviceDate, timeZone, defaultTime, nextDayBefore, initialTableId, bookingSource = 'schedule', canDelete = false, hint, seatableEvent, seatableEventDate, tables, guests, operators, onClose, onSaved, onDeleted,
 }: ScheduleReservationEditorProps) {
     const create = useCreateServiceReservation();
     const update = useUpdateServiceReservation();
@@ -96,34 +91,29 @@ function ScheduleReservationEditor({
     const [useScheduled, setUseScheduled] = useState(false);
     const [scheduled, setScheduled] = useState<ScheduleReservation | null>(null);
     const [assignmentCommitted, setAssignmentCommitted] = useState(false);
-    const [reservedBy, setReservedBy] = useState(restoredDraft?.reservedBy ?? (reservation?.reservedBy || userId));
-    const [firstName, setFirstName] = useState(restoredDraft?.firstName ?? initialGuest?.firstName ?? '');
-    const [lastName, setLastName] = useState(restoredDraft?.lastName ?? initialGuest?.lastName ?? '');
-    const [phoneNumber, setPhoneNumber] = useState(restoredDraft?.phoneNumber ?? initialGuest?.phoneNumber ?? '');
-    const [email, setEmail] = useState(restoredDraft?.email ?? initialGuest?.email ?? '');
-    const [date, setDate] = useState(restoredDraft?.date ?? reservation?.serviceDate ?? serviceDate);
+    const [reservedBy, setReservedBy] = useState(reservation?.reservedBy || userId);
+    const [firstName, setFirstName] = useState(initialGuest?.firstName ?? '');
+    const [lastName, setLastName] = useState(initialGuest?.lastName ?? '');
+    const [phoneNumber, setPhoneNumber] = useState(initialGuest?.phoneNumber ?? '');
+    const [email, setEmail] = useState(initialGuest?.email ?? '');
+    const [date, setDate] = useState(reservation?.serviceDate ?? serviceDate);
     const [initialInstants] = useState(() => {
-        if (restoredDraft) return restoredDraft.initialInstants;
-
         if (reservation) return {start: reservation.startsAt, end: reservation.endsAt ?? ''};
 
         const start = venueLocalToInstant(startDateFor(serviceDate, defaultTime), defaultTime, timeZone);
 
         return {start, end: new Date(Date.parse(start) + DEFAULT_STAY_MS).toISOString()};
     });
-    const [start, setStart] = useState(() => restoredDraft?.start ?? localInput(initialInstants.start, timeZone));
-    const [end, setEnd] = useState(() => restoredDraft?.end ?? (initialInstants.end ? localInput(initialInstants.end, timeZone) : ''));
-    const [knownInstants, setKnownInstants] = useState<KnownInstants>(restoredDraft?.knownInstants ?? initialInstants);
-    const originalTableId = reservation?.tableId ?? initialTableId ?? '';
-    const tableId = restoredDraft?.tableId ?? originalTableId;
-    const [count, setCount] = useState(restoredDraft?.count ?? String(reservation?.guestsCount ?? 2));
-    const [status, setStatus] = useState<ReservationStatus>(restoredDraft?.status ?? reservation?.status ?? (floorMode ? 'pending' : 'waiting'));
-    const [tag, setTag] = useState<ReservationTag | null>(() => restoredDraft ? restoredDraft.tag ?? null : reservation?.tag ?? null);
-    const [notes, setNotes] = useState(restoredDraft?.notes ?? reservation?.notes ?? '');
+    const [start, setStart] = useState(() => localInput(initialInstants.start, timeZone));
+    const [end, setEnd] = useState(() => initialInstants.end ? localInput(initialInstants.end, timeZone) : '');
+    const [knownInstants, setKnownInstants] = useState<KnownInstants>(initialInstants);
+    const tableId = reservation?.tableId ?? initialTableId ?? '';
+    const [count, setCount] = useState(String(reservation?.guestsCount ?? 2));
+    const [status, setStatus] = useState<ReservationStatus>(reservation?.status ?? (floorMode ? 'pending' : 'waiting'));
+    const [tag, setTag] = useState<ReservationTag | null>(reservation?.tag ?? null);
+    const [notes, setNotes] = useState(reservation?.notes ?? '');
     const [error, setError] = useState('');
-    const [initialValues] = useState(() => restoredDraft?.initialValues ?? ({
-        firstName, lastName, phoneNumber, email, date, count: Number(count), status, tag, reservedBy, notes,
-    }));
+    const [initialValues] = useState({firstName, lastName, phoneNumber, email, date, count: Number(count), status, tag, reservedBy, notes});
     const lastValidDate = useRef(date);
     /** Length of the booking, kept when only the start moves; `null` while it has no end. */
     const stayMs = useRef<number | null>(DEFAULT_STAY_MS);
@@ -175,11 +165,11 @@ function ScheduleReservationEditor({
     const hasChanges = useMemo(() => !reservation ||
         firstName.trim() !== initialValues.firstName.trim() || lastName.trim() !== initialValues.lastName.trim() ||
         phoneNumber.trim() !== initialValues.phoneNumber.trim() || email.trim() !== initialValues.email.trim() ||
-        date !== initialValues.date || guestsCount !== initialValues.count || status !== initialValues.status || tag !== (initialValues.tag ?? null) || tableId !== originalTableId ||
+        date !== initialValues.date || guestsCount !== initialValues.count || status !== initialValues.status || tag !== initialValues.tag ||
         reservedBy !== initialValues.reservedBy || notes !== initialValues.notes ||
         !sameBookingInstant(start, timeZone, knownInstants.start, initialInstants.start) ||
         (end || initialInstants.end ? !sameBookingInstant(end, timeZone, knownInstants.end, initialInstants.end) : false),
-    [reservation, firstName, lastName, phoneNumber, email, date, guestsCount, status, tag, tableId, originalTableId, reservedBy, notes, initialValues,
+    [reservation, firstName, lastName, phoneNumber, email, date, guestsCount, status, tag, reservedBy, notes, initialValues,
         start, end, timeZone, knownInstants, initialInstants]);
     const canRelease = Boolean(reservation || (useScheduled && scheduled));
     const canSubmit = guestValid && timesValid && Number.isInteger(guestsCount) && guestsCount > 0 && Boolean(userId) &&
@@ -198,14 +188,6 @@ function ScheduleReservationEditor({
         // Restore the original legacy status when the displayed choice is reverted.
         const original = reservation?.status ?? scheduled?.status;
         setStatus(original && tableStatusForReservation(original) === next ? original : TABLE_RESERVATION_STATUS[next]);
-    }
-
-    function openTableMap() {
-        if (!onPickTable || !timesValid) return;
-
-        onPickTable({firstName, lastName, phoneNumber, email, date, start, end, count, status, tag, reservedBy, notes, tableId,
-            knownInstants, initialInstants, initialValues},
-        resolveInputInstant(start, timeZone, knownInstants.start), end ? resolveInputInstant(end, timeZone, knownInstants.end) : '');
     }
 
     function selectScheduled(next: ScheduleReservation | null) {
@@ -434,7 +416,6 @@ function ScheduleReservationEditor({
             onChange={(event) => setTag((event.target.value as ReservationTag) || null)} />
     );
     const pickerOptions = {disabled: pending, error: false};
-    const canAssignTable = bookingSource === 'schedule' && reservation && canSelectTable && onPickTable;
 
     return (
         <>
@@ -474,21 +455,6 @@ function ScheduleReservationEditor({
                             if (!checked) selectScheduled(null);
                         }}
                         onSelect={(id) => selectScheduled(scheduledOptions.find((item) => item.id === id) ?? null)}
-                    />
-                )}
-
-                {canAssignTable && (
-                    <FormSection
-                        title='Table'
-                        description={tableLabel ? `Assigned to ${tableLabel}` : 'Not assigned yet'}
-                        Icon={TableRestaurantOutlined}
-                        action={(
-                            <Button variant='outlined' aria-label='Assign table' onClick={openTableMap}
-                                disabled={pending || !floorMap || !timesValid || !Number.isInteger(guestsCount) || guestsCount < 1}
-                                sx={{minHeight: 44, borderRadius: '12px', textTransform: 'none', fontWeight: 600}}>
-                                {tableLabel ? 'Change' : 'Assign'}
-                            </Button>
-                        )}
                     />
                 )}
 

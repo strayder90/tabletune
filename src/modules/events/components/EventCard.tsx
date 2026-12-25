@@ -15,7 +15,7 @@ import type {SvgIconComponent} from '@mui/icons-material';
 import {alpha} from '@mui/material/styles';
 
 import {usePermissionGate} from '@/hooks/permissions.hooks';
-import {PermissionAction} from '@/utils/permission';
+import {canDeleteEvent, PermissionAction} from '@/utils/permission';
 import CardFrame from '@modules/app/components/CardFrame';
 import CardMeta from '@modules/app/components/CardMeta';
 import EventCardDetail from '@modules/events/components/EventCardDetail';
@@ -40,7 +40,7 @@ function EventCard({
     // entry would be denied. The card itself stays a read affordance.
     const {can} = usePermissionGate();
     const canUpdate = can('events', PermissionAction.UPDATE);
-    const canDelete = can('events', PermissionAction.DELETE);
+    const canDelete = canDeleteEvent(can);
 
     const statusColor = statusColors[event.status];
     const StatusIcon = STATUS_ICONS[event.status];
@@ -125,7 +125,7 @@ function EventCard({
 
                 {(canUpdate || canDelete) && (
                     <Box sx={{position: 'absolute', top: 12, right: 12}}>
-                        <EventCardMenu onEdit={onEdit} onDelete={onDelete} />
+                        <EventCardMenu onEdit={canUpdate ? onEdit : undefined} onDelete={canDelete ? onDelete : undefined} />
                     </Box>
                 )}
             </Stack>

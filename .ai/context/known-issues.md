@@ -25,15 +25,6 @@
 - **(RESOLVED 2026-12-25) Route-level code splitting and error boundary** — `lazy()` pages in `routes.tsx`, `AppErrorBoundary` in `TabletuneRouter`.
 - **(RESOLVED) Dashboard module tests** — `src/modules/dashboard/__tests__/` now present (hooks, utils, components, pages, layout).
 
-## SASS Violations
-
-- `_base.scss` uses `@use '../abstracts/colors.scss'` with `.scss` extension (omit it). Entirely commented out — dead code, no runtime effect. Cleanup planned.
-- `_base.scss` sets `overflow: hidden` on `body` globally (currently commented out with the rest of the file).
-- **(RESOLVED) `_login.scss` violations** — `_login.scss` deleted from `src/sass/` (deep MUI class targets, hardcoded `#6247AA`/`#fff`, `transition: all` no longer present).
-- **(RESOLVED) `_authorization-layout.scss`** — deleted from `src/sass/` (`!important` no longer present).
-- Duplicate breakpoint definitions in `_size.scss` and `_breakpoints.scss`.
-- `style.css` and `style.css.map` **still exist on disk** in `src/sass/` (untracked — git-ignored via `src/sass/*.css` + `src/sass/*.css.map` in `.gitignore`). Not committed.
-
 ## Code Style
 
 - **(RESOLVED 2026-08-09) `React.FC` on `TabletuneRouter`** — 0 occurrences of `React.FC` remain in `src/`; `TabletuneRouter` and `App` are function declarations.

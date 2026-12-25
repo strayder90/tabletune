@@ -54,7 +54,6 @@ This file summarizes active architecture decisions from codebase reality + `.ai/
 
 
 - Add route-level lazy loading
-- Reduce remaining SASS anti-patterns (`!important` in some files)
 
 ## Done
 

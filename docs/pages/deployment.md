@@ -9,7 +9,7 @@ A GitHub Actions workflow at `.github/workflows/firebase-hosting-merge.yml` hand
 ### Trigger
 
 - **Push to `develop` branch:** Automatically deploys to staging
-- **Manual dispatch (`workflow_dispatch`):** Staging from `develop`, production from `main`
+- **Manual dispatch (`workflow_dispatch`):** Staging from `develop`, production from `master`
 
 ### Job Steps
 
@@ -29,7 +29,7 @@ A GitHub Actions workflow at `.github/workflows/firebase-hosting-merge.yml` hand
 
 Both targets use SPA rewrites — all routes serve `index.html`.
 
-The workflow uses the same Firestore project for both Hosting targets. Staging does not deploy rules because doing so would also affect production. Changes requiring new rules need a reviewed production dispatch from `main` before the corresponding client can work against the shared project. The workflow deploys rules and indexes before production Hosting.
+The workflow uses the same Firestore project for both Hosting targets. Staging does not deploy rules because doing so would also affect production. Changes requiring new rules need a reviewed production dispatch from `master` before the corresponding client can work against the shared project. The workflow deploys rules and indexes before production Hosting.
 
 ### Required Secrets
 

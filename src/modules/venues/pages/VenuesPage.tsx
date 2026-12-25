@@ -18,7 +18,7 @@ import {useVenueCrudDialogs} from '@modules/venues/hooks/useVenueCrudDialogs';
 import {useEnsureOwnerDoc} from '@modules/venues/hooks/useEnsureOwnerDoc';
 import {sortVenuesByName} from '@modules/venues/utils/sortVenuesByName';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
-import {PermissionAction} from '@/utils/permission';
+import {canDeleteVenue, PermissionAction} from '@/utils/permission';
 import type {Venue} from '@/types/firestore';
 
 function VenuesPage() {
@@ -35,7 +35,7 @@ function VenuesPage() {
     // lists exactly those venues (`useVenuesQuery`), so the bit is enough here.
     const {can} = usePermissionGate();
     const hasVenuesUpdate = can('venues', PermissionAction.UPDATE);
-    const hasVenuesDelete = can('venues', PermissionAction.DELETE);
+    const hasVenuesDelete = canDeleteVenue(can);
 
     // Hook for mutations — we sync its internal dialog state with URL
     const {
