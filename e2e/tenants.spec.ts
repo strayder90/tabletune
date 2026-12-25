@@ -1,4 +1,4 @@
-import {expect, signIn, signInMember, test} from './restaurant';
+import {arriveAtWork, expect, signIn, signInMember, test} from './restaurant';
 
 test('nothing of another customer opens, not even with the exact address', async ({page, restaurant, competitor}) => {
     const eventId = await competitor.addEvent({name: 'Rival party'});
@@ -63,7 +63,7 @@ test('switching the venue switches the guests, the events and the floor plans wi
 
     await page.goto('/venues');
     await page.getByRole('cell', {name: 'Second bistro'}).click();
-    await page.waitForURL('**/dashboard');
+    await arriveAtWork(page, bistro.venueId);
     await page.goto('/operations/reservations?mode=restaurant');
     await expect(page.getByText('No reservations found')).toBeVisible();
     await page.goto('/operations/events');

@@ -75,18 +75,18 @@ jobs:
           node scripts/ci/advice.mjs "$RUNNER_TEMP/react.json" "$RUNNER_TEMP/security.json"
 
   application-tests:
-    name: Application UI tests (${{ matrix.part }}/4)
+    name: Application UI tests (${{ matrix.part }}/6)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
-      - name: Run a quarter of the application tests
-        run: npm run test:ci:part -- --shard=${{ matrix.part }}/4
+      - name: Run a sixth of the application tests
+        run: npm run test:ci:part -- --shard=${{ matrix.part }}/6
       - uses: actions/upload-artifact@v4
         with:
           name: test-results-${{ matrix.part }}
@@ -119,23 +119,32 @@ jobs:
           retention-days: 1
 
   end-to-end-tests:
-    name: End-to-end tests
+    name: End-to-end tests (${{ matrix.part }}/4)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
         with:
           java: 'true'
       - name: Install the browser
-        run: npx playwright install --with-deps chromium
-      - name: Test the app in a browser against local Firebase emulators
+        # The runner has Chrome, so the system libraries are already there.
+        run: npx playwright install --only-shell chromium
+      - name: Run a quarter of the browser tests against local Firebase emulators
         run: npm run test:e2e
+        env:
+          E2E_ARGS: --shard=${{ matrix.part }}/4
+          # The emulator lives for a minute, too short for Java's slower and more thorough optimisation to pay off.
+          JAVA_TOOL_OPTIONS: -XX:TieredStopAtLevel=1 -XX:+UseSerialGC
       - name: Keep screenshots and traces of failed tests
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: end-to-end-report
+          name: end-to-end-report-${{ matrix.part }}
           path: .playwright/report
           include-hidden-files: true
           retention-days: 7
@@ -180,14 +189,22 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Build application
         run: npm run build
+
+  docker-build:
+    name: Docker build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
       - name: Build Docker image target
-        run: docker build --target build .
+        # Nobody uses the image, so it is not saved.
+        run: docker build --target build --output type=cacheonly .
 
   quality-report:
     name: Coverage and quality report
     # Also runs after a failed check, so the pull request shows what failed.
     if: ${{ !cancelled() }}
-    needs: [lint, application-tests, firestore-tests, end-to-end-tests, duplication, package-consistency, build]
+    needs: [lint, application-tests, firestore-tests, end-to-end-tests, duplication, package-consistency, build, docker-build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -235,7 +252,7 @@ jobs:
         run: gh pr comment "$PULL_REQUEST" --edit-last --create-if-none --body-file "$RUNNER_TEMP/report.md"
 
   deploy:
-    needs: [prepare, lint, application-tests, firestore-tests, end-to-end-tests, duplication, package-consistency, build, quality-report]
+    needs: [prepare, lint, application-tests, firestore-tests, end-to-end-tests, duplication, package-consistency, build, docker-build, quality-report]
     environment:
       name: ${{ inputs.environment || 'staging' }}
       url: ${{ inputs.environment == 'production' && 'https://tabletuneio.web.app' || 'https://tabletuneio-staging.web.app' }}

@@ -45,12 +45,13 @@ flowchart LR
   | Job | What it does |
   |---|---|
   | `ESLint` | `npm run lint`, which fails the job. It also marks advice on changed lines: React rules from `eslint.react.config.mjs` and `fallow security`. Advice never fails the job. |
-  | `Application UI tests (1/4)` to `(4/4)` | A quarter of the Vitest suite each (`test:ci:part`), with coverage |
+  | `Application UI tests (1/6)` to `(6/6)` | A sixth of the Vitest suite each (`test:ci:part`), with coverage. `vitest.config.ts` deals the files out and spreads the slowest ones, listed in `SLOW_TESTS`. |
   | `Firestore rules and scripts` | `test:migrations`, `test:ci:scripts`, and `test:rules` against the Firestore emulator with Java 25 |
-  | `End-to-end tests` | `test:e2e`: the app in Chromium against local Auth and Firestore emulators. Screenshots and traces of failed tests are kept for seven days as `end-to-end-report`. |
+  | `End-to-end tests (1/4)` to `(4/4)` | A quarter of `test:e2e` each: the built app in Chromium against local Auth and Firestore emulators. A failed test runs once more, and that run is recorded. Screenshots and traces are kept for seven days as `end-to-end-report-1` to `-4`. |
   | `Code duplication` | Marks duplicated lines, then checks the total and `fallow-baselines/dupes.json`. Pull requests also check that the baseline has not grown. |
   | `Package consistency` | `npm ci`, then `npm ls --all`. Different dependency versions can still be valid. |
-  | `Build` | `npm run build` and `docker build --target build .`. The image is not published. |
+  | `Build` | `npm run build` |
+  | `Docker build` | `docker build --target build .`. The image is neither saved nor published. |
 
 - `Coverage and quality report` runs after them, also when one failed. It joins the coverage of all test jobs and fails when
   the whole app is below 90%, or when tests run less than 90% of the changed lines. Lines without a test are marked in the

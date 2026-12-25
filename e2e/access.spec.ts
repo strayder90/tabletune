@@ -1,4 +1,4 @@
-import {chooseVenue, expect, openMenu, signInMember, submitLogin, test} from './restaurant';
+import {arriveAtWork, chooseVenue, expect, openMenu, signInMember, submitLogin, test} from './restaurant';
 
 test('a link opened while signed out leads through the login to the page it points at', async ({page, restaurant}) => {
     const member = await restaurant.addMember({kind: 'manager'});
@@ -36,7 +36,7 @@ test('the next person to log in on a shared device gets their own access and ven
     await openMenu(page);
     await page.getByRole('button', {name: 'Log Out'}).click();
     await submitLogin(page, hostess.email, hostess.password);
-    await page.waitForURL('**/dashboard');
+    await arriveAtWork(page);
 
     await page.goto('/operations/reservations?mode=restaurant');
     await expect(page.getByText('No reservations found')).toBeVisible();
