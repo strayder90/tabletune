@@ -1078,7 +1078,23 @@ describe('TablesPage', () => {
         expect(screen.getByText('Active Party')).toBeInTheDocument();
     });
 
-    test('hides No upcoming event banner during background refetch', () => {
+    test('keeps the loaded event in view while the list refreshes in the background', () => {
+        mockUseEventsByVenue.mockReturnValue({
+            data: [createMockEvent('e1', 'Active Party', {status: 'confirmed'})],
+            isLoading: false,
+            isFetching: true,
+            isError: false,
+            error: null,
+            refetch: vi.fn(),
+        });
+
+        const {container} = renderComponent();
+
+        expect(screen.getByText('Active Party')).toBeInTheDocument();
+        expect(container.querySelector('.MuiCircularProgress-root')).not.toBeInTheDocument();
+    });
+
+    test('shows the loader, not an empty page, while a refresh may still bring events', () => {
         mockUseEventsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
@@ -1088,10 +1104,11 @@ describe('TablesPage', () => {
             refetch: vi.fn(),
         });
 
-        renderComponent();
+        const {container} = renderComponent();
 
-        // Banner must not flash while refetching (isFetching without isLoading)
+        expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
         expect(screen.queryByText('No upcoming event')).not.toBeInTheDocument();
+        expect(screen.queryByText('No tables found')).not.toBeInTheDocument();
     });
 
     test('desktop search input filters events', () => {

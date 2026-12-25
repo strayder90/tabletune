@@ -125,7 +125,7 @@ shell. Page-specific header values:
 
 - The header **Filters** trigger is a 44px-tall, left-aligned outlined button matching Add User, with Tune and chevron
   icons, 16px radius, hover tokens, and the label-only text "Filters" — no helper caption or active dot.
-- Tapping **Filters** opens a bottom `SwipeableDrawer` (`staff-filters-sheet`) with a drag handle and the title
+- Tapping **Filters** opens the shared `FilterSheet` (`staff-filters-sheet`) with a drag handle and the title
   "Staff Filters".
 - The sheet mounts one shared `StaffFilters` instance in sheet mode (`showAddUser={false}`, `onAddUser={undefined}`):
   search, role, and venue (only when more than one venue). **No Add User action appears in the sheet in any permission

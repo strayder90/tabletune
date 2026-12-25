@@ -353,10 +353,10 @@ describe('ReservationDetailModal', () => {
         expect(screen.getByText('Pending')).toBeInTheDocument();
     });
 
-    test('shows Checked In status and hides Check button for checked-in reservation', () => {
+    test('shows Checked status and hides Check button for checked-in reservation', () => {
         renderModal(true, {...mockReservation, status: 'checked_in'});
 
-        expect(screen.getByText('Checked In')).toBeInTheDocument();
+        expect(screen.getByText('Checked')).toBeInTheDocument();
         expect(screen.queryByRole('button', {name: /^check$/i})).not.toBeInTheDocument();
     });
 

@@ -147,7 +147,7 @@ describe('ReservationTable', () => {
             reservations: [createMockReservation({status: 'checked_in'})],
         });
 
-        expect(screen.getByText('Checked In')).toBeInTheDocument();
+        expect(screen.getByText('Checked')).toBeInTheDocument();
     });
 
     test('calls onSelect when row is clicked', () => {

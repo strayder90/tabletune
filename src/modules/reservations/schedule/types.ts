@@ -55,7 +55,7 @@ export interface ScheduleBooking {
     tag?: ReservationTag | null;
     editable: boolean;
     arrivalOnly?: boolean;
-    /** Set for a booking of the other kind on the same table, `Event` or `Day to day`. It can only be looked at. */
+    /** Set for a booking of the other kind on the same table: the name of the event or `Day to day`. When `editable`, only its table can change here. */
     bookedFor?: string;
 }
 

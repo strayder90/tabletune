@@ -1,18 +1,15 @@
 import {useState} from 'react';
-import {alpha, Box, Button, ButtonBase, Stack, Typography} from '@mui/material';
-import {EventBusyRounded, GroupRounded, SearchOffRounded, TableRestaurantOutlined} from '@mui/icons-material';
+import {alpha, Box, Button, Stack, Typography} from '@mui/material';
+import {EventBusyRounded, SearchOffRounded} from '@mui/icons-material';
 
-import CardMeta from '@modules/app/components/CardMeta';
 import DetailsDialog from '@modules/app/components/DetailsDialog';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import ExpandingSearch from '@modules/app/components/ExpandingSearch';
-import ReservationStatusPill from '@modules/reservations/components/ReservationStatusPill';
-import ReservationTagChip from '@modules/reservations/components/ReservationTagChip';
 import {detailCloseButtonSx} from '@modules/reservations/styles/reservationDetails.styles';
-import {getGuestSearchMatches, getScheduleBookings, guestDisplayName} from '@modules/reservations/schedule/utils/scheduleData';
-import {formatScheduleTime} from '@modules/reservations/schedule/utils/scheduleLayout';
+import ScheduleReservationRow from '@modules/reservations/schedule/components/ScheduleReservationRow';
+import {getGuestSearchMatches} from '@modules/reservations/schedule/utils/scheduleData';
+import {buildScheduleRows} from '@modules/reservations/schedule/utils/scheduleRows';
 import type {ScheduleTable} from '@modules/reservations/schedule/types';
-import {reservationStatusStyle} from '@modules/reservations/types';
 import type {GuestProfile, ScheduleReservation} from '@/types/firestore';
 
 interface ScheduleReservationsDialogProps {
@@ -27,17 +24,8 @@ interface ScheduleReservationsDialogProps {
     onClose: () => void;
 }
 
-interface ReservationRow {
-    reservation: ScheduleReservation;
-    guestName: string;
-    time: string;
-    /** Missing while the reservation has no table. */
-    tableLabel?: string;
-    status: string;
-}
-
 /** The path of a booking; event bookings start as Pending, restaurant bookings as Reserved. */
-const STATUS_ORDER = ['Pending', 'Reserved', 'Waiting', 'Checked In', 'Completed'];
+const STATUS_ORDER = ['Pending', 'Reserved', 'Waiting', 'Checked', 'Completed'];
 
 /** Room for the search and filters plus every row of the day, so filtering never resizes the dialog. */
 function listHeight(rowCount: number) {
@@ -47,66 +35,11 @@ function listHeight(rowCount: number) {
     return {xs: 124 + rows * 108, sm: 116 + rows * 84};
 }
 
-const statusLabel = ({status, bookingType}: ScheduleReservation) => reservationStatusStyle(status, bookingType).label;
-
-/** The day's reservations in the order the guests arrive. */
-function buildRows(reservations: ScheduleReservation[], guests: GuestProfile[], tables: ScheduleTable[], timeZone: string): ReservationRow[] {
-    const arrivals = new Map(getScheduleBookings(reservations, guests, false, timeZone).map((booking) => [booking.id, booking.startsAt]));
-    const names = new Map(guests.map((guest) => [guest.id, guestDisplayName(guest)]));
-    const labels = new Map(tables.map((table) => [table.id, table.label]));
-    // A booking without a usable time goes last.
-    const arrival = (reservation: ScheduleReservation) => arrivals.get(reservation.id) ?? Number.MAX_SAFE_INTEGER;
-
-    return [...reservations].sort((a, b) => arrival(a) - arrival(b)).map((reservation) => {
-        const startsAt = arrivals.get(reservation.id);
-
-        return {
-            reservation,
-            guestName: names.get(reservation.guestId) ?? 'Guest',
-            time: startsAt === undefined ? '—' : formatScheduleTime(startsAt, timeZone),
-            tableLabel: reservation.tableId ? labels.get(reservation.tableId) ?? 'Other floor map' : undefined,
-            status: statusLabel(reservation),
-        };
-    });
-}
-
-function ReservationListItem({row: {reservation, guestName, time, tableLabel}, onClick}: {row: ReservationRow; onClick?: () => void}) {
-    const {guestsCount, status, bookingType, tag} = reservation;
-    const {dot: color} = reservationStatusStyle(status, bookingType);
-    const guestsText = `${guestsCount} ${guestsCount === 1 ? 'guest' : 'guests'}`;
-
-    return (
-        <ButtonBase
-            onClick={onClick}
-            disabled={!onClick}
-            aria-label={`${guestName}, ${guestsText}, ${time}`}
-            sx={{
-                width: '100%', gap: 1.5, py: 1.25, pl: 2, pr: 1.5, textAlign: 'left', borderRadius: '14px', border: 1, borderColor: 'borderPrimary',
-                bgcolor: 'glassBackground', boxShadow: `inset 4px 0 0 ${color}`, transition: 'border-color 200ms ease, background-color 200ms ease',
-                '&:hover, &:focus-visible': {borderColor: color, bgcolor: alpha(color, 0.1)},
-            }}
-        >
-            <Typography sx={{width: 46, flexShrink: 0, fontWeight: 700}}>{time}</Typography>
-            <Stack spacing={0.5} sx={{flex: 1, minWidth: 0}}>
-                <Typography noWrap sx={{fontWeight: 600}}>{guestName}</Typography>
-                <Stack direction='row' useFlexGap sx={{flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5}}>
-                    <CardMeta Icon={GroupRounded}>{guestsText}</CardMeta>
-                    <CardMeta Icon={TableRestaurantOutlined}>
-                        {tableLabel ?? <Box component='span' sx={{color: 'warning.main'}}>No table</Box>}
-                    </CardMeta>
-                    {tag && <ReservationTagChip tag={tag} />}
-                </Stack>
-            </Stack>
-            <ReservationStatusPill status={status} bookingType={bookingType} />
-        </ButtonBase>
-    );
-}
-
 /** Every reservation of the day, with a search by guest name and a filter by status. */
 function ScheduleReservationsDialog({dateLabel, reservations, guests, tables, timeZone, onSelect, onClose}: ScheduleReservationsDialogProps) {
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState<string | null>(null);
-    const rows = buildRows(reservations, guests, tables, timeZone);
+    const rows = buildScheduleRows(reservations, guests, tables, timeZone);
     const statuses = STATUS_ORDER.filter((option) => rows.some((row) => row.status === option));
     // A refresh can move the last reservation out of the chosen status; then the whole list is shown again.
     const activeStatus = status && statuses.includes(status) ? status : null;
@@ -167,7 +100,7 @@ function ScheduleReservationsDialog({dateLabel, reservations, guests, tables, ti
                             </Stack>
                         )}
                     </Stack>
-                    {shown.map((row) => <ReservationListItem key={row.reservation.id} row={row} onClick={onSelect && (() => onSelect(row.reservation.id))} />)}
+                    {shown.map((row) => <ScheduleReservationRow key={row.reservation.id} row={row} onClick={onSelect && (() => onSelect(row.reservation.id))} />)}
                     {shown.length === 0 && (
                         <Box sx={{py: 4}}>
                             <EmptyListMessage

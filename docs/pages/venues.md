@@ -214,7 +214,7 @@ Changing this preference leaves saved maps untouched. To add an upstairs layout,
   is never replaced by an error state
 - **Direct URL access while onboarding incomplete:** `OnboardingGuard` (pathless wrapper around this route) redirects
   to `/onboarding` with `state={{from}}`; the venues table never renders for incomplete users
-- **Mutation in progress:** `LinearProgress` replaces the list while submitting/deleting/refetching with data present
+- **Mutation in progress:** `LinearProgress` replaces the list while submitting or deleting; a background refresh keeps the loaded list
 
 ## Routing Flow
 

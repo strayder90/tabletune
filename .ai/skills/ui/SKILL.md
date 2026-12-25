@@ -19,7 +19,7 @@ and match it.
 | Confirm dialog | `ConfirmDialogShell` |
 | Form dialog | `FormDialog`, `FormField`, `FormSection`, `EntityFormActions` (see the `forms` skill) |
 | Data | `DataTable` on larger screens, cards on mobile; `StatusBadge`, `MetricCard` |
-| Search and filters | `SearchInput`, `MobileFilterButton`; mobile filter sheet: skill `replicating-native-mobile-filters` |
+| Search and filters | `SearchInput`, `MobileFilterButton` with `FilterSheet`; what goes in the sheet: skill `replicating-native-mobile-filters` |
 
 They live in `src/modules/app/components/`; `dialogSlotProps` is in `src/modules/app/constants`.
 

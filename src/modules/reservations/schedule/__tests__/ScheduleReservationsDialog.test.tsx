@@ -67,7 +67,7 @@ describe('ScheduleReservationsDialog', () => {
     it('filters by status, offered in the order a booking goes through them', () => {
         renderDialog();
         expect(within(screen.getByRole('group', {name: 'Filter by status'})).getAllByRole('button').map((button) => button.textContent))
-            .toEqual(['All 2', 'Reserved 1', 'Checked In 1']);
+            .toEqual(['All 2', 'Reserved 1', 'Checked 1']);
         fireEvent.click(screen.getByRole('button', {name: 'Reserved 1'}));
         expect(names()).toEqual(['Ada Lee, 2 guests, 19:00']);
         fireEvent.click(screen.getByRole('button', {name: 'All 2'}));

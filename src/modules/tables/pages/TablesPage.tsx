@@ -134,6 +134,10 @@ function TablesPage(): React.JSX.Element {
         return filtered;
     }, [eventsData, tabValue, searchQuery, now, dayToDayBusiness, timeZone, serviceHours]);
 
+    // A refresh in the background keeps the loaded events in view. With nothing to show yet, it may still bring some.
+    const isEmpty = processedEvents.length === 0;
+    const isEmptyConfirmed = isEmpty && !isFetching;
+
     // ── Venue error state ──
     //
     // `venuesError` is a denied/timed-out VENUE read: the org-scoped event query
@@ -234,8 +238,10 @@ function TablesPage(): React.JSX.Element {
                 )}
             />
 
+            {isEmpty && isFetching && <LoadingSpinner />}
+
             {/* No active events info banner */}
-            {!isFetching && eventsData !== undefined && tabValue === 0 && processedEvents.length === 0 && !searchQuery.trim() && (
+            {isEmptyConfirmed && eventsData !== undefined && tabValue === 0 && !searchQuery.trim() && (
                 <Container maxWidth='lg' sx={{pt: 2.5}}>
                     <PageInfoBanner>
                         <AlertTitle>No upcoming event</AlertTitle>
@@ -247,7 +253,7 @@ function TablesPage(): React.JSX.Element {
             )}
 
             {/* Empty state — NOT scrollable, centered vertically */}
-            {!isFetching && (eventsData === undefined || eventsData.length === 0 || processedEvents.length === 0) && (
+            {isEmptyConfirmed && (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
                         <EmptyListMessage icon={<EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />} title='No tables found' description={<>Tables show here for a confirmed event.</>} />
@@ -255,7 +261,7 @@ function TablesPage(): React.JSX.Element {
                 </Box>
             )}
 
-            {!isFetching && eventsData && eventsData.length > 0 && processedEvents.length > 0 && (
+            {!isEmpty && (
                 <PageScrollArea containerSx={{pt: 2.5}}>
                         {isMobile ? (
                             <Stack spacing={1.5}>

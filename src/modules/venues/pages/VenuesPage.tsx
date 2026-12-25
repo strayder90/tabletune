@@ -112,7 +112,8 @@ function VenuesPage() {
         refetch();
     }, [refetch]);
 
-    const isTableBusy = isSubmittingVenue || isDeletingVenue || (isFetching && !!venues);
+    // A refresh in the background keeps the loaded venues in view.
+    const isTableBusy = isSubmittingVenue || isDeletingVenue || (isFetching && venues?.length === 0);
 
     // Loading state — show header + spinner
     if (isLoading) {

@@ -1,10 +1,11 @@
 import React, {useMemo, useCallback, useEffect, useState} from 'react';
 import {useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
-import {Box, Button, Typography} from '@mui/material';
+import {Box, Button, Stack, Typography} from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
+import SearchInput from '@modules/app/components/SearchInput';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import {useEvent} from '@/hooks/events.hooks';
@@ -33,9 +34,11 @@ import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewpor
 import {useResolveFloorMapId} from '@modules/floorEditor/hooks/useResolveFloorMapId';
 import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout';
 import {resolveEventFloor} from '@modules/floorEditor/utils/eventZoneSnapshot';
+import {findTablesBySearch} from '@modules/floorEditor/utils/tableSearch';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
+import {tablesAtLevel} from '@/utils/floorLevels';
 import {eventBookingDefaults, isGuestPresent} from '@/utils/operations';
 import {resolveVenueTimeZone} from '@/utils/venue-time';
 
@@ -127,6 +130,25 @@ function EventFloorPage(): React.JSX.Element {
         () => new Map(allTables.map((table) => [table.id, table.label])),
         [allTables]
     );
+
+    // ── Search ──
+    const [search, setSearch] = useState('');
+    const findTables = (query: string) => findTablesBySearch(allTables, [
+        ...reservations.filter((item) => ACTIVE_RESERVATION_STATUSES.includes(item.status)), ...dayToDayHolds,
+    ], guests, query);
+    const foundTables = findTables(search);
+
+    function handleSearch(query: string) {
+        setSearch(query);
+        const found = findTables(query);
+
+        if (!found.length) return;
+
+        if (!tablesAtLevel(found, level).length) setLevel(level === 1 ? 2 : 1);
+
+        // A match can be outside the part of the map that is zoomed in on.
+        fitToScreen();
+    }
 
     // ── URL-derived reservation state ──
     // The route encodes the selected table + modal action, so this page becomes
@@ -349,13 +371,16 @@ function EventFloorPage(): React.JSX.Element {
     // A snapshot carries its own layout, so it does not need the floor map it was made from.
     const layoutFailed = floorMapQuery.isError && !floorMap && !canvasData;
 
+    const hasFailed = queryResult.isError || isCreateError || layoutFailed;
+    const showsFloor = !isLoading && !hasFailed && !isCreating && !!floorMapId;
+
     function renderContent(): React.ReactNode {
         if (isLoading) {
             return <FloorLoader/>;
         }
 
         // ── Error state ──
-        if (queryResult.isError || isCreateError || layoutFailed) {
+        if (hasFailed) {
             return (
                 <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', p: 3}}>
                     <Typography color='error'>Failed to load floor plan</Typography>
@@ -435,10 +460,18 @@ function EventFloorPage(): React.JSX.Element {
                         showGrid={false}
                         previewMode={true}
                         tableClickable={true}
-                        selectedTableId={selectedTableId}
+                        selectedTableId={search.trim() ? undefined : selectedTableId}
+                        highlightedTableIds={foundTables.map((table) => table.id)}
                         onTableClick={handleTableClick}
                         tableStatusOverride={tableStatusOverride}
                     />
+                    {search.trim() && !foundTables.length && (
+                        <Typography role='status' variant='body2' sx={{
+                            position: 'absolute', top: 12, left: 0, right: 0, px: 2, textAlign: 'center', color: 'text.secondary', pointerEvents: 'none',
+                        }}>
+                            No table found
+                        </Typography>
+                    )}
                 </Box>
 
                 {/* Reservation form dialog — URL-driven (add | edit) */}
@@ -509,7 +542,13 @@ function EventFloorPage(): React.JSX.Element {
                     onRecenter={fitToScreen}
                     onOpenMenu={toggleDrawer}
                     dividerSpacing={2}
-                    actions={hasSecondLevel && <FloorLevelSwitch level={level} onChange={setLevel}/>}
+                    actions={showsFloor && (
+                        <Stack direction='row' sx={{alignItems: 'center', gap: 1.5, width: {xs: '100%', sm: 'auto'}}}>
+                            <SearchInput dense value={search} onChange={handleSearch} placeholder='Search for guests...'
+                                sx={{flex: {xs: 1, sm: 'none'}, minWidth: 0, width: {sm: 220}}} />
+                            {hasSecondLevel && <FloorLevelSwitch level={level} onChange={setLevel}/>}
+                        </Stack>
+                    )}
                 />
 
                 {/* Content area */}

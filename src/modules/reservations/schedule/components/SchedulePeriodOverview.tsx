@@ -1,6 +1,6 @@
 import {alpha, Box, Button, Typography} from '@mui/material';
 
-import type {ScheduleReservation} from '@/types/firestore';
+import type {Event, ScheduleReservation} from '@/types/firestore';
 import {getScheduleMetrics, reservationDate} from '@modules/reservations/schedule/utils/scheduleData';
 import {formatScheduleDate} from '@modules/reservations/schedule/utils/scheduleLayout';
 import type {ScheduleTable} from '@modules/reservations/schedule/types';
@@ -10,11 +10,13 @@ interface SchedulePeriodOverviewProps {
     selectedDate: string;
     reservations: ScheduleReservation[];
     tables: ScheduleTable[];
+    /** The event whose bookings are shown. */
+    event?: Event | null;
     matchedDates?: ReadonlySet<string>;
     onSelect: (date: string) => void;
 }
 
-function SchedulePeriodOverview({dates, selectedDate, reservations, tables, matchedDates, onSelect}: SchedulePeriodOverviewProps) {
+function SchedulePeriodOverview({dates, selectedDate, reservations, tables, event, matchedDates, onSelect}: SchedulePeriodOverviewProps) {
     return (
         <Box sx={{overflowX: 'auto', border: '1px solid', borderColor: (theme) => alpha(theme.palette.primary.main, 0.35), borderRadius: '16px'}}>
             <Box sx={{display: 'grid', gridTemplateColumns: 'repeat(7, minmax(105px, 1fr))', minWidth: 735}}>
@@ -24,7 +26,7 @@ function SchedulePeriodOverview({dates, selectedDate, reservations, tables, matc
                     </Typography>
                 ))}
                 {dates.map((date) => {
-                    const metrics = getScheduleMetrics(reservations.filter((reservation) => reservationDate(reservation) === date), tables);
+                    const metrics = getScheduleMetrics(reservations.filter((reservation) => reservationDate(reservation, event) === date), tables);
 
                     return (
                         <Button

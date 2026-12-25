@@ -9,22 +9,18 @@ import {
     DialogTitle, Divider,
     IconButton,
     Stack,
-    SwipeableDrawer,
     Typography,
-    useTheme,
 } from '@mui/material';
-import type {SxProps, Theme} from '@mui/material';
 import {
     AddRounded,
     Close as CloseIcon,
-    CloseRounded,
     SearchOffOutlined,
 } from '@mui/icons-material';
 import {useParams, useLocation} from 'react-router-dom';
 
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
-import {useFilterSheetSlotProps} from '@modules/app/hooks/useFilterSheetSlotProps';
+import FilterSheet from '@modules/app/components/FilterSheet';
 import MobileFilterButton from '@modules/app/components/MobileFilterButton';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import PageLoadError from '@modules/app/components/PageLoadError';
@@ -48,7 +44,7 @@ import {eventBookingDefaults} from '@/utils/operations';
 import {PermissionAction} from '@/utils/permission';
 import type {Reservation, Event} from '@/types/firestore';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
+import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import EventSelector from '@modules/reservations/components/EventSelector';
 import ReservationSearch from '@modules/reservations/components/ReservationSearch';
@@ -61,8 +57,6 @@ import {openEventReservationFloor, openReservationFloorFromDetails} from '@modul
 import RestaurantBookingDialog from '@modules/reservations/schedule/components/RestaurantBookingDialog';
 
 const PAGE_SIZE = 10;
-
-function noopSheetOpen(): void {}
 
 function ReservationsPage(): React.JSX.Element {
     const {
@@ -246,7 +240,6 @@ function ReservationsPage(): React.JSX.Element {
     // and therefore the Drawer — unmounts during loading, both error states and
     // the add/edit dialog routes; drop the open flag in those cases too, so a
     // recovered page does not reopen the sheet and re-engage its focus trap.
-    const theme = useTheme();
     const filtersAvailable = !venuesError && !(isError && !isLoading) && !isLoading && !dialogOpen;
     const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
     const [page, setPage] = useState(1);
@@ -276,8 +269,6 @@ function ReservationsPage(): React.JSX.Element {
     useEffect(() => {
         if (!isMobile || !filtersAvailable) setFiltersSheetOpen(false);
     }, [isMobile, filtersAvailable]);
-
-    const sheetSlotProps = useFilterSheetSlotProps('reservations-filters-sheet', 'reservations-filters-title');
 
     const handleEditReservation = useCallback((id: string) => {
         navigate(`/operations/reservations/${id}/edit${bookingSearch}`);
@@ -496,89 +487,28 @@ function ReservationsPage(): React.JSX.Element {
 
             {/* Mobile filter bottom sheet — the only filter instance at <sm */}
             {isMobile && (
-                <SwipeableDrawer
-                    anchor='bottom'
-                    disableDiscovery
-                    disableSwipeToOpen
-                    open={filtersSheetOpen}
-                    onClose={closeFiltersSheet}
-                    onOpen={noopSheetOpen}
-                    slotProps={sheetSlotProps}
-                >
-                    <Box sx={{bgcolor: 'backgroundSurface', px: 2.5, pt: 2, pb: 2, flexShrink: 0}}>
-                        <Box sx={{display: 'flex', justifyContent: 'center'}}>
-                            <Box
-                                aria-hidden
-                                sx={{
-                                    width: 48,
-                                    height: 5,
-                                    borderRadius: `${theme.shape.borderRadius}px`,
-                                    bgcolor: 'divider',
-                                    mb: 1.5,
-                                }}
+                <FilterSheet title='Reservation Filters' testId='reservations-filters-sheet' open={filtersSheetOpen} onClose={closeFiltersSheet}>
+                    <ReservationSearch
+                        value={searchQuery}
+                        onChange={handleSearchChange}
+                        fullWidth
+                        sheetMode
+                    />
+                    {isGeneralMode && <ReservationWorkDate date={workDate} onChange={handleWorkDateChange} fullWidth />}
+                    {showEventFilter && !isGeneralMode && (
+                        <Box
+                            data-testid='reservations-filter-row'
+                            sx={{display: 'flex', flexDirection: 'row', gap: 1.5, width: '100%', minWidth: 0}}
+                        >
+                            <EventSelector
+                                events={selectorEvents}
+                                selectedEventId={selectedEventId}
+                                onChange={handleEventChange}
+                                native
                             />
                         </Box>
-                        <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
-                            <Typography id='reservations-filters-title' variant='h6' sx={{fontWeight: 700}}>
-                                Reservation Filters
-                            </Typography>
-                            <IconButton
-                                aria-label='Close filters'
-                                onClick={closeFiltersSheet}
-                                sx={{color: 'text.secondary', mt: -0.5, minWidth: 44, minHeight: 44}}
-                            >
-                                <CloseRounded />
-                            </IconButton>
-                        </Stack>
-                    </Box>
-                    <Box
-                        sx={[
-                            {
-                                bgcolor: 'backgroundSurface',
-                                p: 2,
-                                pb: MOBILE_NAV_LIFT_FALLBACK,
-                                overflowY: 'auto',
-                                minHeight: 0,
-                                flex: 1,
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: 1.5,
-                            },
-                            {
-                                bgcolor: 'backgroundSurface',
-                                p: 2,
-                                pb: MOBILE_NAV_LIFT,
-                                overflowY: 'auto',
-                                minHeight: 0,
-                                flex: 1,
-                                display: 'flex',
-                                flexDirection: 'column',
-                                gap: 1.5,
-                            },
-                        ] as SxProps<Theme>}
-                    >
-                        <ReservationSearch
-                            value={searchQuery}
-                            onChange={handleSearchChange}
-                            fullWidth
-                            sheetMode
-                        />
-                        {isGeneralMode && <ReservationWorkDate date={workDate} onChange={handleWorkDateChange} fullWidth />}
-                        {showEventFilter && !isGeneralMode && (
-                            <Box
-                                data-testid='reservations-filter-row'
-                                sx={{display: 'flex', flexDirection: 'row', gap: 1.5, width: '100%', minWidth: 0}}
-                            >
-                                <EventSelector
-                                    events={selectorEvents}
-                                    selectedEventId={selectedEventId}
-                                    onChange={handleEventChange}
-                                    native
-                                />
-                            </Box>
-                        )}
-                    </Box>
-                </SwipeableDrawer>
+                    )}
+                </FilterSheet>
             )}
 
             {/* Event selected — empty reservations */}

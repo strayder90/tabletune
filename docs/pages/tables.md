@@ -73,7 +73,8 @@ breakpoint). Their `data-testid`s, placeholders, labels, and `display` rules (`x
 - Desktop: `EventsTable` on the shared `DataTable` (Venue shows from 900px), with the number of events below it.
 - Selecting an event navigates to `/operations/tables/events/:eventId/manage`.
 - Dedicated states: venue error with retry, event query error with retry, loading header + spinner, no-active-events
-  info banner, and centered empty state.
+  info banner, and centered empty state. A background refresh keeps the loaded events in view; when there is nothing to
+  show yet, the spinner stays until the refresh is done.
 
 ## Page: EventAllTablesPage
 

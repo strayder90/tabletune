@@ -365,7 +365,7 @@ describe('RestaurantFloorPage', () => {
         ];
         renderFloor('/operations/reservations/floor/floor/tables/table/details?date=2026-01-15');
 
-        expect(screen.getByText('Checked In')).toBeInTheDocument();
+        expect(screen.getByText('Checked')).toBeInTheDocument();
         expect(screen.getByText('Reserved')).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', {name: 'Check in'}));

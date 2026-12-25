@@ -1493,14 +1493,11 @@ describe('ReservationsPage — mobile filters sheet', () => {
 
         renderReservationsPage();
         const sheet = await openSheet();
-        const heading = within(sheet).getByRole('heading', {name: 'Reservation Filters'});
         const handle = sheet.querySelector('[aria-hidden="true"]') as HTMLElement;
 
         expect(screen.getByTestId('reservations-filters-open')).toHaveAttribute('aria-expanded', 'true');
         expect(sheet).toHaveAttribute('role', 'dialog');
         expect(sheet).toHaveAccessibleName('Reservation Filters');
-        expect(sheet).toHaveAttribute('aria-labelledby', 'reservations-filters-title');
-        expect(heading).toHaveAttribute('id', 'reservations-filters-title');
         expect(within(sheet).getByRole('button', {name: 'Close filters'})).toBeInTheDocument();
         expect(handle).toHaveStyle({width: '48px', height: '5px', borderRadius: '8px', marginBottom: '12px'});
 

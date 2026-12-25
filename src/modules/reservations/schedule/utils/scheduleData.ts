@@ -1,11 +1,24 @@
 import {bookingInterval, keepsTable} from '@/services/reservation-availability';
 import type {Event, GuestProfile, Reservation, ScheduleReservation, ServiceReservation, Venue} from '@/types/firestore';
 import {DEFAULT_STAY_MS, isGuestPresent, type EventWindow, type VenueHours} from '@/utils/operations';
+import {normalizeSearchText} from '@/utils/search';
 import {addLocalDays, getServiceDayWindow, venueLocalToInstant} from '@/utils/venue-time';
 import type {ScheduleBooking, ScheduleTable} from '@modules/reservations/schedule/types';
 
-export function reservationDate(reservation: ScheduleReservation): string {
-    return reservation.bookingType === 'service' ? reservation.serviceDate : reservation.date.slice(0, 10);
+/**
+ * The day a booking is planned on. An event lasts through the night, so its guests can have the date before or after it:
+ * with `event` those count for the date of the event.
+ */
+export function reservationDate(reservation: ScheduleReservation, event?: Pick<Event, 'id' | 'startDate'> | null): string {
+    if (reservation.bookingType === 'service') return reservation.serviceDate;
+
+    const date = reservation.date.slice(0, 10);
+
+    if (event?.id !== reservation.eventId) return date;
+
+    const eventDate = event.startDate.slice(0, 10);
+
+    return [addLocalDays(eventDate, -1), addLocalDays(eventDate, 1)].includes(date) ? eventDate : date;
 }
 
 export function isCancelled(reservation: ScheduleReservation): boolean {
@@ -28,7 +41,7 @@ export function getServiceDayWindowOrNull(venue: Pick<Venue, 'timeZone' | 'servi
 }
 
 /**
- * The hours the grid shows: those of the event when there is one, otherwise the working hours, widened to fit every booking.
+ * The hours the grid shows: those of the event when there is one, otherwise the working hours, widened to fit every booking of the day.
  * Tables booked for an event that starts after closing time show for its first hour.
  */
 export function getScheduleWindow(
@@ -39,7 +52,7 @@ export function getScheduleWindow(
     let start = event?.start ?? Date.parse(hours?.start ?? venueLocalToInstant(date, '00:00', timeZone, 'earlier'));
     let end = event?.end ?? Date.parse(hours?.end ?? venueLocalToInstant(addLocalDays(date, 1), '00:00', timeZone, 'later'));
 
-    for (const booking of getScheduleBookings(reservations.filter((item) => reservationDate(item) === date), [], false, timeZone)) {
+    for (const booking of getScheduleBookings(reservations, [], false, timeZone)) {
         const from = booking.startsAt;
         const through = booking.endsAt;
 
@@ -59,11 +72,10 @@ export function guestDisplayName(guest: GuestProfile | undefined): string {
 }
 
 export function getGuestSearchMatches(reservations: ScheduleReservation[], guests: GuestProfile[], query: string): Set<string> {
-    const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().trim();
-    const search = normalize(query);
+    const search = normalizeSearchText(query);
 
     if (!search) return new Set();
-    const names = new Map(guests.map((guest) => [guest.id, normalize(guestDisplayName(guest))]));
+    const names = new Map(guests.map((guest) => [guest.id, normalizeSearchText(guestDisplayName(guest))]));
 
     return new Set(reservations.filter((item) => names.get(item.guestId)?.includes(search)).map((item) => item.id));
 }
@@ -127,10 +139,12 @@ export function getEventBlocks(
 }
 
 /** Tables that day-to-day guests keep during an event. Nobody asks them to leave, so they are taken until the event ends. */
-export function getDayToDayBlocks(reservations: ServiceReservation[], guests: GuestProfile[], event: EventWindow): ScheduleBooking[] {
+export function getDayToDayBlocks(reservations: ServiceReservation[], guests: GuestProfile[], event: EventWindow, editable: boolean): ScheduleBooking[] {
     const names = guestNames(guests);
 
-    return reservations.map((reservation) => otherBooking(reservation, names, {start: Date.parse(reservation.startsAt), end: event.end}, 'Day to day'));
+    return reservations.map((reservation) => ({
+        ...otherBooking(reservation, names, {start: Date.parse(reservation.startsAt), end: event.end}, 'Day to day'), editable, arrivalOnly: true,
+    }));
 }
 
 function otherBooking(reservation: ScheduleReservation, names: Map<string, string>, time: EventWindow, bookedFor: string): ScheduleBooking {

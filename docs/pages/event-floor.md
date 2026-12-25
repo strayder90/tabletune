@@ -170,6 +170,10 @@ Standard sticky header using the app-wide pattern. Always visible in all states 
 - Same as desktop minus burger icon (hidden)
 - Recenter button remains accessible
 
+**Search:** a field on the left of Floor 1 / Floor 2, by guest or table name (`findTablesBySearch`). The tables it finds get the
+blinking highlight and the map zooms out to show them. When the match is only on the other floor, the page switches to it.
+A full table name finds just that table; the start of one counts only when no guest matches. It stays filled in when a table is opened.
+
 **Data-testid:** removed (old `event-floor-header` Paper header replaced)
 
 ### Canvas State (when floor map exists)

@@ -31,6 +31,27 @@ describe('ScheduleGrid', () => {
         expect(screen.queryByRole('button', {name: /Ada Lee/})).not.toBeInTheDocument();
     });
 
+    it('opens a booking of the other business that may be adjusted, and moves it to another table at its own time', () => {
+        vi.stubGlobal('DragEvent', MouseEvent);
+        const onEdit = vi.fn();
+        const onMove = vi.fn();
+        try {
+            // It started before the hours that are shown.
+            render(<ScheduleGrid tables={tables} bookings={[{...booking, startsAt: -60 * 60_000, arrivalOnly: true, bookedFor: 'Day to day'}]} windowStart={0} windowEnd={120 * 60_000}
+                timeZone='UTC' now={NaN} intervalMinutes={30} onEdit={onEdit} onMove={onMove} />);
+
+            const card = screen.getByRole('button', {name: /Ada Lee.*Day to day/});
+            fireEvent.click(card);
+            expect(onEdit).toHaveBeenCalledWith('b');
+
+            fireEvent.dragStart(card, {clientY: 0, dataTransfer: {setData: vi.fn(), effectAllowed: 'move'}});
+            fireEvent.drop(screen.getByRole('group', {name: 'T2 schedule'}), {clientY: 45});
+            expect(onMove).toHaveBeenCalledWith({id: 'b', tableId: 't2', startsAt: -60 * 60_000, endsAt: booking.endsAt, arrivalOnly: true});
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     it('sorts table columns naturally and keeps bookings with their table', () => {
         render(<ScheduleGrid tables={[{id: 't10', label: 'T10', capacity: 4}, {id: 't42', label: 'T42', capacity: 4},
             {id: 't2', label: 'T2', capacity: 4}, {id: 't', label: 'T1', capacity: 4}, {id: 'unnamed', label: '', capacity: 4}]}

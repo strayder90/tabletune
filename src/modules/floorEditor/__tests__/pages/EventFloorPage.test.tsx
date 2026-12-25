@@ -622,6 +622,45 @@ describe('EventFloorPage', () => {
         expect(callArg.eventId).toBe('');
     });
 
+    describe('search', () => {
+        const table = (id: string, level: 1 | 2) => ({id, label: id, level, venueId: 'dev-venue-001', floorMapId: mockMap.id});
+
+        beforeEach(() => {
+            mockFloorMapReady();
+            mockUseResolveFloorMapId.mockReturnValue({data: {...mockMap, secondLevel: {}}, isLoading: false, isError: false, error: null});
+            mockUseTablesByFloorMap.mockReturnValue({data: [table('T1', 1), table('T2', 1), table('T3', 2)]});
+            mockUseGuestsByOrganization.mockReturnValue({data: [{id: 'guest-001', firstName: 'Ada', lastName: 'Lee'}]});
+        });
+
+        function searchFor(text: string) {
+            fireEvent.change(screen.getByPlaceholderText('Search for guests...'), {target: {value: text}});
+
+            return MockFloorCanvas.mock.calls.at(-1)?.[0].highlightedTableIds;
+        }
+
+        test('highlights the table of a guest, but not the one that guest has left', () => {
+            mockUseReservationsByEvent.mockReturnValue({data: [makeReservation('now', 'confirmed', 'T2'), makeReservation('before', 'completed', 'T1')]});
+            render(renderTree());
+
+            expect(searchFor('ada')).toEqual(['T2']);
+            expect(mockNavigate).not.toHaveBeenCalled();
+        });
+
+        test('switches to the other floor when the match is only there', () => {
+            render(renderTree());
+
+            expect(searchFor('T3')).toEqual(['T3']);
+            expect(mockNavigate).toHaveBeenCalledWith(expect.objectContaining({search: '?level=2'}), expect.anything());
+        });
+
+        test('says when nothing matches', () => {
+            render(renderTree());
+
+            expect(searchFor('nobody')).toEqual([]);
+            expect(screen.getByRole('status')).toHaveTextContent('No table found');
+        });
+    });
+
     test('clears highlight when highlighted table is clicked', async () => {
         mockUseSearchParams.mockReturnValue([new URLSearchParams('highlight=table-001'), vi.fn()]);
 

@@ -1,0 +1,54 @@
+import {alpha, Box, ButtonBase, Stack, Typography} from '@mui/material';
+import {GroupRounded, TableRestaurantOutlined} from '@mui/icons-material';
+
+import CardMeta from '@modules/app/components/CardMeta';
+import ReservationStatusPill from '@modules/reservations/components/ReservationStatusPill';
+import ReservationTagChip from '@modules/reservations/components/ReservationTagChip';
+import type {ScheduleRow} from '@modules/reservations/schedule/utils/scheduleRows';
+import {reservationStatusStyle} from '@modules/reservations/types';
+
+interface ScheduleReservationRowProps {
+    row: ScheduleRow;
+    /** Opens the reservation; without it the row is only for reading. */
+    onClick?: () => void;
+    /** Off in a list of reservations that all have no table. */
+    showTable?: boolean;
+}
+
+/** One reservation in a list of the day. */
+function ScheduleReservationRow({row: {reservation, guestName, time, tableLabel}, onClick, showTable = true}: ScheduleReservationRowProps) {
+    const {guestsCount, status, bookingType, tag} = reservation;
+    const {dot: color} = reservationStatusStyle(status, bookingType);
+    const noun = guestsCount === 1 ? 'guest' : 'guests';
+
+    return (
+        <ButtonBase
+            onClick={onClick}
+            disabled={!onClick}
+            aria-label={`${guestName}, ${guestsCount} ${noun}, ${time}`}
+            sx={{
+                width: '100%', gap: 1.5, py: 1.25, pl: 2, pr: 1.5, textAlign: 'left', borderRadius: '14px', border: 1, borderColor: 'borderPrimary',
+                bgcolor: 'glassBackground', boxShadow: `inset 4px 0 0 ${color}`, transition: 'border-color 200ms ease, background-color 200ms ease',
+                '&:hover, &:focus-visible': {borderColor: color, bgcolor: alpha(color, 0.1)},
+            }}
+        >
+            <Typography sx={{width: 46, flexShrink: 0, fontWeight: 700}}>{time}</Typography>
+            <Stack spacing={0.5} sx={{flex: 1, minWidth: 0}}>
+                <Typography noWrap sx={{fontWeight: 600}}>{guestName}</Typography>
+                <Stack direction='row' useFlexGap sx={{flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5}}>
+                    <CardMeta Icon={GroupRounded}>
+                        {/* The smallest phones have no room for the word; without it guests and table stay on one line. */}
+                        {guestsCount}<Box component='span' sx={{'@media (max-width: 345px)': {display: 'none'}}}> {noun}</Box>
+                    </CardMeta>
+                    {showTable && <CardMeta Icon={TableRestaurantOutlined}>
+                        {tableLabel ?? <Box component='span' sx={{color: 'warning.main'}}>No table</Box>}
+                    </CardMeta>}
+                    {tag && <ReservationTagChip tag={tag} />}
+                </Stack>
+            </Stack>
+            <ReservationStatusPill status={status} bookingType={bookingType} />
+        </ButtonBase>
+    );
+}
+
+export default ScheduleReservationRow;

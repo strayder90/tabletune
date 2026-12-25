@@ -12,11 +12,18 @@ interface SearchInputProps {
     placeholder: string;
     testId?: string;
     fullWidth?: boolean;
+    /** A smaller field, for a row it shares with other controls. */
+    dense?: boolean;
     inputRef?: Ref<HTMLInputElement>;
     sx?: SxProps<Theme>;
 }
 
-function SearchInput({value, onChange, placeholder, testId, fullWidth, inputRef, sx}: SearchInputProps) {
+const denseStyles = {
+    '& .MuiOutlinedInput-root': {height: 36, pl: 1.25, borderRadius: '12px'},
+    '& .MuiInputBase-input': {fontSize: '13px', pr: 0.75, textOverflow: 'ellipsis'},
+};
+
+function SearchInput({value, onChange, placeholder, testId, fullWidth, dense, inputRef, sx}: SearchInputProps) {
     const theme = useTheme();
 
     return (
@@ -28,12 +35,12 @@ function SearchInput({value, onChange, placeholder, testId, fullWidth, inputRef,
             fullWidth={fullWidth}
             inputRef={inputRef}
             data-testid={testId}
-            sx={[searchFieldStyles(theme), ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}
+            sx={[searchFieldStyles(theme), dense && denseStyles, ...(Array.isArray(sx) ? sx : sx ? [sx] : [])]}
             slotProps={{
                 input: {
                     startAdornment: (
                         <InputAdornment position='start'>
-                            <SearchRounded sx={{fontSize: '18px', color: theme.palette.textMuted, mr: 1.5}} />
+                            <SearchRounded sx={{fontSize: '18px', color: theme.palette.textMuted, mr: dense ? 0 : 1.5}} />
                         </InputAdornment>
                     ),
                     endAdornment: renderClearSearchAdornment(value, onChange, theme),

@@ -2376,7 +2376,6 @@ describe('StaffPage', () => {
                 const dialog = screen.getByRole('dialog');
                 expect(dialog).toBe(sheet);
                 expect(dialog).toHaveAccessibleName('Staff Filters');
-                expect(dialog).toHaveAttribute('aria-labelledby', 'staff-filters-title');
             });
         });
 

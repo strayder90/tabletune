@@ -1997,7 +1997,7 @@ describe('EventAllTablesPage', () => {
         });
         rerender(componentTree());
 
-        expect(screen.getByText('Checked In')).toBeInTheDocument();
+        expect(screen.getByText('Checked')).toBeInTheDocument();
         // Check hides itself once the reservation is checked in.
         expect(screen.queryByRole('button', {name: /^check$/i})).not.toBeInTheDocument();
     });

@@ -354,7 +354,7 @@ shell. Page-specific header values:
 
 ### Mobile filter sheet (<600px)
 
-Tapping **Filters** opens a `SwipeableDrawer` anchored to the bottom (`role="dialog"`, labelled by the visible
+Tapping **Filters** opens the shared `FilterSheet`, a `SwipeableDrawer` anchored to the bottom (`role="dialog"`, labelled by the visible
 "Reservation Filters" heading, `data-testid="reservations-filters-sheet"`) above the page content. Chrome consists of a
 drag handle, title, and a "Close filters" icon button; the backdrop, Escape, and close button all dismiss it. Only the open state is
 page-local: closing the sheet keeps the current `searchQuery` and `selectedEventId`. The open flag resets whenever the
@@ -808,7 +808,7 @@ This is an illustrative map of the stored status values and verified write paths
 stateDiagram-v2
     state "Waiting" as waiting
     state "Confirmed" as confirmed
-    state "Checked In" as checked_in
+    state "Checked" as checked_in
     state "Pending / Arrived" as other_active
     state "Completed / Cancelled / No Show" as terminal
     state "Status write (no validator)" as write

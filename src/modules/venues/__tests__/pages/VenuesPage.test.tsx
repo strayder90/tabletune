@@ -186,6 +186,22 @@ describe('VenuesPage', () => {
         expect(screen.queryByRole('button', {name: /Add Venue/i})).not.toBeInTheDocument();
     });
 
+    test('keeps the loaded venues in view while they refresh in the background', () => {
+        mockUseVenuesQuery.mockReturnValue({
+            venues: [makeVenue('v1', 'Club A')],
+            isLoading: false,
+            isFetching: true,
+            error: null,
+            refetch: vi.fn(),
+        });
+        mockUseSelectVenue.mockReturnValue(vi.fn());
+
+        renderComponent();
+
+        expect(screen.getAllByText('Club A').length).toBeGreaterThan(0);
+        expect(screen.queryByLabelText('Loading venues')).not.toBeInTheDocument();
+    });
+
     test('renders error state and refetches when Retry is clicked', () => {
         const refetch = vi.fn();
         mockUseVenuesQuery.mockReturnValue({

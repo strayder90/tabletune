@@ -58,7 +58,7 @@ export const STATUS_STYLE: Record<string, {dot: string; label: string}> = {
     pending: {dot: '#F59E0B', label: 'Pending'},
     confirmed: {dot: '#F59E0B', label: 'Pending'},
     arrived: {dot: '#F59E0B', label: 'Pending'},
-    checked_in: {dot: '#10B981', label: 'Checked In'},
+    checked_in: {dot: '#10B981', label: 'Checked'},
     waiting: {dot: '#8B5CF6', label: 'Waiting'},
     cancelled: {dot: '#9E9E9E', label: 'Cancelled'},
     completed: {dot: '#6B7280', label: 'Completed'},

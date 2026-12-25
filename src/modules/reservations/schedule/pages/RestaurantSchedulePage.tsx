@@ -1,5 +1,5 @@
 import {useEffect, useMemo, useState} from 'react';
-import {Box, Button, CircularProgress, Container, Stack, Typography} from '@mui/material';
+import {Box, Button, CircularProgress, Container, Stack, Typography, useMediaQuery, useTheme} from '@mui/material';
 import {CalendarMonthRounded} from '@mui/icons-material';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 
@@ -37,7 +37,7 @@ import {selectUser} from '@redux/authentication/authenticationSelectors';
 import type {OperationsTab} from '@redux/reservations/ReservationsSlice';
 import {PermissionAction} from '@/utils/permission';
 import {getCurrentWorkDate, getVenueOperatingStatus, getVenueToday, instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
-import type {Reservation, ScheduleReservation, ServiceReservation} from '@/types/firestore';
+import type {Reservation, ScheduleReservation} from '@/types/firestore';
 import ScheduleToolbar from '@modules/reservations/schedule/components/ScheduleToolbar';
 import type {ScheduleFilters} from '@modules/reservations/schedule/components/ScheduleToolbar';
 import ScheduleGrid from '@modules/reservations/schedule/components/ScheduleGrid';
@@ -45,13 +45,15 @@ import ScheduleAssignmentPicker from '@modules/reservations/schedule/components/
 import ScheduleGuestsDialog from '@modules/reservations/schedule/components/ScheduleGuestsDialog';
 import ScheduleReservationsDialog from '@modules/reservations/schedule/components/ScheduleReservationsDialog';
 import ScheduleSummary from '@modules/reservations/schedule/components/ScheduleSummary';
+import SchedulePhoneDay from '@modules/reservations/schedule/components/SchedulePhoneDay';
+import SchedulePhoneFilters from '@modules/reservations/schedule/components/SchedulePhoneFilters';
 import SchedulePeriodOverview from '@modules/reservations/schedule/components/SchedulePeriodOverview';
 import ScheduleReservationEditor from '@modules/reservations/schedule/components/ScheduleReservationEditor';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 import {buildReservationDisplayData} from '@modules/reservations/types';
 import {ACTIVE_RESERVATION_STATUSES, keepsTable} from '@/services/reservation-availability';
-import type {RestaurantEditorDraft, RestaurantEditorReturn, ScheduleMove} from '@modules/reservations/schedule/types';
+import type {ScheduleMove} from '@modules/reservations/schedule/types';
 import {
     getDayToDayBlocks, getEventBlocks, getGuestSearchMatches, getScheduleBookings, getScheduleMetrics, getScheduleWindow, getServiceDayWindowOrNull,
     guestDisplayName, isScheduleVisible, reservationDate,
@@ -63,23 +65,23 @@ import type {ScheduleView} from '@modules/reservations/schedule/utils/scheduleLa
 function RestaurantSchedulePage() {
     const navigate = useNavigate();
     const location = useLocation();
-    const routeState = location.state as {restaurantEditor?: RestaurantEditorReturn; restaurantScheduleDate?: string; assignmentSuccess?: boolean} | null;
-    const returning = routeState?.restaurantEditor;
+    const routeState = location.state as {restaurantScheduleDate?: string; assignmentSuccess?: boolean} | null;
     const {isDrawerOpen, toggleDrawer} = useDrawer();
     const handleMobileNavChange = useMobileNavHandler();
     const active = useActiveVenue();
     const venueQuery = useVenue(active.id);
     const venue = venueQuery.data;
     const floor = useActiveFloorMap(active.id, active.organizationId);
-    const [editor, setEditor] = useState<ServiceReservation | 'new' | null>(() => returning ? returning.reservation ?? 'new' : null);
-    const [eventForm, setEventForm] = useState<{eventId: string; reservation?: Reservation} | null>(null);
+    const [isAdding, setIsAdding] = useState(false);
+    /** Event that is getting a new booking. */
+    const [addingToEvent, setAddingToEvent] = useState<string | null>(null);
     const [detailId, setDetailId] = useState<string | null>(null);
     const mode = useReservationMode();
     const {now} = mode;
     // The start of an event never pulls an open booking away.
-    const operations = useOperationsTab(mode, Boolean(editor || eventForm || detailId));
-    // The editor is only for restaurant bookings; a draft can return here from the floor after the event started.
-    const activeEvent = operations.tab === 'event' && editor === null ? operations.event : null;
+    const operations = useOperationsTab(mode, Boolean(isAdding || addingToEvent || detailId));
+    // The editor is only for restaurant bookings.
+    const activeEvent = operations.tab === 'event' && !isAdding ? operations.event : null;
     const eventFloor = useEventFloorMap(activeEvent?.floorMapSnapshotId);
     const eventFloorId = eventFloor.isLoading ? null : eventFloor.data?.originalFloorMapId ?? activeEvent?.floorMapSnapshotId;
     const eventMap = useFloorMap(activeEvent ? eventFloorId : undefined);
@@ -96,7 +98,7 @@ function RestaurantSchedulePage() {
     const user = useAppSelector(selectUser);
     const update = useUpdateServiceReservation();
     const updateEvent = useUpdateReservation();
-    const [selectedDate, setSelectedDate] = useState<string | null>(() => returning?.draft.date ?? routeState?.restaurantScheduleDate ?? null);
+    const [selectedDate, setSelectedDate] = useState<string | null>(() => routeState?.restaurantScheduleDate ?? null);
     // A date chosen on one tab means nothing on the other, also when the clock changes the tab.
     const [dateTab, setDateTab] = useState<OperationsTab | null>(null);
 
@@ -106,10 +108,13 @@ function RestaurantSchedulePage() {
         if (dateTab !== null) setSelectedDate(null);
     }
 
-    const [view, setView] = useState<ScheduleView>('day');
+    // The grid needs a wide screen; phones get the day as a list, without its views and filters.
+    const isPhone = useMediaQuery(useTheme().breakpoints.down('sm'));
+    const [gridView, setView] = useState<ScheduleView>('day');
+    const view = isPhone ? 'day' : gridView;
     const [intervalMinutes, setIntervalMinutes] = useState(30);
-    const [filters, setFilters] = useState<ScheduleFilters>({status: 'all'});
-    const [restoredDraft, setRestoredDraft] = useState(() => returning?.draft);
+    const [gridFilters, setFilters] = useState<ScheduleFilters>({status: 'all'});
+    const filters: ScheduleFilters = isPhone ? {status: 'all'} : gridFilters;
     const [message, setMessage] = useState<{severity: 'success' | 'error' | 'info'; text: string} | null>(
         () => routeState?.assignmentSuccess ? {severity: 'success', text: 'Table assigned.'} : null
     );
@@ -131,13 +136,16 @@ function RestaurantSchedulePage() {
     const today = getVenueToday(timeZone, new Date(now));
     const serviceToday = useMemo(() => getCurrentWorkDate(venue, now), [venue, now]);
     const eventDate = activeEvent?.startDate.slice(0, 10);
-    const date = selectedDate ?? eventDate ?? serviceToday;
+    const defaultDate = eventDate ?? serviceToday;
+    const date = selectedDate ?? defaultDate;
+    const isCurrentDay = date === serviceToday || date === today;
     const dates = useMemo(() => schedulePeriodDates(date, view), [date, view]);
-    const reservationsQuery = useScheduleReservations(active.organizationId, active.id, dates[0]!,
-        // An event that starts after midnight has its guests on the next date.
-        activeEvent ? dates[dates.length - 1]! : shiftScheduleDate(dates[dates.length - 1]!, 1),
+    const reservationsQuery = useScheduleReservations(active.organizationId, active.id,
+        // The guests of a night can have the next date, and those of an event also the one before.
+        activeEvent ? shiftScheduleDate(dates[0]!, -1) : dates[0]!, shiftScheduleDate(dates[dates.length - 1]!, 1),
         {refetchInterval: 30_000, enabled: mode.isResolved && !mode.error,
             context: activeEvent ? {kind: 'event', eventId: activeEvent.id} : undefined});
+    const dateOf = (item: ScheduleReservation) => reservationDate(item, activeEvent);
     const events = useEventsByVenue(active.id, active.organizationId);
     const eventNight = (id: string) => {
         const event = events.data?.find((item) => item.id === id);
@@ -145,7 +153,7 @@ function RestaurantSchedulePage() {
         return event ? getEventNight(event, mode.hours) : null;
     };
     const dayToDayHolds = useDayToDayHolds(activeEvent);
-    const reservations = (reservationsQuery.data ?? []).filter((item) => isScheduleVisible(item) && dates.includes(reservationDate(item)) &&
+    const reservations = (reservationsQuery.data ?? []).filter((item) => isScheduleVisible(item) && dates.includes(dateOf(item)) &&
         (activeEvent ? item.bookingType !== 'service' && item.eventId === activeEvent.id : item.bookingType === 'service'));
     const allTables = (activeEvent ? eventSnapshot?.tables : undefined) ?? tableQuery.data ?? [];
     const hasSecondLevel = Boolean(activeEvent ? eventSnapshot ? eventSnapshot.secondLevel : !eventFloor.data?.canvasData && eventMap.data?.secondLevel : floor.data?.secondLevel);
@@ -159,17 +167,17 @@ function RestaurantSchedulePage() {
 
         return status === filters.status;
     });
-    const day = filtered.filter((item) => reservationDate(item) === date);
+    const day = filtered.filter((item) => dateOf(item) === date);
     const eventWindow = activeEvent && date === eventDate ? getEventWindow(activeEvent, mode.hours) : null;
     // The other business uses the same tables, so its bookings show too.
-    const otherBookings = activeEvent ? eventWindow ? getDayToDayBlocks(dayToDayHolds, guests, eventWindow) : []
+    const otherBookings = activeEvent ? eventWindow ? getDayToDayBlocks(dayToDayHolds, guests, eventWindow, canMove) : []
         : getEventBlocks((reservationsQuery.data ?? []).filter((item): item is Reservation => item.bookingType !== 'service' && eventNight(item.eventId) === date),
             events.data ?? [], guests, mode.hours, now);
     const bookings = getScheduleBookings(day, guests, configuredZone && canMove, timeZone, {venue: mode.hours, now})
         .map((booking) => ({...booking, editable: booking.editable && tables.some((table) => table.id === booking.tableId)}));
     const bookedTableIds = new Set([
         ...otherBookings,
-        ...reservations.filter((item) => reservationDate(item) === date && ACTIVE_RESERVATION_STATUSES.includes(item.status) &&
+        ...reservations.filter((item) => dateOf(item) === date && ACTIVE_RESERVATION_STATUSES.includes(item.status) &&
             (date < serviceToday || keepsTable(item, mode.hours, now, activeEvent))),
     ].map((item) => item.tableId));
     const shownOthers = otherBookings.filter((item) => filters.status === 'all' || filters.status === (item.status === 'checked_in' ? 'occupied' : 'reserved'));
@@ -180,7 +188,7 @@ function RestaurantSchedulePage() {
         !item.tableId && ACTIVE_RESERVATION_STATUSES.includes(item.status);
     const unplacedEvents = day.filter((item) => item.bookingType !== 'service' && !isUnassignedEvent(item) &&
         (!item.tableId || !tableIds.has(item.tableId) || !bookings.some((booking) => booking.id === item.id)));
-    const unplaced = reservations.filter((item) => reservationDate(item) === date && ACTIVE_RESERVATION_STATUSES.includes(item.status) &&
+    const unplaced = reservations.filter((item) => dateOf(item) === date && ACTIVE_RESERVATION_STATUSES.includes(item.status) &&
         (item.bookingType === 'service' ? !item.tableId || !tableIds.has(item.tableId) : isUnassignedEvent(item))).map((item) => ({
             id: item.id,
             guestName: guestDisplayName(guests.find((guest) => guest.id === item.guestId)),
@@ -193,11 +201,11 @@ function RestaurantSchedulePage() {
     const otherLevel: FloorLevel = level === 1 ? 2 : 1;
     const otherLevelIds = new Set(tablesAtLevel(allTables, otherLevel).map((table) => table.id));
     const otherLevelMatches = hasSecondLevel ? bookings.filter((booking) => matchedIds.has(booking.id) && booking.tableId && otherLevelIds.has(booking.tableId)).length : 0;
-    const matchedDates = new Set(reservations.filter((item) => matchedIds.has(item.id)).map(reservationDate));
+    const matchedDates = new Set(reservations.filter((item) => matchedIds.has(item.id)).map(dateOf));
     const windowRange = venue ? getScheduleWindow({...venue, timeZone}, date, day, timeZone, eventWindow, otherBookings) : null;
     const serviceWindow = venue ? getServiceDayWindowOrNull({...venue, timeZone}, date) : null;
     // The cards below the grid and their dialogs ignore the status filter of the grid.
-    const dayReservations = reservations.filter((item) => reservationDate(item) === date);
+    const dayReservations = reservations.filter((item) => dateOf(item) === date);
     const defaultStart = windowRange ? defaultBookingStart(serviceWindow, date, timeZone, now) : null;
     const metrics = getScheduleMetrics(dayReservations, allTables, otherBookings);
     const dateLabel = formatScheduleDate(date, {weekday: 'long', day: 'numeric', month: 'short', year: 'numeric'});
@@ -206,7 +214,7 @@ function RestaurantSchedulePage() {
     const operators = [...new Map([...(users.data ?? []), ...(owner.data ? [owner.data] : [])]
         .filter((person) => person.id === active.ownerId || person.id === user?.uid || person.venueIds?.includes(active.id ?? ''))
         .map((person) => [person.id, {id: person.id, label: `${person.firstName} ${person.lastName}`.trim() || person.email}])).values()];
-    const selectedDetail = reservations.find((item) => item.id === detailId && reservationDate(item) === date);
+    const selectedDetail = reservations.find((item) => item.id === detailId && dateOf(item) === date) ?? dayToDayHolds.find((item) => item.id === detailId);
     const assignedToActiveFloor = Boolean(selectedDetail?.bookingType === 'service' && selectedDetail.tableId &&
         allTables.some((table) => table.id === selectedDetail.tableId));
     const detail = selectedDetail ? buildReservationDisplayData(selectedDetail, new Map(guests.map((guest) => [guest.id, guest])),
@@ -243,21 +251,6 @@ function RestaurantSchedulePage() {
 
         if (canUpdate) setDetailId(id);
         else if (reservation) assignTable(reservation);
-    }
-
-    function editSelected() {
-        if (!selectedDetail) return;
-
-        setDetailId(null);
-
-        if (selectedDetail.bookingType !== 'service') {
-            setEventForm({eventId: selectedDetail.eventId, reservation: selectedDetail});
-
-            return;
-        }
-
-        setRestoredDraft(undefined);
-        setEditor(selectedDetail);
     }
 
     function viewAssignedTable() {
@@ -305,38 +298,13 @@ function RestaurantSchedulePage() {
         }
     }
 
-    function handleDeleted() {
-        setMessage({severity: 'success', text: 'Reservation deleted.'});
-    }
-
     function openNew() {
         if (activeEvent) {
-            setEventForm({eventId: activeEvent.id});
+            setAddingToEvent(activeEvent.id);
 
             return;
         }
-        setRestoredDraft(undefined);
-        setEditor('new');
-    }
-
-    function closeEditor() {
-        setEditor(null);
-        setRestoredDraft(undefined);
-
-        if (returning) navigate(location.pathname + location.search, {replace: true, state: null});
-    }
-
-    function pickTable(draft: RestaurantEditorDraft, startsAt: string, endsAt: string) {
-        if (!floor.data || !active.id || !active.organizationId || !editor) return;
-
-        const reservation = editor === 'new' ? undefined : editor;
-        const restaurantEditor = {reservation, draft};
-        // Keep the draft in the previous history entry for the browser Back action.
-        navigate(location.pathname + location.search, {replace: true, state: {restaurantEditor}});
-        navigate(`/operations/reservations/floor/${floor.data.id}?date=${encodeURIComponent(draft.date)}${hasSecondLevel ? `&level=${level}` : ''}`, {
-            state: {restaurantAssignment: {...restaurantEditor, organizationId: active.organizationId,
-                venueId: active.id, floorId: floor.data.id, startsAt, endsAt}},
-        });
+        setIsAdding(true);
     }
 
     async function moveBooking(move: ScheduleMove) {
@@ -344,7 +312,7 @@ function RestaurantSchedulePage() {
 
         if (!canMove) return;
 
-        const source = reservations.find((item) => item.id === move.id);
+        const source = [...reservations, ...dayToDayHolds].find((item) => item.id === move.id);
 
         if (!source || !tables.some((table) => table.id === move.tableId)) {
             setMessage({severity: 'error', text: 'Select a table on the active floor.'});
@@ -353,7 +321,12 @@ function RestaurantSchedulePage() {
         }
 
         try {
-            if (activeEvent && source.bookingType !== 'service' && source.eventId === activeEvent.id) {
+            if (activeEvent && source.bookingType === 'service') {
+                // Day-to-day guests who stay during the event keep their own time.
+                if (source.tableId === move.tableId) return;
+
+                await update.mutateAsync({reservationId: move.id, data: {tableId: move.tableId}});
+            } else if (activeEvent && source.bookingType !== 'service' && source.eventId === activeEvent.id) {
                 const {date: bookingDate, time} = instantToVenueParts(new Date(move.startsAt).toISOString(), timeZone);
 
                 await updateEvent.mutateAsync({reservationId: move.id, data: {tableId: move.tableId, date: bookingDate, time}});
@@ -374,8 +347,17 @@ function RestaurantSchedulePage() {
         venueQuery.isLoading || (!activeEvent && floor.isLoading) || tableQuery.isLoading || reservationsQuery.isLoading || guestQuery.isLoading));
     const failed = mode.error || venueQuery.isError || (!activeEvent && floor.isError) || tableQuery.isError ||
         reservationsQuery.isError || guestQuery.isError;
-    // They stay while the other half loads, so their highlight can slide across.
+    // The tabs and the filter sheet stay while other bookings load: a highlight can slide across and the sheet stays open.
     const showsTabs = Boolean(venue) && mode.isResolved && !failed;
+
+    const notices = <>
+        {message?.severity === 'error' && <ErrorBanner message={message.text} onClose={() => setMessage(null)} resetKey={message} />}
+        {message?.severity === 'info' && <AppBanner severity='info' onClose={() => setMessage(null)}>{message.text}</AppBanner>}
+    </>;
+    const hasFloorMap = Boolean(activeEvent ? eventFloorId : floor.data);
+    const floorMapNotice = !hasFloorMap && <AppBanner severity='info' action={<BannerLinkButton to='/floor-maps' resource='floors'>Floors</BannerLinkButton>}>
+        {isPhone ? 'Activate a floor map to assign tables.' : 'Activate a floor map to display table columns.'}
+    </AppBanner>;
 
     return (
         <PageShell>
@@ -390,6 +372,8 @@ function RestaurantSchedulePage() {
                         Using the device timezone ({timeZone}). Set the venue timezone to keep booking times consistent across devices.
                     </AppBanner>}
                     {showsTabs && <OperationsTabs mode={mode} operations={operations} onChange={() => setMessage(null)} />}
+                    {showsTabs && isPhone && <SchedulePhoneFilters date={date} onDate={selectDate} search={guestSearch} onSearch={setGuestSearch}
+                        onCreate={canCreate && !loading ? openNew : undefined} />}
                     {loading ? <Box sx={{display: 'grid', placeItems: 'center', py: 8}}><CircularProgress /></Box> : failed ? (
                         <AppBanner severity='error' action={<Button color='inherit' onClick={() => {
                             mode.retry();
@@ -403,76 +387,85 @@ function RestaurantSchedulePage() {
                         <AppBanner severity='info'>Select a venue to view its schedule.</AppBanner>
                     ) : (
                         <>
-                            <Box sx={{border: 1, borderColor: 'glassBorder', borderRadius: '20px', bgcolor: 'backgroundSurface', overflow: 'hidden'}}>
-                                <Stack spacing={2} sx={{p: {xs: 1.5, md: 2}}}>
-                                    <ScheduleToolbar view={view} date={date} filters={filters} canCreate={canCreate}
-                                        intervalMinutes={intervalMinutes} onInterval={setIntervalMinutes}
-                                        onView={setView} onDate={selectDate} onShift={(direction) => selectDate(shiftSchedulePeriod(date, view, direction))}
-                                        onToday={() => { setSelectedDate(activeEvent ? serviceToday : null); setMessage(null); }} onFilters={setFilters} onCreate={openNew}
-                                        levels={hasSecondLevel ? {level, onChange: setLevel} : undefined} />
-                                    {message?.severity === 'error' && <ErrorBanner message={message.text} onClose={() => setMessage(null)} resetKey={message} />}
-                                    {message?.severity === 'info' && <AppBanner severity='info' onClose={() => setMessage(null)}>{message.text}</AppBanner>}
-                                    {/* Equal outer columns keep the button in the true centre; a tablet has no room for all three in one row. */}
-                                    <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', sm: '1fr auto', md: '1fr auto 1fr'}, gap: 1.5, alignItems: 'center'}}>
-                                        <Stack direction='row' spacing={1.5} sx={{alignItems: 'center'}}>
-                                            <CalendarMonthRounded sx={{fontSize: 30, color: 'primary.main'}} />
-                                            <Typography variant='h6' component='h2' sx={{fontWeight: 700, fontSize: {xs: '1.125rem', sm: '1.375rem'}, whiteSpace: {md: 'nowrap'}}}>
-                                                {dateLabel}
-                                            </Typography>
-                                        </Stack>
-                                        {view === 'day' && unplaced.length > 0 && (
-                                            <Box sx={{display: 'grid', justifyContent: {sm: 'center'}, gridRow: {sm: 2, md: 1}, gridColumn: {sm: '1 / -1', md: 2}}}>
-                                                <ScheduleAssignmentPicker bookings={unplaced} matchedIds={matchedIds} disabled={!canMove} onSelect={openUnassigned} />
-                                            </Box>
-                                        )}
-                                        <SearchInput value={guestSearch} onChange={setGuestSearch} placeholder='Search guest name...'
-                                            sx={{width: {xs: '100%', sm: 260}, gridColumn: {sm: 2, md: 3}, justifySelf: 'end'}} />
-                                    </Box>
-                                    {guestSearch.trim() && <Box role='status'
-                                        sx={{position: 'absolute', width: 1, height: 1, p: 0, m: -1, overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap'}}>
-                                            {matchedIds.size} matching reservations{unplaced.some((item) => matchedIds.has(item.id)) ? ' · Includes reservations awaiting assignment' : ''}
-                                    </Box>}
-                                    {view === 'day' ? (
-                                        <>
-                                            {otherLevelMatches > 0 && <AppBanner severity='info' role='status'
-                                                action={<Button color='inherit' onClick={() => setLevel(otherLevel)}>Show floor {otherLevel}</Button>}>
-                                                {otherLevelMatches} {otherLevelMatches === 1 ? 'match' : 'matches'} on Floor {otherLevel}
-                                            </AppBanner>}
-                                            {!(activeEvent ? eventFloorId : floor.data) && <AppBanner severity='info' action={<BannerLinkButton to='/floor-maps' resource='floors'>Floors</BannerLinkButton>}>
-                                                Activate a floor map to display table columns.
-                                            </AppBanner>}
-                                            {windowRange && visibleTables.length > 0 && (
-                                                <Box sx={{height: {xs: 440, md: 'clamp(380px, 55vh, 680px)'}, display: 'flex', minWidth: 0}}>
-                                                    <ScheduleGrid tables={visibleTables} bookings={[...bookings, ...shownOthers]} windowStart={windowRange.start}
-                                                        windowEnd={windowRange.end} timeZone={timeZone}
-                                                        now={date === serviceToday || date === today ? now : NaN} intervalMinutes={intervalMinutes}
-                                                        matchedIds={matchedIds}
-                                                        onEdit={canUpdate ? setDetailId : undefined} onMove={(move) => { void moveBooking(move); }} />
+                            {isPhone ? <>
+                                {notices}
+                                {floorMapNotice}
+                                <SchedulePhoneDay date={date} dateLabel={dateLabel} now={isCurrentDay ? now : NaN} reservations={dayReservations}
+                                    unassignedIds={new Set(unplaced.map(({id}) => id))} matchedIds={guestSearch.trim() ? matchedIds : undefined}
+                                    guests={guests} tables={allTables} timeZone={timeZone} onClearSearch={() => setGuestSearch('')}
+                                    onToday={date === defaultDate ? undefined : () => { setSelectedDate(null); setMessage(null); }}
+                                    onOpen={canUpdate ? setDetailId : undefined}
+                                    onOpenUnassigned={canUpdate || (canMove && hasFloorMap) ? openUnassigned : undefined} />
+                            </> : <>
+                                <Box sx={{border: 1, borderColor: 'glassBorder', borderRadius: '20px', bgcolor: 'backgroundSurface', overflow: 'hidden'}}>
+                                    <Stack spacing={2} sx={{p: {xs: 1.5, md: 2}}}>
+                                        <ScheduleToolbar view={view} date={date} filters={filters} canCreate={canCreate}
+                                            intervalMinutes={intervalMinutes} onInterval={setIntervalMinutes}
+                                            onView={setView} onDate={selectDate} onShift={(direction) => selectDate(shiftSchedulePeriod(date, view, direction))}
+                                            onToday={() => { setSelectedDate(activeEvent ? serviceToday : null); setMessage(null); }} onFilters={setFilters} onCreate={openNew}
+                                            levels={hasSecondLevel ? {level, onChange: setLevel} : undefined} />
+                                        {notices}
+                                        {/* Equal outer columns keep the button in the true centre; a tablet has no room for all three in one row. */}
+                                        <Box sx={{display: 'grid', gridTemplateColumns: {xs: '1fr', sm: '1fr auto', md: '1fr auto 1fr'}, gap: 1.5, alignItems: 'center'}}>
+                                            <Stack direction='row' spacing={1.5} sx={{alignItems: 'center'}}>
+                                                <CalendarMonthRounded sx={{fontSize: 30, color: 'primary.main'}} />
+                                                <Typography variant='h6' component='h2' sx={{fontWeight: 700, fontSize: {xs: '1.125rem', sm: '1.375rem'}, whiteSpace: {md: 'nowrap'}}}>
+                                                    {dateLabel}
+                                                </Typography>
+                                            </Stack>
+                                            {view === 'day' && unplaced.length > 0 && (
+                                                <Box sx={{display: 'grid', justifyContent: {sm: 'center'}, gridRow: {sm: 2, md: 1}, gridColumn: {sm: '1 / -1', md: 2}}}>
+                                                    <ScheduleAssignmentPicker bookings={unplaced} matchedIds={matchedIds} disabled={!canMove} onSelect={openUnassigned} />
                                                 </Box>
                                             )}
-                                            {unplacedEvents.length > 0 && <AppBanner severity='info'>
-                                                Event reservations without a visible table or arrival time
-                                                {unplacedEvents.map((item) => <Button key={item.id} disabled={!canUpdate} onClick={() => setDetailId(item.id)}>
-                                                    {guestDisplayName(guests.find((guest) => guest.id === item.guestId))} · {item.bookingType !== 'service' ? item.time || 'Time unavailable' : 'Time unavailable'}
-                                                </Button>)}
-                                            </AppBanner>}
-                                        </>
-                                    ) : <SchedulePeriodOverview dates={dates} selectedDate={date} reservations={filtered} tables={allTables} matchedDates={matchedDates}
-                                        onSelect={(next) => { selectDate(next); setView('day'); }} />}
-                                </Stack>
-                            </Box>
-                            <ScheduleSummary metrics={metrics} operatingStatus={getVenueOperatingStatus({...venue, timeZone}, new Date(now))}
-                                floorId={floor.data?.id} date={date} level={hasSecondLevel ? level : undefined}
-                                eventFloorPath={activeEvent?.floorMapSnapshotId ? `/operations/events/${activeEvent.id}/floors/${activeEvent.floorMapSnapshotId}${hasSecondLevel ? `?level=${level}` : ''}` : undefined}
-                                floorUnavailable={Boolean(activeEvent && !activeEvent.floorMapSnapshotId)}
-                                onShowGuests={canMove ? () => setSummaryDialog('guests') : undefined}
-                                onShowReservations={canMove ? () => setSummaryDialog('reservations') : undefined} />
+                                            <SearchInput value={guestSearch} onChange={setGuestSearch} placeholder='Search guest name...'
+                                                sx={{width: {xs: '100%', sm: 260}, gridColumn: {sm: 2, md: 3}, justifySelf: 'end'}} />
+                                        </Box>
+                                        {guestSearch.trim() && <Box role='status'
+                                            sx={{position: 'absolute', width: 1, height: 1, p: 0, m: -1, overflow: 'hidden', clip: 'rect(0, 0, 0, 0)', whiteSpace: 'nowrap'}}>
+                                                {matchedIds.size} matching reservations{unplaced.some((item) => matchedIds.has(item.id)) ? ' · Includes reservations awaiting assignment' : ''}
+                                        </Box>}
+                                        {view === 'day' ? (
+                                            <>
+                                                {otherLevelMatches > 0 && <AppBanner severity='info' role='status'
+                                                    action={<Button color='inherit' onClick={() => setLevel(otherLevel)}>Show floor {otherLevel}</Button>}>
+                                                    {otherLevelMatches} {otherLevelMatches === 1 ? 'match' : 'matches'} on Floor {otherLevel}
+                                                </AppBanner>}
+                                                {floorMapNotice}
+                                                {windowRange && visibleTables.length > 0 && (
+                                                    <Box sx={{height: {xs: 440, md: 'clamp(380px, 55vh, 680px)'}, display: 'flex', minWidth: 0}}>
+                                                        <ScheduleGrid tables={visibleTables} bookings={[...bookings, ...shownOthers]} windowStart={windowRange.start}
+                                                            windowEnd={windowRange.end} timeZone={timeZone}
+                                                            now={isCurrentDay ? now : NaN} intervalMinutes={intervalMinutes}
+                                                            matchedIds={matchedIds}
+                                                            onEdit={canUpdate ? setDetailId : undefined} onMove={(move) => { void moveBooking(move); }} />
+                                                    </Box>
+                                                )}
+                                                {unplacedEvents.length > 0 && <AppBanner severity='info'>
+                                                    Event reservations without a visible table or arrival time
+                                                    {unplacedEvents.map((item) => <Button key={item.id} disabled={!canUpdate} onClick={() => setDetailId(item.id)}>
+                                                        {guestDisplayName(guests.find((guest) => guest.id === item.guestId))} · {item.bookingType !== 'service' ? item.time || 'Time unavailable' : 'Time unavailable'}
+                                                    </Button>)}
+                                                </AppBanner>}
+                                            </>
+                                        ) : <SchedulePeriodOverview dates={dates} selectedDate={date} reservations={filtered} tables={allTables} event={activeEvent} matchedDates={matchedDates}
+                                            onSelect={(next) => { selectDate(next); setView('day'); }} />}
+                                    </Stack>
+                                </Box>
+                                <ScheduleSummary metrics={metrics} operatingStatus={getVenueOperatingStatus({...venue, timeZone}, new Date(now))}
+                                    floorId={floor.data?.id} date={date} level={hasSecondLevel ? level : undefined}
+                                    eventFloorPath={activeEvent?.floorMapSnapshotId ? `/operations/events/${activeEvent.id}/floors/${activeEvent.floorMapSnapshotId}${hasSecondLevel ? `?level=${level}` : ''}` : undefined}
+                                    floorUnavailable={Boolean(activeEvent && !activeEvent.floorMapSnapshotId)}
+                                    onShowGuests={canMove ? () => setSummaryDialog('guests') : undefined}
+                                    onShowReservations={canMove ? () => setSummaryDialog('reservations') : undefined} />
+                            </>}
                             {summaryDialog === 'guests' && <ScheduleGuestsDialog dateLabel={dateLabel} reservations={dayReservations}
                                 guests={guests} timeZone={timeZone} now={now} onClose={() => setSummaryDialog(null)} />}
                             {summaryDialog === 'reservations' && <ScheduleReservationsDialog dateLabel={dateLabel} reservations={dayReservations}
                                 guests={guests} tables={allTables} timeZone={timeZone} onSelect={canUpdate ? setDetailId : undefined} onClose={() => setSummaryDialog(null)} />}
                             {detail && canUpdate && <ReservationDetailModal open reservation={detail} onClose={() => { setDetailId(null); setDetailError(''); }}
-                                canUpdateReservation onEdit={editSelected}
+                                canUpdateReservation
+                                bookedFor={activeEvent && selectedDetail?.bookingType === 'service' ? 'Day to day' : undefined}
                                 hideFloorPlanAction={!selectedDetail || (activeEvent ? !activeEvent.floorMapSnapshotId : !floor.data) ||
                                     !ACTIVE_RESERVATION_STATUSES.includes(selectedDetail.status)}
                                 onViewTable={(activeEvent && selectedDetail?.tableId && allTables.some((table) => table.id === selectedDetail.tableId)) || assignedToActiveFloor
@@ -484,32 +477,23 @@ function RestaurantSchedulePage() {
                                     ? (id) => { void checkIn(id); } : undefined}
                                 isCheckInPending={update.isPending || updateEvent.isPending} errorMessage={detailError} onErrorClose={() => setDetailError('')}
                                 errorRevision={detailErrorRevision} />}
-                            {activeEvent && eventForm?.eventId === activeEvent.id && (eventForm.reservation ? canUpdate : canCreate) && active.id && active.organizationId && (
-                                <ReservationFormDialog key={eventForm.reservation?.id ?? 'new'} open eventId={activeEvent.id} venueId={active.id}
-                                    organizationId={active.organizationId} existingReservation={eventForm.reservation}
-                                    tableId={eventForm.reservation?.tableId ?? undefined}
-                                    tableLabel={allTables.find((table) => table.id === eventForm.reservation?.tableId)?.label}
-                                    permissionResource='schedule' {...eventBookingDefaults(activeEvent)}
-                                    onClose={() => setEventForm(null)} onDeleted={handleDeleted}
-                                    onSaved={() => setMessage({severity: 'success', text: eventForm.reservation ? 'Reservation updated.' : 'Reservation created.'})} />
+                            {activeEvent && addingToEvent === activeEvent.id && canCreate && active.id && active.organizationId && (
+                                <ReservationFormDialog open eventId={activeEvent.id} venueId={active.id} organizationId={active.organizationId}
+                                    permissionResource='schedule' {...eventBookingDefaults(activeEvent)} onClose={() => setAddingToEvent(null)}
+                                    onSaved={() => setMessage({severity: 'success', text: 'Reservation created.'})} />
                             )}
-                            {!activeEvent && editor && (editor === 'new' ? canCreate : canUpdate) &&
-                                active.id && active.organizationId && user?.uid && configuredZone && windowRange && (
-                                <ScheduleReservationEditor key={editor === 'new' ? 'new' : editor.id}
-                                    reservation={editor === 'new' ? undefined : editor} organizationId={active.organizationId} venueId={active.id}
-                                    userId={user.uid} serviceDate={date} timeZone={timeZone}
-                                    defaultTime={defaultStart?.time ?? '08:00'} nextDayBefore={defaultStart?.nextDayBefore}
-                                    floorMap={floor.data} canSelectTable={editor === 'new' ? canCreate : canUpdate} canDelete={permissions.can('schedule', PermissionAction.DELETE)}
-                                    restoredDraft={restoredDraft} onPickTable={pickTable}
-                                    tables={activeTables} guests={guests} operators={operators} onClose={closeEditor} onDeleted={handleDeleted}
-                                    onSaved={() => { closeEditor(); setMessage({severity: 'success', text: editor === 'new' ? 'Reservation created.' : 'Reservation updated.'}); }} />
+                            {!activeEvent && isAdding && canCreate && active.id && active.organizationId && user?.uid && windowRange && (
+                                <ScheduleReservationEditor organizationId={active.organizationId} venueId={active.id} userId={user.uid}
+                                    serviceDate={date} timeZone={timeZone} defaultTime={defaultStart?.time ?? '08:00'} nextDayBefore={defaultStart?.nextDayBefore}
+                                    tables={activeTables} guests={guests} operators={operators} onClose={() => setIsAdding(false)}
+                                    onSaved={() => { setIsAdding(false); setMessage({severity: 'success', text: 'Reservation created.'}); }} />
                             )}
                         </>
                     )}
                 </Stack>
             </PageScrollArea>
             {/* The bar sits above dialogs and would cover the form buttons on short phones. */}
-            {!editor && !eventForm && (
+            {!isAdding && !addingToEvent && (
                 <MobileBottomNav value={null} isMenuActive={isDrawerOpen} onChange={handleMobileNavChange} />
             )}
         </PageShell>

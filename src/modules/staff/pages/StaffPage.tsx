@@ -4,18 +4,16 @@ import {
     Box,
     Button,
     Container,
-    IconButton,
     Stack,
-    SwipeableDrawer,
     Typography,
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {Add, CloseRounded, PeopleOutlined, SearchOffOutlined} from '@mui/icons-material';
+import {Add, PeopleOutlined, SearchOffOutlined} from '@mui/icons-material';
 
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
-import {useFilterSheetSlotProps} from '@modules/app/hooks/useFilterSheetSlotProps';
+import FilterSheet from '@modules/app/components/FilterSheet';
 import MobileFilterButton from '@modules/app/components/MobileFilterButton';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import ListPagination from '@modules/app/components/ListPagination';
@@ -45,9 +43,6 @@ import StaffDetailsModal from '@modules/staff/components/StaffDetailsModal';
 import StaffFilters from '@modules/staff/components/StaffFilters';
 import StaffTable from '@modules/staff/components/StaffTable';
 import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
-
-/** Stable no-op for the Drawer's required `onOpen` callback. */
-function noopSheetOpen(): void {}
 
 const PAGE_SIZE = 10;
 
@@ -297,8 +292,6 @@ function StaffPage(): React.JSX.Element {
         setVenueFilter(nextVenue);
         setPage(1);
     }, []);
-
-    const sheetSlotProps = useFilterSheetSlotProps('staff-filters-sheet', 'staff-filters-title');
 
     const handleCloseDialog = useCallback(() => {
         closeRouteDialog();
@@ -562,51 +555,21 @@ function StaffPage(): React.JSX.Element {
 
             {/* Mobile filter bottom sheet — the only filter instance at <sm */}
             {isMobile && (
-                <SwipeableDrawer
-                    anchor='bottom'
-                    disableDiscovery
-                    disableSwipeToOpen
-                    open={filtersSheetOpen}
-                    onClose={closeFiltersSheet}
-                    onOpen={noopSheetOpen}
-                    slotProps={sheetSlotProps}
-                >
-                    <Box sx={{bgcolor: 'backgroundSurface', px: 2.5, pt: 2, pb: 2, flexShrink: 0}}>
-                        <Box sx={{display: 'flex', justifyContent: 'center', mb: 1.5}}>
-                            <Box
-                                aria-hidden
-                                sx={{width: 48, height: 5, borderRadius: theme.shape.borderRadius, bgcolor: 'divider'}}
-                            />
-                        </Box>
-                        <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
-                            <Typography id='staff-filters-title' variant='h6' sx={{fontWeight: 700}}>Staff Filters</Typography>
-                            <IconButton
-                                aria-label='Close filters'
-                                onClick={closeFiltersSheet}
-                                sx={{color: 'text.secondary', mt: -0.5, minWidth: 44, minHeight: 44}}
-                            >
-                                <CloseRounded />
-                            </IconButton>
-                        </Stack>
-                    </Box>
-                    <Box sx={{bgcolor: 'backgroundSurface', p: 2, mb: 7, overflowY: 'auto', minHeight: 0, flex: 1}}>
-                        <Box>
-                            <StaffFilters
-                                searchValue={searchQuery}
-                                onSearchChange={handleSearchChange}
-                                roleFilter={roleFilter}
-                                onRoleFilterChange={handleRoleFilterChange}
-                                customRoles={customRoles}
-                                venueFilter={effectiveVenueFilter}
-                                onVenueFilterChange={handleVenueFilterChange}
-                                venues={activeVenues}
-                                showAddUser={false}
-                                sheetMode
-                                onAddUser={undefined}
-                            />
-                        </Box>
-                    </Box>
-                </SwipeableDrawer>
+                <FilterSheet title='Staff Filters' testId='staff-filters-sheet' open={filtersSheetOpen} onClose={closeFiltersSheet}>
+                    <StaffFilters
+                        searchValue={searchQuery}
+                        onSearchChange={handleSearchChange}
+                        roleFilter={roleFilter}
+                        onRoleFilterChange={handleRoleFilterChange}
+                        customRoles={customRoles}
+                        venueFilter={effectiveVenueFilter}
+                        onVenueFilterChange={handleVenueFilterChange}
+                        venues={activeVenues}
+                        showAddUser={false}
+                        sheetMode
+                        onAddUser={undefined}
+                    />
+                </FilterSheet>
             )}
 
             {/* Mobile bottom navigation */}

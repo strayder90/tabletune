@@ -26,6 +26,21 @@ until configured in the venue form.
 Without an active floor map, the day view and the restaurant floor show an info banner with a **Floors** button
 (`BannerLinkButton`, `floors` READ) that opens `/floor-maps`.
 
+## On a phone
+
+Below `sm` the grid would show two tables at a time, so `SchedulePhoneDay` replaces it, along with the week and month views, the
+status filter and the summary cards. From top to bottom:
+
+- **Filters** and Add Reservation (`SchedulePhoneFilters`). Filters opens the same sheet as on the Reservations page
+  (`FilterSheet`) with the guest search and Work date. It stays open while another date loads.
+- **Needs a table**, folded to one line with the number: the reservations that the Assign reservations picker offers, in a
+  list that scrolls by itself. A tap opens the details with the table action, or without Can update the floor right away.
+- **The day** by arrival time. Today it starts with late guests whose table still waits, then a "Now" line and everyone to come.
+  Guests who are seated, and those who never came, are behind "Show 3 seated or earlier". The search shows everything it finds in this list,
+  also those without a table, and hides Needs a table; **Clear search** then stands beside the date, and **Today** when another day is shown.
+
+The permissions below apply here as well.
+
 ## Permissions
 
 The Scheduler has its own permission, `schedule`, next to `reservations` for the Reservations page. Each action builds on
@@ -35,8 +50,11 @@ the ones before it:
 |---|---|
 | Can view | The sidebar entry and the page. Add Reservation and Assign reservations are visible but disabled; reservations cannot be opened or moved, and the Total Guests and Reservations cards cannot be clicked. |
 | + Can create | Add reservations, move them to another table, date or time, give a waiting one its table, and open the two cards. |
-| + Can update | Click a reservation (in the grid, the picker or the Reservations card) for its details, with Edit, Assign table and Check. |
-| + Can delete | Delete in the edit form, after a confirmation. It needs Can update as well, because that opens the form. |
+| + Can update | Click a reservation (in the grid, the picker or the Reservations card) for its details, with the table action and Check. |
+| + Can delete | Nothing on the Scheduler itself; Delete in the edit form of the restaurant floor, after a confirmation. |
+
+The details on the Scheduler have no Edit. A reservation with a table is edited, freed or deleted on the restaurant or event floor, one
+without a table on the Reservations page.
 
 With Can create but not Can update, picking a reservation under Assign reservations goes straight to the table choice.
 The rules allow such a user to change only the table, date and time, and to confirm a pending or waiting reservation by
@@ -48,11 +66,12 @@ The restaurant floor and the event assign-table page are reached from both pages
 ## Event bookings on the schedule
 
 Event reservations remain in the same `reservations` collection. The schedule displays their stored local arrival
-date and time using a short visual marker. No end time is written. Unassigned active bookings appear in the Assign reservations picker. Assigned entries without a usable time or visible table remain in a separate notice. The event workflow remains available for editing those bookings.
+date and time using a short visual marker. No end time is written. Unassigned active bookings appear in the Assign reservations picker. Assigned entries without a usable time or visible table remain in a separate notice.
 The Event tab works on that event's reservations and floor, the Day to day tab on restaurant reservations and the active
-restaurant floor. Each also shows the bookings of the other side that keep a table, as dashed, muted blocks with the name of the
-event or "Day to day". Those are only to look at; they count for the Free filter and for occupancy. The Day to day grid runs on for the first hour of an event that starts after
-closing time, also when that is after midnight. Each tab opens on its own date, and switching leaves both sets of records unchanged. Event blocks open details and can be dragged to change the stored local date, time and table.
+restaurant floor. Each also shows the bookings of the other side that keep a table, with the name of the event or "Day to day".
+On the Event tab, day-to-day guests who keep their table can be adjusted like the others: a click opens the details, dragging
+gives them another table. Their time stays the same. Event blocks on the Day to day tab are dashed and only to look at. Both count for the Free filter and for occupancy. The Day to day grid runs on for the first hour of an event that starts after
+closing time, also when that is after midnight. Each tab opens on its own date, and switching leaves both sets of records unchanged. Guests of an event who are booked for the date before or after it show on the date of the event (`reservationDate`), so an event that starts after midnight also has those who come before. Event blocks open details and can be dragged to change the stored local date, time and table.
 The table transaction rejects another reservation assigned to that event's table, regardless of time. The floor action opens
 the corresponding event or restaurant floor.
 On the Event tab, Add Reservation opens the event form in place, with the selected work date and event.
@@ -170,7 +189,7 @@ name while requiring a booking selection. Phone and email remain visible. A new 
 (at opening time on another day) and ends 2 hours later. Changing Starts moves Ends along, so the length stays the same,
 in the venue timezone and including overnight rollover. Ends may be left blank. Create and Save require valid names or a scheduled selection, a work date, a positive guest count and a valid
 arrival time. Notes follow these fields. The schedule
-opens the existing restaurant floor from the Table panel (Assign or Change) in edit mode. New reservations hide that action. Selecting a table returns to the draft, and Back
+can open the existing restaurant floor from the Table panel (Assign or Change) in edit mode, which nothing reaches since the Scheduler has no Edit. New reservations hide that action. Selecting a table returns to the draft, and Back
 leaves the draft unchanged. The floor displays daily statuses and checks date conflicts and table capacity.
 
 ## Assigning a table

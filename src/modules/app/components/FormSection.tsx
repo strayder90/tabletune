@@ -12,10 +12,12 @@ interface FormSectionProps {
     action?: ReactNode;
     /** Folds the children away until the heading is pressed. */
     collapsible?: boolean;
+    /** Puts the children below the panel, as wide as the panel itself. For cards that bring their own frame. */
+    detached?: boolean;
     children?: ReactNode;
 }
 
-function FormSection({title, description, Icon, action, collapsible = false, children}: FormSectionProps) {
+function FormSection({title, description, Icon, action, collapsible = false, detached = false, children}: FormSectionProps) {
     const contentId = useId();
     const [expanded, setExpanded] = useState(false);
 
@@ -30,10 +32,11 @@ function FormSection({title, description, Icon, action, collapsible = false, chi
             {collapsible && <ExpandMore sx={{color: 'text.primary', transition: 'transform 0.2s', transform: expanded ? 'none' : 'rotate(-90deg)'}} />}
         </Stack>
     );
-    const content = children && <Box sx={{px: 1.75, pb: 1.5}}>{children}</Box>;
+    const content = children && <Box sx={detached ? {pt: 1} : {px: 1.75, pb: 1.5}}>{children}</Box>;
+    const panelSx = {borderRadius: '14px', border: 1, borderColor: 'borderPrimary', bgcolor: 'glassBackground', overflow: 'hidden'} as const;
 
     return (
-        <Box sx={{borderRadius: '14px', border: 1, borderColor: 'borderPrimary', bgcolor: 'glassBackground', overflow: 'hidden'}}>
+        <Box sx={detached ? undefined : panelSx}>
             {collapsible ? (
                 <>
                     <ButtonBase
@@ -41,7 +44,7 @@ function FormSection({title, description, Icon, action, collapsible = false, chi
                         aria-expanded={expanded}
                         aria-controls={contentId}
                         sx={{
-                            display: 'block', width: '100%', textAlign: 'left', borderRadius: '14px',
+                            ...(detached && panelSx), display: 'block', width: '100%', textAlign: 'left', borderRadius: '14px',
                             '&:focus-visible': {outline: '2px solid', outlineColor: 'primary.main', outlineOffset: -2},
                         }}
                     >

@@ -109,13 +109,22 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
         const state = drag.current;
 
         if (!state) return;
+        const {booking} = state;
+
+        // A booking of the other business keeps its own time, which can lie outside the hours shown here.
+        if (booking.bookedFor) {
+            drag.current = null;
+            onMove({id: booking.id, tableId, startsAt: booking.startsAt, endsAt: booking.endsAt, arrivalOnly: true});
+
+            return;
+        }
         const minutes = (event.clientY - event.currentTarget.getBoundingClientRect().top) / PIXELS_PER_MINUTE;
         const startsAt = windowStart + snapMinutes(minutes - state.offsetMinutes, intervalMinutes) * MINUTE_MS;
-        const endsAt = startsAt + state.booking.endsAt - state.booking.startsAt;
+        const endsAt = startsAt + booking.endsAt - booking.startsAt;
         drag.current = null;
 
         if (startsAt < windowStart || endsAt > windowEnd) return;
-        onMove({id: state.booking.id, tableId, startsAt, endsAt, ...(state.booking.arrivalOnly ? {arrivalOnly: true} : {})});
+        onMove({id: booking.id, tableId, startsAt, endsAt, ...(booking.arrivalOnly ? {arrivalOnly: true} : {})});
     }
 
     function startPan(event: React.PointerEvent<HTMLDivElement>) {
@@ -206,7 +215,8 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                                 ACTIVE_RESERVATION_STATUSES.includes(booking.status) ? 'reserved' : 'free';
                             const color = getTableStatusColors(status).stroke;
                             const guestsLabel = `${booking.guestsCount} ${booking.guestsCount === 1 ? 'guest' : 'guests'}`;
-                            const opens = onEdit && !booking.bookedFor;
+                            const isLocked = Boolean(booking.bookedFor) && !booking.editable;
+                            const opens = onEdit && !isLocked;
 
                             return (
                                 <Box
@@ -230,6 +240,8 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                                         position: 'absolute', top: position.top * PIXELS_PER_MINUTE + 1,
                                         height: Math.max(1, position.height * PIXELS_PER_MINUTE - 2),
                                         left: 4, right: 4, width: 'calc(100% - 8px)', overflow: 'hidden',
+                                        // A button would centre its text in a tall block.
+                                        display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'stretch',
                                         textAlign: 'left', cursor: booking.editable ? 'grab' : opens ? 'pointer' : 'default',
                                         color: 'text.primary', borderRadius: '10px', py: 0.25, pr: 0.75, pl: 1.25,
                                         boxShadow: `inset 4px 0 0 ${color}`,
@@ -237,7 +249,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                                         backgroundColor: alpha(color, booking.status === 'checked_in' ? 0.32 : 0.19),
                                         '&:hover': {backgroundColor: alpha(color, 0.32)},
                                         '&:focus-visible': {outline: '2px solid', outlineColor: 'primary.light'},
-                                        ...(booking.bookedFor && {borderStyle: 'dashed', opacity: 0.7, '&:hover': {}}),
+                                        ...(isLocked && {borderStyle: 'dashed', opacity: 0.7, '&:hover': {}}),
                                     })}
                                 >
                                     <Box component='span' sx={{display: 'flex', alignItems: 'center', gap: 0.5}}>

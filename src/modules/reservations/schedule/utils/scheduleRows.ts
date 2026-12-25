@@ -1,0 +1,48 @@
+import type {GuestProfile, ScheduleReservation} from '@/types/firestore';
+import {DEFAULT_STAY_MS} from '@/utils/operations';
+import {reservationStatusStyle} from '@modules/reservations/types';
+import type {ScheduleTable} from '@modules/reservations/schedule/types';
+import {getScheduleBookings, guestDisplayName} from '@modules/reservations/schedule/utils/scheduleData';
+import {formatScheduleTime} from '@modules/reservations/schedule/utils/scheduleLayout';
+
+export interface ScheduleRow {
+    reservation: ScheduleReservation;
+    guestName: string;
+    /** Missing without a usable time. */
+    startsAt?: number;
+    time: string;
+    /** Missing while the reservation has no table. */
+    tableLabel?: string;
+    status: string;
+}
+
+const statusLabel = ({status, bookingType}: ScheduleReservation) => reservationStatusStyle(status, bookingType).label;
+
+/** The day's reservations in the order the guests arrive. */
+export function buildScheduleRows(reservations: ScheduleReservation[], guests: GuestProfile[], tables: ScheduleTable[], timeZone: string): ScheduleRow[] {
+    const arrivals = new Map(getScheduleBookings(reservations, guests, false, timeZone).map((booking) => [booking.id, booking.startsAt]));
+    const names = new Map(guests.map((guest) => [guest.id, guestDisplayName(guest)]));
+    const labels = new Map(tables.map((table) => [table.id, table.label]));
+    // A booking without a usable time goes last.
+    const arrival = (reservation: ScheduleReservation) => arrivals.get(reservation.id) ?? Number.MAX_SAFE_INTEGER;
+
+    return [...reservations].sort((a, b) => arrival(a) - arrival(b)).map((reservation) => {
+        const startsAt = arrivals.get(reservation.id);
+
+        return {
+            reservation,
+            guestName: names.get(reservation.guestId) ?? 'Guest',
+            startsAt,
+            time: startsAt === undefined ? '—' : formatScheduleTime(startsAt, timeZone),
+            tableLabel: reservation.tableId ? labels.get(reservation.tableId) ?? 'Other floor map' : undefined,
+            status: statusLabel(reservation),
+        };
+    });
+}
+
+/** Whether the guests are still to come: later today, or late but their table still waits for them. */
+export function isStillExpected({reservation, startsAt}: ScheduleRow, now: number): boolean {
+    if (startsAt === undefined || !(startsAt <= now)) return true;
+
+    return ['pending', 'waiting', 'confirmed', 'arrived'].includes(reservation.status) && now < startsAt + DEFAULT_STAY_MS;
+}
