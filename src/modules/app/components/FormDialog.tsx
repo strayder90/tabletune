@@ -1,6 +1,7 @@
 import type {FormEvent, ReactNode} from 'react';
 import {Box, DialogContent, Stack} from '@mui/material';
 
+import AppBanner from '@modules/app/components/AppBanner';
 import AppDialog from '@modules/app/components/AppDialog';
 import DialogHeader from '@modules/app/components/DialogHeader';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
@@ -14,6 +15,8 @@ interface FormDialogProps {
     maxWidth?: number;
     busy?: boolean;
     closeDisabled?: boolean;
+    /** Something to know while saving. Stays in view above the fields. */
+    notice?: string;
     /** Failed save. Stays in view above the fields. */
     error?: string | null;
     /** Lets the user dismiss the error. */
@@ -27,7 +30,7 @@ interface FormDialogProps {
 
 /** Dialog with a header, a scrolling column of fields and a fixed button row. */
 function FormDialog({
-    open, title, description, avatar, maxWidth = 600, busy, closeDisabled, error, onErrorClose, onClose, onSubmit, actions, children,
+    open, title, description, avatar, maxWidth = 600, busy, closeDisabled, notice, error, onErrorClose, onClose, onSubmit, actions, children,
 }: FormDialogProps) {
     const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -39,6 +42,7 @@ function FormDialog({
         <AppDialog open={open} onClose={onClose} maxWidth={maxWidth} busy={busy}>
             <DialogHeader title={title} detail={description} avatar={avatar} closeDisabled={closeDisabled} onClose={onClose} />
             <Box component='form' onSubmit={handleSubmit} noValidate sx={{display: 'flex', flexDirection: 'column', minHeight: 0}}>
+                {notice && <Box sx={{px: 2, pb: 1.5}}><AppBanner severity='warning'>{notice}</AppBanner></Box>}
                 {error && <Box sx={{px: 2, pb: 1.5}}><ErrorBanner message={error} onClose={onErrorClose} /></Box>}
                 <DialogContent
                     dividers

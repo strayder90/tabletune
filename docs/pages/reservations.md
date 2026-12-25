@@ -411,6 +411,14 @@ instances per viewport is unchanged.
 | `readOnly`             | `boolean` | `false` | Renders every field disabled, hides Delete + submit, and makes submit a no-op. Used on the tables-manage floor view where the route is `tables` READ but the dialog is a `reservations` write |
 | `enableEventSelection` | `boolean` | `false` | Opt-in required Event select on wait-list create. Only `ReservationsPage` passes it, as `enableEventSelection={isAddMode}`; floor/table/edit/read-only callers omit it and are unchanged |
 
+#### Leaving a form that waits for the connection
+
+Firestore keeps a write until the connection is back. While a booking form saves, Cancel, X and Escape do nothing. After 5 seconds
+(`useLeavableSave`) a notice explains the wait and they work again, in this dialog and in the restaurant `ScheduleReservationEditor`.
+Leaving stops the save before its next step: a new booking whose guest is still being saved is never written, though the guest
+profile may be. A reservation write that has already been sent can still go through and then shows up in the list. A late answer
+never closes or changes the form of another booking. Deleting is not affected.
+
 #### Reservation form fields
 
 The shared `ReservationFormDialog` collects **Phone Number** and an optional **Email** in one

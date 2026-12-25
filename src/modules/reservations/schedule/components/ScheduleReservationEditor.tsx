@@ -18,6 +18,7 @@ import FormTimePicker from '@modules/app/components/FormTimePicker';
 import GradientAvatar from '@modules/app/components/GradientAvatar';
 import {useFindOrCreateGuest, useUpdateGuest} from '@/hooks/guests.hooks';
 import {useCreateServiceReservation, useDeleteServiceReservation, useUpdateReservation, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
+import {SLOW_SAVE_NOTICE, useLeavableSave} from '@/hooks/useLeavableSave';
 import {useReservationAccess} from '@/hooks/useReservationAccess';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 import {DEFAULT_STAY_MS} from '@/utils/operations';
@@ -151,6 +152,7 @@ function ScheduleReservationEditor({
         enabled: canSeatScheduled, organizationId, venueId, timeZone, serviceDate: date || null, eventId: eventOfDay?.id ?? null, event: eventOfDay,
     });
     const pending = create.isPending || update.isPending || updateEventBooking.isPending || findGuest.isPending || updateGuest.isPending || remove.isPending;
+    const {canLeave, hasLeft} = useLeavableSave(pending && !remove.isPending);
     const {reservations: scheduledOptions, guestOf, guestsSettled} = scheduledQuery;
     /** Set while a guest of the event is seated here. They stay a guest of the event, which has no end per booking. */
     const eventBooking = scheduled && scheduled.bookingType !== 'service' ? scheduled : null;
@@ -286,6 +288,8 @@ function ScheduleReservationEditor({
 
             if (!selectedGuest) {
                 selectedGuest = await findGuest.mutateAsync({organizationId, ...contact});
+
+                if (hasLeft.current) return;
             }
 
             if (existing) {
@@ -324,6 +328,8 @@ function ScheduleReservationEditor({
                     bookingSource: floorMode ? 'floor' : bookingSource,
                 });
             }
+
+            if (hasLeft.current) return;
 
             if (onSaved) onSaved(status);
             else onClose();
@@ -411,7 +417,9 @@ function ScheduleReservationEditor({
     }
 
     const handleClose = () => {
-        if (!pending) onClose();
+        if (pending && !canLeave) return;
+        hasLeft.current = canLeave;
+        onClose();
     };
 
     const tagField = (
@@ -428,7 +436,8 @@ function ScheduleReservationEditor({
                 description={<ReservationDialogDetail waitList={addToWaitList} tableLabel={tableLabel} />}
                 avatar={<GradientAvatar><EventSeatOutlined /></GradientAvatar>}
                 busy={pending}
-                closeDisabled={pending}
+                closeDisabled={pending && !canLeave}
+                notice={canLeave ? SLOW_SAVE_NOTICE : undefined}
                 error={error}
                 onErrorClose={() => setError('')}
                 onClose={handleClose}
@@ -438,6 +447,7 @@ function ScheduleReservationEditor({
                         editing={Boolean(reservation)}
                         submitting={pending}
                         saveDisabled={!canSubmit}
+                        canLeave={canLeave}
                         onClose={handleClose}
                         onDelete={canDelete ? () => { setDeleteError(''); setDeleteOpen(true); } : undefined}
                     />

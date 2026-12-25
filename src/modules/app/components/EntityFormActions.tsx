@@ -9,6 +9,8 @@ interface EntityFormActionsProps {
     submitting: boolean;
     deleting?: boolean;
     saveDisabled: boolean;
+    /** Keeps Cancel usable while a save waits for the connection. */
+    canLeave?: boolean;
     /** Blocks the other buttons too, for example while required data loads. */
     disabled?: boolean;
     /** Nothing can be changed, so only the cancel button is shown. */
@@ -20,7 +22,7 @@ interface EntityFormActionsProps {
 
 /** Button row of a form dialog. The main button submits the surrounding form. */
 function EntityFormActions({
-    editing, submitting, deleting = false, saveDisabled, disabled = false, readOnly = false, onClose, onReset, onDelete,
+    editing, submitting, deleting = false, saveDisabled, canLeave = false, disabled = false, readOnly = false, onClose, onReset, onDelete,
 }: EntityFormActionsProps) {
     const blocked = submitting || disabled;
 
@@ -43,7 +45,7 @@ function EntityFormActions({
                         {deleting ? 'Deleting...' : 'Delete'}
                     </Button>
                 )}
-                <Button onClick={onClose} variant='outlined' size='small' fullWidth disabled={blocked}>Cancel</Button>
+                <Button onClick={onClose} variant='outlined' size='small' fullWidth disabled={blocked && !canLeave}>Cancel</Button>
                 {!readOnly && onReset && (
                     <Button onClick={onReset} variant='outlined' color='warning' size='small' fullWidth disabled={blocked}>Reset</Button>
                 )}

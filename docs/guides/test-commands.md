@@ -59,8 +59,28 @@ of the command above, [localhost:9323](http://localhost:9323); runs in the UI do
 emulators of its own (`scripts/start-playwright-ui.sh`). A plain `docker compose up` does not start it. After a dependency
 change, rebuild it from the parent directory with `docker compose up -d --build playwright-ui`.
 
-Every test opens a restaurant of its own through the `restaurant` fixture in `e2e/restaurant.ts`, so tests can run side by side
-and in any order. Its time zone is chosen so that it is about noon there, whatever the time of the run.
+Every test opens a restaurant of its own, so tests can run side by side and in any order. Its time zone is chosen so that it is
+about noon there, whatever the time of the run. Import `test` and `expect` from `e2e/restaurant.ts`, never from Playwright:
+
+| Fixture | Gives the test |
+|---|---|
+| `restaurant` | An owner with a venue, a floor and one table. `addMember`, `addVenue`, `addTable`, `addEvent` and `book` prepare more; `stored(collection)` reads what the app saved |
+| `competitor` | A second customer, to prove that nothing crosses over |
+| `newcomer` | An owner who has only just signed up |
+| `secondDevice` | A page in another browser, for a second person at the same time |
+
+`e2e/organization.ts` writes this data to the emulators and deletes it after the test. The browser may only reach this machine;
+requests to any other address, such as web fonts, are blocked.
+
+| Spec | Covers |
+|---|---|
+| `login`, `access`, `roles`, `tenants` | Login, logout, accounts turned off, what each role may do, separation of customers and venues |
+| `onboarding`, `venues`, `staff`, `floors`, `floor-editor` | Setting up and changing a restaurant |
+| `booking`, `reservations`, `schedule`, `events`, `event-bookings` | Daily work and events, including double bookings |
+| `settings`, `analytics`, `phone`, `connection` | Profile and password, reports, phone layout, lost connection |
+
+Find elements by role and name first. Use a `data-testid` where a name is missing or not unique, such as `event-card`,
+`reservation-card`, `table-count-available` and the menu entries (`reservations-nav-link`).
 
 ## Important Considerations
 

@@ -1,89 +1,51 @@
-import {randomUUID} from 'node:crypto';
+import {test as base, expect, type BrowserContext, type Locator, type Page} from '@playwright/test';
 
-import {test as base, expect, type Page} from '@playwright/test';
-import {getApps, initializeApp} from 'firebase-admin/app';
-import {getAuth} from 'firebase-admin/auth';
-import {getFirestore, Timestamp, type DocumentData} from 'firebase-admin/firestore';
+import {openRestaurant, VENUE, type Account, type Restaurant} from './organization';
 
-const PROJECT = 'demo-tabletune';
-const PASSWORD = 'Only-for-the-emulator-1';
-const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
-const VENUE = 'Test restaurant';
-const ROOM = {width: 1000, height: 700};
+/** Fonts from the internet can hold up a page for minutes, and nothing here may ever reach a live service. */
+const stayOnThisMachine = (context: BrowserContext) =>
+    context.route(/^https?:\/\/(?!([^/]+\.)?localhost[:/]|127\.0\.0\.1[:/])/, (route) => route.abort());
 
-for (const name of ['FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST']) {
-    if (!/^(localhost|127\.0\.0\.1):\d+$/.test(process.env[name] ?? '')) {
-        throw new Error(`${name} does not name a local emulator. Run these tests with "npm run test:e2e".`);
-    }
-}
+export const test = base.extend<{restaurant: Restaurant; competitor: Restaurant; newcomer: Restaurant; secondDevice: Page}>({
+    context: async ({context}, provide) => {
+        await stayOnThisMachine(context);
+        await provide(context);
+    },
+    // eslint-disable-next-line no-empty-pattern -- Playwright reads from this pattern which other fixtures are needed.
+    restaurant: async ({}, provide) => {
+        const restaurant = await openRestaurant();
 
-const app = getApps()[0] ?? initializeApp({projectId: PROJECT});
-const auth = getAuth(app);
-const db = getFirestore(app);
+        await provide(restaurant);
+        await restaurant.close();
+    },
+    /** Another customer of TableTune. Nothing of theirs may ever show up in the restaurant under test. */
+    // eslint-disable-next-line no-empty-pattern -- See above.
+    competitor: async ({}, provide) => {
+        const competitor = await openRestaurant();
 
-/** A time zone where it is about noon now, so that a test never runs into closing time or midnight. */
-function zoneAtNoon(): string {
-    const offset = 12 - new Date().getUTCHours();
+        await provide(competitor);
+        await competitor.close();
+    },
+    /** An owner who has just signed up and has nothing yet. */
+    // eslint-disable-next-line no-empty-pattern -- See above.
+    newcomer: async ({}, provide) => {
+        const newcomer = await openRestaurant({isNew: true});
 
-    // These names count the other way round: Etc/GMT-5 is five hours ahead of Greenwich.
-    return offset === 0 ? 'UTC' : `Etc/GMT${offset > 0 ? '-' : '+'}${Math.abs(offset)}`;
-}
+        await provide(newcomer);
+        await newcomer.close();
+    },
+    /** For somebody else who works at the same time. */
+    secondDevice: async ({browser}, provide) => {
+        const context = await browser.newContext();
 
-export interface Restaurant {
-    email: string;
-    password: string;
-    floorId: string;
-    tableId: string;
-    /** What the database holds, read past the app and its security rules. */
-    stored: (collection: 'reservations' | 'tables') => Promise<DocumentData[]>;
-    book: (guest: string) => Promise<string>;
-}
+        await stayOnThisMachine(context);
+        await provide(await context.newPage());
+        await context.close();
+    },
+});
 
-/** An organization of its own for every test: an owner, an open restaurant and one table in the middle of the room. */
-async function openRestaurant(): Promise<Restaurant> {
-    const id = randomUUID();
-    const [ownerId, venueId, floorId, tableId] = ['owner', 'venue', 'floor', 'table'].map((kind) => `${kind}-${id}`) as [string, string, string, string];
-    const email = `${id}@tabletune.test`;
-    const timeZone = zoneAtNoon();
-    const dates = {createdAt: Timestamp.now(), updatedAt: Timestamp.now()};
-    const scope = {organizationId: ownerId, venueId};
-    const today = new Date().toLocaleDateString('en-CA', {timeZone});
-    const serviceHours = Object.fromEntries(DAYS.map((day) => [day, [{opens: '08:00', closes: '23:00'}]]));
-
-    await auth.createUser({uid: ownerId, email, password: PASSWORD, emailVerified: true});
-    const batch = db.batch();
-
-    batch.set(db.doc(`organizations/${ownerId}`), {name: 'Test group', slug: id, type: 'restaurant', status: 'active', ownerId, createdBy: ownerId,
-        trialEndsAt: null, ...dates});
-    batch.set(db.doc(`users/${ownerId}`), {uid: ownerId, organizationId: ownerId, firstName: 'Olga', lastName: 'Owner', email, phoneNumber: null,
-        role: 'venue_owner', venueIds: [venueId], isActive: true, createdBy: null, updatedBy: null, ...dates});
-    batch.set(db.doc(`venues/${venueId}`), {organizationId: ownerId, name: VENUE, type: 'restaurant', address: '1 Test Street', ownerId,
-        active: true, dayToDayBusiness: true, timeZone, serviceHours, ...dates});
-    batch.set(db.doc(`floorMaps/${floorId}`), {...scope, name: 'Dining Room', activeMap: true, canvasWidth: ROOM.width, canvasHeight: ROOM.height,
-        gridStep: 20, backgroundColor: '#ffffff', createdBy: ownerId, ...dates});
-    batch.set(db.doc(`tables/${tableId}`), {venueId, floorMapId: floorId, label: 'T1', capacity: 4, shape: 'square',
-        positionX: ROOM.width / 2 - 60, positionY: ROOM.height / 2 - 60, width: 120, height: 120, rotation: 0, ...dates});
-    await batch.commit();
-
-    return {
-        email, password: PASSWORD, floorId, tableId,
-        stored: async (collection) => (await db.collection(collection).where('venueId', '==', venueId).get()).docs.map((doc) => ({id: doc.id, ...doc.data()})),
-        book: async (guest) => {
-            const guestId = randomUUID();
-            const reservation = db.collection('reservations').doc();
-            const startsAt = Timestamp.now();
-            const endsAt = Timestamp.fromMillis(startsAt.toMillis() + 2 * 60 * 60 * 1000);
-            const entry = {bookingType: 'service', eventId: null, serviceDate: today, startsAt, endsAt, status: 'confirmed'};
-            const [firstName, lastName] = guest.split(' ');
-
-            await db.doc(`guestProfiles/${guestId}`).set({organizationId: ownerId, firstName, lastName, email: '', phoneNumber: null, notes: '', tags: [], ...dates});
-            await reservation.set({...scope, ...entry, bookingSource: 'floor', guestId, tableId, guestsCount: 2, deposit: 0, depositCurrency: '',
-                notes: '', tag: null, reservedBy: ownerId, createdBy: ownerId, ...dates});
-
-            return reservation.id;
-        },
-    };
-}
+export {expect};
+export type {Restaurant};
 
 export async function submitLogin(page: Page, email: string, password: string): Promise<void> {
     await page.getByRole('textbox', {name: 'Email Address'}).fill(email);
@@ -91,35 +53,57 @@ export async function submitLogin(page: Page, email: string, password: string): 
     await page.getByRole('button', {name: 'Log In'}).click();
 }
 
-export async function signIn(page: Page, {email, password}: Pick<Restaurant, 'email' | 'password'>): Promise<void> {
-    await page.goto('/');
-    await submitLogin(page, email, password);
-    await chooseVenue(page);
+/** An owner or team member picks the venue to work on once per browser. */
+export async function chooseVenue(page: Page, name = VENUE): Promise<void> {
+    await page.getByRole('cell', {name}).click();
+    await page.waitForURL('**/dashboard');
 }
 
-/** An owner picks the venue to work on once per browser. */
-export async function chooseVenue(page: Page): Promise<void> {
-    await page.getByRole('cell', {name: VENUE}).click();
+export async function signIn(page: Page, {email, password}: Account, venue = VENUE): Promise<void> {
+    await page.goto('/');
+    await submitLogin(page, email, password);
+    await chooseVenue(page, venue);
+}
+
+/** Team members go straight to work: their venue comes from their profile. */
+export async function signInMember(page: Page, {email, password}: Account): Promise<void> {
+    await page.goto('/');
+    await submitLogin(page, email, password);
     await page.waitForURL('**/dashboard');
+}
+
+export async function openMenu(page: Page): Promise<void> {
+    await page.getByRole('button', {name: 'Open navigation'}).click();
+    await expect(page.getByRole('button', {name: 'Close menu'})).toBeVisible();
+}
+
+/** The pages the menu offers, by the last part of their address. */
+export async function menuEntries(page: Page): Promise<string[]> {
+    const closedSections = page.getByRole('button', {name: /^Toggle .* section$/, expanded: false});
+
+    await openMenu(page);
+
+    while (await closedSections.count()) await closedSections.first().click();
+    const links = await page.getByTestId(/-nav-link$/).all();
+
+    return Promise.all(links.map(async (link) => (await link.getAttribute('data-testid'))!.replace('-nav-link', '')));
 }
 
 /** Konva stacks several canvases in this frame. */
 export const floorPlan = (page: Page) => page.locator('.konvajs-content');
 
-/** Opens the only table, which stands in the middle of the room; a floor is always shown centred. */
-export async function openTheTable(page: Page): Promise<void> {
+/** Clicks the first table, which stands in the middle of the room; a floor is always shown centred. */
+export async function clickTheTable(page: Page, outcome: Locator): Promise<void> {
     // The floor may still be finding its size when it first appears.
     await expect(async () => {
         await floorPlan(page).click({timeout: 2_000});
-        await expect(page.getByRole('dialog')).toBeVisible({timeout: 2_000});
+        await expect(outcome).toBeVisible({timeout: 2_000});
     }).toPass({timeout: 20_000});
 }
 
-export const test = base.extend<{restaurant: Restaurant}>({
-    // eslint-disable-next-line no-empty-pattern -- Playwright reads from this pattern which other fixtures are needed.
-    restaurant: async ({}, provide) => {
-        await provide(await openRestaurant());
-    },
-});
+export const openTheTable = (page: Page) => clickTheTable(page, page.getByRole('dialog'));
 
-export {expect};
+export async function fillInGuest(form: Locator, firstName: string): Promise<void> {
+    await form.getByRole('textbox', {name: 'First Name'}).fill(firstName);
+    await form.getByRole('textbox', {name: 'Last Name'}).fill('Guest');
+}

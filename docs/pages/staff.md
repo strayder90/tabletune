@@ -272,7 +272,8 @@ shell. Page-specific header values:
      `/floor-maps` and `/operations/events` (see [Floor Maps](floor-maps.md) and [Events](events.md)); the rule here is
      why `StaffPage` was never affected.
 5. `venue_owner` role excluded from staff creation — system-level, assigned via onboarding
-6. Email auto-composed as `username@luminus.org`
+6. Email auto-composed as `username@luminus.org` for people added here. Editing somebody with another address, such as an owner,
+   keeps that address
 7. Users created via onboarding (Step 3, on `/onboarding`) do NOT navigate away — stay on the wizard
 8. Edit/delete available from `/admin/staff` page only
 9. **Org-scoped role resolution follows the same org:** `useRoles(resolvedOrgId)` supplies the default-role doc written

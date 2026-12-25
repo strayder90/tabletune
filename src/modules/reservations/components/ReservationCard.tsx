@@ -32,7 +32,7 @@ function ReservationCard({reservation, onClick, onEdit, onDelete}: ReservationCa
     const hasMenu = Boolean(onEdit || onDelete);
 
     return (
-        <CardFrame accentColor={statusColor} onClick={onClick}>
+        <CardFrame accentColor={statusColor} onClick={onClick} testId='reservation-card'>
             <Stack direction='row' spacing={1.75} sx={{alignItems: 'center'}}>
                 <Stack
                     spacing={0.25}

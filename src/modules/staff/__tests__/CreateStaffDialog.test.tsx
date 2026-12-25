@@ -1107,6 +1107,16 @@ describe('CreateStaffDialog', () => {
         expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({firstName: 'John', email: 'john.doe@luminus.org'}));
     });
 
+    test('someone with an address outside our domain can be edited and keeps that address', () => {
+        const onSubmit = vi.fn();
+        renderDialog({staff: {...editStaff, email: 'maria@example.com'}, onSubmit});
+
+        fireEvent.change(getLastNameInput(), {target: {value: 'Huber'}});
+        fireEvent.click(screen.getByRole('button', {name: /^save$/i}));
+
+        expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({lastName: 'Huber', email: 'maria@example.com'}));
+    });
+
     test('a delete confirmation left open does not come back when the form is opened again', async () => {
         const dialog = (open: boolean) => (
             <ThemeProvider>

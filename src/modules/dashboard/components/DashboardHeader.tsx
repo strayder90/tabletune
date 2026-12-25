@@ -115,7 +115,7 @@ function DashboardHeader({
 
                 {/* Drawer trigger */}
                 <Box sx={{display: 'flex', alignItems: 'center'}}>
-                    <IconButton onClick={openDrawer} sx={{color: 'text.secondary'}}>
+                    <IconButton aria-label='Open navigation' onClick={openDrawer} sx={{color: 'text.secondary'}}>
                         <MenuOutlinedIcon />
                     </IconButton>
                 </Box>

@@ -3,6 +3,9 @@ import {normalizePhoneNumber} from '@modules/staff/utils/phoneNumber';
 import {getRoleKey, toRoleAssignment} from '@modules/staff/utils/staffRole';
 
 const EMAIL_DOMAIN = '@luminus.org';
+const USERNAME = /^[a-zA-Z0-9._%+-]+$/;
+// Only people added here get our domain. An owner has an address of their own, which an edit must keep.
+const EMAIL_OR_USERNAME = /^[a-zA-Z0-9._%+-]+(@[a-zA-Z0-9.-]+)?$/;
 
 export interface StaffFormState {
     firstName: string;
@@ -83,7 +86,7 @@ export function validateForm(state: StaffFormState, isEditMode: boolean): StaffF
 
     if (!state.email.trim()) {
         errors.email = 'Email is required';
-    } else if (!/^[a-zA-Z0-9._%+-]+$/.test(state.email.trim())) {
+    } else if (!(isEditMode ? EMAIL_OR_USERNAME : USERNAME).test(state.email.trim())) {
         errors.email = 'Please enter a valid email username';
     }
 
@@ -124,7 +127,7 @@ export function toCreateStaffInput(form: StaffFormState): CreateStaffInput {
     return {
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
-        email: `${form.email.trim()}${EMAIL_DOMAIN}`,
+        email: form.email.includes('@') ? form.email.trim() : `${form.email.trim()}${EMAIL_DOMAIN}`,
         password: form.password,
         phoneNumber: normalizePhoneNumber(form.phoneNumber),
         ...toRoleAssignment(form.role),

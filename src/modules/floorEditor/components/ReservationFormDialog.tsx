@@ -23,6 +23,7 @@ import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useVenue} from '@/hooks/venues.hooks';
 import {useCreateReservationWithTableAssignment, useUpdateReservation, useDeleteReservation, useMoveReservationToWaitingList, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {SLOW_SAVE_NOTICE, useLeavableSave} from '@/hooks/useLeavableSave';
 import {useReservationAccess} from '@/hooks/useReservationAccess';
 import {PermissionAction} from '@/utils/permission';
 import {useAppSelector} from '@/redux/hooks';
@@ -49,7 +50,21 @@ function createUserId(user: {uid: string} | null): string {
 
 const EMPTY_EVENTS: Event[] = [];
 
-function ReservationFormDialog({
+interface ReservationFormProps extends ReservationFormDialogProps {
+    /** The form is closed while its save still waits for the connection. */
+    onLeave: () => void;
+}
+
+/** Pages keep this dialog mounted. After leaving a waiting save, the next booking gets a form that knows nothing of it. */
+function ReservationFormDialog(props: ReservationFormDialogProps): React.JSX.Element {
+    const [form, setForm] = useState({id: 0, isLeft: false});
+
+    if (form.isLeft && !props.open) setForm({id: form.id + 1, isLeft: false});
+
+    return <ReservationForm key={form.id} {...props} onLeave={() => setForm({...form, isLeft: true})} />;
+}
+
+function ReservationForm({
     open,
     onClose,
     tableLabel = '',
@@ -65,7 +80,8 @@ function ReservationFormDialog({
     permissionResource = 'reservations',
     onSaved,
     onDeleted,
-}: ReservationFormDialogProps): React.JSX.Element {
+    onLeave,
+}: ReservationFormProps): React.JSX.Element {
     const isRO = !!readOnly;
     // Cache last valid existingReservation so form doesn't flash "add" during close animation.
     // useLayoutEffect (not useEffect) so the cache is re-pinned BEFORE the prevOpenRef
@@ -198,6 +214,7 @@ function ReservationFormDialog({
     // One save takes several steps, from finding the guest to writing the booking. `isSaving` covers all of them:
     // between two steps no mutation is pending, and a second tap would book the same guests twice.
     const isSubmitting = isSaving || createReservationWithTableAssignment.isPending || updateReservation.isPending || updateServiceReservation.isPending || moveReservationToWaitingList.isPending || deleteReservation.isPending || updateGuest.isPending;
+    const {canLeave, hasLeft} = useLeavableSave(isSubmitting && !deleteReservation.isPending);
 
     // Resets create-mode defaults on each open: today's date + 00:00.
     // Always-mounted dialog — re-applies on every open so date doesn't go stale.
@@ -275,6 +292,8 @@ function ReservationFormDialog({
 
         if (guest && (contact.phoneNumber !== (guest.phoneNumber ?? null) || contact.email !== (guest.email ?? ''))) {
             await updateGuest.mutateAsync({guestId: guest.id, data: contact});
+
+            if (hasLeft.current) return;
         }
 
         const data = {
@@ -301,6 +320,14 @@ function ReservationFormDialog({
             data: {...data, date: values.date, time: values.time},
             assignScheduled: {organizationId, venueId, eventId},
         });
+    };
+
+    const finish = () => {
+        // By now the page may show the form of another booking, which must stay open.
+        if (hasLeft.current) return;
+
+        onSaved?.();
+        onClose();
     };
 
     const onSubmit = async (values: FormValues) => {
@@ -346,6 +373,8 @@ function ReservationFormDialog({
                             guestId: existingReservation.guestId,
                             data: guestUpdates,
                         });
+
+                        if (hasLeft.current) return;
                     }
                 }
 
@@ -426,8 +455,7 @@ function ReservationFormDialog({
                     }
 
                     await seatScheduledGuest(scheduled.selected, values);
-                    onSaved?.();
-                    onClose();
+                    finish();
 
                     return;
                 }
@@ -439,6 +467,8 @@ function ReservationFormDialog({
                     phoneNumber,
                     email,
                 });
+
+                if (hasLeft.current) return;
 
                 const createData: CreateReservationInput = {
                     organizationId,
@@ -465,8 +495,7 @@ function ReservationFormDialog({
                 await createReservationWithTableAssignment.mutateAsync(createData);
             }
 
-            onSaved?.();
-            onClose();
+            finish();
         } catch (err) {
             setSubmitError(err instanceof Error ? err.message : 'An unexpected error occurred');
         }
@@ -549,7 +578,14 @@ function ReservationFormDialog({
     }, [existingReservation, deleteReservation, onClose, onDeleted, canDelete, isRO]);
 
     const handleClose = () => {
-        if (!isSubmitting) onClose();
+        if (isSubmitting && !canLeave) return;
+
+        if (canLeave) {
+            hasLeft.current = true;
+            onLeave();
+        }
+
+        onClose();
     };
 
     return (
@@ -560,7 +596,8 @@ function ReservationFormDialog({
                 description={<ReservationDialogDetail waitList={effectiveIsWaitListMode} tableLabel={effectiveTableLabel} />}
                 avatar={<GradientAvatar><EventSeatOutlined /></GradientAvatar>}
                 busy={isSubmitting}
-                closeDisabled={isSubmitting}
+                closeDisabled={isSubmitting && !canLeave}
+                notice={canLeave ? SLOW_SAVE_NOTICE : undefined}
                 error={submitError}
                 onErrorClose={() => setSubmitError(null)}
                 onClose={handleClose}
@@ -570,6 +607,7 @@ function ReservationFormDialog({
                         editing={isEditMode}
                         submitting={isSubmitting}
                         saveDisabled={isSubmitting || (isEditMode ? !isDirty : !isValid || (scheduled.active && !scheduled.selected))}
+                        canLeave={canLeave}
                         readOnly={isRO}
                         onClose={handleClose}
                         // Hidden, not disabled: nobody is offered a delete they may not perform.

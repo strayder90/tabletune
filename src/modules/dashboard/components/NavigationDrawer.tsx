@@ -265,6 +265,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                                 key={item.label}
                                 selected={isActiveNavPath(item.path, location.pathname)}
                                 aria-current={isActiveNavPath(item.path, location.pathname) ? 'page' : undefined}
+                                data-testid={`${item.path.split('/').at(-1)}-nav-link`}
                                 disabled={item.disabled}
                                 onClick={() => {
                                     if (!item.disabled) {
