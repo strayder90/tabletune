@@ -6,9 +6,9 @@ import {fileURLToPath} from 'url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
 
-// Read version from CI (GITHUB_RUN_NUMBER) or fall back to package.json
+// A deployment sets the version (scripts/ci/version.mjs). Other builds fall back to package.json.
 const pkg = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf-8'));
-const version = process.env.GITHUB_RUN_NUMBER || pkg.version;
+const version = process.env.VITE_APP_VERSION || pkg.version;
 
 // Get git info (gracefully handle missing git)
 let commit = '';

@@ -11,7 +11,8 @@ This page describes the CI workflow, hosting targets, and the rules/indexes depl
 | Aspect | Behaviour |
 |---|---|
 | Push to `develop` | Deploy staging |
-| Manual dispatch | Choose staging or production |
+| Manual dispatch | Choose staging or production, and for production patch, minor or major |
+| Tag and GitHub Release | Created after a successful production deployment, see [releasing](../../pages/deployment.md#releasing-to-production) |
 | Indexes | Deployed before Hosting to `tabletuneio` |
 | Rules | Deployed with a production deployment only |
 | Runtime | `ubuntu-latest`, Node 24 |

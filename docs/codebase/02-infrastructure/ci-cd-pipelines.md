@@ -17,7 +17,7 @@ Dispatching with an unsupported branch or target fails validation. A new push to
 is still going; runs for branches and deployments never cancel each other.
 
 ## Architecture
-The hosting workflow runs on `ubuntu-latest` with Node 24. It builds the SPA for the selected environment, deploys to Firebase Hosting and records the commit SHA in the workflow summary. The deployment job selects the corresponding GitHub environment. Environment protection rules must be configured in repository settings. The validation build is environment-independent, so deployment builds again with the target's Vite configuration. `firebase.json` defines the Hosting, rules and indexes wiring. See [hosting and domains](hosting-and-domains.md). The duplication job installs the locked Fallow version and runs the target and baseline checks.
+The hosting workflow runs on `ubuntu-latest` with Node 24. It builds the SPA for the selected environment, deploys to Firebase Hosting and records the version and commit in the workflow summary. The deployment job selects the corresponding GitHub environment. Environment protection rules must be configured in repository settings. The validation build is environment-independent, so deployment builds again with the target's Vite configuration. `firebase.json` defines the Hosting, rules and indexes wiring. See [hosting and domains](hosting-and-domains.md). The duplication job installs the locked Fallow version and runs the target and baseline checks.
 
 ### Diagram D9 Deployment Pipeline
 
@@ -32,7 +32,8 @@ flowchart LR
     W --> B
     B --> S["Staging Hosting"]
     W --> P["Production Hosting"]
-    W --> T["Deployment SHA summary"]
+    W --> T["Version and commit summary"]
+    P --> G["Tag and GitHub Release"]
     S --> U["Served SPA"]
     P --> U
 ```
@@ -62,6 +63,8 @@ flowchart LR
 - Build-time secrets: the seven Firebase client keys listed in [environment configuration](environment-configuration.md).
 - The service-account secret is written to a temporary file for the locked Firebase CLI and removed on step exit. Its contents are never printed.
 - Deployment targets are `staging` (automatic on `develop` or manual on `develop`) and `production` (manual on `master`); both serve `dist`.
+- `GitHub release` runs after a production deployment of a new version. It is the only job that may write to the repository. See
+  [versions and releasing](../../pages/deployment.md#versions).
 - Rules reach the shared live project only through a production deployment. The live project state is not verified here.
 
 ## Source Code References
@@ -69,7 +72,7 @@ flowchart LR
 - `firebase.json` — hosting target definitions.
 - `.github/actions/setup/action.yml` — Node, Java and the locked dependencies, shared by all jobs.
 - `.github/dependabot.yml` — weekly dependency updates against `develop`.
-- `scripts/ci/` — quality report, coverage of changed lines and advice annotations, with their own tests.
+- `scripts/ci/` — quality report, coverage of changed lines, advice annotations, versions and release notes, with their own tests.
 - `package.json` — scripts used by the workflow.
 - `scripts/generate-build-info.mjs` — build-info generation.
 

@@ -53,6 +53,12 @@ docker compose -f compose.emulators.yml run --rm --build e2e
 This runs the tests with emulators and a browser of their own, also while the local stack is running. Its demo data stays as it
 is. The report and traces of failed tests are in `.playwright/`. In CI the same tests run with `npm run test:e2e`.
 
+To watch the tests in Playwright's visual UI, start the `playwright-ui` service of the parent `table-tune-docker` Compose file
+(container `playwright_ui`). Its log links to the UI, [localhost:8123](http://localhost:8123), and to the report of the last run
+of the command above, [localhost:9323](http://localhost:9323); runs in the UI do not change that report. Keep the UI open in one tab: a second one can interrupt a run. The container has
+emulators of its own (`scripts/start-playwright-ui.sh`). A plain `docker compose up` does not start it. After a dependency
+change, rebuild it from the parent directory with `docker compose up -d --build playwright-ui`.
+
 Every test opens a restaurant of its own through the `restaurant` fixture in `e2e/restaurant.ts`, so tests can run side by side
 and in any order. Its time zone is chosen so that it is about noon there, whatever the time of the run.
 

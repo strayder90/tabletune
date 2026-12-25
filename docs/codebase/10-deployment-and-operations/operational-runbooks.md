@@ -29,7 +29,7 @@ Scripts live in `scripts/` and connect with `firebase-admin`; emulator rule test
 - `scripts/backfill-org-default-roles.mjs` creates per-org Manager/Hostess/Staff role docs from distinct `users.organizationId` values.
 - `scripts/upgrade-staff-dashboard-caps.mjs` flips `capabilities['activityLogs.view']` to `true` for seeded Staff roles.
 - `scripts/migrate-guest-profiles-phone-number.mjs` and `scripts/migrate-users-phone-number.mjs` rename legacy `phone` into canonical nullable `phoneNumber`. Both are dry-run by default and require `--apply` to write. Take an export/backup first, deploy the renamed `guestProfiles(organizationId, phoneNumber)` index before applying, re-run both dry-runs to confirm zero pending writes and zero legacy fields, deploy app code, then remove the old index only after verification. See [Firestore Data Model](../../architecture/firestore-data-model.md).
-- Trigger a release by pushing to `develop` (staging) or dispatching the workflow with a chosen environment.
+- Pushing to `develop` deploys staging. For production, follow [releasing to production](../../pages/deployment.md#releasing-to-production), which also covers rolling back.
 
 ## Source Code References
 

@@ -120,6 +120,7 @@ describe('SettingsPage', () => {
 
     afterEach(() => {
         window.matchMedia = originalMatchMedia;
+        vi.unstubAllEnvs();
         // Drop any Tier-2 category a test re-enabled at the catalogue boundary.
         catalogState.list.length = CATALOGUE_SIZE;
     });
@@ -265,6 +266,17 @@ describe('SettingsPage', () => {
         );
         renderPage();
         expect(screen.queryByRole('link', {name: /^Billing/})).not.toBeInTheDocument();
+    });
+
+    test('shows the deployed version, and nothing in a build that has none', () => {
+        vi.stubEnv('VITE_APP_VERSION', 'v1.2.0-12-g82982eb');
+        const {unmount} = renderPage();
+        expect(screen.getByText('Version v1.2.0-12-g82982eb')).toBeInTheDocument();
+        unmount();
+
+        vi.stubEnv('VITE_APP_VERSION', undefined);
+        renderPage();
+        expect(screen.queryByText(/^Version/)).not.toBeInTheDocument();
     });
 
     // ── Responsive grid ──

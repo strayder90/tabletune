@@ -14,6 +14,7 @@ export default defineConfig([
         'dist/**',
         'dev-dist/**',
         'coverage/**',
+        '.playwright/**',
         'vite.config.ts',
         'vitest.config.ts'
     ]),

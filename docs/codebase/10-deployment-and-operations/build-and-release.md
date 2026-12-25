@@ -6,13 +6,14 @@ This page describes how build artifacts and release identifiers are produced. It
 
 ## Overview
 
-`npm run build` runs `tsc -b` followed by `vite build`, producing the `dist` directory served by Firebase Hosting. A `prebuild` hook generates build info from `GITHUB_RUN_NUMBER` or the package version. CI creates a `release-*` tag on deployment.
+`npm run build` runs `tsc -b` followed by `vite build`, producing the `dist` directory served by Firebase Hosting. A `prebuild` hook generates build info. A deployment gets its version from the git tags, and a production deployment creates a `vX.Y.Z` tag with a GitHub Release. See [versions and releasing](../../pages/deployment.md#versions).
 
 | Artifact | Source |
 |---|---|
 | `dist/` | `vite build` |
 | Build info | `scripts/generate-build-info.mjs` |
-| Release tag | `release-*` from CI |
+| Version | `scripts/ci/version.mjs`, passed to the build as `VITE_APP_VERSION` |
+| Tag and GitHub Release | `vX.Y.Z`, production only; notes from `scripts/ci/release-notes.mjs` |
 
 ## Architecture
 
@@ -20,17 +21,18 @@ Vite configuration adds manual chunks for `vendor`, `mui`, `firebase`, and `redu
 
 ## Implementation Details
 
-- `scripts/generate-build-info.mjs` emits build info from `GITHUB_RUN_NUMBER` or `package.json` version and runs before both `build` and `start`.
+- `scripts/generate-build-info.mjs` emits version, commit, branch and build date, and runs before both `build` and `start`.
 - `vite.config.ts` sets `maximumFileSizeToCacheInBytes` to 4 MiB for Workbox caching.
 - `firebase.json` declares hosting targets `production` and `staging`, both with `public: 'dist'` and rewrite `**` to `/index.html`.
 - `.firebaserc` maps `production` to the live project and `staging` to the staging project.
-- The CI workflow records the deployed commit in the workflow summary. It creates no git tag.
+- The Settings page shows `VITE_APP_VERSION`. Local builds have none and show nothing; their build info falls back to the `package.json` version.
 - `npm run preview` serves the built bundle locally with `vite preview`.
 
 ## Source Code References
 
 - `package.json`
 - `scripts/generate-build-info.mjs`
+- `scripts/ci/version.mjs`, `scripts/ci/release-notes.mjs`
 - `vite.config.ts`
 - `firebase.json`
 - `.firebaserc`
@@ -44,7 +46,7 @@ Build output is consumed by [Deployment Process](../10-deployment-and-operations
 - No Cloud Function build is part of the release; `firebase.json` has no `functions` key.
 - Build info generation is a script, not a server endpoint.
 - Hosting targets share the same `dist` directory; target selection happens at deploy time.
-- No semantic-version policy beyond the `release-*` tag was verified.
+- `release-*` tags come from an older workflow and have no meaning for versions.
 
 ## Related Documentation
 
@@ -56,5 +58,4 @@ Build output is consumed by [Deployment Process](../10-deployment-and-operations
 
 > **Status:** Implemented
 > **Scope covered:** Build pipeline, build info, chunks, and release tagging.
-> **Verified against:** `package.json`, `scripts/generate-build-info.mjs`, `firebase.json`
-> **Not covered / gaps:** Versioning policy is NOT VERIFIED.
+> **Verified against:** `package.json`, `scripts/generate-build-info.mjs`, `scripts/ci/version.mjs`, `firebase.json`

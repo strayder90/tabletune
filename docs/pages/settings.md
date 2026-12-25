@@ -1,6 +1,6 @@
 # Page: Settings
 
-> Last verified: 2026-12-24 (Account / Security / General for everyone, Billing for the owner; one card per row below 600px)
+> Last verified: 2026-12-25 (Account / Security / General for everyone, Billing for the owner; one card per row below 600px)
 
 ---
 
@@ -94,6 +94,7 @@ PageShell (gradientDark background)
 ├── PageScrollArea
 │   └── Grid container (spacing {xs: 1.5, md: 2}) → one SettingsCard per visible category,
 │       Grid item size {xs: 12, sm: 6, md: 6} (full-width `size={12}` for `fullWidth` entries)
+│   └── Version line, e.g. "Version v1.2.0" (deployed builds only)
 └── MobileBottomNav (rendered only below the `sm` breakpoint)
 ```
 

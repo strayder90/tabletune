@@ -1,6 +1,6 @@
 import React, {useMemo} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {Grid, useMediaQuery, useTheme} from '@mui/material';
+import {Grid, Typography, useMediaQuery, useTheme} from '@mui/material';
 
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -50,6 +50,7 @@ function SettingsPage(): React.JSX.Element {
     const {isDrawerOpen, toggleDrawer} = useDrawer();
     const handleMobileNavChange = useMobileNavHandler();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    const appVersion = import.meta.env.VITE_APP_VERSION;
 
     const visibleCategories = useMemo(
         () => SETTINGS_CATEGORIES.filter((category) => isSettingsGateSatisfied(category.gate, permissions)),
@@ -108,6 +109,14 @@ function SettingsPage(): React.JSX.Element {
                         </Grid>
                     ))}
                 </Grid>
+                {appVersion && (
+                    <Typography
+                        variant='caption'
+                        sx={{display: 'block', my: 2, textAlign: 'center', color: 'text.secondary', overflowWrap: 'anywhere'}}
+                    >
+                        Version {appVersion}
+                    </Typography>
+                )}
             </PageScrollArea>
 
             {/* Mobile bottom navigation — same section wiring as the other

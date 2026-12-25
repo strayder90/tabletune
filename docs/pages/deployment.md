@@ -1,6 +1,6 @@
 # Deployment
 
-> Last verified: 2026-12-19
+> Last verified: 2026-12-25
 
 ## CI/CD Pipeline
 
@@ -16,7 +16,36 @@ A GitHub Actions workflow at `.github/workflows/firebase-hosting-merge.yml` hand
 1. Validate the branch and target, then run package consistency, build, lint, Docker build, full tests, migration and emulator tests, and duplication checks.
 2. Select the corresponding GitHub environment and build with the target's `VITE_FIREBASE_*` configuration.
 3. Use the locked Firebase CLI to deploy Firestore indexes to `tabletuneio`. Production dispatch also deploys the reviewed rules in the same step. Deploy the selected Hosting target afterward. Temporary credentials are removed when the step exits.
-4. Record the deployed commit SHA in the workflow summary. The workflow does not push a release tag.
+4. Record the version, target and commit in the workflow summary.
+5. After a successful production deployment of a new version, tag the commit and publish a GitHub Release.
+
+### Versions
+
+`scripts/ci/version.mjs` decides the version from the `vX.Y.Z` tags in git. Nobody edits a version by hand, and the `0.0.0` in
+`package.json` is not used by deployments. The older `release-*` tags are ignored.
+
+| Deployment | Version | Tag and GitHub Release |
+|---|---|---|
+| Staging | Newest release, commits since then, commit: `v1.2.0-12-g82982eb`. `v0.0.0-…` before the first release. | No |
+| Production | The next version: `patch` for fixes, `minor` for new features, `major` for a big change. The first one is `v1.0.0`, whatever is chosen. | Yes, after the deployment succeeded |
+| Production, commit already released | The same version again | No |
+
+To see what is live, open the Settings page, `/build-info.json` (also has the commit), or the Deployments list on GitHub.
+
+### Releasing to production
+
+1. Check the change on staging.
+2. Merge `develop` into `master` with a pull request and **Create a merge commit**. Squash and rebase create new commits, so the
+   two branches would drift apart.
+3. On GitHub open **Actions → CI and Firebase Deploy → Run workflow**. Choose branch `master`, environment `production`, and
+   patch, minor or major.
+4. When the run is green, the new version is on the Releases page, with the commit messages since the previous release.
+
+- **The deployment succeeded, but `GitHub release` failed:** choose *Re-run failed jobs* on that run. The app is not deployed again.
+- **The new version is broken:** in the Firebase console, open Hosting for the production site and roll back to the previous
+  release. That restores the app only, not Firestore rules, indexes or data. Then fix it on `develop` and release a patch.
+- **Only one production run at a time:** wait for the release to appear before starting the next one.
+- The workflow refuses a commit that is older than the newest release.
 
 ### Firebase Hosting Configuration
 

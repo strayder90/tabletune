@@ -1,4 +1,6 @@
 name: CI and Firebase Deploy
+# Empty for pushes and pull requests, which keep the name GitHub gives them.
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('Deploy to {0}', inputs.environment) || '' }}
 
 permissions:
   contents: read
@@ -20,6 +22,15 @@ on:
         options:
           - staging
           - production
+      release:
+        description: "Production only: patch for fixes, minor for new features, major for a big change"
+        required: true
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
 
 # A newer push to a pull request replaces the run that is still going. Other runs never cancel each other.
 concurrency:
@@ -225,7 +236,14 @@ jobs:
 
   deploy:
     needs: [prepare, lint, application-tests, firestore-tests, end-to-end-tests, duplication, package-consistency, build, quality-report]
-    environment: ${{ inputs.environment || 'staging' }}
+    environment:
+      name: ${{ inputs.environment || 'staging' }}
+      url: ${{ inputs.environment == 'production' && 'https://tabletuneio.web.app' || 'https://tabletuneio-staging.web.app' }}
+    env:
+      TARGET: ${{ inputs.environment || 'staging' }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      is_new: ${{ steps.version.outputs.is_new }}
     concurrency:
       group: firebase-hosting-${{ inputs.environment || 'staging' }}
       cancel-in-progress: false
@@ -234,8 +252,17 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # The version depends on the release tags and the commits after them.
+          fetch-depth: 0
 
       - uses: ./.github/actions/setup
+
+      - name: Decide the version
+        id: version
+        run: node scripts/ci/version.mjs
+        env:
+          BUMP: ${{ inputs.release }}
 
       - name: Build for the deployment target
         run: |
@@ -251,6 +278,7 @@ jobs:
           fi
           npm run build
         env:
+          VITE_APP_VERSION: ${{ steps.version.outputs.version }}
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
           VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
@@ -259,21 +287,10 @@ jobs:
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
           VITE_FIREBASE_MEASUREMENT_ID: ${{ secrets.VITE_FIREBASE_MEASUREMENT_ID }}
 
-      - name: Decide environment
-        id: env
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            ENV="${{ github.event.inputs.environment }}"
-          else
-            ENV="staging"
-          fi
-
-          echo "TARGET=$ENV" >> "$GITHUB_OUTPUT"
-
       - name: Deploy Firestore configuration and Firebase Hosting
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TABLETUNEIO }}
-          TARGET: ${{ steps.env.outputs.TARGET }}
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
           if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
             echo "Missing Firebase service account" >&2
@@ -290,4 +307,26 @@ jobs:
             ./node_modules/.bin/firebase deploy --only firestore:indexes --project tabletuneio
           fi
           ./node_modules/.bin/firebase deploy --only "hosting:$TARGET" --project tabletuneio
-          echo "Deployed $GITHUB_SHA to $TARGET" >> "$GITHUB_STEP_SUMMARY"
+          echo "Deployed **$VERSION** to $TARGET, commit $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: GitHub release
+    # Only after the deployment succeeded, so every release is a version that really went live.
+    needs: deploy
+    if: needs.deploy.outputs.is_new == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag the commit and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.deploy.outputs.version }}
+        run: |
+          node scripts/ci/release-notes.mjs "$VERSION" "$RUNNER_TEMP/notes.md"
+          gh release create "$VERSION" --target "$GITHUB_SHA" --title "$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          echo "Released [$VERSION]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$VERSION)" >> "$GITHUB_STEP_SUMMARY"
