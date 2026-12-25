@@ -101,12 +101,31 @@ test('somebody who was deleted is gone from the list and sees nothing any more',
 
     await theirs.goto('/');
     await submitLogin(theirs, member.email, member.password);
-    // The login itself remains, without a restaurant: they stand where somebody new would start.
-    await theirs.waitForURL('**/onboarding');
-    await theirs.goto('/operations/reservations?mode=restaurant');
-    await theirs.waitForURL('**/onboarding');
-    await expect(theirs.getByRole('heading', {name: 'Welcome to TableTune!'})).toBeVisible();
-    await expect(theirs.getByText(/Test restaurant|Ada Guest/)).toHaveCount(0);
+    // Only a server could remove the login itself, so the app has to say it.
+    await expect(theirs.getByRole('heading', {name: 'Your account was removed'})).toBeVisible();
+
+    for (const path of ['/onboarding', '/venues', '/operations/reservations?mode=restaurant']) {
+        await theirs.goto(path);
+        await expect(theirs.getByRole('heading', {name: 'Your account was removed'}), path).toBeVisible();
+        await expect(theirs.getByText(/Test restaurant|Ada Guest|Welcome to TableTune/), path).toHaveCount(0);
+    }
+    await theirs.getByRole('button', {name: 'Log Out'}).click();
+    await expect(theirs.getByRole('button', {name: 'Log In'})).toBeVisible();
+});
+
+test('the login address of a colleague cannot be edited, and saving other changes leaves it as it was', async ({page, restaurant}) => {
+    const member = await restaurant.addMember({kind: 'hostess'});
+
+    await signIn(page, restaurant);
+    await page.goto(`/admin/staff/${member.id}/edit`);
+    const form = page.getByRole('dialog', {name: 'Edit User'});
+
+    await expect(form.getByRole('textbox', {name: 'Email'})).toHaveValue(member.email);
+    await expect(form.getByRole('textbox', {name: 'Email'})).toBeDisabled();
+    await form.getByRole('textbox', {name: 'Last Name'}).fill('Huber');
+    await form.getByRole('button', {name: 'Save'}).click();
+    await expect(page.getByRole('row', {name: /Mia Huber/})).toContainText(member.email);
+    expect((await restaurant.stored('users')).find(({id}) => id === member.id)).toMatchObject({lastName: 'Huber', email: member.email});
 });
 
 test('search, role and venue narrow the list of users down together', async ({page, restaurant}) => {

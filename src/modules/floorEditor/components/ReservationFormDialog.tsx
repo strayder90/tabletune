@@ -73,7 +73,7 @@ function ReservationForm({
     venueId,
     organizationId,
     existingReservation,
-    readOnly = false,
+    readOnly: isRO = false,
     enableEventSelection = false,
     initialDate,
     initialTime,
@@ -82,7 +82,6 @@ function ReservationForm({
     onDeleted,
     onLeave,
 }: ReservationFormProps): React.JSX.Element {
-    const isRO = !!readOnly;
     // Cache last valid existingReservation so form doesn't flash "add" during close animation.
     // useLayoutEffect (not useEffect) so the cache is re-pinned BEFORE the prevOpenRef
     // create-defaults reset effect runs — a create open must see effectiveReservation ===

@@ -113,3 +113,15 @@ test('a hostess never sees a draft, also not by its address', async ({page, rest
     await page.waitForURL('**/operations/events');
     await expect(page.getByText('Secret party')).toHaveCount(0);
 });
+
+test('an event uses the room as it is now, so a table added later can be booked for it too', async ({page, restaurant}) => {
+    const eventId = await restaurant.addEvent({name: 'Jazz night'});
+
+    await signIn(page, restaurant);
+    await page.goto(`/operations/tables/events/${eventId}/manage`);
+    await expect(page.getByTestId('table-count-total')).toContainText('1');
+    await restaurant.addTable('T2');
+    await page.reload();
+    await expect(page.getByTestId('table-count-total')).toContainText('2');
+    await expect(page.getByTestId('table-count-available')).toContainText('2');
+});

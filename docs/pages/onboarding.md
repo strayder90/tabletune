@@ -215,6 +215,8 @@ in this docs-only sync.
    `'present'` is a strict no-op so custom first/last names survive logout/login, `'unresolved'` defers without a lock,
    and `'create-attempted'` dispatches the atomic create-if-absent write once. Default org roles and `roleKeys.all`
    invalidation happen only when that write reports `created === true`; a uid switch re-arms the trigger
+6. **Roles and floors wait for the profile:** a new owner has none until the first venue exists, and the rules refuse both reads
+   until then. A refused read would cover the page with the "Access denied" window
 
 ## Known Limitations
 

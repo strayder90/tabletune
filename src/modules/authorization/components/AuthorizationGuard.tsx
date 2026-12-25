@@ -1,6 +1,7 @@
 import React from 'react';
-import {Navigate, Outlet, useLocation} from 'react-router-dom';
+import {Navigate, useLocation} from 'react-router-dom';
 
+import RemovedAccountGuard from '@modules/authorization/components/RemovedAccountGuard';
 import type {AuthorizationGuardProps} from '@modules/authorization/types';
 import {selectAuthInitialized, selectIsAuthenticated} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
@@ -18,7 +19,7 @@ function AuthorizationGuard({redirectTo = '/'}: AuthorizationGuardProps) {
         return <Navigate to={redirectTo} replace state={{from: location}}/>;
     }
 
-    return <Outlet/>;
+    return <RemovedAccountGuard/>;
 }
 
 export default AuthorizationGuard;

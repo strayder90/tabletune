@@ -43,7 +43,7 @@ Verified references:
 | `venues` | `organizationId`, `ownerId` | `organizations`, `users` | Org and owner scope |
 | `tables` | `venueId`, `floorMapId` | `venues`, `floorMaps` | Structural placement |
 | `events` | `venueId`, `organizationId` | `venues`, `organizations` | Event scope |
-| `events` | `floorMapSnapshotId` | `eventFloorMaps/{id}` | Legacy direct snapshot ref |
+| `events` | `floorMapSnapshotId` | `floorMaps/{id}` | The live floor; older events point to `eventFloorMaps/{id}` |
 | `eventFloorMaps` | `eventId`, `originalFloorMapId` | `events`, `floorMaps` | Immutable snapshot source |
 | `reservations` | `eventId`, `guestId`, `tableId` | `events`, `guestProfiles`, `tables` | Booking links; `tableId` nullable |
 | `activity_logs` | `organizationId`, `venueId`, `userId` | org, venue, auth uid | `venueId` may be null for org-level logs |
@@ -61,7 +61,7 @@ Relationship enforcement is detailed in [Data Ownership and Tenancy](../05-data-
 
 ## Important Considerations
 
-- `eventFloorMaps` snapshots are immutable (`update: false` in rules); a new snapshot is created rather than edited.
+- `eventFloorMaps` snapshots are immutable (`update: false` in rules). Only older events have one; the app makes no new ones.
 - `EventFloorMap.originalFloorMapVersion` uses `Date.now()` rather than a Firestore version counter, so version semantics are weak.
 - `getFloorMapUsage` distinguishes `direct` and `snapshot` references and flags orphans or unreadable snapshots before allowing floor-map deletion.
 - No `collectionGroup()` queries exist; all lookups start from top-level collections with filters.

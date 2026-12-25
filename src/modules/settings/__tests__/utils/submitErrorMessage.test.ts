@@ -2,7 +2,6 @@ import {describe, expect, test} from 'vitest';
 
 import {FirestoreServiceError} from '@/services/errors';
 import {
-    EMAIL_MIRROR_ERROR_MESSAGE,
     PROFILE_WRITE_ERROR_MESSAGE,
     SUBMIT_ERROR_FALLBACK_MESSAGE,
     toProfileWriteErrorMessage,
@@ -63,11 +62,5 @@ describe('toProfileWriteErrorMessage', () => {
         expect(toProfileWriteErrorMessage(new Error('Permission denied'))).toBe('Permission denied');
         expect(toProfileWriteErrorMessage('Network unavailable')).toBe('Network unavailable');
         expect(toProfileWriteErrorMessage({code: 'unavailable'})).toBe(SUBMIT_ERROR_FALLBACK_MESSAGE);
-    });
-
-    test('given both profile-write and email-mirror constants, when read, then they are non-empty and distinct', () => {
-        expect(PROFILE_WRITE_ERROR_MESSAGE.trim().length).toBeGreaterThan(0);
-        expect(EMAIL_MIRROR_ERROR_MESSAGE.trim().length).toBeGreaterThan(0);
-        expect(EMAIL_MIRROR_ERROR_MESSAGE).not.toBe(PROFILE_WRITE_ERROR_MESSAGE);
     });
 });

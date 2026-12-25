@@ -8,7 +8,9 @@ test('the owner adds a venue, and cannot save it under a name that is not allowe
 
     await form.getByRole('textbox', {name: 'Venue Name'}).fill('Rooftop #1!');
     await form.getByRole('textbox', {name: 'Address'}).fill('2 High Street');
-    await expect(form.getByRole('button', {name: 'Create'})).toBeDisabled();
+    await form.getByRole('button', {name: 'Create'}).click();
+    await expect(form.getByText('Only letters, numbers, and spaces allowed')).toBeVisible();
+    expect(await restaurant.stored('venues')).toHaveLength(1);
     await form.getByRole('textbox', {name: 'Venue Name'}).fill('Rooftop');
     await form.getByRole('combobox', {name: 'Venue Type'}).click();
     await page.getByRole('option', {name: 'Bar', exact: true}).click();

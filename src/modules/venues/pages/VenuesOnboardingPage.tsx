@@ -47,7 +47,8 @@ function VenuesOnboardingPage() {
     const createUser = useCreateUserAccount();
     // Org-scoped role docs — resolve the seeded default role (Manager /
     // Hostess / Staff) so onboarding-created staff get the `roleId` assignment.
-    const {data: orgRoles} = useRoles(user?.uid);
+    // A new owner has no profile until the first venue exists, and without one the rules refuse roles and floors.
+    const {data: orgRoles} = useRoles(profile ? user?.uid : undefined);
 
     const venueDialogs = useVenueCrudDialogs();
     const {
@@ -74,8 +75,8 @@ function VenuesOnboardingPage() {
     const [eventSubmitError, setEventSubmitError] = useState<string | null>(null);
 
     const {data: venueFloorMaps} = useFloorMapsByVenue(
-        sortedVenues[0]?.id ?? '',
-        sortedVenues[0]?.organizationId ?? ''
+        profile ? sortedVenues[0]?.id : undefined,
+        sortedVenues[0]?.organizationId
     );
     const activeFloorMap = venueFloorMaps?.[0];
 
@@ -346,15 +347,18 @@ function VenuesOnboardingPage() {
                 submitError={floorSubmitError}
                 floorMap={activeFloorMap ?? undefined}
             />
-            <EventFormDialog
-                open={eventDialogOpen}
-                event={null}
-                venueId={sortedVenues[0]?.id}
-                isSubmitting={createEvent.isPending}
-                onSubmit={handleCreateEvent}
-                onClose={() => setEventDialogOpen(false)}
-                submitError={eventSubmitError}
-            />
+            {/* Reads the floors even while it is closed, so it waits for the profile too. */}
+            {(profile || eventDialogOpen) && (
+                <EventFormDialog
+                    open={eventDialogOpen}
+                    event={null}
+                    venueId={sortedVenues[0]?.id}
+                    isSubmitting={createEvent.isPending}
+                    onSubmit={handleCreateEvent}
+                    onClose={() => setEventDialogOpen(false)}
+                    submitError={eventSubmitError}
+                />
+            )}
             <ErrorDialog
                 open={staffErrorDialog !== null}
                 message={staffErrorDialog?.message ?? ''}

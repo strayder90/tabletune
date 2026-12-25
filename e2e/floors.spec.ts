@@ -15,7 +15,9 @@ test('a new floor is only the one in use after it is activated', async ({page, r
 
     await form.getByRole('textbox', {name: 'Name', exact: true}).fill('Terrace');
     await form.getByRole('spinbutton', {name: 'Canvas Width'}).fill('-5');
-    await expect(form.getByRole('button', {name: 'Create'})).toBeDisabled();
+    await form.getByRole('button', {name: 'Create'}).click();
+    await expect(form.getByText('Must be a positive number')).toBeVisible();
+    expect(await restaurant.stored('floorMaps')).toHaveLength(1);
     await form.getByRole('spinbutton', {name: 'Canvas Width'}).fill('800');
     await form.getByRole('button', {name: 'Create'}).click();
     await expect(form).toBeHidden();

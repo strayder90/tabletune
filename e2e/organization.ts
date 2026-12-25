@@ -152,7 +152,8 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
 
         addMember: async ({firstName = 'Mia', lastName = 'Member', kind = 'staff', custom, venueIds: assigned = [venueId], isActive = true} = {}) => {
             const memberId = `member-${randomUUID()}`;
-            const member = {id: memberId, email: `${memberId}@tabletune.test`, password: PASSWORD};
+            // The app gives everybody added on the Staff page an address under this domain.
+            const member = {id: memberId, email: `${memberId}@luminus.org`, password: PASSWORD};
             const roleId = custom ? `role-${memberId}` : defaultRoleDocId(organizationId, kind);
 
             await auth.createUser({uid: memberId, email: member.email, password: PASSWORD, emailVerified: true});

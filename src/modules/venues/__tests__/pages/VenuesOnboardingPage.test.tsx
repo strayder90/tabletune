@@ -132,6 +132,10 @@ vi.mock('@/hooks/floorMaps.hooks', () => ({
     useUpdateFloorMap: mockUseUpdateFloorMap,
 }));
 
+const mockUseRoles = vi.hoisted(() => vi.fn(() => ({data: undefined})));
+
+vi.mock('@/hooks/roles.hooks', () => ({useRoles: mockUseRoles}));
+
 const mockUseCreateEvent = vi.hoisted(() => vi.fn(() => ({
     mutate: vi.fn(),
     isPending: false,
@@ -309,6 +313,7 @@ function resetPageTestState(): void {
     mockUseCreateEvent.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
     mockUseCreateUserAccount.mockReset();
     mockUseCreateUserAccount.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
+    mockUseUser.mockReturnValue({data: {role: 'venue_owner'}});
     mockEnsureOwnerUserDoc.mockReset();
     mockEnsureOwnerUserDoc.mockReturnValue('present' as const);
     mockUseEnsureOwnerUserDoc.mockReset();
@@ -331,6 +336,26 @@ describe('VenuesOnboardingPage', () => {
 
     afterEach(() => {
         window.matchMedia = originalMatchMedia;
+    });
+
+    // The rules refuse both to a new owner without a profile, and every refused read covers the page with "Access denied".
+    test('reads the roles and floors of a new owner only once their profile exists', () => {
+        mockUseUser.mockReturnValue({data: null} as never);
+        const {unmount} = renderOnboardingWithFirstStepDone([makeVenue('v1', 'Alpha')]);
+
+        expect(mockUseRoles).toHaveBeenCalled();
+        expect(mockUseRoles).not.toHaveBeenCalledWith('user-1');
+        expect(mockUseFloorMapsByVenue).not.toHaveBeenCalledWith('v1', 'org-1');
+        // The event form reads the floors itself.
+        expect(mockEventFormDialog).not.toHaveBeenCalled();
+        unmount();
+
+        mockUseUser.mockReturnValue({data: {role: 'venue_owner'}});
+        renderOnboardingWithFirstStepDone([makeVenue('v1', 'Alpha')]);
+
+        expect(mockUseRoles).toHaveBeenLastCalledWith('user-1');
+        expect(mockUseFloorMapsByVenue).toHaveBeenLastCalledWith('v1', 'org-1');
+        expect(mockEventFormDialog).toHaveBeenCalled();
     });
 
     // ── Loading / error states ──

@@ -1,4 +1,5 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
+import type {SubmitEvent} from 'react';
 import {Grid, MenuItem} from '@mui/material';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import EventSeatOutlined from '@mui/icons-material/EventSeatOutlined';
@@ -247,7 +248,89 @@ function ScheduleReservationEditor({
         return toScheduledReservationOption(item, guestOf(item), timeZone);
     }
 
-    async function handleSubmit(event: React.FormEvent) {
+    /** Throws what is wrong as a message for the form. */
+    async function saveReservation() {
+        if (!date || !start || !userId) throw new Error('Date, arrival time and signed-in user are required.');
+        const guestsCount = Number(count);
+
+        if (!Number.isInteger(guestsCount) || guestsCount < 1) throw new Error('Enter a valid guest count.');
+        const table = tables.find((item) => item.id === tableId);
+
+        if (status !== 'completed' && tableId && (!table || (!eventBooking && guestsCount > table.capacity))) throw new Error('The selected table cannot accommodate this party.');
+
+        if (status === 'checked_in' && !tableId) throw new Error('Assign a table before checking in.');
+        const [startDate] = start.split('T');
+        const startsAt = resolveInputInstant(start, timeZone, knownInstants.start);
+        const endsAt = end ? resolveInputInstant(end, timeZone, knownInstants.end) : null;
+
+        if (endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) throw new Error('End time must be after start time.');
+
+        if (startDate !== date && startDate !== shiftScheduleDate(date, 1)) {
+            throw new Error('The booking must start on the service date or the following day.');
+        }
+        const data = {serviceDate: date, startsAt, endsAt, tableId: status === 'completed' ? null : tableId || null, guestsCount, status, notes, reservedBy};
+
+        if (useScheduled && !scheduledSelectionValid) {
+            throw new Error('Select an available scheduled reservation.');
+        }
+        const contact = {firstName: firstName.trim(), lastName: lastName.trim(), phoneNumber: phoneNumber.trim(), email: email.trim()};
+
+        if (!useScheduled && (!contact.firstName || !contact.lastName)) throw new Error('Enter the guest’s first and last name.');
+
+        if (contact.email && !z.email().safeParse(contact.email).success) throw new Error('Enter a valid email address.');
+        const existing = reservation ?? (useScheduled ? scheduled : null);
+        let selectedGuest = existing?.guestId;
+
+        if (!selectedGuest) {
+            selectedGuest = await findGuest.mutateAsync({organizationId, ...contact});
+
+            if (hasLeft.current) return;
+        }
+
+        if (existing) {
+            const assigning = useScheduled && !reservation && assigned.current !== existing.id;
+
+            if (eventBooking) {
+                await updateEventBooking.mutateAsync({
+                    reservationId: eventBooking.id,
+                    data: {tableId: data.tableId, status, guestsCount, notes, reservedBy, date: startDate, time: start.slice(11), ...(tag ? {tag} : {})},
+                    ...(assigning ? {assignScheduled: {organizationId, venueId, eventId: eventBooking.eventId}} : {}),
+                });
+            } else {
+                await update.mutateAsync({reservationId: existing.id, data: {...data, tag},
+                    ...(assigning ? {assignScheduled: {organizationId, venueId}} : {})});
+            }
+
+            if (assigning) {
+                assigned.current = existing.id;
+                setAssignmentCommitted(true);
+            }
+            const original = [scheduled && guestOf(scheduled), initialGuest].find((guest) => guest?.id === selectedGuest);
+            const contactChanged = (original?.phoneNumber ?? '') !== contact.phoneNumber || (original?.email ?? '') !== contact.email;
+            const nameChanged = !useScheduled && (!original || original.firstName !== contact.firstName || original.lastName !== contact.lastName);
+
+            if (contactChanged || nameChanged) {
+                try {
+                    await updateGuest.mutateAsync({guestId: selectedGuest,
+                        data: useScheduled ? {phoneNumber: contact.phoneNumber, email: contact.email} : contact});
+                } catch {
+                    throw new Error('Reservation saved, but guest details could not be updated. Please retry.');
+                }
+            }
+        } else {
+            await create.mutateAsync({
+                ...data, ...(tag ? {tag} : {}), organizationId, venueId, guestId: selectedGuest, createdBy: userId,
+                bookingSource: floorMode ? 'floor' : bookingSource,
+            });
+        }
+
+        if (hasLeft.current) return;
+
+        if (onSaved) onSaved(status);
+        else onClose();
+    }
+
+    async function handleSubmit(event: SubmitEvent) {
         event.preventDefault();
 
         if (submitting.current || !canSubmit) return;
@@ -255,84 +338,7 @@ function ScheduleReservationEditor({
         setError('');
 
         try {
-            if (!date || !start || !userId) throw new Error('Date, arrival time and signed-in user are required.');
-            const guestsCount = Number(count);
-
-            if (!Number.isInteger(guestsCount) || guestsCount < 1) throw new Error('Enter a valid guest count.');
-            const table = tables.find((item) => item.id === tableId);
-
-            if (status !== 'completed' && tableId && (!table || (!eventBooking && guestsCount > table.capacity))) throw new Error('The selected table cannot accommodate this party.');
-
-            if (status === 'checked_in' && !tableId) throw new Error('Assign a table before checking in.');
-            const [startDate] = start.split('T');
-            const startsAt = resolveInputInstant(start, timeZone, knownInstants.start);
-            const endsAt = end ? resolveInputInstant(end, timeZone, knownInstants.end) : null;
-
-            if (endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) throw new Error('End time must be after start time.');
-
-            if (startDate !== date && startDate !== shiftScheduleDate(date, 1)) {
-                throw new Error('The booking must start on the service date or the following day.');
-            }
-            const data = {serviceDate: date, startsAt, endsAt, tableId: status === 'completed' ? null : tableId || null, guestsCount, status, notes, reservedBy};
-
-            if (useScheduled && !scheduledSelectionValid) {
-                throw new Error('Select an available scheduled reservation.');
-            }
-            const contact = {firstName: firstName.trim(), lastName: lastName.trim(), phoneNumber: phoneNumber.trim(), email: email.trim()};
-
-            if (!useScheduled && (!contact.firstName || !contact.lastName)) throw new Error('Enter the guest’s first and last name.');
-
-            if (contact.email && !z.email().safeParse(contact.email).success) throw new Error('Enter a valid email address.');
-            const existing = reservation ?? (useScheduled ? scheduled : null);
-            let selectedGuest = existing?.guestId;
-
-            if (!selectedGuest) {
-                selectedGuest = await findGuest.mutateAsync({organizationId, ...contact});
-
-                if (hasLeft.current) return;
-            }
-
-            if (existing) {
-                const assigning = useScheduled && !reservation && assigned.current !== existing.id;
-
-                if (eventBooking) {
-                    await updateEventBooking.mutateAsync({
-                        reservationId: eventBooking.id,
-                        data: {tableId: data.tableId, status, guestsCount, notes, reservedBy, date: startDate, time: start.slice(11), ...(tag ? {tag} : {})},
-                        ...(assigning ? {assignScheduled: {organizationId, venueId, eventId: eventBooking.eventId}} : {}),
-                    });
-                } else {
-                    await update.mutateAsync({reservationId: existing.id, data: {...data, tag},
-                        ...(assigning ? {assignScheduled: {organizationId, venueId}} : {})});
-                }
-
-                if (assigning) {
-                    assigned.current = existing.id;
-                    setAssignmentCommitted(true);
-                }
-                const original = [scheduled && guestOf(scheduled), initialGuest].find((guest) => guest?.id === selectedGuest);
-                const contactChanged = (original?.phoneNumber ?? '') !== contact.phoneNumber || (original?.email ?? '') !== contact.email;
-                const nameChanged = !useScheduled && (!original || original.firstName !== contact.firstName || original.lastName !== contact.lastName);
-
-                if (contactChanged || nameChanged) {
-                    try {
-                        await updateGuest.mutateAsync({guestId: selectedGuest,
-                            data: useScheduled ? {phoneNumber: contact.phoneNumber, email: contact.email} : contact});
-                    } catch {
-                        throw new Error('Reservation saved, but guest details could not be updated. Please retry.');
-                    }
-                }
-            } else {
-                await create.mutateAsync({
-                    ...data, ...(tag ? {tag} : {}), organizationId, venueId, guestId: selectedGuest, createdBy: userId,
-                    bookingSource: floorMode ? 'floor' : bookingSource,
-                });
-            }
-
-            if (hasLeft.current) return;
-
-            if (onSaved) onSaved(status);
-            else onClose();
+            await saveReservation();
         } catch (cause) {
             setError(cause instanceof Error ? cause.message : 'Unable to save reservation.');
         } finally {

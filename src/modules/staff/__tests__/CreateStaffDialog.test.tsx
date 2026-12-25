@@ -256,7 +256,6 @@ describe('CreateStaffDialog', () => {
         const dirtyActions: Array<() => void | Promise<void>> = [
             () => fireEvent.change(getFirstNameInput(), {target: {value: 'Maria X'}}),
             () => fireEvent.change(getLastNameInput(), {target: {value: 'Schmidt X'}}),
-            () => fireEvent.change(screen.getByLabelText(/^email/i), {target: {value: 'maria.x'}}),
             () => fireEvent.change(getPhoneInput(), {target: {value: '+1 (555) 999-0000'}}),
             async () => {
                 fireEvent.mouseDown(screen.getByLabelText(/^role/i));
@@ -1107,6 +1106,15 @@ describe('CreateStaffDialog', () => {
         expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({firstName: 'John', email: 'john.doe@luminus.org'}));
     });
 
+    test('the login address of somebody is shown in full but cannot be changed', () => {
+        renderDialog({staff: editStaff});
+        const email = screen.getByLabelText(/^email/i);
+
+        expect(email).toHaveValue('maria@luminus.org');
+        expect(email).toBeDisabled();
+        expect(screen.getByText(/login address/)).toBeInTheDocument();
+    });
+
     test('someone with an address outside our domain can be edited and keeps that address', () => {
         const onSubmit = vi.fn();
         renderDialog({staff: {...editStaff, email: 'maria@example.com'}, onSubmit});
@@ -1263,10 +1271,9 @@ describe('CreateStaffDialog', () => {
             expect(computeEditDirty(pristineForm, {...pristineForm}, true)).toBe(false);
         });
 
-        test('returns true when any of the six tracked fields differs', () => {
+        test('returns true when any of the tracked fields differs', () => {
             expect(computeEditDirty(pristineForm, {...pristineForm, firstName: 'Maria X'}, true)).toBe(true);
             expect(computeEditDirty(pristineForm, {...pristineForm, lastName: 'Schmidt X'}, true)).toBe(true);
-            expect(computeEditDirty(pristineForm, {...pristineForm, email: 'maria.x'}, true)).toBe(true);
             expect(computeEditDirty(pristineForm, {...pristineForm, role: 'hostess'}, true)).toBe(true);
             expect(computeEditDirty(pristineForm, {...pristineForm, venueIds: ['venue-2']}, true)).toBe(true);
             expect(computeEditDirty(pristineForm, {...pristineForm, isActive: false}, true)).toBe(true);

@@ -138,10 +138,10 @@ function isActiveNavPath(path: string, pathname: string): boolean {
 }
 
 /** Only the current page's section starts open; pages outside the menu fall back to Dashboard. */
-function initialExpandedSections(pathname: string): Record<string, boolean> {
+function initialSection(pathname: string): string {
     const current = NAV_SECTIONS.find(({items}) => items.some((item) => isActiveNavPath(item.path, pathname)));
 
-    return {[current?.id ?? 'dashboard']: true};
+    return current?.id ?? 'dashboard';
 }
 
 function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Element {
@@ -150,7 +150,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const user = useAppSelector(selectUser);
     const {handleLogout, isLoggingOut} = useDashboardActions();
     const now = useMemo(() => new Date(), []);
-    const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+    const [openSections, setOpenSections] = useState<string[]>([]);
     const [shownFor, setShownFor] = useState<string | null>(null);
     const permissions = usePermissionGate();
     const {canOpenSchedule} = useReservationMode();
@@ -180,7 +180,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
         setShownFor(openedOn);
 
         if (openedOn !== null) {
-            setExpanded(initialExpandedSections(openedOn));
+            setOpenSections([initialSection(openedOn)]);
         }
     }
 
@@ -250,15 +250,15 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
             <Box sx={{flex: 1, minHeight: 0, overflowY: 'auto', px: 2, pb: 2, display: 'flex', flexDirection: 'column', gap: 1.5}}>
                 {visibleSections.map((section) => (
                 <DrawerSection key={section.id}>
-                    <DrawerSectionHeader aria-label={`Toggle ${section.title} section`} aria-expanded={!!expanded[section.id]}
-                        onClick={() => setExpanded((previous) => ({...previous, [section.id]: !previous[section.id]}))}>
+                    <DrawerSectionHeader aria-label={`Toggle ${section.title} section`} aria-expanded={openSections.includes(section.id)}
+                        onClick={() => setOpenSections((open) => open.includes(section.id) ? open.filter((id) => id !== section.id) : [...open, section.id])}>
                         <Box sx={{display: 'flex', color: section.id === 'dashboard' ? 'primary.light' : 'text.secondary'}}>{sectionIcon(section.id)}</Box>
                         {section.title}
                         <Box sx={{display: 'flex', ml: 'auto', color: 'text.secondary'}}>
-                            {expanded[section.id] ? <ExpandLessRounded /> : <ExpandMoreRounded />}
+                            {openSections.includes(section.id) ? <ExpandLessRounded /> : <ExpandMoreRounded />}
                         </Box>
                     </DrawerSectionHeader>
-                    <Collapse in={!!expanded[section.id]} timeout={200} unmountOnExit>
+                    <Collapse in={openSections.includes(section.id)} timeout={200} unmountOnExit>
                     <List disablePadding sx={{borderTop: '1px solid', borderColor: 'borderPrimary', px: 0.75, py: 0.75}}>
                         {section.items.map((item) => (
                             <ListItemButton

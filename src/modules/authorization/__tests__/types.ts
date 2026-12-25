@@ -10,8 +10,6 @@ export interface MockedAuthModule {
     reauthenticateWithCredentialMock: ReturnType<typeof vi.fn>;
     emailAuthProviderCredentialMock: ReturnType<typeof vi.fn>;
     updatePasswordMock: ReturnType<typeof vi.fn>;
-    updateEmailMock: ReturnType<typeof vi.fn>;
-    sendPasswordResetEmailMock: ReturnType<typeof vi.fn>;
 }
 
 export interface MockedFirestoreModule {

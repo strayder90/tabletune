@@ -1,5 +1,13 @@
 import type {AppUser, UserRole} from '@/types/firestore';
 
+/** Everybody added on the Staff page gets a login under this domain. */
+export const TEAM_EMAIL_DOMAIN = '@luminus.org';
+
+/** True for a login that was made on the Staff page. Owners sign up with an address of their own. */
+export function isTeamLogin(email: string | undefined | null): boolean {
+    return Boolean(email?.toLowerCase().endsWith(TEAM_EMAIL_DOMAIN));
+}
+
 /** The owner an organization is named after. Their account can't be switched off, or nobody could undo it. */
 export function isMainOwner(user: Pick<AppUser, 'id' | 'organizationId'>): boolean {
     return user.organizationId === user.id;

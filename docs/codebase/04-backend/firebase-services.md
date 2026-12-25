@@ -17,7 +17,7 @@ Describes Firebase SDK initialization and which Firebase products are actually u
 SDK access is confined to `src/firebase/`. Services import the shared `db` and auth objects rather than initializing their own apps. `getRequiredEnvVar` in `src/firebase/config.ts:3-15` reads the seven `VITE_FIREBASE_*` keys and throws if any is missing; `src/types/env.d.ts` declares their types. `src/firebase/types.ts` contains only an empty export.
 
 ## Implementation Details
-Authentication operations are implemented in `src/modules/authorization/services/authService.ts`, including `registerUser`, `loginUser`, `logoutUser`, `getCurrentUser`, `subscribeToAuthState`, `reauthenticateUser`, `updateUserPassword`, `updateUserEmail`, and `sendUserPasswordResetEmail`. Firestore access is implemented by the service modules described in [Service Layer](service-layer.md). The `@tanstack-query-firebase/react` package is declared in `package.json` but no direct import was verified. Analytics `measurementId` appears in configuration only.
+Authentication operations are implemented in `src/modules/authorization/services/authService.ts`, including `registerUser`, `loginUser`, `logoutUser`, `getCurrentUser`, `subscribeToAuthState`, `reauthenticateUser`, and `updateUserPassword`. Firestore access is implemented by the service modules described in [Service Layer](service-layer.md). The `@tanstack-query-firebase/react` package is declared in `package.json` but no direct import was verified. Analytics `measurementId` appears in configuration only.
 
 ## Source Code References
 - `src/firebase/firebase.ts` — initialized Firebase app, auth, and Firestore instances.

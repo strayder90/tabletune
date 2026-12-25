@@ -175,7 +175,7 @@ function EventsPage(): React.JSX.Element {
         const events = mapFirestoreEventsToDisplayData(rawEvents, venueNameMap, {dayToDayBusiness, timeZone, serviceHours}, now);
 
         for (const evt of events) {
-            // Resolve floor map name: from Event doc (createEventWithSnapshot) or from floorMapSnapshotId via floor maps
+            // floorMapSnapshotId holds the id of the live floor map
             if (!evt.floorMapName) {
                 const rawEvent = rawEvents.find((e) => e.id === evt.id);
 

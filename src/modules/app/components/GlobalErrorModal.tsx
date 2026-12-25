@@ -1,9 +1,13 @@
-import React, {useCallback} from 'react';
+import React, {useCallback, useEffect} from 'react';
 import {useNavigate} from 'react-router-dom';
 
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {usePermissionDeniedNotification} from '@modules/app/hooks/usePermissionDeniedNotification';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
+import {useUser} from '@/hooks/users.hooks';
+import {selectUser} from '@redux/authentication/authenticationSelectors';
+import {useAppSelector} from '@redux/hooks';
+import {isAccountOff} from '@utils/roleUtils';
 
 /**
  * App-wide "access denied" modal.
@@ -16,13 +20,20 @@ import {getErrorMessage} from '@modules/app/utils/errorMessages';
 function GlobalErrorModal(): React.JSX.Element | null {
     const navigate = useNavigate();
     const {error, dismiss} = usePermissionDeniedNotification();
+    const uid = useAppSelector(selectUser)?.uid;
+    // Everything is refused to somebody whose account is turned off. Their page says so, and this would cover it.
+    const isOff = isAccountOff(useUser(error ? uid : undefined).data);
+
+    useEffect(() => {
+        if (isOff) dismiss();
+    }, [isOff, dismiss]);
 
     const handleGoToDashboard = useCallback(() => {
         dismiss();
         navigate('/dashboard', {replace: true});
     }, [dismiss, navigate]);
 
-    if (!error) {
+    if (!error || isOff) {
         return null;
     }
 

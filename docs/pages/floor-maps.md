@@ -218,14 +218,15 @@ mobile — the hint banner directs users to desktop.
 
 **CreateFloorMapDialog** (`src/modules/floors/components/CreateFloorMapDialog.tsx`):
 
-- **Create mode:** Title "Add New Floor", fields: Name, Canvas Width (default `1200`), Canvas Height (default `800`),
+- **Create mode:** Title "Add New Floor", fields: Name, Canvas Width (default `900`), Canvas Height (default `1300`),
   Grid Step (default `24`), Background Color (default `#333333`)
 - **Edit mode:** Same fields pre-filled from the target map
 - **Background color picker:** the floor editor's `FloorBackgroundField` (`src/components/`): color picker, HEX copy and
   paste, and quick floor colors. Accepts `#RGB` / `#RRGGBB` and saves the six-digit form
 - **Save:** Create → `handleCreate` (sets `activeMap: false`, injects `venueId`, `organizationId`, `createdBy`); Edit →
   `handleUpdate` (name + canvas fields)
-- **Errors:** `submitError` shows in a banner under the header; dialog stays open
+- **Errors:** `submitError` shows in a banner under the header; dialog stays open. The button needs every field filled in and a
+  valid color; a wrong size is explained at its field after pressing it, until that field is changed
 - **Structure:** this dialog and `RenameFloorMapDialog` use the shared `FormDialog`, `FormField` and `EntityFormActions`
 
 **RenameFloorMapDialog** (`src/modules/floors/components/RenameFloorMapDialog.tsx`):

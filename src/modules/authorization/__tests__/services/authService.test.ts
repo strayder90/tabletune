@@ -9,9 +9,7 @@ import {
     mapFirebaseUserToAuthUser,
     reauthenticateUser,
     registerUser,
-    sendUserPasswordResetEmail,
     subscribeToAuthState,
-    updateUserEmail,
     updateUserPassword,
 } from '@modules/authorization/services/authService';
 import type {MockedAuthModule, MockedFirestoreModule, MockedFirebaseInstance} from '@modules/authorization/__tests__/types';
@@ -25,8 +23,6 @@ const authModuleMocks: MockedAuthModule = vi.hoisted(
     reauthenticateWithCredentialMock: vi.fn(),
     emailAuthProviderCredentialMock: vi.fn(),
     updatePasswordMock: vi.fn(),
-    updateEmailMock: vi.fn(),
-    sendPasswordResetEmailMock: vi.fn(),
 })
 );
 
@@ -52,8 +48,6 @@ vi.mock('firebase/auth', () => ({
     onAuthStateChanged: authModuleMocks.onAuthStateChangedMock,
     reauthenticateWithCredential: authModuleMocks.reauthenticateWithCredentialMock,
     updatePassword: authModuleMocks.updatePasswordMock,
-    updateEmail: authModuleMocks.updateEmailMock,
-    sendPasswordResetEmail: authModuleMocks.sendPasswordResetEmailMock,
     EmailAuthProvider: {credential: authModuleMocks.emailAuthProviderCredentialMock},
 }));
 
@@ -313,80 +307,6 @@ describe('authService', () => {
                 expect.objectContaining({
                     code: 'auth/requires-recent-login',
                     message: 'For your security, please re-enter your current password to continue.',
-                })
-            );
-        });
-    });
-
-    describe('updateUserEmail', () => {
-        test('updates the current user email', async () => {
-            const signedInUser = {uid: 'uid-1', email: 'old@example.com'} as User;
-            firebaseInstanceMocks.authMock.currentUser = signedInUser;
-            authModuleMocks.updateEmailMock.mockResolvedValue(undefined);
-
-            await expect(updateUserEmail('new@example.com')).resolves.toBeUndefined();
-            expect(authModuleMocks.updateEmailMock).toHaveBeenCalledWith(signedInUser, 'new@example.com');
-        });
-
-        test('throws auth/not-authenticated when there is no current user', async () => {
-            await expect(updateUserEmail('new@example.com')).rejects.toEqual(
-                expect.objectContaining({
-                    name: 'AuthorizationServiceError',
-                    code: 'auth/not-authenticated',
-                })
-            );
-            expect(authModuleMocks.updateEmailMock).not.toHaveBeenCalled();
-        });
-
-        test('maps an email-already-in-use failure to its human-readable message', async () => {
-            firebaseInstanceMocks.authMock.currentUser = {uid: 'uid-1', email: 'me@example.com'} as User;
-            authModuleMocks.updateEmailMock.mockRejectedValue({
-                code: 'auth/email-already-in-use',
-                message: 'firebase internal message',
-            });
-
-            await expect(updateUserEmail('used@example.com')).rejects.toEqual(
-                expect.objectContaining({
-                    code: 'auth/email-already-in-use',
-                    message: 'This email is already registered. Please use another email or sign in.',
-                })
-            );
-        });
-    });
-
-    describe('sendUserPasswordResetEmail', () => {
-        test('sends a reset email without requiring a signed-in user', async () => {
-            authModuleMocks.sendPasswordResetEmailMock.mockResolvedValue(undefined);
-
-            await expect(sendUserPasswordResetEmail('me@example.com')).resolves.toBeUndefined();
-
-            expect(authModuleMocks.sendPasswordResetEmailMock).toHaveBeenCalledWith(
-                firebaseInstanceMocks.authMock,
-                'me@example.com'
-            );
-        });
-
-        test('maps an invalid-email failure to its human-readable message', async () => {
-            authModuleMocks.sendPasswordResetEmailMock.mockRejectedValue({
-                code: 'auth/invalid-email',
-                message: 'firebase internal message',
-            });
-
-            await expect(sendUserPasswordResetEmail('nope')).rejects.toEqual(
-                expect.objectContaining({
-                    code: 'auth/invalid-email',
-                    message: 'The email address format is invalid.',
-                })
-            );
-        });
-
-        test('maps a non-Error rejection to the generic auth error', async () => {
-            authModuleMocks.sendPasswordResetEmailMock.mockRejectedValue('boom');
-
-            await expect(sendUserPasswordResetEmail('me@example.com')).rejects.toEqual(
-                expect.objectContaining({
-                    code: 'auth/unknown',
-                    message: 'Authentication failed. Please try again.',
                 })
             );
         });

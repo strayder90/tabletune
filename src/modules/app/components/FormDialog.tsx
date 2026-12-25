@@ -1,4 +1,4 @@
-import type {FormEvent, ReactNode} from 'react';
+import type {ReactNode, SubmitEvent} from 'react';
 import {Box, DialogContent, Stack} from '@mui/material';
 
 import AppBanner from '@modules/app/components/AppBanner';
@@ -22,7 +22,7 @@ interface FormDialogProps {
     /** Lets the user dismiss the error. */
     onErrorClose?: () => void;
     onClose: () => void;
-    onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+    onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
     /** Button row, usually `EntityFormActions`; it stays in view while the fields scroll. */
     actions: ReactNode;
     children: ReactNode;
@@ -32,7 +32,7 @@ interface FormDialogProps {
 function FormDialog({
     open, title, description, avatar, maxWidth = 600, busy, closeDisabled, notice, error, onErrorClose, onClose, onSubmit, actions, children,
 }: FormDialogProps) {
-    const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
 
         if (!busy) onSubmit(event);

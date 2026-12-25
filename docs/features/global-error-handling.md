@@ -33,6 +33,7 @@ Firestore service throws FirestoreServiceError('permission-denied')
 | Query update settles with `permission-denied` or `firestore/permission-denied` | Modal opens once for that query hash                 |
 | Same query retries while the error is still surfaced              | Deduped; the modal does not flicker or re-trigger                |
 | Cached failure from a previous session                            | Does **not** surface until the query fails again                |
+| The visitor's own account is turned off                           | No modal: `AccountOffScreen` explains it, and the modal would cover its Log Out button |
 | Non-permission error (`not-found`, `unavailable`, etc.)            | No global modal; page-level error handling applies              |
 | Dismiss / "Go to Dashboard"                                       | Clears the error and query hash, so a later denial can surface  |
 

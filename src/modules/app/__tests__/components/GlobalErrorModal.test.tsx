@@ -1,13 +1,19 @@
 import React from 'react';
-import {describe, expect, test} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {act, fireEvent, render, screen} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import type {QueryClient as QueryClientType} from '@tanstack/react-query';
 
 import {ThemeProvider} from '@utils/mui';
+import {userKeys} from '@/hooks/queryKeys';
 import {FirestoreServiceError} from '@/services/errors';
 import GlobalErrorModal from '@modules/app/components/GlobalErrorModal';
+
+const mocks = vi.hoisted(() => ({getUser: vi.fn()}));
+
+vi.mock('@/services/users', () => ({getUser: mocks.getUser}));
+vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'me'})}));
 
 const PERMISSION_MESSAGE = 'You do not have permission to perform this action.';
 
@@ -41,6 +47,22 @@ function renderModal(client: QueryClientType) {
 }
 
 describe('GlobalErrorModal', () => {
+    beforeEach(() => {
+        mocks.getUser.mockResolvedValue({id: 'me', isActive: true});
+    });
+
+    test('does not cover the page that tells somebody their account is turned off, nor stay for the next person', async () => {
+        const client = createClient();
+        client.setQueryData(userKeys.detail('me'), {id: 'me', isActive: false});
+        renderModal(client);
+
+        await failQuery(client, ['venues', 'mine'], 'permission-denied');
+        expect(screen.queryByText('Access denied')).not.toBeInTheDocument();
+
+        act(() => { client.setQueryData(userKeys.detail('me'), {id: 'me', isActive: true}); });
+        expect(screen.queryByText('Access denied')).not.toBeInTheDocument();
+    });
+
     test('renders nothing when no permission error is active', () => {
         const client = createClient();
         renderModal(client);

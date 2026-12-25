@@ -185,16 +185,22 @@ describe('CreateFloorMapDialog', () => {
         expect(screen.getByText('Create')).not.toBeDisabled();
     });
 
-    test('Create is disabled when a numeric field is invalid', () => {
-        renderComponent();
+    test('a wrong size is explained when Create is pressed, until it is changed', () => {
+        const onSubmit = vi.fn();
+        renderComponent({onSubmit});
 
         const nameInput = screen.getByPlaceholderText('e.g. Main Floor');
         fireEvent.change(nameInput, {target: {value: 'Main Floor'}});
 
         const widthInput = screen.getByDisplayValue('900');
         fireEvent.change(widthInput, {target: {value: '0'}});
+        fireEvent.click(screen.getByText('Create'));
 
-        expect(screen.getByText('Create')).toBeDisabled();
+        expect(screen.getByText('Must be a positive number')).toBeInTheDocument();
+        expect(onSubmit).not.toHaveBeenCalled();
+
+        fireEvent.change(widthInput, {target: {value: '700'}});
+        expect(screen.queryByText('Must be a positive number')).not.toBeInTheDocument();
     });
 
     test('Create is disabled with invalid hex', () => {
