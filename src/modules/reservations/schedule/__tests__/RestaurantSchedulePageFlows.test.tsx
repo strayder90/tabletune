@@ -8,6 +8,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import {eventTimes, openEveryDay} from '@/testing/eventTimes';
+import {ThemeProvider} from '@utils/mui/ThemeProvider';
 
 type Query = {data?: unknown; isLoading?: boolean; isError?: boolean; refetch?: () => void};
 type Move = {id: string; tableId: string; startsAt: number; endsAt: number; arrivalOnly?: boolean};
@@ -59,7 +60,7 @@ function open(state?: unknown) {
             <Route path='/operations/schedule' element={<RestaurantSchedulePage/>}/>
             <Route path='*' element={<Destination/>}/>
         </Routes></DrawerContextProvider></MemoryRouter>
-    </LocalizationProvider>);
+    </LocalizationProvider>, {wrapper: ThemeProvider});
 }
 
 const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', {name}));

@@ -145,7 +145,7 @@
 | **Category** | styling |
 | **Issue** | First attempt to lift bottom-nav icons added safe-area `paddingBottom` to the fixed Paper → the WHOLE bar floated up with a gray zone under it (ugly on iPhone). Correct approach: keep the bar flush (`bottom:0`, zero padding) and move icons up with inner `paddingBottom` on the `BottomNavigation` root (MUI fixed 56px border-box → content recenters ~7px higher; bar bg covers the home-indicator zone). When the design changed, `PAPER_LIFT` became a dead export and `event-floor.md` still described the old growing bar — stale docs mislead future agents. |
 | **Fix** | Paper padding removed; `paddingBottom: '14px'` on BottomNavigation; tests assert Paper has no padding AND nav emits 14px; `event-floor.md` reworded (bar flat 56px; only the reserved clearance `MOBILE_NAV_LIFT` grows). |
-| **Prevention** | For fixed-height bars, prefer inner-content padding over bar padding; verify box-sizing (CssBaseline) before claiming height math. After deleting a styled behavior, grep docs + exports for the old design description — dead-only references survive silently. |
+| **Prevention** | For fixed-height bars, prefer inner-content padding over bar padding; verify box-sizing (CssBaseline) before claiming height math. (Since 2026-12-26 the bar is a floating panel in a see-through strip, so space below it no longer shows as a gray zone.) After deleting a styled behavior, grep docs + exports for the old design description — dead-only references survive silently. |
 
 ### 2026-08-22 — Subagent Task results can return empty; verify repo state directly
 

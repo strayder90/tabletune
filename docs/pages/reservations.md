@@ -365,8 +365,8 @@ event row. The sheet field carries the same `Clear search` end-adornment afforda
 44×44px touch target, on that single full-width line above the event row. The content Box uses the standard bottom-nav
 reserve as **padding**, not margin, so the reserved area keeps the sheet's `backgroundSurface` instead of exposing
 `backgroundApp`: the same base object twice, first with
-`pb: MOBILE_NAV_LIFT_FALLBACK` (`80px` for legacy Safari) and then with `pb: MOBILE_NAV_LIFT`
-(`max(80px, calc(64px + env(safe-area-inset-bottom)))`) as the last valid declaration. The paper `maxHeight` is
+`pb: MOBILE_NAV_LIFT_FALLBACK` (`92px` for legacy Safari) and then with `pb: MOBILE_NAV_LIFT`
+(`max(92px, calc(76px + env(safe-area-inset-bottom)))`) as the last valid declaration. The paper `maxHeight` is
 unchanged; the content keeps `overflowY: 'auto'`, `minHeight: 0`, and `flex: 1` so it still clips and scrolls without
 altering any other spacing or adding a gray strip below the event field. When `showEventFilter` is true, a single row
 (`data-testid="reservations-filter-row"`) holds a native OS/touch `EventSelector`

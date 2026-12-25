@@ -349,8 +349,8 @@ describe('SettingsPage', () => {
         // matching the PageScrollArea suite.)
         const css = classScopedCss(scrollBox);
 
-        expect(css).toContain('padding-bottom:80px');
-        expect(css).toContain('padding-bottom:max(80px, calc(64px + env(safe-area-inset-bottom)))');
+        expect(css).toContain('padding-bottom:92px');
+        expect(css).toContain('padding-bottom:max(92px, calc(76px + env(safe-area-inset-bottom)))');
         expect(css).not.toContain('NaNpx');
     });
 

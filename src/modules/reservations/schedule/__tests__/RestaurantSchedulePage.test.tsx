@@ -1,4 +1,5 @@
-import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import type {ReactElement} from 'react';
+import {act, fireEvent, render as renderPlain, screen, waitFor, within} from '@testing-library/react';
 import {MemoryRouter, Route, Routes, useLocation, useNavigate} from 'react-router-dom';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
@@ -6,6 +7,9 @@ import RestaurantSchedulePage from '@modules/reservations/schedule/pages/Restaur
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {eventTimes, openEveryDay} from '@/testing/eventTimes';
 import {PermissionAction} from '@/utils/permission';
+import {ThemeProvider} from '@utils/mui/ThemeProvider';
+
+const render = (ui: ReactElement) => renderPlain(ui, {wrapper: ThemeProvider});
 
 const mocks = vi.hoisted(() => ({schedule: vi.fn(), update: vi.fn(), updateEvent: vi.fn(), venue: vi.fn(), tables: vi.fn(), guests: vi.fn(), events: vi.fn(), eventFloor: vi.fn(), dayToDay: vi.fn(), floor: vi.fn(), can: vi.fn(),
     hours: undefined as unknown}));

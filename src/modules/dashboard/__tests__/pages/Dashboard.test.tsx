@@ -301,14 +301,14 @@ describe('Dashboard', () => {
         renderDashboard();
 
         // happy-dom cannot resolve env()/max() to pixels, so assert the emitted CSS
-        // declaration pair for MOBILE_NAV_LIFT: plain '80px' first (legacy Safari
-        // fallback), then the max(80px, calc(64px + env(...))) clearance — last valid wins.
+        // declaration pair for MOBILE_NAV_LIFT: plain '92px' first (legacy Safari
+        // fallback), then the max(92px, calc(76px + env(...))) clearance — last valid wins.
         const injectedCss = Array.from(document.querySelectorAll('style'))
             .map((styleElement) => styleElement.textContent ?? '')
             .join('');
 
-        expect(injectedCss).toContain('max(80px, calc(64px + env(safe-area-inset-bottom)))');
-        expect(injectedCss).toContain('padding-bottom:80px;padding-bottom:max(80px, calc(64px + env(safe-area-inset-bottom)))');
+        expect(injectedCss).toContain('max(92px, calc(76px + env(safe-area-inset-bottom)))');
+        expect(injectedCss).toContain('padding-bottom:92px;padding-bottom:max(92px, calc(76px + env(safe-area-inset-bottom)))');
 
         // Safe-area top pair: plain 16px fallback first, then the inset-aware calc
         expect(injectedCss).toContain('padding-top:16px;padding-top:calc(16px + env(safe-area-inset-top))');

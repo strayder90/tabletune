@@ -1307,15 +1307,15 @@ describe('EventAllTablesPage', () => {
         const scrollBox = listTabScrollBox(container);
 
         // Rationale: the page's content-area Box subtracts the bottom-nav
-        // height on xs via NAV_CONTENT_HEIGHT_XS (calc(100vh - 80px) /
-        // calc(100dvh - max(80px, safe-area))). That parent subtraction is
+        // height on xs via NAV_CONTENT_HEIGHT_XS (calc(100vh - 76px) /
+        // calc(100dvh - 76px)). That parent subtraction is
         // this page's single reserve mechanism, so the inner scroll container
         // must carry NO additional nav-lift padding-bottom — a pb here would
         // double-reserve and leave dead space between the last table card and
         // the bottom navigation.
         const scrollCss = classScopedCss(scrollBox);
-        expect(scrollCss).not.toContain('padding-bottom:80px');
-        expect(scrollCss).not.toContain('padding-bottom:max(80px');
+        expect(scrollCss).not.toContain('padding-bottom:92px');
+        expect(scrollCss).not.toContain('padding-bottom:max(92px');
         expect(scrollCss).not.toContain('NaNpx');
     });
 
@@ -1328,8 +1328,8 @@ describe('EventAllTablesPage', () => {
 
         // Invariant: exactly ONE reserve mechanism — the parent height subtraction — never two.
         const contentCss = classScopedCss(contentBox);
-        expect(contentCss).toContain('height:calc(100vh - 64px)');
-        expect(contentCss).toContain('height:calc(100dvh - 64px)');
+        expect(contentCss).toContain('height:calc(100vh - 76px)');
+        expect(contentCss).toContain('height:calc(100dvh - 76px)');
     });
 
     test('clicking Floor Plan tab shows FloorCanvas', () => {

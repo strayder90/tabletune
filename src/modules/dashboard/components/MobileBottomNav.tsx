@@ -1,5 +1,6 @@
 import React, {useMemo} from 'react';
 import {BottomNavigation, BottomNavigationAction, Paper} from '@mui/material';
+import {alpha} from '@mui/material/styles';
 import type {SxProps, Theme} from '@mui/material/styles';
 import HomeIcon from '@mui/icons-material/Home';
 import EventOutlinedIcon from '@mui/icons-material/EventOutlined';
@@ -88,10 +89,10 @@ function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps):
                 right: 0,
                 zIndex: 1400,
                 display: {xs: 'block', sm: 'none'},
-                // Pages reserve exactly this height; the panel floats inside it.
+                // Pages reserve exactly this height; the panel floats inside it, and the page shows around it.
                 height: MOBILE_NAV_HEIGHT,
-                borderRadius: 0,
-                background: ({palette}) => palette.background.default,
+                background: 'none',
+                pointerEvents: 'none',
             }}
         >
             <BottomNavigation
@@ -100,11 +101,14 @@ function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps):
                 showLabels
                 sx={({palette}) => ({
                     height: 56,
-                    mx: 1,
+                    mx: 1.5,
                     overflow: 'hidden',
-                    borderRadius: '16px',
+                    pointerEvents: 'auto',
+                    borderRadius: '20px',
                     border: `1px solid ${palette.borderPrimary}`,
-                    background: `linear-gradient(180deg, ${palette.backgroundSurfaceLight}, ${palette.backgroundSurface})`,
+                    background: `linear-gradient(180deg, ${alpha(palette.backgroundSurfaceLight, 0.8)}, ${alpha(palette.backgroundSurface, 0.8)})`,
+                    // Text scrolling behind the bar must not disturb its labels.
+                    backdropFilter: 'blur(12px)',
                 })}
             >
                 {visibleSections.map((section) => (
