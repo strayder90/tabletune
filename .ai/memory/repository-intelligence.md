@@ -210,8 +210,6 @@ Service: venues.ts adds `getVenuesByIds` (parallel `getDoc` per id — rules-saf
 - `console.warn` in `src/modules/reservations/hooks/useReservationsPage.ts:66` (orgId unavailable → guest names "Unknown").
 - 58 distinct hardcoded hex values (336 occurrences) in `src/modules` `.ts/.tsx` files instead of theme tokens.
 - SASS layer dead-but-imported — `main.tsx` still imports `@sass/style.scss`; `style.scss` body is fully commented out.
-- No route-level lazy loading (`React.lazy()` + `Suspense`).
-- No error boundary anywhere in the app.
 - `console.error` in `ErrorState.tsx` (intentional — logs render errors).
 
 ### Anti-Patterns (do NOT repeat)

@@ -1,4 +1,4 @@
-import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
+import {keepPreviousData, useQueries, useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
 import type {QueryClient, UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as reservationService from '@/services/reservations';
@@ -32,25 +32,19 @@ function invalidateReservationQueries(client: QueryClient, reservationId: string
     void client.invalidateQueries({queryKey: reservationKeys.all});
 }
 
-export function useServiceReservationsByVenue(
-    venueId: string | null | undefined, organizationId: string | null | undefined
-): UseQueryResult<ServiceReservation[], FirestoreServiceError> {
-    return useQuery({
-        queryKey: reservationKeys.serviceByVenue(venueId!, organizationId!),
-        queryFn: () => reservationService.getServiceReservationsByVenue(venueId!, organizationId!),
-        enabled: !!venueId && !!organizationId,
-        refetchInterval: 30_000,
-    });
-}
-
+/**
+ * Restaurant bookings of the given days. `live` keeps them up to date and leaves the previous days in `data`, marked
+ * by `isPlaceholderData`, while other days are loading.
+ */
 export function useServiceReservations(
     organizationId: string | null | undefined, venueId: string | null | undefined,
-    fromServiceDate: string, throughServiceDate: string
+    fromServiceDate: string, throughServiceDate: string, options?: {live: boolean}
 ): UseQueryResult<ServiceReservation[], FirestoreServiceError> {
     return useQuery({
         queryKey: reservationKeys.service(organizationId!, venueId!, fromServiceDate, throughServiceDate),
         queryFn: () => reservationService.getServiceReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate),
         enabled: !!organizationId && !!venueId && !!fromServiceDate && !!throughServiceDate,
+        ...(options?.live ? {refetchInterval: 30_000, placeholderData: keepPreviousData} : {}),
     });
 }
 
@@ -202,27 +196,39 @@ export function useReservationsByEventWithStatus(
     });
 }
 
+function joinBookings(results: readonly {data?: Reservation[]}[]): Reservation[] {
+    return results.flatMap(({data}) => data ?? []);
+}
+
+/** Bookings of the given events together, as far as they are loaded. Pass only events the user may see. */
+export function useReservationsByEvents(eventIds: readonly string[], organizationId: string | undefined | null): Reservation[] {
+    return useQueries({
+        queries: eventIds.map((eventId) => ({
+            queryKey: reservationKeys.byEvent(eventId, organizationId!),
+            queryFn: () => reservationService.getReservationsByEvent(eventId, organizationId!),
+            enabled: !!organizationId,
+        })),
+        combine: joinBookings,
+    });
+}
+
 /**
- * Fetches all reservations for a given venue.
+ * Event bookings of a venue that were made on the given days.
  *
- * The `organizationId` filter is MANDATORY — the security rules gate reads on
- * `resource.data.organizationId`, so list queries must constrain it or
- * Firestore denies the query.
- *
- * Returns an empty array when no reservations are found.
- * Disabled when `venueId` or `organizationId` is `undefined` / `null`.
+ * Disabled when `venueId`, `organizationId` or the days are missing.
  */
 export function useReservationsByVenue(
     venueId: string | undefined | null,
-    organizationId: string | undefined | null
+    organizationId: string | undefined | null,
+    created: {start: string; end: string} | null
 ): UseQueryResult<Reservation[], FirestoreServiceError> {
     const {hidesDrafts} = useEventVisibility();
     const eventsQuery = useEventsByVenue(venueId, organizationId);
 
     return useQuery<Reservation[], FirestoreServiceError>({
-        queryKey: reservationKeys.byVenue(venueId!, organizationId!),
-        queryFn: () => reservationService.getReservationsByVenue(venueId!, organizationId!),
-        enabled: !!venueId && !!organizationId,
+        queryKey: reservationKeys.byVenue(venueId!, organizationId!, created ?? {start: '', end: ''}),
+        queryFn: () => reservationService.getReservationsByVenue(venueId!, organizationId!, created!),
+        enabled: !!venueId && !!organizationId && !!created,
         select: (reservations) => filterItemsOfVisibleEvents(reservations, hidesDrafts, eventsQuery),
     });
 }

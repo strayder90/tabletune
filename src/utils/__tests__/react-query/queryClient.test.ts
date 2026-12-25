@@ -1,6 +1,6 @@
 import {createElement} from 'react';
 import type {ReactNode} from 'react';
-import {QueryClient, QueryClientProvider, useQuery} from '@tanstack/react-query';
+import {onlineManager, QueryClient, QueryClientProvider, useQuery} from '@tanstack/react-query';
 import {act, renderHook, waitFor} from '@testing-library/react';
 import {afterEach, describe, expect, test, vi} from 'vitest';
 
@@ -51,9 +51,12 @@ describe('queryClient', () => {
             return {read, result, rendered, refresh: () => act(async () => { await result.current.refetch(); })};
         }
 
-        test('keeps the page without ever rendering an error when the answer came too late', async () => {
+        test.each([
+            ['the answer came too late', timeout],
+            ['the device is offline', new FirestoreServiceError('unavailable', 'Offline')],
+        ])('keeps the page without ever rendering an error when %s', async (_, failure) => {
             const {read, result, rendered, refresh} = await renderLoaded();
-            read.mockRejectedValueOnce(timeout);
+            read.mockRejectedValueOnce(failure);
 
             await refresh();
 
@@ -77,6 +80,22 @@ describe('queryClient', () => {
             await refresh();
             await waitFor(() => expect(result.current).toMatchObject({status: 'success', data: 'again'}));
         });
+    });
+
+    test('reports a failed first read while the browser is offline, instead of pausing it like an empty list', async () => {
+        onlineManager.setOnline(false);
+
+        try {
+            const {result} = renderHook(
+                () => useQuery({queryKey: ['offline'], queryFn: () => Promise.reject(new FirestoreServiceError('unavailable', 'Offline')), retry: false}),
+                {wrapper: ({children}: {children: ReactNode}) => createElement(QueryClientProvider, {client: queryClient}, children)}
+            );
+
+            await waitFor(() => expect(result.current.isError).toBe(true));
+        } finally {
+            onlineManager.setOnline(true);
+            queryClient.clear();
+        }
     });
 
     test('has refetchOnWindowFocus enabled', () => {

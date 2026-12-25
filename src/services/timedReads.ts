@@ -1,5 +1,5 @@
 // eslint-disable-next-line no-restricted-imports -- the one place that wraps the plain reads
-import {getDoc as firestoreGetDoc, getDocs as firestoreGetDocs} from 'firebase/firestore';
+import {getDoc as firestoreGetDoc, getDocsFromServer} from 'firebase/firestore';
 import type {DocumentData, DocumentReference, DocumentSnapshot, Query, QuerySnapshot} from 'firebase/firestore';
 
 import {FirestoreServiceError, READ_TIMEOUT_CODE} from '@/services/errors';
@@ -33,8 +33,12 @@ export function getDoc<App = DocumentData, Db extends DocumentData = DocumentDat
     return withTimeLimit(firestoreGetDoc(reference));
 }
 
+/**
+ * Reads a list from the server only. Firestore's own `getDocs` answers without a connection from its memory, which is
+ * usually an empty list: the page would show "nothing here" and keep it as the truth.
+ */
 export function getDocs<App = DocumentData, Db extends DocumentData = DocumentData>(
     query: Query<App, Db>
 ): Promise<QuerySnapshot<App, Db>> {
-    return withTimeLimit(firestoreGetDocs(query));
+    return withTimeLimit(getDocsFromServer(query));
 }

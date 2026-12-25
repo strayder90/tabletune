@@ -5,7 +5,7 @@ import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useVenue} from '@/hooks/venues.hooks';
 import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
 import {useTablesByVenue} from '@/hooks/tables.hooks';
-import {useGuestsByOrganization} from '@/hooks/guests.hooks';
+import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useAppSelector} from '@redux/hooks';
 import {selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
@@ -36,7 +36,7 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
     const venue = useVenue(active.id);
     const floor = useActiveFloorMap(active.id, active.organizationId);
     const tables = useTablesByVenue(active.id);
-    const guests = useGuestsByOrganization(active.organizationId);
+    const guests = useBookingGuests(active.organizationId, reservation && [reservation]);
     const users = useUsersByOrganization(active.organizationId);
     const owner = useUser(active.ownerId);
     const user = useAppSelector(selectUser);
@@ -46,7 +46,7 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
         (!active.id && (active.venuesError || operator.isError));
     const loading = !authInitialized || active.isLoading ||
         (!active.id && !active.venuesResolved && !active.venuesError && !operator.isError && Boolean(user?.uid)) ||
-        venue.isLoading || (!floorId && floor.isLoading) || tables.isLoading || guests.isLoading;
+        venue.isLoading || (!floorId && floor.isLoading) || tables.isLoading || guests.isLoading || guests.isPlaceholderData;
 
     if (!authInitialized || (loading && !failed)) {
         return (

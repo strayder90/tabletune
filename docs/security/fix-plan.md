@@ -124,7 +124,7 @@ default via `createUser()`).
 > ⚠️ **SECOND P0 VECTOR FOUND + FIXED in the same pass (not in the original audit)**: self-**update** was pivot
 > *add-only* — a fresh register doc with **no** role could self-update into adding `role:'super_admin'`. Self-update is
 > now strictly **pivot-IMMUTABLE** via key-presence ternaries (role/org/venueIds can be neither added, changed, nor
-> removed); profile fields (name/email/isActive) remain self-editable. Emulator-denied: add-role-to-register-doc, all
+> removed); profile fields (name/email) remain self-editable; since 2026-12-25 `isActive` is not. Emulator-denied: add-role-to-register-doc, all
 > role/org/venueIds reassignments.
 
 ---

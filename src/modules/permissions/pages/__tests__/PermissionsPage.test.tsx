@@ -245,7 +245,7 @@ describe('PermissionsPage', () => {
 
         renderPage();
 
-        expect(screen.getByText('Failed to load roles and permissions. Please try again later.')).toBeInTheDocument();
+        expect(screen.getByText('Could not load the roles')).toBeInTheDocument();
         expect(screen.queryByTestId('role-name-org-1:manager')).not.toBeInTheDocument();
     });
 

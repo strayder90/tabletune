@@ -2,6 +2,7 @@ import {
     collection,
     addDoc,
     doc,
+    documentId,
     updateDoc,
     deleteDoc,
     query,
@@ -11,8 +12,8 @@ import {
 import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {readFirstFormattedDocument, readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
-import {mapToFirestoreServiceError} from '@/services/errors';
+import {readFirstFormattedDocument, readFormattedDocument, readFormattedDocuments, splitForInFilter} from '@/services/formattedReads';
+import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import type {
     GuestProfile,
     CreateGuestProfileInput,
@@ -49,6 +50,26 @@ export async function getGuestsByOrganization(orgId: string): Promise<GuestProfi
             collection(db, COLLECTION_NAME),
             where('organizationId', '==', orgId)
         ), `Failed to get guests for organization ${orgId}`);
+}
+
+/** The given guests of the organization, in no particular order. Ids without a profile are left out. */
+export async function getGuestsByIds(orgId: string, guestIds: readonly string[]): Promise<GuestProfile[]> {
+    const parts = await Promise.all(splitForInFilter(guestIds).map(async (ids) => {
+        try {
+            return await readFormattedDocuments<GuestProfile>(() => query(
+                collection(db, COLLECTION_NAME),
+                where('organizationId', '==', orgId),
+                where(documentId(), 'in', ids)
+            ), `Failed to get guests for organization ${orgId}`);
+        } catch (error) {
+            // The rules refuse the whole question when one of the guests was deleted, but answer it for each alone.
+            if (!(error instanceof FirestoreServiceError) || !error.code.endsWith('permission-denied')) throw error;
+
+            return Promise.all(ids.map(getGuest));
+        }
+    }));
+
+    return parts.flat().filter((guest) => guest !== null);
 }
 
 /**

@@ -701,10 +701,10 @@ limitations.
 | 30 | `activity_logs`    | By organization, most recent               | `organizationId` ASC, `createdAt` DESC                            |
 | 31 | `operations_feed`  | By venue, most recent first                | `venueId` ASC, `createdAt` DESC                                   |
 | 32 | `operations_feed`  | By venue + status, recent first            | `venueId` ASC, `status` ASC, `createdAt` DESC                     |
+| 33 | `reservations`     | By venue and time of creation (Reports)    | `organizationId` ASC, `venueId` ASC, `createdAt` ASC              |
 
-32 composite indexes are defined in `.config/firebase/firestore.indexes.json` (verified 2026-11-27 after the
-`guestProfiles.phoneNumber` rename, including the two
-`operations_feed` indexes defined ahead of the service code). The JSON file is the source of truth; deploy with
+The list also has the two service-date indexes described in
+[Indexes and Queries](../codebase/05-data-model/indexes-and-queries.md). The JSON file is the source of truth; deploy with
 `firebase deploy --only firestore:indexes`.
 
 ### Large floor plans

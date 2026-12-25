@@ -8,6 +8,17 @@ export interface UseAppUpdateResult {
     closePrompt: () => void;
 }
 
+export interface AppErrorBoundaryProps {
+    /** A new value clears the error: the address of the page. */
+    resetKey: string;
+    children: React.ReactNode;
+}
+
+export interface AppErrorBoundaryState {
+    error: unknown;
+    resetKey: string;
+}
+
 /** Props for the reusable ErrorState component */
 export interface ErrorStateProps {
     /** Human-readable title (default: "Something Went Wrong") */

@@ -28,7 +28,7 @@ import {
     assertSucceeds,
     initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import {collection, getDocs, query, where} from 'firebase/firestore';
+import {collection, documentId, getDocs, query, where} from 'firebase/firestore';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const RULES_PATH = path.join(__dirname, '..', '..', '.config', 'firebase', 'firestore.rules');
@@ -1018,6 +1018,42 @@ async function main() {
             }),
         'control: org-scoped caller with a matching org role doc still creates staff',
     );
+
+    console.log('\n9 — records stay in their organization and venue; guests are listed by id');
+    const superFs = testEnv.authenticatedContext(SUPER_ADMIN_UID).firestore();
+    const mover = testEnv.authenticatedContext('resource-mover').firestore();
+    const guestIds = ['resource-guest-a', 'resource-guest-b'];
+
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        const fs = ctx.firestore();
+
+        await fs.doc('users/resource-mover').set(userData('resource-mover', 'venue_owner', ORG_A));
+        await fs.doc('venues/resource-second-venue').set({ownerId: 'resource-mover', organizationId: ORG_A, name: 'Second'});
+        await fs.doc('guestProfiles/resource-guest-a').set({organizationId: ORG_A, firstName: 'Ada'});
+        await fs.doc('guestProfiles/resource-guest-other').set({organizationId: ORG_B, firstName: 'Cy'});
+        await fs.doc('guestProfiles/resource-guest-b').set({organizationId: ORG_A, firstName: 'Bo'});
+        await fs.doc('events/resource-move').set({organizationId: ORG_A, venueId: VENUE_A, name: 'Event'});
+        await fs.doc('floorMaps/resource-move').set({organizationId: ORG_A, venueId: VENUE_A, name: 'Floor'});
+        await fs.doc('floorMaps/resource-legacy-move').set({ownerId: 'resource-mover', name: 'Old floor'});
+        await fs.doc('tables/resource-move').set({venueId: VENUE_A, label: 'T1'});
+    });
+    for (const [path, change] of [['events/resource-move', {name: 'New'}], ['floorMaps/resource-move', {name: 'New'}],
+        ['tables/resource-move', {label: 'T2'}], ['guestProfiles/resource-guest-a', {firstName: 'Bea'}], ['floorMaps/resource-legacy-move', {name: 'New'}]]) {
+        await allow(mover.doc(path).update(change), `${path} can be changed`);
+        await deny(mover.doc(path).update({organizationId: ORG_B}), `${path} cannot move to another organization`);
+    }
+    await deny(mover.doc('floorMaps/resource-legacy-move').update({organizationId: ORG_A}), 'an old floor cannot join an organization, which would skip the floors permission');
+    for (const path of ['events/resource-move', 'floorMaps/resource-move', 'tables/resource-move']) {
+        await deny(mover.doc(path).update({venueId: 'resource-second-venue'}), `${path} cannot move to another venue`);
+        await deny(mover.doc(path).update({venueId: VENUE_B}), `${path} cannot move to a venue of others`);
+    }
+    await allow(superFs.doc('events/resource-move').update({name: 'Super'}), 'super_admin is not affected');
+
+    const guestsById = (organizationId, ids) => getDocs(query(collection(mover, 'guestProfiles'),
+        where('organizationId', '==', organizationId), where(documentId(), 'in', ids)));
+    await allow(guestsById(ORG_A, guestIds), 'the guests of the shown bookings are read by their ids');
+    await deny(guestsById(ORG_B, ['resource-guest-other']), 'but not those of another organization');
+    await allow(mover.doc('guestProfiles/resource-guest-missing').get(), 'a deleted guest reads as missing');
 
     console.log(`\n✓ resource-permission rules test run finished (exitCode=${process.exitCode ?? '0'})`);
 }

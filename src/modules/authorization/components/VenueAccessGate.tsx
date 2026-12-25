@@ -3,12 +3,13 @@ import {Navigate, Outlet, useLocation} from 'react-router-dom';
 
 import ErrorState from '@modules/app/components/ErrorState';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import AccountOffScreen from '@modules/authorization/components/AccountOffScreen';
 import {useOnboardingGate} from '@modules/authorization/hooks/useOnboardingGate';
 import {useUser} from '@/hooks/users.hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
-import {isStaffRole} from '@utils/roleUtils';
+import {isAccountOff, isStaffRole} from '@utils/roleUtils';
 
 interface VenueAccessGateProps {
     /** What an owner sees once onboarding is complete. */
@@ -38,6 +39,10 @@ function VenueAccessGate({children}: VenueAccessGateProps) {
 
     if (profileFailed) {
         return <ErrorState onRetry={() => { void refetchProfile(); }} />;
+    }
+
+    if (isAccountOff(profile)) {
+        return <AccountOffScreen />;
     }
 
     if (isStaffRole(profile?.role)) {

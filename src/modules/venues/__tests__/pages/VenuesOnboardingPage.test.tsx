@@ -101,11 +101,12 @@ const mockUseCreateUserAccount = vi.hoisted(() => vi.fn(() => ({
 
 vi.mock('@/hooks/users.hooks', () => ({
     useCreateUserAccount: mockUseCreateUserAccount,
-    useUser: () => ({data: undefined}),
+    useUser: mockUseUser,
     useUsersByOrganization: () => ({data: undefined}),
 }));
 
 // Both owner-bootstrap call sites delegate to the shared module-local hook
+const mockUseUser = vi.hoisted(() => vi.fn((): {data?: Record<string, unknown>} => ({data: undefined})));
 const mockEnsureOwnerUserDoc = vi.hoisted(() => vi.fn(() => 'present' as const));
 const mockUseEnsureOwnerUserDoc = vi.hoisted(() => vi.fn(() => mockEnsureOwnerUserDoc));
 
@@ -898,6 +899,18 @@ describe('VenuesOnboardingPage', () => {
         expect(floorDialogProps.submitError).toBe('Firestore write failed');
     });
 
+    test.each([
+        ['a team member', {role: 'staff'}],
+        ['an owner whose account is turned off', {role: 'venue_owner', id: 'user-2', organizationId: 'org-1', isActive: false}],
+    ])('sends %s who types the address to the dashboard', (_who, profile) => {
+        mockUseUser.mockReturnValue({data: profile});
+
+        renderOnboardingWithCompletedSteps([], [1]);
+
+        expect(screen.queryByRole('button', {name: /Start step/i})).not.toBeInTheDocument();
+        mockUseUser.mockReturnValue({data: undefined});
+    });
+
     // ── Onboarding step 3 — staff creation via useCreateUserAccount ──
 
     test('clicking Start step on step 3 opens the staff dialog scoped to the sorted venues', () => {
@@ -932,6 +945,7 @@ describe('VenuesOnboardingPage', () => {
             lastName: 'Doe',
             email: 'jane.doe@luminus.org',
             password: 'secret123',
+            phoneNumber: '+43 660 1234567',
             role: 'manager',
             venueIds: ['v1'],
             isActive: true,
@@ -951,6 +965,7 @@ describe('VenuesOnboardingPage', () => {
                     firstName: 'Jane',
                     lastName: 'Doe',
                     email: 'jane.doe@luminus.org',
+                    phoneNumber: '+43 660 1234567',
                     role: 'manager',
                     venueIds: ['v1'],
                     isActive: true,

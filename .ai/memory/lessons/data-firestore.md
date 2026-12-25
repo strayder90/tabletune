@@ -96,3 +96,10 @@
 
 - **A Firestore read has no time limit, and every page shares it through the query cache (2026-12-25):** once one read got stuck, each page that needed it kept its spinner. Locally the cause was the browser's limit of six connections per address over plain HTTP: every open tab and every page kept for the Back button holds one to the emulator. Each page load now uses its own `page-<id>.localhost` address, and all reads go through `services/timedReads.ts` (20 s limit, no retry after a timeout, Retry button; a timed-out background refresh keeps the loaded data, see `queryClient.ts`). Look for a query that stays `fetching` while its request is only "sent".
 - **`isFetching` is also true during a background refresh, so never hide loaded data behind it (2026-12-25):** the Tables page rendered its list, banner and empty state only with `!isFetching`, and went blank without a loader each time somebody came back to the browser tab. Show the data when there is some; use `isFetching` only to tell "nothing yet" from "nothing".
+
+### 2026-12-25 — Whole-app bug hunt
+
+- **`getDocs` without a connection doesn't fail, it answers "empty" from its memory (2026-12-25):** the query cache then kept that empty list for five minutes, so data "disappeared" until a hard refresh. `services/timedReads.ts` therefore asks the server (`getDocsFromServer`), and `queryClient.ts` keeps loaded data when a background refresh finds no connection.
+- **Read what the page shows, not what the organization has (2026-12-25):** the whole guest list and every booking of a venue were loaded, and polled, only to print a few names. Use `useBookingGuests`, `useReservationsByEvents` and date ranges; a new page that needs "all" of a growing collection is a warning sign.
+- **A query for documents by id is refused as a whole when one of them was deleted (2026-12-25):** the rule can't read `organizationId` of a missing document. `getGuestsByIds` falls back to one read each.
+- **A document that collects entries needs a rule for old ones (2026-12-25):** table locks kept every past booking and read each again on every save.

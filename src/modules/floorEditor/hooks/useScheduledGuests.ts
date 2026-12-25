@@ -1,8 +1,7 @@
 import {useState} from 'react';
 
 import {useEvent} from '@/hooks/events.hooks';
-import {useGuestsByOrganization} from '@/hooks/guests.hooks';
-import type {GuestProfile, ScheduleReservation, Venue} from '@/types/firestore';
+import type {ScheduleReservation, Venue} from '@/types/firestore';
 import {getEventNight} from '@/utils/operations';
 import {resolveVenueTimeZone} from '@/utils/venue-time';
 import {useSeatableReservations} from '@modules/reservations/hooks/useSeatableReservations';
@@ -38,12 +37,8 @@ export function useScheduledGuests({open, enabled, eventId, organizationId, venu
         enabled, organizationId, venueId: venue?.id ?? '', timeZone, eventId, event,
         serviceDate: venue?.dayToDayBusiness ? event ? getEventNight(event, venue) : null : null,
     });
-    const {reservations} = seatable;
-
-    const guestsQuery = useGuestsByOrganization(enabled && reservations.length > 0 ? organizationId : null);
-    const guestOf = (item: ScheduleReservation): GuestProfile | undefined => guestsQuery.data?.find((guest) => guest.id === item.guestId);
+    const {reservations, guestOf, guestsSettled} = seatable;
     const toOption = (item: ScheduleReservation) => toScheduledReservationOption(item, guestOf(item), timeZone);
-    const guestsSettled = guestsQuery.data !== undefined || guestsQuery.isError;
 
     return {
         /** Offered only with somebody to seat. It stays while in use, and when the bookings could not be read. */
@@ -57,7 +52,7 @@ export function useScheduledGuests({open, enabled, eventId, organizationId, venu
         timeZone,
         value: selected ? toOption(selected) : null,
         options: reservations.map(toOption),
-        loading: seatable.isLoading || guestsQuery.isLoading,
+        loading: seatable.isLoading || (reservations.length > 0 && !guestsSettled),
         failed: seatable.isError,
     };
 }

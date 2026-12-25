@@ -181,7 +181,11 @@ export function useFloorMaps(): UseFloorMapsReturn {
             // the only valid write scope and it is unresolved until the active
             // venue resolves. Writing `organizationId: ''` would be a write
             // against an empty scope that the rules refuse anyway.
-            if (!organizationId) return;
+            if (!organizationId) {
+                setCreateError('Add a venue first. A floor belongs to a venue.');
+
+                return;
+            }
 
             createMutation.mutate(
                 {

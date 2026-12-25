@@ -1,41 +1,43 @@
-import React from 'react';
+import {lazy} from 'react';
 import type {RouteObject} from 'react-router-dom';
 import {Navigate} from 'react-router-dom';
 
 import AuthorizationLayout from '@modules/authorization/layout/AuthorizationLayout';
 import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
-import Dashboard from '@modules/dashboard/pages/Dashboard';
 import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
-import AnalyticsPage from '@modules/analytics/pages/AnalyticsPage';
-import EventFloorPage from '@modules/floorEditor/pages/EventFloorPage';
-import VenueFloorEditorPage from '@modules/floorEditor/pages/VenueFloorEditorPage';
-import SettingsPage from '@modules/settings/pages/SettingsPage';
-import AccountSettingsPage from '@modules/settings/pages/AccountSettingsPage';
-import SecuritySettingsPage from '@modules/settings/pages/SecuritySettingsPage';
-import GeneralSettingsPage from '@modules/settings/pages/GeneralSettingsPage';
-import BillingPage from '@modules/settings/pages/BillingPage';
-import SupportPage from '@modules/settings/pages/SupportPage';
-import EventsPage from '@modules/events/pages/EventsPage';
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
 import DashboardGuard from '@modules/authorization/components/DashboardGuard';
 import OnboardingGuard from '@modules/authorization/components/OnboardingGuard';
 import PermissionGuard from '@modules/authorization/components/PermissionGuard';
-import VenuesPage from '@modules/venues/pages/VenuesPage';
-import VenuesOnboardingPage from '@modules/venues/pages/VenuesOnboardingPage';
-import FloorMapsPage from '@modules/floors/pages/FloorMapsPage';
-import {StaffPage} from '@modules/staff';
-import {PermissionsPage} from '@modules/permissions';
-import TablesPage from '@modules/tables/pages/TablesPage';
-import EventAllTablesPage from '@modules/tables/pages/EventAllTablesPage';
-import ReservationsPage from '@modules/reservations/pages/ReservationsPage';
-import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
-import RestaurantFloorPage from '@modules/reservations/schedule/pages/RestaurantFloorPage';
 import ReservationScheduleGuard from '@modules/authorization/components/ReservationScheduleGuard';
-import ReservationFloorPlanPage from '@modules/reservations/pages/ReservationFloorPlanPage';
-import AssignTablePage from '@modules/reservations/pages/AssignTablePage';
 import EventVisibilityGuard from '@modules/authorization/components/EventVisibilityGuard';
 import ReservationVisibilityGuard from '@modules/authorization/components/ReservationVisibilityGuard';
 import {PermissionAction} from '@/utils/permission';
+
+// Each page is loaded when it is first opened, so signing in doesn't wait for the whole app.
+const AccountSettingsPage = lazy(() => import('@modules/settings/pages/AccountSettingsPage'));
+const AnalyticsPage = lazy(() => import('@modules/analytics/pages/AnalyticsPage'));
+const AssignTablePage = lazy(() => import('@modules/reservations/pages/AssignTablePage'));
+const BillingPage = lazy(() => import('@modules/settings/pages/BillingPage'));
+const Dashboard = lazy(() => import('@modules/dashboard/pages/Dashboard'));
+const EventAllTablesPage = lazy(() => import('@modules/tables/pages/EventAllTablesPage'));
+const EventFloorPage = lazy(() => import('@modules/floorEditor/pages/EventFloorPage'));
+const EventsPage = lazy(() => import('@modules/events/pages/EventsPage'));
+const FloorMapsPage = lazy(() => import('@modules/floors/pages/FloorMapsPage'));
+const GeneralSettingsPage = lazy(() => import('@modules/settings/pages/GeneralSettingsPage'));
+const PermissionsPage = lazy(() => import('@modules/permissions/pages/PermissionsPage'));
+const ReservationFloorPlanPage = lazy(() => import('@modules/reservations/pages/ReservationFloorPlanPage'));
+const ReservationsPage = lazy(() => import('@modules/reservations/pages/ReservationsPage'));
+const RestaurantFloorPage = lazy(() => import('@modules/reservations/schedule/pages/RestaurantFloorPage'));
+const RestaurantSchedulePage = lazy(() => import('@modules/reservations/schedule/pages/RestaurantSchedulePage'));
+const SecuritySettingsPage = lazy(() => import('@modules/settings/pages/SecuritySettingsPage'));
+const SettingsPage = lazy(() => import('@modules/settings/pages/SettingsPage'));
+const StaffPage = lazy(() => import('@modules/staff/pages/StaffPage'));
+const SupportPage = lazy(() => import('@modules/settings/pages/SupportPage'));
+const TablesPage = lazy(() => import('@modules/tables/pages/TablesPage'));
+const VenueFloorEditorPage = lazy(() => import('@modules/floorEditor/pages/VenueFloorEditorPage'));
+const VenuesOnboardingPage = lazy(() => import('@modules/venues/pages/VenuesOnboardingPage'));
+const VenuesPage = lazy(() => import('@modules/venues/pages/VenuesPage'));
 
 const {READ, CREATE, UPDATE} = PermissionAction;
 

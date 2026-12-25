@@ -13,7 +13,7 @@ import {useActiveFloorMap, useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useScheduleReservations, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
-import {useGuestsByOrganization} from '@/hooks/guests.hooks';
+import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import {useReservationAccess} from '@/hooks/useReservationAccess';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
@@ -73,7 +73,6 @@ function RestaurantFloorPage() {
     const requestedFloor = useFloorMap(floorId);
     const floor = floorId ? requestedFloor : activeFloor;
     const tables = useTablesByFloorMap(active.id, floor.data?.id);
-    const guests = useGuestsByOrganization(active.organizationId);
     const users = useUsersByOrganization(active.organizationId);
     const {can} = usePermissionGate();
     const update = useUpdateServiceReservation();
@@ -128,6 +127,7 @@ function RestaurantFloorPage() {
     const bookings = useScheduleReservations(active.organizationId, active.id,
         shiftScheduleDate(date, assignmentMode ? -2 : date === today ? -1 : 0), assignmentMode ? shiftScheduleDate(date, 2) : date,
         {refetchInterval: 30_000, context: {kind: 'service'}});
+    const guests = useBookingGuests(active.organizationId, [...(bookings.data ?? []), ...eventBookings]);
     const existingBooking = existingAssignmentMode ? (bookings.data ?? []).find((item) => item.id === existing?.reservationId &&
         item.bookingType === 'service' && item.organizationId === active.organizationId && item.venueId === active.id &&
         item.serviceDate === date && (item.tableId ?? null) === existing?.originalTableId && ACTIVE_RESERVATION_STATUSES.includes(item.status)) : undefined;

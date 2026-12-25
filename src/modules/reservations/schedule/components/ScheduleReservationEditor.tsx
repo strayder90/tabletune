@@ -158,11 +158,11 @@ function ScheduleReservationEditor({
         enabled: canSeatScheduled, organizationId, venueId, timeZone, serviceDate: date || null, eventId: eventOfDay?.id ?? null, event: eventOfDay,
     });
     const pending = create.isPending || update.isPending || updateEventBooking.isPending || findGuest.isPending || updateGuest.isPending || remove.isPending;
-    const scheduledOptions = scheduledQuery.reservations;
+    const {reservations: scheduledOptions, guestOf, guestsSettled} = scheduledQuery;
     /** Set while a guest of the event is seated here. They stay a guest of the event, which has no end per booking. */
     const eventBooking = scheduled && scheduled.bookingType !== 'service' ? scheduled : null;
     // Offered only with somebody to seat. It stays while in use, and when the bookings could not be read.
-    const offerScheduled = canSeatScheduled && (scheduledOptions.length > 0 || useScheduled || scheduledQuery.isError);
+    const offerScheduled = canSeatScheduled && ((scheduledOptions.length > 0 && guestsSettled) || useScheduled || scheduledQuery.isError);
     const tableLabel = tables.find((table) => table.id === tableId)?.label;
     const timesValid = useMemo(() => validBookingTimes(date, start, end, timeZone, knownInstants), [date, start, end, timeZone, knownInstants]);
     const scheduledSelectionValid = Boolean(scheduled?.guestId && (
@@ -230,7 +230,7 @@ function ScheduleReservationEditor({
             return;
         }
 
-        const guest = guests.find((item) => item.id === next?.guestId);
+        const guest = next && guestOf(next);
 
         setFirstName(guest?.firstName ?? '');
         setLastName(guest?.lastName ?? '');
@@ -257,7 +257,7 @@ function ScheduleReservationEditor({
     }
 
     function scheduledOption(item: ScheduleReservation) {
-        return toScheduledReservationOption(item, guests.find((entry) => entry.id === item.guestId), timeZone);
+        return toScheduledReservationOption(item, guestOf(item), timeZone);
     }
 
     async function handleSubmit(event: React.FormEvent) {
@@ -321,7 +321,7 @@ function ScheduleReservationEditor({
                     assigned.current = existing.id;
                     setAssignmentCommitted(true);
                 }
-                const original = guests.find((guest) => guest.id === selectedGuest);
+                const original = [scheduled && guestOf(scheduled), initialGuest].find((guest) => guest?.id === selectedGuest);
                 const contactChanged = (original?.phoneNumber ?? '') !== contact.phoneNumber || (original?.email ?? '') !== contact.email;
                 const nameChanged = !useScheduled && (!original || original.firstName !== contact.firstName || original.lastName !== contact.lastName);
 

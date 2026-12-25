@@ -5,12 +5,10 @@ import {
     query,
     where,
 } from 'firebase/firestore';
-import type {
-    DocumentReference,
-} from 'firebase/firestore';
+import type {DocumentReference, QueryConstraint} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
+import {readFormattedDocument, readFormattedDocuments, splitForInFilter} from '@/services/formattedReads';
 import {getDocs} from '@/services/timedReads';
 import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import {writeReservationAtomically} from '@/services/reservation-transactions';
@@ -90,37 +88,10 @@ export async function getReservationsByEventWithStatus(
     );
 }
 
-/**
- * Retrieves all reservations for a given venue.
- *
- * The `organizationId` filter is MANDATORY — the security rules gate reads on
- * `resource.data.organizationId`, so list queries must constrain it or
- * Firestore denies the query (cross-tenant isolation contract).
- *
- * Returns an empty array when no reservations are found.
- */
-async function getVenueBookings(venueId: string, organizationId: string): Promise<ScheduleReservation[]> {
-    return readFormattedDocuments<ScheduleReservation>(
-        () => query(
-            collection(db, COLLECTION_NAME),
-            where('organizationId', '==', organizationId),
-            where('venueId', '==', venueId)
-        ),
-        `Failed to get reservations for venue ${venueId}`
-    );
-
-}
-
-/** Firestore accepts at most 30 values in one `in` filter. */
-const MAX_IN_VALUES = 30;
-
 /** Returns one of the given tables that any reservation refers to, or `null`. Reads at most one document per 30 tables. */
 export async function findReservedTable(tableIds: string[], organizationId: string): Promise<string | null> {
-    const chunks = Array.from({length: Math.ceil(tableIds.length / MAX_IN_VALUES)},
-        (_, index) => tableIds.slice(index * MAX_IN_VALUES, (index + 1) * MAX_IN_VALUES));
-
     try {
-        const results = await Promise.all(chunks.map((ids) => getDocs(query(
+        const results = await Promise.all(splitForInFilter(tableIds).map((ids) => getDocs(query(
             collection(db, COLLECTION_NAME),
             where('organizationId', '==', organizationId),
             where('tableId', 'in', ids),
@@ -133,16 +104,35 @@ export async function findReservedTable(tableIds: string[], organizationId: stri
     }
 }
 
-export async function getReservationsByVenue(venueId: string, organizationId: string): Promise<Reservation[]> {
-    const reservations = await getVenueBookings(venueId, organizationId);
+/**
+ * Event bookings of a venue that were made on the given days, both included, in the browser's time zone.
+ *
+ * The `organizationId` filter is MANDATORY: the security rules deny a list without it.
+ */
+export async function getReservationsByVenue(
+    venueId: string, organizationId: string, created: {start: string; end: string}
+): Promise<Reservation[]> {
+    const read = (...period: QueryConstraint[]) => readFormattedDocuments<ScheduleReservation>(() => query(
+        collection(db, COLLECTION_NAME),
+        where('organizationId', '==', organizationId),
+        where('venueId', '==', venueId),
+        ...period
+    ), `Failed to get reservations for venue ${venueId}`);
+    let reservations: ScheduleReservation[];
+
+    try {
+        reservations = await read(
+            where('createdAt', '>=', new Date(`${created.start}T00:00:00`)),
+            where('createdAt', '<=', new Date(`${created.end}T23:59:59.999`))
+        );
+    } catch (error) {
+        // Until the index is deployed the whole list has to do; reports pick the days themselves.
+        if (!isMissingIndex(error)) throw error;
+
+        reservations = await read();
+    }
 
     return reservations.filter((item): item is Reservation => item.bookingType !== 'service');
-}
-
-export async function getServiceReservationsByVenue(venueId: string, organizationId: string): Promise<ServiceReservation[]> {
-    const reservations = await getVenueBookings(venueId, organizationId);
-
-    return reservations.filter((item): item is ServiceReservation => item.bookingType === 'service');
 }
 
 /**
@@ -165,6 +155,17 @@ export async function getReservationsByGuest(guestId: string, organizationId: st
     );
 }
 
+/** Composite indexes are unavailable until the Firestore deployment finishes. */
+function isMissingIndex(error: unknown): boolean {
+    return error instanceof FirestoreServiceError && ['failed-precondition', 'firestore/failed-precondition'].includes(error.code);
+}
+
+/** Refusals whose own message already tells staff what is wrong. */
+function isExplainedRefusal(error: unknown): boolean {
+    return error instanceof FirestoreServiceError &&
+        ['reservation/table-conflict', 'reservation/not-available', 'reservation/capacity'].includes(error.code);
+}
+
 /**
  * Creates a new reservation document with an auto-generated ID.
  *
@@ -175,16 +176,10 @@ export async function createReservation(data: CreateReservationInput): Promise<s
     try {
         return await writeReservationAtomically({create: data});
     } catch (error: unknown) {
-        if (error instanceof FirestoreServiceError && error.code === 'reservation/table-conflict') throw error;
+        if (isExplainedRefusal(error)) throw error;
 
         throw mapToFirestoreServiceError(error, 'Failed to create reservation');
     }
-}
-
-/** Refusals whose own message already tells staff what is wrong. */
-function isExplainedRefusal(error: unknown): boolean {
-    return error instanceof FirestoreServiceError &&
-        ['reservation/table-conflict', 'reservation/not-available', 'reservation/capacity'].includes(error.code);
 }
 
 /**
@@ -264,7 +259,7 @@ export async function getServiceReservations(
     try {
         return await getServiceReservationsIndexed(organizationId, venueId, fromServiceDate, throughServiceDate);
     } catch (error) {
-        if (!(error instanceof FirestoreServiceError) || !['failed-precondition', 'firestore/failed-precondition'].includes(error.code)) {
+        if (!isMissingIndex(error)) {
             throw error;
         }
 
@@ -308,7 +303,7 @@ export async function getScheduleReservations(
     } catch (error) {
         // Composite indexes can be unavailable until the Firestore deployment finishes.
         // Keep the tenant constraint on every fallback query.
-        if (!(error instanceof FirestoreServiceError) || !['failed-precondition', 'firestore/failed-precondition'].includes(error.code)) {
+        if (!isMissingIndex(error)) {
             throw error;
         }
 
@@ -329,7 +324,7 @@ async function getScheduleReservationsWithoutDateIndex(
     try {
         records = await read(true);
     } catch (error) {
-        if (!(error instanceof FirestoreServiceError) || !['failed-precondition', 'firestore/failed-precondition'].includes(error.code)) {
+        if (!isMissingIndex(error)) {
             throw error;
         }
 
@@ -348,7 +343,7 @@ export async function createServiceReservation(data: CreateServiceReservationInp
     try {
         return await writeReservationAtomically({create: data});
     } catch (error) {
-        if (error instanceof FirestoreServiceError && error.code === 'reservation/table-conflict') throw error;
+        if (isExplainedRefusal(error)) throw error;
 
         throw mapToFirestoreServiceError(error, 'Failed to create service reservation');
     }

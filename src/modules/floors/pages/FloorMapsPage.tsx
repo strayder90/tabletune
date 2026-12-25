@@ -150,7 +150,7 @@ function FloorMapsPage(): React.JSX.Element {
             <PageShell>
                 <PageHeader
                     title='Floor Maps'
-                    helper="Pick a floor and manage it's tables."
+                    helper='Pick a floor and manage its tables.'
                     onBack={() => navigate('/dashboard')}
                     onToggleDrawer={toggleDrawer}
                 />
@@ -163,7 +163,7 @@ function FloorMapsPage(): React.JSX.Element {
         <PageShell>
             <PageHeader
                 title='Floor Maps'
-                helper="Pick a floor and manage it's tables."
+                helper='Pick a floor and manage its tables.'
                 onBack={() => navigate('/dashboard')}
                 onToggleDrawer={toggleDrawer}
                 tools={(

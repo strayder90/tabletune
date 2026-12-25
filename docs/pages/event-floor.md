@@ -130,7 +130,7 @@ of floor maps is disabled — floor maps must be created manually through Venue 
 - **No Redux actions:** This page does not dispatch any Redux actions
 - **Canvas rendering:** Canvas renders immediately with local state only — tables/reservations load asynchronously via
   TanStack Query and the canvas is not gated on them
-- **Modal display data:** `useGuestsByOrganization` + `useUsersByOrganization` populate guest/user lookups for
+- **Modal display data:** `useBookingGuests` (only the guests of the shown reservations) + `useUsersByOrganization` populate guest/user lookups for
   `buildReservationDisplayData` (memoized per selected reservation). Both queries are excluded from the page loading
   gate, so display degrades to "Unknown"/"—" until they settle
 - **Check-in write:** `useUpdateReservation` mutation with `{status: 'checked_in'}` — invalidates reservation queries,
@@ -347,7 +347,7 @@ away from the floor view.
   `deriveTableStatusMap` handles it defensively: derives `reserved` (waiting counts as reserved), so the detail modal
   opens — but shows the waiting state ("Not assigned" table value, orange), no Check In button, and the left
   floor-plan/assign action stays hidden via `hideFloorPlanAction`
-- **Guests/users not yet loaded:** `useGuestsByOrganization`/`useUsersByOrganization` are excluded from the page loading
+- **Guests/users not yet loaded:** `useBookingGuests`/`useUsersByOrganization` are excluded from the page loading
   gate — the canvas renders immediately and modal display degrades to "Unknown"/"—" until they settle
 
 ### Table-click edge cases
@@ -386,7 +386,7 @@ away from the floor view.
 | Utils          | `tableUtils.ts`                           | Table dimension/color constants          |
 | Modal          | `ReservationDetailModal.tsx` (`@modules/reservations/components/`) | Read-only reservation details + Check In (reserved tables only — withheld when the table is already occupied) |
 | Utils          | `reservations/types.ts` (`buildReservationDisplayData`) | Reservation → `ReservationDisplayData` for the modal |
-| Hooks          | `guests.hooks.ts` (`useGuestsByOrganization`) | Guest lookups for modal display        |
+| Hooks          | `guests.hooks.ts` (`useBookingGuests`) | Guest lookups for modal display        |
 | Hooks          | `users.hooks.ts` (`useUsersByOrganization`)   | User (createdBy) lookups for modal display |
 | Hooks          | `reservations.hooks.ts` (`useUpdateReservation`) | Check-in mutation (`{status: 'checked_in'}`) |
 | Packages       | `konva@^10.3.0`, `react-konva@^19.2.4`    | Canvas engine + React bindings           |

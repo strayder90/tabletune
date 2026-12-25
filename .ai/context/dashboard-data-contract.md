@@ -7,7 +7,7 @@
 ## Polling
 
 - `DASHBOARD_POLL_INTERVAL_MS = 30_000` (`src/modules/dashboard/utils/dashboardOverview.ts:12`).
-- `useDashboardOverview` passes `{refetchInterval: DASHBOARD_POLL_INTERVAL_MS}` to: events (`useEventsByVenue`), the direct floor map snapshot (`useFloorMap(snapshotId)`), the legacy-path floor map (`useFloorMap(originalFloorMapId)`), reservations (`useReservationsByEvent`), tables (`useTablesByFloorMap`), and guests (`useGuestsByOrganization`).
+- `useDashboardOverview` passes `{refetchInterval: DASHBOARD_POLL_INTERVAL_MS}` to: events (`useEventsByVenue`), the direct floor map snapshot (`useFloorMap(snapshotId)`), the legacy-path floor map (`useFloorMap(originalFloorMapId)`), reservations (`useReservationsByEvent`) and tables (`useTablesByFloorMap`). Guests are read once each through `useBookingGuests`.
 - **Legacy `eventFloorMaps` query (`useEventFloorMap`) is NEVER polled** — it is an immutable guaranteed-miss snapshot (legacy path), so polling it would be pointless.
 - `Dashboard.tsx` additionally subscribes its own `useReservationsByEvent(activeEvent?.id, {refetchInterval})` (same query key — TanStack dedupes, no extra traffic) so LIVE STATUS rows stay fresh, and force-ticks a reducer every 30s so relative feed times re-render even when a refetch returns an identical data reference.
 
@@ -86,7 +86,7 @@
 
 ## Guests
 
-- `useGuestsByOrganization(orgId, options?: {refetchInterval?: number})` — options param added (backward-compatible; existing callers unchanged).
+- `useBookingGuests(orgId, reservations)` reads only the guests of the event's reservations.
 - `guestLookup` = `Map<guestId, "firstName lastName">` built in `useDashboardOverview`.
 - **Guests loading/error are deliberately EXCLUDED** from the returned `isLoading`/`isError` — a slow/failed guest fetch must never block or error the dashboard shell; missing profiles degrade to guestName `'Unknown'`.
 - **Accepted cost (MVP):** the full org guest collection is polled every 30s (unbounded read). Precedent: EventAllTablesPage / useReservationsPage already fetch full org lists; TanStack Query dedupes. **Phase-5 fix:** embed `guestName` on the reservation document at write time (planned denormalization).

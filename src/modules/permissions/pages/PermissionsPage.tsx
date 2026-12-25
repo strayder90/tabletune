@@ -12,6 +12,7 @@ import {
 import {Add, ShieldOutlined} from '@mui/icons-material';
 
 import AppBanner from '@modules/app/components/AppBanner';
+import ErrorState from '@modules/app/components/ErrorState';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -55,11 +56,13 @@ function PermissionsPage(): React.JSX.Element {
         data: roles,
         isLoading: rolesLoading,
         isError: rolesError,
+        refetch: refetchRoles,
     } = useRoles(orgId);
     const {
         data: permissions = [],
         isLoading: permissionsLoading,
         isError: permissionsError,
+        refetch: refetchPermissions,
     } = usePermissions();
     const {
         data: users = [],
@@ -183,9 +186,14 @@ function PermissionsPage(): React.JSX.Element {
                     )}
 
                     {isError && (
-                        <Box sx={{textAlign: 'center', py: 6, color: 'text.secondary'}}>
-                            <Typography variant='body1'>Failed to load roles and permissions. Please try again later.</Typography>
-                        </Box>
+                        <ErrorState
+                            title='Could not load the roles'
+                            description='This is usually a temporary connection problem. Please try again.'
+                            onRetry={() => {
+                                void refetchRoles();
+                                void refetchPermissions();
+                            }}
+                        />
                     )}
 
                     {!isError && !roles?.length && (

@@ -1,8 +1,9 @@
 import {useMemo} from 'react';
 
+import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useServiceReservations} from '@/hooks/reservations.hooks';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
-import type {Event, ScheduleReservation} from '@/types/firestore';
+import type {Event, GuestProfile, ScheduleReservation} from '@/types/firestore';
 import {getBookingArrival} from '@/utils/operations';
 
 interface SeatableReservationsParams {
@@ -37,5 +38,14 @@ export function useSeatableReservations({
             .sort((a, b) => arrival(a) - arrival(b) || a.createdAt.localeCompare(b.createdAt));
     }, [service.data, booked.data, serviceDate, eventId, organizationId, venueId, timeZone, event]);
 
-    return {reservations, isLoading: service.isLoading || booked.isLoading, isError: service.isError || booked.isError};
+    const guests = useBookingGuests(organizationId, reservations);
+
+    return {
+        reservations,
+        guestOf: (item: ScheduleReservation): GuestProfile | undefined => guests.data?.find((guest) => guest.id === item.guestId),
+        /** Choosing somebody fills in their name, so nobody can be chosen before the names are here. */
+        guestsSettled: guests.isError || (guests.data !== undefined && !guests.isPlaceholderData),
+        isLoading: service.isLoading || booked.isLoading,
+        isError: service.isError || booked.isError,
+    };
 }

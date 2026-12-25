@@ -8,6 +8,7 @@ import {permissionKeys} from '@/hooks/queryKeys';
 import {useRole} from '@/hooks/roles.hooks';
 import {useUser} from '@/hooks/users.hooks';
 import {hasCapability as hasCapabilityFlag, hasPermission} from '@/utils/permission';
+import {isAccountOff} from '@/utils/roleUtils';
 import {selectAuthInitialized, selectIsAuthenticated, selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import type {CapabilityKey, CrudResourceKey, Permission, Role, UserRole} from '@/types/firestore';
@@ -145,19 +146,20 @@ export function usePermissionGate(): PermissionGate {
     const {refetch: refetchProfile} = profileQuery;
     const profile = profileQuery.data;
 
-    const isBypass = profile?.role !== undefined && BYPASS_ROLES.includes(profile.role);
+    const isOff = isAccountOff(profile);
+    const isBypass = !isOff && profile?.role !== undefined && BYPASS_ROLES.includes(profile.role);
     const userRole: UserRole | null = profile?.role ?? null;
 
     // Role read — skipped for bypass users (their role is not a document) and
-    // disabled when the profile carries no `roleId`.
-    const roleId = isBypass ? null : profile?.roleId;
+    // disabled when the profile carries no `roleId` or the account is switched off.
+    const roleId = isBypass || isOff ? null : profile?.roleId;
     const roleQuery = useRole(roleId);
     const {refetch: refetchRole} = roleQuery;
-    const role: Role | null | undefined = roleQuery.data;
+    const role: Role | null | undefined = isOff ? null : roleQuery.data;
 
     // A bypass user has no role document to wait for, and a profile with no
     // `roleId` will never produce one — both settle immediately.
-    const roleSettled = isBypass || !profile?.roleId || roleQuery.isSuccess || roleQuery.isError;
+    const roleSettled = !roleId || roleQuery.isSuccess || roleQuery.isError;
 
     // The profile read settles on EVERY terminal outcome, failure included. A
     // failed read leaves `data` at `undefined` forever, so keying readiness on

@@ -68,6 +68,8 @@ export interface CreateStaffDialogProps {
     staff?: StaffMember;
     /** Shows the role without letting it change: only the owner may change their own. */
     roleLocked?: boolean;
+    /** Own account and the main owner: nobody may switch these off. */
+    activeLocked?: boolean;
     onDelete?: () => void;
     isDeleting?: boolean;
 }

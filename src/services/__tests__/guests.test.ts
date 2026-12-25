@@ -2,6 +2,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {
     getGuest,
+    getGuestsByIds,
     getGuestsByOrganization,
     getGuestByPhone,
     createGuest,
@@ -39,8 +40,9 @@ const firebaseInstanceMocks: MockedFirebaseInstance = vi.hoisted(
 
 vi.mock('firebase/firestore', () => ({
     doc: firestoreModuleMocks.docMock,
+    documentId: () => '__name__',
     getDoc: firestoreModuleMocks.getDocMock,
-    getDocs: firestoreModuleMocks.getDocsMock,
+    getDocsFromServer: firestoreModuleMocks.getDocsMock,
     setDoc: firestoreModuleMocks.setDocMock,
     addDoc: firestoreModuleMocks.addDocMock,
     updateDoc: firestoreModuleMocks.updateDocMock,
@@ -65,6 +67,28 @@ describe('guests service', () => {
     const guestId = 'guest-1';
     const orgId = 'org-1';
     const docRef = {kind: 'doc-ref'};
+
+    test('getGuestsByIds asks for 30 guests at a time within the organization and joins the answers', async () => {
+        const ids = Array.from({length: 31}, (_, index) => `g${index}`);
+        firestoreModuleMocks.getDocsMock
+            .mockResolvedValueOnce({docs: [{id: 'g0', data: () => ({firstName: 'Ada'})}]})
+            .mockResolvedValueOnce({docs: [{id: 'g30', data: () => ({firstName: 'Bo'})}]});
+
+        await expect(getGuestsByIds(orgId, ids)).resolves.toMatchObject([{id: 'g0'}, {id: 'g30'}]);
+
+        const asked = firestoreModuleMocks.whereMock.mock.calls;
+        expect(asked.filter(([field]) => field === '__name__').map(([, , values]) => values.length)).toEqual([30, 1]);
+        expect(asked.filter(([field, , value]) => field === 'organizationId' && value === orgId)).toHaveLength(2);
+    });
+
+    test('getGuestsByIds still finds the other guests when one of them was deleted', async () => {
+        firestoreModuleMocks.getDocsMock.mockRejectedValueOnce({code: 'permission-denied', message: 'Null value error.'});
+        firestoreModuleMocks.docMock.mockImplementation((_db, _collection, id) => ({id}));
+        firestoreModuleMocks.getDocMock.mockImplementation(async ({id}: {id: string}) => (
+            {id, exists: () => id === 'here', data: () => ({firstName: 'Ada'})}));
+
+        await expect(getGuestsByIds(orgId, ['gone', 'here'])).resolves.toMatchObject([{id: 'here', firstName: 'Ada'}]);
+    });
 
     describe('getGuest', () => {
         test('returns guest data when document exists', async () => {

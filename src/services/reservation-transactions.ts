@@ -8,6 +8,7 @@ import {
     ACTIVE_RESERVATION_STATUSES, bookingInterval, holdsSameTime, isTableTaken, keepsTable, requestedInterval, type TableBookingInterval,
 } from '@/services/reservation-availability';
 import {FirestoreServiceError} from '@/services/errors';
+import {getEventWindow} from '@/utils/operations';
 
 type Changes = UpdateReservationInput | UpdateServiceReservationInput;
 type CreateData = CreateReservationInput | CreateServiceReservationInput;
@@ -18,6 +19,9 @@ interface TableLock {
     lastReservationId: string;
     entries: Record<string, TableBookingInterval>;
 }
+
+/** Nobody keeps a table longer than until the next opening, so days later a booking no longer matters to anyone. */
+const LONG_OVER_MS = 3 * 24 * 3_600_000;
 
 function storedFields(data: CreateData | Changes): Record<string, unknown> {
     const result: Record<string, unknown> = {...data};
@@ -135,17 +139,28 @@ export async function writeReservationAtomically(
 
         // An event booking keeps its table for as long as its event runs, so the event itself decides.
         const events = new Map<string, Event | null>();
-        const eventOf = (booking: ScheduleReservation) => booking.bookingType === 'service' ? null : events.get(booking.eventId);
-        const intervalOf = async (booking: ScheduleReservation): Promise<TableBookingInterval | null> => {
-            const eventId = booking.bookingType === 'service' ? null : booking.eventId;
+        const loadEvents = async (bookings: readonly {eventId?: string | null}[]) => {
+            const missing = [...new Set(bookings.map(({eventId}) => eventId))].filter((id): id is string => Boolean(id) && !events.has(id!));
 
-            if (eventId && !events.has(eventId)) {
-                const eventSnapshot = await transaction.get(doc(db, 'events', eventId));
-                events.set(eventId, eventSnapshot.exists() ? formatDocumentDates({id: eventId, ...eventSnapshot.data()}) as Event : null);
-            }
-
-            return bookingInterval(booking, venue!, eventOf(booking));
+            await Promise.all(missing.map(async (id) => {
+                const eventSnapshot = await transaction.get(doc(db, 'events', id));
+                events.set(id, eventSnapshot.exists() ? formatDocumentDates({id, ...eventSnapshot.data()}) as Event : null);
+            }));
         };
+        const eventOf = (booking: ScheduleReservation) => booking.bookingType === 'service' ? null : events.get(booking.eventId);
+        const intervalOf = (booking: ScheduleReservation) => bookingInterval(booking, venue!, eventOf(booking));
+        /**
+         * Bookings that nobody closed stay in the lock forever. Reading them all again would make every new booking of a
+         * busy table slower than the last. A day-to-day entry is as new as its booking; an event may have moved since.
+         */
+        const isLongOver = ({kind, eventId, end, serviceDate}: TableBookingInterval): boolean => {
+            const event = eventId ? events.get(eventId) : null;
+            const lastEnd = event ? getEventWindow(event, venue!)?.end ?? null : end;
+
+            return (kind === 'event' || Boolean(serviceDate)) && lastEnd !== null && lastEnd < now - LONG_OVER_MS;
+        };
+
+        await loadEvents([before, after].filter((booking) => booking?.tableId).map((booking) => ({eventId: booking?.eventId})));
 
         for (const tableId of tableIds) {
             const table = await transaction.get(doc(db, 'tables', tableId));
@@ -165,36 +180,34 @@ export async function writeReservationAtomically(
                 if (lock.organizationId !== scope.organizationId || lock.venueId !== scope.venueId) {
                     throw new FirestoreServiceError('reservation/invalid-scope', 'Table lock scope mismatch');
                 }
+                await loadEvents(Object.values(lock.entries));
                 // Older locks lack service dates and status. Rebuild entries from their
                 // authoritative documents so release and occupancy remain accurate.
-                const bookings: ScheduleReservation[] = [];
+                const open = Object.keys(lock.entries).filter((id) => !isLongOver(lock.entries[id]!));
+                const snapshots = await Promise.all(open.map((id) => transaction.get(doc(db, 'reservations', id))));
+                const bookings = snapshots.filter((item) => item.exists())
+                    .map((item) => formatDocumentDates({id: item.id, ...item.data()}) as ScheduleReservation)
+                    .filter((booking) => booking.tableId === tableId);
 
-                for (const id of Object.keys(lock.entries)) {
-                    const bookingSnapshot = await transaction.get(doc(db, 'reservations', id));
-
-                    if (!bookingSnapshot.exists()) continue;
-                    const booking = formatDocumentDates({id, ...bookingSnapshot.data()}) as ScheduleReservation;
-
-                    if (booking.tableId === tableId && await intervalOf(booking)) bookings.push(booking);
-                }
-                bookingsByTable.set(tableId, bookings);
+                await loadEvents(bookings);
+                bookingsByTable.set(tableId, bookings.filter(intervalOf));
                 locks.set(tableId, {...lock, entries: {...lock.entries}});
             } else {
                 // Seed once from legacy records. A concurrent new writer also reads
                 // this missing lock, so the transaction retries if it creates it.
                 const existing = await getDocs(query(collection(db, 'reservations'),
-                    where('organizationId', '==', scope.organizationId), where('venueId', '==', scope.venueId)));
+                    where('organizationId', '==', scope.organizationId), where('venueId', '==', scope.venueId), where('tableId', '==', tableId)));
                 const entries: Record<string, TableBookingInterval> = {};
                 const bookings: ScheduleReservation[] = [];
+                const records = existing.docs.map((item) => formatDocumentDates({id: item.id, ...item.data()}) as ScheduleReservation);
 
-                for (const item of existing.docs) {
-                    const booking = formatDocumentDates({id: item.id, ...item.data()}) as ScheduleReservation;
+                await loadEvents(records);
 
-                    if (booking.tableId !== tableId) continue;
-                    const interval = await intervalOf(booking);
+                for (const booking of records) {
+                    const interval = intervalOf(booking);
 
-                    if (interval) {
-                        entries[item.id] = interval;
+                    if (interval && !isLongOver(interval)) {
+                        entries[booking.id] = interval;
                         bookings.push(booking);
                     }
                 }
@@ -207,14 +220,14 @@ export async function writeReservationAtomically(
             delete lock.entries[ref.id];
 
             if (after?.tableId === tableId) {
-                const interval = await intervalOf(after);
+                const interval = intervalOf(after);
 
                 if (interval) {
                     const others = (bookingsByTable.get(tableId) ?? []).filter((other) => other.id !== ref.id);
                     // A booking that keeps its table and time takes nothing new. Checking in must work even when
                     // it already overlaps another one, for instance after the event moved. Guests who come after
                     // their table was given up have to ask for it again.
-                    const held = before?.tableId === tableId ? await intervalOf(before) : null;
+                    const held = before?.tableId === tableId ? intervalOf(before) : null;
                     const isUnchanged = held !== null && holdsSameTime(held, interval) && keepsTable(before!, venue!, now, eventOf(before!));
                     const wanted = requestedInterval(after, venue!, now, eventOf(after)) ?? interval;
 

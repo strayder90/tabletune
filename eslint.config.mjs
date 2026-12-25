@@ -171,7 +171,7 @@ export default defineConfig([
         rules: {
             'no-restricted-imports': ['error', {paths: [
                 {name: '@mui/material', importNames: ['Alert'], message: "Use '@modules/app/components/AppBanner' (or ErrorBanner, SuccessBanner, PageInfoBanner)."},
-                {name: 'firebase/firestore', importNames: ['getDoc', 'getDocs'], message: "Use '@/services/formattedReads', or '@/services/timedReads' for other shapes: a read without a time limit can load forever."},
+                {name: 'firebase/firestore', importNames: ['getDoc', 'getDocs', 'getDocFromServer', 'getDocsFromServer'], message: "Use '@/services/formattedReads', or '@/services/timedReads' for other shapes: a plain read can load forever, or answer with an empty list when there is no connection."},
                 {name: '@mui/material/Alert', message: "Use '@modules/app/components/AppBanner' (or ErrorBanner, SuccessBanner, PageInfoBanner)."},
             ]}],
         },

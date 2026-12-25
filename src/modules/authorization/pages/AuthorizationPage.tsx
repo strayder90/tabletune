@@ -18,7 +18,7 @@ import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectVenue} from '@redux/venue/VenueSlice';
 import {Form, SubmitButton} from '@modules/authorization/styles/AuthorizationPage.styles';
 import {useUser} from '@/hooks/users.hooks';
-import {isStaffRole} from '@utils/roleUtils';
+import {isAccountOff, isStaffRole} from '@utils/roleUtils';
 
 function AuthorizationPage(): React.JSX.Element {
     const isAuthenticated: boolean = useAppSelector(selectIsAuthenticated);
@@ -31,8 +31,9 @@ function AuthorizationPage(): React.JSX.Element {
 
     // The Firestore profile carries role + venueIds, which routing needs to send
     // org-assigned staff straight to /dashboard instead of onboarding.
-    const {data: profile} = useUser(authUser?.uid);
-    const isStaff: boolean = isStaffRole(profile?.role);
+    const {data: profile, isError: profileFailed, refetch: refetchProfile} = useUser(authUser?.uid);
+    // Somebody whose account is turned off goes the same way: the dashboard's guard tells them.
+    const skipsOnboarding: boolean = isStaffRole(profile?.role) || isAccountOff(profile);
 
     const {
         register,
@@ -56,7 +57,7 @@ function AuthorizationPage(): React.JSX.Element {
         // they were created by a venue_owner and belong straight on /dashboard.
         // Their venues come from the user doc `venueIds`, never `ownerId`, so the
         // owner-centric venue gate below does not apply to them.
-        if (isStaffRole(profile?.role)) {
+        if (skipsOnboarding) {
             navigate('/dashboard', {replace: true});
 
             return;
@@ -84,7 +85,7 @@ function AuthorizationPage(): React.JSX.Element {
         }
 
         navigate('/venues', {replace: true});
-    }, [authInitialized, isAuthenticated, profile, hasVenues, venues, navigate, dispatch]);
+    }, [authInitialized, isAuthenticated, profile, skipsOnboarding, hasVenues, venues, navigate, dispatch]);
 
     // Don't render the login form at "/" when already authenticated.
     // The useEffect above handles navigation to the correct route.
@@ -95,6 +96,8 @@ function AuthorizationPage(): React.JSX.Element {
         // Wait for the Firestore profile before routing: staff must never flash
         // through /onboarding while their role is still resolving.
         if (profile === undefined) {
+            if (profileFailed) return <ErrorState onRetry={() => { void refetchProfile(); }} />;
+
             return <LoadingSpinner />;
         }
 
@@ -102,7 +105,7 @@ function AuthorizationPage(): React.JSX.Element {
         // Covers first-run (hasVenues null) AND persisted-flag (hasVenues true) failures —
         // a query failure with persisted hasVenues=true must not spin forever.
         // Staff skip this entirely — their routing never depends on owned venues.
-        if (!isStaff && isError && (hasVenues === null || (hasVenues && venues === undefined))) {
+        if (!skipsOnboarding && isError && (hasVenues === null || (hasVenues && venues === undefined))) {
             return <ErrorState onRetry={refetch} />;
         }
 

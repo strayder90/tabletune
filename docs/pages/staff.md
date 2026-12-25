@@ -256,7 +256,9 @@ shell. Page-specific header values:
 
 1. All staff must be assigned to at least one venue (`venueIds` array required, minimum 1)
 2. Role determines permissions (RBAC — enforced in-app via `usePermissionGate()`; see Permissions above)
-3. Staff can be toggled Active/Disabled via isActive boolean
+3. Staff can be toggled Active/Disabled via the `isActive` boolean. A disabled person can still sign in, but the app only
+   shows "Your account is turned off", and the rules refuse everything except reading their own user document. Nobody can
+   switch their own account, and the owner an organization is named after can't be turned off
 4. **Organization context is resolved from the ACTIVE venue, not from the signed-in uid.** `useActiveVenue()` returns
    the organization of the selected venue: an owner resolves their venues by `ownerId`, an org-assigned team member by
    their user doc `venueIds` — and in both cases the resulting `organizationId` is the **venue owner's uid**. A team

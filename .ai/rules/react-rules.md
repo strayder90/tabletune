@@ -112,4 +112,4 @@ Per-field blur validation fires immediately when dialog opens (autoFocus → blu
 
 ## Error Boundaries
 - Implement as class components (React does not support hook-based boundaries).
-- Wrap lazy-loaded routes with per-route error boundaries.
+- `AppErrorBoundary` in `TabletuneRouter` covers every page and clears itself when the address changes.

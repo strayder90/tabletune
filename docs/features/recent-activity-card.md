@@ -26,15 +26,15 @@ Preview)
 |-------------------|-----------------------------------------------------------------------------------------------|--------------------------------------|
 | `reservations`    | `useReservationsByEvent(activeEvent.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})`       | Feed rows, classification, timestamps |
 | `tables`          | `useTablesByFloorMap(floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})`              | `tableLabel` resolution              |
-| `guestLookup`     | `useGuestsByOrganization(activeEvent.organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})` → `Map<guestId, "firstName lastName">` (memoized) | `guestName` resolution |
+| `guestLookup`     | `useBookingGuests(organizationId, reservations)` → `Map<guestId, "firstName lastName">` (memoized) | `guestName` resolution |
 
-- **Polling:** all three sources poll at `DASHBOARD_POLL_INTERVAL_MS` (30_000), consistent with the rest of the
+- **Polling:** events and reservations poll at `DASHBOARD_POLL_INTERVAL_MS` (30_000), consistent with the rest of the
   overview chain. "Live" is up to 30s stale.
 - **Guest query isolation:** `guestsQuery.isLoading` / `guestsQuery.isError` are deliberately **NOT** OR-ed into the
   overview's `isLoading` / `isError`. A slow or failed guest fetch must never block (or error) the dashboard shell —
   missing profiles simply degrade to the `"Unknown"` fallback in feed rows.
-- **`useGuestsByOrganization` signature:** gained an additive, backward-compatible `options?: {refetchInterval?: number}`
-  param (mirroring the other overview hooks). Polling is opt-in per call site — no existing consumer is affected.
+- **Only the guests of the event's reservations are read**, each once; a new reservation adds its guest. The whole guest
+  list of the organization is never loaded here.
 - Feed rows are derived in the pure utils `classifyActivity` / `getActivityTime` / `buildActivityFeed`
   (`dashboardOverview.ts`), `useMemo`-cached on `[reservations, tables, guestLookup]` in `useDashboardOverview`.
 
@@ -146,7 +146,7 @@ under the header, rendered in both content states (rows and the empty placeholde
 | Component  | `components/RecentActivityCard.tsx`                         | Card shell: header, pagination (6/page), empty state       |
 | Component  | `components/ActivityRow.tsx` (new)                          | Tone-coded row rendering                                    |
 | Hook       | `hooks/useDashboardOverview.ts`                             | Composes reservations + tables + `guestLookup`; feeds `feedItems` |
-| Hook       | `@/hooks/guests.hooks.ts` (`useGuestsByOrganization`)       | Polled guest profiles → `guestLookup` (additive `options.refetchInterval`) |
+| Hook       | `@/hooks/guests.hooks.ts` (`useBookingGuests`)       | Guests of the event's reservations → `guestLookup` |
 | Hook       | `@/hooks/reservations.hooks.ts` (`useReservationsByEvent`)  | Polled reservation source                                   |
 | Hook       | `@/hooks/tables.hooks.ts` (`useTablesByFloorMap`)           | Table label resolution                                      |
 | Utils      | `utils/dashboardOverview.ts`                                | `classifyActivity`, `getActivityTime`, `buildActivityFeed`, `ACTIVITY_FEED_LIMIT`, `ACTIVITY_ASSIGNED_DELTA_MS`, `formatRelativeTime` |

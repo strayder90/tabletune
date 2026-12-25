@@ -254,9 +254,6 @@ Scope notes:
   predates the visibility guards) replaces the `ReservationsPage` instance on list ↔ edit. This fix removes that guard's
   full-page spinner and keeps the page-level unknown-id redirect (`replace` to the list); it does **not** make
   list ↔ edit state-preserving.
-- **Known issue, not fixed here:** `EventVisibilityGuard` — used by the events list/edit, `/operations/tables/events/:eventId/manage`
-  and the reservation floor-plan edit route — still uses the blocking full-page spinner pattern. Tracked in
-  [Known issues → routing/visibility guards](../../.ai/context/known-issues.md).
 
 ### Organization resolution is role-aware
 
@@ -731,7 +728,8 @@ Creates Reservation document with auto-ID. No table doc mutation.
 | `useReservation`                          | Query    | `reservationId`           | `Reservation \| null` | —                                                          |
 | `useReservationsByEvent`                  | Query    | `eventId`                 | `Reservation[]`       | —                                                          |
 | `useReservationsByEventWithStatus`        | Query    | `eventId, status`         | `Reservation[]`       | —                                                          |
-| `useReservationsByVenue`                  | Query    | `venueId, organizationId` | `Reservation[]`       | —                                                          |
+| `useReservationsByVenue`                  | Query    | `venueId, organizationId, created` | `Reservation[]` | —  (Reports only; `created` is the period)                  |
+| `useReservationsByEvents`                 | Query    | `eventIds, organizationId` | `Reservation[]`      | —                                                          |
 | `useReservationsByGuest`                  | Query    | `guestId`                 | `Reservation[]`       | —                                                          |
 | `useCreateReservation`                    | Mutation | `CreateReservationInput`  | `string`              | `reservationKeys.all`                                      |
 | `useCreateReservationWithTableAssignment` | Mutation | `CreateReservationInput`  | `string`              | `reservationKeys.all` + `reservationKeys.byEvent(eventId)` |

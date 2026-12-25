@@ -1,12 +1,12 @@
 import {QueryCache, QueryClient} from '@tanstack/react-query';
 import type {Query} from '@tanstack/react-query';
 
-import {isReadTimeoutError} from '@/services/errors';
+import {isConnectionError, isReadTimeoutError} from '@/services/errors';
 
 /**
- * A refresh in the background that gets no answer in time leaves the page as it was: the loaded data is still the best we
+ * A refresh in the background that finds no connection leaves the page as it was: the loaded data is still the best we
  * have, and an error screen would throw away what somebody is typing. Every other error, such as lost access, still shows,
- * and a later timeout doesn't hide it.
+ * and a later connection problem doesn't hide it.
  */
 function createQueryCache(): QueryCache {
     const refused = new WeakSet<Query<unknown, unknown, unknown>>();
@@ -14,7 +14,7 @@ function createQueryCache(): QueryCache {
     return new QueryCache({
         onSuccess: (_data, query) => { refused.delete(query); },
         onError: (error, query) => {
-            if (!isReadTimeoutError(error)) {
+            if (!isConnectionError(error)) {
                 refused.add(query);
             } else if (query.state.data !== undefined && !refused.has(query)) {
                 query.setState({status: 'success', error: null});
@@ -30,6 +30,9 @@ function createQueryCache(): QueryCache {
  *   Components using the same queryKey share the cache and won't refetch within this window.
  *
  * gcTime: 30 minutes — garbage collect unused queries after 30 min of inactivity.
+ *
+ * networkMode: 'always' — Firestore notices by itself that it is offline and then fails. The default mode would pause the
+ *   query instead, which pages cannot tell from an empty list, and would leave a save waiting without a word.
  */
 export const queryClient: QueryClient = new QueryClient({
     queryCache: createQueryCache(),
@@ -40,6 +43,9 @@ export const queryClient: QueryClient = new QueryClient({
             // Retry once on failure. A read that already waited its full time shows its error instead.
             retry: (failures, error) => failures < 1 && !isReadTimeoutError(error),
             refetchOnWindowFocus: true, // Refetch when user returns to tab
+            networkMode: 'always',
+            refetchOnReconnect: true, // Off by default in the 'always' mode
         },
+        mutations: {networkMode: 'always'},
     },
 });

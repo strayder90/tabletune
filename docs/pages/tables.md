@@ -89,7 +89,7 @@ geometry come from the [event snapshot](event-floor.md) when available.
 | Floor map snapshot | `useEventFloorMap(event.floorMapSnapshotId)`                 | Resolves `floorMapId` (`originalFloorMapId` preferred)     |
 | Tables             | `readEventZoneSnapshot` or `useTablesByFloorMap(venueId, floorMapId)` | Table cards and canvas shapes on the selected level |
 | Reservations       | `useReservationsByEvent(eventId, organizationId)`            | Derived table status + reservation/guest lookups           |
-| Guests / users     | `useGuestsByOrganization`, `useUsersByOrganization`          | Detail-modal guest profiles and creator names              |
+| Guests / users     | `useBookingGuests`, `useUsersByOrganization`                 | Detail-modal guest profiles and creator names              |
 | Table status       | `useTableStatusMap(reservations)`                            | Per-event status derived from active reservations          |
 
 Stats count only canvas-visible tables (`getOnFloorMapTables`); the list below still includes off-canvas tables as an

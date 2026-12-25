@@ -38,7 +38,7 @@ const mockUseEventFloorMap = vi.hoisted(() => vi.fn());
 const mockUseReservationsByEvent = vi.hoisted(() => vi.fn());
 const mockUseUpdateReservation = vi.hoisted(() => vi.fn());
 const mockUseFloorMap = vi.hoisted(() => vi.fn());
-const mockUseGuestsByOrganization = vi.hoisted(() => vi.fn());
+const mockUseBookingGuests = vi.hoisted(() => vi.fn());
 const mockUseUsersByOrganization = vi.hoisted(() => vi.fn());
 const mockNavigate = vi.hoisted(() => vi.fn());
 const mockFitToScreen = vi.hoisted(() => vi.fn());
@@ -170,7 +170,7 @@ vi.mock('@/hooks/reservations.hooks', () => ({
 }));
 
 vi.mock('@/hooks/guests.hooks', () => ({
-    useGuestsByOrganization: mockUseGuestsByOrganization,
+    useBookingGuests: mockUseBookingGuests,
 }));
 
 // Creator-name lookup for the read-only Reservation Details modal.
@@ -346,7 +346,7 @@ function setDefaultDataState(): void {
         isError: false,
         error: null,
     });
-    mockUseGuestsByOrganization.mockReturnValue({
+    mockUseBookingGuests.mockReturnValue({
         data: [{id: 'guest-1', firstName: 'John', lastName: 'Doe'}],
         isLoading: false,
         isError: false,
@@ -464,7 +464,7 @@ describe('EventAllTablesPage', () => {
             isPending: false,
             mutate: (_vars: unknown, options?: {onSuccess?: () => void}) => options?.onSuccess?.(),
         });
-        mockUseGuestsByOrganization.mockReset();
+        mockUseBookingGuests.mockReset();
         mockUseUsersByOrganization.mockReset();
         mockUseFloorMap.mockReset();
         mockNavigate.mockReset();
@@ -839,7 +839,7 @@ describe('EventAllTablesPage', () => {
     test('search matches the reservation guest, not just table occupancy', () => {
         // guest-2 (Jane Roe) has a reservation on table-1, so name-based
         // matching must distinguish table-1 from the John-Doe tables.
-        mockUseGuestsByOrganization.mockReturnValue({
+        mockUseBookingGuests.mockReturnValue({
             data: [
                 {id: 'guest-1', firstName: 'John', lastName: 'Doe'},
                 {id: 'guest-2', firstName: 'Jane', lastName: 'Roe'},
@@ -2095,7 +2095,7 @@ describe('EventAllTablesPage', () => {
     });
 
     test('given the guest lookup is still loading, when the list renders, then search remains available', () => {
-        mockUseGuestsByOrganization.mockReturnValue({
+        mockUseBookingGuests.mockReturnValue({
             data: undefined,
             isLoading: true,
             isError: false,

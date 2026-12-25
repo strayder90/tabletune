@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {Suspense} from 'react';
 import {MemoryRouter, useLocation, useRoutes} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {act, cleanup, render, screen} from '@testing-library/react';
@@ -97,8 +97,8 @@ vi.mock('@modules/analytics/pages/AnalyticsPage', () => ({
     },
 }));
 
-vi.mock('@modules/permissions', () => ({
-    PermissionsPage: function MockPermissionsPage(): React.JSX.Element {
+vi.mock('@modules/permissions/pages/PermissionsPage', () => ({
+    default: function MockPermissionsPage(): React.JSX.Element {
         return <div>Permissions Page</div>;
     },
 }));
@@ -161,7 +161,7 @@ function renderRoutes(initialEntries: string[]): void {
     function RoutesRenderer(): React.JSX.Element {
         const element = useRoutes(RoutesConfig);
 
-        return element ?? <div data-testid='empty-routes' />;
+        return <Suspense fallback={null}>{element ?? <div data-testid='empty-routes' />}</Suspense>;
     }
 
     function LocationProbe(): React.JSX.Element {
@@ -217,23 +217,23 @@ describe('RoutesConfig route tree', () => {
 
     // ── Guard matrix row: unauthenticated ──
 
-    test('an unauthenticated deep link is redirected to the sign-in page', () => {
+    test('an unauthenticated deep link is redirected to the sign-in page', async () => {
         act(() => {
             store.dispatch(logout());
         });
 
         renderRoutes(['/operations/reservations']);
 
-        expect(screen.getByText('Sign In Page')).toBeInTheDocument();
+        expect(await screen.findByText('Sign In Page')).toBeInTheDocument();
         expect(screen.queryByText('Reservations Page')).not.toBeInTheDocument();
     });
 
     // ── Guard matrix row: allowed ──
 
-    test('an allowed user reaches the protected dashboard outlet', () => {
+    test('an allowed user reaches the protected dashboard outlet', async () => {
         renderRoutes(['/dashboard']);
 
-        expect(screen.getByText('Dashboard Page')).toBeInTheDocument();
+        expect(await screen.findByText('Dashboard Page')).toBeInTheDocument();
     });
 
     // ── Guard matrix row: denied on a nested update-gated route ──
@@ -243,7 +243,7 @@ describe('RoutesConfig route tree', () => {
     // A denial therefore lands on the inline "No access" state — the
     // `redirectTo` branch itself is covered at the PermissionGuard unit level.
 
-    test('a reservations READ-only user is denied an update-gated route', () => {
+    test('a reservations READ-only user is denied an update-gated route', async () => {
         mockUsePermissionGate.mockReturnValue(
             createPermissionGate({
                 can: (resource, action) =>
@@ -253,69 +253,69 @@ describe('RoutesConfig route tree', () => {
 
         renderRoutes(['/operations/reservations/res-1/edit']);
 
-        expect(screen.getByText('No access')).toBeInTheDocument();
+        expect(await screen.findByText('No access')).toBeInTheDocument();
         expect(screen.queryByText('Reservations Page')).not.toBeInTheDocument();
     });
 
     // ── /admin/roles allow-list matrix (route level) ──
 
-    test('a manager holding roles.manage reaches the roles page', () => {
+    test('a manager holding roles.manage reaches the roles page', async () => {
         mockUsePermissionGate.mockReturnValue(
             createPermissionGate({userRole: 'manager', hasCapability: (key) => key === 'roles.manage'})
         );
 
         renderRoutes(['/admin/roles']);
 
-        expect(screen.getByText('Permissions Page')).toBeInTheDocument();
+        expect(await screen.findByText('Permissions Page')).toBeInTheDocument();
     });
 
-    test('a manager holding roles.manage reaches the role edit route', () => {
+    test('a manager holding roles.manage reaches the role edit route', async () => {
         mockUsePermissionGate.mockReturnValue(
             createPermissionGate({userRole: 'manager', hasCapability: (key) => key === 'roles.manage'})
         );
 
         renderRoutes(['/admin/roles/role-1/edit']);
 
-        expect(screen.getByText('Permissions Page')).toBeInTheDocument();
+        expect(await screen.findByText('Permissions Page')).toBeInTheDocument();
     });
 
-    test('a staff role holding roles.manage is denied the roles page', () => {
+    test('a staff role holding roles.manage is denied the roles page', async () => {
         mockUsePermissionGate.mockReturnValue(
             createPermissionGate({userRole: 'staff', hasCapability: (key) => key === 'roles.manage'})
         );
 
         renderRoutes(['/admin/roles']);
 
-        expect(screen.getByText('No access')).toBeInTheDocument();
+        expect(await screen.findByText('No access')).toBeInTheDocument();
         expect(screen.queryByText('Permissions Page')).not.toBeInTheDocument();
     });
 
-    test('a bypass user reaches the roles page regardless of the reported level', () => {
+    test('a bypass user reaches the roles page regardless of the reported level', async () => {
         mockUsePermissionGate.mockReturnValue(createPermissionGate({isBypass: true, userRole: null}));
 
         renderRoutes(['/admin/roles']);
 
-        expect(screen.getByText('Permissions Page')).toBeInTheDocument();
+        expect(await screen.findByText('Permissions Page')).toBeInTheDocument();
     });
 
     // ── Analytics capability gate ──
 
-    test('a user holding analytics.view reaches the analytics page', () => {
+    test('a user holding analytics.view reaches the analytics page', async () => {
         mockUsePermissionGate.mockReturnValue(
             createPermissionGate({hasCapability: (key) => key === 'analytics.view'})
         );
 
         renderRoutes(['/analytics']);
 
-        expect(screen.getByText('Analytics Page')).toBeInTheDocument();
+        expect(await screen.findByText('Analytics Page')).toBeInTheDocument();
     });
 
-    test('a user without analytics.view is denied the analytics page', () => {
+    test('a user without analytics.view is denied the analytics page', async () => {
         mockUsePermissionGate.mockReturnValue(createDenyAllGate());
 
         renderRoutes(['/analytics']);
 
-        expect(screen.getByText('No access')).toBeInTheDocument();
+        expect(await screen.findByText('No access')).toBeInTheDocument();
         expect(screen.queryByText('Analytics Page')).not.toBeInTheDocument();
     });
 
@@ -324,16 +324,16 @@ describe('RoutesConfig route tree', () => {
     // The hub carries no data or action of its own, so it must be reachable by
     // every operator who can open the dashboard — regardless of CRUD bits.
 
-    test('a deny-all user still reaches the ungated settings hub', () => {
+    test('a deny-all user still reaches the ungated settings hub', async () => {
         mockUsePermissionGate.mockReturnValue(createDenyAllGate());
 
         renderRoutes(['/admin/settings']);
 
-        expect(screen.getByText('Settings Page')).toBeInTheDocument();
+        expect(await screen.findByText('Settings Page')).toBeInTheDocument();
         expect(screen.queryByText('No access')).not.toBeInTheDocument();
     });
 
-    test('a venues READ-only user reaches the ungated settings hub', () => {
+    test('a venues READ-only user reaches the ungated settings hub', async () => {
         mockUsePermissionGate.mockReturnValue(
             createPermissionGate({
                 can: (resource, action) =>
@@ -343,7 +343,7 @@ describe('RoutesConfig route tree', () => {
 
         renderRoutes(['/admin/settings']);
 
-        expect(screen.getByText('Settings Page')).toBeInTheDocument();
+        expect(await screen.findByText('Settings Page')).toBeInTheDocument();
         expect(screen.queryByText('No access')).not.toBeInTheDocument();
     });
 
@@ -352,37 +352,37 @@ describe('RoutesConfig route tree', () => {
     // Each operator manages their OWN account, so there is no permission bit to
     // check: the three sub-routes must be reachable even by a deny-all role.
 
-    test('a deny-all user still reaches the ungated account settings sub-route', () => {
+    test('a deny-all user still reaches the ungated account settings sub-route', async () => {
         mockUsePermissionGate.mockReturnValue(createDenyAllGate());
 
         renderRoutes(['/admin/settings/account']);
 
-        expect(screen.getByText('Account Settings Page')).toBeInTheDocument();
+        expect(await screen.findByText('Account Settings Page')).toBeInTheDocument();
         expect(screen.queryByText('No access')).not.toBeInTheDocument();
     });
 
-    test('a deny-all user still reaches the ungated security settings sub-route', () => {
+    test('a deny-all user still reaches the ungated security settings sub-route', async () => {
         mockUsePermissionGate.mockReturnValue(createDenyAllGate());
 
         renderRoutes(['/admin/settings/security']);
 
-        expect(screen.getByText('Security Settings Page')).toBeInTheDocument();
+        expect(await screen.findByText('Security Settings Page')).toBeInTheDocument();
         expect(screen.queryByText('No access')).not.toBeInTheDocument();
     });
 
-    test('a deny-all user still reaches the ungated general settings sub-route', () => {
+    test('a deny-all user still reaches the ungated general settings sub-route', async () => {
         mockUsePermissionGate.mockReturnValue(createDenyAllGate());
 
         renderRoutes(['/admin/settings/general']);
 
-        expect(screen.getByText('General Settings Page')).toBeInTheDocument();
+        expect(await screen.findByText('General Settings Page')).toBeInTheDocument();
         expect(screen.queryByText('No access')).not.toBeInTheDocument();
     });
 
-    test('the owner opens billing and a manager who manages roles does not', () => {
+    test('the owner opens billing and a manager who manages roles does not', async () => {
         mockUsePermissionGate.mockReturnValue(createPermissionGate({userRole: 'venue_owner'}));
         renderRoutes(['/admin/settings/billing']);
-        expect(screen.getByText('Billing Page')).toBeInTheDocument();
+        expect(await screen.findByText('Billing Page')).toBeInTheDocument();
         cleanup();
 
         mockUsePermissionGate.mockReturnValue(
@@ -390,29 +390,29 @@ describe('RoutesConfig route tree', () => {
         );
         renderRoutes(['/admin/settings/billing']);
         expect(screen.queryByText('Billing Page')).not.toBeInTheDocument();
-        expect(screen.getByText('No access')).toBeInTheDocument();
+        expect(await screen.findByText('No access')).toBeInTheDocument();
     });
 
-    test('a deny-all user still reaches the support page', () => {
+    test('a deny-all user still reaches the support page', async () => {
         mockUsePermissionGate.mockReturnValue(createDenyAllGate());
 
         renderRoutes(['/support']);
 
-        expect(screen.getByText('Support Page')).toBeInTheDocument();
+        expect(await screen.findByText('Support Page')).toBeInTheDocument();
     });
 
-    test('the legacy /admin/venue URL replaces-redirects to the settings hub', () => {
+    test('the legacy /admin/venue URL replaces-redirects to the settings hub', async () => {
         renderRoutes(['/admin/venue']);
 
-        expect(screen.getByText('Settings Page')).toBeInTheDocument();
+        expect(await screen.findByText('Settings Page')).toBeInTheDocument();
         expect(screen.getByTestId('location-probe').textContent).toBe('/admin/settings');
     });
 
     // ── Wildcard ──
 
-    test('an unknown path is caught by the wildcard and lands on the sign-in page', () => {
+    test('an unknown path is caught by the wildcard and lands on the sign-in page', async () => {
         renderRoutes(['/definitely-not-a-route']);
 
-        expect(screen.getByText('Sign In Page')).toBeInTheDocument();
+        expect(await screen.findByText('Sign In Page')).toBeInTheDocument();
     });
 });

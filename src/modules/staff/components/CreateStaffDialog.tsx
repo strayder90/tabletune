@@ -35,6 +35,7 @@ function CreateStaffDialog({
     unavailableRoles = [],
     staff,
     roleLocked = false,
+    activeLocked = false,
     onDelete,
     isDeleting = false,
 }: CreateStaffDialogProps): React.JSX.Element {
@@ -136,10 +137,10 @@ function CreateStaffDialog({
 
                 <FormSwitch
                     title='Active'
-                    description='Allow this user to access the system.'
+                    description={activeLocked ? 'This account can\'t be turned off.' : 'Allow this user to access the system.'}
                     Icon={BoltOutlined}
                     checked={form.isActive}
-                    disabled={isSubmitting}
+                    disabled={isSubmitting || (activeLocked && form.isActive)}
                     onChange={(checked) => setField('isActive', checked)}
                 />
             </FormDialog>

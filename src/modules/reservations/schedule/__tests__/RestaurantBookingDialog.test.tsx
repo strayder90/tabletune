@@ -20,7 +20,7 @@ vi.mock('@/hooks/tables.hooks', () => ({
     useTablesByVenue: () => ({data: [{id: 'table', floorMapId: 'floor', label: 'T1', capacity: 4}]}),
 }));
 vi.mock('@/hooks/guests.hooks', () => ({
-    useGuestsByOrganization: () => ({data: [], isLoading: mocks.guestLoading, isError: mocks.guestError}),
+    useBookingGuests: () => ({data: [], isLoading: mocks.guestLoading, isError: mocks.guestError}),
 }));
 vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: () => ({isError: true}),

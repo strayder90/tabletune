@@ -38,7 +38,7 @@ const firebaseInstanceMocks: MockedFirebaseInstance = vi.hoisted(
 vi.mock('firebase/firestore', () => ({
     doc: firestoreModuleMocks.docMock,
     getDoc: firestoreModuleMocks.getDocMock,
-    getDocs: firestoreModuleMocks.getDocsMock,
+    getDocsFromServer: firestoreModuleMocks.getDocsMock,
     setDoc: firestoreModuleMocks.setDocMock,
     addDoc: firestoreModuleMocks.addDocMock,
     updateDoc: firestoreModuleMocks.updateDocMock,
@@ -338,6 +338,8 @@ describe('eventFloorMaps service', () => {
                 description: '',
                 startDate: eventInput.startDate,
                 endDate: eventInput.endDate,
+                status: 'draft',
+                category: '',
                 entryPrice: 0,
                 coverImageUrl: null,
                 floorMapSnapshotId: null,

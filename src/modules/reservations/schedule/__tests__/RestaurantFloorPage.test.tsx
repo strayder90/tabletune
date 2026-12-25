@@ -41,7 +41,7 @@ vi.mock('@/hooks/eventFloorMaps.hooks', () => ({
     useEventFloorMap: (id?: string) => ({data: id ? {originalFloorMapId: id.replace('-copy', '')} : undefined}),
 }));
 vi.mock('@/hooks/guests.hooks', () => ({
-    useGuestsByOrganization: () => ({data: [{id: 'guest', firstName: 'Alex', lastName: 'Smith'}]}),
+    useBookingGuests: () => ({data: [{id: 'guest', firstName: 'Alex', lastName: 'Smith'}]}),
 }));
 vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: () => ({data: []}),

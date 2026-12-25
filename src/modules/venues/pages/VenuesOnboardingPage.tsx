@@ -1,5 +1,5 @@
 import {useCallback, useEffect, useMemo, useState} from 'react';
-import {useNavigate} from 'react-router-dom';
+import {Navigate, useNavigate} from 'react-router-dom';
 import {Box} from '@mui/material';
 
 import CreateVenueDialog from '@modules/venues/components/CreateVenueDialog';
@@ -20,11 +20,12 @@ import {useRoles} from '@/hooks/roles.hooks';
 import {findDefaultRoleByKind} from '@/services/roles';
 import {useCreateFloorMap, useFloorMapsByVenue, useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
 import {useCreateEvent} from '@/hooks/events.hooks';
-import {useCreateUserAccount} from '@/hooks/users.hooks';
+import {useCreateUserAccount, useUser} from '@/hooks/users.hooks';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
 import {completeStep, setCompletedSteps} from '@redux/venue/VenueSlice';
+import {isAccountOff, isStaffRole} from '@utils/roleUtils';
 import type {CreateFloorMapFormValues} from '@modules/floors/types';
 import type {CreateStaffInput} from '@modules/staff/types';
 import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
@@ -34,6 +35,7 @@ function VenuesOnboardingPage() {
     const {venues, isLoading, error, refetch} = useVenuesQuery();
     const dispatch = useAppDispatch();
     const user = useAppSelector(selectUser);
+    const {data: profile} = useUser(user?.uid);
     const isOnboardingComplete = useAppSelector(selectIsOnboardingComplete);
     const createFloorMap = useCreateFloorMap();
     const updateFloorMap = useUpdateFloorMap();
@@ -254,6 +256,7 @@ function VenuesOnboardingPage() {
                 firstName: data.firstName,
                 lastName: data.lastName,
                 email: data.email,
+                phoneNumber: data.phoneNumber,
                 role: data.role as UserRole,
                 venueIds: data.venueIds,
                 isActive: data.isActive,
@@ -279,6 +282,11 @@ function VenuesOnboardingPage() {
     const handleRetry = useCallback(() => {
         refetch();
     }, [refetch]);
+
+    // Setting up a business is for its owner; others get here only by typing the address.
+    if (isStaffRole(profile?.role) || isAccountOff(profile)) {
+        return <Navigate to='/dashboard' replace />;
+    }
 
     // Loading state — new users get the onboarding skeleton
     if (isLoading) {

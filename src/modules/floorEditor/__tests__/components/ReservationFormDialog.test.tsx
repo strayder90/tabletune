@@ -27,7 +27,7 @@ const mockUseReservationsByEvent = vi.hoisted(() => vi.fn());
 const mockUseServiceReservations = vi.hoisted(() => vi.fn());
 const mockEventStart = vi.hoisted(() => ({value: ''}));
 const mockUpdateServiceReservationMutateAsync = vi.hoisted(() => vi.fn());
-const mockUseGuestsByOrganization = vi.hoisted(() => vi.fn());
+const mockUseBookingGuests = vi.hoisted(() => vi.fn());
 
 vi.mock('@/redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
@@ -47,7 +47,7 @@ vi.mock('@/hooks/guests.hooks', () => ({
     useFindOrCreateGuest: (...args: unknown[]) => mockUseFindOrCreateGuest(...args),
     useGuest: (...args: unknown[]) => mockUseGuest(...args),
     useUpdateGuest: (...args: unknown[]) => mockUseUpdateGuest(...args),
-    useGuestsByOrganization: (...args: unknown[]) => mockUseGuestsByOrganization(...args),
+    useBookingGuests: (...args: unknown[]) => mockUseBookingGuests(...args),
 }));
 
 vi.mock('@/hooks/users.hooks', () => ({
@@ -276,7 +276,7 @@ describe('ReservationFormDialog', () => {
         mockUseReservationsByEvent.mockReturnValue({data: []});
         mockUseServiceReservations.mockReturnValue({data: []});
         mockEventStart.value = '2026-06-01T19:00:00';
-        mockUseGuestsByOrganization.mockReturnValue({data: [guestProfile]});
+        mockUseBookingGuests.mockReturnValue({data: [guestProfile]});
         mockUseUsersByOrganization.mockReturnValue({data: venueUsers});
         mockUseUser.mockReturnValue({data: null});
         mockUseVenue.mockReturnValue({data: {id: 'venue-001', ownerId: 'owner-001'}});
@@ -1671,6 +1671,23 @@ describe('ReservationFormDialog', () => {
     });
 
     // ── Submitting state ──
+
+    test('books the guests once when Create is tapped again while the guest is still being looked up', async () => {
+        let foundGuest: (id: string) => void = () => undefined;
+        mockFindOrCreateGuestMutateAsync.mockImplementation(() => new Promise<string>((resolve) => { foundGuest = resolve; }));
+        renderDialog({existingReservation: undefined});
+        fillRequiredCreateFields();
+        await clickCreate();
+        await waitFor(() => expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledTimes(1));
+
+        const createButton = screen.getByRole('button', {name: /Create|Creating|Saving/});
+        expect(createButton).toBeDisabled();
+        fireEvent.submit(createButton.closest('form')!);
+        await act(async () => { foundGuest('guest-001'); });
+
+        await waitFor(() => expect(mockCreateReservationMutateAsync).toHaveBeenCalledTimes(1));
+        expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledTimes(1);
+    });
 
     test('renders the submitting overlay while a mutation is pending', () => {
         mockUseUpdateReservation.mockReturnValue({mutateAsync: mockUpdateReservationMutateAsync, isPending: true});

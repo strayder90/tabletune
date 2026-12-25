@@ -25,7 +25,7 @@ import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import type {GuestProfile, Reservation, ScheduleReservation, ServiceReservation, Table} from '@/types/firestore';
 import {useEvent} from '@/hooks/events.hooks';
-import {useGuestsByOrganization} from '@/hooks/guests.hooks';
+import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
@@ -166,8 +166,7 @@ function EventAllTablesPage(): React.JSX.Element {
 
     // Resolve org ID for guest lookup
     const pageOrganizationId = event?.organizationId ?? '';
-    // Fetch all guests to resolve guest names on table cards
-    const {data: guests} = useGuestsByOrganization(pageOrganizationId);
+    const {data: guests} = useBookingGuests(pageOrganizationId, [...reservations, ...dayToDayHolds]);
     const guestLookup = useMemo(() => {
         const map = new Map<string, string>();
 

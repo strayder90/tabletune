@@ -1,7 +1,7 @@
-import React from 'react';
+import React, {Suspense} from 'react';
 import {MemoryRouter, useLocation, useRoutes} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import {act, fireEvent, render, screen} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
@@ -92,8 +92,8 @@ vi.mock('@modules/analytics/pages/AnalyticsPage', () => ({
     },
 }));
 
-vi.mock('@modules/permissions', () => ({
-    PermissionsPage: function MockPermissionsPage(): React.JSX.Element {
+vi.mock('@modules/permissions/pages/PermissionsPage', () => ({
+    default: function MockPermissionsPage(): React.JSX.Element {
         return <div>Permissions Page</div>;
     },
 }));
@@ -225,7 +225,7 @@ function renderRoutes(initialEntries: string[]): void {
     function RoutesRenderer(): React.JSX.Element {
         const element = useRoutes(RoutesConfig);
 
-        return element ?? <div data-testid='empty-routes' />;
+        return <Suspense fallback={null}>{element ?? <div data-testid='empty-routes' />}</Suspense>;
     }
 
     function LocationProbe(): React.JSX.Element {
@@ -269,9 +269,10 @@ describe('reservations routes — state preservation', () => {
         });
     });
 
-    test('list → details does not remount the page and preserves its local state', () => {
+    test('list → details does not remount the page and preserves its local state', async () => {
         renderRoutes(['/operations/reservations']);
 
+        await screen.findByRole('button', {name: 'open details'});
         expect(mountTracker.count).toBe(1);
 
         fireEvent.change(screen.getByLabelText('page-local state'), {target: {value: 'kept'}});
@@ -279,40 +280,40 @@ describe('reservations routes — state preservation', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'open details'}));
 
-        expect(screen.getByText('details modal')).toBeInTheDocument();
+        expect(await screen.findByText('details modal')).toBeInTheDocument();
         expect(mountTracker.count).toBe(1);
         expect(screen.getByLabelText('page-local state')).toHaveValue('kept');
     });
 
-    test('does not blank the page while the reservation/event detail reads resolve', () => {
+    test('does not blank the page while the reservation/event detail reads resolve', async () => {
         mockUseReservation.mockReturnValue(pendingReservation);
         mockUseEvent.mockReturnValue(pendingEvent);
 
         renderRoutes(['/operations/reservations']);
 
-        fireEvent.click(screen.getByRole('button', {name: 'open details'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'open details'}));
 
         expect(screen.getByLabelText('page-local state')).toBeInTheDocument();
         expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument();
     });
 
-    test('a hidden draft event still redirects details to the reservations list', () => {
+    test('a hidden draft event still redirects details to the reservations list', async () => {
         mockUseEventVisibility.mockReturnValue({hidesDrafts: true, isResolved: true});
         mockUseEvent.mockReturnValue({data: null, isPending: false, isSuccess: true, isError: false});
 
         renderRoutes(['/operations/reservations/res-1/details']);
 
-        expect(screen.getByTestId('location-probe').textContent).toBe('/operations/reservations');
+        await waitFor(() => expect(screen.getByTestId('location-probe')).toHaveTextContent(/^\/operations\/reservations$/));
     });
 
-    test('the update-gated edit route is still reachable without a blocking spinner', () => {
+    test('the update-gated edit route is still reachable without a blocking spinner', async () => {
         renderRoutes(['/operations/reservations/res-1/edit']);
 
-        expect(screen.getByText('edit modal')).toBeInTheDocument();
+        expect(await screen.findByText('edit modal')).toBeInTheDocument();
         expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument();
     });
 
-    test('a reservations READ-only user is still denied the edit route', () => {
+    test('a reservations READ-only user is still denied the edit route', async () => {
         mockUsePermissionGate.mockReturnValue(
             createPermissionGate({
                 can: (resource, action) =>
@@ -322,7 +323,7 @@ describe('reservations routes — state preservation', () => {
 
         renderRoutes(['/operations/reservations/res-1/edit']);
 
-        expect(screen.getByText('No access')).toBeInTheDocument();
+        expect(await screen.findByText('No access')).toBeInTheDocument();
         expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument();
         expect(screen.queryByLabelText('page-local state')).not.toBeInTheDocument();
     });

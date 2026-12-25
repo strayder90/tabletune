@@ -1,5 +1,5 @@
 import React from 'react';
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
@@ -30,7 +30,7 @@ describe('EventVisibilityGuard', () => {
     });
 
     test('renders event content while event is visible', () => {
-        mockUseEvent.mockReturnValue({data: {id: 'event-1', status: 'confirmed'}, isLoading: false});
+        mockUseEvent.mockReturnValue({data: {id: 'event-1', status: 'confirmed'}, isSuccess: true});
 
         renderGuard();
 
@@ -38,7 +38,7 @@ describe('EventVisibilityGuard', () => {
     });
 
     test('redirects hidden draft events to the events list', () => {
-        mockUseEvent.mockReturnValue({data: null, isLoading: false});
+        mockUseEvent.mockReturnValue({data: null, isSuccess: true});
 
         renderGuard();
 
@@ -46,10 +46,22 @@ describe('EventVisibilityGuard', () => {
     });
 
     test('shows loading while event visibility is resolving', () => {
-        mockUseEvent.mockReturnValue({data: undefined, isLoading: true});
+        // A read that waits for the profile is not "loading" to TanStack Query, and not an answer either.
+        mockUseEvent.mockReturnValue({data: undefined, isLoading: false, isSuccess: false, isError: false});
 
         renderGuard();
 
         expect(screen.getByLabelText('Loading')).toBeInTheDocument();
+    });
+
+    test('stays on the event and offers a retry when the read failed', () => {
+        const refetch = vi.fn();
+        mockUseEvent.mockReturnValue({data: undefined, isError: true, refetch});
+
+        renderGuard();
+        fireEvent.click(screen.getByRole('button', {name: /retry|try again/i}));
+
+        expect(refetch).toHaveBeenCalledOnce();
+        expect(screen.queryByText('Events List')).not.toBeInTheDocument();
     });
 });

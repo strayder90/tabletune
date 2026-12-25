@@ -16,7 +16,7 @@ vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => mocks.floor(
 vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: (_venue: string, floor: string | null) => ({data: mocks.tables(floor)})}));
 vi.mock('@/hooks/events.hooks', () => ({useEventsByVenue: () => mocks.events()}));
 vi.mock('@/hooks/eventFloorMaps.hooks', () => ({useEventFloorMap: () => mocks.eventFloor()}));
-vi.mock('@/hooks/guests.hooks', () => ({useGuestsByOrganization: () => ({data: mocks.guests()})}));
+vi.mock('@/hooks/guests.hooks', () => ({useBookingGuests: () => ({data: mocks.guests()})}));
 vi.mock('@/hooks/users.hooks', () => ({useUser: () => ({}), useUsersByOrganization: () => ({data: []})}));
 vi.mock('@/hooks/reservations.hooks', () => ({
     useScheduleReservations: (...args: unknown[]) => mocks.schedule(...args), useUpdateServiceReservation: () => ({mutateAsync: mocks.update}),

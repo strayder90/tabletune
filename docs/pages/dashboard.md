@@ -77,8 +77,8 @@ All venue staff who need to monitor and manage table and event operations for th
         floorMapId = originalFloorMapId ?? floorMapSnapshotId
     → useReservationsByEvent(activeEvent?.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
     → useTablesByFloorMap(floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
-    → useGuestsByOrganization(activeEvent?.organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
-        # polled guest profiles → guestLookup Map for feed guest names
+    → useBookingGuests(activeEvent?.organizationId, reservations)
+        # guests of the event's reservations → guestLookup Map for feed guest names
     → useTableStatusMap(reservations)   # derives table status from reservation docs
   ```
 
@@ -111,8 +111,8 @@ All venue staff who need to monitor and manage table and event operations for th
 - `dashboardOverview.ts` — pure utils: `selectActiveEvent`, `computeDashboardMetrics`, `buildActivityFeed`,
   `classifyActivity`, `getActivityTime`, `countFloorStatuses`, `formatRelativeTime`, `ACTIVE_RESERVATION_STATUSES`,
   `TABLE_STATUS_LABELS`
-- `guests.hooks.ts` (`useGuestsByOrganization`) — polled guest profiles → `guestLookup` Map for feed guest names
-  (additive `options?: {refetchInterval?}` param; loading/error isolated from the overview flags)
+- `guests.hooks.ts` (`useBookingGuests`) — guests of the event's reservations → `guestLookup` Map for feed guest names
+  (loading/error isolated from the overview flags)
 - `dashboardEvents.ts` — greeting (`getGreeting`), date (`formatOperationsDate`), weekday (`getTodaysDayName`)
   formatters only (no data functions remain)
 - `useDashboardActions` — logout + logging-out/error state
@@ -540,7 +540,7 @@ All venue staff who need to monitor and manage table and event operations for th
 | Hooks      | `hooks/useDrawer.tsx`                             | Drawer open/close/toggle state (menu tab)                        |
 | Hooks      | `src/hooks/useTableStatusMap.ts`                  | Derives per-table status from reservation docs                   |
 | Hooks      | `src/hooks/*.hooks.ts` (events, floorMaps, eventFloorMaps, reservations, tables) | Shared TanStack Query hooks used by the overview chain |
-| Hooks      | `src/hooks/guests.hooks.ts` (`useGuestsByOrganization`) | Polled guest profiles → `guestLookup` Map for feed guest names (additive `options.refetchInterval`; isolated from overview loading/error) |
+| Hooks      | `src/hooks/guests.hooks.ts` (`useBookingGuests`) | Guests of the event's reservations → `guestLookup` Map for feed guest names (isolated from overview loading/error) |
 | Utils      | `utils/dashboardOverview.ts`                      | Metrics, activity feed, status counts, relative time |
 | Utils      | `utils/dashboardEvents.ts`                        | Greeting / date / weekday formatters only                        |
 | Utils      | `@modules/floorEditor/utils/tableUtils`           | `getTableDimensions`, `getCornerRadius`, `DEFAULT_STATUS_COLORS` (sanctioned cross-module import) |

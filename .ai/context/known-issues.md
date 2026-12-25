@@ -1,7 +1,6 @@
 ## Known Issues & Technical Debt
 
-> Last verified: 2026-11-20; 2026-12-13 (L19 added — blocking-spinner/remount class still present in
-> `EventVisibilityGuard` and the events/tables/floor-plan routes)
+> Last verified: 2026-11-20; 2026-12-25 (whole-app bug hunt)
 
 ## Firestore Security — P0 / P1 (from `docs/security/security-audit.md`)
 
@@ -23,9 +22,8 @@
 
 ## Missing
 
-- **Route-level code splitting** — All routes eagerly loaded. No `React.lazy()` + `Suspense`.
+- **(RESOLVED 2026-12-25) Route-level code splitting and error boundary** — `lazy()` pages in `routes.tsx`, `AppErrorBoundary` in `TabletuneRouter`.
 - **(RESOLVED) Dashboard module tests** — `src/modules/dashboard/__tests__/` now present (hooks, utils, components, pages, layout).
-- **Error boundary** — No error boundary wrapping anywhere in the app.
 
 ## SASS Violations
 
@@ -63,7 +61,7 @@
 ## RBAC Batch — Deferred Findings (accepted, not fixed)
 
 Recorded by the Phase-2 RBAC audit remediation (C1, H2–H6, M7–M9, M11, L15, L16 were fixed in the same pass; M13 was fixed
-alongside H5). These five were deliberately **not** code-fixed — each needs a product or security-policy decision, or a
+alongside H5). These were deliberately **not** code-fixed — each needs a product or security-policy decision, or a
 change larger than the MVP scope. Cause + suggested fix only; no workaround is in place.
 
 - **L14 — `PermissionGuard` misuse branches render `null` (blank screen, no recovery affordance).**
@@ -95,59 +93,18 @@ change larger than the MVP scope. Cause + suggested fix only; no workaround is i
   renders with empty widgets and no explanation. **Suggested fix:** dispatch the reset when the staff branch is
   *resolved-and-empty* (profile loaded, `venueIds` empty), independently of whether the query ran.
 
-- **M12 — the `venues` create bootstrap branch admits any authenticated caller, forever.**
-  `.config/firebase/firestore.rules:346-351`. Branch 1 requires only `ownerId == auth.uid && organizationId == auth.uid`
-  — no role document, no mask. Nothing distinguishes a bootstrapping owner from a hostess calling the service directly,
-  so a hostess can mint a venue org; `/venues/add` is gated on `venues` CREATE in the app, but that is a UI gate only.
-  **Suggested fix:** require the caller's user doc to carry no `role`/`roleId` in that branch (mirroring the
-  owner-bootstrap exception already used on the `users` create path), so a first venue can still be created by a brand-
-  new owner but not by an already-assigned team member.
+- **(RESOLVED 2026-12-25) M12 — any signed-in person could create a venue in an organization of their own.** The first-venue
+  branch now needs an account without a role or an owner's (`isOwnerOrNewAccount` in the rules).
 
 ## Tables / Reservations Interaction
 
-- **M — free-table click can silently edit the PREVIOUS party's reservation instead of creating one.**
-  `src/modules/tables/pages/EventAllTablesPage.tsx:322` (`handleTableClick`, the `existing = activeReservation ?? tableReservations[0]`
-  fallback feeding `setSelectedReservationTable`). On the free-table path `activeReservation` is ALWAYS `undefined`, so `existing`
-  degrades to `tableReservations[0]` — the first doc for that table in the query result. A table carrying only terminal docs then opens
-  `ReservationFormDialog` titled "Edit Reservation", pre-filled with the previous party's guest profile, date, time, party size and
-  notes, and Save calls `updateReservation.mutateAsync({reservationId: <that old doc>})`. So "this table is free, seat a walk-in"
-  overwrites a history record instead of creating a reservation. Not a corner case: `getReservationsByEvent`
-  (`src/services/reservations.ts:98`) has no status filter and `ReservationsPage` retains terminal docs for its History tab, so most
-  tables in a working event carry at least one `completed` reservation — this is routine operator flow.
-  **Suggested fix (not applied):** drop the stale fallback on the free-table path so a free table is always a true create —
-  `setSelectedReservationTable({id: tableId, label: tableLabel})` with no `existingReservation` — keeping the fallback only where an
-  edit is intended (the detail → edit hop). **Caveats:** (a) that narrows what `isFormReadOnly` protects — the CREATE-only +
-  stale-doc case disappears, so the dialog gating in this page and its tests must be re-checked (the three `M8` rows that pin
-  `readOnly` for a carried stale doc would lose their fixture); (b) `EventFloorPage.tsx:173-174` shares the identical fallback, so the two
-  pages are consistent today — evaluate it in the same pass or the divergence becomes a new bug. Note also that `[0]` is
-  document-ID order, not recency: the query has no `orderBy`.
+- **(RESOLVED) M — free-table click could silently edit the previous party's reservation.** A free table opens a clean form.
 
-## Routing / Visibility Guards (accepted, not fixed)
+## Routing / Visibility Guards
 
-- **L19 — `EventVisibilityGuard` still blocks the route with a full-page spinner; the events / tables / floor-plan routes
-  keep the defect class fixed for reservations on 2026-12-13.**
-  `src/modules/authorization/components/EventVisibilityGuard.tsx:11` returns `<LoadingSpinner />` whenever
-  `useEvent(eventId).isLoading`, so navigating to or deep-linking any guarded route replaces the page content with a
-  spinner until the event read settles: `operations/events/:eventId/floors/:floorId` (+ its
-  `tables/:tableId/{add,details,edit}` modal URLs), `operations/events/:eventId/edit`,
-  `operations/tables/events/:eventId/manage`, and
-  `operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` (`src/modules/routes.tsx`). It also reads a
-  **disabled** query as hidden: `useEvent` is disabled until the role/profile resolves (`enabled: !!eventId && isResolved`),
-  and a disabled TanStack query reports `isLoading === false` with `data === undefined`, so the guard's
-  `if (!eventQuery.data) return <Navigate to='/operations/events' replace />` line (`:13`) can fire during that window. The guard
-  is additionally a real element between `PermissionGuard` and its children, so a page that exists both inside and outside
-  its branch (`EventsPage` at `operations/events` vs `operations/events/:eventId/edit`) sits at a different element
-  position; the nested UPDATE `PermissionGuard` is an independent second cause of the same remount.
-  **Affected:** `src/modules/authorization/components/EventVisibilityGuard.tsx`, `src/modules/routes.tsx` (events READ
-  floors branch, events UPDATE edit, tables READ manage, reservations UPDATE floor-plan edit).
-  **Not fixed in this change:** the 2026-12-13 fix is scoped to the reservations list/details routes
-  (`ReservationVisibilityGuard` is now a settled-only, non-blocking gate) and deliberately left `EventVisibilityGuard`
-  untouched.
-  **Suggested fix (not applied):** rewrite the guard as a settled-only, non-blocking gate like
-  `ReservationVisibilityGuard` — render `<Outlet/>` while the event/role is unresolved, redirect only on a settled hidden
-  event — and decide whether the events list/edit hop should be restructured under one shared pathless guard so
-  `EventsPage` keeps its filter/search/page state (the nested UPDATE `PermissionGuard` is the layer that forces that
-  remount, so changing the visibility guard alone will not fix it).
+- **(RESOLVED 2026-12-25) L19 — `EventVisibilityGuard` read a waiting or failed event as a hidden one** and sent people to the
+  events list. It now redirects only after an answered read. It still shows a spinner before that, on purpose, and
+  list ↔ edit of an event still remounts `EventsPage` because the edit route has its own UPDATE guard.
 
 ## Knowledge Base
 

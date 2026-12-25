@@ -14,9 +14,9 @@ import reservationsReducer from '@redux/reservations/ReservationsSlice';
 // ── Mocks ──
 const mockUseActiveVenue = vi.fn();
 const mockUseEventsByVenue = vi.fn();
-const mockUseGuestsByOrganization = vi.fn();
+const mockUseBookingGuests = vi.fn();
 const mockUseReservationsByEvent = vi.fn();
-const mockUseReservationsByVenue = vi.fn();
+const mockUseServiceReservations = vi.fn();
 const mockUseTablesByVenue = vi.fn();
 const mockUseUsersByOrganization = vi.fn();
 const mockUseUser = vi.fn();
@@ -50,12 +50,12 @@ vi.mock('@/hooks/events.hooks', () => ({
 }));
 
 vi.mock('@/hooks/guests.hooks', () => ({
-    useGuestsByOrganization: (...args: unknown[]) => mockUseGuestsByOrganization(...args),
+    useBookingGuests: (...args: unknown[]) => mockUseBookingGuests(...args),
 }));
 
 vi.mock('@/hooks/reservations.hooks', () => ({
     useReservationsByEvent: (...args: unknown[]) => mockUseReservationsByEvent(...args),
-    useServiceReservationsByVenue: (...args: unknown[]) => mockUseReservationsByVenue(...args),
+    useServiceReservations: (...args: unknown[]) => mockUseServiceReservations(...args),
 }));
 
 vi.mock('@/hooks/venues.hooks', () => ({
@@ -181,12 +181,12 @@ function setupDefaultMocks() {
         venues: [{id: 'venue-1', name: 'Test Venue'}],
     });
     mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
-    mockUseGuestsByOrganization.mockReturnValue(queryResult({data: []}));
+    mockUseBookingGuests.mockReturnValue(queryResult({data: []}));
     mockUseUsersByOrganization.mockReturnValue(queryResult({data: []}));
     mockUseUser.mockReturnValue(queryResult({data: null}));
     mockUseTablesByVenue.mockReturnValue(queryResult({data: []}));
     mockUseReservationsByEvent.mockReturnValue(queryResult({data: [mockReservation]}));
-    mockUseReservationsByVenue.mockReturnValue(queryResult({data: [mockReservation]}));
+    mockUseServiceReservations.mockReturnValue(queryResult({data: [mockReservation]}));
 }
 
 describe('useReservationsPage', () => {
@@ -245,13 +245,13 @@ describe('useReservationsPage', () => {
 
         expect(result.current.selectedEventId).toBe('active');
         expect(result.current.isGeneralMode).toBe(false);
-        expect(mockUseReservationsByVenue).toHaveBeenLastCalledWith(null, 'org-1');
+        expect(mockUseServiceReservations).toHaveBeenLastCalledWith('org-1', null, expect.any(String), expect.any(String), {live: true});
 
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [{...event, ...eventTimes(48)}]}));
         rerender();
         expect(result.current.isGeneralMode).toBe(true);
         expect(result.current.selectedEventId).toBeNull();
-        expect(mockUseReservationsByVenue).toHaveBeenLastCalledWith('venue-1', 'org-1');
+        expect(mockUseServiceReservations).toHaveBeenLastCalledWith('org-1', 'venue-1', expect.any(String), expect.any(String), {live: true});
 
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [event]}));
         rerender();
@@ -280,7 +280,7 @@ describe('useReservationsPage', () => {
         const {result} = renderHook(() => useReservationsPage(), {wrapper: legacyWrapper});
         expect(result.current.isGeneralMode).toBe(true);
         expect(result.current.selectedEventId).toBeNull();
-        expect(mockUseReservationsByVenue).toHaveBeenLastCalledWith('venue-1', 'org-1');
+        expect(mockUseServiceReservations).toHaveBeenLastCalledWith('org-1', 'venue-1', expect.any(String), expect.any(String), {live: true});
     });
 
     test('picking a tab drops the event a link asked for and stays until the clock moves on', () => {
@@ -308,7 +308,7 @@ describe('useReservationsPage', () => {
         const {result} = renderHook(() => useReservationsPage(), {wrapper: restaurantWrapper});
         expect(result.current.isGeneralMode).toBe(false);
         expect(result.current.showEventFilter).toBe(true);
-        expect(mockUseReservationsByVenue).toHaveBeenLastCalledWith(null, 'org-1');
+        expect(mockUseServiceReservations).toHaveBeenLastCalledWith('org-1', null, expect.any(String), expect.any(String), {live: true});
         act(() => result.current.setSelectedEventId('upcoming'));
         expect(result.current.selectedEventId).toBe('upcoming');
     });
@@ -386,10 +386,10 @@ describe('useReservationsPage', () => {
             tableId: 'table-1', status: 'pending', serviceDate: today,
             startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z'};
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'active', startDate: future})]}));
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [tableBooking]}));
+        mockUseServiceReservations.mockReturnValue(queryResult({data: [tableBooking]}));
         const {result, rerender} = renderHook(() => useReservationsPage(), {wrapper});
 
-        expect(mockUseReservationsByVenue).toHaveBeenCalledWith('venue-1', 'org-1');
+        expect(mockUseServiceReservations).toHaveBeenCalledWith('org-1', 'venue-1', expect.any(String), expect.any(String), {live: true});
         expect(result.current.stats.pending).toBe(1);
         expect(result.current.searchedData).toEqual([expect.objectContaining({id: 'table-booking', tableId: 'table-1', status: 'pending', bookingType: 'service'})]);
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'active', ...eventTimes()})]}));
@@ -399,10 +399,12 @@ describe('useReservationsPage', () => {
 
     test('filters restaurant cards and search by work date while leaving event mode unchanged', () => {
         const base = {...mockReservation, bookingType: 'service', startsAt: '2026-06-10T12:00:00Z'};
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [
+        const saved = [
             {...base, id: 'first', serviceDate: '2026-06-10', status: 'pending'},
             {...base, id: 'second', serviceDate: '2026-06-11', status: 'waiting'},
-        ]}));
+        ];
+        mockUseServiceReservations.mockImplementation((_org, _venue, from: string, through: string) =>
+            queryResult({data: saved.filter(({serviceDate}) => serviceDate >= from && serviceDate <= through)}));
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'evt', startDate: future})]}));
         const {result} = renderHook(() => useReservationsPage(), {wrapper: restaurantWrapper});
 
@@ -413,6 +415,13 @@ describe('useReservationsPage', () => {
         expect(result.current.stats.waitList).toBe(1);
         expect(result.current.searchedData).toEqual([]);
         expect(result.current.isGeneralMode).toBe(true);
+    });
+
+    test('hides the guests of the day before while another day is loading, without reloading the page', () => {
+        mockUseServiceReservations.mockReturnValue({...queryResult({data: [mockReservation]}), isPlaceholderData: true});
+        const {result} = renderHook(() => useReservationsPage(), {wrapper: restaurantWrapper});
+
+        expect(result.current).toMatchObject({isGeneralMode: true, isListLoading: true, isLoading: false, allDisplayData: []});
     });
 
     test('b. an explicitly linked past event shows its reservations but cannot be chosen', () => {
@@ -473,7 +482,7 @@ describe('useReservationsPage', () => {
         const venueRes = {...mockReservation, id: 'venue-res'};
         const eventRes = {...mockReservation, id: 'event-res'};
         mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [venueRes]}));
+        mockUseServiceReservations.mockReturnValue(queryResult({data: [venueRes]}));
         mockUseReservationsByEvent.mockReturnValue(queryResult({data: [eventRes]}));
 
         const {result, rerender} = renderHook(() => useReservationsPage(), {wrapper});
@@ -489,7 +498,7 @@ describe('useReservationsPage', () => {
 
     test('g. empty reservations produce empty display data', () => {
         mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: []}));
+        mockUseServiceReservations.mockReturnValue(queryResult({data: []}));
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
 
@@ -500,8 +509,8 @@ describe('useReservationsPage', () => {
 
     test('h. guest/user/table lookups build display data', () => {
         mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [mockReservation]}));
-        mockUseGuestsByOrganization.mockReturnValue(
+        mockUseServiceReservations.mockReturnValue(queryResult({data: [mockReservation]}));
+        mockUseBookingGuests.mockReturnValue(
             queryResult({data: [{id: 'guest-1', firstName: 'Ada', lastName: 'Lovelace', phoneNumber: '555', email: 'a@b', tags: ['VIP']}]})
         );
         mockUseUsersByOrganization.mockReturnValue(
@@ -515,7 +524,7 @@ describe('useReservationsPage', () => {
             tableId: 'table-1',
             createdBy: 'creator-1',
         };
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [res]}));
+        mockUseServiceReservations.mockReturnValue(queryResult({data: [res]}));
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
 
@@ -531,7 +540,7 @@ describe('useReservationsPage', () => {
         mockUseUser.mockReturnValue(queryResult({data: {
             id: 'owner-1', firstName: 'Venue', lastName: 'Owner', email: 'owner@example.com',
         }}));
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [{
+        mockUseServiceReservations.mockReturnValue(queryResult({data: [{
             ...mockReservation, createdBy: 'staff-1', reservedBy: 'owner-1',
         }]}));
 
@@ -560,7 +569,7 @@ describe('useReservationsPage', () => {
         const checked = {...assigned, id: 'checked', status: 'checked_in'};
 
         mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [scheduled, assigned, checked]}));
+        mockUseServiceReservations.mockReturnValue(queryResult({data: [scheduled, assigned, checked]}));
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
 
         expect(result.current.stats.waitList).toBe(1);
@@ -577,8 +586,8 @@ describe('useReservationsPage', () => {
         const checkedIn = {...mockReservation, id: 'r-checked', status: 'checked_in', guestId: 'g-2'};
         const waiting = {...mockReservation, id: 'r-waiting', status: 'waiting', guestId: 'g-3'};
         mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [confirmed, checkedIn, waiting]}));
-        mockUseGuestsByOrganization.mockReturnValue(
+        mockUseServiceReservations.mockReturnValue(queryResult({data: [confirmed, checkedIn, waiting]}));
+        mockUseBookingGuests.mockReturnValue(
             queryResult({data: [{id: 'g-1', firstName: 'Alpha', lastName: 'One', phoneNumber: '111', email: 'a', tags: []}, {id: 'g-2', firstName: 'Beta', lastName: 'Two', phoneNumber: '222', email: 'b', tags: []}, {id: 'g-3', firstName: 'Gamma', lastName: 'Three', phoneNumber: '333', email: 'c', tags: []}]})
         );
 
@@ -617,8 +626,8 @@ describe('useReservationsPage', () => {
         const checkedIn = {...mockReservation, id: 'r-checked', status: 'checked_in', guestId: 'g-2'};
         const waiting = {...mockReservation, id: 'r-waiting', status: 'waiting', guestId: 'g-3'};
         mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [confirmed, checkedIn, waiting]}));
-        mockUseGuestsByOrganization.mockReturnValue(
+        mockUseServiceReservations.mockReturnValue(queryResult({data: [confirmed, checkedIn, waiting]}));
+        mockUseBookingGuests.mockReturnValue(
             queryResult({data: [{id: 'g-1', firstName: 'Alpha', lastName: 'One', phoneNumber: '111', email: 'a', tags: []}, {id: 'g-2', firstName: 'Beta', lastName: 'Two', phoneNumber: '222', email: 'b', tags: []}, {id: 'g-3', firstName: 'Gamma', lastName: 'Three', phoneNumber: '333', email: 'c', tags: []}]})
         );
 
@@ -643,7 +652,7 @@ describe('useReservationsPage', () => {
         const refetchVenueRes = vi.fn();
         const refetchEventRes = vi.fn();
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [], refetch: refetchEvents}));
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [], refetch: refetchVenueRes}));
+        mockUseServiceReservations.mockReturnValue(queryResult({data: [], refetch: refetchVenueRes}));
         mockUseReservationsByEvent.mockReturnValue(queryResult({data: [], refetch: refetchEventRes}));
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
@@ -719,7 +728,7 @@ describe('useReservationsPage', () => {
 
     test('m. handles null events and null reservations gracefully', () => {
         mockUseEventsByVenue.mockReturnValue(queryResult({data: null}));
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: null}));
+        mockUseServiceReservations.mockReturnValue(queryResult({data: null}));
         mockUseReservationsByEvent.mockReturnValue(queryResult({data: null}));
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
@@ -733,7 +742,7 @@ describe('useReservationsPage', () => {
 
     test('n. user without a name falls back to email in the lookup', () => {
         mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [{...mockReservation, createdBy: 'creator-1'}]}));
+        mockUseServiceReservations.mockReturnValue(queryResult({data: [{...mockReservation, createdBy: 'creator-1'}]}));
         mockUseUsersByOrganization.mockReturnValue(
             queryResult({data: [{id: 'creator-1', firstName: '', lastName: '', email: 'no-name@x.com'}]})
         );
@@ -746,8 +755,8 @@ describe('useReservationsPage', () => {
     test('o. search matches by reservation id when name does not match', () => {
         const confirmed = {...mockReservation, id: 'res-wait-7', status: 'confirmed', guestId: 'g-1'};
         mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [confirmed]}));
-        mockUseGuestsByOrganization.mockReturnValue(
+        mockUseServiceReservations.mockReturnValue(queryResult({data: [confirmed]}));
+        mockUseBookingGuests.mockReturnValue(
             queryResult({data: [{id: 'g-1', firstName: 'Alpha', lastName: 'One', phoneNumber: '111', email: 'a', tags: []}]})
         );
 
@@ -829,7 +838,7 @@ describe('useReservationsPage', () => {
         const refetchEvents = vi.fn();
         const refetchVenueRes = vi.fn();
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [], refetch: refetchEvents}));
-        mockUseReservationsByVenue.mockReturnValue(queryResult({data: [], refetch: refetchVenueRes}));
+        mockUseServiceReservations.mockReturnValue(queryResult({data: [], refetch: refetchVenueRes}));
 
         const {result} = renderHook(() => useReservationsPage(), {wrapper});
 

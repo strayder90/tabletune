@@ -12,7 +12,7 @@ const firestore = vi.hoisted(() => ({
     where: vi.fn(() => 'active-filter'),
     query: vi.fn(() => 'active-query'),
     doc: vi.fn(() => 'venue-ref'),
-    getDocs: vi.fn(async () => ({docs: []})),
+    getDocsFromServer: vi.fn(async () => ({docs: []})),
     getDoc: vi.fn(async () => ({exists: () => true})),
     setDoc: vi.fn(async () => undefined),
 }));
@@ -38,12 +38,12 @@ describe('Firestore query examples', () => {
 
         await waitFor(() => expect(result.current.isSuccess).toBe(true));
         expect(firestore.where).toHaveBeenCalledWith('active', '==', true);
-        expect(firestore.getDocs).toHaveBeenCalledWith('active-query');
+        expect(firestore.getDocsFromServer).toHaveBeenCalledWith('active-query');
 
         const unfiltered = createWrapper();
         const all = renderHook(() => useActiveVenues(false), {wrapper: unfiltered.wrapper});
         await waitFor(() => expect(all.result.current.isSuccess).toBe(true));
-        expect(firestore.getDocs).toHaveBeenCalledWith('venues-ref');
+        expect(firestore.getDocsFromServer).toHaveBeenCalledWith('venues-ref');
     });
 
     test('fetches a venue document under its query key', async () => {

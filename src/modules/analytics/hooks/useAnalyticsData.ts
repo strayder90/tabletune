@@ -51,7 +51,7 @@ export function useAnalyticsData(
     const venueId = canLoad && scope ? scope.id : null;
     const organizationId = canLoad && scope ? scope.organizationId : null;
 
-    const reservationsQuery = useReservationsByVenue(venueId, organizationId);
+    const reservationsQuery = useReservationsByVenue(venueId, organizationId, range);
     const eventsQuery = useEventsByVenue(venueId, organizationId);
     const usersQuery = useUsersByOrganization(organizationId);
     const guestsQuery = useGuestsByOrganization(organizationId);

@@ -131,13 +131,13 @@ vi.mock('@/hooks/reservations.hooks', () => ({
     useDeleteReservation: () => ({mutateAsync: vi.fn().mockResolvedValue(undefined)}),
 }));
 
-const mockUseGuestsByOrganization = vi.fn();
+const mockUseBookingGuests = vi.fn();
 
 vi.mock('@/hooks/guests.hooks', () => ({
     useFindOrCreateGuest: () => ({mutateAsync: vi.fn().mockResolvedValue('guest-001')}),
     useGuest: () => ({data: null}),
     useUpdateGuest: () => ({mutateAsync: vi.fn(), isPending: false}),
-    useGuestsByOrganization: (...args: unknown[]) => mockUseGuestsByOrganization(...args),
+    useBookingGuests: (...args: unknown[]) => mockUseBookingGuests(...args),
 }));
 
 const mockUseUsersByOrganization = vi.fn();
@@ -348,7 +348,7 @@ describe('EventFloorPage', () => {
             error: null,
         });
 
-        mockUseGuestsByOrganization.mockReturnValue({
+        mockUseBookingGuests.mockReturnValue({
             data: [],
             isLoading: false,
         });
@@ -629,7 +629,7 @@ describe('EventFloorPage', () => {
             mockFloorMapReady();
             mockUseResolveFloorMapId.mockReturnValue({data: {...mockMap, secondLevel: {}}, isLoading: false, isError: false, error: null});
             mockUseTablesByFloorMap.mockReturnValue({data: [table('T1', 1), table('T2', 1), table('T3', 2)]});
-            mockUseGuestsByOrganization.mockReturnValue({data: [{id: 'guest-001', firstName: 'Ada', lastName: 'Lee'}]});
+            mockUseBookingGuests.mockReturnValue({data: [{id: 'guest-001', firstName: 'Ada', lastName: 'Lee'}]});
         });
 
         function searchFor(text: string) {
@@ -1041,7 +1041,7 @@ describe('EventFloorPage', () => {
             isLoading: false,
             isError: false,
         });
-        mockUseGuestsByOrganization.mockReturnValue({
+        mockUseBookingGuests.mockReturnValue({
             data: [{
                 id: 'guest-001',
                 organizationId: 'org-001',

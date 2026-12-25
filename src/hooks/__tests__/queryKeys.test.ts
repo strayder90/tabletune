@@ -152,8 +152,8 @@ describe('queryKeys — reservationKeys', () => {
     });
 
     test('byVenue', () => {
-        expect(reservationKeys.byVenue('venue-1', 'org-1')).toEqual([
-            'reservations', 'venue', 'venue-1', 'org-1',
+        expect(reservationKeys.byVenue('venue-1', 'org-1', {start: '2026-06-01', end: '2026-06-30'})).toEqual([
+            'reservations', 'venue', 'venue-1', 'org-1', '2026-06-01', '2026-06-30',
         ]);
     });
 

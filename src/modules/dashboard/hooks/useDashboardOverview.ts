@@ -3,7 +3,7 @@ import {useMemo} from 'react';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
-import {useGuestsByOrganization} from '@/hooks/guests.hooks';
+import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
@@ -74,16 +74,8 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     const dayToDayHolds = useDayToDayHolds(activeEvent);
     const statusMap = useTableStatusMap(useHeldReservations(activeEvent, reservationsQuery.data), dayToDayHolds);
 
-    // Guest display names for the activity feed — polled so names stay in sync
-    // with the live feed. Self-disables when there is no active event.
-    //
-    // ACCEPTED COST (MVP): this polls the full org guest collection every
-    // DASHBOARD_POLL_INTERVAL_MS — an unbounded read that grows with guest
-    // count. Precedent: EventAllTablesPage / useReservationsPage already fetch
-    // full org lists, and TanStack Query dedupes the read. Phase-5 fix: embed
-    // `guestName` directly on the reservation document at write time so the
-    // feed never needs the guest collection (planned denormalization).
-    const guestsQuery = useGuestsByOrganization(activeEvent?.organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    // Guest names for the activity feed; a new booking in the polled list brings its guest along.
+    const guestsQuery = useBookingGuests(activeEvent?.organizationId, reservationsQuery.data);
 
     const isLoading = venueLoading || (!mode.isResolved && !mode.error)
         || directFloorMapQuery.isLoading

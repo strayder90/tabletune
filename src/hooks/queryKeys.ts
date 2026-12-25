@@ -36,15 +36,17 @@ export const eventFloorMapKeys = {
 
 export const guestKeys = {
     all: ['guest_profiles'] as const,
-    byOrganization: (orgId: string) => [...guestKeys.all, 'organization', orgId] as const,
+    lists: ['guest_profiles', 'organization'] as const,
+    byOrganization: (orgId: string) => [...guestKeys.lists, orgId] as const,
+    byIds: (orgId: string, guestIds: readonly string[]) => [...guestKeys.byOrganization(orgId), 'ids', guestIds] as const,
     byOrganizationWithPhone: (orgId: string, phoneNumber: string) => [...guestKeys.byOrganization(orgId), 'phoneNumber', phoneNumber] as const,
     detail: (guestId: string) => [...guestKeys.all, guestId] as const,
 };
 
 export const reservationKeys = {
     all: ['reservations'] as const,
-    byVenue: (venueId: string, organizationId: string) => [...reservationKeys.all, 'venue', venueId, organizationId] as const,
-    serviceByVenue: (venueId: string, organizationId: string) => [...reservationKeys.all, 'service-venue', venueId, organizationId] as const,
+    byVenue: (venueId: string, organizationId: string, created: {start: string; end: string}) =>
+        [...reservationKeys.all, 'venue', venueId, organizationId, created.start, created.end] as const,
     service: (organizationId: string, venueId: string, from: string, through: string) =>
         [...reservationKeys.all, 'service', organizationId, venueId, from, through] as const,
     schedule: (organizationId: string, venueId: string, from: string, through: string) =>

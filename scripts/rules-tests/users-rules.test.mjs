@@ -375,6 +375,80 @@ async function main() {
         'unauthenticated users create denied',
     );
 
+    // ────────────────────────────────────────────────────────────────────────
+    console.log('\nSwitched-off accounts');
+    // ────────────────────────────────────────────────────────────────────────
+    const mateDoc = `users/${MATE_UID}`;
+    const mate = testEnv.authenticatedContext(MATE_UID).firestore();
+    const secondOwner = testEnv.authenticatedContext('user-second-owner').firestore();
+
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await ctx.firestore().doc('users/user-second-owner').set({
+            uid: 'user-second-owner', role: 'venue_owner', organizationId: ORG_A, venueIds: [], isActive: true,
+        });
+        await ctx.firestore().doc('venues/venue-second').set({ownerId: 'user-second-owner', organizationId: ORG_A, name: 'Second'});
+        await ctx.firestore().doc('floorMaps/second-legacy').set({ownerId: 'user-second-owner', name: 'Old floor'});
+        await ctx.firestore().doc('venues/venue-orgless').set({ownerId: 'somebody', name: 'Old venue'});
+        await ctx.firestore().doc('tables/table-orgless').set({venueId: 'venue-orgless', label: 'T1'});
+        await ctx.firestore().doc('users/no-organization').set({uid: 'no-organization', organizationId: null});
+        await ctx.firestore().doc('events/event-a').set({venueId: VENUE_A, organizationId: ORG_A, name: 'Event A'});
+    });
+    await allow(getDoc(mate.doc('events/event-a')), 'a team member reads an event while their account is on');
+    await allow(getDoc(secondOwner.doc('floorMaps/second-legacy')), 'an owner reads an old floor of theirs');
+    await deny(
+        getDoc(testEnv.authenticatedContext('no-organization').firestore().doc('tables/table-orgless')),
+        'somebody without an organization reads nothing of a venue without one',
+    );
+    await deny(mate.doc(mateDoc).update({isActive: false}), 'nobody switches off their own account');
+    await deny(admin.firestore().doc(`users/${ADMIN_UID}`).update({isActive: false}), 'an owner cannot switch off their own account either');
+    await allow(admin.firestore().doc(mateDoc).update({isActive: false}), 'the owner switches off a team member');
+    await allow(getDoc(mate.doc(mateDoc)), 'a switched-off person still reads their own account, to be told');
+    await deny(getDoc(mate.doc('events/event-a')), 'a switched-off person reads nothing of the organization');
+    await deny(getDoc(mate.doc(`users/${ADMIN_UID}`)), 'a switched-off person reads no colleagues');
+    await deny(mate.doc(mateDoc).update({isActive: true}), 'a switched-off person cannot switch themselves on again');
+    await allow(mate.doc(mateDoc).update({firstName: 'Still me'}), 'a profile change without the switch stays possible');
+    await allow(admin.firestore().doc(mateDoc).update({isActive: true}), 'the owner switches the account on again');
+    await allow(getDoc(mate.doc('events/event-a')), 'and the team member is back');
+
+    await allow(admin.firestore().doc('users/user-second-owner').update({isActive: false}), 'an owner switches off another owner');
+    await deny(secondOwner.doc(mateDoc).update({firstName: 'X'}), 'a switched-off owner manages nobody');
+    await deny(secondOwner.doc('venues/venue-second').delete(), 'a switched-off owner cannot delete their venue');
+    await deny(getDoc(secondOwner.doc('venues/venue-second')), 'a switched-off owner cannot read their venue');
+    await deny(
+        secondOwner.doc('venues/venue-third').set({ownerId: 'user-second-owner', organizationId: 'user-second-owner', name: 'New'}),
+        'a switched-off owner cannot start an organization of their own',
+    );
+    await deny(getDoc(secondOwner.doc('floorMaps/second-legacy')), 'a switched-off owner cannot read an old floor of theirs');
+    await deny(secondOwner.doc('floorMaps/second-new').set({ownerId: 'user-second-owner', name: 'New'}), 'nor add one');
+    for (const [path, data] of [
+        ['guestProfiles/nowhere', {firstName: 'X'}],
+        ['activity_logs/nowhere', {userId: 'user-second-owner', venueId: null}],
+        ['roles/nowhere', {name: 'X', permissions: {}, capabilities: {}}],
+        ['roles/:manager', {name: 'X', kind: 'manager', permissions: {}, capabilities: {}}],
+    ]) {
+        await deny(secondOwner.doc(path).set({...data, organizationId: ''}), `a switched-off owner cannot create ${path} without an organization`);
+    }
+    await deny(secondOwner.doc('users/no-organization').delete(), 'a switched-off owner has no power over accounts without an organization');
+
+    await testEnv.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(`users/${OWNER_UID}`).update({isActive: false}));
+    await allow(owner.firestore().doc('venues/venue-x').update({name: 'Renamed'}), 'the main owner can never be locked out');
+
+    // ────────────────────────────────────────────────────────────────────────
+    console.log('\nOrganizations and first venues');
+    // ────────────────────────────────────────────────────────────────────────
+    await deny(
+        mate.doc('venues/venue-mate').set({ownerId: MATE_UID, organizationId: MATE_UID, name: 'Own business'}),
+        'a team member cannot open an organization of their own',
+    );
+    await allow(
+        testEnv.authenticatedContext('user-brand-new').firestore().doc('venues/venue-new').set(
+            {ownerId: 'user-brand-new', organizationId: 'user-brand-new', name: 'First'}),
+        'a new owner without an account document creates the first venue',
+    );
+    await testEnv.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(`organizations/${OWNER_UID}`).set({ownerId: OWNER_UID, name: 'Org'}));
+    await allow(owner.firestore().doc(`organizations/${OWNER_UID}`).update({name: 'New name'}), 'the owner renames the organization');
+    await deny(owner.firestore().doc(`organizations/${OWNER_UID}`).update({ownerId: MATE_UID}), 'the owner cannot hand the organization to somebody else');
+
     console.log(`\n✓ rules test run finished (exitCode=${process.exitCode ?? '0'})`);
 }
 

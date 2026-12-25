@@ -35,14 +35,14 @@ import ErrorState from '@modules/app/components/ErrorState';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import {useDeleteReservation, useUpdateReservation} from '@/hooks/reservations.hooks';
+import {useDeleteReservation, useReservation, useUpdateReservation} from '@/hooks/reservations.hooks';
 import {useTablesByVenue} from '@/hooks/tables.hooks';
 import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
 import CheckInReservationConfirmation from '@modules/reservations/components/CheckInReservationConfirmation';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {eventBookingDefaults} from '@/utils/operations';
 import {PermissionAction} from '@/utils/permission';
-import type {Reservation, Event} from '@/types/firestore';
+import type {Reservation, Event, ScheduleReservation} from '@/types/firestore';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
@@ -77,6 +77,7 @@ function ReservationsPage(): React.JSX.Element {
         allDisplayData,
         reservations,
         serviceReservations,
+        isListLoading,
         stats,
         activeTab,
         setActiveTab,
@@ -122,7 +123,11 @@ function ReservationsPage(): React.JSX.Element {
         () => (isEditMode && reservations && reservationId ? reservations.find((r) => r.id === reservationId) ?? null : null),
         [isEditMode, reservations, reservationId]
     );
-    const editingService = isEditMode ? serviceReservations?.find((r) => r.id === reservationId) : undefined;
+    // The list holds one day. A link, or a colleague who just moved the booking, can point to another one.
+    const listedService = isEditMode ? serviceReservations?.find((r) => r.id === reservationId) : undefined;
+    const linkedQuery = useReservation(isEditMode && isGeneralMode && !isLoading && !isListLoading && !listedService ? reservationId : null);
+    const linked = linkedQuery.data as ScheduleReservation | null | undefined;
+    const editingService = listedService ?? (linked?.bookingType === 'service' ? linked : undefined);
     const bookingSearch = useMemo(() => {
         const params = new URLSearchParams(location.search);
 
@@ -294,10 +299,10 @@ function ReservationsPage(): React.JSX.Element {
 
     // Guard: redirect if reservationId doesn't exist after loading
     useEffect(() => {
-        if (isEditMode && !isLoading && !(isGeneralMode ? editingService : editingReservation)) {
+        if (isEditMode && !isLoading && !isListLoading && !linkedQuery.isLoading && !(isGeneralMode ? editingService : editingReservation)) {
             navigate(`/operations/reservations${location.search}`, {replace: true});
         }
-    }, [isEditMode, isLoading, isGeneralMode, editingService, editingReservation, navigate, location.search]);
+    }, [isEditMode, isLoading, isListLoading, linkedQuery.isLoading, isGeneralMode, editingService, editingReservation, navigate, location.search]);
 
     const handleConfirmDelete = () => {
         if (!deletingReservationId) return;
@@ -512,7 +517,7 @@ function ReservationsPage(): React.JSX.Element {
             )}
 
             {/* Event selected — empty reservations */}
-            {(selectedEventId || isGeneralMode) && searchedData.length === 0 ? (
+            {isListLoading ? <LoadingSpinner /> : (selectedEventId || isGeneralMode) && searchedData.length === 0 ? (
                 <Box sx={{flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', pb: {xs: MOBILE_NAV_LIFT, md: 0}}}>
                     <Container maxWidth='lg'>
                         <EmptyListMessage icon={<SearchOffOutlined

@@ -52,6 +52,11 @@ export function isReadTimeoutError(error: unknown): boolean {
     return isFirestoreServiceError(error) && error.code === READ_TIMEOUT_CODE;
 }
 
+/** True when a read failed because there is no working connection. It says nothing about the data or about access to it. */
+export function isConnectionError(error: unknown): boolean {
+    return isReadTimeoutError(error) || (isFirestoreServiceError(error) && error.code === 'unavailable');
+}
+
 /**
  * Maps an unknown error (typically thrown by the Firebase SDK) to a
  * {@link FirestoreServiceError} with the given `context` prefix.

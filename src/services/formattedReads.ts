@@ -14,6 +14,13 @@ export async function readFormattedDocument<T>(reference: () => DocumentReferenc
     }
 }
 
+/** Firestore accepts at most 30 values in one `in` filter, so longer lists are asked in parts. */
+export function splitForInFilter(values: readonly string[]): string[][] {
+    const size = 30;
+
+    return Array.from({length: Math.ceil(values.length / size)}, (_, index) => values.slice(index * size, (index + 1) * size));
+}
+
 /** The first match of a query, or `null` when nothing matches. */
 export async function readFirstFormattedDocument<T>(query: () => Query, errorContext: string): Promise<T | null> {
     const [first] = await readFormattedDocuments<T>(query, errorContext);

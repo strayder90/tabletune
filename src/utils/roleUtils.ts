@@ -1,4 +1,14 @@
-import type {UserRole} from '@/types/firestore';
+import type {AppUser, UserRole} from '@/types/firestore';
+
+/** The owner an organization is named after. Their account can't be switched off, or nobody could undo it. */
+export function isMainOwner(user: Pick<AppUser, 'id' | 'organizationId'>): boolean {
+    return user.organizationId === user.id;
+}
+
+/** True for somebody whose account was switched off on the Staff page. `firestore.rules` decides the same way. */
+export function isAccountOff(user: Pick<AppUser, 'id' | 'organizationId' | 'isActive'> | undefined | null): boolean {
+    return user?.isActive === false && !isMainOwner(user);
+}
 
 /**
  * True for org-assigned team roles (manager / hostess / staff).

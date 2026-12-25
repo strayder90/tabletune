@@ -41,7 +41,7 @@ The header is exactly **"Analytics & Reports"** with the subtitle
 
 `useAnalyticsData` composes existing reads only: `useActiveVenue()` supplies the role-aware venue list and resolution
 flags, while the page-local Venue filter selects one of those venues as the **scope**. Its `id`/`organizationId` drive
-`useReservationsByVenue(venueId, organizationId)`, `useEventsByVenue(venueId, organizationId)`,
+`useReservationsByVenue(venueId, organizationId, period)` (only bookings created in the period), `useEventsByVenue(venueId, organizationId)`,
 `useUsersByOrganization(organizationId)` and `useGuestsByOrganization(organizationId)`; its `ownerId` is passed to
 `buildAnalyticsViewModel` so owners with empty `venueIds` are included by UID without any additional query.
 `useAnalyticsFilters` owns the filter state and `buildAnalyticsViewModel` derives the entire view model in memory. The

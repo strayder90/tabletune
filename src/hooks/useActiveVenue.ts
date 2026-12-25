@@ -67,6 +67,8 @@ export function useActiveVenue(): ActiveVenue {
         () => (isStaff ? (assigned ?? []) : (owned ?? [])),
         [isStaff, assigned, owned]
     );
+    // The same list between renders, so that pages can depend on it.
+    const scopes = useMemo(() => venues.map(({id, name, organizationId, ownerId}) => ({id, name, organizationId, ownerId})), [venues]);
     const isLoading = isStaff ? assignedLoading : ownedLoading;
     const venuesError = Boolean(profileQuery.isError || (isStaff ? assignedError : ownedError));
 
@@ -151,11 +153,6 @@ export function useActiveVenue(): ActiveVenue {
         venuesError,
         venuesResolved,
         refetchVenues,
-        venues: venues.map((v) => ({
-            id: v.id,
-            name: v.name,
-            organizationId: v.organizationId,
-            ownerId: v.ownerId,
-        })),
+        venues: scopes,
     };
 }

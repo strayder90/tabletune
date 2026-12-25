@@ -442,7 +442,7 @@ Form validation in `src/modules/events/validation/eventFormSchema.ts`:
 | Service    | `src/services/events.ts`         | Firestore CRUD                        |
 | Hooks      | `src/hooks/events.hooks.ts`      | TanStack Query hooks                  |
 | Hooks      | `src/hooks/useActiveVenue.ts`    | Role-aware venue + org resolution; supplies `venuesError`, `venuesResolved`, `refetchVenues` |
-| Hooks      | `src/hooks/reservations.hooks.ts` (`useReservationsByVenue`) | Per-event guest counts        |
+| Hooks      | `src/hooks/reservations.hooks.ts` (`useReservationsByEvents`) | Guest counts of the events on screen |
 | Hooks      | `src/hooks/floorMaps.hooks.ts`   (`useFloorMapsByVenue`) | Floor-map names on each card        |
 | Error      | `ErrorState` from `@modules/app/components` | Retryable page-level error state        |
 | Types      | `src/types/firestore.ts`         | `Event`, `EventStatus`, input types   |

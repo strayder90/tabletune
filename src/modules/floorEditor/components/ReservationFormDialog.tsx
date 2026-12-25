@@ -152,8 +152,6 @@ function ReservationFormDialog({
         return [...members.values()];
     }, [users, venueId, venue?.ownerId, owner]);
 
-    const isSubmitting = createReservationWithTableAssignment.isPending || updateReservation.isPending || updateServiceReservation.isPending || moveReservationToWaitingList.isPending || deleteReservation.isPending || updateGuest.isPending;
-
     // The dialog is opened from table clicks (a READ affordance), never from a
     // permission-gated route, so it re-checks the page's DELETE bit
     // itself instead of trusting the caller: the Delete button is hidden when
@@ -186,13 +184,16 @@ function ReservationFormDialog({
         getFieldState,
         getValues,
         setValue,
-        formState: {errors, isDirty, isValid},
+        formState: {errors, isDirty, isValid, isSubmitting: isSaving},
     } = useForm<FormValues>({
         resolver,
         mode: 'onChange',
         defaultValues: RESERVATION_FORM_DEFAULTS,
         values: editFormValues,
     });
+    // One save takes several steps, from finding the guest to writing the booking. `isSaving` covers all of them:
+    // between two steps no mutation is pending, and a second tap would book the same guests twice.
+    const isSubmitting = isSaving || createReservationWithTableAssignment.isPending || updateReservation.isPending || updateServiceReservation.isPending || moveReservationToWaitingList.isPending || deleteReservation.isPending || updateGuest.isPending;
 
     // Resets create-mode defaults on each open: today's date + 00:00.
     // Always-mounted dialog — re-applies on every open so date doesn't go stale.

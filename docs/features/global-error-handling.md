@@ -61,5 +61,5 @@ action." There is no Cancel action and backdrop clicks do not dismiss it; the on
 ## Known Limitations
 
 - The observer reacts to cache **updates**, so a failure already cached before the app mounted stays silent.
-- The global modal is specific to permission denial; it is not a general error boundary or toast system.
+- The global modal is specific to permission denial; it is not a toast system. Crashed pages are caught by `AppErrorBoundary` in `TabletuneRouter`.
 - Page-level `ErrorState` still owns retry affordances for ordinary load failures.

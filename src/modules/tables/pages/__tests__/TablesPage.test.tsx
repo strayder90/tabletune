@@ -379,7 +379,7 @@ describe('TablesPage', () => {
         expect(screen.getByText('VIP Night')).toBeInTheDocument();
         // Description text visible
         expect(
-            screen.getByText("Pick an event to manage it's tables."),
+            screen.getByText("Pick an event to manage its tables."),
         ).toBeInTheDocument();
     });
 
@@ -511,7 +511,7 @@ describe('TablesPage', () => {
         renderComponent();
 
         expect(
-            screen.getByText("Pick an event to manage it's tables."),
+            screen.getByText("Pick an event to manage its tables."),
         ).toBeInTheDocument();
     });
 

@@ -513,6 +513,16 @@ describe('CreateStaffDialog', () => {
         expect(screen.getByRole('button', {name: /create/i})).toBeEnabled();
     });
 
+    test('does not let the own account or the main owner be turned off, but lets one that is off be turned on', () => {
+        const dialog = (staff: StaffMember) => <ThemeProvider><CreateStaffDialog {...defaultProps} staff={staff} activeLocked /></ThemeProvider>;
+        const {unmount} = render(dialog(editStaff));
+        expect(screen.getByRole('switch')).toBeDisabled();
+        unmount();
+
+        render(dialog({...editStaff, status: 'disabled'}));
+        expect(screen.getByRole('switch')).toBeEnabled();
+    });
+
     test('toggling the Active switch updates the form state', () => {
         renderDialog();
 

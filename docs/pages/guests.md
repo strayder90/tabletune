@@ -66,11 +66,12 @@ export interface GuestProfile {
 | Hook | Type | Input | Returns | Invalidates |
 |---|---|---|---|---|
 | `useGuest` | Query | `guestId` | `GuestProfile \| null` | — |
-| `useGuestsByOrganization` | Query | `orgId` (+ optional `{refetchInterval}` for polling, e.g. dashboard feed) | `GuestProfile[]` | — |
+| `useBookingGuests` | Query | `orgId, bookings` | the guests of these bookings, each cached on its own | — |
+| `useGuestsByOrganization` | Query | `orgId` (the whole guest list: Reports only) | `GuestProfile[]` | — |
 | `useGuestByPhone` | Query | `{orgId, phoneNumber}` (disabled when blank) | `GuestProfile \| null` | — |
 | `useCreateGuest` | Mutation | `CreateGuestProfileInput` | `string` | `guestKeys.all` |
 | `useFindOrCreateGuest` | Mutation | `CreateGuestProfileInput` | `string` | `guestKeys.all` |
-| `useUpdateGuest` | Mutation | `{guestId, data}` | `void` | `guestKeys.detail` + `all` |
+| `useUpdateGuest` | Mutation | `{guestId, data}` | `void` | that guest + the lists |
 | `useDeleteGuest` | Mutation | `guestId` | `void` | `guestKeys.all` |
 
 ## Edge Cases

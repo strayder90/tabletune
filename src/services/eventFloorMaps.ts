@@ -186,6 +186,8 @@ export async function createEventWithSnapshot(
             description: eventData.description ?? '',
             startDate: eventData.startDate,
             endDate: eventData.endDate,
+            status: eventData.status ?? 'draft',
+            category: eventData.category ?? '',
             entryPrice: eventData.entryPrice ?? 0,
             coverImageUrl: eventData.coverImageUrl ?? null,
             floorMapSnapshotId: null,

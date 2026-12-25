@@ -8,8 +8,8 @@ import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useOperationsTab} from '@/hooks/useOperationsTab';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {getEventPhase} from '@/utils/operations';
-import {useGuestsByOrganization} from '@/hooks/guests.hooks';
-import {useReservationsByEvent, useServiceReservationsByVenue} from '@/hooks/reservations.hooks';
+import {useBookingGuests} from '@/hooks/guests.hooks';
+import {useReservationsByEvent, useServiceReservations} from '@/hooks/reservations.hooks';
 import {useVenue} from '@/hooks/venues.hooks';
 import {getCurrentWorkDate, resolveVenueTimeZone} from '@/utils/venue-time';
 import {useTablesByVenue} from '@/hooks/tables.hooks';
@@ -71,8 +71,6 @@ export function useReservationsPage() {
         () => events?.filter((event) => getEventPhase(event, hours, now) !== 'past') ?? null,
         [events, hours, now]
     );
-
-    const {data: guests} = useGuestsByOrganization(orgId);
 
     if (!orgId && venueId && !isVenueLoading && import.meta.env.DEV) {
         // eslint-disable-next-line no-console
@@ -144,16 +142,8 @@ export function useReservationsPage() {
         refetch: refetchEventReservations,
     } = useReservationsByEvent(selectedEventId, orgId);
 
-    const {
-        data: venueReservations,
-        isLoading: isLoadingVenueReservations,
-        isError: isVenueReservationsError,
-        error: venueReservationsError,
-        refetch: refetchVenueReservations,
-    } = useServiceReservationsByVenue(isGeneralMode ? venueId : null, orgId);
-
     const reservations = isGeneralMode ? undefined : eventReservations;
-    const {data: venue} = useVenue(venueId);
+    const {data: venue, isLoading: isLoadingVenue} = useVenue(venueId);
     const {timeZone} = resolveVenueTimeZone(venue?.timeZone);
     const requestedWorkDate = searchParams.get('workDate');
     const workDate = requestedWorkDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedWorkDate) &&
@@ -167,17 +157,30 @@ export function useReservationsPage() {
             return next;
         }, {replace: true});
     }, [setSearchParams]);
+    // The hours of the venue decide which day it is, so the bookings wait for them.
+    const {
+        data: dayReservations,
+        isLoading: isLoadingDayReservations,
+        isPlaceholderData: isLoadingOtherDay,
+        isError: isDayReservationsError,
+        error: dayReservationsError,
+        refetch: refetchDayReservations,
+    } = useServiceReservations(orgId, isGeneralMode && !isLoadingVenue ? venueId : null, workDate, workDate, {live: true});
+    const isListLoading = isGeneralMode && Boolean(isLoadingOtherDay);
+    const serviceReservations = isGeneralMode && !isListLoading ? dayReservations : undefined;
+    const {data: guests} = useBookingGuests(orgId, isGeneralMode ? serviceReservations : eventReservations);
+
     const isLoadingReservations = isGeneralMode
-        ? isLoadingVenueReservations
+        ? isLoadingVenue || isLoadingDayReservations
         : isLoadingEventReservations;
     const isReservationsError = isGeneralMode
-        ? isVenueReservationsError
+        ? isDayReservationsError
         : isEventReservationsError;
     const reservationsError = isGeneralMode
-        ? venueReservationsError
+        ? dayReservationsError
         : eventReservationsError;
     const refetchReservations = isGeneralMode
-        ? refetchVenueReservations
+        ? refetchDayReservations
         : refetchEventReservations;
 
     // Build guest lookup map
@@ -243,12 +246,10 @@ export function useReservationsPage() {
 
     // Build display data
     const allDisplayData = useMemo<ReservationDisplayData[]>(() => {
-        const items = isGeneralMode ? venueReservations : eventReservations;
+        const items = isGeneralMode ? serviceReservations : eventReservations;
 
-        return (items ?? []).filter((r) => !isGeneralMode ||
-            (r.bookingType === 'service' ? r.serviceDate : r.date?.slice(0, 10)) === workDate
-        ).map((r) => buildReservationDisplayData(r, guestLookup, userLookup, tableLookup, timeZone));
-    }, [isGeneralMode, venueReservations, eventReservations, guestLookup, userLookup, tableLookup, timeZone, workDate]);
+        return (items ?? []).map((r) => buildReservationDisplayData(r, guestLookup, userLookup, tableLookup, timeZone));
+    }, [isGeneralMode, serviceReservations, eventReservations, guestLookup, userLookup, tableLookup, timeZone]);
 
     // Filter by tab
     const tabFiltered = useMemo<ReservationDisplayData[]>(() => {
@@ -361,7 +362,9 @@ export function useReservationsPage() {
 
         // Reservations
         reservations,
-        serviceReservations: venueReservations,
+        serviceReservations,
+        /** Another day is loading while the page itself stays. */
+        isListLoading,
         searchedData,
         allDisplayData,
         stats,

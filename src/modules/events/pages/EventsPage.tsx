@@ -42,7 +42,7 @@ import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import Can from '@modules/authorization/components/Can';
 import {PermissionAction} from '@/utils/permission';
 import {useEventsCrud} from '@modules/events/hooks/useEventsCrud';
-import {useReservationsByVenue} from '@/hooks/reservations.hooks';
+import {useReservationsByEvents} from '@/hooks/reservations.hooks';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useNow} from '@/hooks/useNow';
 import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
@@ -146,7 +146,6 @@ function EventsPage(): React.JSX.Element {
 
     const {id: activeVenueId, organizationId: activeOrgId, venues: activeVenues, dayToDayBusiness, timeZone, serviceHours} = useActiveVenue();
     const now = useNow(60_000);
-    const {data: reservations = []} = useReservationsByVenue(activeVenueId, activeOrgId);
     const {data: floorMaps = []} = useFloorMapsByVenue(activeVenueId, activeOrgId);
 
     // Build venue name lookup from the ROLE-AWARE active venue list. The
@@ -155,6 +154,50 @@ function EventsPage(): React.JSX.Element {
     const venueNameMap = useMemo<Record<string, string>>(
         () => Object.fromEntries(activeVenues.map(({id, name}) => [id, name])), [activeVenues]
     );
+
+    // Build floor map name lookup: floorMapId → name
+    const floorMapsByNameMap = useMemo<Record<string, string>>(() => {
+        const map: Record<string, string> = {};
+
+        for (const fm of floorMaps) {
+            map[fm.id] = fm.name;
+        }
+
+        return map;
+    }, [floorMaps]);
+
+    // Convert Firestore Event[] to EventDisplayData[]
+    const allEvents = useMemo<EventDisplayData[]>(() => {
+        const rawEvents = eventsQuery.data ?? [];
+        const events = mapFirestoreEventsToDisplayData(rawEvents, venueNameMap, {dayToDayBusiness, timeZone, serviceHours}, now);
+
+        for (const evt of events) {
+            // Resolve floor map name: from Event doc (createEventWithSnapshot) or from floorMapSnapshotId via floor maps
+            if (!evt.floorMapName) {
+                const rawEvent = rawEvents.find((e) => e.id === evt.id);
+
+                if (rawEvent?.floorMapSnapshotId) {
+                    evt.floorMapName = floorMapsByNameMap[rawEvent.floorMapSnapshotId] ?? '';
+                }
+            }
+        }
+
+        return events;
+    }, [eventsQuery.data, venueNameMap, floorMapsByNameMap, dayToDayBusiness, timeZone, serviceHours, now]);
+
+    const tabFiltered = useMemo<EventDisplayData[]>(
+        () => filterEventsByTab(allEvents, activeTab),
+        [allEvents, activeTab]
+    );
+
+    const searchedEvents = useMemo<EventDisplayData[]>(
+        () => filterEventsBySearch(tabFiltered, searchQuery),
+        [tabFiltered, searchQuery]
+    );
+
+    // Only the events on screen need their bookings; the past of a venue grows without end.
+    const pagedEvents = useMemo(() => searchedEvents.slice(0, visibleCount), [searchedEvents, visibleCount]);
+    const reservations = useReservationsByEvents(pagedEvents.map(({id}) => id), activeOrgId);
 
     // Compute guest counts per event from reservations
     const guestCountMap = useMemo(() => {
@@ -178,58 +221,11 @@ function EventsPage(): React.JSX.Element {
         return map;
     }, [reservations]);
 
-    // Build floor map name lookup: floorMapId → name
-    const floorMapsByNameMap = useMemo<Record<string, string>>(() => {
-        const map: Record<string, string> = {};
+    const visibleEvents = useMemo<EventDisplayData[]>(() => pagedEvents.map((event) => {
+        const counts = guestCountMap[event.id];
 
-        for (const fm of floorMaps) {
-            map[fm.id] = fm.name;
-        }
-
-        return map;
-    }, [floorMaps]);
-
-    // Convert Firestore Event[] to EventDisplayData[] with guest counts
-    const allEvents = useMemo<EventDisplayData[]>(() => {
-        const rawEvents = eventsQuery.data ?? [];
-        const events = mapFirestoreEventsToDisplayData(rawEvents, venueNameMap, {dayToDayBusiness, timeZone, serviceHours}, now);
-
-        for (const evt of events) {
-            const counts = guestCountMap[evt.id];
-
-            if (counts) {
-                evt.guestsConfirmed = counts.confirmed;
-                evt.guestsTotal = counts.total;
-                evt.guestsWaiting = counts.waiting;
-            }
-
-            // Resolve floor map name: from Event doc (createEventWithSnapshot) or from floorMapSnapshotId via floor maps
-            if (!evt.floorMapName) {
-                const rawEvent = rawEvents.find((e) => e.id === evt.id);
-
-                if (rawEvent?.floorMapSnapshotId) {
-                    evt.floorMapName = floorMapsByNameMap[rawEvent.floorMapSnapshotId] ?? '';
-                }
-            }
-        }
-
-        return events;
-    }, [eventsQuery.data, venueNameMap, guestCountMap, floorMapsByNameMap, dayToDayBusiness, timeZone, serviceHours, now]);
-
-    const tabFiltered = useMemo<EventDisplayData[]>(
-        () => filterEventsByTab(allEvents, activeTab),
-        [allEvents, activeTab]
-    );
-
-    const searchedEvents = useMemo<EventDisplayData[]>(
-        () => filterEventsBySearch(tabFiltered, searchQuery),
-        [tabFiltered, searchQuery]
-    );
-
-    const visibleEvents = useMemo<EventDisplayData[]>(
-        () => searchedEvents.slice(0, visibleCount),
-        [searchedEvents, visibleCount]
-    );
+        return counts ? {...event, guestsConfirmed: counts.confirmed, guestsTotal: counts.total, guestsWaiting: counts.waiting} : event;
+    }), [pagedEvents, guestCountMap]);
 
     const hasMore = visibleCount < searchedEvents.length;
 

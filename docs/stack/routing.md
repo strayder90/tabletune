@@ -63,7 +63,7 @@ selected venue's operational floor. The floor route without an ID remains availa
 The reservation schedule and restaurant floor routes use `ReservationScheduleGuard`. It waits for the selected venue and active event, then allows the schedule when an event is active or Day to day operations is enabled. Restaurant floor links redirect to the schedule while an event is active. The reservation list resolves its mode from the same venue setting and event context.
 
 Event and reservation direct routes additionally use centralized visibility guards. `EventVisibilityGuard` redirects every
-role away from a `draft` event, while `ReservationVisibilityGuard` resolves the linked event before admitting a reservation
+role away from a `draft` event once the event was read (a failed read shows Retry instead), while `ReservationVisibilityGuard` resolves the linked event before admitting a reservation
 route. These guards use the same centralized hook projection and do not change Firestore ACLs.
 
 Reservations are guarded by **one shared pathless `ReservationVisibilityGuard`** inside the `reservations` READ
@@ -72,9 +72,8 @@ Reservations are guarded by **one shared pathless `ReservationVisibilityGuard`**
 instance — and its local event/status-card/search/page state — alive across list↔details. The guard is
 **non-blocking**: pending or unresolved reads render `<Outlet/>`, and only a settled hidden decision redirects to the list
 (`replace`). `/edit` and `/assign/:reservationId` keep their own guard nested inside the UPDATE `PermissionGuard`; that
-layer is pre-existing, so list↔edit still remounts `ReservationsPage`. **Known issue:** `EventVisibilityGuard` and the
-events/tables/floor-plan routes still use the blocking full-page spinner pattern — recorded in
-[Known Issues](../../.ai/context/known-issues.md).
+layer is pre-existing, so list↔edit still remounts `ReservationsPage`. `EventVisibilityGuard` shows a
+spinner until its event is known: the pages behind it can't show anything without it.
 
 ## Placeholder Pages
 
@@ -100,4 +99,5 @@ This keeps routes defined without building features before their phase. When imp
 - Route paths use `kebab-case`
 - Route params use `camelCase` (e.g., `:eventId`)
 - No route passes `redirectTo` to `PermissionGuard` — denied routes render the inline "No access" state with a "Go to dashboard" action
-- Do NOT use `React.lazy()` for code splitting — not yet needed at MVP stage
+- Every page is loaded with `lazy()` when it is first opened; guards and layouts are imported normally. `TabletuneRouter`
+  holds the one `Suspense` and the `AppErrorBoundary`, which shows a Reload button when a page crashes

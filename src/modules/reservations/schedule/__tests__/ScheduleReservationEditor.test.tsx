@@ -4,7 +4,7 @@ import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {beforeEach, describe, expect, it, vi} from 'vitest';
 
 import ScheduleReservationEditor from '@modules/reservations/schedule/components/ScheduleReservationEditor';
-import type {Event, Reservation, ServiceReservation} from '@/types/firestore';
+import type {Event, GuestProfile, Reservation, ServiceReservation} from '@/types/firestore';
 import type {RestaurantEditorDraft} from '@modules/reservations/schedule/types';
 
 function render(component: React.ReactElement) {
@@ -12,7 +12,8 @@ function render(component: React.ReactElement) {
 }
 
 const mocks = vi.hoisted(() => ({create: vi.fn(), update: vi.fn(), remove: vi.fn(), guest: vi.fn(), updateGuest: vi.fn(), scheduled: [] as ServiceReservation[], scheduledFailed: false,
-    updateEvent: vi.fn(), eventGuests: [] as Reservation[], canUpdate: true}));
+    updateEvent: vi.fn(), eventGuests: [] as Reservation[], canUpdate: true,
+    bookingGuests: {data: undefined as GuestProfile[] | undefined}}));
 vi.mock('@/hooks/useReservationAccess', () => ({useReservationAccess: () => ({canUpdate: mocks.canUpdate})}));
 vi.mock('@/hooks/reservations.hooks', () => ({
     useCreateServiceReservation: () => ({mutateAsync: mocks.create, isPending: false}),
@@ -25,6 +26,7 @@ vi.mock('@/hooks/reservations.hooks', () => ({
 vi.mock('@/hooks/guests.hooks', () => ({
     useFindOrCreateGuest: () => ({mutateAsync: mocks.guest, isPending: false}),
     useUpdateGuest: () => ({mutateAsync: mocks.updateGuest, isPending: false}),
+    useBookingGuests: () => mocks.bookingGuests,
 }));
 vi.mock('@modules/app/components/FormTimePicker', () => ({
     default: ({label, value, onChange}: {label: string; value: string; onChange: (value: string) => void}) => (
@@ -207,11 +209,24 @@ describe('ScheduleReservationEditor', () => {
     beforeEach(() => {
         vi.resetAllMocks();
         mocks.scheduled = [];
+        mocks.bookingGuests = {data: props.guests};
         mocks.scheduledFailed = false;
         mocks.update.mockResolvedValue(undefined);
         mocks.updateGuest.mockResolvedValue(undefined);
         mocks.create.mockResolvedValue('new');
         mocks.guest.mockResolvedValue('new-guest');
+    });
+
+    it('offers the wait list only once the names are loaded, so nobody is seated without one', () => {
+        mocks.scheduled = [{...existing, status: 'waiting'}];
+        mocks.bookingGuests = {data: undefined};
+        const editor = <ScheduleReservationEditor {...props} guests={[]} bookingSource='floor' initialTableId='t' onClose={vi.fn()} />;
+        const {rerender} = render(editor);
+        expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+
+        mocks.bookingGuests = {data: props.guests};
+        rerender(<LocalizationProvider dateAdapter={AdapterDayjs}>{editor}</LocalizationProvider>);
+        expect(screen.getByRole('switch')).toBeInTheDocument();
     });
 
     it('creates an unassigned schedule booking with visible contact fields', async () => {

@@ -444,6 +444,28 @@ describe('AuthorizationPage', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/dashboard', {replace: true});
     });
 
+    test('somebody whose account is turned off goes to the dashboard, where they are told', () => {
+        mockSelectors({isAuthenticated: true, authInitialized: true, user: {uid: 'owner-2'}});
+        mockUseUser.mockReturnValue({data: {id: 'owner-2', organizationId: 'org-1', role: 'venue_owner', isActive: false}});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false}));
+
+        renderPage();
+
+        expect(mockNavigate).toHaveBeenCalledWith('/dashboard', {replace: true});
+    });
+
+    test('offers a retry when the profile cannot be read, instead of loading forever', () => {
+        const refetch = vi.fn();
+        mockSelectors({isAuthenticated: true, authInitialized: true, user: {uid: 'owner-1'}});
+        mockUseUser.mockReturnValue({data: undefined, isError: true, refetch});
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: null}));
+
+        renderPage();
+        fireEvent.click(screen.getByRole('button', {name: /retry|try again/i}));
+
+        expect(refetch).toHaveBeenCalledOnce();
+    });
+
     test('authenticated user shows spinner while profile resolves before routing', () => {
         mockSelectors({isAuthenticated: true, authInitialized: true, user: {uid: 'owner-1'}});
         mockUseUser.mockReturnValue({data: undefined});

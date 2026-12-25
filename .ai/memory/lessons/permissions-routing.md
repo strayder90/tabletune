@@ -165,3 +165,8 @@
 ### 2026-11-29 — Staff/Event pagination reviewer/tester lessons
 
 - **Verify the installed router version does not key the matched element when testing route-driven dialog state with local page state (2026-11-29):** a real-router harness can silently remount the page and invalidate the test.
+
+### 2026-12-25 — Whole-app bug hunt
+
+- **A switch in the UI is not a lock (2026-12-25):** "Active" on the Staff page was stored but nothing read it, so a turned-off person kept full access. `getUserOrgId()` in the rules and `isAccountOff()` in the app now decide it. For every new setting, ask what enforces it.
+- **The booking rules are close to Firestore's limit of 1000 evaluated expressions (2026-12-25):** one extra check in `getUserRole()` broke saving a booking with two tables, with a plain permission-denied. After touching a shared rule function run the venue-schedule rules test, not only the one for your change.

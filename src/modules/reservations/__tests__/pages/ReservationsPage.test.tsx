@@ -25,6 +25,7 @@ const mockToggleDrawer = vi.fn();
 const mockUpdateMutate = vi.fn();
 const mockDeleteMutate = vi.fn();
 const mockUpdateAsync = vi.fn();
+const mockLinkedReservation = vi.hoisted(() => vi.fn((_id: string | null): {data?: unknown; isLoading: boolean} => ({isLoading: false})));
 const mockTables = vi.hoisted(() => ({data: [] as Array<{id: string; floorMapId: string}>}));
 const mockFloor = vi.hoisted(() => ({data: null as {id: string} | null}));
 const mockUseParams = vi.fn().mockReturnValue({});
@@ -147,6 +148,7 @@ vi.mock('@/hooks/permissions.hooks', () => ({
 }));
 
 vi.mock('@/hooks/reservations.hooks', () => ({
+    useReservation: (id: string | null) => mockLinkedReservation(id),
     useUpdateReservation: () => ({
         mutate: mockUpdateMutate,
         mutateAsync: mockUpdateAsync,
@@ -710,6 +712,26 @@ describe('ReservationsPage — URL-derived modal state', () => {
         const dialog = screen.getByTestId('mock-form-dialog');
         expect(dialog).toBeInTheDocument();
         expect(screen.getByTestId('mock-form-mode')).toHaveTextContent('edit');
+    });
+
+    test('edits a restaurant booking of another day than the list shows, and leaves when it is gone', () => {
+        const edit = {params: {reservationId: 'other-day'}, pathname: '/operations/reservations/other-day/edit'};
+        const booking = {...mockReservation, id: 'other-day', bookingType: 'service', serviceDate: '2026-08-30'};
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, isGeneralMode: true, serviceReservations: []});
+        mockLinkedReservation.mockReturnValue({isLoading: true});
+        const {unmount} = renderReservationsPage(edit);
+        expect(mockLinkedReservation).toHaveBeenCalledWith('other-day');
+        expect(mockNavigate).not.toHaveBeenCalled();
+        unmount();
+
+        mockLinkedReservation.mockReturnValue({data: booking, isLoading: false});
+        const opened = renderReservationsPage(edit);
+        expect(screen.getByTestId('restaurant-booking-dialog')).toHaveTextContent('other-day');
+        opened.unmount();
+
+        mockLinkedReservation.mockReturnValue({data: null, isLoading: false});
+        renderReservationsPage(edit);
+        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations', {replace: true});
     });
 
     test('passes enableEventSelection=true only on the add route', () => {

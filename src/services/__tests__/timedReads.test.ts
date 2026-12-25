@@ -5,7 +5,7 @@ import {isReadTimeoutError} from '@/services/errors';
 import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {READ_TIMEOUT_MS} from '@/services/timedReads';
 
-const mocks = vi.hoisted(() => ({getDoc: vi.fn(), getDocs: vi.fn()}));
+const mocks = vi.hoisted(() => ({getDoc: vi.fn(), getDocs: vi.fn(), getDocsFromServer: vi.fn()}));
 
 vi.mock('firebase/firestore', () => mocks);
 
@@ -23,7 +23,7 @@ describe('reads with a time limit', () => {
 
     test.each([['a document', readOne], ['a list', readList]])('gives up on %s when the connection stays silent', async (_, read) => {
         mocks.getDoc.mockImplementation(never);
-        mocks.getDocs.mockImplementation(never);
+        mocks.getDocsFromServer.mockImplementation(never);
         const failure = read().catch((error: unknown) => error);
 
         await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
@@ -34,7 +34,7 @@ describe('reads with a time limit', () => {
     });
 
     test('returns a slow answer that still arrives, and leaves no timer behind', async () => {
-        mocks.getDocs.mockImplementation(() => new Promise((resolve) => {
+        mocks.getDocsFromServer.mockImplementation(() => new Promise((resolve) => {
             setTimeout(() => resolve({docs: [{id: 'a', data: () => ({name: 'Party'})}]}), READ_TIMEOUT_MS - 1);
         }));
         const result = readList();
@@ -43,5 +43,13 @@ describe('reads with a time limit', () => {
 
         expect(await result).toEqual([{id: 'a', name: 'Party'}]);
         expect(vi.getTimerCount()).toBe(0);
+    });
+
+    test('fails without a connection, instead of passing off an empty memory as an empty list', async () => {
+        // This is how Firestore behaves offline: only the server read refuses.
+        mocks.getDocs.mockResolvedValue({docs: []});
+        mocks.getDocsFromServer.mockRejectedValue(Object.assign(new Error('Failed to get documents from server.'), {code: 'unavailable'}));
+
+        await expect(readList()).rejects.toMatchObject({code: 'unavailable'});
     });
 });

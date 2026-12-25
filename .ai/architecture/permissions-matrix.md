@@ -55,6 +55,11 @@
   for team members **assigned** to the venue; a member creates venues for the owner and is assigned in the same commit
   (`addsOnlyVenueCreatedNow`). On `roles/*`, a non-owner may change only the venue write bits their own role holds
   (`mayChangeVenueBits`). Suite: `scripts/rules-tests/venue-schedule-rules.test.mjs`.
+- **Turned-off accounts and records that stay in place (2026-12-25).** `users.isActive == false` makes `getUserOrgId()` return
+  `''`, which matches no organization: only the own user document stays readable. Nobody changes their own `isActive`, and
+  the owner an organization is named after is exempt. In the app `isAccountOff()` closes the gate and `VenueAccessGate`
+  shows `AccountOffScreen`. Updates of `tables`, `events`, `floorMaps` and `guestProfiles` can't change `organizationId` or
+  `venueId` (`staysInPlace`), an organization keeps its `ownerId`, and only owners create a first venue.
 - **Phase 2 — in-app role-based UI gating is implemented (SHIPPED).** `usePermissionGate()`
   (`src/hooks/permissions.hooks.ts`) resolves the chain `selectUser(uid) → useUser(uid) → useRole(profile.roleId)` and
   exposes `{isReady, isBypass, can, hasCapability}`; the role document is server state cached under `['roles',

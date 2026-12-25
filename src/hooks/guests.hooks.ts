@@ -1,10 +1,19 @@
-import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
-import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
+import {keepPreviousData, useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
+import type {QueryClient, UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as guestService from '@/services/guests';
 import {FirestoreServiceError} from '@/services/errors';
 import type {GuestProfile, CreateGuestProfileInput, UpdateGuestProfileInput} from '@/types/firestore';
 import {guestKeys} from '@/hooks/queryKeys';
+
+/** A guest somebody else changed shows after this time at the latest. */
+const GUEST_FRESH_MS = 5 * 60_000;
+
+/** The changed guest and every list are read again; the other loaded guests stay as they are. */
+function invalidateGuest(client: QueryClient, guestId: string): void {
+    void client.invalidateQueries({queryKey: guestKeys.detail(guestId)});
+    void client.invalidateQueries({queryKey: guestKeys.lists});
+}
 
 /**
  * Fetches a single guest profile by ID.
@@ -26,17 +35,50 @@ export function useGuest(guestId: string | undefined | null): UseQueryResult<Gue
  * Returns an empty array when no guests are found.
  * Disabled when `orgId` is `undefined` or `null`.
  *
- * `options.refetchInterval` enables polling for live views (e.g. the dashboard).
+ * Reads the whole guest book, so it is for reports only. Pages that show bookings use `useBookingGuests`.
  */
 export function useGuestsByOrganization(
-    orgId: string | undefined | null,
-    options?: {refetchInterval?: number}
+    orgId: string | undefined | null
 ): UseQueryResult<GuestProfile[], FirestoreServiceError> {
     return useQuery<GuestProfile[], FirestoreServiceError>({
         queryKey: guestKeys.byOrganization(orgId!),
         queryFn: () => guestService.getGuestsByOrganization(orgId!),
         enabled: !!orgId,
-        refetchInterval: options?.refetchInterval,
+    });
+}
+
+/**
+ * The guests of the given bookings, and nobody else: a guest book of thousands is too much to load for one evening.
+ *
+ * Each guest is kept on its own, so a new booking reads one guest instead of the whole evening again. Until that read is
+ * done the guests from before stay available.
+ */
+export function useBookingGuests(
+    orgId: string | undefined | null,
+    bookings: readonly {guestId?: string | null}[] | undefined
+): UseQueryResult<GuestProfile[], FirestoreServiceError> {
+    const client = useQueryClient();
+    const ids = [...new Set((bookings ?? []).map(({guestId}) => guestId))].filter((id): id is string => Boolean(id)).sort();
+
+    return useQuery<GuestProfile[], FirestoreServiceError>({
+        queryKey: guestKeys.byIds(orgId!, ids),
+        queryFn: async () => {
+            const known = new Map<string, GuestProfile>();
+
+            for (const id of ids) {
+                const state = client.getQueryState<GuestProfile | null>(guestKeys.detail(id));
+
+                if (state?.data && !state.isInvalidated && Date.now() - state.dataUpdatedAt < GUEST_FRESH_MS) known.set(id, state.data);
+            }
+
+            const read = await guestService.getGuestsByIds(orgId!, ids.filter((id) => !known.has(id)));
+
+            for (const guest of read) client.setQueryData(guestKeys.detail(guest.id), guest);
+
+            return [...known.values(), ...read];
+        },
+        enabled: !!orgId && ids.length > 0,
+        placeholderData: keepPreviousData,
     });
 }
 
@@ -61,16 +103,13 @@ export function useGuestByPhone(
  * Creates a new guest profile with auto-generated Firestore ID.
  *
  * Returns the newly created guest profile document ID.
- * Invalidates all guest queries on success.
  */
 export function useCreateGuest(): UseMutationResult<string, FirestoreServiceError, CreateGuestProfileInput> {
     const queryClient = useQueryClient();
 
     return useMutation<string, FirestoreServiceError, CreateGuestProfileInput>({
         mutationFn: (data: CreateGuestProfileInput) => guestService.createGuest(data),
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: guestKeys.all});
-        },
+        onSuccess: (guestId) => invalidateGuest(queryClient, guestId),
     });
 }
 
@@ -79,48 +118,32 @@ export function useCreateGuest(): UseMutationResult<string, FirestoreServiceErro
  *
  * Phone-based dedup (ADR-012). Returns the guest ID from either
  * the existing match or the newly created document.
- * Invalidates all guest queries on success.
  */
 export function useFindOrCreateGuest(): UseMutationResult<string, FirestoreServiceError, CreateGuestProfileInput> {
     const queryClient = useQueryClient();
 
     return useMutation<string, FirestoreServiceError, CreateGuestProfileInput>({
         mutationFn: (data: CreateGuestProfileInput) => guestService.findOrCreateGuest(data),
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: guestKeys.all});
-        },
+        onSuccess: (guestId) => invalidateGuest(queryClient, guestId),
     });
 }
 
-/**
- * Updates an existing guest profile with partial data.
- *
- * Invalidates the specific guest detail query and all guest queries on success.
- */
+/** Updates an existing guest profile with partial data. */
 export function useUpdateGuest(): UseMutationResult<void, FirestoreServiceError, {guestId: string; data: UpdateGuestProfileInput}> {
     const queryClient = useQueryClient();
 
     return useMutation<void, FirestoreServiceError, {guestId: string; data: UpdateGuestProfileInput}>({
         mutationFn: ({guestId, data}) => guestService.updateGuest(guestId, data),
-        onSuccess: (_data, variables) => {
-            queryClient.invalidateQueries({queryKey: guestKeys.detail(variables.guestId)});
-            queryClient.invalidateQueries({queryKey: guestKeys.all});
-        },
+        onSuccess: (_data, {guestId}) => invalidateGuest(queryClient, guestId),
     });
 }
 
-/**
- * Deletes a guest profile by ID.
- *
- * Invalidates all guest queries on success.
- */
+/** Deletes a guest profile by ID. */
 export function useDeleteGuest(): UseMutationResult<void, FirestoreServiceError, string> {
     const queryClient = useQueryClient();
 
     return useMutation<void, FirestoreServiceError, string>({
         mutationFn: (guestId: string) => guestService.deleteGuest(guestId),
-        onSuccess: () => {
-            queryClient.invalidateQueries({queryKey: guestKeys.all});
-        },
+        onSuccess: (_data, guestId) => invalidateGuest(queryClient, guestId),
     });
 }

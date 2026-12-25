@@ -32,6 +32,7 @@ import {PermissionAction} from '@/utils/permission';
 import {findDefaultRoleByKind} from '@/services/roles';
 import type {AppUser, CreateAppUserInput, RoleKind, UpdateAppUserInput, UserRole} from '@/types/firestore';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
+import {isMainOwner} from '@utils/roleUtils';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
@@ -593,6 +594,7 @@ function StaffPage(): React.JSX.Element {
                 unavailableRoles={unavailableRoles}
                 staff={editingStaff}
                 roleLocked={!isBypass && Boolean(editingStaff) && editingStaff?.id === user?.uid}
+                activeLocked={Boolean(editingStaff && (editingStaff.id === user?.uid || isMainOwner(editingStaff)))}
                 onDelete={canDeleteStaff ? handleDeleteStaff : undefined}
                 isDeleting={isDeleting}
             />

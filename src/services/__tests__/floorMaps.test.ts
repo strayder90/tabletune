@@ -50,7 +50,7 @@ vi.mock('firebase/firestore', () => ({
     runTransaction,
     doc: firestoreModuleMocks.docMock,
     getDoc: firestoreModuleMocks.getDocMock,
-    getDocs: firestoreModuleMocks.getDocsMock,
+    getDocsFromServer: firestoreModuleMocks.getDocsMock,
     setDoc: firestoreModuleMocks.setDocMock,
     addDoc: firestoreModuleMocks.addDocMock,
     updateDoc: firestoreModuleMocks.updateDocMock,

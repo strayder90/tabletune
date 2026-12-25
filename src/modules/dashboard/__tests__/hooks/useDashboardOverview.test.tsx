@@ -14,7 +14,7 @@ const mockUseEventFloorMap = vi.hoisted(() => vi.fn());
 const mockUseReservationsByEvent = vi.hoisted(() => vi.fn());
 const mockUseTablesByFloorMap = vi.hoisted(() => vi.fn());
 const mockUseTableStatusMap = vi.hoisted(() => vi.fn());
-const mockUseGuestsByOrganization = vi.hoisted(() => vi.fn());
+const mockUseBookingGuests = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: (...args: unknown[]) => mockUseActiveVenue(...args),
@@ -51,7 +51,7 @@ vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
 vi.mock('@redux/hooks', () => ({useAppSelector: mockUseAppSelector, useAppDispatch: () => vi.fn()}));
 
 vi.mock('@/hooks/guests.hooks', () => ({
-    useGuestsByOrganization: (...args: unknown[]) => mockUseGuestsByOrganization(...args),
+    useBookingGuests: (...args: unknown[]) => mockUseBookingGuests(...args),
 }));
 
 function query<T>(data: T, isLoading = false, isError = false): {data: T; isLoading: boolean; isError: boolean} {
@@ -184,7 +184,7 @@ describe('useDashboardOverview', () => {
         mockUseTablesByFloorMap.mockReturnValue(query<Table[]>([]));
         mockUseTableStatusMap.mockReturnValue({});
         mockUseAppSelector.mockReturnValue(null);
-        mockUseGuestsByOrganization.mockReturnValue(query<GuestProfile[]>([]));
+        mockUseBookingGuests.mockReturnValue(query<GuestProfile[]>([]));
     });
 
     test('returns empty defaults when there is no active event', () => {
@@ -200,7 +200,7 @@ describe('useDashboardOverview', () => {
         expect(result.current.isError).toBe(false);
         expect(result.current.metrics.map((m) => m.value)).toEqual(['0', '0', '0%', '0']);
         // No active event → guests query receives undefined orgId and self-disables
-        expect(mockUseGuestsByOrganization).toHaveBeenCalledWith(undefined, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+        expect(mockUseBookingGuests).toHaveBeenCalledWith(undefined, []);
     });
 
     test('ORs loading across the venue and every query', () => {
@@ -251,7 +251,7 @@ describe('useDashboardOverview', () => {
 
         expect(result.current.activeEvent).toBeNull();
         expect(mockUseReservationsByEvent).toHaveBeenCalledWith(undefined, undefined, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
-        expect(mockUseGuestsByOrganization).toHaveBeenCalledWith(undefined, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+        expect(mockUseBookingGuests).toHaveBeenCalledWith(undefined, []);
         expect(result.current.isLoading).toBe(false);
     });
 
@@ -278,7 +278,7 @@ describe('useDashboardOverview', () => {
         mockUseReservationsByEvent.mockReturnValue(query(reservations));
         mockUseTablesByFloorMap.mockReturnValue(query(tables));
         mockUseTableStatusMap.mockReturnValue({'t-1': 'reserved', 't-2': 'occupied'} as Record<string, TableStatus>);
-        mockUseGuestsByOrganization.mockReturnValue(query<GuestProfile[]>([
+        mockUseBookingGuests.mockReturnValue(query<GuestProfile[]>([
             makeGuest({id: 'guest-1', firstName: 'John', lastName: 'Doe'}),
         ]));
 
@@ -298,7 +298,7 @@ describe('useDashboardOverview', () => {
         expect(mockUseReservationsByEvent).toHaveBeenCalledWith('evt-1', 'org-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('venue-1', 'map-orig', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
         expect(mockUseTableStatusMap).toHaveBeenCalledWith(expect.any(Array), mockDayToDayHolds);
-        expect(mockUseGuestsByOrganization).toHaveBeenCalledWith('org-1', {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+        expect(mockUseBookingGuests).toHaveBeenCalledWith('org-1', mockUseReservationsByEvent.mock.results.at(-1)?.value.data);
 
         const metricById = new Map(result.current.metrics.map((m) => [m.id, m.value]));
         expect(metricById.get('metric-reservations')).toBe('2');
@@ -318,7 +318,7 @@ describe('useDashboardOverview', () => {
 
     test('guests loading does not block the dashboard (isolation)', () => {
         mockUseEventsByVenue.mockReturnValue(query<Event[]>([activeEvent]));
-        mockUseGuestsByOrganization.mockReturnValue(query<GuestProfile[]>([], true));
+        mockUseBookingGuests.mockReturnValue(query<GuestProfile[]>([], true));
         const {result} = renderHook(() => useDashboardOverview());
 
         expect(result.current.isLoading).toBe(false);
@@ -326,7 +326,7 @@ describe('useDashboardOverview', () => {
 
     test('guests error does not surface as a dashboard error (isolation)', () => {
         mockUseEventsByVenue.mockReturnValue(query<Event[]>([activeEvent]));
-        mockUseGuestsByOrganization.mockReturnValue(query<GuestProfile[]>([], false, true));
+        mockUseBookingGuests.mockReturnValue(query<GuestProfile[]>([], false, true));
         const {result} = renderHook(() => useDashboardOverview());
 
         expect(result.current.isError).toBe(false);
@@ -336,14 +336,14 @@ describe('useDashboardOverview', () => {
         mockUseEventsByVenue.mockReturnValue(query<Event[]>([activeEvent]));
         mockUseReservationsByEvent.mockReturnValue(query([makeReservation({id: 'r-1'})]));
         let guests: GuestProfile[] = [];
-        mockUseGuestsByOrganization.mockReturnValue(query(guests));
+        mockUseBookingGuests.mockReturnValue(query(guests));
 
         const {result, rerender} = renderHook(() => useDashboardOverview());
 
         expect(result.current.feedItems[0].guestName).toBe('Unknown');
 
         guests = [makeGuest({id: 'guest-1', firstName: 'Jane', lastName: 'Smith'})];
-        mockUseGuestsByOrganization.mockReturnValue(query(guests));
+        mockUseBookingGuests.mockReturnValue(query(guests));
         rerender();
 
         expect(result.current.feedItems[0].guestName).toBe('Jane Smith');
@@ -354,7 +354,7 @@ describe('useDashboardOverview', () => {
         // Queries without data (still loading, pre-hydration) → ?? [] fallbacks
         mockUseReservationsByEvent.mockReturnValue({data: undefined, isLoading: false, isError: false});
         mockUseTablesByFloorMap.mockReturnValue({data: undefined, isLoading: false, isError: false});
-        mockUseGuestsByOrganization.mockReturnValue({data: undefined, isLoading: false, isError: false});
+        mockUseBookingGuests.mockReturnValue({data: undefined, isLoading: false, isError: false});
 
         const {result} = renderHook(() => useDashboardOverview());
 

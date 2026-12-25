@@ -9,7 +9,7 @@ import SearchInput from '@modules/app/components/SearchInput';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import {useEvent} from '@/hooks/events.hooks';
-import {useGuestsByOrganization} from '@/hooks/guests.hooks';
+import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
@@ -112,7 +112,7 @@ function EventFloorPage(): React.JSX.Element {
     // Guests/users queries are intentionally excluded from the page isLoading
     // gate — the canvas renders immediately and display degrades to
     // "Unknown"/"—" while these load.
-    const {data: guests = []} = useGuestsByOrganization(organizationId);
+    const {data: guests = []} = useBookingGuests(organizationId, [...reservations, ...dayToDayHolds]);
     const {data: users = []} = useUsersByOrganization(organizationId);
     const checkInMutation = useUpdateReservation();
 

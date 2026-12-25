@@ -242,10 +242,10 @@ function roleQueryState(data: Role | null | undefined, opts?: {isSuccess?: boole
 }
 
 /** Signs in a user and wires `useAppSelector` to the mocked selectors. */
-function signIn(opts?: {roleId?: string | undefined; role?: AppUser['role']}): void {
+function signIn({role = 'manager', roleId, ...profile}: Partial<AppUser> = {}): void {
     authState({user: {uid: 'user-1', email: 'alex@venue.com', name: 'Alex'}});
     mockUseUser.mockReturnValue(
-        profileQueryState(makeProfile({role: opts?.role ?? 'manager', roleId: opts?.roleId})),
+        profileQueryState(makeProfile({role, roleId, ...profile})),
     );
 }
 
@@ -281,6 +281,23 @@ describe('usePermissionGate', () => {
         refetchRole = vi.fn();
         mockUseUser.mockReturnValue(profileQueryState(undefined, {isSuccess: false}));
         mockUseRole.mockReturnValue(roleQueryState(undefined, {isSuccess: false}));
+    });
+
+    test.each(['venue_owner', 'manager'] as const)('allows nothing to a %s whose account is turned off', (role) => {
+        signIn({role, roleId: 'role-1', isActive: false});
+        mockUseRole.mockReturnValue(roleQueryState(makeRole()));
+
+        const gate = currentGate(renderGate().result);
+
+        expect(gate).toMatchObject({isReady: true, isBypass: false});
+        expect(gate.can('reservations', PermissionAction.READ)).toBe(false);
+        expect(gate.hasCapability('dashboard.view')).toBe(false);
+    });
+
+    test('never locks out the owner an organization is named after', () => {
+        signIn({role: 'venue_owner', isActive: false, id: 'user-1', organizationId: 'user-1'});
+
+        expect(currentGate(renderGate().result).isBypass).toBe(true);
     });
 
     // ── isReady settle matrix ──

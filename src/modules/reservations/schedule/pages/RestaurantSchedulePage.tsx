@@ -28,7 +28,7 @@ import {useDayToDayHolds} from '@/hooks/useTableHolds';
 import {eventBookingDefaults, getEventNight, getEventWindow} from '@/utils/operations';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
-import {useGuestsByOrganization} from '@/hooks/guests.hooks';
+import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useScheduleReservations, useUpdateReservation, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
@@ -88,7 +88,6 @@ function RestaurantSchedulePage() {
     const eventSnapshot = useMemo(() => readEventZoneSnapshot(eventFloor.data?.canvasData, active.id ?? '', eventFloorId),
         [eventFloor.data?.canvasData, active.id, eventFloorId]);
     const tableQuery = useTablesByFloorMap(active.id, activeEvent ? eventFloorId : floor.data?.id);
-    const guestQuery = useGuestsByOrganization(active.organizationId);
     const users = useUsersByOrganization(active.organizationId);
     const owner = useUser(active.ownerId);
     const permissions = usePermissionGate();
@@ -153,6 +152,7 @@ function RestaurantSchedulePage() {
         return event ? getEventNight(event, mode.hours) : null;
     };
     const dayToDayHolds = useDayToDayHolds(activeEvent);
+    const guestQuery = useBookingGuests(active.organizationId, [...(reservationsQuery.data ?? []), ...dayToDayHolds]);
     const reservations = (reservationsQuery.data ?? []).filter((item) => isScheduleVisible(item) && dates.includes(dateOf(item)) &&
         (activeEvent ? item.bookingType !== 'service' && item.eventId === activeEvent.id : item.bookingType === 'service'));
     const allTables = (activeEvent ? eventSnapshot?.tables : undefined) ?? tableQuery.data ?? [];

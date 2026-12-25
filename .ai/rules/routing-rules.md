@@ -4,7 +4,7 @@
 - Define routes in `@modules/routes.tsx` as `RouteObject[]`.
 - Use `useRoutes()` in `TabletuneRouter.tsx`.
 - Add a catch-all 404 route: `{path: '*', element: <Navigate to="/" replace />}`.
-- Use `React.lazy()` + `Suspense` for route-level code splitting (currently missing — add for production).
+- Use `React.lazy()` + `Suspense` for route-level code splitting: a new page gets a `lazy(() => import(…))` line in `routes.tsx`, guards and layouts don't.
 
 ## Auth Guards
 - Read auth state inside the guard component via `useAppSelector` — never at module load time.

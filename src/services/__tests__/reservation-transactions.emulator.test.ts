@@ -1,13 +1,13 @@
 import {readFile} from 'node:fs/promises';
 import {afterAll, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
 import {initializeTestEnvironment, assertFails, type RulesTestEnvironment} from '@firebase/rules-unit-testing';
-import {doc, getDoc, setDoc, Timestamp, updateDoc, type Firestore} from 'firebase/firestore';
+import {deleteDoc, doc, getDoc, setDoc, Timestamp, updateDoc, type Firestore} from 'firebase/firestore';
 
 const holder = vi.hoisted(() => ({db: undefined as Firestore | undefined}));
 vi.mock('@/firebase/firebase', () => ({get db() { return holder.db; }}));
 
 import {writeReservationAtomically} from '@/services/reservation-transactions';
-import {getServiceReservationsByVenue, getScheduleReservations} from '@/services/reservations';
+import {getServiceReservations, getScheduleReservations} from '@/services/reservations';
 import type {CreateServiceReservationInput} from '@/types/firestore';
 
 const input: CreateServiceReservationInput = {
@@ -45,7 +45,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
 
     it('returns the same pending floor booking to the list, schedule and floor queries', async () => {
         const id = await writeReservationAtomically({create: {...input, bookingSource: 'floor', status: 'pending'}});
-        const list = await getServiceReservationsByVenue('venue', 'org');
+        const list = await getServiceReservations('org', 'venue', input.serviceDate, input.serviceDate);
         const schedule = await getScheduleReservations('org', 'venue', input.serviceDate, input.serviceDate);
 
         for (const bookings of [list, schedule]) {
@@ -212,6 +212,37 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
             tableId: 'other', endsAt: null, notes: 'Updated',
         });
         expect(Object.keys((await getDoc(doc(holder.db!, 'reservationTableLocks', 'table'))).data()?.entries ?? {})).toEqual(['other-day']);
+    });
+
+    it('leaves bookings that are long over alone, but still respects an event that was moved', async () => {
+        const party = {organizationId: 'org', venueId: 'venue', guestId: 'guest', tableId: 'table', status: 'confirmed' as const,
+            guestsCount: 2, createdBy: 'owner', eventId: 'party', date: '2026-06-10', time: '21:00'};
+        const setParty = (startDate: string, endDate: string) => env.withSecurityRulesDisabled((context) =>
+            setDoc(doc(context.firestore(), 'events', 'party'), {organizationId: 'org', venueId: 'venue', status: 'confirmed', startDate, endDate}));
+        await setParty('2026-06-10T21:00:00', '2026-06-11T03:00:00');
+        const forgotten = await writeReservationAtomically({create: {...input, serviceDate: '2026-06-12', startsAt: '2026-06-12T12:00:00Z', endsAt: null}});
+        await writeReservationAtomically({create: party});
+        await setParty('2026-07-20T21:00:00', '2026-07-21T03:00:00');
+        vi.setSystemTime(Date.parse('2026-07-20T10:00:00Z'));
+        const dinner = {...input, serviceDate: '2026-07-20', startsAt: '2026-07-20T20:30:00Z', endsAt: null};
+        // An entry whose booking is unreadable now would fail the transaction if it were read again.
+        await env.withSecurityRulesDisabled((context) => updateDoc(doc(context.firestore(), 'reservations', forgotten), {organizationId: 'moved-away'}));
+
+        await expect(writeReservationAtomically({create: dinner})).rejects.toMatchObject({code: 'reservation/table-conflict'});
+        await expect(writeReservationAtomically({create: {...dinner, startsAt: '2026-07-20T12:00:00Z'}})).resolves.toBeTruthy();
+    });
+
+    it('starts a missing lock from the open bookings of that table only', async () => {
+        await writeReservationAtomically({create: input});
+        const open = await writeReservationAtomically({create: {...input, serviceDate: '2026-06-20', startsAt: '2026-06-20T12:00:00Z', endsAt: null}});
+        await writeReservationAtomically({create: {...input, tableId: 'other'}});
+        await env.withSecurityRulesDisabled((context) => deleteDoc(doc(context.firestore(), 'reservationTableLocks', 'table')));
+        vi.setSystemTime(Date.parse('2026-06-19T10:00:00Z'));
+
+        const added = await writeReservationAtomically({create: {...input, serviceDate: '2026-06-19', startsAt: '2026-06-19T12:00:00Z', endsAt: null}});
+
+        const lock = (await getDoc(doc(holder.db!, 'reservationTableLocks', 'table'))).data();
+        expect(Object.keys(lock?.entries ?? {}).sort()).toEqual([open, added].sort());
     });
 
     it('releases and moves table locks on updates and deletion', async () => {

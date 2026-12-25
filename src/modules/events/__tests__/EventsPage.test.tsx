@@ -44,7 +44,7 @@ const mockUpdateEvent = vi.fn();
 const mockDeleteEvent = vi.fn();
 const mockVenues = vi.fn();
 const mockUseActiveVenue = vi.fn();
-const mockReservationsByVenue = vi.fn();
+const mockReservationsByEvents = vi.fn();
 const mockFloorMapsByVenue = vi.fn();
 const mockUsePermissionGate = vi.hoisted(() => vi.fn());
 const mockUseEventVisibility = vi.hoisted(() => vi.fn());
@@ -74,7 +74,7 @@ vi.mock('@/hooks/useActiveVenue', () => ({
 }));
 
 vi.mock('@/hooks/reservations.hooks', () => ({
-    useReservationsByVenue: (...args: unknown[]) => mockReservationsByVenue(...args),
+    useReservationsByEvents: (...args: unknown[]) => mockReservationsByEvents(...args),
 }));
 
 vi.mock('@/hooks/floorMaps.hooks', () => ({
@@ -271,12 +271,7 @@ describe('EventsPage', () => {
             isError: false,
             error: null,
         });
-        mockReservationsByVenue.mockReturnValue({
-            data: [],
-            isLoading: false,
-            isError: false,
-            error: null,
-        });
+        mockReservationsByEvents.mockReturnValue([]);
         mockFloorMapsByVenue.mockReturnValue({
             data: [],
             isLoading: false,
@@ -909,18 +904,13 @@ describe('EventsPage', () => {
             venuesResolved: true,
             venues: [{id: 'dev-venue-001', name: 'Dev Venue'}],
         });
-        mockReservationsByVenue.mockReturnValue({
-            data: [
+        mockReservationsByEvents.mockReturnValue([
                 {id: 'r1', eventId: event.id, venueId: event.venueId, guestsCount: 2, status: 'checked_in'},
                 {id: 'r2', eventId: event.id, venueId: event.venueId, guestsCount: 5, status: 'cancelled'},
                 {id: 'r3', eventId: event.id, venueId: event.venueId, guestsCount: 9, status: 'no_show'},
                 {id: 'r4', eventId: event.id, venueId: event.venueId, guestsCount: 4, status: 'confirmed'},
                 {id: 'r5', eventId: event.id, venueId: event.venueId, guestsCount: 1, status: 'waiting'},
-            ],
-            isLoading: false,
-            isError: false,
-            error: null,
-        });
+            ]);
         mockFloorMapsByVenue.mockReturnValue({
             data: [{id: 'map-1', name: 'Main Floor'}],
             isLoading: false,
@@ -931,6 +921,7 @@ describe('EventsPage', () => {
 
         renderEventsPage();
 
+        expect(mockReservationsByEvents).toHaveBeenLastCalledWith(['card-event'], expect.anything());
         expect(screen.getByText('/ 7')).toBeInTheDocument();
         expect(screen.getByText('Main Floor')).toBeInTheDocument();
 

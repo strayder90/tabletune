@@ -142,7 +142,7 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 | `/admin/venue`                                   | `Navigate to /admin/settings`    | Auth + Dashboard                        | No          |
 | `*`                                              | `Navigate to /`                  | —                                       | No          |
 
-> **Current gap**: Routes are not lazy-loaded (`React.lazy()` + `Suspense`). This should be added for production.
+> Pages are lazy-loaded; `TabletuneRouter` holds the `Suspense` and the `AppErrorBoundary`.
 
 > **Reservations visibility gate (2026-12-13)**: the `reservations` READ `PermissionGuard` contains ONE pathless
 > `ReservationVisibilityGuard` whose children are `operations/reservations` (list) and
@@ -156,8 +156,8 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 > The UPDATE `reservations` `PermissionGuard` keeps its own nested `ReservationVisibilityGuard` around
 > `:reservationId/edit` and `assign/:reservationId`, and `EventVisibilityGuard` around the floor-plan edit route. The
 > UPDATE layer is pre-existing, so list↔edit still remounts the page; only the guard's full-page spinner is gone.
-> **Known issue:** `EventVisibilityGuard` (events list/edit, tables manage, reservation floor-plan edit) still uses the
-> blocking full-page spinner pattern — see [Known Issues](../context/known-issues.md).
+> `EventVisibilityGuard` (event floor, event edit, tables manage, reservation floor-plan edit) waits with a spinner,
+> redirects only after an answered read, and offers Retry after a failed one.
 
 > **Venue-existence gate (non-staff)**: `OnboardingGuard` and `DashboardGuard` mount `useOnboardingGate()` first.
 > While `hasVenues === null` (never resolved all-initial / reload), the guard renders `LoadingSpinner` — or

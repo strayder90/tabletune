@@ -24,6 +24,7 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
 vi.mock('@/services/guests', () => ({
     getGuest: vi.fn(),
     getGuestsByOrganization: vi.fn(),
+    getGuestsByIds: vi.fn(),
     getGuestByPhone: vi.fn(),
     createGuest: vi.fn(),
     findOrCreateGuest: vi.fn(),
@@ -38,6 +39,7 @@ import type {GuestProfile, GuestTag} from '@/types/firestore';
 import {createWrapper, createTestContext} from './testUtils';
 import {
     useGuest,
+    useBookingGuests,
     useGuestsByOrganization,
     useGuestByPhone,
     useCreateGuest,
@@ -197,34 +199,50 @@ describe('useGuestsByOrganization', () => {
         expect(result.current.isLoading).toBe(false);
         expect(guestService.getGuestsByOrganization).not.toHaveBeenCalled();
     });
+});
 
-    test('passes refetchInterval through when options are provided', async () => {
-        vi.mocked(guestService.getGuestsByOrganization).mockResolvedValue(mockGuests);
+describe('useBookingGuests', () => {
+    const guest = (id: string): GuestProfile => ({...mockGuest, id});
+    const bookings = (...ids: string[]) => ids.map((guestId) => ({guestId}));
 
-        const {result} = renderHook(
-            () => useGuestsByOrganization('org-1', {refetchInterval: 30_000}),
-            {wrapper: createWrapper()}
-        );
-
-        await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-        const options = capturedUseQueryOptions[capturedUseQueryOptions.length - 1] as {
-            refetchInterval?: number;
-        };
-        expect(options.refetchInterval).toBe(30_000);
+    beforeEach(() => {
+        vi.resetAllMocks();
+        vi.mocked(guestService.getGuestsByIds).mockImplementation(async (_orgId, ids) => ids.map(guest));
     });
 
-    test('omits refetchInterval when no options are provided (backward compatible)', async () => {
-        vi.mocked(guestService.getGuestsByOrganization).mockResolvedValue(mockGuests);
+    test('reads each guest of the bookings once and only the new one when a booking is added', async () => {
+        const {result, rerender} = renderHook(({ids}) => useBookingGuests('org-1', bookings(...ids)),
+            {wrapper: createWrapper(), initialProps: {ids: ['b', 'a', 'b']}});
+        await waitFor(() => expect(result.current.data?.map(({id}) => id)).toEqual(['a', 'b']));
+        expect(guestService.getGuestsByIds).toHaveBeenLastCalledWith('org-1', ['a', 'b']);
 
-        const {result} = renderHook(() => useGuestsByOrganization('org-1'), {wrapper: createWrapper()});
+        rerender({ids: ['a', 'b', 'c']});
+        // The names already on screen stay while the new guest is loading.
+        expect(result.current.data).toHaveLength(2);
+        expect(result.current.isPlaceholderData).toBe(true);
+        await waitFor(() => expect(result.current.data?.map(({id}) => id)).toEqual(['a', 'b', 'c']));
+        expect(guestService.getGuestsByIds).toHaveBeenLastCalledWith('org-1', ['c']);
+    });
 
-        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    test('reads only the changed guest again after an update', async () => {
+        vi.mocked(guestService.updateGuest).mockResolvedValue(undefined);
+        const {result} = renderHook(() => ({guests: useBookingGuests('org-1', bookings('a', 'b')), update: useUpdateGuest()}),
+            {wrapper: createWrapper()});
+        await waitFor(() => expect(result.current.guests.data).toHaveLength(2));
+        vi.mocked(guestService.getGuestsByIds).mockImplementation(async (_orgId, ids) => ids.map((id) => ({...guest(id), firstName: 'Renamed'})));
 
-        const options = capturedUseQueryOptions[capturedUseQueryOptions.length - 1] as {
-            refetchInterval?: number;
-        };
-        expect(options.refetchInterval).toBeUndefined();
+        await act(async () => { await result.current.update.mutateAsync({guestId: 'a', data: {firstName: 'Renamed'}}); });
+
+        await waitFor(() => expect(result.current.guests.data?.find(({id}) => id === 'a')?.firstName).toBe('Renamed'));
+        expect(guestService.getGuestsByIds).toHaveBeenLastCalledWith('org-1', ['a']);
+        expect(result.current.guests.data).toHaveLength(2);
+    });
+
+    test('reads nothing without bookings', () => {
+        const {result} = renderHook(() => useBookingGuests('org-1', []), {wrapper: createWrapper()});
+
+        expect(result.current.isLoading).toBe(false);
+        expect(guestService.getGuestsByIds).not.toHaveBeenCalled();
     });
 });
 

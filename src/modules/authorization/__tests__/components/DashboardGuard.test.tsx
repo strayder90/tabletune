@@ -79,6 +79,16 @@ describe('DashboardGuard', () => {
         });
     });
 
+    test.each(['staff', 'venue_owner'])('tells a %s whose account is turned off, instead of opening the app', (role) => {
+        mockUseUser.mockReturnValue({data: {id: 'u-1', organizationId: 'org-1', role, isActive: false}, isSuccess: true});
+
+        renderWithGuard();
+
+        expect(screen.getByText('Your account is turned off')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Log Out'})).toBeInTheDocument();
+        expect(screen.queryByText('Dashboard Content')).not.toBeInTheDocument();
+    });
+
     test('redirects to /onboarding when no venue selected and onboarding incomplete', () => {
         store.dispatch(clearVenue());
         store.dispatch(setCompletedSteps([1]));

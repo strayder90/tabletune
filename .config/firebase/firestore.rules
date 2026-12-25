@@ -59,9 +59,29 @@ service cloud.firestore {
         .get('role', null);
     }
 
+    // A switched-off account belongs to no organization. Every other rule
+    // compares with this one, so that denies all but the own user document. The
+    // owner an organization is named after stays on whatever the field says, or
+    // nobody could undo it. The answer is '' because null would match documents
+    // without an organization. Kept this short on purpose: a booking with two
+    // tables is close to the limit of 1000 evaluated expressions.
     function getUserOrgId() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data
-        .get('organizationId', null);
+      let account = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let orgId = account.get('organizationId', null);
+      return account.get('isActive', true) || orgId == request.auth.uid ? orgId : '';
+    }
+
+    // For what belongs to a person instead of an organization. A new owner has
+    // no user document yet.
+    function isOwnAccountOn() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid)) || getUserOrgId() != '';
+    }
+
+    // Nobody moves a record to another organization or venue: it would leave
+    // the lists of its owner and appear in those of somebody else.
+    function staysInPlace() {
+      return request.resource.data.get('organizationId', null) == resource.data.get('organizationId', null)
+        && request.resource.data.get('venueId', null) == resource.data.get('venueId', null);
     }
 
     // roleId (the organization-owned role assignment on a user doc) must, when
@@ -132,13 +152,14 @@ service cloud.firestore {
 
     function roleMask(resourceName) {
       let roleId = getUserRoleId();
-      return roleId == null || getUserOrgId() == null
+      let orgId = getUserOrgId();
+      return roleId == null || orgId == null
         ? 0
         : (
           !exists(/databases/$(database)/documents/roles/$(roleId))
             ? 0
             : (
-              get(/databases/$(database)/documents/roles/$(roleId)).data.get('organizationId', null) != getUserOrgId()
+              get(/databases/$(database)/documents/roles/$(roleId)).data.get('organizationId', null) != orgId
                 ? 0
                 : storedMask(get(/databases/$(database)/documents/roles/$(roleId)).data.get('permissions', {}), resourceName)
             )
@@ -189,9 +210,11 @@ service cloud.firestore {
       );
     }
 
+    // `false` for a venue without an organization, so that it never matches a
+    // person without one.
     function getVenueOrg(venueId) {
       return get(/databases/$(database)/documents/venues/$(venueId)).data
-        .get('organizationId', null);
+        .get('organizationId', false);
     }
 
     // The venues a team member works in (`users/<uid>.venueIds`).
@@ -256,6 +279,11 @@ service cloud.firestore {
       );
     }
 
+    // Somebody else switches an account off or on, never its own user.
+    function keepsAccountSwitch() {
+      return request.resource.data.get('isActive', true) == resource.data.get('isActive', true);
+    }
+
     match /users/{userId} {
       allow get: if isSuperAdmin()
         || (isAuthenticated() && (
@@ -309,6 +337,7 @@ service cloud.firestore {
           // and stay ANDed on top of can().
           can('staff', 2)
           && request.resource.data.organizationId == getUserOrgId()
+          && request.resource.data.organizationId != ''
           && request.resource.data.role in ['venue_owner', 'manager', 'hostess', 'staff']
           && (request.resource.data.role != 'venue_owner' || getUserRole() == 'venue_owner')
           && roleIdIsOrgOwned(request.resource.data)
@@ -321,8 +350,8 @@ service cloud.firestore {
       // to a doc that lacked them, so a fresh register doc (no role) could
       // self-update into super_admin. Now self-update is strictly
       // pivot-IMMUTABLE: role/organizationId/venueIds can be neither added,
-      // changed, nor removed. Profile fields (name, email, isActive, …) remain
-      // self-editable.
+      // changed, nor removed. Profile fields (name, email, …) remain
+      // self-editable; `isActive` is not, see keepsAccountSwitch().
       // Org-admins still manage org-mate users (role + venueIds = staff
       // assignment), but (P2) the org can never be changed/removed and
       // super_admin can never be minted via update.
@@ -338,9 +367,11 @@ service cloud.firestore {
           && (getUserRole() == 'venue_owner' || keepsOwnerPowersWithOwner(userId))
           && roleIdIsOrgOwned(request.resource.data)
           && mayAssignRole(resource.data, request.resource.data)
+          && (userId != request.auth.uid || keepsAccountSwitch())
         )
         || (
           userId == request.auth.uid
+          && keepsAccountSwitch()
           && (
             resource.data.keys().hasAny(['role'])
               ? request.resource.data.role == resource.data.role
@@ -392,6 +423,7 @@ service cloud.firestore {
         || (
           isAuthenticated()
           && resource.data.ownerId == request.auth.uid
+          && request.resource.data.ownerId == resource.data.ownerId
           && isOrgScope(orgId)
         );
       allow delete: if isSuperAdmin(); // super_admin only — admin cleanup via console
@@ -402,6 +434,14 @@ service cloud.firestore {
       let ownerDoc = get(/databases/$(database)/documents/users/$(ownerId)).data;
       return ownerDoc.get('role', null) == 'venue_owner'
         && ownerDoc.get('organizationId', null) == getUserOrgId();
+    }
+
+    // Onboarding is for owners: a team member can't open an organization of
+    // their own next to the one they work for.
+    function isOwnerOrNewAccount() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || (getUserOrgId() != ''
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'venue_owner') == 'venue_owner');
     }
 
     function isManagedVenue(venueId) {
@@ -415,12 +455,12 @@ service cloud.firestore {
       allow get: if isSuperAdmin()
         || (isAuthenticated() && (
           resource == null
-          || resource.data.ownerId == request.auth.uid
+          || (resource.data.ownerId == request.auth.uid && isOwnAccountOn())
           || resource.data.organizationId == getUserOrgId()
         ));
       allow list: if isSuperAdmin()
         || (isAuthenticated() && (
-          resource.data.ownerId == request.auth.uid
+          (resource.data.ownerId == request.auth.uid && isOwnAccountOn())
           || resource.data.organizationId == getUserOrgId()
         ));
       // Create — ownerId must be the caller, the org must be either the
@@ -441,6 +481,7 @@ service cloud.firestore {
           isAuthenticated()
           && request.resource.data.ownerId == request.auth.uid
           && request.resource.data.organizationId == request.auth.uid
+          && isOwnerOrNewAccount()
         )
         || (
           isAuthenticated()
@@ -470,7 +511,14 @@ service cloud.firestore {
           && request.resource.data.ownerId == resource.data.ownerId
         );
       allow delete: if isSuperAdmin()
-        || (resource.data.ownerId == request.auth.uid && can('venues', 8))
+        || (
+          resource.data.ownerId == request.auth.uid
+          && (
+            resource.data.organizationId == request.auth.uid
+            || resource.data.organizationId == getUserOrgId()
+          )
+          && can('venues', 8)
+        )
         || (isManagedVenue(venueId) && can('venues', 8));
     }
 
@@ -490,6 +538,7 @@ service cloud.firestore {
         || (
           can('tables', 4)
           && isVenueInOrg(resource.data.venueId)
+          && staysInPlace()
         );
       allow delete: if isSuperAdmin()
         || (
@@ -516,6 +565,7 @@ service cloud.firestore {
         || (
           can('events', 4)
           && resource.data.organizationId == getUserOrgId()
+          && staysInPlace()
         );
       // ORG-SCOPED delete (stricter than the drafted contract: venue_owner of
       // org A must not delete org B's events — same cross-tenant class as the
@@ -569,6 +619,7 @@ service cloud.firestore {
           isAuthenticated()
           && !resource.data.keys().hasAny(['organizationId'])
           && resource.data.ownerId == request.auth.uid
+          && isOwnAccountOn()
         );
       allow list: if isSuperAdmin()
         || (
@@ -580,6 +631,7 @@ service cloud.firestore {
           isAuthenticated()
           && !resource.data.keys().hasAny(['organizationId'])
           && resource.data.ownerId == request.auth.uid
+          && isOwnAccountOn()
         );
       allow create: if isSuperAdmin()
         || (
@@ -593,17 +645,22 @@ service cloud.firestore {
           !request.resource.data.keys().hasAny(['organizationId'])
           && isAuthenticated()
           && request.resource.data.ownerId == request.auth.uid
+          && isOwnAccountOn()
         );
       allow update: if isSuperAdmin()
         || (
           resource.data.keys().hasAny(['organizationId'])
           && can('floors', 4)
           && resource.data.organizationId == getUserOrgId()
+          && staysInPlace()
         )
         || (
           !resource.data.keys().hasAny(['organizationId'])
           && isAuthenticated()
           && resource.data.ownerId == request.auth.uid
+          && isOwnAccountOn()
+          && request.resource.data.ownerId == resource.data.ownerId
+          && !request.resource.data.keys().hasAny(['organizationId'])
         );
       allow delete: if isSuperAdmin()
         || (
@@ -615,6 +672,7 @@ service cloud.firestore {
           !resource.data.keys().hasAny(['organizationId'])
           && isAuthenticated()
           && resource.data.ownerId == request.auth.uid
+          && isOwnAccountOn()
         );
     }
 
@@ -629,11 +687,13 @@ service cloud.firestore {
         || (
           roleIn(['venue_owner', 'manager', 'hostess', 'staff'])
           && request.resource.data.organizationId == getUserOrgId()
+          && request.resource.data.organizationId != ''
         );
       allow update: if isSuperAdmin()
         || (
           roleIn(['venue_owner', 'manager', 'hostess', 'staff'])
           && resource.data.organizationId == getUserOrgId()
+          && staysInPlace()
         );
       allow delete: if isSuperAdmin()
         || (
@@ -834,11 +894,12 @@ service cloud.firestore {
         || (
           request.resource.data.kind in ['manager', 'hostess', 'staff']
           && request.resource.data.organizationId == getUserOrgId()
+          && request.resource.data.organizationId != ''
           && roleId == request.resource.data.organizationId + ':' + request.resource.data.kind
           && roleIn(['venue_owner', 'manager'])
           && mayChangeVenueBits(0, venueMaskOf(request.resource.data))
         )
-        || (isAuthenticated() && isOwnCustomRole(roleId, request.resource.data));
+        || (isAuthenticated() && request.resource.data.organizationId != '' && isOwnCustomRole(roleId, request.resource.data));
       allow update: if isSuperAdmin()
         || (
           roleIn(['venue_owner', 'manager'])
@@ -883,6 +944,7 @@ service cloud.firestore {
           isAuthenticated()
           && request.resource.data.userId == request.auth.uid
           && request.resource.data.organizationId == getUserOrgId()
+          && request.resource.data.organizationId != ''
           && (
             request.resource.data.venueId == null
             || getVenueOrg(request.resource.data.venueId) == getUserOrgId()

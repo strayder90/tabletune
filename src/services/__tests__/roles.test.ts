@@ -41,7 +41,7 @@ const firebaseInstanceMocks: MockedFirebaseInstance = vi.hoisted(
 vi.mock('firebase/firestore', () => ({
     doc: firestoreModuleMocks.docMock,
     getDoc: firestoreModuleMocks.getDocMock,
-    getDocs: firestoreModuleMocks.getDocsMock,
+    getDocsFromServer: firestoreModuleMocks.getDocsMock,
     setDoc: firestoreModuleMocks.setDocMock,
     addDoc: firestoreModuleMocks.addDocMock,
     updateDoc: firestoreModuleMocks.updateDocMock,

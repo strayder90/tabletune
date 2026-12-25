@@ -6,7 +6,6 @@ import {
     getReservationsByEvent,
     getReservationsByEventWithStatus,
     getReservationsByVenue,
-    getServiceReservationsByVenue,
     getServiceReservations,
     getReservationsByGuest,
     getScheduleReservations,
@@ -56,7 +55,7 @@ vi.mock('@/services/reservation-transactions', () => ({
 vi.mock('firebase/firestore', () => ({
     doc: firestoreModuleMocks.docMock,
     getDoc: firestoreModuleMocks.getDocMock,
-    getDocs: firestoreModuleMocks.getDocsMock,
+    getDocsFromServer: firestoreModuleMocks.getDocsMock,
     limit: vi.fn(),
     setDoc: firestoreModuleMocks.setDocMock,
     addDoc: firestoreModuleMocks.addDocMock,
@@ -104,8 +103,11 @@ describe('reservations service', () => {
         createdBy: 'user-1',
     };
 
-    test('preserves the table conflict message for restaurant creates and updates', async () => {
-        const conflict = new FirestoreServiceError('reservation/table-conflict', 'This table is already reserved during that time.');
+    test.each([
+        ['reservation/table-conflict', 'This table is already reserved during that time.'],
+        ['reservation/capacity', 'Guest count exceeds table capacity'],
+    ])('passes the message of a %s refusal on unchanged for restaurant creates and updates', async (code, message) => {
+        const conflict = new FirestoreServiceError(code, message);
         const input = {organizationId: 'org-1', venueId, guestId, tableId, status: 'confirmed' as const, guestsCount: 2,
             serviceDate: '2026-06-10', startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z',
             createdBy: 'user-1', reservedBy: 'user-1'};
@@ -319,7 +321,9 @@ describe('reservations service', () => {
     });
 
     describe('getReservationsByVenue', () => {
-        test('keeps restaurant bookings separate from event bookings in the venue list', async () => {
+        const created = {start: '2026-06-01', end: '2026-06-30'};
+
+        test('asks for the given days and leaves restaurant bookings out', async () => {
             const bookings = [
                 {id: 'service-1', bookingType: 'service', venueId},
                 {id: 'event-1', eventId, venueId},
@@ -328,11 +332,21 @@ describe('reservations service', () => {
                 docs: bookings.map((booking) => ({id: booking.id, data: () => booking})),
             });
 
-            expect((await getServiceReservationsByVenue(venueId, 'org-1')).map((booking) => booking.id)).toEqual(['service-1']);
-            expect((await getReservationsByVenue(venueId, 'org-1')).map((booking) => booking.id)).toEqual(['event-1']);
+            expect((await getReservationsByVenue(venueId, 'org-1', created)).map((booking) => booking.id)).toEqual(['event-1']);
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', 'org-1');
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('venueId', '==', venueId);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('createdAt', '>=', new Date(2026, 5, 1));
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('createdAt', '<=', new Date(2026, 5, 30, 23, 59, 59, 999));
         });
+
+        test('reads the whole list while the index is not deployed yet', async () => {
+            firestoreModuleMocks.getDocsMock
+                .mockRejectedValueOnce({code: 'failed-precondition', message: 'The query requires an index.'})
+                .mockResolvedValueOnce({docs: [{id: 'event-1', data: () => ({eventId, venueId})}]});
+
+            await expect(getReservationsByVenue(venueId, 'org-1', created)).resolves.toMatchObject([{id: 'event-1'}]);
+        });
+
         test('returns reservations for the venue', async () => {
             const reservations = [
                 {id: 'r1', eventId, venueId, guestId: 'g1', status: 'pending' as ReservationStatus},
@@ -348,7 +362,7 @@ describe('reservations service', () => {
                 })),
             });
 
-            const result = await getReservationsByVenue(venueId);
+            const result = await getReservationsByVenue(venueId, 'org-1', created);
 
             expect(result).toHaveLength(1);
             expect(result[0].id).toBe('r1');
@@ -361,7 +375,7 @@ describe('reservations service', () => {
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
 
-            const result = await getReservationsByVenue(venueId);
+            const result = await getReservationsByVenue(venueId, 'org-1', created);
 
             expect(result).toEqual([]);
         });
@@ -375,7 +389,7 @@ describe('reservations service', () => {
                 message: 'Unavailable.',
             });
 
-            await expect(getReservationsByVenue(venueId)).rejects.toThrow(FirestoreServiceError);
+            await expect(getReservationsByVenue(venueId, 'org-1', created)).rejects.toThrow(FirestoreServiceError);
         });
     });
 

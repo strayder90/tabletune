@@ -1,7 +1,9 @@
-import {useEffect} from 'react';
+import {useEffect, useRef} from 'react';
+import {useQueryClient} from '@tanstack/react-query';
 
 import {initializeAuthState, teardownAuthStateListener} from '@redux/authentication/authenticationActions';
-import {useAppDispatch} from '@redux/hooks';
+import {selectUser} from '@redux/authentication/authenticationSelectors';
+import {useAppDispatch, useAppSelector} from '@redux/hooks';
 
 /**
  * Initializes the Firebase auth state listener at app startup.
@@ -23,6 +25,17 @@ function AuthStateBootstrap(): null {
             teardownAuthStateListener();
         };
     }, [dispatch]);
+
+    // On a shared tablet the next person must not find the guests and bookings that the last one loaded.
+    const queryClient = useQueryClient();
+    const uid = useAppSelector(selectUser)?.uid;
+    const lastUid = useRef(uid);
+
+    useEffect(() => {
+        if (lastUid.current && lastUid.current !== uid) queryClient.clear();
+
+        lastUid.current = uid;
+    }, [uid, queryClient]);
 
     return null;
 }

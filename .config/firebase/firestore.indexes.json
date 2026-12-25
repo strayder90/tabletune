@@ -15,6 +15,15 @@
             "fields": [
                 {"fieldPath": "organizationId", "order": "ASCENDING"},
                 {"fieldPath": "venueId", "order": "ASCENDING"},
+                {"fieldPath": "createdAt", "order": "ASCENDING"}
+            ]
+        },
+        {
+            "collectionGroup": "reservations",
+            "queryScope": "COLLECTION",
+            "fields": [
+                {"fieldPath": "organizationId", "order": "ASCENDING"},
+                {"fieldPath": "venueId", "order": "ASCENDING"},
                 {"fieldPath": "date", "order": "ASCENDING"}
             ]
         },
@@ -284,6 +293,7 @@
         }
     ],
     "fieldOverrides": [
+        {"collectionGroup": "reservationTableLocks", "fieldPath": "entries", "indexes": []},
         {"collectionGroup": "floorMaps", "fieldPath": "structureElements", "indexes": []},
         {"collectionGroup": "floorMaps", "fieldPath": "decorElements", "indexes": []},
         {"collectionGroup": "floorMaps", "fieldPath": "objectOrder", "indexes": []},

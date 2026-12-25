@@ -153,7 +153,7 @@ describe('useAnalyticsData', () => {
         const {result} = renderHook(() => useAnalyticsData(filters, range, scope));
 
         // THEN the service-boundary hooks receive the safe tenant pair
-        expect(hooks.useReservationsByVenue).toHaveBeenCalledWith('venue-1', 'org-1');
+        expect(hooks.useReservationsByVenue).toHaveBeenCalledWith('venue-1', 'org-1', range);
         expect(hooks.useEventsByVenue).toHaveBeenCalledWith('venue-1', 'org-1');
         expect(hooks.useUsersByOrganization).toHaveBeenCalledWith('org-1');
         expect(hooks.useGuestsByOrganization).toHaveBeenCalledWith('org-1');
@@ -195,7 +195,7 @@ describe('useAnalyticsData', () => {
         const {result} = renderHook(() => useAnalyticsData(filters, null, scope));
 
         // THEN every query is passed null inputs and no model is computed
-        expect(hooks.useReservationsByVenue).toHaveBeenCalledWith(null, null);
+        expect(hooks.useReservationsByVenue).toHaveBeenCalledWith(null, null, null);
         expect(hooks.useEventsByVenue).toHaveBeenCalledWith(null, null);
         expect(hooks.useUsersByOrganization).toHaveBeenCalledWith(null);
         expect(hooks.useGuestsByOrganization).toHaveBeenCalledWith(null);
@@ -212,7 +212,7 @@ describe('useAnalyticsData', () => {
         // THEN the page can show its unresolved-tenant state
         expect(result.current.tenantUnresolved).toBe(true);
         expect(result.current.viewModel).toBeNull();
-        expect(hooks.useReservationsByVenue).toHaveBeenCalledWith(null, null);
+        expect(hooks.useReservationsByVenue).toHaveBeenCalledWith(null, null, expect.anything());
     });
 
     test('given a scope different from the active venue, when data loads, then every read and mapper input uses the scope', () => {
@@ -241,7 +241,7 @@ describe('useAnalyticsData', () => {
         const {result} = renderHook(() => useAnalyticsData(filters, range, selectedScope));
 
         // THEN all four payload reads are scoped to the selected venue, not the active one
-        expect(hooks.useReservationsByVenue).toHaveBeenCalledWith('venue-2', 'org-2');
+        expect(hooks.useReservationsByVenue).toHaveBeenCalledWith('venue-2', 'org-2', range);
         expect(hooks.useEventsByVenue).toHaveBeenCalledWith('venue-2', 'org-2');
         expect(hooks.useUsersByOrganization).toHaveBeenCalledWith('org-2');
         expect(hooks.useGuestsByOrganization).toHaveBeenCalledWith('org-2');
