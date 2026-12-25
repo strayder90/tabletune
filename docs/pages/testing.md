@@ -2,7 +2,7 @@
 
 ## CI application checks
 
-The [CI workflow](../../.github/workflows/firebase-hosting-merge.yml) runs the Vitest suite in four `Application UI tests` jobs at the same time, and the Firestore rules, booking transactions and migration scripts in `Firestore rules and scripts`. `End-to-end tests` uses the app in a real browser. `Coverage and quality report` joins the coverage of all Vitest jobs and fails below 90%, for the whole app and for the changed lines. See [CI/CD pipelines](../codebase/02-infrastructure/ci-cd-pipelines.md) for all jobs and [test commands](../guides/test-commands.md) for running them.
+The [CI workflow](../../.github/workflows/firebase-hosting-merge.yml) runs the Vitest suite in six `Application UI tests` jobs at the same time, and the Firestore rules, booking transactions and migration scripts in `Firestore rules and scripts`. Four `End-to-end tests` jobs use the app in a real browser. `Coverage and quality report` joins the coverage of all Vitest jobs and fails below 90%, for the whole app and for the changed lines. See [CI/CD pipelines](../codebase/02-infrastructure/ci-cd-pipelines.md) for all jobs and [test commands](../guides/test-commands.md) for running them.
 
 Deployment requires every check to pass on the triggering commit. Required checks must be selected in repository settings to enforce them before merging.
 

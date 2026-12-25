@@ -53,10 +53,24 @@ export async function submitLogin(page: Page, email: string, password: string): 
     await page.getByRole('button', {name: 'Log In'}).click();
 }
 
+/**
+ * Waits for the dashboard, and until the browser has saved the login and the venue: the one with this id, or any. The app does
+ * that a few milliseconds later. Nobody is that quick, but a test that opens its next page at once would have to log in again.
+ */
+export async function arriveAtWork(page: Page, venueId?: string): Promise<void> {
+    await page.waitForURL('**/dashboard');
+    await page.waitForFunction((expected) => {
+        const saved = (key: string) => JSON.parse(localStorage.getItem(`persist:${key}`) ?? '{}') as Record<string, string | undefined>;
+        const venue = saved('venue').selectedVenueId ?? 'null';
+
+        return saved('authentication').isAuthenticated === 'true' && (expected ? venue.includes(expected) : venue !== 'null');
+    }, venueId);
+}
+
 /** An owner or team member picks the venue to work on once per browser. */
 export async function chooseVenue(page: Page, name = VENUE): Promise<void> {
     await page.getByRole('cell', {name}).click();
-    await page.waitForURL('**/dashboard');
+    await arriveAtWork(page);
 }
 
 export async function signIn(page: Page, {email, password}: Account, venue = VENUE): Promise<void> {
@@ -69,7 +83,7 @@ export async function signIn(page: Page, {email, password}: Account, venue = VEN
 export async function signInMember(page: Page, {email, password}: Account): Promise<void> {
     await page.goto('/');
     await submitLogin(page, email, password);
-    await page.waitForURL('**/dashboard');
+    await arriveAtWork(page);
 }
 
 export async function openMenu(page: Page): Promise<void> {
@@ -94,8 +108,14 @@ export const floorPlan = (page: Page) => page.locator('.konvajs-content');
 
 /** Clicks the first table, which stands in the middle of the room; a floor is always shown centred. */
 export async function clickTheTable(page: Page, outcome: Locator): Promise<void> {
+    let isRepeat = false;
+
     // The floor may still be finding its size when it first appears.
     await expect(async () => {
+        // The last click may have worked after all, only slowly. What it opened now covers the floor.
+        if (isRepeat && await outcome.isVisible()) return;
+
+        isRepeat = true;
         await floorPlan(page).click({timeout: 2_000});
         await expect(outcome).toBeVisible({timeout: 2_000});
     }).toPass({timeout: 20_000});

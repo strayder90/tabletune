@@ -10,10 +10,11 @@ All commands are defined in the root `package.json`. Vitest drives unit and comp
 |---|---|---|
 | `test` | `vitest` | Unit and component tests, watch in TTY |
 | `test:ci` | `vitest --run --maxWorkers=2` | Run the full Vitest suite |
-| `test:ci:part` | `COVERAGE_PART=1 vitest --run --maxWorkers=100%` | Part of the suite with coverage, for example `-- --shard=1/4` |
+| `test:ci:part` | `COVERAGE_PART=1 vitest --run --maxWorkers=100%` | Part of the suite with coverage, for example `-- --shard=1/6` |
 | `test:ci:merge` | `vitest --merge-reports --coverage` | Join the parts in `.vitest/blob` and check the 90% limit |
 | `test:ci:scripts` | `node --test scripts/ci/__tests__/*.test.mjs` | Tests for the CI report scripts |
-| `test:e2e` | `tsc -p e2e && firebase emulators:exec --config firebase.emulators.json --project demo-tabletune --only auth,firestore "playwright test"` | The app in a real browser against local emulators |
+| `test:e2e` | `tsc -p e2e && npm run test:e2e:build && E2E_BUILT=true firebase emulators:exec --config firebase.emulators.json --project demo-tabletune --only auth,firestore "playwright test $E2E_ARGS"` | The built app in a real browser against local emulators. `E2E_ARGS` goes to Playwright |
+| `test:e2e:build` | `VITE_USE_FIREBASE_EMULATORS=true NODE_ENV=development vite build --mode development --logLevel warn --outDir node_modules/.cache/e2e-app` | The app as `test:e2e` uses it: bundled, but still a development build, the only kind that accepts emulators |
 | `test:coverage` | `vitest --coverage` | Coverage run |
 | `test:watch` | `vitest --watch` | Explicit watch mode |
 | `test:rules` | `firebase emulators:exec --project demo-tabletune --only firestore "node scripts/rules-tests/users-rules.test.mjs && node scripts/rules-tests/roles-rules.test.mjs && node scripts/rules-tests/permissions-rules.test.mjs && node scripts/rules-tests/resource-permissions-rules.test.mjs && node scripts/rules-tests/venue-schedule-rules.test.mjs && vitest run --config vitest.emulator.config.ts"` | Five rule suites, then the service tests against the emulator |
@@ -51,7 +52,15 @@ docker compose -f compose.emulators.yml run --rm --build e2e
 ```
 
 This runs the tests with emulators and a browser of their own, also while the local stack is running. Its demo data stays as it
-is. The report and traces of failed tests are in `.playwright/`. In CI the same tests run with `npm run test:e2e`.
+is. The report and traces of failed tests are in `.playwright/`. In CI the same tests run in four parts at
+the same time. To run only some of them, name the spec or any other Playwright option:
+
+```bash
+docker compose -f compose.emulators.yml run --rm --build -e E2E_ARGS=booking e2e
+```
+
+The app is built once before the tests, because the development server sends every page as hundreds of files. The visual UI does
+use that server, so it follows changes in `src/`.
 
 To watch the tests in Playwright's visual UI, start the `playwright-ui` service of the parent `table-tune-docker` Compose file
 (container `playwright_ui`). Its log links to the UI, [localhost:8123](http://localhost:8123), and to the report of the last run
@@ -71,6 +80,9 @@ about noon there, whatever the time of the run. Import `test` and `expect` from 
 
 `e2e/organization.ts` writes this data to the emulators and deletes it after the test. The browser may only reach this machine;
 requests to any other address, such as web fonts, are blocked.
+
+After a login or a change of venue, use `signIn`, `signInMember`, `chooseVenue` or `arriveAtWork` before opening another page. They
+wait until the browser has saved the login; a test that is faster than that has to log in again.
 
 | Spec | Covers |
 |---|---|

@@ -10,6 +10,8 @@ export default defineConfig({
     plugins: [
         react(),
         VitePWA({
+            // The end-to-end tests run a built app. A service worker would answer requests in their place.
+            disable: process.env.VITE_USE_FIREBASE_EMULATORS === 'true',
             registerType: 'prompt',
             injectRegister: 'auto',
             manifest: {
