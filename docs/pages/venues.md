@@ -166,6 +166,8 @@ Changing this preference leaves saved maps untouched. To add an upstairs layout,
   actions, with delete capability)
 - Submitting while `isSubmittingVenue`/`isDeletingVenue` reflects mutation pending flags; failures surface through
   `submitError` with the dialog kept open
+- **Create** and **Save** need a name, an address, a time zone and complete working hours. A name with characters that are not
+  allowed is explained at the field after pressing the button
 
 ## Business Rules
 

@@ -87,6 +87,7 @@ import {ThemeProvider} from '@utils/mui';
 
 import type {Event, GuestProfile, Reservation} from '@/types/firestore';
 import type {GatedProps} from '@modules/floorEditor/__tests__/types';
+import {SLOW_SAVE_MS} from '@/hooks/useLeavableSave';
 import {PermissionAction} from '@/utils/permission';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import type {ReservationFormDialogProps} from '@modules/floorEditor/types';
@@ -314,6 +315,43 @@ describe('ReservationFormDialog', () => {
         };
 
         expect(props.enableEventSelection).toBe(true);
+    });
+
+    test('a save that waits for the connection can be left, and then books nothing and leaves the next form alone', async () => {
+        vi.useFakeTimers({toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true});
+
+        try {
+            let answer: (guestId: string) => void = () => {};
+
+            mockFindOrCreateGuestMutateAsync.mockReturnValue(new Promise<string>((resolve) => {
+                answer = resolve;
+            }));
+            const {rerender} = renderDialog({existingReservation: undefined});
+
+            fillRequiredCreateFields();
+            await selectOption(/Reserved by/, 'Staff User');
+            await clickCreate();
+            await waitFor(() => expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalled());
+            expect(screen.getByRole('button', {name: 'Cancel'})).toBeDisabled();
+
+            act(() => {
+                vi.advanceTimersByTime(SLOW_SAVE_MS);
+            });
+            expect(screen.getByRole('button', {name: 'Saving...'})).toBeDisabled();
+            fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+            expect(mockOnClose).toHaveBeenCalledTimes(1);
+
+            rerender(renderDialogJsx({existingReservation: undefined, open: false}));
+            rerender(renderDialogJsx({existingReservation: undefined}));
+            expect(screen.getByLabelText(/First Name/)).toBeEnabled();
+            expect(screen.getByLabelText(/First Name/)).toHaveValue('');
+
+            await act(async () => answer('guest-001'));
+            expect(mockCreateReservationMutateAsync).not.toHaveBeenCalled();
+            expect(mockOnClose).toHaveBeenCalledTimes(1);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     // ── Seating a guest who is already booked for the event ──

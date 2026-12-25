@@ -3,8 +3,6 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {
     AuthorizationServiceError,
     reauthenticateUser,
-    sendUserPasswordResetEmail,
-    updateUserEmail,
     updateUserPassword,
 } from '@modules/authorization/services/authService';
 
@@ -32,21 +30,6 @@ export interface AccountMutationState {
  */
 export interface ChangePasswordState extends AccountMutationState {
     changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
-}
-
-/**
- * Return shape of `useChangeEmail`.
- *
- * `changeEmail` re-authenticates and updates the Auth email only — the matching
- * Firestore `AppUser.email` write belongs to the caller.
- */
-export interface ChangeEmailState extends AccountMutationState {
-    changeEmail: (currentPassword: string, newEmail: string) => Promise<void>;
-}
-
-/** Return shape of `useSendPasswordResetEmail`. */
-export interface SendPasswordResetEmailState extends AccountMutationState {
-    sendResetEmail: (email: string) => Promise<void>;
 }
 
 /** Normalises any thrown value into the service error the forms render. */
@@ -127,43 +110,4 @@ export function useChangePassword(): ChangePasswordState {
     );
 
     return {changePassword, isPending, error, reset};
-}
-
-/**
- * Changes the signed-in user's email address.
- *
- * Re-authenticates with `currentPassword`, then updates the Auth email
- * immediately (never a verification link). Auth only — this hook never touches
- * Firestore. Failures are stored in `error` and never re-thrown.
- */
-export function useChangeEmail(): ChangeEmailState {
-    const {isPending, error, reset, run} = useAccountMutation();
-
-    const changeEmail = useCallback(
-        (currentPassword: string, newEmail: string): Promise<void> =>
-            run(async (): Promise<void> => {
-                await reauthenticateUser(currentPassword);
-                await updateUserEmail(newEmail);
-            }),
-        [run]
-    );
-
-    return {changeEmail, isPending, error, reset};
-}
-
-/**
- * Sends a password-reset email to the given address.
- *
- * Requires no current session, so it needs no re-authentication. Failures are
- * stored in `error` and never re-thrown.
- */
-export function useSendPasswordResetEmail(): SendPasswordResetEmailState {
-    const {isPending, error, reset, run} = useAccountMutation();
-
-    const sendResetEmail = useCallback(
-        (email: string): Promise<void> => run(() => sendUserPasswordResetEmail(email)),
-        [run]
-    );
-
-    return {sendResetEmail, isPending, error, reset};
 }

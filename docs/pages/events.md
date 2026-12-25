@@ -299,7 +299,6 @@ falls back to the create form instead of opening an empty modal.
 ### Outputs
 
 - Event created with auto-generated ID via `createEvent()`
-- Event + snapshot atomically via `createEventWithSnapshot()` (batch write — see EventFloorMap)
 - Event updates, deletes via standard CRUD
 
 ## Types
@@ -343,10 +342,11 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 2. Events are venue-scoped via `venueId` and org-scoped via `organizationId`. The org id is the **venue owner's uid**
    for an owner *and* for an org-assigned team member, resolved from `useActiveVenue()` — never the signed-in
    operator's own uid, which produced a Firestore "Access denied" on a hard refresh
-3. Creating an event with `createEventWithSnapshot()` automatically captures the current floor map state as an
-   EventFloorMap
-4. The `floorMapSnapshotId` is set after the snapshot is created (batch write ensures atomicity)
-5. Creating an event writes the reference (`events.floorMapSnapshotId` + `eventFloorMaps.originalFloorMapId`) that the
+3. An event uses the live floor: `floorMapSnapshotId` holds the id of the chosen floor map, not of a copy. Later changes to
+   the room and its tables show up in the event, because events and restaurant bookings share the same tables
+4. Older events can point to a stored copy in `eventFloorMaps`. Those are still shown; the app no longer makes new ones
+   (`createEventWithSnapshot()` has no caller)
+5. The reference (`events.floorMapSnapshotId`, for older events `eventFloorMaps.originalFloorMapId`) is what the
    floor-map delete-in-use guard (`deleteFloorMap` in `src/services/floorMaps.ts`) detects — a referenced floor map
    cannot be deleted
 6. `description` defaults to `''` when not provided; `entryPrice` defaults to `0`, `coverImageUrl` to `null`

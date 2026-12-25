@@ -434,6 +434,23 @@ async function main() {
     await allow(owner.firestore().doc('venues/venue-x').update({name: 'Renamed'}), 'the main owner can never be locked out');
 
     // ────────────────────────────────────────────────────────────────────────
+    console.log('\nDeleted accounts');
+    // ────────────────────────────────────────────────────────────────────────
+    // Deleting somebody removes their document, but the login stays.
+    const removed = testEnv.authenticatedContext('user-removed').firestore();
+    const removedDoc = {uid: 'user-removed', role: 'manager', organizationId: ORG_A, venueIds: [VENUE_A], isActive: true};
+
+    await testEnv.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('users/user-removed').set(removedDoc));
+    await allow(getDoc(removed.doc('events/event-a')), 'a team member reads an event before they are deleted');
+    await testEnv.withSecurityRulesDisabled((ctx) => ctx.firestore().doc('users/user-removed').delete());
+    await deny(getDoc(removed.doc('events/event-a')), 'a deleted person reads nothing of the organization');
+    await deny(getDoc(removed.doc(`users/${ADMIN_UID}`)), 'a deleted person reads no colleagues');
+    for (const collection of ['users', 'venues', 'reservations', 'guestProfiles']) {
+        await deny(removed.collection(collection).where('organizationId', '==', ORG_A).get(), `a deleted person lists no ${collection}`);
+    }
+    await deny(removed.doc('users/user-removed').set(removedDoc), 'a deleted person cannot bring their account back');
+
+    // ────────────────────────────────────────────────────────────────────────
     console.log('\nOrganizations and first venues');
     // ────────────────────────────────────────────────────────────────────────
     await deny(
@@ -445,7 +462,17 @@ async function main() {
             {ownerId: 'user-brand-new', organizationId: 'user-brand-new', name: 'First'}),
         'a new owner without an account document creates the first venue',
     );
-    await testEnv.withSecurityRulesDisabled((ctx) => ctx.firestore().doc(`organizations/${OWNER_UID}`).set({ownerId: OWNER_UID, name: 'Org'}));
+    for (const [who, uid] of [['a deleted person', 'user-removed'], ['a team member', MATE_UID], ['a stranger', 'user-brand-new']]) {
+        await deny(
+            testEnv.authenticatedContext(uid).firestore().doc(`organizations/${ORG_A}`).set({ownerId: uid, name: 'Planted'}),
+            `${who} cannot create the missing record of somebody else's organization`,
+        );
+    }
+    await deny(
+        owner.firestore().doc(`organizations/${OWNER_UID}`).set({ownerId: MATE_UID, name: 'Org'}),
+        'an owner cannot create their organization in the name of somebody else',
+    );
+    await allow(owner.firestore().doc(`organizations/${OWNER_UID}`).set({ownerId: OWNER_UID, name: 'Org'}), 'an owner creates their own organization');
     await allow(owner.firestore().doc(`organizations/${OWNER_UID}`).update({name: 'New name'}), 'the owner renames the organization');
     await deny(owner.firestore().doc(`organizations/${OWNER_UID}`).update({ownerId: MATE_UID}), 'the owner cannot hand the organization to somebody else');
 

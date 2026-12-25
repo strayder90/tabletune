@@ -1,0 +1,221 @@
+import {randomUUID} from 'node:crypto';
+
+import {getApps, initializeApp} from 'firebase-admin/app';
+import {getAuth} from 'firebase-admin/auth';
+import {getFirestore, Timestamp, type DocumentData, type Query} from 'firebase-admin/firestore';
+
+import type {CrudPermissionMap, CapabilityMap, EventStatus, ReservationStatus, RoleKind} from '@/types/firestore';
+import {DEFAULT_ROLE_KIND_LABELS, DEFAULT_ROLE_KINDS, DEFAULT_ROLE_MASK_BY_KIND, defaultRoleDocId} from '@modules/permissions/constants/roleCatalog';
+
+const PROJECT = 'demo-tabletune';
+const PASSWORD = 'Only-for-the-emulator-1';
+const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+const HOUR = 60 * 60 * 1000;
+
+export const VENUE = 'Test restaurant';
+const ROOM = {width: 1000, height: 700};
+
+for (const name of ['FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST']) {
+    if (!/^(localhost|127\.0\.0\.1):\d+$/.test(process.env[name] ?? '')) {
+        throw new Error(`${name} does not name a local emulator. Run these tests with "npm run test:e2e".`);
+    }
+}
+
+const app = getApps()[0] ?? initializeApp({projectId: PROJECT});
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+type OrganizationCollection = 'events' | 'floorMaps' | 'guestProfiles' | 'reservations' | 'roles' | 'users' | 'venues';
+
+export interface Account {
+    id: string;
+    email: string;
+    password: string;
+}
+
+interface MemberOptions {
+    firstName?: string;
+    lastName?: string;
+    /** One of the default roles, with the permissions it ships with. */
+    kind?: RoleKind;
+    /** A role of the owner's own making instead. What is not named is not allowed. */
+    custom?: {permissions?: CrudPermissionMap; capabilities?: CapabilityMap};
+    venueIds?: string[];
+    isActive?: boolean;
+}
+
+interface EventOptions {
+    name?: string;
+    status?: EventStatus;
+    /** In hours from now. */
+    startsIn?: number;
+    lasts?: number;
+    venueId?: string;
+    floorId?: string;
+}
+
+interface BookingOptions {
+    status?: ReservationStatus;
+    tableId?: string | null;
+    guestsCount?: number;
+    /** In hours from now. */
+    startsIn?: number;
+    /** Books for this event instead of for the restaurant. */
+    eventId?: string;
+    phoneNumber?: string;
+    /** Id of the team member who took the booking; the owner unless named. */
+    takenBy?: string;
+}
+
+/** An organization of its own for every test: an owner and an open restaurant with one table in the middle of the room. */
+export interface Restaurant extends Account {
+    /** The organization and its owner share one id, as in the app. */
+    organizationId: string;
+    venueId: string;
+    floorId: string;
+    tableId: string;
+    /** The working day of the restaurant. */
+    today: string;
+    /** What the database holds, read past the app and its security rules. */
+    stored: (collection: OrganizationCollection | 'tables') => Promise<DocumentData[]>;
+    addMember: (options?: MemberOptions) => Promise<Account & {roleId: string}>;
+    addVenue: (name: string, options?: {dayToDayBusiness?: boolean}) => Promise<{venueId: string; floorId: string; tableId: string}>;
+    addTable: (label: string, options?: {capacity?: number; positionX?: number; positionY?: number}) => Promise<string>;
+    addEvent: (options?: EventOptions) => Promise<string>;
+    book: (guest: string, options?: BookingOptions) => Promise<string>;
+    /** Deletes everything the test left behind. */
+    close: () => Promise<void>;
+}
+
+/** The venue lives in a time zone where it is about noon now, so that a test never runs into closing time or midnight. */
+function zoneAtNoon(): {timeZone: string; offset: number} {
+    const offset = 12 - new Date().getUTCHours();
+
+    // These names count the other way round: Etc/GMT-5 is five hours ahead of Greenwich.
+    return {offset, timeZone: offset === 0 ? 'UTC' : `Etc/GMT${offset > 0 ? '-' : '+'}${Math.abs(offset)}`};
+}
+
+/** `isNew` leaves only the login, as after signing up: the owner still has to set up everything. */
+export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> {
+    const id = randomUUID();
+    const organizationId = `owner-${id}`;
+    const email = `${id}@tabletune.test`;
+    const {timeZone, offset} = zoneAtNoon();
+    const dates = () => ({createdAt: Timestamp.now(), updatedAt: Timestamp.now()});
+    /** What the clock on the wall of the venue shows, some hours from now. */
+    const wallClock = (hours: number) => new Date(Date.now() + (offset + hours) * HOUR).toISOString().slice(0, 16);
+    const today = wallClock(0).slice(0, 10);
+    const serviceHours = Object.fromEntries(DAYS.map((day) => [day, [{opens: '08:00', closes: '23:00'}]]));
+    const accounts = [organizationId];
+
+    const addVenue: Restaurant['addVenue'] = async (name, {dayToDayBusiness = true} = {}) => {
+        const [venueId, floorId, tableId] = ['venue', 'floor', 'table'].map((kind) => `${kind}-${randomUUID()}`) as [string, string, string];
+        const batch = db.batch();
+
+        batch.set(db.doc(`venues/${venueId}`), {organizationId, name, type: 'restaurant', address: '1 Test Street', ownerId: organizationId,
+            active: true, dayToDayBusiness, timeZone, serviceHours, ...dates()});
+        batch.set(db.doc(`floorMaps/${floorId}`), {organizationId, venueId, name: 'Dining Room', activeMap: true, canvasWidth: ROOM.width,
+            canvasHeight: ROOM.height, gridStep: 20, backgroundColor: '#ffffff', createdBy: organizationId, ...dates()});
+        batch.set(db.doc(`tables/${tableId}`), {venueId, floorMapId: floorId, label: 'T1', capacity: 4, shape: 'square',
+            positionX: ROOM.width / 2 - 60, positionY: ROOM.height / 2 - 60, width: 120, height: 120, rotation: 0, diameter: null, ...dates()});
+        await batch.commit();
+
+        return {venueId, floorId, tableId};
+    };
+
+    await auth.createUser({uid: organizationId, email, password: PASSWORD, emailVerified: true});
+    const {venueId, floorId, tableId} = isNew ? {venueId: '', floorId: '', tableId: ''} : await addVenue(VENUE);
+
+    if (!isNew) {
+        const batch = db.batch();
+
+        batch.set(db.doc(`organizations/${organizationId}`), {name: 'Test group', slug: id, type: 'restaurant', status: 'active', ownerId: organizationId,
+            createdBy: organizationId, trialEndsAt: null, ...dates()});
+        batch.set(db.doc(`users/${organizationId}`), {uid: organizationId, organizationId, firstName: 'Olga', lastName: 'Owner', email, phoneNumber: null,
+            role: 'venue_owner', venueIds: [venueId], isActive: true, createdBy: null, updatedBy: null, ...dates()});
+
+        for (const kind of DEFAULT_ROLE_KINDS) {
+            batch.set(db.doc(`roles/${defaultRoleDocId(organizationId, kind)}`), {organizationId, kind, name: DEFAULT_ROLE_KIND_LABELS[kind], description: '',
+                ...DEFAULT_ROLE_MASK_BY_KIND[kind], createdBy: null, updatedBy: null, ...dates()});
+        }
+        await batch.commit();
+    }
+
+    const scoped = (collection: string): Query => db.collection(collection).where('organizationId', '==', organizationId);
+    const venueIds = async () => (await scoped('venues').get()).docs.map((doc) => doc.id);
+    const tables = async () => (await Promise.all((await venueIds()).map(async (venue) => (await db.collection('tables').where('venueId', '==', venue).get()).docs))).flat();
+
+    return {
+        id: organizationId, email, password: PASSWORD, organizationId, venueId, floorId, tableId, today, addVenue,
+
+        stored: async (collection) => (collection === 'tables' ? await tables() : (await scoped(collection).get()).docs).map((doc) => ({id: doc.id, ...doc.data()})),
+
+        addMember: async ({firstName = 'Mia', lastName = 'Member', kind = 'staff', custom, venueIds: assigned = [venueId], isActive = true} = {}) => {
+            const memberId = `member-${randomUUID()}`;
+            // The app gives everybody added on the Staff page an address under this domain.
+            const member = {id: memberId, email: `${memberId}@luminus.org`, password: PASSWORD};
+            const roleId = custom ? `role-${memberId}` : defaultRoleDocId(organizationId, kind);
+
+            await auth.createUser({uid: memberId, email: member.email, password: PASSWORD, emailVerified: true});
+            accounts.push(memberId);
+
+            if (custom) {
+                await db.doc(`roles/${roleId}`).set({organizationId, name: 'Custom role', description: '', permissions: custom.permissions ?? {},
+                    capabilities: {'dashboard.view': true, ...custom.capabilities}, createdBy: organizationId, updatedBy: null, ...dates()});
+            }
+            await db.doc(`users/${memberId}`).set({uid: memberId, organizationId, firstName, lastName, email: member.email, phoneNumber: null,
+                role: custom ? 'staff' : kind, roleId, venueIds: assigned, isActive, createdBy: organizationId, updatedBy: null, ...dates()});
+
+            return {...member, roleId};
+        },
+
+        addTable: async (label, {capacity = 4, positionX = 80, positionY = 80} = {}) => {
+            const table = db.collection('tables').doc();
+
+            await table.set({venueId, floorMapId: floorId, label, capacity, shape: 'square', positionX, positionY, width: 120, height: 120, rotation: 0,
+                diameter: null, ...dates()});
+
+            return table.id;
+        },
+
+        addEvent: async ({name = 'Jazz night', status = 'confirmed', startsIn = 2, lasts = 4, venueId: at = venueId, floorId: floor = floorId} = {}) => {
+            const event = db.collection('events').doc();
+
+            await event.set({organizationId, venueId: at, name, description: '', startDate: `${wallClock(startsIn)}:00`, endDate: `${wallClock(startsIn + lasts)}:00`,
+                status, category: 'Live Music', entryPrice: 0, coverImageUrl: null, floorMapSnapshotId: floor, ...dates()});
+
+            return event.id;
+        },
+
+        book: async (guest, {status = 'confirmed', tableId: at = tableId, guestsCount = 2, startsIn = 0, eventId, phoneNumber, takenBy = organizationId} = {}) => {
+            const guestId = randomUUID();
+            const reservation = db.collection('reservations').doc();
+            const [firstName, lastName] = guest.split(' ');
+            const startsAt = Date.now() + startsIn * HOUR;
+            const [date, time] = wallClock(startsIn).split('T');
+            const kind = eventId
+                ? {eventId, date, time}
+                : {bookingType: 'service', bookingSource: 'floor', eventId: null, serviceDate: date, startsAt: Timestamp.fromMillis(startsAt),
+                    endsAt: Timestamp.fromMillis(startsAt + 2 * HOUR)};
+
+            await db.doc(`guestProfiles/${guestId}`).set({organizationId, firstName, lastName, email: '', phoneNumber: phoneNumber ?? null, notes: '', tags: [], ...dates()});
+            await reservation.set({...kind, organizationId, venueId, status, guestId, tableId: at, guestsCount, deposit: 0, depositCurrency: '', notes: '',
+                tag: null, reservedBy: takenBy, createdBy: takenBy, ...dates()});
+
+            return reservation.id;
+        },
+
+        close: async () => {
+            const collections = ['events', 'eventFloorMaps', 'floorMaps', 'guestProfiles', 'reservations', 'reservationTableLocks', 'activity_logs', 'users', 'roles'];
+            const found = await Promise.all([tables(), ...collections.map(async (collection) => (await scoped(collection).get()).docs)]);
+            const members = (await scoped('users').get()).docs.map((doc) => doc.id);
+            const venues = (await scoped('venues').get()).docs;
+            const writer = db.bulkWriter();
+
+            for (const doc of [...found.flat(), ...venues]) void writer.delete(doc.ref);
+            void writer.delete(db.doc(`organizations/${organizationId}`));
+            await writer.close();
+            await auth.deleteUsers([...new Set([...accounts, ...members])]);
+        },
+    };
+}

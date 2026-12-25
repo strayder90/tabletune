@@ -105,9 +105,12 @@ function CreateVenueDialog({
         helperText: errors[name]?.message,
     });
 
-    const formIsValid = createVenueSchema.safeParse(watch()).success;
+    const values = watch();
+    // A wrong name is explained when the form is submitted. The time zone and the hours say at once what is wrong with them.
+    const canSubmit = Boolean(values.name.trim() && values.address.trim())
+        && !createVenueSchema.safeParse(values).error?.issues.some(({path}) => path[0] !== 'name');
     const missingDefaults = Boolean(venue && (resolveVenueTimeZone(venue.timeZone).isFallback || !venue.serviceHours));
-    const saveDisabled = isEditMode ? (!isDirty && !missingDefaults) || !formIsValid || isSubmitting : !formIsValid || isSubmitting;
+    const saveDisabled = isSubmitting || !canSubmit || (isEditMode && !isDirty && !missingDefaults);
 
     return (
         <>

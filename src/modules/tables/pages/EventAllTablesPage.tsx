@@ -79,6 +79,7 @@ function StatCard({icon, value, title, subtitle, color, glowColor, isActive, onC
 
     return (
         <Box
+            data-testid={`table-count-${title.toLowerCase()}`}
             onClick={onClick}
             sx={{
                 flex: 1, p: {xs: 0.6, sm: 1.75}, borderRadius: {xs: 1.5, sm: 2.5},

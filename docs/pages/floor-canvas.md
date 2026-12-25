@@ -3,12 +3,12 @@
 How floor plans are drawn and edited today. The canvas is shared by the venue editor, the event floor, the restaurant
 floor and the table maps, so a visual change shows on all of them. Code: `src/modules/floorEditor/`.
 
-The editor uses `react-konva` to draw a grid and table shapes alongside a library and properties panel. The venue editor edits live `floorMaps` and `tables` documents. Event floor views use the event snapshot for operational display. Table status is derived from reservations and refreshed by polling.
+The editor uses `react-konva` to draw a grid and table shapes alongside a library and properties panel. The venue editor edits live `floorMaps` and `tables` documents. Event floor views show the live floor too; only older events have a stored copy (snapshot) of their own. Table status is derived from reservations and refreshed by polling.
 
 ```mermaid
 flowchart LR
   F["Floor Map"] --> T["Tables"]
-  F --> S["Event Floor Map Snapshot"]
+  F --> S["Event floor (older events: stored snapshot)"]
   E["Event"] --> S
   S --> C["Canvas Data JSON"]
   T --> C
@@ -91,8 +91,8 @@ Properties provides top-left, top-centre, top-right and centre label positions, 
 use solid borders. The table picker scrolls with the sidebar.
 
 Zones group tables for display and do not change individual reservations. Operational floor maps and the dashboard
-preview render zone boundaries. New event snapshots capture table IDs with the zone assignments so their layouts
-remain consistent with the event. Older snapshots without table IDs use the existing floor resolution. JSON export
+preview render zone boundaries. The app no longer makes event snapshots. Stored ones that hold table IDs keep
+their own layout; those without use the existing floor resolution. JSON export
 uses table indexes for zone references and import remaps them to the new table IDs.
 
 Decorations are stored in the optional `decorElements` array on the floor document. Existing floors without it remain
@@ -206,7 +206,7 @@ where an operational view resolves the original floor.
 1. **Entry point:** `floor-maps/floors/:floorMapId/edit` renders `VenueFloorEditorPage`; `operations/events/:eventId/floors/:floorId` renders `EventFloorPage`.
 2. **Components:** `FloorEditorShell`, `EditorCanvas`, `FloorCanvas`, `GridLayer`, `TableLayer`, `TableShape`, `LibrarySidebar`, `PropertiesPanel`, `StatusBar`, `FloorEditorTopBar`, `ReservationFormDialog`.
 3. **Hooks / state:** `useFloorDraft` stages edits in memory and supports undo/redo before saving. `useFloorPersistence` checks permissions, writes a whole draft in one commit and imports files. `useCanvasZoom`, `useSelection` and `useContainerSize` manage canvas interaction. Query keys include `floorMapKeys` and `tableKeys`.
-4. **Services called:** `src/services/floorMaps.ts`, `src/services/tables.ts`, `src/services/eventFloorMaps.ts` (`createEventWithSnapshot`), `src/services/events.ts`, `src/services/reservations.ts`, `src/services/guests.ts` (`findOrCreateGuest`).
+4. **Services called:** `src/services/floorMaps.ts`, `src/services/tables.ts`, `src/services/eventFloorMaps.ts` (reads the snapshots of older events), `src/services/events.ts`, `src/services/reservations.ts`, `src/services/guests.ts` (`findOrCreateGuest`).
 5. **Collections accessed:** `floorMaps`, `tables`, `events`, `eventFloorMaps`, `reservations`, `guestProfiles`.
 6. **Authorization checks:** Venue editor requires `floors:UPDATE`; `EventFloorPage` requires `events:READ`; preview surfaces use `floorPreview.view` through `Can`.
 7. **Save behaviour:** Edits appear immediately in the local draft. Save compares the draft with the floor it started from (`utils/floorPlanChanges.ts`) and writes only the difference, in one atomic commit (`saveFloorPlan`). Either everything is saved or nothing is, so a failed save leaves the draft intact to correct and save again. Fields changed elsewhere since the draft began are left alone unless the draft changed them too. Discard restores the last loaded state. Deletion is refused when a reservation references the table.
@@ -216,8 +216,8 @@ where an operational view resolves the original floor.
 
 ## Good to know
 
-- `createEventWithSnapshot` serializes canvas metadata and table geometry into `canvasData`; `originalFloorMapVersion` uses `Date.now()`, not a version counter.
-- Snapshots are immutable (`update: false` in rules); a new snapshot is created instead of editing one.
+- `createEventWithSnapshot`, which nothing calls at the moment, serializes canvas metadata and table geometry into `canvasData`; `originalFloorMapVersion` uses `Date.now()`, not a version counter.
+- Stored snapshots are immutable (`update: false` in rules).
 - "Real-time" status is opt-in 30-second polling, not `onSnapshot`.
 - The venue editor supports table placement, drag, resize and rotation handles, numeric properties, snapping, preview, zones, multi-select, groups, locks, layers and keyboard shortcuts.
 - **JSON** import and export use a versioned TableTune file. Export validates the file before download. Import accepts versions 1 and 2, checks size (1 MB), geometry, unique labels and grid density, and says where a damaged file is wrong or that it needs a newer app. It creates a new inactive floor in one commit and gives every table, structure, decoration and group a new ID, keeping their relationships, look and layer order. Unknown fields are refused, so reservations, guests and ownership IDs can never come in. Import requires floor and table creation permissions. When a change makes the file unreadable for older apps, raise `FILE_VERSION` and add an upgrade step in `floorPlanFile.ts`.

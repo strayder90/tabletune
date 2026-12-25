@@ -206,7 +206,8 @@ from reassignment. **But the create path has no such protection**, and create is
 
 - Collection `organizations/{orgId}` with `ownerId` (and legacy guid-derived ids). Single-owner orgs use
   `ownerId == request.auth.uid` and the owner's `users` doc carries `organizationId == <org>`.
-- **Create**: `allow create: if isSuperAdmin() || (isAuthenticated() && request.resource.data.ownerId == request.auth.uid)`
+- **Create**: a signed-in user, only with `orgId == request.auth.uid` and `ownerId == request.auth.uid`, or a super admin.
+  Nobody can create the missing record of somebody else's organization
   — the **onboarding/owner-registration path** (intended; this is how a new owner bootstraps their own org).
 - **Update**: org-scoped to owner `ownerId == uid` + `isOrgScope(orgId)`.
 - **Delete**: `isSuperAdmin()` only.

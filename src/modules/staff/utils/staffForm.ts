@@ -1,8 +1,9 @@
 import type {CreateStaffInput, StaffMember} from '@modules/staff/types';
 import {normalizePhoneNumber} from '@modules/staff/utils/phoneNumber';
 import {getRoleKey, toRoleAssignment} from '@modules/staff/utils/staffRole';
+import {TEAM_EMAIL_DOMAIN} from '@utils/roleUtils';
 
-const EMAIL_DOMAIN = '@luminus.org';
+const USERNAME = /^[a-zA-Z0-9._%+-]+$/;
 
 export interface StaffFormState {
     firstName: string;
@@ -30,11 +31,10 @@ export const INITIAL_STAFF_FORM: StaffFormState = {
 };
 
 // Fields compared for edit-mode dirty detection.
-// Password intentionally excluded — not rendered in edit mode.
+// Password and email intentionally excluded: an edit can change neither.
 export const EDIT_DIRTY_FIELDS: ReadonlyArray<keyof StaffFormState> = [
     'firstName',
     'lastName',
-    'email',
     'phoneNumber',
     'role',
     'venueIds',
@@ -81,13 +81,13 @@ export function validateForm(state: StaffFormState, isEditMode: boolean): StaffF
         errors.lastName = 'Last name is required';
     }
 
-    if (!state.email.trim()) {
-        errors.email = 'Email is required';
-    } else if (!/^[a-zA-Z0-9._%+-]+$/.test(state.email.trim())) {
-        errors.email = 'Please enter a valid email username';
-    }
-
     if (!isEditMode) {
+        if (!state.email.trim()) {
+            errors.email = 'Email is required';
+        } else if (!USERNAME.test(state.email.trim())) {
+            errors.email = 'Please enter a valid email username';
+        }
+
         if (!state.password) {
             errors.password = 'Password is required';
         } else if (state.password.length < 8) {
@@ -110,7 +110,7 @@ export function toStaffFormState(staff: StaffMember): StaffFormState {
     return {
         firstName: staff.firstName,
         lastName: staff.lastName,
-        email: staff.email.replace(EMAIL_DOMAIN, ''),
+        email: staff.email,
         password: '',
         phoneNumber: staff.phoneNumber ?? '',
         role: getRoleKey(staff),
@@ -124,7 +124,7 @@ export function toCreateStaffInput(form: StaffFormState): CreateStaffInput {
     return {
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
-        email: `${form.email.trim()}${EMAIL_DOMAIN}`,
+        email: form.email.includes('@') ? form.email : `${form.email.trim()}${TEAM_EMAIL_DOMAIN}`,
         password: form.password,
         phoneNumber: normalizePhoneNumber(form.phoneNumber),
         ...toRoleAssignment(form.role),

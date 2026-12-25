@@ -207,7 +207,8 @@ describe('CreateVenueDialog', () => {
     });
 
     test('shows validation error on submit attempt, not on blur', async () => {
-        renderDialog();
+        const onSubmit = vi.fn();
+        renderDialog({onSubmit});
 
         const nameInput = screen.getByRole('textbox', {name: /venue name/i});
         fireEvent.change(nameInput, {target: {value: "Dave's Place"}});
@@ -215,14 +216,12 @@ describe('CreateVenueDialog', () => {
 
         // Blur should NOT trigger validation errors (mode: onSubmit default)
         expect(screen.queryByText('Only letters, numbers, and spaces allowed')).not.toBeInTheDocument();
-        expect(screen.getByRole('button', {name: /^create$/i})).toBeDisabled();
+        fireEvent.change(screen.getByRole('textbox', {name: /address/i}), {target: {value: '123 Main Street'}});
 
-        // Force form submit to trigger validation
-        const form = nameInput.closest('form')!;
-        fireEvent.submit(form);
+        fireEvent.click(screen.getByRole('button', {name: /^create$/i}));
 
         expect(await screen.findByText('Only letters, numbers, and spaces allowed')).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: /^create$/i})).toBeDisabled();
+        expect(onSubmit).not.toHaveBeenCalled();
     });
 
     test('active switch toggles its value', () => {

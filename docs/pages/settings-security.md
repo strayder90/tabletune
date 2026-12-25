@@ -47,18 +47,7 @@ The password action reaches `authService` **only** through the shared `@/hooks/a
 cross-module exception — see `.ai/rules/module-rules.md`). The hook never rejects: it stores a mapped
 `AuthorizationServiceError` in `error`, which the form renders inline. This page performs no Firestore write.
 
-### Retained credential code
-
-The following files stay in the repository, with their own tests passing unchanged, as reusable credential code:
-
-- `ChangeEmailForm.tsx`, `PasswordResetSection.tsx` and their styles/types.
-- `useChangeEmailForm.ts`, `useSendPasswordReset.ts`, `changeEmailSchema.ts`.
-- The `useChangeEmail` / `useSendPasswordResetEmail` bridges in `@/hooks/account.hooks` and the `useUpdateUser`
-  Firestore-mirror hook.
-
-This mirrors the existing `SecurityCard` precedent documented in [Settings hub](settings.md): the code is kept for
-future reuse while its render is removed. None of these units is imported or rendered by `SecuritySettingsPage`, and none
-of their states or alerts are outputs of this page.
+The address somebody signs in with can't be changed in the app, here or on the Staff page.
 
 ### Dependencies
 

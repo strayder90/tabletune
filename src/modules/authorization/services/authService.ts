@@ -3,10 +3,8 @@ import {
     EmailAuthProvider,
     onAuthStateChanged,
     reauthenticateWithCredential,
-    sendPasswordResetEmail,
     signInWithEmailAndPassword,
     signOut,
-    updateEmail,
     updatePassword,
 } from 'firebase/auth';
 import {doc, setDoc, serverTimestamp} from 'firebase/firestore';
@@ -119,7 +117,7 @@ export function mapFirebaseUserToAuthUser(user: User): AuthUser {
 /**
  * Re-authenticates the signed-in user with their current password.
  *
- * `updatePassword` / `updateEmail` require a recent login, so the Security
+ * `updatePassword` requires a recent login, so the Security
  * surface calls this first and retries the mutation once it succeeds. The
  * password is used for the call only — it is never stored.
  *
@@ -158,40 +156,6 @@ export async function updateUserPassword(newPassword: string): Promise<void> {
 
     try {
         await updatePassword(currentUser, newPassword);
-    } catch (error: unknown) {
-        throw mapToAuthorizationServiceError(error);
-    }
-}
-
-/**
- * Updates the signed-in user's email address in Firebase Auth.
- *
- * This is the immediate `updateEmail` mechanism (never
- * `verifyBeforeUpdateEmail`). It touches Auth only — the matching Firestore
- * `AppUser.email` write is a separate, caller-owned step.
- *
- * Throws a mapped `AuthorizationServiceError` with code
- * `'auth/not-authenticated'` when there is no signed-in user.
- */
-export async function updateUserEmail(newEmail: string): Promise<void> {
-    const currentUser: User = requireCurrentUser();
-
-    try {
-        await updateEmail(currentUser, newEmail);
-    } catch (error: unknown) {
-        throw mapToAuthorizationServiceError(error);
-    }
-}
-
-/**
- * Sends a password-reset email to the given address.
- *
- * Works for the signed-in account and (when called with any address) for a
- * logged-out recovery flow. Requires no current user.
- */
-export async function sendUserPasswordResetEmail(email: string): Promise<void> {
-    try {
-        await sendPasswordResetEmail(auth, email);
     } catch (error: unknown) {
         throw mapToAuthorizationServiceError(error);
     }

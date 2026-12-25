@@ -157,7 +157,8 @@ date picker or day arrows. Event queries remain unfiltered by work date.
 ## Booking editor
 
 The editor and the event `ReservationFormDialog` share their parts: `FormDialog`, `GuestContactFields`,
-`ReservationTagField`, `ReservationDialogDetail` (table or wait list under the title) and `EntityFormActions`.
+`ReservationTagField`, `ReservationDialogDetail` (table or wait list under the title) and `EntityFormActions`. Both can be left while a
+save waits for the connection; see [Reservations](reservations.md#leaving-a-form-that-waits-for-the-connection).
 
 The compact editor pairs Work date with Guests at equal widths directly above Starts and Ends. Floor and schedule
 edits pair Status with Reserved by. Floor status offers Free, Reserved and Occupied, saving completed, confirmed and checked-in respectively.

@@ -178,9 +178,9 @@ src/
 │   │   └── types.ts
 │   ├── settings/               # Settings hub + self-service sub-pages (routes: /admin/settings{,/account,/security,/general}; 3-card catalogue + 8 parked entries)
 │   │   ├── constants/          # settingsCategories (3 active + 8 commented/parked), preferencesOptions, accountLabels
-│   │   ├── components/         # SettingsCard, SecurityCard (kept, not rendered), SettingsPanel, AccountProfileForm, AccountOverviewCard, ChangePasswordForm, ChangeEmailForm, PasswordResetSection, GeneralPreferencesForm, PreferenceSelect, TimezonePreference
-│   │   ├── forms/              # account / changePassword / changeEmail / generalPreferences (Zod 4)
-│   │   ├── hooks/              # useAccountForm, useChangePasswordForm, useChangeEmailForm, useSendPasswordReset, useGeneralPreferencesForm
+│   │   ├── components/         # SettingsCard, SecurityCard (kept, not rendered), SettingsPanel, AccountProfileForm, AccountOverviewCard, ChangePasswordForm, GeneralPreferencesForm, PreferenceSelect, TimezonePreference
+│   │   ├── forms/              # account / changePassword / generalPreferences (Zod 4)
+│   │   ├── hooks/              # useAccountForm, useChangePasswordForm, useGeneralPreferencesForm
 │   │   ├── pages/              # SettingsPage + AccountSettingsPage, SecuritySettingsPage, GeneralSettingsPage
 │   │   ├── styles/             # accent resolution + shared card/chip/field/section styles
 │   │   ├── utils/              # settingsGates, authErrorMapping, profileDisplay, resolveUserPreferences, submitErrorMessage

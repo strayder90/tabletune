@@ -1,0 +1,55 @@
+import type {Page} from '@playwright/test';
+
+import {expect, fillInGuest, openTheTable, signIn, signInMember, test} from './restaurant';
+
+const column = (page: Page, table: string) => page.getByRole('group', {name: `${table} schedule`});
+
+test('a guest added in the scheduler waits there until somebody gives them a table', async ({page, restaurant}) => {
+    await signInMember(page, await restaurant.addMember({kind: 'hostess'}));
+    await page.goto('/operations/schedule');
+    await expect(column(page, 'T1')).toBeVisible();
+    await page.getByRole('button', {name: 'Add Reservation'}).click();
+    const form = page.getByRole('dialog', {name: 'Add to Wait List'});
+
+    await fillInGuest(form, 'Ada');
+    await form.getByRole('spinbutton', {name: 'Guests'}).fill('3');
+    await form.getByRole('button', {name: 'Create'}).click();
+    await expect(page.getByText('Reservation created.')).toBeVisible();
+    await expect(column(page, 'T1').getByRole('button')).toHaveCount(0);
+
+    await page.getByRole('button', {name: 'Assign reservations'}).click();
+    await page.getByRole('dialog', {name: 'Assign reservations'}).getByRole('button', {name: /^Ada Guest - .* - 3 guests$/}).click();
+    await page.getByRole('dialog', {name: 'Reservation Details'}).getByRole('button', {name: 'Assign table'}).click();
+    await openTheTable(page);
+    await page.getByRole('dialog', {name: 'Assign Table'}).getByRole('button', {name: 'Assign'}).click();
+    await expect(page.getByText('Table assigned.')).toBeVisible();
+    expect(await restaurant.stored('reservations')).toEqual([expect.objectContaining({
+        bookingType: 'service', serviceDate: restaurant.today, guestsCount: 3, status: 'confirmed', tableId: restaurant.tableId,
+    })]);
+
+    await page.goto('/operations/schedule');
+    await expect(column(page, 'T1').getByRole('button', {name: /^Ada Guest, 3 guests/})).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Assign reservations'})).toHaveCount(0);
+});
+
+test('every day of the scheduler shows its own bookings and totals', async ({page, restaurant}) => {
+    await restaurant.addTable('T2');
+    await restaurant.book('Ada Guest');
+    await restaurant.book('Tom Tomorrow', {startsIn: 24, guestsCount: 4});
+    await signIn(page, restaurant);
+    await page.goto('/operations/schedule');
+    await expect(column(page, 'T1').getByRole('button')).toHaveCount(1);
+    await expect(column(page, 'T1').getByRole('button', {name: /Ada Guest/})).toBeVisible();
+    await expect(column(page, 'T2').getByRole('button')).toHaveCount(0);
+    await expect(page.getByRole('button', {name: 'Total Guests 2'})).toBeVisible();
+
+    await page.getByRole('button', {name: 'Next period'}).click();
+    await expect(column(page, 'T1').getByRole('button', {name: /Tom Tomorrow/})).toBeVisible();
+    await expect(column(page, 'T1').getByRole('button')).toHaveCount(1);
+    await expect(page.getByRole('button', {name: 'Total Guests 4'})).toBeVisible();
+
+    await page.getByRole('button', {name: 'Today', exact: true}).click();
+    await expect(column(page, 'T1').getByRole('button', {name: /Ada Guest/})).toBeVisible();
+    await page.getByRole('textbox', {name: 'Search guest name...'}).fill('tom');
+    await expect(page.getByText('0 matching reservations')).toBeVisible();
+});

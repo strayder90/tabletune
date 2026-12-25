@@ -94,7 +94,8 @@ function CreateStaffDialog({
                     </Grid>
                 </Grid>
 
-                <FormField label='Email' Icon={EmailOutlined} required {...textField('email')} />
+                <FormField label='Email' Icon={EmailOutlined} required {...textField('email')}
+                    {...(isEditMode ? {disabled: true, helperText: 'This is the login address. It can\'t be changed here.'} : {})} />
 
                 {!isEditMode && (
                     // Inside a form, browsers would otherwise offer the signed-in user's own password.

@@ -44,7 +44,7 @@ function EventCard({
     const StatusIcon = STATUS_ICONS[event.status];
 
     return (
-        <CardFrame accentColor={statusColor} onClick={onClick}>
+        <CardFrame accentColor={statusColor} onClick={onClick} testId='event-card'>
             <Stack direction='row' spacing={1.75}>
                 <Stack
                     data-testid='event-date-block'

@@ -1,15 +1,12 @@
 import type {Page} from '@playwright/test';
 
-import {expect, openTheTable, signIn, test, type Restaurant} from './restaurant';
+import {expect, fillInGuest, openTheTable, signIn, test, type Restaurant} from './restaurant';
 
 /** Opens the booking form of the table by clicking it on the floor, and fills in a new guest. */
 async function startBooking(page: Page, firstName: string): Promise<void> {
     await page.goto('/operations/reservations/floor');
     await openTheTable(page);
-    const form = page.getByRole('dialog');
-
-    await form.getByRole('textbox', {name: 'First Name'}).fill(firstName);
-    await form.getByRole('textbox', {name: 'Last Name'}).fill('Guest');
+    await fillInGuest(page.getByRole('dialog'), firstName);
 }
 
 const save = (page: Page) => page.getByRole('dialog').getByRole('button', {name: 'Create'}).click();
@@ -26,9 +23,7 @@ test('a table booked on the floor shows up in the list of reservations', async (
     await expect(page.getByRole('row', {name: /Ada Guest.*Olga Owner.*Pending/})).toHaveCount(1);
 });
 
-test('two hosts cannot give the same table away at the same time', async ({page, browser, restaurant}) => {
-    const other = await (await browser.newContext()).newPage();
-
+test('two hosts cannot give the same table away at the same time', async ({page, secondDevice: other, restaurant}) => {
     // Both forms are open before either is saved, so neither host can know about the other.
     await signIn(page, restaurant);
     await signIn(other, restaurant);

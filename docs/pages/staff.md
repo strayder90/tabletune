@@ -79,8 +79,8 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 - `useCreateUserAccount()` — creates a Firebase Auth account AND the matching user document at `users/<authUid>`
   (password travels via Identity Toolkit REST, never persisted). The create payload writes the **resolved**
   `organizationId`, and the submit is a **no-op when no org has resolved** — see Business Rule 4
-- `useUpdateUser()` — updates user fields (firstName, lastName, email, phoneNumber, role, venueIds, isActive)
-- `useDeleteUser()` — deletes user document by ID
+- `useUpdateUser()` — updates user fields (firstName, lastName, phoneNumber, role, venueIds, isActive)
+- `useDeleteUser()` — deletes user document by ID; the login itself stays (rule 11)
 
 ### Dependencies
 
@@ -207,7 +207,7 @@ shell. Page-specific header values:
   only when editing an owner. Enter submits the form when the main button is enabled
 - **Fields (create mode):** First Name, Last Name, Email (`@luminus.org` suffix), Password (min 8 chars), Phone Number
   (optional, left of Role in the same two-column Grid row), Role, Venues (stacked multi-select rows), Active toggle
-- **Fields (edit mode):** Same minus Password — not changeable via this form. Phone Number pre-fills from
+- **Fields (edit mode):** Same minus Password. Email shows the full login address and can't be changed (rule 6). Phone Number pre-fills from
   `staff.phoneNumber ?? ''`; clearing it writes `null`. Neither a `null` nor a missing legacy value renders the text
   "null".
 - **Phone Number contract:** label `Phone Number`, placeholder `Enter number...`, `type='tel'`, `size='small'`,
@@ -229,8 +229,8 @@ shell. Page-specific header values:
 - **Actions (edit):** \[Delete\] \[Cancel\] \[Save\]. `EntityFormActions`: 44px buttons with icons and a gradient main
   action; equal widths on phones, right-aligned from `sm` up
 - **Save dirty-gating (edit):** Save disabled until a field changes — manual snapshot dirty-gate (`computeEditDirty`,
-  snapshot captured on open vs current form). Password excluded — not rendered in edit mode (prevents permanent-dirty
-  regression). `EDIT_DIRTY_FIELDS` includes Phone Number: a phone-only change enables Save, reverting it re-disables
+  snapshot captured on open vs current form). Password and Email are left out: an edit can change
+  neither. `EDIT_DIRTY_FIELDS` includes Phone Number: a phone-only change enables Save, reverting it re-disables
   Save, and clearing a stored number is a real change. A refetch producing a new `staff` object with the same id does not
   repopulate or reset the in-progress phone edit. Reverting a change back to the original re-disables Save.
   Validation still runs on submit (format errors surface once Save is enabled). There is no Edit Reset control;
@@ -272,7 +272,8 @@ shell. Page-specific header values:
      `/floor-maps` and `/operations/events` (see [Floor Maps](floor-maps.md) and [Events](events.md)); the rule here is
      why `StaffPage` was never affected.
 5. `venue_owner` role excluded from staff creation — system-level, assigned via onboarding
-6. Email auto-composed as `username@luminus.org`
+6. Email auto-composed as `username@luminus.org` (`TEAM_EMAIL_DOMAIN` in `@utils/roleUtils`) for people added here. It is the
+   address they sign in with, and only a server could change that login, so an edit shows it read-only and never writes it
 7. Users created via onboarding (Step 3, on `/onboarding`) do NOT navigate away — stay on the wizard
 8. Edit/delete available from `/admin/staff` page only
 9. **Org-scoped role resolution follows the same org:** `useRoles(resolvedOrgId)` supplies the default-role doc written
@@ -281,6 +282,11 @@ shell. Page-specific header values:
    (`string | null`) to both create and update DTOs. Blank/invalid input becomes `null` silently; valid 7–15-digit
    notation keeps its trimmed original formatting. No field error, no extra permission, and no staff
    table/card/details display is added.
+11. **Deleting removes the profile, not the login:** only a server or the Firebase console can delete the login itself. Somebody
+   who still signs in with a `@luminus.org` address but has no profile sees "Your account was removed" with a Log Out button on
+   every page (`RemovedAccountGuard`). Without it they would count as a new owner and be asked to set up a venue. An owner
+   whose own login is under that domain needs a profile first. Adding a deleted person again needs a new address, because the
+   old login still exists; turning somebody off instead can be undone
 
 ## Edge Cases
 

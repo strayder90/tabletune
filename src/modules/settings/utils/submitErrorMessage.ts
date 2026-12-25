@@ -18,16 +18,6 @@ export const SUBMIT_ERROR_FALLBACK_MESSAGE: string = 'Something went wrong. Plea
 export const PROFILE_WRITE_ERROR_MESSAGE: string = 'We could not save your changes. Please try again.';
 
 /**
- * Partial-success copy for the change-email mirror write.
- *
- * The Auth address DID change before the Firestore mirror ran, so the message
- * must say so — and must not echo the raw service message (which carries the
- * uid) — rather than silently disagree with the credential.
- */
-export const EMAIL_MIRROR_ERROR_MESSAGE: string =
-    'Your sign-in email was changed, but we could not update your profile. Please try again.';
-
-/**
  * Normalises a rejected mutation into the message a settings form renders.
  *
  * Accepts the two shapes the service layer can produce — a thrown `Error`

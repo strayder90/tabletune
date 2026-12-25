@@ -147,7 +147,8 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 - One venue can be a restaurant by day and an event by night on **one floor**: both kinds block the same tables.
   Checked-in guests keep a table until it is freed, others for 2 hours (`getTableRelease()`). A confirmed event
   runs by its own times (`utils/operations.ts`), never by a flag; the tabs follow the clock (`useOperationsTab()`).
-- `eventFloorMaps` are immutable snapshots taken when an event is created.
+- An event uses the live floor: `floorMapSnapshotId` holds the floor map's id. `eventFloorMaps` are immutable copies that
+  only older events have; the app makes no new ones.
 - Draft events are filtered by surface and event permission. Use `useEventVisibility()` and `utils/eventVisibility.ts`.
 - Service dates are in the venue's time zone and may cross midnight. "Today" on
   a restaurant page is `getCurrentWorkDate()`: the working day until closing. Use `utils/venue-time.ts`, not raw `Date` maths.

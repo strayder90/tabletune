@@ -5,7 +5,6 @@ import type {SvgIconProps} from '@mui/material';
 import type {AppUser, CrudResourceKey, Organization} from '@/types/firestore';
 import type {PermissionActionValue, PermissionExpression} from '@/utils/permission';
 import type {AccountFormValues} from '@modules/settings/forms/accountSchema';
-import type {ChangeEmailFormValues} from '@modules/settings/forms/changeEmailSchema';
 import type {ChangePasswordFormValues} from '@modules/settings/forms/changePasswordSchema';
 import type {GeneralPreferencesFormValues} from '@modules/settings/forms/generalPreferencesSchema';
 
@@ -121,16 +120,6 @@ export interface AccountOverviewCardProps {
     venueNames?: readonly string[];
 }
 
-/** The change-email surface — needs the profile for `updatedBy` and the mirror write. */
-export interface ChangeEmailFormProps {
-    user: AppUser;
-}
-
-/** The password-reset surface — sends to the account's own address. */
-export interface PasswordResetSectionProps {
-    email: string;
-}
-
 /** The searchable timezone field of the General page. */
 export interface TimezonePreferenceProps {
     value: string;
@@ -167,7 +156,7 @@ export interface SettingsFormSubmission<TValues extends FieldValues> {
 }
 
 /**
- * Submit surface of the account-security hooks (password / email).
+ * Submit surface of the account-security hooks (password).
  *
  * `authFieldError` additionally attributes an auth failure to the input the user
  * must fix (`null` while there is no failure, so the caller can render field
@@ -176,16 +165,6 @@ export interface SettingsFormSubmission<TValues extends FieldValues> {
 export interface SecurityFormSubmission<TValues extends FieldValues> extends SettingsFormSubmission<TValues> {
     authFieldError: AuthFieldError | null;
 }
-
-/**
- * Lifecycle of the change-email Firestore mirror write.
- *
- * An email change is TWO writes; the mirror only starts once the Auth mutation
- * has SETTLED. `isSaved` is derived from this explicit `'done'` state (never
- * from "nothing is pending"), so the render between the Auth settle and the
- * mirror settle cannot report success.
- */
-export type EmailMirrorStatus = 'idle' | 'pending' | 'done' | 'error';
 
 /** Account/Profile form surface — adds a local, write-free reset to the shared submit contract. */
 export interface AccountFormState extends SettingsFormSubmission<AccountFormValues> {
@@ -197,8 +176,6 @@ export interface ChangePasswordFormState extends SecurityFormSubmission<ChangePa
     /** Empties every field and clears all messages. */
     clearForm: () => void;
 }
-
-export type ChangeEmailFormState = SecurityFormSubmission<ChangeEmailFormValues>;
 
 /**
  * Submit surface of the General/Preferences hook.
@@ -212,16 +189,6 @@ export interface GeneralPreferencesFormState extends SettingsFormSubmission<Gene
     control: Control<GeneralPreferencesFormValues>;
     /** Selects the default preferences without storing them. */
     resetToDefaults: () => void;
-}
-
-/** Return shape of `useSendPasswordReset` — a button, not a form. */
-export interface PasswordResetState {
-    sendReset: () => Promise<void>;
-    isPending: boolean;
-    /** Message of the last failed send, or `null`. */
-    error: string | null;
-    /** True once the last send settled without a failure. */
-    isSent: boolean;
 }
 
 // ── Billing ──

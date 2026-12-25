@@ -83,13 +83,16 @@ function CreateFloorMapDialog({
         backgroundColor !== shownFloorMap?.backgroundColor
     );
 
-    // Also disables submit until every field is valid.
+    const background = normalizeHex(backgroundColor);
+    // Wrong sizes are explained when the form is submitted. The colour field says at once what is wrong with it.
+    const isComplete = Boolean(name.trim() && canvasWidth && canvasHeight && gridStep && background);
+
     const result = floorMapSchema.safeParse({
         name,
         canvasWidth: canvasWidth === '' ? 0 : parseInt(canvasWidth, 10),
         canvasHeight: canvasHeight === '' ? 0 : parseInt(canvasHeight, 10),
         gridStep: gridStep === '' ? 0 : parseInt(gridStep, 10),
-        backgroundColor: normalizeHex(backgroundColor) ?? backgroundColor,
+        backgroundColor: background ?? backgroundColor,
     });
 
     function handleSubmit(): void {
@@ -117,7 +120,10 @@ function CreateFloorMapDialog({
 
     const textField = (field: string, value: string, setValue: (_value: string) => void) => ({
         value,
-        onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setValue(event.target.value),
+        onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+            setValue(event.target.value);
+            setFieldErrors(({[field]: _fixed, ...others}) => others);
+        },
         disabled: isSubmitting,
         error: Boolean(fieldErrors[field]),
         helperText: fieldErrors[field],
@@ -138,7 +144,7 @@ function CreateFloorMapDialog({
                 <EntityFormActions
                     editing={isEditMode}
                     submitting={isSubmitting}
-                    saveDisabled={isSubmitting || !result.success || !hasChanges}
+                    saveDisabled={isSubmitting || !isComplete || !hasChanges}
                     onClose={handleClose}
                     onReset={handleReset}
                 />

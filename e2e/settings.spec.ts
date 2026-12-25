@@ -1,0 +1,70 @@
+import {expect, signIn, signInMember, submitLogin, test} from './restaurant';
+
+const NEW_PASSWORD = 'another-long-one-2';
+
+test('a changed name is what colleagues see from then on', async ({page, restaurant}) => {
+    await signInMember(page, await restaurant.addMember({kind: 'manager'}));
+    await page.goto('/admin/settings/account');
+    const profile = page.getByRole('region', {name: 'Profile'});
+
+    await expect(profile.getByRole('textbox', {name: 'First name'})).toHaveValue('Mia');
+    await profile.getByRole('textbox', {name: 'First name'}).fill('');
+    await profile.getByRole('button', {name: 'Save'}).click();
+    await expect(profile.getByText('First name is required')).toBeVisible();
+    await profile.getByRole('textbox', {name: 'First name'}).fill('Maria');
+    await profile.getByRole('button', {name: 'Save'}).click();
+    await expect(page.getByText('Profile updated.')).toBeVisible();
+
+    await page.goto('/admin/staff');
+    await expect(page.getByRole('row', {name: /Maria Member/})).toBeVisible();
+    await expect(page.getByRole('row', {name: /Mia Member/})).toHaveCount(0);
+});
+
+test('a new password needs the old one, and only the new one opens the door afterwards', async ({page, secondDevice, restaurant}) => {
+    const member = await restaurant.addMember({kind: 'hostess'});
+
+    await signInMember(page, member);
+    await page.goto('/admin/settings/security');
+    const change = async (current: string, confirmation = NEW_PASSWORD) => {
+        await page.getByRole('textbox', {name: 'Current password'}).fill(current);
+        await page.getByRole('textbox', {name: 'New password', exact: true}).fill(NEW_PASSWORD);
+        await page.getByRole('textbox', {name: 'Confirm new password'}).fill(confirmation);
+        await page.getByRole('button', {name: 'Update password'}).click();
+    };
+
+    await change(member.password, 'something-else-3');
+    await expect(page.getByText('Passwords do not match')).toBeVisible();
+    await change('not-my-password');
+    await expect(page.getByRole('textbox', {name: 'Current password'})).toHaveAccessibleDescription(/password/i);
+    await change(member.password);
+    await expect(page.getByText('Password updated.')).toBeVisible();
+
+    await secondDevice.goto('/');
+    await submitLogin(secondDevice, member.email, member.password);
+    await expect(secondDevice.getByRole('alert')).toBeVisible();
+    await submitLogin(secondDevice, member.email, NEW_PASSWORD);
+    await secondDevice.waitForURL('**/dashboard');
+});
+
+test('preferences are still there after a reload', async ({page, restaurant}) => {
+    await signIn(page, restaurant);
+    await page.goto('/admin/settings/general');
+    await page.getByRole('combobox', {name: 'Currency'}).click();
+    await page.getByRole('option', {name: /^USD/}).click();
+    await page.getByRole('button', {name: 'Save preferences'}).click();
+    await expect(page.getByText('Preferences saved.')).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('combobox', {name: 'Currency'})).toHaveText(/^USD/);
+});
+
+test('billing warns an owner who picks a plan that is too small', async ({page, restaurant}) => {
+    await restaurant.addVenue('Second bistro');
+    await signIn(page, restaurant);
+    await page.goto('/admin/settings/billing');
+    const payment = page.getByRole('region', {name: 'Payment'});
+
+    await expect(payment.getByRole('alert')).toContainText('You already use more than Basic includes: 2 venues (1 included).');
+    await page.getByRole('button', {name: 'Choose Pro'}).click();
+    await expect(payment).toContainText('Pro · €149 per month');
+    await expect(payment.getByRole('alert')).toHaveCount(0);
+});

@@ -336,7 +336,6 @@ function StaffPage(): React.JSX.Element {
                 const input: UpdateAppUserInput = {
                     firstName: data.firstName,
                     lastName: data.lastName,
-                    email: data.email,
                     phoneNumber: data.phoneNumber,
                     venueIds: data.venueIds,
                     isActive: data.isActive,
