@@ -1,5 +1,8 @@
 import {Button, Stack, Typography} from '@mui/material';
-import {AccessTimeOutlined, CheckCircleOutlined, EventOutlined, PeopleOutlined} from '@mui/icons-material';
+import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+import EventOutlined from '@mui/icons-material/EventOutlined';
+import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
 
 import DetailRow from '@modules/app/components/DetailRow';
 import DetailSection from '@modules/app/components/DetailSection';

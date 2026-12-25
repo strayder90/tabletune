@@ -8,6 +8,8 @@
 dist
 dev-dist
 coverage
+.vitest
+.playwright
 .firebase
 *.log
 *.tsbuildinfo

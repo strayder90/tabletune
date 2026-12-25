@@ -1,5 +1,7 @@
 import {Box, Stack} from '@mui/material';
-import {AdminPanelSettingsOutlined, CalendarTodayRounded, StorefrontOutlined} from '@mui/icons-material';
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
+import CalendarTodayRounded from '@mui/icons-material/CalendarTodayRounded';
+import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 
 import CopyButton from '@modules/app/components/CopyButton';
 import DataTable from '@modules/app/components/DataTable';

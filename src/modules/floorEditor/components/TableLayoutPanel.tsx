@@ -1,6 +1,6 @@
 import {memo, useEffect, useMemo, useState} from 'react';
 import {Box, Button, Checkbox, FormControlLabel, TextField, ToggleButton, ToggleButtonGroup, Typography} from '@mui/material';
-import {Checklist} from '@mui/icons-material';
+import Checklist from '@mui/icons-material/Checklist';
 
 import type {Table} from '@/types/firestore';
 import {planTableCopies, planTableRenumber, type LayoutChanges, type LayoutPreview} from '@modules/floorEditor/utils/tableLayout';

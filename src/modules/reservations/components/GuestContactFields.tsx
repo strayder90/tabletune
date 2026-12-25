@@ -1,5 +1,7 @@
 import {Grid} from '@mui/material';
-import {EmailOutlined, PersonOutlined, PhoneOutlined} from '@mui/icons-material';
+import EmailOutlined from '@mui/icons-material/EmailOutlined';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import PhoneOutlined from '@mui/icons-material/PhoneOutlined';
 
 import FormField from '@modules/app/components/FormField';
 import type {FormFieldProps} from '@modules/app/components/FormField';

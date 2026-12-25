@@ -1,6 +1,7 @@
 import {useRef} from 'react';
 import {Box, Button, Typography} from '@mui/material';
-import {CloudUpload, ImageOutlined} from '@mui/icons-material';
+import CloudUpload from '@mui/icons-material/CloudUpload';
+import ImageOutlined from '@mui/icons-material/ImageOutlined';
 
 import FormFieldLabel from '@modules/app/components/FormFieldLabel';
 

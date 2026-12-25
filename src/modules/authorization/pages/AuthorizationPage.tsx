@@ -1,6 +1,6 @@
 import React, {useEffect} from 'react';
 import {CircularProgress} from '@mui/material';
-import {EmailOutlined} from '@mui/icons-material';
+import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import {useNavigate} from 'react-router-dom';
 import {z} from 'zod';
 

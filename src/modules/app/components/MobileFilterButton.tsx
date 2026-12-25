@@ -1,5 +1,6 @@
 import {Box, Button, Typography} from '@mui/material';
-import {KeyboardArrowDownRounded, TuneRounded} from '@mui/icons-material';
+import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRounded';
+import TuneRounded from '@mui/icons-material/TuneRounded';
 
 interface MobileFilterButtonProps {
     testId: string;

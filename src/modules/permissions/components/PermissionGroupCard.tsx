@@ -1,6 +1,7 @@
 import React, {useCallback, useState} from 'react';
 import {Box, Button, Checkbox, Collapse, Divider, Stack, Typography} from '@mui/material';
-import {ExpandMoreRounded, LockOutlined} from '@mui/icons-material';
+import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
+import LockOutlined from '@mui/icons-material/LockOutlined';
 import {alpha, useTheme} from '@mui/material/styles';
 
 import type {PermissionGroupCardProps} from '@/modules/permissions/types';

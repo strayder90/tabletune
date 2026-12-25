@@ -173,6 +173,7 @@ export default defineConfig([
                 {name: '@mui/material', importNames: ['Alert'], message: "Use '@modules/app/components/AppBanner' (or ErrorBanner, SuccessBanner, PageInfoBanner)."},
                 {name: 'firebase/firestore', importNames: ['getDoc', 'getDocs', 'getDocFromServer', 'getDocsFromServer'], message: "Use '@/services/formattedReads', or '@/services/timedReads' for other shapes: a plain read can load forever, or answer with an empty list when there is no connection."},
                 {name: '@mui/material/Alert', message: "Use '@modules/app/components/AppBanner' (or ErrorBanner, SuccessBanner, PageInfoBanner)."},
+                {name: '@mui/icons-material', allowImportNames: ['SvgIconComponent'], message: "Import one icon at a time, such as '@mui/icons-material/Close': the index loads every MUI icon, which adds seconds to each test file."},
             ]}],
         },
     },

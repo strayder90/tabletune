@@ -1,6 +1,8 @@
 import {useId, useRef, useState} from 'react';
 import {Box, Button, List, ListItemButton, ListItemText, Popover, Stack, TextField, Typography} from '@mui/material';
-import {KeyboardArrowDown, KeyboardArrowUp, ChecklistRounded} from '@mui/icons-material';
+import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
+import ChecklistRounded from '@mui/icons-material/ChecklistRounded';
 
 const PAGE_SIZE = 3;
 

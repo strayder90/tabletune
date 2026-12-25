@@ -1,5 +1,6 @@
 import {Box, Button, DialogActions} from '@mui/material';
-import {CheckRounded, DeleteOutlined} from '@mui/icons-material';
+import CheckRounded from '@mui/icons-material/CheckRounded';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 
 import {formButtonSx, formSubmitButtonSx} from '@utils/mui/formButtonSx';
 

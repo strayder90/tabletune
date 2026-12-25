@@ -11,7 +11,7 @@ import {
     Stack,
     Typography,
 } from '@mui/material';
-import {Close as CloseIcon} from '@mui/icons-material';
+import CloseIcon from '@mui/icons-material/Close';
 
 import type {DeleteFloorMapDialogProps} from '@modules/floors/types';
 

@@ -1,12 +1,10 @@
 import React from 'react';
-import {
-    DirectionsWalkOutlined,
-    EventNoteOutlined,
-    EventOutlined,
-    ScheduleOutlined,
-    TableRestaurantOutlined,
-    WorkspacePremiumOutlined,
-} from '@mui/icons-material';
+import DirectionsWalkOutlined from '@mui/icons-material/DirectionsWalkOutlined';
+import EventNoteOutlined from '@mui/icons-material/EventNoteOutlined';
+import EventOutlined from '@mui/icons-material/EventOutlined';
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
+import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined';
+import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import {Box, Divider, LinearProgress, Paper, Stack, Typography} from '@mui/material';
 
 import type {LiveStatusCardProps, LiveStatusRowId} from '@modules/dashboard/types';

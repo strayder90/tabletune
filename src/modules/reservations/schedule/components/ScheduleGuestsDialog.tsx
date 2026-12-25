@@ -1,16 +1,14 @@
 import {alpha, Box, Button, LinearProgress, Stack, Typography} from '@mui/material';
-import {
-    BarChartRounded,
-    EventSeatOutlined,
-    GroupsRounded,
-    HourglassEmptyRounded,
-    InsightsRounded,
-    LocalFireDepartmentOutlined,
-    LocalOfferOutlined,
-    PersonOutlined,
-    ScheduleRounded,
-    TableRestaurantOutlined,
-} from '@mui/icons-material';
+import BarChartRounded from '@mui/icons-material/BarChartRounded';
+import EventSeatOutlined from '@mui/icons-material/EventSeatOutlined';
+import GroupsRounded from '@mui/icons-material/GroupsRounded';
+import HourglassEmptyRounded from '@mui/icons-material/HourglassEmptyRounded';
+import InsightsRounded from '@mui/icons-material/InsightsRounded';
+import LocalFireDepartmentOutlined from '@mui/icons-material/LocalFireDepartmentOutlined';
+import LocalOfferOutlined from '@mui/icons-material/LocalOfferOutlined';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import ScheduleRounded from '@mui/icons-material/ScheduleRounded';
+import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined';
 
 import DetailRow from '@modules/app/components/DetailRow';
 import DetailSection from '@modules/app/components/DetailSection';

@@ -1,5 +1,5 @@
 import {useMediaQuery, useTheme} from '@mui/material';
-import {CalendarMonthOutlined} from '@mui/icons-material';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
 

@@ -1,5 +1,6 @@
 import {MenuItem} from '@mui/material';
-import {DeleteOutlined, EditOutlined} from '@mui/icons-material';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import EditOutlined from '@mui/icons-material/EditOutlined';
 
 import CardMenu from '@modules/app/components/CardMenu';
 import type {EventCardProps} from '@modules/events/types';

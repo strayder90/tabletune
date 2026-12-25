@@ -1,4 +1,5 @@
-import {Add as AddIcon, Remove as RemoveIcon} from '@mui/icons-material';
+import AddIcon from '@mui/icons-material/Add';
+import RemoveIcon from '@mui/icons-material/Remove';
 import {Box, FormControlLabel, IconButton, Stack, Switch, Typography} from '@mui/material';
 
 import FormTimePicker from '@modules/app/components/FormTimePicker';

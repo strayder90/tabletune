@@ -1,4 +1,13 @@
 import '@testing-library/jest-dom';
+import {configure} from '@testing-library/react';
+import {vi} from 'vitest';
+
+// The default second is too short for a dialog to finish closing on a busy CI machine.
+configure({asyncUtilTimeout: 5000});
+
+// No unit test may open a real Firebase connection: it reaches for the network and keeps the test run from exiting.
+// A test that needs its own double still declares it with vi.mock.
+vi.mock('@/firebase/firebase', () => ({app: {}, auth: {currentUser: null}, db: {}}));
 
 // Suppress jsdom "Selector matches unknown element" warnings for Konva custom
 // elements (group, layer, stage, shape) rendered by react-konva mocks in tests

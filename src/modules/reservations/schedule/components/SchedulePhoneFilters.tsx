@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {Button, Stack} from '@mui/material';
-import {AddRounded} from '@mui/icons-material';
+import AddRounded from '@mui/icons-material/AddRounded';
 
 import FilterSheet from '@modules/app/components/FilterSheet';
 import MobileFilterButton from '@modules/app/components/MobileFilterButton';

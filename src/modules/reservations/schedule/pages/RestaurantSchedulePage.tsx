@@ -1,6 +1,6 @@
 import {useEffect, useMemo, useState} from 'react';
 import {Box, Button, CircularProgress, Container, Stack, Typography, useMediaQuery, useTheme} from '@mui/material';
-import {CalendarMonthRounded} from '@mui/icons-material';
+import CalendarMonthRounded from '@mui/icons-material/CalendarMonthRounded';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 
 import AppBanner from '@modules/app/components/AppBanner';

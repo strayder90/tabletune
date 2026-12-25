@@ -1,6 +1,8 @@
 import {useEffect, useState} from 'react';
 import {IconButton, Tooltip} from '@mui/material';
-import {CheckRounded, ContentCopyRounded, ErrorOutlineRounded} from '@mui/icons-material';
+import CheckRounded from '@mui/icons-material/CheckRounded';
+import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded';
+import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
 
 const RESULT_MS = 2000;
 

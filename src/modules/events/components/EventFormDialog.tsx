@@ -1,15 +1,13 @@
 import React, {useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useForm, Controller} from 'react-hook-form';
 import {Grid, MenuItem, Typography} from '@mui/material';
-import {
-    ConfirmationNumberOutlined,
-    EventOutlined,
-    FlagOutlined,
-    MapOutlined,
-    NotesOutlined,
-    ScheduleOutlined,
-    SellOutlined,
-} from '@mui/icons-material';
+import ConfirmationNumberOutlined from '@mui/icons-material/ConfirmationNumberOutlined';
+import EventOutlined from '@mui/icons-material/EventOutlined';
+import FlagOutlined from '@mui/icons-material/FlagOutlined';
+import MapOutlined from '@mui/icons-material/MapOutlined';
+import NotesOutlined from '@mui/icons-material/NotesOutlined';
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
+import SellOutlined from '@mui/icons-material/SellOutlined';
 import dayjs from 'dayjs';
 
 import ConfirmDialog from '@modules/app/components/ConfirmDialog';

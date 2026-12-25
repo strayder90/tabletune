@@ -12,7 +12,8 @@ The project uses Node with Vite for local development and Firebase emulators for
 | `npm run build` | `tsc -b` then Vite production bundle |
 | `npm run lint` | ESLint with zero-warning gate |
 | `npm test` | Vitest unit/component tests |
-| `npm run test:rules` | Firestore emulator rules assertions (4 suites) |
+| `npm run test:rules` | Firestore emulator rules assertions (5 suites) and service tests |
+| `npm run test:e2e` | Browser tests against local emulators |
 | `npm run test:migrations` | Node migration-script tests with 90% thresholds |
 | `npm run typecheck:prod` | Production TypeScript check |
 | `npm run docs:drift` | Detect stale numeric constants in docs |
@@ -39,8 +40,8 @@ The project uses Node with Vite for local development and Firebase emulators for
 Local runtime depends on the values described in [environment configuration](environment-configuration.md) and the toolchain in [build configuration](build-configuration.md). The parent [infrastructure overview](infrastructure-overview.md) and adjacent [project overview](../../docs-summary.md) provide context.
 
 ## Important Considerations
-- No end-to-end framework (Playwright/Cypress/Puppeteer) exists; E2E coverage is Planned/none.
-- Coverage is enforced at 85% globally while project instructions require at least 90% per new artifact; the achieved percentage is not verified here.
+- End-to-end tests use Playwright with Chromium. They start their own emulators; see [test commands](../../guides/test-commands.md).
+- CI requires 90% coverage for the whole app and for the changed lines.
 - The test TypeScript config is looser than the app config; test code can compile patterns app code cannot.
 
 ## Related Documentation
@@ -53,4 +54,4 @@ Local runtime depends on the values described in [environment configuration](env
 > **Status:** Implemented
 > **Scope covered:** Local commands, emulator tests, scripts, and container runtime.
 > **Verified against:** `package.json`, `Dockerfile`
-> **Not covered / gaps:** Achieved coverage and E2E framework (none) noted above.
+> **Not covered / gaps:** None noted.

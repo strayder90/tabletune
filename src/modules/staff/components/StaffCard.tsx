@@ -1,7 +1,10 @@
 import type {ReactNode} from 'react';
 import {Button, Card, Divider, IconButton, Stack, Typography} from '@mui/material';
 import type {SvgIconComponent} from '@mui/icons-material';
-import {ChevronRight, EmailOutlined, StorefrontOutlined, VisibilityOutlined} from '@mui/icons-material';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import EmailOutlined from '@mui/icons-material/EmailOutlined';
+import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 
 import type {StaffMember} from '@modules/staff/types';
 import StaffAvatar from '@modules/staff/components/StaffAvatar';

@@ -1,9 +1,11 @@
 FROM eclipse-temurin:25-jre AS java
-FROM node:24
+FROM node:24 AS emulators
 COPY --from=java /opt/java/openjdk /opt/java/openjdk
 ENV JAVA_HOME=/opt/java/openjdk
 ENV PATH="/opt/java/openjdk/bin:${PATH}"
 ENV CI=true
+# Keep this version the same in Dockerfile, Dockerfile.emulators and .github/actions/setup/action.yml.
+RUN npm install -g npm@12.2.3
 WORKDIR /usr/src/app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --no-audit --no-fund
@@ -12,3 +14,8 @@ COPY .config/firebase/ .config/firebase/
 COPY scripts/seed-local-emulators.mjs scripts/seed-local-emulators.mjs
 COPY scripts/start-local-emulators.sh scripts/start-local-emulators.sh
 CMD ["sh", "scripts/start-local-emulators.sh"]
+
+# The end-to-end tests start their own emulators and need a browser as well.
+FROM emulators AS e2e
+RUN npx playwright install --with-deps chromium
+CMD ["npm", "run", "test:e2e"]

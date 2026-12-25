@@ -1,6 +1,8 @@
 import {useId, type ReactNode} from 'react';
 import {Box, ButtonBase, Collapse} from '@mui/material';
-import {ChevronLeft, ChevronRight, ExpandMore} from '@mui/icons-material';
+import ChevronLeft from '@mui/icons-material/ChevronLeft';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import ExpandMore from '@mui/icons-material/ExpandMore';
 
 export function InspectorSection({title, open, onToggle, children, icon, endIcon, library = false, testId}: {
     title: string; open: boolean; onToggle: () => void; children: ReactNode;

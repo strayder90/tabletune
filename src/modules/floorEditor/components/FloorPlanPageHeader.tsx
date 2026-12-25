@@ -1,5 +1,6 @@
 import {Box, Container, Divider, IconButton, Typography} from '@mui/material';
-import {CenterFocusStrong, MenuOutlined} from '@mui/icons-material';
+import CenterFocusStrong from '@mui/icons-material/CenterFocusStrong';
+import MenuOutlined from '@mui/icons-material/MenuOutlined';
 import type {ReactNode} from 'react';
 
 import HeaderBackButton from '@modules/app/components/HeaderBackButton';

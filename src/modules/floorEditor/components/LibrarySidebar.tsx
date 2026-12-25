@@ -1,7 +1,11 @@
 import {memo, useState, type ReactNode} from 'react';
 import {BrickWall} from 'lucide-react';
 import {Box, ButtonBase, TextField, Typography} from '@mui/material';
-import {CategoryOutlined, ChairOutlined, InterestsOutlined, LayersOutlined, NearMeOutlined} from '@mui/icons-material';
+import CategoryOutlined from '@mui/icons-material/CategoryOutlined';
+import ChairOutlined from '@mui/icons-material/ChairOutlined';
+import InterestsOutlined from '@mui/icons-material/InterestsOutlined';
+import LayersOutlined from '@mui/icons-material/LayersOutlined';
+import NearMeOutlined from '@mui/icons-material/NearMeOutlined';
 
 import {LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
 import {DECOR_CATALOG} from '@modules/floorEditor/utils/decorArtwork';

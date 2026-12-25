@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import type {MouseEvent, ReactNode} from 'react';
 import {IconButton, Menu} from '@mui/material';
-import {MoreVertRounded} from '@mui/icons-material';
+import MoreVertRounded from '@mui/icons-material/MoreVertRounded';
 
 import {roundIconButtonSx} from '@utils/mui/roundIconButtonSx';
 

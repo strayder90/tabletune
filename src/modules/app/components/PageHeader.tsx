@@ -1,5 +1,5 @@
 import {Box, Container, Divider, IconButton, Typography} from '@mui/material';
-import {MenuOutlined} from '@mui/icons-material';
+import MenuOutlined from '@mui/icons-material/MenuOutlined';
 import type {ReactNode} from 'react';
 
 import HeaderBackButton from '@modules/app/components/HeaderBackButton';

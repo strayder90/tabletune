@@ -9,7 +9,8 @@ import {
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {EventAvailableOutlined, PieChartOutlined} from '@mui/icons-material';
+import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined';
+import PieChartOutlined from '@mui/icons-material/PieChartOutlined';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 
 import DataTable from '@modules/app/components/DataTable';

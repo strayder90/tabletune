@@ -1,7 +1,9 @@
 import React, {useEffect, useMemo, useReducer} from 'react';
 import {Link, useNavigate} from 'react-router-dom';
 import {AlertTitle, Box, IconButton, Stack, Tooltip, Typography} from '@mui/material';
-import {CalendarMonthOutlined, EventBusyOutlined, EventOutlined} from '@mui/icons-material';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
+import EventOutlined from '@mui/icons-material/EventOutlined';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import BannerLinkButton from '@modules/app/components/BannerLinkButton';

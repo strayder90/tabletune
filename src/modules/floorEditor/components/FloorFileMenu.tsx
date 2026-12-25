@@ -1,8 +1,11 @@
 import {Box, Divider, Menu, MenuItem, Typography} from '@mui/material';
 import {alpha} from '@mui/material/styles';
-import {
-    ChevronRightRounded, FileDownloadOutlined, ImageOutlined, InfoOutlined, InsertDriveFileOutlined, UploadFileOutlined,
-} from '@mui/icons-material';
+import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
+import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
+import ImageOutlined from '@mui/icons-material/ImageOutlined';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import InsertDriveFileOutlined from '@mui/icons-material/InsertDriveFileOutlined';
+import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 
 import type {FloorEditorTopBarProps} from '@modules/floorEditor/types';
 

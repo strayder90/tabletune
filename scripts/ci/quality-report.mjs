@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+/**
+ * Writes the quality report shown on the workflow run and on the pull request, and fails when tests run less than
+ * 90% of the changed lines.
+ *
+ * Reads coverage/coverage-summary.json and coverage/coverage-final.json (`npm run test:ci:merge`).
+ * Env: BASE_SHA, the commit to compare with; CHECKS, the `needs` context of the workflow as JSON.
+ * Usage: node scripts/ci/quality-report.mjs [report file]
+ */
+import {execFileSync} from 'node:child_process';
+import {appendFileSync, existsSync, readFileSync, writeFileSync} from 'node:fs';
+import {relative} from 'node:path';
+
+import {findBase, readChangedLines, toAnnotation, toRanges} from './changed-lines.mjs';
+import {measureChangedCoverage} from './changed-coverage.mjs';
+
+const MIN_CHANGED_COVERAGE = 90;
+const MAX_FILES_LISTED = 20;
+
+const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
+const formatPercent = (value) => `${value.toFixed(1)}%`;
+const formatRange = ([start, end]) => (start === end ? `${start}` : `${start}-${end}`);
+
+function describeChecks(checks) {
+    const icons = {success: '✅', failure: '❌', skipped: '⏭️', cancelled: '⏹️'};
+    const rows = Object.entries(checks).map(([name, {result}]) => `| ${name} | ${icons[result] ?? ''} ${result} |`);
+
+    return rows.length ? ['### Checks', '', '| Check | Result |', '|---|---|', ...rows, ''] : [];
+}
+
+function describeCoverage({total}) {
+    const row = (name, {pct, covered, total: count}) => `| ${name} | ${formatPercent(pct)} | ${covered} / ${count} |`;
+
+    return [
+        '### Coverage of the whole app', '', '| | Tested | |', '|---|---|---|',
+        row('Lines', total.lines), row('Branches', total.branches),
+        row('Functions', total.functions), row('Statements', total.statements), '',
+    ];
+}
+
+function describeChangedCoverage(result, passed) {
+    if (result.total === 0) return ['### Changed code', '', 'No changed line needs a test.', ''];
+    const worst = result.files.filter(({missed}) => missed.length > 0).sort((a, b) => b.missed.length - a.missed.length);
+    const rows = worst.slice(0, MAX_FILES_LISTED).map(({file, total, missed}) =>
+        `| \`${file}\` | ${formatPercent((100 * (total - missed.length)) / total)} | ${toRanges(missed).map(formatRange).join(', ')} |`);
+
+    return [
+        '### Changed code', '',
+        `${passed ? '✅' : '❌'} Tests run **${formatPercent(result.percent)}** of the changed lines (${result.covered} of ${result.total}). At least ${MIN_CHANGED_COVERAGE}% is needed.`, '',
+        ...(rows.length ? ['| File | Tested | Lines without a test |', '|---|---|---|', ...rows, ''] : []),
+        ...(worst.length > MAX_FILES_LISTED ? [`And ${worst.length - MAX_FILES_LISTED} more files.`, ''] : []),
+    ];
+}
+
+function describeDuplication() {
+    const output = execFileSync('./node_modules/.bin/fallow', ['dupes', '--format', 'json', '--quiet'], {encoding: 'utf8', maxBuffer: 64 * 1024 * 1024});
+    const {stats} = JSON.parse(output);
+
+    return ['### Duplication', '', `${formatPercent(stats.duplication_percentage)} of the code is duplicated (${stats.duplicated_lines} lines).`, ''];
+}
+
+const report = ['## Quality report', '', ...describeChecks(JSON.parse(process.env.CHECKS || '{}'))];
+let passed = true;
+
+if (existsSync('coverage/coverage-final.json')) {
+    const base = findBase();
+
+    if (base) {
+        const coverage = Object.fromEntries(Object.entries(readJson('coverage/coverage-final.json'))
+            .map(([path, file]) => [relative(process.cwd(), path), file]));
+        const result = measureChangedCoverage(readChangedLines(base), coverage);
+
+        passed = result.percent >= MIN_CHANGED_COVERAGE;
+        report.push(...describeChangedCoverage(result, passed));
+
+        for (const {file, missed} of result.files) {
+            for (const [line, endLine] of toRanges(missed)) {
+                console.log(toAnnotation({file, line, endLine, title: 'No test runs this', message: 'Add a test for the behaviour these lines implement.'}));
+            }
+        }
+    } else {
+        report.push('### Changed code', '', 'Not measured: this run has no earlier commit to compare with.', '');
+    }
+    report.push(...describeCoverage(readJson('coverage/coverage-summary.json')));
+} else {
+    report.push('### Coverage', '', 'Not measured, because the tests did not finish.', '');
+}
+report.push(...describeDuplication());
+
+const text = report.join('\n');
+
+if (process.argv[2]) writeFileSync(process.argv[2], text);
+
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+else console.log(text);
+
+if (!passed) {
+    console.error(`Tests run less than ${MIN_CHANGED_COVERAGE}% of the changed lines. The report lists the lines.`);
+    process.exitCode = 1;
+}

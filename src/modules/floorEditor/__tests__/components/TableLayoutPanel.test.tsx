@@ -65,4 +65,42 @@ describe('table layout controls', () => {
         expect(apply).toHaveBeenCalledOnce();
         expect(apply.mock.calls[0][0].creates).toHaveLength(3);
     });
+
+    it('adds a column of tables below the source', () => {
+        const apply = vi.fn();
+
+        render(<TableLayoutPanel tables={[table]} selectedId='a' roomWidth={600} roomHeight={400} canCreate canUpdate
+            onPreview={vi.fn()} onApply={apply}/>);
+        fireEvent.click(screen.getByRole('button', {name: 'Table layout'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Vertical'}));
+        fireEvent.change(screen.getByLabelText('Spacing'), {target: {value: '10'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Duplicate row'}));
+        expect(apply.mock.calls[0][0].creates.map(({positionX, positionY}: Table) => [positionX, positionY])).toEqual([[20, 70], [20, 120]]);
+    });
+
+    it('renumbers every table from the chosen prefix and number, top left first', () => {
+        const apply = vi.fn();
+        const tables = [{...table, id: 'low', positionY: 200, label: 'X'}, table, {...table, id: 'loose', label: 'Y', positionX: null, positionY: null}];
+
+        render(<TableLayoutPanel tables={tables} roomWidth={600} roomHeight={400} canCreate canUpdate onPreview={vi.fn()} onApply={apply}/>);
+        fireEvent.click(screen.getByRole('button', {name: 'Table layout'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Renumber'}));
+        fireEvent.click(screen.getByRole('button', {name: 'All tables'}));
+        fireEvent.change(screen.getByLabelText('Prefix'), {target: {value: 'B'}});
+        fireEvent.change(screen.getByLabelText('Start'), {target: {value: '10'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Renumber tables'}));
+        expect(apply.mock.calls[0][0].labels).toEqual([{id: 'a', label: 'B10'}, {id: 'low', label: 'B11'}, {id: 'loose', label: 'B12'}]);
+    });
+
+    it.each([
+        ['no source table', undefined, '3'],
+        ['less than one table', 'a', '0'],
+        ['more tables than fit in the room', 'a', '50'],
+    ])('explains why it cannot copy with %s', (_, selectedId, total) => {
+        render(<TableLayoutPanel tables={[table]} selectedId={selectedId} roomWidth={600} roomHeight={400} canCreate canUpdate
+            onPreview={vi.fn()} onApply={vi.fn()}/>);
+        fireEvent.click(screen.getByRole('button', {name: 'Table layout'}));
+        fireEvent.change(screen.getByLabelText('Total tables'), {target: {value: total}});
+        expect(screen.getByRole('button', {name: 'Duplicate row'})).toBeDisabled();
+    });
 });

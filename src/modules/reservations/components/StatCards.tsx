@@ -1,11 +1,9 @@
 import type {JSX} from 'react';
 import {Box, ButtonBase, Grid, Typography} from '@mui/material';
-import {
-    BoltOutlined,
-    CheckCircleOutlined,
-    GridViewOutlined,
-    HourglassEmptyOutlined,
-} from '@mui/icons-material';
+import BoltOutlined from '@mui/icons-material/BoltOutlined';
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+import GridViewOutlined from '@mui/icons-material/GridViewOutlined';
+import HourglassEmptyOutlined from '@mui/icons-material/HourglassEmptyOutlined';
 
 import type {StatsData, TabType} from '@modules/reservations/types';
 

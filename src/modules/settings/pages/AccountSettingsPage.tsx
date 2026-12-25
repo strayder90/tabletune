@@ -1,5 +1,5 @@
 import React from 'react';
-import {ArticleOutlined} from '@mui/icons-material';
+import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
 
 import SettingsPageLayout from '@modules/settings/components/SettingsPageLayout';
 import SettingsPanel from '@modules/settings/components/SettingsPanel';

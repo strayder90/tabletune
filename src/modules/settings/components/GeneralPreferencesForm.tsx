@@ -1,5 +1,6 @@
 import {Box, Stack} from '@mui/material';
-import {CalendarMonthOutlined, PaymentsOutlined} from '@mui/icons-material';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined';
 import {Controller} from 'react-hook-form';
 
 import PreferenceSelect from '@modules/settings/components/PreferenceSelect';

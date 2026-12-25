@@ -1,11 +1,9 @@
 import React from 'react';
-import {
-    AccessTimeOutlined,
-    CheckCircleOutlined,
-    EventNoteOutlined,
-    HistoryOutlined,
-    ScheduleOutlined,
-} from '@mui/icons-material';
+import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+import EventNoteOutlined from '@mui/icons-material/EventNoteOutlined';
+import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import {Box, Stack, Typography} from '@mui/material';
 
 import type {ActivityRowProps, DashboardActivityTone} from '@modules/dashboard/types';

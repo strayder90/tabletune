@@ -1,5 +1,5 @@
 import {Box, Stack, Typography} from '@mui/material';
-import {GroupRounded} from '@mui/icons-material';
+import GroupRounded from '@mui/icons-material/GroupRounded';
 
 import InfoTooltip from '@modules/app/components/InfoTooltip';
 import type {EventDisplayData} from '@modules/events/types';

@@ -1,6 +1,9 @@
 import {memo, useCallback, useEffect, useMemo, useState, type JSX} from 'react';
 import {Box, Button, CircularProgress, Divider, MenuItem, Paper, TextField, Typography, Tabs, Tab} from '@mui/material';
-import {ContentCopyOutlined, DeleteOutlined, LockOpenOutlined, LockOutlined} from '@mui/icons-material';
+import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import LockOpenOutlined from '@mui/icons-material/LockOpenOutlined';
+import LockOutlined from '@mui/icons-material/LockOutlined';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import {useTable, useUpdateTable, useDeleteTable} from '@/hooks/tables.hooks';

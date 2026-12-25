@@ -1,6 +1,8 @@
 import {useState} from 'react';
 import {IconButton, InputAdornment} from '@mui/material';
-import {LockOutlined, VisibilityOffOutlined, VisibilityOutlined} from '@mui/icons-material';
+import LockOutlined from '@mui/icons-material/LockOutlined';
+import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 
 import FormField from '@modules/app/components/FormField';
 import type {FormFieldProps} from '@modules/app/components/FormField';

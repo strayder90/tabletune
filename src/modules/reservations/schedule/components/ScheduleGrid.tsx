@@ -1,6 +1,10 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {alpha, Box, Typography} from '@mui/material';
-import {AccessTimeOutlined, EventOutlined, GroupsOutlined, PersonOutlined, TableRestaurantOutlined} from '@mui/icons-material';
+import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
+import EventOutlined from '@mui/icons-material/EventOutlined';
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined';
 
 import type {ScheduleBooking, ScheduleMove, ScheduleTable} from '@modules/reservations/schedule/types';
 import {formatScheduleTime, scheduleBlockPosition} from '@modules/reservations/schedule/utils/scheduleLayout';

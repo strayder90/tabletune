@@ -14,7 +14,7 @@ This page describes the CI workflow, hosting targets, and the rules/indexes depl
 | Manual dispatch | Choose staging or production |
 | Indexes | Deployed before Hosting to `tabletuneio` |
 | Rules | Deployed with a production deployment only |
-| Runtime | `ubuntu-latest`, Node 22 |
+| Runtime | `ubuntu-latest`, Node 24 |
 
 ## Architecture
 

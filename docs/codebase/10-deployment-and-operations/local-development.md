@@ -23,7 +23,7 @@ Scripts in `package.json` invoke local tooling: Vite, TypeScript, ESLint, Vitest
 ## Implementation Details
 
 - `vite.config.ts` uses the React plugin and `vite-tsconfig-paths`; VitePWA uses `registerType: 'prompt'` with dev service workers disabled.
-- `vitest.config.ts` sets `globals: true`, `environment: 'happy-dom'`, `setupFiles: ['./src/testing/setup.ts']`, and a global 85% coverage threshold.
+- `vitest.config.ts` sets `globals: true`, `environment: 'happy-dom'`, `setupFiles: ['./src/testing/setup.ts']`, and a global 90% coverage threshold.
 - `tsconfig.app.json` defines aliases `@*`, `@modules/*`, `@redux/*`, `@utils/*`, `@assets/*`, `@appComponents/*`, `@constants/*`.
 - `Dockerfile` uses `node:22`, sets `TZ=Europe/Berlin`, exposes 5173, and runs `npm start`.
 - `npm run docs:drift` scans docs for stale numeric constants and exits 1 on drift.
@@ -44,7 +44,7 @@ Local setup feeds [Build and Release](../10-deployment-and-operations/build-and-
 
 ## Important Considerations
 
-- The enforced global coverage threshold is 85%, while project instructions ask for at least 90% per new artifact.
+- CI requires 90% coverage for the whole app and for the changed lines.
 - `tsconfig.test.json` is looser than the app config (`strictNullChecks: false`, `noImplicitAny: false`, JSONC trailing commas).
 - The Docker image runs the development server; do not describe it as a production server.
 - Firebase emulator tests require `firebase-tools` and use project `demo-tabletune`.

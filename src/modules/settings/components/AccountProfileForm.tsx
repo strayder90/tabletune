@@ -1,5 +1,7 @@
 import {Box, Grid, Stack} from '@mui/material';
-import {InfoOutlined, PersonOutlined, PhoneOutlined} from '@mui/icons-material';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import PhoneOutlined from '@mui/icons-material/PhoneOutlined';
 
 import FormField from '@modules/app/components/FormField';
 import SettingsFormActions from '@modules/settings/components/SettingsFormActions';

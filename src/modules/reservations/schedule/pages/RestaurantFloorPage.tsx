@@ -1,6 +1,8 @@
 import {useEffect, useMemo, useState} from 'react';
 import {Box, Button, Container, IconButton, Stack, Tooltip, Typography} from '@mui/material';
-import {CalendarMonthOutlined, ChevronLeft, ChevronRight} from '@mui/icons-material';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import ChevronLeft from '@mui/icons-material/ChevronLeft';
+import ChevronRight from '@mui/icons-material/ChevronRight';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
 import {Link, useLocation, useNavigate, useParams} from 'react-router-dom';

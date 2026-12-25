@@ -1,5 +1,5 @@
 import {Box, Button} from '@mui/material';
-import {Add} from '@mui/icons-material';
+import Add from '@mui/icons-material/Add';
 
 import PageHeader from '@modules/app/components/PageHeader';
 import Can from '@modules/authorization/components/Can';

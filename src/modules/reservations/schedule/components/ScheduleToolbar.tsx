@@ -1,6 +1,12 @@
 import {useState} from 'react';
 import {Button, IconButton, MenuItem, Popover, Stack, TextField} from '@mui/material';
-import {Add, CalendarViewDay, CalendarViewMonth, CalendarViewWeek, ChevronLeft, ChevronRight, FilterAltOutlined} from '@mui/icons-material';
+import Add from '@mui/icons-material/Add';
+import CalendarViewDay from '@mui/icons-material/CalendarViewDay';
+import CalendarViewMonth from '@mui/icons-material/CalendarViewMonth';
+import CalendarViewWeek from '@mui/icons-material/CalendarViewWeek';
+import ChevronLeft from '@mui/icons-material/ChevronLeft';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import FilterAltOutlined from '@mui/icons-material/FilterAltOutlined';
 import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
 

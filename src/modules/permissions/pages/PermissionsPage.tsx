@@ -9,7 +9,8 @@ import {
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {Add, ShieldOutlined} from '@mui/icons-material';
+import Add from '@mui/icons-material/Add';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import ErrorState from '@modules/app/components/ErrorState';

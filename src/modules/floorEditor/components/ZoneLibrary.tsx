@@ -1,5 +1,7 @@
 import {Box, Button, IconButton, Tooltip, Typography} from '@mui/material';
-import {Add, VisibilityOffOutlined, VisibilityOutlined} from '@mui/icons-material';
+import Add from '@mui/icons-material/Add';
+import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 
 import type {DecorElement, Table} from '@/types/firestore';
 import {zoneAppearance} from '@/utils/floorAreas';

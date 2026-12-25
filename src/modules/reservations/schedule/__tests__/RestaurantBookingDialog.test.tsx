@@ -1,36 +1,41 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 
 import type {Event} from '@/types/firestore';
 
 const mocks = vi.hoisted(() => ({zone: undefined as string | undefined, user: {uid: 'user'} as {uid: string} | null,
     authInitialized: true, guestLoading: false, guestError: false, venueLoading: false,
+    failed: [] as string[], staff: undefined as unknown[] | undefined,
     active: {id: 'venue' as string | undefined, organizationId: 'org', ownerId: 'user', isLoading: false, venuesResolved: true, venuesError: false}}));
 
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => mocks.active,
 }));
 vi.mock('@/hooks/venues.hooks', () => ({
-    useVenue: () => ({data: mocks.venueLoading ? undefined : {id: 'venue', dayToDayBusiness: true, timeZone: mocks.zone}, isLoading: mocks.venueLoading}),
+    useVenue: () => ({data: mocks.venueLoading ? undefined : {id: 'venue', dayToDayBusiness: true, timeZone: mocks.zone}, isLoading: mocks.venueLoading,
+        isError: mocks.failed.includes('venue')}),
 }));
 vi.mock('@/hooks/floorMaps.hooks', () => ({
-    useActiveFloorMap: () => ({data: {id: 'floor'}}),
+    useActiveFloorMap: () => ({data: {id: 'floor'}, isError: mocks.failed.includes('floor')}),
 }));
 vi.mock('@/hooks/tables.hooks', () => ({
-    useTablesByVenue: () => ({data: [{id: 'table', floorMapId: 'floor', label: 'T1', capacity: 4}]}),
+    useTablesByVenue: () => ({data: [{id: 'table', floorMapId: 'floor', label: 'T1', capacity: 4},
+        {id: 'other', floorMapId: 'terrace', label: 'T9', capacity: 4}], isError: mocks.failed.includes('tables')}),
 }));
 vi.mock('@/hooks/guests.hooks', () => ({
     useBookingGuests: () => ({data: [], isLoading: mocks.guestLoading, isError: mocks.guestError}),
 }));
 vi.mock('@/hooks/users.hooks', () => ({
-    useUsersByOrganization: () => ({isError: true}),
+    useUsersByOrganization: () => ({data: mocks.staff, isError: !mocks.staff}),
     useUser: () => ({data: {id: 'user', firstName: 'Owner', lastName: 'Name'}}),
 }));
 vi.mock('@redux/hooks', () => ({useAppSelector: (selector: {name: string}) =>
     selector.name === 'selectAuthInitialized' ? mocks.authInitialized : mocks.user}));
 vi.mock('@modules/reservations/schedule/components/ScheduleReservationEditor', () => ({
-    default: ({initialTableId, notice, defaultTime, seatableEventDate}: {initialTableId: string; notice?: string; defaultTime: string; seatableEventDate?: string}) => (
-        <div>{initialTableId} {defaultTime} {notice}{seatableEventDate && <p>Event of {seatableEventDate}</p>}</div>
+    default: ({initialTableId, notice, defaultTime, seatableEventDate, tables, operators}: {initialTableId: string; notice?: string; defaultTime: string;
+        seatableEventDate?: string; tables: {label: string}[]; operators: {label: string}[]}) => (
+        <div>{initialTableId} {defaultTime} {notice}{seatableEventDate && <p>Event of {seatableEventDate}</p>}
+            <p>Tables {tables.map(({label}) => label).join()}</p><p>Operators {operators.map(({label}) => label).join()}</p></div>
     ),
 }));
 
@@ -44,6 +49,8 @@ describe('RestaurantBookingDialog', () => {
         mocks.guestLoading = false;
         mocks.guestError = false;
         mocks.venueLoading = false;
+        mocks.failed = [];
+        mocks.staff = undefined;
         mocks.active = {id: 'venue', organizationId: 'org', ownerId: 'user', isLoading: false, venuesResolved: true, venuesError: false};
     });
 
@@ -89,6 +96,44 @@ describe('RestaurantBookingDialog', () => {
         view.rerender(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
         expect(screen.getByRole('alert')).toHaveTextContent('Guest details could not be loaded.');
         mocks.guestError = false;
+    });
+
+    it.each([
+        ['venue', 'The venue could not be loaded.'],
+        ['tables', 'The floor tables could not be loaded.'],
+        ['floor', 'The floor tables could not be loaded.'],
+    ])('names what is missing when the %s cannot be loaded, and can be closed', (part, reason) => {
+        const close = vi.fn();
+
+        mocks.failed = [part];
+        render(<RestaurantBookingDialog onClose={close} />);
+        expect(screen.getByRole('alert')).toHaveTextContent(reason);
+        fireEvent.click(screen.getByRole('button', {name: 'Close'}));
+        expect(close).toHaveBeenCalledOnce();
+    });
+
+    it('explains why nobody can book without an account or a venue', () => {
+        const dialog = () => <RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />;
+
+        mocks.user = null;
+        const view = render(dialog());
+
+        expect(screen.getByRole('alert')).toHaveTextContent('Sign in to create a reservation.');
+        mocks.user = {uid: 'user'};
+        mocks.active = {...mocks.active, id: undefined};
+        view.rerender(dialog());
+        expect(screen.getByRole('alert')).toHaveTextContent('Select an available venue first.');
+        mocks.active = {...mocks.active, venuesError: true};
+        view.rerender(dialog());
+        expect(screen.getByRole('alert')).toHaveTextContent('Your venue or account details could not be loaded.');
+    });
+
+    it('offers the tables of the active floor and the staff of this venue', () => {
+        mocks.staff = [{id: 'sam', firstName: 'Sam', lastName: 'Roe', venueIds: ['venue']},
+            {id: 'eve', firstName: 'Eve', lastName: 'Poe', venueIds: ['elsewhere']}, {id: 'new', firstName: '', lastName: '', email: 'new@example.com', venueIds: ['venue']}];
+        render(<RestaurantBookingDialog onClose={vi.fn()} />);
+        expect(screen.getByText('Tables T1')).toBeInTheDocument();
+        expect(screen.getByText('Operators Sam Roe,new@example.com,Owner Name')).toBeInTheDocument();
     });
 
     it('opens the shared editor for legacy venues without a timezone or user directory', () => {

@@ -2,7 +2,8 @@ import React from 'react';
 import {describe, expect, test} from 'vitest';
 import {fireEvent, render, screen} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
-import {SellOutlined, Storefront} from '@mui/icons-material';
+import SellOutlined from '@mui/icons-material/SellOutlined';
+import Storefront from '@mui/icons-material/Storefront';
 
 import {ThemeProvider} from '@utils/mui';
 import SettingsCard from '@modules/settings/components/SettingsCard';

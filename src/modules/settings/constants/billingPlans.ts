@@ -1,4 +1,6 @@
-import {GroupsOutlined, LayersOutlined, StorefrontOutlined} from '@mui/icons-material';
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import LayersOutlined from '@mui/icons-material/LayersOutlined';
+import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 
 import type {BillingPlan} from '@modules/settings/types';
 

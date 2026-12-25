@@ -1,0 +1,27 @@
+name: Set up the project
+description: Node with the locked dependencies, and Java for jobs that run the Firebase emulators
+
+inputs:
+  java:
+    description: Set to 'true' when the job runs the Firebase emulators
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: npm
+    - uses: actions/setup-java@v4
+      if: inputs.java == 'true'
+      with:
+        distribution: temurin
+        java-version: 25
+    # Keep this version the same as in Dockerfile and Dockerfile.emulators.
+    - name: Use the project's npm version
+      shell: bash
+      run: npm install -g npm@12.2.3
+    - name: Install locked dependencies
+      shell: bash
+      run: npm ci --no-audit --no-fund

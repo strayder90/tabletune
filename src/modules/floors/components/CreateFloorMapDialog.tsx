@@ -1,13 +1,11 @@
 import React, {useEffect, useState} from 'react';
 import {Grid, Stack} from '@mui/material';
-import {
-    BadgeOutlined,
-    Grid4x4Outlined,
-    MapOutlined,
-    PaletteOutlined,
-    SwapHorizOutlined,
-    SwapVertOutlined,
-} from '@mui/icons-material';
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
+import Grid4x4Outlined from '@mui/icons-material/Grid4x4Outlined';
+import MapOutlined from '@mui/icons-material/MapOutlined';
+import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
+import SwapHorizOutlined from '@mui/icons-material/SwapHorizOutlined';
+import SwapVertOutlined from '@mui/icons-material/SwapVertOutlined';
 
 import EntityFormActions from '@modules/app/components/EntityFormActions';
 import FloorCountField from '@modules/app/components/FloorCountField';

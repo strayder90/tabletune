@@ -1,6 +1,7 @@
 import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent} from 'react';
 import {Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, Typography, useMediaQuery} from '@mui/material';
-import {Close, WarningAmberRounded} from '@mui/icons-material';
+import Close from '@mui/icons-material/Close';
+import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {floorAtLevel, tablesAtLevel, type FloorLevel} from '@/utils/floorLevels';
@@ -227,7 +228,7 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         } else if (together.length > 1 && !zoneAssignId) selectKeys(together);
         else if (key.startsWith('decor:')) selectDecor(key.slice(6));
         else if (key.startsWith('structure:')) selectStructure(key.slice(10));
-        else select(key.slice(6));
+        else if (tables?.some(({id}) => id === key.slice(6))) select(key.slice(6));
     }
 
     function selectArea({x, y, width, height}: ZoneRect) {
@@ -460,9 +461,8 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         onSpace: setSpaceHeld,
     });
 
+    /** Also takes a table that was only just placed, which is not in `tables` until the next render. */
     function select(id: string) {
-        if (!tables?.some((table) => table.id === id)) return;
-
         if (zoneAssignId) {
             toggleTableInZone(zoneAssignId, id);
 

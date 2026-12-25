@@ -134,6 +134,9 @@ The matchers are already registered in `src/testing/setup.ts`.
 - Permissions: `createPermissionGate`, `createDenyAllGate`, `createRoleGate` from `@/testing/permissionGate`. Don't build
   the gate object by hand: a forgotten `isReady` turns a denial test into a loading test.
 - Hooks: `createWrapper` and `createTestContext` from `src/hooks/__tests__/testUtils.ts`.
+- `src/testing/setup.ts` already replaces `@/firebase/firebase`. A test that forgets a service mock gets an error instead of
+  a connection to Firebase.
+- Import icons one by one (`@mui/icons-material/Close`), or every test that loads the file becomes seconds slower.
 - Mock at the boundary: SDK in service tests, services in hook tests, hooks in component tests. Use `vi.resetAllMocks()`
   when tests set their own implementations.
 - Dates: derive from `Date.now()`, never fixed calendar dates.
@@ -145,6 +148,7 @@ The matchers are already registered in `src/testing/setup.ts`.
 docker exec -w /usr/src/app tabletune-local-app-1 npx vitest run <path>   # targeted
 docker exec -w /usr/src/app tabletune-local-app-1 npm run test:ci         # full suite
 npm run test:rules                                                        # Firestore rules, needs Java 21+
+docker compose -f compose.emulators.yml run --rm --build e2e              # browser tests, with their own emulators
 ```
 
 `npm test` is watch mode in a terminal. Past mistakes: search `.ai/memory/lessons/testing.md`.

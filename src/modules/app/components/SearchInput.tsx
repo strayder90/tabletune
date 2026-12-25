@@ -1,7 +1,7 @@
 import type {Ref} from 'react';
 import {InputAdornment, TextField, useTheme} from '@mui/material';
 import type {SxProps, Theme} from '@mui/material/styles';
-import {SearchRounded} from '@mui/icons-material';
+import SearchRounded from '@mui/icons-material/SearchRounded';
 
 import {renderClearSearchAdornment} from '@utils/mui/clearSearchAdornment';
 import {searchFieldStyles} from '@utils/mui/searchFieldStyles';

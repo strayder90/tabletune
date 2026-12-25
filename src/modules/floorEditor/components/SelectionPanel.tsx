@@ -1,6 +1,8 @@
 import type {ReactNode} from 'react';
 import {Box, Button, Tooltip, Typography} from '@mui/material';
-import {ContentCopyOutlined, DeleteOutlined, LockOutlined} from '@mui/icons-material';
+import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import LockOutlined from '@mui/icons-material/LockOutlined';
 import {ArrowDownToLine, ArrowUpToLine, Group, Ungroup} from 'lucide-react';
 
 interface SelectionPanelProps {

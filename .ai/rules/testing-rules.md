@@ -58,7 +58,7 @@ broken."** If you can't, don't write it. A change with no testable behaviour nee
 ## Coverage
 
 - There is **no per-file coverage target**. Judge tests by the behaviour they protect.
-- The global 85% threshold in `vitest.config.ts` is a safety net. Never lower it, and never write filler to reach it. If
+- CI fails below 90%, for the whole app (`vitest.config.ts`) and for the lines a change touches. That is a safety net. Never lower it, and never write filler to reach it. If
   a change trips it, look for untested behaviour; if there is none, tell the user.
 
 ## Existing tests
@@ -72,3 +72,7 @@ broken."** If you can't, don't write it. A change with no testable behaviour nee
 - Use the `__tests__/` directory the surrounding code already uses, and mirror the source path inside it:
   `services/authService.ts` → `__tests__/services/authService.test.ts`.
 - Never call real Firebase. Rules tests go in `scripts/rules-tests/`.
+- Behaviour that only the rules or a real transaction decides, such as refusing a double booking, goes in a
+  `*.emulator.test.ts` suite.
+- A flow that must work before every release goes in `e2e/` (Playwright). Keep these few: they are slower, and a detail
+  belongs in a component test.

@@ -1,12 +1,10 @@
 import {MenuItem} from '@mui/material';
-import {
-    AccessTimeRounded,
-    CalendarTodayRounded,
-    DeleteOutlined,
-    EditOutlined,
-    GroupRounded,
-    PersonOutlined,
-} from '@mui/icons-material';
+import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
+import CalendarTodayRounded from '@mui/icons-material/CalendarTodayRounded';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import GroupRounded from '@mui/icons-material/GroupRounded';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
 
 import CardMenu from '@modules/app/components/CardMenu';
 import DataTable from '@modules/app/components/DataTable';

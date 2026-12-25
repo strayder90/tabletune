@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from 'react';
 import {Box, ClickAwayListener, IconButton, Stack, Tooltip} from '@mui/material';
-import {ChevronRightRounded, SearchRounded} from '@mui/icons-material';
+import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
+import SearchRounded from '@mui/icons-material/SearchRounded';
 
 import SearchInput from '@modules/app/components/SearchInput';
 import {roundIconButtonSx} from '@utils/mui/roundIconButtonSx';

@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {alpha, Box, Button, Stack, Typography} from '@mui/material';
-import {EventBusyRounded, SearchOffRounded} from '@mui/icons-material';
+import EventBusyRounded from '@mui/icons-material/EventBusyRounded';
+import SearchOffRounded from '@mui/icons-material/SearchOffRounded';
 
 import DetailsDialog from '@modules/app/components/DetailsDialog';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';

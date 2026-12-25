@@ -5,17 +5,15 @@ import {
     MenuItem,
     Typography,
 } from '@mui/material';
-import {
-    AspectRatioRounded,
-    CalendarTodayRounded,
-    ContentCopyOutlined,
-    DeleteOutlined,
-    EditOutlined,
-    LayersOutlined,
-    MapOutlined,
-    PersonOutlined,
-    StarBorder,
-} from '@mui/icons-material';
+import AspectRatioRounded from '@mui/icons-material/AspectRatioRounded';
+import CalendarTodayRounded from '@mui/icons-material/CalendarTodayRounded';
+import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import LayersOutlined from '@mui/icons-material/LayersOutlined';
+import MapOutlined from '@mui/icons-material/MapOutlined';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import StarBorder from '@mui/icons-material/StarBorder';
 
 import ActiveStatusPill from '@modules/app/components/ActiveStatusPill';
 import AppBanner from '@modules/app/components/AppBanner';

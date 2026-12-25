@@ -1,5 +1,5 @@
 import {MenuItem} from '@mui/material';
-import {SellOutlined} from '@mui/icons-material';
+import SellOutlined from '@mui/icons-material/SellOutlined';
 
 import FormField from '@modules/app/components/FormField';
 import type {FormFieldProps} from '@modules/app/components/FormField';

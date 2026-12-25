@@ -1,5 +1,6 @@
 import {Autocomplete} from '@mui/material';
-import {EventAvailableOutlined, PersonSearchOutlined} from '@mui/icons-material';
+import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined';
+import PersonSearchOutlined from '@mui/icons-material/PersonSearchOutlined';
 
 import FormField from '@modules/app/components/FormField';
 import FormSwitch from '@modules/app/components/FormSwitch';

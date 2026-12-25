@@ -1,10 +1,24 @@
 import {memo, useRef, useState} from 'react';
 import {Box, Button, Chip, CircularProgress, Divider, IconButton, Stack, Tooltip, Typography} from '@mui/material';
-import {
-    AddRounded, ArrowBackRounded, CheckRounded, ChevronRightRounded, CloudDoneOutlined, DeleteOutlined, EditNoteOutlined,
-    FitScreenRounded, GridOnRounded, MoreHorizRounded, NearMeOutlined, PanToolOutlined, RedoRounded,
-    RemoveRounded, SaveOutlined, UndoRounded, ViewSidebarOutlined, VisibilityOutlined, VisibilityOffOutlined,
-} from '@mui/icons-material';
+import AddRounded from '@mui/icons-material/AddRounded';
+import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
+import CheckRounded from '@mui/icons-material/CheckRounded';
+import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
+import CloudDoneOutlined from '@mui/icons-material/CloudDoneOutlined';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
+import FitScreenRounded from '@mui/icons-material/FitScreenRounded';
+import GridOnRounded from '@mui/icons-material/GridOnRounded';
+import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded';
+import NearMeOutlined from '@mui/icons-material/NearMeOutlined';
+import PanToolOutlined from '@mui/icons-material/PanToolOutlined';
+import RedoRounded from '@mui/icons-material/RedoRounded';
+import RemoveRounded from '@mui/icons-material/RemoveRounded';
+import SaveOutlined from '@mui/icons-material/SaveOutlined';
+import UndoRounded from '@mui/icons-material/UndoRounded';
+import ViewSidebarOutlined from '@mui/icons-material/ViewSidebarOutlined';
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
+import VisibilityOffOutlined from '@mui/icons-material/VisibilityOffOutlined';
 
 import FloorFileMenu from '@modules/floorEditor/components/FloorFileMenu';
 import type {FloorEditorTopBarProps} from '@modules/floorEditor/types';

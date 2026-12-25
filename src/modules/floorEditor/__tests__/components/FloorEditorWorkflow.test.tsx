@@ -1,0 +1,685 @@
+/**
+ * The whole editor at work: the real library, toolbar and property panels around a stand-in for the drawing surface.
+ * What a user does on the canvas is played back through the callbacks the canvas receives.
+ */
+import {act, createEvent, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+
+import type {DecorElement, FloorMap, StructureElement, Table} from '@/types/firestore';
+import type {FloorCanvasProps} from '@modules/floorEditor/types';
+import FloorEditorShell from '@modules/floorEditor/components/FloorEditorShell';
+import {MAX_TABLES} from '@modules/floorEditor/utils/gridUtils';
+
+const mocks = vi.hoisted(() => ({
+    bits: new Set<string>(), canvas: {} as unknown, draft: [] as unknown, tables: [] as unknown[], tablesFailed: false,
+    save: vi.fn(), downloadFile: vi.fn(), floorPdf: vi.fn(), floorPng: vi.fn(), drawnTables: -1,
+}));
+
+vi.mock('@modules/floorEditor/components/FloorCanvas', async () => {
+    const {useDraftTables} = await import('@modules/floorEditor/hooks/useFloorDraft');
+
+    return {default: function CanvasDouble(props: FloorCanvasProps) {
+        const drafts = useDraftTables();
+
+        // The export draws a second canvas out of sight and waits until it holds every table.
+        if (props.layoutTables && props.containerWidth === 1) {
+            const drawn = mocks.drawnTables < 0 ? props.layoutTables.length : mocks.drawnTables;
+
+            props.stageRef!.current = {find: () => ({length: drawn})} as never;
+
+            return null;
+        }
+        mocks.canvas = props;
+        mocks.draft = drafts;
+
+        return <div data-testid='canvas'/>;
+    }};
+});
+vi.mock('@modules/floorEditor/hooks/useCanvasZoom', () => ({
+    useCanvasZoom: () => ({scale: 1, position: {x: 0, y: 0}, relativeZoom: 0, transformRef: {current: {x: 0, y: 0, scale: 1}}}),
+}));
+vi.mock('@modules/floorEditor/hooks/useContainerSize', () => ({
+    useContainerSize: () => ({ref: vi.fn(), width: 800, height: 800, held: false, holdWidth: vi.fn()}),
+}));
+vi.mock('@modules/floorEditor/utils/floorImage', () => ({floorPdf: mocks.floorPdf, floorPng: mocks.floorPng}));
+vi.mock('@/utils/download', () => ({downloadFile: mocks.downloadFile}));
+vi.mock('@/hooks/tables.hooks', () => {
+    const idle = () => ({mutate: vi.fn(), isPending: false});
+
+    return {useTablesByFloorMap: () => ({data: mocks.tablesFailed ? undefined : mocks.tables, isLoading: false, isError: mocks.tablesFailed}),
+        useTable: () => ({data: undefined}), useUpdateTable: idle, useDeleteTable: idle};
+});
+vi.mock('@/hooks/floorMaps.hooks', () => ({useUpdateFloorMap: () => ({mutate: vi.fn()})}));
+vi.mock('@modules/floorEditor/hooks/useFloorPersistence', () => ({
+    useFloorPersistence: () => ({save: mocks.save, importFile: vi.fn(), error: null, busy: false, setError: vi.fn()}),
+}));
+vi.mock('@/hooks/permissions.hooks', () => ({
+    usePermissionGate: () => ({isReady: true, can: (resource: string, action: number) => mocks.bits.has(`${resource}:${action}`)}),
+}));
+
+const table = (id: string, positionX: number, positionY = 100, rest: Partial<Table> = {}): Table => ({id, venueId: 'v', floorMapId: 'f',
+    label: id.toUpperCase(), shape: 'square', capacity: 4, positionX, positionY, width: 80, height: 80, rotation: 0, createdAt: '', updatedAt: '', ...rest});
+const decor = (type: DecorElement['type'], rest: Partial<DecorElement> = {}): DecorElement =>
+    ({id: type, type, x: 500, y: 500, width: 60, height: 60, rotation: 0, locked: false, ...rest});
+const zone = (id: string, name: string, tableIds: string[], rest: Partial<DecorElement> = {}): DecorElement =>
+    decor('zone', {id, name, zone: {tableIds, visible: true, color: '#6366F1'}, ...rest});
+const wall = (id: string, x: number, y: number): StructureElement =>
+    ({id, type: 'wall', x, y, width: 200, height: 10, rotation: 0, color: '#888888', layer: 1, locked: false});
+const map: FloorMap = {id: 'f', venueId: 'v', organizationId: 'o', name: 'Main', activeMap: false, canvasWidth: 900, canvasHeight: 900,
+    gridStep: 20, backgroundColor: '#333333', createdAt: '', updatedAt: ''};
+
+const canvas = () => mocks.canvas as FloorCanvasProps;
+const tables = () => mocks.draft as Table[];
+const decorations = () => canvas().decorElements ?? [];
+const structures = () => canvas().structureElements ?? [];
+const assigned = (id: string) => decorations().find((item) => item.id === id)?.zone?.tableIds;
+const button = (name: string | RegExp) => screen.getByRole('button', {name});
+const press = (name: string | RegExp) => fireEvent.click(button(name));
+const openLibrary = (section: string) => press(section + ' section');
+const clickTable = (id: string) => act(() => canvas().onTableClick?.(id));
+const clickDecor = (id: string) => act(() => canvas().onDecorSelect?.(id));
+const clickStructure = (id: string) => act(() => canvas().onStructureSelect?.(id));
+const clickEmptyFloor = () => act(() => canvas().onCanvasClick?.({target: {getStage: () => null}} as never));
+const alert = () => screen.getByRole('alert');
+
+function type(label: string | RegExp, value: string) {
+    const field = screen.getByLabelText(label);
+
+    fireEvent.change(field, {target: {value}});
+    fireEvent.blur(field);
+}
+
+/** Drags a tile of the library onto the floor. */
+function dragToFloor(tile: string, clientX: number, clientY: number) {
+    const held = new Map<string, string>();
+    const dataTransfer = {setData: (kind: string, value: string) => held.set(kind, value), getData: (kind: string) => held.get(kind) ?? '',
+        get types() { return [...held.keys()]; }, effectAllowed: ''};
+
+    fireEvent.dragStart(button(tile), {dataTransfer});
+    const accepted = !fireEvent.dragOver(screen.getByTestId('canvas'), {dataTransfer});
+
+    const drop = createEvent.drop(screen.getByTestId('canvas'), {dataTransfer});
+
+    // The test browser leaves the mouse position out of drag events.
+    Object.defineProperties(drop, {clientX: {value: clientX}, clientY: {value: clientY}});
+    fireEvent(screen.getByTestId('canvas'), drop);
+
+    return accepted;
+}
+
+function setup(floor: Partial<FloorMap> = {}, props: Partial<React.ComponentProps<typeof FloorEditorShell>> = {}) {
+    return render(<FloorEditorShell floorMapId='f' activeMap={{...map, ...floor}} {...props}/>);
+}
+
+function useScreen(matches: (query: string) => boolean) {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({matches: matches(query), media: query, addEventListener: vi.fn(),
+        removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn()}) as unknown as MediaQueryList);
+}
+
+beforeEach(() => {
+    vi.resetAllMocks();
+    mocks.bits = new Set(['tables:2', 'tables:4', 'tables:8', 'floors:2', 'floors:4']);
+    mocks.tables = [table('a', 100), table('b', 300)];
+    mocks.tablesFailed = false;
+    mocks.drawnTables = -1;
+});
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
+describe('zones', () => {
+    it('assigns the tables clicked after adding a zone, and selects tables again once that is finished', () => {
+        setup();
+        openLibrary('Zones and Regions');
+        press('Add zone');
+        const [{id}] = decorations();
+
+        clickTable('a');
+        clickTable('b');
+        expect(assigned(id)).toEqual(['a', 'b']);
+        expect(button(/New zone 2 tables · 8 seats/)).toBeInTheDocument();
+        clickTable('a');
+        expect(assigned(id)).toEqual(['b']);
+        press('Finish canvas selection');
+        clickTable('a');
+        expect(assigned(id)).toEqual(['b']);
+        expect(canvas().selectedTableId).toBe('a');
+    });
+
+    it('stops assigning on Escape and keeps the zone selected', () => {
+        setup();
+        openLibrary('Zones and Regions');
+        press('Add zone');
+        expect(canvas().zoneDrawing).toBe(true);
+        clickEmptyFloor();
+        expect(canvas().selectedDecorId).toBe(decorations()[0].id);
+        fireEvent.keyDown(document.body, {key: 'Escape'});
+        expect(canvas().zoneDrawing).toBe(false);
+        expect(canvas().selectedDecorId).toBe(decorations()[0].id);
+    });
+
+    it('keeps a table in one zone only', () => {
+        setup({decorElements: [zone('terrace', 'Terrace', ['a']), zone('bar', 'Bar area', [])]});
+        clickDecor('bar');
+        press('Select tables on canvas');
+        clickTable('a');
+        expect(assigned('bar')).toEqual([]);
+        expect(assigned('terrace')).toEqual(['a']);
+        press('Select tables from list');
+        expect(screen.getByLabelText('A · Terrace')).toBeDisabled();
+        fireEvent.click(screen.getByLabelText('B · 4 seats'));
+        expect(assigned('bar')).toEqual(['b']);
+    });
+
+    it('assigns every table inside a rectangle drawn on the floor, and grows it for a table outside', () => {
+        setup({decorElements: [zone('bar', 'Bar area', [])]});
+        clickDecor('bar');
+        press('Select tables on canvas');
+        act(() => canvas().onZoneDraw?.({x: 80, y: 80, width: 120, height: 120}));
+        expect(assigned('bar')).toEqual(['a']);
+        expect(decorations()[0]).toMatchObject({x: 80, y: 80, width: 120, height: 120});
+        clickTable('b');
+        expect(assigned('bar')).toEqual(['a', 'b']);
+        expect(decorations()[0].width).toBeGreaterThan(300);
+    });
+
+    it('refuses a rectangle over another zone, while drawing and after', () => {
+        setup({decorElements: [zone('terrace', 'Terrace', ['b']), zone('bar', 'Bar area', [])]});
+        clickDecor('bar');
+        press('Select tables on canvas');
+        const across = {x: 80, y: 80, width: 400, height: 120};
+
+        expect(canvas().inspectZoneDraw?.(across)).toBe(true);
+        expect(canvas().inspectZoneDraw?.({x: 80, y: 80, width: 120, height: 120})).toBe(false);
+        act(() => canvas().onZoneDraw?.(across));
+        expect(alert()).toHaveTextContent('Zones cannot overlap');
+        expect(assigned('bar')).toEqual([]);
+    });
+
+    it('does not grow a drawn zone over another one', () => {
+        mocks.tables = [table('a', 100), table('b', 300), table('c', 500)];
+        setup({decorElements: [zone('middle', 'Middle', ['b']), zone('bar', 'Bar area', [])]});
+        clickDecor('bar');
+        press('Select tables on canvas');
+        act(() => canvas().onZoneDraw?.({x: 80, y: 80, width: 120, height: 120}));
+        clickTable('c');
+        expect(alert()).toHaveTextContent('Zones cannot overlap');
+        expect(assigned('bar')).toEqual(['a']);
+    });
+
+    it('hides and shows a zone from the library, but not a locked one', () => {
+        setup({decorElements: [zone('terrace', 'Terrace', ['a']), zone('bar', 'Bar area', [], {locked: true})]});
+        openLibrary('Zones and Regions');
+        press('Hide Terrace');
+        expect(decorations()[0].zone?.visible).toBe(false);
+        press('Show Terrace');
+        expect(decorations()[0].zone?.visible).toBe(true);
+        expect(button('Hide Bar area')).toBeDisabled();
+        press(/Terrace 1 tables/);
+        expect(canvas().selectedDecorId).toBe('terrace');
+    });
+
+    it('finds zones by name in the library', () => {
+        setup({decorElements: [zone('terrace', 'Terrace', []), zone('bar', 'Bar area', [])]});
+        fireEvent.change(screen.getByLabelText('Search elements'), {target: {value: 'terr'}});
+        expect(button('Hide Terrace')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Hide Bar area'})).not.toBeInTheDocument();
+    });
+
+    it('changes how a zone looks, and goes back to the default name when the name is cleared', () => {
+        setup({decorElements: [zone('bar', 'Bar area', [])]});
+        clickDecor('bar');
+        type('Area name', '  ');
+        expect(decorations()[0].name).toBe('New zone');
+        press('Center of zone');
+        type('Font size', '20');
+        type('Opacity (%)', '50');
+        fireEvent.click(screen.getByLabelText('Show zone'));
+        expect(decorations()[0]).toMatchObject({style: {fontSize: 20, opacity: 0.5}, zone: {labelPosition: 'center', visible: false}});
+        type('Font size', '5000');
+        expect(screen.getByLabelText('Font size')).toHaveValue(20);
+    });
+
+    it('searches the table list of a zone', () => {
+        setup({decorElements: [zone('bar', 'Bar area', [])]});
+        clickDecor('bar');
+        press('Select tables from list');
+        fireEvent.change(screen.getByLabelText('Search tables'), {target: {value: 'zz'}});
+        expect(screen.getByText('No matching tables.')).toBeInTheDocument();
+    });
+});
+
+describe('objects from the library', () => {
+    it('drops each kind of object where the mouse is released', () => {
+        setup();
+        openLibrary('Tables and Seating');
+        openLibrary('Structure');
+        expect(dragToFloor('Place Chair', 400, 400)).toBe(true);
+        expect(decorations()[0]).toMatchObject({type: 'chair', x: 380, y: 380});
+        dragToFloor('Column', 600, 600);
+        expect(structures()).toHaveLength(1);
+        expect(canvas().selectedStructureId).toBe(structures()[0].id);
+        dragToFloor('Place Round table', 500, 700);
+        expect(tables()).toHaveLength(3);
+        expect(tables()[2]).toMatchObject({shape: 'round', positionX: 500, positionY: 700});
+        expect(canvas().selectedTableId).toBe(tables()[2].id);
+    });
+
+    it('ignores a file dragged in from outside the app', () => {
+        setup();
+        const dataTransfer = {types: ['Files'], getData: () => ''};
+
+        expect(fireEvent.dragOver(screen.getByTestId('canvas'), {dataTransfer})).toBe(true);
+        fireEvent.drop(screen.getByTestId('canvas'), {dataTransfer});
+        expect(tables()).toHaveLength(2);
+        expect(decorations()).toEqual([]);
+    });
+
+    it('names shapes that show text', () => {
+        setup();
+        openLibrary('Basic Shapes');
+        press('Place Text label');
+        type('Label text', 'Entrance');
+        press('Place Direction indicator');
+        expect(decorations().map(({name}) => name)).toEqual(['Entrance', 'N']);
+        type('Label text', ' ');
+        expect(screen.getByLabelText('Label text')).toHaveValue('N');
+    });
+
+    it('does not place an object that is larger than the floor', () => {
+        setup({canvasWidth: 100, canvasHeight: 100});
+        openLibrary('Venue Features');
+        press('Place Swimming pool');
+        expect(alert()).toHaveTextContent('too large for the floor');
+        expect(decorations()).toEqual([]);
+    });
+
+    it('stops at the largest number of tables a floor may hold', () => {
+        mocks.tables = Array.from({length: MAX_TABLES}, (_, index) => table('t' + index, 0));
+        setup();
+        openLibrary('Tables and Seating');
+        press('Place Round table');
+        expect(alert()).toHaveTextContent(`at most ${MAX_TABLES} tables`);
+        expect(tables()).toHaveLength(MAX_TABLES);
+    });
+
+    it('asks to choose a place when there is no room near the middle', () => {
+        mocks.tables = [table('a', 0, 0, {width: 120, height: 120})];
+        setup({canvasWidth: 120, canvasHeight: 120});
+        openLibrary('Tables and Seating');
+        press('Place Round table');
+        expect(alert()).toHaveTextContent('No space nearby');
+        expect(tables()).toHaveLength(1);
+    });
+
+    it('adds nothing while a preview is open', () => {
+        setup();
+        press('Toggle preview');
+        fireEvent.drop(screen.getByTestId('canvas'), {dataTransfer: {types: [], getData: () => 'chair'}});
+        expect(decorations()).toEqual([]);
+        fireEvent.keyDown(document.body, {key: 'Escape'});
+        expect(button('Toggle preview')).toBeInTheDocument();
+    });
+});
+
+describe('object properties', () => {
+    it('moves and resizes by typing, and restores a value that is not possible', () => {
+        setup({decorElements: [decor('sofa')]});
+        clickDecor('sofa');
+        type('X', '200');
+        type('Rotation', '45');
+        expect(decorations()[0]).toMatchObject({x: 200, rotation: 45});
+        type('Rotation', '');
+        expect(screen.getByLabelText('Rotation')).toHaveValue(45);
+        type('Rotation', '900');
+        expect(decorations()[0].rotation).toBe(45);
+    });
+
+    it('keeps an object on the floor when it is turned or placed over the edge', () => {
+        setup({decorElements: [decor('sofa', {width: 800, height: 60, x: 50, y: 0})], canvasHeight: 500});
+        clickDecor('sofa');
+        type('Rotation', '90');
+        expect(alert()).toHaveTextContent('too large for the floor');
+        expect(decorations()[0].rotation).toBe(0);
+        type('X', '5000');
+        expect(decorations()[0].x).toBe(100);
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('keeps a circle round, whichever side is changed', () => {
+        setup({decorElements: [decor('shapeCircle')]});
+        clickDecor('shapeCircle');
+        act(() => canvas().onDecorChange?.('shapeCircle', {width: 90}));
+        expect(decorations()[0]).toMatchObject({width: 90, height: 90});
+        act(() => canvas().onDecorChange?.('shapeCircle', {height: 40}));
+        expect(decorations()[0]).toMatchObject({width: 40, height: 40});
+    });
+
+    it('protects a locked object until it is unlocked', () => {
+        setup({decorElements: [decor('sofa')]});
+        clickDecor('sofa');
+        press('Lock');
+        expect(button('Delete')).toBeDisabled();
+        act(() => canvas().onDecorChange?.('sofa', {x: 0}));
+        expect(decorations()[0].x).toBe(500);
+        press('Unlock');
+        press('Duplicate');
+        expect(decorations()).toHaveLength(2);
+        press('Delete');
+        expect(decorations().map(({id}) => id)).toEqual(['sofa']);
+        clickDecor('sofa');
+        press('Close');
+        expect(canvas().selectedDecorId).toBeNull();
+    });
+
+    it('styles a shape', async () => {
+        setup({decorElements: [decor('shapeRectangle'), decor('shapePolygon')]});
+        clickDecor('shapeRectangle');
+        type('Border thickness', '4');
+        type('Corner radius', '12');
+        type('Opacity (%)', '40');
+        type('Fill color HEX', '#112233');
+        type('Border color HEX', '#445566');
+        expect(decorations()[0].style).toMatchObject({strokeWidth: 4, cornerRadius: 12, opacity: 0.4, fill: '#112233', stroke: '#445566'});
+        clickDecor('shapePolygon');
+        fireEvent.mouseDown(screen.getByRole('combobox', {name: 'Polygon sides'}));
+        fireEvent.click(await screen.findByRole('option', {name: '6'}));
+        expect(decorations()[1].points).toHaveLength(12);
+    });
+});
+
+describe('walls and doors', () => {
+    it('draws a wall between two points and then lets go of the tool', () => {
+        setup();
+        openLibrary('Structure');
+        press('Draw wall');
+        expect(canvas().drawStructureType).toBe('wall');
+        act(() => canvas().onDrawStructure?.({x: 100, y: 500}, {x: 400, y: 500}));
+        expect(structures()).toHaveLength(1);
+        expect(structures()[0]).toMatchObject({type: 'wall', width: 300});
+        expect(canvas().selectedStructureId).toBe(structures()[0].id);
+        expect(canvas().drawStructureType).toBeNull();
+    });
+
+    it('adds no wall for a click without a drag, or when drawing is cancelled', () => {
+        setup();
+        openLibrary('Structure');
+        press('Draw wall');
+        act(() => canvas().onDrawStructure?.({x: 100, y: 500}, {x: 100, y: 500}));
+        expect(structures()).toEqual([]);
+        press('Draw wall');
+        fireEvent.keyDown(document.body, {key: 'Escape'});
+        expect(canvas().drawStructureType).toBeNull();
+    });
+
+    it('turns a door around and protects it once locked', () => {
+        setup({structureElements: [wall('w', 100, 500), {...wall('d', 150, 500), type: 'door', width: 60}]});
+        clickStructure('d');
+        press('Flip hinge');
+        press('Flip side');
+        expect(structures()[1]).toMatchObject({hinge: 'right', swing: 'down'});
+        press('Lock');
+        act(() => canvas().onStructureChange?.('d', {x: 0}));
+        expect(structures()[1].x).toBe(150);
+        press('Unlock');
+        press('Duplicate');
+        expect(structures()).toHaveLength(3);
+        press('Delete');
+        expect(structures()).toHaveLength(2);
+    });
+
+    it('frees the doors of a wall that is deleted', () => {
+        setup({structureElements: [wall('w', 100, 500), {...wall('d', 150, 500), type: 'door', width: 60, wallId: 'w'}]});
+        clickStructure('w');
+        press('Delete');
+        expect(structures()).toHaveLength(1);
+        expect(structures()[0].id).toBe('d');
+        expect(structures()[0].wallId).toBeUndefined();
+        clickStructure('d');
+        press('Close');
+        expect(canvas().selectedStructureId).toBeNull();
+    });
+});
+
+describe('tools', () => {
+    it('measures between two points, starts over with a third, and clears', () => {
+        setup();
+        openLibrary('Tools');
+        press('Measure');
+        act(() => canvas().onMeasurePoint?.({x: 101, y: 99}));
+        act(() => canvas().onMeasurePoint?.({x: 5000, y: -50}));
+        expect(canvas().measurePoints).toEqual([{x: 100, y: 100}, {x: 900, y: 0}]);
+        act(() => canvas().onMeasurePoint?.({x: 40, y: 40}));
+        expect(canvas().measurePoints).toEqual([{x: 40, y: 40}]);
+        press('Clear measurement');
+        expect(canvas().measurePoints).toEqual([]);
+        press('Select');
+        expect(canvas().measureMode).toBe(false);
+    });
+
+    it('collects objects by tapping them, then aligns and locks them together', () => {
+        mocks.tables = [table('a', 100, 100), table('b', 300, 160)];
+        setup({decorElements: [decor('chair')]});
+        openLibrary('Tools');
+        press('Multi-select');
+        clickTable('a');
+        clickTable('b');
+        clickDecor('chair');
+        clickDecor('chair');
+        expect(canvas().multiSelectedKeys).toEqual(['table:a', 'table:b']);
+        press('Top');
+        expect(tables().map(({positionY}) => positionY)).toEqual([100, 100]);
+        press('Lock selection');
+        expect(canvas().lockedTableIds).toEqual(['a', 'b']);
+        clickTable('a');
+        expect(canvas().multiSelectedKeys).toEqual([]);
+    });
+
+    it('spreads three tables evenly', () => {
+        mocks.tables = [table('a', 100), table('b', 200), table('c', 500)];
+        setup();
+        fireEvent.keyDown(document.body, {key: 'a', ctrlKey: true});
+        openLibrary('Tools');
+        press('Horizontal');
+        expect(tables().map(({positionX}) => positionX)).toEqual([100, 300, 500]);
+    });
+
+    it('drags a group from any of its members', () => {
+        setup();
+        fireEvent.keyDown(document.body, {key: 'a', ctrlKey: true});
+        press('Group');
+        clickEmptyFloor();
+        expect(canvas().multiSelectedKeys).toBeUndefined();
+        expect(canvas().dragObjects?.('table:a').map(({key}) => key)).toEqual(['table:a', 'table:b']);
+        act(() => canvas().onGroupMove?.('table:a', 140, 100));
+        expect(tables().map(({positionX}) => positionX)).toEqual([140, 340]);
+    });
+
+    it('adds to the selection with a second rectangle while Shift is held', () => {
+        setup();
+        clickTable('a');
+        fireEvent.pointerDown(screen.getByTestId('canvas'), {shiftKey: true});
+        act(() => canvas().onMarquee?.({x: 290, y: 90, width: 100, height: 100}));
+        expect(canvas().multiSelectedKeys).toEqual(['table:a', 'table:b']);
+        clickEmptyFloor();
+        expect(canvas().multiSelectedKeys).toEqual(['table:a', 'table:b']);
+    });
+
+    it('places objects freely when snapping is off', () => {
+        setup();
+        openLibrary('Tools');
+        fireEvent.click(within(screen.getByTestId('sidebar-section-tools')).getByRole('switch', {name: 'Snap to grid'}));
+        openLibrary('Tables and Seating');
+        dragToFloor('Place Chair', 403, 407);
+        expect(decorations()[0]).toMatchObject({x: 389, y: 393});
+    });
+});
+
+describe('several objects at once', () => {
+    beforeEach(() => {
+        setup({decorElements: [decor('chair')]});
+        fireEvent.keyDown(document.body, {key: 'a', ctrlKey: true});
+    });
+
+    it('locks them together', () => {
+        press('Lock');
+        expect(canvas().lockedTableIds).toEqual(['a', 'b']);
+        expect(decorations()[0].locked).toBe(true);
+        expect(canvas().multiSelectedKeys).toBeUndefined();
+    });
+
+    it('deletes them, and brings them back from the history', () => {
+        press('Delete');
+        expect(tables()).toEqual([]);
+        press('History');
+        expect(screen.getByText('Deleted 3 elements')).toBeInTheDocument();
+        fireEvent.click(within(button('History').parentElement!).getByRole('button', {name: 'Undo'}));
+        expect(tables()).toHaveLength(2);
+    });
+
+    it('selects from the layer list, one at a time or several with Shift', () => {
+        press('Layers');
+        const list = within(screen.getByRole('list', {name: 'Layers, front to back'}));
+
+        fireEvent.click(list.getByRole('button', {name: 'Chair'}));
+        expect(canvas().selectedDecorId).toBe('chair');
+        fireEvent.click(list.getByRole('button', {name: 'A'}), {shiftKey: true});
+        expect(canvas().multiSelectedKeys).toEqual(['decor:chair', 'table:a']);
+    });
+
+    it('reorders layers by dragging one onto another', () => {
+        press('Layers');
+        const items = () => within(screen.getByRole('list', {name: 'Layers, front to back'})).getAllByRole('listitem');
+        const names = () => items().map((item) => item.textContent);
+
+        expect(names()).toEqual(['Chair', 'B', 'A']);
+        fireEvent.dragStart(items()[2]);
+        fireEvent.dragOver(items()[0]);
+        fireEvent.drop(items()[0]);
+        expect(names()).toEqual(['A', 'Chair', 'B']);
+    });
+});
+
+describe('saving, exporting and leaving', () => {
+    it('saves the difference, and shows why a save failed without losing the changes', async () => {
+        mocks.save.mockRejectedValueOnce(new Error('No connection'));
+        setup();
+        type('Floor Name', 'Garden');
+        press('Save');
+        expect(await screen.findByText('No connection')).toBeInTheDocument();
+        press('Save');
+        await waitFor(() => expect(button('Save')).toBeDisabled());
+        expect(mocks.save).toHaveBeenLastCalledWith(expect.objectContaining({floor: expect.objectContaining({name: 'Main'})}),
+            expect.objectContaining({floor: expect.objectContaining({name: 'Garden'})}));
+    });
+
+    it('restores the saved floor when changes are discarded', () => {
+        setup();
+        type('Floor Name', 'Garden');
+        press('Discard');
+        expect(screen.getByLabelText('Floor Name')).toHaveValue('Main');
+    });
+
+    it('leaves without a question when nothing changed', () => {
+        const onExit = vi.fn();
+
+        setup({}, {onExit});
+        press('Back to floor maps');
+        expect(onExit).toHaveBeenCalledOnce();
+    });
+
+    it('stays when the question about unsaved changes is closed', () => {
+        const onExit = vi.fn();
+
+        setup({}, {onExit});
+        type('Floor Name', 'Garden');
+        press('Back to floor maps');
+        fireEvent.click(within(screen.getByRole('dialog', {name: 'Unsaved changes'})).getByRole('button', {name: 'Close'}));
+        expect(onExit).not.toHaveBeenCalled();
+    });
+
+    it('downloads both floors in one PDF', async () => {
+        mocks.floorPdf.mockResolvedValue('pdf');
+        mocks.tables = [table('a', 100), table('up', 100, 100, {level: 2})];
+        setup({secondLevel: {canvasWidth: 900, canvasHeight: 900, gridStep: 20, backgroundColor: '#333333'}});
+        press('Floor menu');
+        fireEvent.click(screen.getByRole('menuitem', {name: 'Export as PDF'}));
+        await waitFor(() => expect(mocks.downloadFile).toHaveBeenCalledWith('pdf', 'Main', 'pdf'));
+        expect(mocks.floorPdf.mock.calls[0][0].map(({title}: {title: string}) => title)).toEqual(['Main – Floor 1', 'Main – Floor 2']);
+    });
+
+    it('says why a picture could not be made', async () => {
+        mocks.floorPng.mockRejectedValue(new Error('Canvas is too large'));
+        setup();
+        press('Floor menu');
+        fireEvent.click(screen.getByRole('menuitem', {name: 'Export as image'}));
+        expect(await screen.findByText('Canvas is too large')).toBeInTheDocument();
+        expect(mocks.downloadFile).not.toHaveBeenCalled();
+    });
+
+    it('gives up on a picture that never finishes drawing', async () => {
+        vi.useFakeTimers();
+
+        try {
+            mocks.drawnTables = 1;
+            setup();
+            press('Floor menu');
+            fireEvent.click(screen.getByRole('menuitem', {name: 'Export as image'}));
+            await act(() => vi.advanceTimersByTimeAsync(6000));
+            expect(screen.getByText('The floor image could not be created. Please try again.')).toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('reports a floor file that could not be downloaded', () => {
+        mocks.downloadFile.mockImplementation(() => {throw new Error('Downloads are blocked');});
+        setup();
+        press('Floor menu');
+        fireEvent.click(screen.getByRole('menuitem', {name: 'Export floor plan'}));
+        expect(alert()).toHaveTextContent('Downloads are blocked');
+    });
+});
+
+describe('access and small screens', () => {
+    it('blocks editing when the tables cannot be loaded', () => {
+        mocks.tablesFailed = true;
+        setup();
+        expect(alert()).toHaveTextContent('Unable to load tables');
+        openLibrary('Tables and Seating');
+        press('Place Round table');
+        expect(tables()).toBeUndefined();
+        expect(canvas().interactive).toBe(false);
+    });
+
+    it('lets a role without floor rights move tables but not the furniture', () => {
+        mocks.bits = new Set(['tables:4']);
+        setup({decorElements: [decor('chair')]});
+        expect(canvas().interactive).toBe(true);
+        expect(canvas().onDecorSelect).toBeUndefined();
+        expect(canvas().onStructureChange).toBeUndefined();
+        expect(screen.getByLabelText('Floor Name')).toBeDisabled();
+        press('Layers');
+        expect(button('Chair')).toBeDisabled();
+        expect(button('A')).toBeEnabled();
+    });
+
+    it('shows one side panel at a time on a small screen', () => {
+        useScreen((query) => query === '(max-width: 979px)');
+        setup({decorElements: [decor('chair')], structureElements: [wall('w', 100, 500)]});
+        const open = () => [button(/library/).getAttribute('aria-pressed'), button('Toggle properties').getAttribute('aria-pressed')];
+
+        expect(open()).toEqual(['false', 'false']);
+        press('Show library');
+        expect(open()).toEqual(['true', 'false']);
+        press('Toggle properties');
+        expect(open()).toEqual(['false', 'true']);
+
+        for (const select of [() => clickTable('a'), () => clickDecor('chair'), () => clickStructure('w')]) {
+            press('Show library');
+            select();
+            expect(open()).toEqual(['false', 'true']);
+        }
+    });
+});

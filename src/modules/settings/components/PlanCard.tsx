@@ -1,6 +1,7 @@
 import {Box, Button, Stack, Typography, useTheme} from '@mui/material';
 import {alpha} from '@mui/material/styles';
-import {CheckRounded, StarRounded} from '@mui/icons-material';
+import CheckRounded from '@mui/icons-material/CheckRounded';
+import StarRounded from '@mui/icons-material/StarRounded';
 
 import CardFrame from '@modules/app/components/CardFrame';
 import StatusPill from '@modules/app/components/StatusPill';

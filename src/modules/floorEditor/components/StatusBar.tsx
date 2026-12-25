@@ -1,6 +1,8 @@
 import React from 'react';
 import {Box, Typography, Switch, FormControlLabel, Tooltip} from '@mui/material';
-import {LayersOutlined, TableRestaurantOutlined, WarningAmberRounded} from '@mui/icons-material';
+import LayersOutlined from '@mui/icons-material/LayersOutlined';
+import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined';
+import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 
 import type {StatusBarProps} from '@modules/floorEditor/types';
 

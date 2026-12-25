@@ -1,14 +1,12 @@
-import {
-    CalendarTodayRounded,
-    FlagOutlined,
-    LocalBarOutlined,
-    NightlifeOutlined,
-    PlaceOutlined,
-    RestaurantOutlined,
-    RoomServiceOutlined,
-    StorefrontOutlined,
-    WeekendOutlined,
-} from '@mui/icons-material';
+import CalendarTodayRounded from '@mui/icons-material/CalendarTodayRounded';
+import FlagOutlined from '@mui/icons-material/FlagOutlined';
+import LocalBarOutlined from '@mui/icons-material/LocalBarOutlined';
+import NightlifeOutlined from '@mui/icons-material/NightlifeOutlined';
+import PlaceOutlined from '@mui/icons-material/PlaceOutlined';
+import RestaurantOutlined from '@mui/icons-material/RestaurantOutlined';
+import RoomServiceOutlined from '@mui/icons-material/RoomServiceOutlined';
+import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
+import WeekendOutlined from '@mui/icons-material/WeekendOutlined';
 import type {SvgIconComponent} from '@mui/icons-material';
 
 import ActiveStatusPill from '@modules/app/components/ActiveStatusPill';

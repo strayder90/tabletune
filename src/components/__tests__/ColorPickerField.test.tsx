@@ -90,4 +90,113 @@ describe('color picker field', () => {
             else Reflect.deleteProperty(window, 'EyeDropper');
         }
     });
+
+    describe('inside the picker', () => {
+        const recentKey = 'tabletune.floor-editor.recent-colors';
+        const hex = () => screen.getByLabelText('HEX');
+        const plane = () => screen.getByRole('slider', {name: 'Saturation and brightness'});
+
+        function open() {
+            const change = vi.fn();
+
+            render(<ColorPickerField label='Zone color' value='#ff0000' onChange={change}/>);
+            fireEvent.click(screen.getByRole('button', {name: 'Choose zone color'}));
+
+            return change;
+        }
+
+        afterEach(() => localStorage.clear());
+
+        it('mixes a color from red, green and blue, and refuses a channel above 255', () => {
+            const change = open();
+            const green = screen.getByLabelText('G');
+
+            fireEvent.change(green, {target: {value: '128'}});
+            expect(hex()).toHaveValue('#ff8000');
+            fireEvent.change(green, {target: {value: '300'}});
+            fireEvent.change(green, {target: {value: 'x'}});
+            expect(green).toHaveValue('128');
+            fireEvent.change(green, {target: {value: ''}});
+            expect(hex()).toHaveValue('#ff8000');
+            fireEvent.blur(green);
+            expect(green).toHaveValue('128');
+            fireEvent.click(screen.getByRole('button', {name: 'Apply'}));
+            expect(change).toHaveBeenCalledExactlyOnceWith('#ff8000');
+        });
+
+        it('adjusts saturation and brightness with the arrow keys, in larger steps with Shift', () => {
+            open();
+            fireEvent.keyDown(plane(), {key: 'ArrowLeft', shiftKey: true});
+            expect(plane()).toHaveAttribute('aria-valuetext', 'Saturation 90%, brightness 100%');
+            fireEvent.keyDown(plane(), {key: 'ArrowDown'});
+            fireEvent.keyDown(plane(), {key: 'ArrowRight'});
+            expect(plane()).toHaveAttribute('aria-valuetext', 'Saturation 91%, brightness 99%');
+            fireEvent.keyDown(plane(), {key: 'ArrowUp', shiftKey: true});
+            fireEvent.keyDown(plane(), {key: 'Enter'});
+            expect(plane()).toHaveAttribute('aria-valuetext', 'Saturation 91%, brightness 100%');
+        });
+
+        it('picks the color under the pointer while it is held down, also past the edge', () => {
+            open();
+            const held = new Set<number>();
+
+            Object.assign(plane(), {setPointerCapture: (id: number) => held.add(id), hasPointerCapture: (id: number) => held.has(id)});
+            vi.spyOn(plane(), 'getBoundingClientRect').mockReturnValue({left: 0, top: 0, width: 200, height: 100} as DOMRect);
+            fireEvent.pointerMove(plane(), {pointerId: 1, clientX: 100, clientY: 50});
+            expect(hex()).toHaveValue('#ff0000');
+            fireEvent.pointerDown(plane(), {pointerId: 1, clientX: 100, clientY: 50});
+            expect(plane()).toHaveAttribute('aria-valuetext', 'Saturation 50%, brightness 50%');
+            fireEvent.pointerMove(plane(), {pointerId: 1, clientX: 900, clientY: -20});
+            expect(hex()).toHaveValue('#ff0000');
+        });
+
+        it('cannot apply or copy an unfinished HEX value', () => {
+            const change = open();
+
+            fireEvent.change(hex(), {target: {value: '#00f'}});
+            expect(screen.getByLabelText('B')).toHaveValue('255');
+            fireEvent.change(hex(), {target: {value: '#00'}});
+            expect(screen.getByRole('button', {name: 'Apply'})).toBeDisabled();
+            fireEvent.click(screen.getByRole('button', {name: 'Copy Zone color HEX'}));
+            expect(screen.getByRole('status')).toHaveTextContent('Enter a valid HEX color first.');
+            expect(change).not.toHaveBeenCalled();
+        });
+
+        it('offers the colors used before and leaves out damaged ones', () => {
+            localStorage.setItem(recentKey, JSON.stringify(['#123456', 'nonsense', 7]));
+            const change = open();
+
+            expect(screen.getAllByRole('button', {name: /Recent colors/})).toHaveLength(1);
+            fireEvent.click(screen.getByRole('button', {name: 'Recent colors #123456'}));
+            fireEvent.click(screen.getByRole('button', {name: 'Apply'}));
+            expect(change).toHaveBeenCalledExactlyOnceWith('#123456');
+        });
+
+        it('still opens when the list of recent colors cannot be read', () => {
+            localStorage.setItem(recentKey, 'broken');
+            open();
+            expect(hex()).toHaveValue('#ff0000');
+            expect(screen.queryByText('Recent colors')).not.toBeInTheDocument();
+        });
+    });
+
+    it('says what to do instead when the clipboard is blocked or holds no color', async () => {
+        const writeText = vi.fn().mockRejectedValue(new Error('denied'));
+        const readText = vi.fn().mockResolvedValueOnce('hello').mockRejectedValueOnce(new Error('denied')).mockResolvedValueOnce('#0f0');
+        const change = vi.fn();
+
+        Object.defineProperty(navigator, 'clipboard', {configurable: true, value: {writeText, readText}});
+        render(<ColorPickerField label='Zone color' value='#6366f1' onChange={change}/>);
+        const paste = screen.getByRole('button', {name: 'Paste Zone color HEX'});
+
+        fireEvent.click(screen.getByRole('button', {name: 'Copy Zone color HEX'}));
+        expect(await screen.findByText('Clipboard unavailable. Select the HEX value to copy it.')).toBeInTheDocument();
+        fireEvent.click(paste);
+        expect(await screen.findByText('Clipboard must contain a HEX color.')).toBeInTheDocument();
+        fireEvent.click(paste);
+        expect(await screen.findByText('Clipboard unavailable. Paste into the HEX field instead.')).toBeInTheDocument();
+        expect(change).not.toHaveBeenCalled();
+        fireEvent.click(paste);
+        await waitFor(() => expect(change).toHaveBeenCalledExactlyOnceWith('#00ff00'));
+    });
 });

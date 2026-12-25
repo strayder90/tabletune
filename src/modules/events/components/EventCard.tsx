@@ -1,16 +1,14 @@
 import {Box, Divider, Stack, Typography} from '@mui/material';
-import {
-    AccessTimeRounded,
-    CalendarTodayRounded,
-    CancelOutlined,
-    CheckCircleOutlineRounded,
-    ConfirmationNumberOutlined,
-    EditNoteRounded,
-    FlagOutlined,
-    RestaurantRounded,
-    SellOutlined,
-    TaskAltRounded,
-} from '@mui/icons-material';
+import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
+import CalendarTodayRounded from '@mui/icons-material/CalendarTodayRounded';
+import CancelOutlined from '@mui/icons-material/CancelOutlined';
+import CheckCircleOutlineRounded from '@mui/icons-material/CheckCircleOutlineRounded';
+import ConfirmationNumberOutlined from '@mui/icons-material/ConfirmationNumberOutlined';
+import EditNoteRounded from '@mui/icons-material/EditNoteRounded';
+import FlagOutlined from '@mui/icons-material/FlagOutlined';
+import RestaurantRounded from '@mui/icons-material/RestaurantRounded';
+import SellOutlined from '@mui/icons-material/SellOutlined';
+import TaskAltRounded from '@mui/icons-material/TaskAltRounded';
 import type {SvgIconComponent} from '@mui/icons-material';
 import {alpha} from '@mui/material/styles';
 

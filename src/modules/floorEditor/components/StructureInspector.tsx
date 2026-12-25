@@ -1,6 +1,9 @@
 import {useState} from 'react';
 import {Box, Button, Divider, MenuItem, TextField, Typography} from '@mui/material';
-import {ContentCopyOutlined, DeleteOutlined, LockOutlined, CloseOutlined} from '@mui/icons-material';
+import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import LockOutlined from '@mui/icons-material/LockOutlined';
+import CloseOutlined from '@mui/icons-material/CloseOutlined';
 
 import {ColorPickerField} from '@/components/ColorPickerField';
 import type {StructureElement, StructureType} from '@/types/firestore';

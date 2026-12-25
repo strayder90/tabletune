@@ -11,11 +11,9 @@ import {
     Stack,
     Typography,
 } from '@mui/material';
-import {
-    AddRounded,
-    Close as CloseIcon,
-    SearchOffOutlined,
-} from '@mui/icons-material';
+import AddRounded from '@mui/icons-material/AddRounded';
+import CloseIcon from '@mui/icons-material/Close';
+import SearchOffOutlined from '@mui/icons-material/SearchOffOutlined';
 import {useParams, useLocation} from 'react-router-dom';
 
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';

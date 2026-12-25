@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react';
 import {IconButton, Tooltip} from '@mui/material';
 import type {SxProps, Theme} from '@mui/material';
-import {InfoOutlined} from '@mui/icons-material';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 
 interface InfoTooltipProps {
     /** Names the button for screen readers, such as "About guests". */

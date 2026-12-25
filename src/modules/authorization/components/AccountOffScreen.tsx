@@ -1,5 +1,5 @@
 import {Box} from '@mui/material';
-import {BlockOutlined} from '@mui/icons-material';
+import BlockOutlined from '@mui/icons-material/BlockOutlined';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import ErrorState from '@modules/app/components/ErrorState';

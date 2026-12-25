@@ -1,14 +1,12 @@
 import {useLayoutEffect, useMemo} from 'react';
 import {Autocomplete, Grid, MenuItem} from '@mui/material';
-import {
-    BoltOutlined,
-    CalendarMonthOutlined,
-    CategoryOutlined,
-    PlaceOutlined,
-    PublicOutlined,
-    ScheduleOutlined,
-    StorefrontOutlined,
-} from '@mui/icons-material';
+import BoltOutlined from '@mui/icons-material/BoltOutlined';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import CategoryOutlined from '@mui/icons-material/CategoryOutlined';
+import PlaceOutlined from '@mui/icons-material/PlaceOutlined';
+import PublicOutlined from '@mui/icons-material/PublicOutlined';
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
+import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 
 import ConfirmDeleteDialog from '@modules/app/components/ConfirmDeleteDialog';
 import EntityFormActions from '@modules/app/components/EntityFormActions';

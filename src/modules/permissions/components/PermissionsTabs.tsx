@@ -1,6 +1,7 @@
 import React from 'react';
 import {Tab, Tabs} from '@mui/material';
-import {Groups, Security} from '@mui/icons-material';
+import Groups from '@mui/icons-material/Groups';
+import Security from '@mui/icons-material/Security';
 
 import type {PermissionsTab, PermissionsTabsProps} from '@/modules/permissions/types';
 

@@ -306,6 +306,32 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
         await expect(writeReservationAtomically({create: nextDay})).resolves.toBeTruthy();
     });
 
+    it.each([
+        ['a party larger than the table', {guestsCount: 5}, 'reservation/capacity'],
+        ['a party of nobody', {guestsCount: 0}, 'reservation/invalid-guests'],
+        ['an end before the start', {endsAt: '2026-06-10T11:00:00Z'}, 'reservation/invalid-time'],
+        ['a time that does not exist', {startsAt: 'noon'}, 'reservation/invalid-time'],
+        ['a table of another venue', {tableId: 'foreign'}, 'permission-denied'],
+        ['a table that was deleted', {tableId: 'gone'}, 'reservation/invalid-table'],
+        ['a venue of another organization', {venueId: 'elsewhere', tableId: 'foreign'}, 'permission-denied'],
+    ])('refuses %s and leaves the table free', async (_, wrong, code) => {
+        await env.withSecurityRulesDisabled(async (context) => {
+            const db = context.firestore();
+
+            await setDoc(doc(db, 'venues', 'elsewhere'), {organizationId: 'other-org', timeZone: 'UTC', active: true});
+            await setDoc(doc(db, 'tables', 'foreign'), {venueId: 'elsewhere', capacity: 4});
+        });
+        await expect(writeReservationAtomically({create: {...input, ...wrong}})).rejects.toMatchObject({code});
+        await expect(writeReservationAtomically({create: input})).resolves.toEqual(expect.any(String));
+    });
+
+    it('refuses to change a booking that was deleted meanwhile', async () => {
+        const id = await writeReservationAtomically({create: input});
+
+        await writeReservationAtomically({id, remove: true});
+        await expect(writeReservationAtomically({id, changes: {guestsCount: 3}})).rejects.toMatchObject({code: 'reservation/not-found'});
+    });
+
     it('rejects a direct write without a lock', async () => {
         await assertFails(setDoc(doc(holder.db!, 'reservations', 'bypass'), {
             ...input, bookingType: 'service',

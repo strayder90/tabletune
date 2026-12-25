@@ -1,5 +1,6 @@
 import {IconButton, Stack, Tooltip} from '@mui/material';
-import {ChevronRight, EditOutlined} from '@mui/icons-material';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import EditOutlined from '@mui/icons-material/EditOutlined';
 
 import {roundIconButtonSx} from '@utils/mui/roundIconButtonSx';
 

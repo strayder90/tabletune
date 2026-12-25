@@ -1,5 +1,6 @@
 import {Box, Chip, Divider, Typography, useTheme} from '@mui/material';
-import {CheckCircle, Lock} from '@mui/icons-material';
+import CheckCircle from '@mui/icons-material/CheckCircle';
+import Lock from '@mui/icons-material/Lock';
 import {alpha} from '@mui/material/styles';
 
 import type {VenuesOnboardingStepProps} from '@modules/venues/types';

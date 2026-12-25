@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import {DialogTitle, Divider, IconButton, Stack, Typography} from '@mui/material';
-import {Close} from '@mui/icons-material';
+import Close from '@mui/icons-material/Close';
 
 interface DialogHeaderProps {
     title: string;

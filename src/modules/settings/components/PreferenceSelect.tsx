@@ -1,5 +1,5 @@
 import {Box, MenuItem} from '@mui/material';
-import {KeyboardArrowDownRounded} from '@mui/icons-material';
+import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRounded';
 
 import FormField from '@modules/app/components/FormField';
 import type {FormFieldProps} from '@modules/app/components/FormField';

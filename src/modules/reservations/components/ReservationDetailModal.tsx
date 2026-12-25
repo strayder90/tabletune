@@ -1,20 +1,18 @@
 import {useNavigate} from 'react-router-dom';
 import {Box, Button, Tooltip, Typography} from '@mui/material';
-import {
-    AccessTimeOutlined,
-    CalendarMonthOutlined,
-    CheckCircleOutlined,
-    EditOutlined,
-    EmailOutlined,
-    EventAvailableOutlined,
-    EventOutlined,
-    LocalOfferOutlined,
-    PeopleOutlined,
-    PersonAddAltOutlined,
-    PersonOutlined,
-    PhoneOutlined,
-    TableRestaurantOutlined,
-} from '@mui/icons-material';
+import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import EmailOutlined from '@mui/icons-material/EmailOutlined';
+import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined';
+import EventOutlined from '@mui/icons-material/EventOutlined';
+import LocalOfferOutlined from '@mui/icons-material/LocalOfferOutlined';
+import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
+import PersonAddAltOutlined from '@mui/icons-material/PersonAddAltOutlined';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import PhoneOutlined from '@mui/icons-material/PhoneOutlined';
+import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined';
 
 import DetailRow from '@modules/app/components/DetailRow';
 import DetailSection from '@modules/app/components/DetailSection';

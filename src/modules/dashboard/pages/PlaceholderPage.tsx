@@ -1,5 +1,5 @@
 import React from 'react';
-import {ArrowBackRounded} from '@mui/icons-material';
+import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import {Box, Button, Chip, Paper, Stack, Typography} from '@mui/material';
 import {useNavigate} from 'react-router-dom';
 

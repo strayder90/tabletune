@@ -9,7 +9,9 @@ import {
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {Add, PeopleOutlined, SearchOffOutlined} from '@mui/icons-material';
+import Add from '@mui/icons-material/Add';
+import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
+import SearchOffOutlined from '@mui/icons-material/SearchOffOutlined';
 
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';

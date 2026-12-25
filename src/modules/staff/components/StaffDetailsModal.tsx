@@ -1,16 +1,14 @@
 import {Box, Button, Typography} from '@mui/material';
 import {alpha} from '@mui/material/styles';
-import {
-    AdminPanelSettingsOutlined,
-    BadgeOutlined,
-    CalendarMonthOutlined,
-    CheckCircleOutlined,
-    EmailOutlined,
-    PersonOutlined,
-    StorefrontOutlined,
-    TimelineOutlined,
-    WorkOutlined,
-} from '@mui/icons-material';
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+import EmailOutlined from '@mui/icons-material/EmailOutlined';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
+import TimelineOutlined from '@mui/icons-material/TimelineOutlined';
+import WorkOutlined from '@mui/icons-material/WorkOutlined';
 
 import DetailRow from '@modules/app/components/DetailRow';
 import DetailSection from '@modules/app/components/DetailSection';

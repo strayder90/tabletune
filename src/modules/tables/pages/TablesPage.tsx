@@ -11,15 +11,13 @@ import {
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {
-    AccessTimeOutlined,
-    BoltOutlined,
-    CalendarMonthOutlined,
-    ChevronRight,
-    EventOutlined,
-    MapOutlined,
-    PlaceOutlined,
-} from '@mui/icons-material';
+import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
+import BoltOutlined from '@mui/icons-material/BoltOutlined';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import EventOutlined from '@mui/icons-material/EventOutlined';
+import MapOutlined from '@mui/icons-material/MapOutlined';
+import PlaceOutlined from '@mui/icons-material/PlaceOutlined';
 
 import SearchInput from '@modules/app/components/SearchInput';
 import {getEventStatusStyle, getEventTableDetails} from '@modules/tables/utils/eventStatusStyle';

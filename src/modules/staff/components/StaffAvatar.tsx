@@ -1,4 +1,4 @@
-import {PersonAddAlt1Outlined} from '@mui/icons-material';
+import PersonAddAlt1Outlined from '@mui/icons-material/PersonAddAlt1Outlined';
 
 import GradientAvatar from '@modules/app/components/GradientAvatar';
 import type {StaffMember} from '@modules/staff/types';

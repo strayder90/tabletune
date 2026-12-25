@@ -619,4 +619,52 @@ describe('ScheduleReservationEditor', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Close'}));
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
+
+    it.each([
+        ['more guests than the table has seats', 'Guests', '5', 'The selected table cannot accommodate this party.'],
+        ['an email address with a mistake', 'Email', 'ada@', 'Enter a valid email address.'],
+    ])('refuses %s without saving anything', async (_, field, value, reason) => {
+        mocks.create.mockReset();
+        mocks.guest.mockReset();
+        render(<ScheduleReservationEditor {...props} bookingSource='floor' initialTableId='t' onClose={vi.fn()} />);
+        enterGuest();
+        fireEvent.change(screen.getByLabelText(field), {target: {value}});
+        fireEvent.click(screen.getByRole('button', {name: 'Create'}));
+        expect(await screen.findByRole('alert')).toHaveTextContent(reason);
+        expect(mocks.guest).not.toHaveBeenCalled();
+        expect(mocks.create).not.toHaveBeenCalled();
+    });
+
+    it('keeps an open end open when the start moves', async () => {
+        mocks.update.mockReset().mockResolvedValue(undefined);
+        render(<ScheduleReservationEditor {...props} reservation={{...existing, endsAt: null}} onClose={vi.fn()} />);
+        fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '15:00'}});
+        expect(screen.getByLabelText('Ends')).toHaveValue('');
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+        await waitFor(() => expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({
+            data: expect.objectContaining({startsAt: '2026-06-10T15:00:00.000Z', endsAt: null}),
+        })));
+    });
+
+    it('books a time after midnight on the next day while the venue is still open', async () => {
+        mocks.create.mockReset().mockResolvedValue('new');
+        render(<ScheduleReservationEditor {...props} defaultTime='01:00' nextDayBefore='04:00' onClose={vi.fn()} />);
+        enterGuest();
+        fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '02:30'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Create'}));
+        await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
+            serviceDate: '2026-06-10', startsAt: '2026-06-11T02:30:00.000Z', endsAt: '2026-06-11T04:30:00.000Z',
+        })));
+    });
+
+    it('deletes nothing when the question is cancelled, and keeps a colleague who left as the assignee', async () => {
+        mocks.remove.mockReset();
+        render(<ScheduleReservationEditor {...props} hint='Booked for a party from 21:00.' reservation={{...existing, reservedBy: 'gone'}} canDelete onClose={vi.fn()} />);
+        expect(screen.getByText('Booked for a party from 21:00.')).toBeInTheDocument();
+        expect(screen.getByRole('combobox', {name: 'Reserved by'})).toHaveTextContent('Current assignee');
+        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+        await waitFor(() => expect(screen.queryByText('Delete Reservation?')).not.toBeInTheDocument());
+        expect(mocks.remove).not.toHaveBeenCalled();
+    });
 });

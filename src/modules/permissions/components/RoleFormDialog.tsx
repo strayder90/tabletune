@@ -1,6 +1,8 @@
 import React from 'react';
 import {Chip, Stack, Typography} from '@mui/material';
-import {AdminPanelSettingsOutlined, BadgeOutlined, NotesOutlined} from '@mui/icons-material';
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
+import NotesOutlined from '@mui/icons-material/NotesOutlined';
 import {alpha} from '@mui/material/styles';
 
 import ConfirmDeleteDialog from '@modules/app/components/ConfirmDeleteDialog';

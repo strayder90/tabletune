@@ -5,6 +5,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.emulators
+      target: emulators
     ports:
       - '127.0.0.1:8080:8080'
       - '127.0.0.1:9099:9099'
@@ -48,6 +49,28 @@ services:
     depends_on:
       seed:
         condition: service_completed_successfully
+  # Started only by name: docker compose -f compose.emulators.yml run --rm --build e2e
+  # It runs emulators of its own, so the demo data above stays as it is.
+  e2e:
+    profiles: ['e2e']
+    build:
+      context: .
+      dockerfile: Dockerfile.emulators
+      target: e2e
+    environment:
+      CI: ''
+    volumes:
+      - ./src:/usr/src/app/src:ro
+      - ./e2e:/usr/src/app/e2e:ro
+      - ./public:/usr/src/app/public:ro
+      - ./index.html:/usr/src/app/index.html:ro
+      - ./vite.config.ts:/usr/src/app/vite.config.ts:ro
+      - ./playwright.config.ts:/usr/src/app/playwright.config.ts:ro
+      - ./tsconfig.app.json:/usr/src/app/tsconfig.app.json:ro
+      - ./tsconfig.json:/usr/src/app/tsconfig.json:ro
+      - ./.config/firebase:/usr/src/app/.config/firebase:ro
+      - ./.playwright:/usr/src/app/.playwright
+      - emulator_cache:/root/.cache/firebase/emulators
 volumes:
   app_node_modules:
   emulator_data:

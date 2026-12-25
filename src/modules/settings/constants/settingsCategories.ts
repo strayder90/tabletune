@@ -1,13 +1,11 @@
-import {
-    CreditCardOutlined,
-    GppGoodOutlined,
-    LanguageOutlined,
-    LockOutlined,
-    PersonOutlineOutlined,
-    ReceiptLongOutlined,
-    SellOutlined,
-    SettingsOutlined,
-} from '@mui/icons-material';
+import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
+import GppGoodOutlined from '@mui/icons-material/GppGoodOutlined';
+import LanguageOutlined from '@mui/icons-material/LanguageOutlined';
+import LockOutlined from '@mui/icons-material/LockOutlined';
+import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
+import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
+import SellOutlined from '@mui/icons-material/SellOutlined';
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 
 import type {SettingsCategory} from '@modules/settings/types';
 

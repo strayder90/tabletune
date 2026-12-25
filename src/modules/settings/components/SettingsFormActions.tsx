@@ -1,5 +1,6 @@
 import {Box, Button, CircularProgress} from '@mui/material';
-import {CheckRounded, RestartAltRounded} from '@mui/icons-material';
+import CheckRounded from '@mui/icons-material/CheckRounded';
+import RestartAltRounded from '@mui/icons-material/RestartAltRounded';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import {settingsActionBarSx, settingsActionButtonSx} from '@modules/settings/styles/Settings.styles';

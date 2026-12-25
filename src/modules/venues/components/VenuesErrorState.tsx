@@ -1,5 +1,5 @@
 import {Box, Button, Stack, Typography} from '@mui/material';
-import {Error} from '@mui/icons-material';
+import Error from '@mui/icons-material/Error';
 
 import type {VenuesErrorStateProps} from '@modules/venues/types';
 

@@ -1,9 +1,13 @@
 import React, {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useForm, Controller} from 'react-hook-form';
 import {Grid, MenuItem} from '@mui/material';
-import {
-    BadgeOutlined, EventOutlined, EventSeatOutlined, FlagOutlined, GroupsOutlined, NotesOutlined, ScheduleOutlined,
-} from '@mui/icons-material';
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
+import EventOutlined from '@mui/icons-material/EventOutlined';
+import EventSeatOutlined from '@mui/icons-material/EventSeatOutlined';
+import FlagOutlined from '@mui/icons-material/FlagOutlined';
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import NotesOutlined from '@mui/icons-material/NotesOutlined';
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import dayjs from 'dayjs';
 
 import ConfirmDeleteDialog from '@modules/app/components/ConfirmDeleteDialog';

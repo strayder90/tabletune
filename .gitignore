@@ -28,6 +28,12 @@ dev-dist
 coverage/
 coverage-root-leftover/
 
+# Partial test results, merged by CI
+.vitest/
+
+# End-to-end test report, screenshots and traces
+.playwright/
+
 # Credentials
 .env
 .env.*

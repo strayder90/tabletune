@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react';
 import {Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Divider, IconButton, LinearProgress, Typography} from '@mui/material';
-import {CheckCircleOutlined, Close} from '@mui/icons-material';
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+import Close from '@mui/icons-material/Close';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import {dialogSlotProps} from '@constants';

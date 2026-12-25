@@ -1,6 +1,7 @@
 import {Box, Button, Typography} from '@mui/material';
 import {alpha, useTheme} from '@mui/material/styles';
-import {EventOutlined, RestaurantRounded} from '@mui/icons-material';
+import EventOutlined from '@mui/icons-material/EventOutlined';
+import RestaurantRounded from '@mui/icons-material/RestaurantRounded';
 
 import StatusPill from '@modules/app/components/StatusPill';
 import type {ReservationMode} from '@/hooks/useReservationMode';

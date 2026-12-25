@@ -1,23 +1,37 @@
 import {defineConfig} from 'vitest/config';
 import {resolve} from 'path';
 
+// CI runs the suite in parts. Each part records its results in .vitest/blob, and `npm run test:ci:merge` judges the whole.
+const isPart = Boolean(process.env.COVERAGE_PART);
+
+/** Shared with the emulator tests, which are one of the parts. */
+export const partReporters = isPart
+    ? {reporters: ['default', 'blob', ...(process.env.GITHUB_ACTIONS ? ['github-actions'] : [])]}
+    : {};
+
 export default defineConfig({
     resolve: {
         alias: {
-            '@/': resolve(__dirname, 'src/') + '/',
-            '@modules/': resolve(__dirname, 'src/modules/') + '/',
-            '@appComponents/': resolve(__dirname, 'src/modules/app/components/') + '/',
-            '@constants/': resolve(__dirname, 'src/modules/app/constants/') + '/',
-            '@utils/': resolve(__dirname, 'src/utils/') + '/',
-            '@assets/': resolve(__dirname, 'src/assets/') + '/',
-            '@redux/': resolve(__dirname, 'src/redux/') + '/',
-            'virtual:pwa-register/react': resolve(__dirname, 'src/testing/__mocks__/virtual-pwa-register-react.ts'),
+            '@/': resolve(import.meta.dirname, 'src/') + '/',
+            '@modules/': resolve(import.meta.dirname, 'src/modules/') + '/',
+            '@appComponents/': resolve(import.meta.dirname, 'src/modules/app/components/') + '/',
+            '@constants/': resolve(import.meta.dirname, 'src/modules/app/constants/') + '/',
+            '@utils/': resolve(import.meta.dirname, 'src/utils/') + '/',
+            '@assets/': resolve(import.meta.dirname, 'src/assets/') + '/',
+            '@redux/': resolve(import.meta.dirname, 'src/redux/') + '/',
+            'virtual:pwa-register/react': resolve(import.meta.dirname, 'src/testing/__mocks__/virtual-pwa-register-react.ts'),
         },
         extensions: ['.js', '.jsx', '.ts', '.tsx']
     },
     test: {
+        ...partReporters,
         globals: true,
         environment: 'happy-dom',
+        // Each file still gets its own window and modules, but library code is loaded once per worker.
+        // A test that leaves a connection open keeps this pool from exiting; see src/testing/setup.ts.
+        pool: 'vmThreads',
+        // A page test takes a second on a laptop and several on a busy CI machine.
+        testTimeout: 20_000,
         // Unit tests may import Firebase modules without a local .env file.
         env: {
             VITE_FIREBASE_API_KEY: 'test-api-key',
@@ -33,15 +47,18 @@ export default defineConfig({
         // standalone Firestore emulator harnesses run via `npm run test:rules`.
         include: ['src/**/*.{test,spec}.{ts,tsx,js,jsx,mjs}'],
         coverage: {
+            enabled: isPart,
             provider: 'v8',
-            reporter: ['text', 'html', 'json'],
-            thresholds: {
-                lines: 85,
-                functions: 85,
-                branches: 85,
-                statements: 85
+            reporter: isPart ? [] : ['text', 'html', 'json', 'json-summary'],
+            thresholds: isPart ? undefined : {
+                lines: 90,
+                functions: 90,
+                branches: 90,
+                statements: 90
             },
-            exclude: ['src/config/**'],
+            // Names every source file, so one that no test loads counts as untested instead of going unseen.
+            include: ['src/**/*.{ts,tsx}'],
+            exclude: ['src/config/**', 'src/testing/**', '**/__tests__/**', '**/*.d.ts'],
         }
     }
 });

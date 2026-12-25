@@ -28,6 +28,8 @@ for the rules reload message if an edit is still denied.
 
 On a clean stop, Auth and Firestore export their data to the `emulator_data` Docker volume. The next start imports it and seeds any missing demo documents. A newly seeded demo venue has Day to day operations enabled and the synthetic scheduled reservation starts in Waiting. For an existing demo venue, enable Day to day operations in Venues > Edit to use the restaurant schedule when no event is active. The seed does not overwrite existing venue settings. Existing demo documents are preserved. An abrupt shutdown can lose changes since the last export. The seed can be inspected with `docker compose -f compose.emulators.yml logs seed`. If a port is already in use, stop the process using it before starting this stack. The first build and emulator startup may download dependencies and the Firestore emulator.
 
+The [end-to-end tests](../guides/test-commands.md#end-to-end-tests) use the same Compose file but start their own emulators, so they never change the demo data.
+
 To reset the demo, stop the stack with `docker compose -f compose.emulators.yml down -v`. This removes this stack's named volumes, including local demo data and its dependency and emulator caches.
 
 The demo mode requires the Vite development server and a loopback browser address. Its Firebase project ID is fixed to `demo-tabletune`; Vite skips normal `.env` files in this mode and the seed refuses nonlocal emulator endpoints. Do not use the demo credentials for real accounts.

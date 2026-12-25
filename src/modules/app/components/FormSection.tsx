@@ -1,7 +1,7 @@
 import {useId, useState} from 'react';
 import type {ReactNode} from 'react';
 import {Box, ButtonBase, Collapse, Stack, Typography} from '@mui/material';
-import {ExpandMore} from '@mui/icons-material';
+import ExpandMore from '@mui/icons-material/ExpandMore';
 import type {SvgIconComponent} from '@mui/icons-material';
 
 interface FormSectionProps {

@@ -1,14 +1,12 @@
 import type {ReactNode} from 'react';
 import {alpha, Box, Button, ButtonBase, Stack, Typography, useTheme} from '@mui/material';
-import {
-    AccessTimeOutlined,
-    ArrowForward,
-    CheckCircleOutlined,
-    GridViewRounded,
-    GroupsRounded,
-    RestaurantRounded,
-    TableRestaurantOutlined,
-} from '@mui/icons-material';
+import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
+import ArrowForward from '@mui/icons-material/ArrowForward';
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+import GridViewRounded from '@mui/icons-material/GridViewRounded';
+import GroupsRounded from '@mui/icons-material/GroupsRounded';
+import RestaurantRounded from '@mui/icons-material/RestaurantRounded';
+import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined';
 import type {SvgIconComponent} from '@mui/icons-material';
 import {Link} from 'react-router-dom';
 

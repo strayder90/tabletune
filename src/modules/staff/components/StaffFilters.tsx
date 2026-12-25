@@ -1,5 +1,6 @@
 import {Box, Button, InputAdornment, MenuItem, TextField, Typography, useTheme} from '@mui/material';
-import {Add, SearchRounded} from '@mui/icons-material';
+import Add from '@mui/icons-material/Add';
+import SearchRounded from '@mui/icons-material/SearchRounded';
 
 import {sheetNativeSelectStyles} from '@utils/mui/sheetNativeSelectStyles';
 import type {StaffFiltersProps} from '@modules/staff/types';

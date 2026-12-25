@@ -1,6 +1,7 @@
 import React from 'react';
 import {Stack, Typography} from '@mui/material';
-import {InfoOutlined, LanguageOutlined} from '@mui/icons-material';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import LanguageOutlined from '@mui/icons-material/LanguageOutlined';
 
 import SettingsPageLayout from '@modules/settings/components/SettingsPageLayout';
 import SettingsPanel from '@modules/settings/components/SettingsPanel';

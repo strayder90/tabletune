@@ -4,11 +4,17 @@ import {
     Box, IconButton, Menu, MenuItem, ListItemIcon, ListItemText,
     Stack, Typography,
 } from '@mui/material';
-import {
-    AccessTimeRounded, CalendarTodayRounded, ChevronRight,
-    GroupRounded, PersonOutlined, TableRestaurantOutlined,
-    MoreVertOutlined, EditOutlined, EventAvailableOutlined, BlockOutlined, DeleteOutlined,
-} from '@mui/icons-material';
+import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
+import CalendarTodayRounded from '@mui/icons-material/CalendarTodayRounded';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import GroupRounded from '@mui/icons-material/GroupRounded';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined';
+import MoreVertOutlined from '@mui/icons-material/MoreVertOutlined';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import EventAvailableOutlined from '@mui/icons-material/EventAvailableOutlined';
+import BlockOutlined from '@mui/icons-material/BlockOutlined';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 
 import CardFrame from '@modules/app/components/CardFrame';
 import CardMeta from '@modules/app/components/CardMeta';

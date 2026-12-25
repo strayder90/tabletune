@@ -1,5 +1,5 @@
 import {Box, Stack, Typography} from '@mui/material';
-import {EmailOutlined} from '@mui/icons-material';
+import EmailOutlined from '@mui/icons-material/EmailOutlined';
 
 import FormField from '@modules/app/components/FormField';
 import PasswordField from '@modules/app/components/PasswordField';

@@ -1,4 +1,7 @@
-import {ManageAccountsOutlined, PersonOutlined, StarOutlined, TableRestaurantOutlined} from '@mui/icons-material';
+import ManageAccountsOutlined from '@mui/icons-material/ManageAccountsOutlined';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import StarOutlined from '@mui/icons-material/StarOutlined';
+import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined';
 import type {SvgIconComponent} from '@mui/icons-material';
 import type {Theme} from '@mui/material';
 

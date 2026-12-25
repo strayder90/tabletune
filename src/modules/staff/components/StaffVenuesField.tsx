@@ -1,5 +1,5 @@
 import {Box, Checkbox, Typography} from '@mui/material';
-import {StorefrontOutlined} from '@mui/icons-material';
+import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 
 import FormSection from '@modules/app/components/FormSection';
 import type {CreateStaffDialogProps} from '@modules/staff/types';

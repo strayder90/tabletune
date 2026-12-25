@@ -1,5 +1,5 @@
 import {Box, InputAdornment, TextField} from '@mui/material';
-import {SearchOutlined} from '@mui/icons-material';
+import SearchOutlined from '@mui/icons-material/SearchOutlined';
 
 import type {StaffSearchProps} from '@modules/staff/types';
 

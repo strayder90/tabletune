@@ -2,26 +2,22 @@
 
 ## CI application checks
 
-The `Application UI tests` job in the [CI workflow](../../.github/workflows/firebase-hosting-merge.yml) runs the full Vitest suite with `npm run test:ci`, followed by `npm run test:migrations` and the Firestore emulator suites with `npm run test:rules`. The emulator uses Java 21.
+The [CI workflow](../../.github/workflows/firebase-hosting-merge.yml) runs the Vitest suite in four `Application UI tests` jobs at the same time, and the Firestore rules, booking transactions and migration scripts in `Firestore rules and scripts`. `End-to-end tests` uses the app in a real browser. `Coverage and quality report` joins the coverage of all Vitest jobs and fails below 90%, for the whole app and for the changed lines. See [CI/CD pipelines](../codebase/02-infrastructure/ci-cd-pipelines.md) for all jobs and [test commands](../guides/test-commands.md) for running them.
 
-The 2026-12-19 local full-suite run passed 4,640 tests across 238 files. Deployment requires the full suite to pass again on the triggering commit.
-
-```bash
-npm run test:ci
-```
-
-The `Package consistency` and `Build` jobs check the locked dependency tree and run the production build, lint and Docker build target. The build job uses no application environment variables. Required checks must be selected in repository settings to enforce them before merging.
+Deployment requires every check to pass on the triggering commit. Required checks must be selected in repository settings to enforce them before merging.
 
 ## Test Framework
 
 - **Vitest 5** with React Testing Library for component tests
 - **happy-dom** as the DOM environment
 - **@vitest/coverage-v8** for coverage reporting
+- **Playwright** for the end-to-end tests in `e2e/`, against local Firebase emulators
+- Test files run in `vmThreads`, and `src/testing/setup.ts` replaces `@/firebase/firebase` so that no test can open a connection to Firebase
 - Test config: `tsconfig.test.json`
 
 ## Coverage
 
-**235 test files on disk (2026-12-13, after adding the reservations route-transition suite)** — counted via `src/**/*.test.{ts,tsx}`. 239 files under `__tests__/` directories — 4 are non-test helpers (`testUtils.ts` and three `types.ts` stubs, including `src/modules/floorEditor/__tests__/types.ts`). Coverage threshold: 85% global (`vitest.config.ts`), with no per-file target. What to test is defined in `.ai/rules/testing-rules.md`; the pattern lists below describe existing suites and are not a template. Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc. The 2026-11-29 historical baseline reported 4505 passing tests across 231 files; 2026-12-12 added two guard suites, and 2026-12-13 added the route-transition suite plus the non-blocking guard rewrites.
+**235 test files on disk (2026-12-13, after adding the reservations route-transition suite)** — counted via `src/**/*.test.{ts,tsx}`. 239 files under `__tests__/` directories — 4 are non-test helpers (`testUtils.ts` and three `types.ts` stubs, including `src/modules/floorEditor/__tests__/types.ts`). Coverage threshold: 90% global (`vitest.config.ts`), with no per-file target. What to test is defined in `.ai/rules/testing-rules.md`; the pattern lists below describe existing suites and are not a template. Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc. The 2026-11-29 historical baseline reported 4505 passing tests across 231 files; 2026-12-12 added two guard suites, and 2026-12-13 added the route-transition suite plus the non-blocking guard rewrites.
 
 ## Test File Organization
 
@@ -129,6 +125,5 @@ npm run test:migrations # Node tests for phone-number migration scripts
 
 ## Known Gaps
 
-- No tests for `useLoginActions` hook
-- No end-to-end login → dashboard integration test: `routes.test.tsx` signs in by dispatching Redux `login()` directly, and `AuthorizationPage.test.tsx` asserts redirects with a mocked `useNavigate`, so the form-submit → auth-state → dashboard handoff is not exercised as one flow
+- The end-to-end tests cover signing in, booking a table, a refused double booking, checking in and editing a floor. Onboarding, events and staff management have no browser test
 - `authService.registerUser` error mapping is tested only for `auth/email-already-in-use` (the success path is also covered)

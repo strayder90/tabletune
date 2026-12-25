@@ -1,13 +1,11 @@
 import {Box, Divider, LinearProgress, Stack, Typography, useTheme} from '@mui/material';
-import {
-    BarChartRounded,
-    CalendarMonthOutlined,
-    CreditCardOutlined,
-    DescriptionOutlined,
-    InsightsOutlined,
-    PersonOutlined,
-    SyncRounded,
-} from '@mui/icons-material';
+import BarChartRounded from '@mui/icons-material/BarChartRounded';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
+import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
+import InsightsOutlined from '@mui/icons-material/InsightsOutlined';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import SyncRounded from '@mui/icons-material/SyncRounded';
 
 import StatusPill from '@modules/app/components/StatusPill';
 import SettingsPanel from '@modules/settings/components/SettingsPanel';

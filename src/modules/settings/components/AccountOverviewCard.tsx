@@ -1,5 +1,8 @@
 import {Stack, Typography} from '@mui/material';
-import {ApartmentOutlined, CalendarTodayOutlined, EmailOutlined, GppGoodOutlined} from '@mui/icons-material';
+import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined';
+import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
+import EmailOutlined from '@mui/icons-material/EmailOutlined';
+import GppGoodOutlined from '@mui/icons-material/GppGoodOutlined';
 
 import {resolveRoleLabel} from '@modules/settings/constants/accountLabels';
 import {tintedTextSx} from '@modules/settings/styles/GradientPanel.styles';

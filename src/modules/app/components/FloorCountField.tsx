@@ -1,5 +1,5 @@
 import {Stack, ToggleButton, ToggleButtonGroup} from '@mui/material';
-import {LayersOutlined} from '@mui/icons-material';
+import LayersOutlined from '@mui/icons-material/LayersOutlined';
 
 import FormSection from '@modules/app/components/FormSection';
 import InfoTooltip from '@modules/app/components/InfoTooltip';

@@ -3,15 +3,13 @@ import {
     Button,
     Typography,
 } from '@mui/material';
-import {
-    AccessTimeRounded,
-    CalendarTodayRounded,
-    ChevronRight,
-    EventOutlined,
-    FlagOutlined,
-    LayersOutlined,
-    StorefrontOutlined,
-} from '@mui/icons-material';
+import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
+import CalendarTodayRounded from '@mui/icons-material/CalendarTodayRounded';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import EventOutlined from '@mui/icons-material/EventOutlined';
+import FlagOutlined from '@mui/icons-material/FlagOutlined';
+import LayersOutlined from '@mui/icons-material/LayersOutlined';
+import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import DataTable from '@modules/app/components/DataTable';

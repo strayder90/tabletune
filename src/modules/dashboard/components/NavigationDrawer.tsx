@@ -14,25 +14,23 @@ import {
     Stack,
     Typography,
 } from '@mui/material';
-import {
-    BarChart as BarChartIcon,
-    BookOnline as BookOnlineIcon,
-    CalendarMonthOutlined,
-    ChevronRightRounded,
-    CloseRounded,
-    Dashboard as DashboardIcon,
-    Event as EventIcon,
-    ExpandLessRounded,
-    ExpandMoreRounded,
-    Home as HomeIcon,
-    Layers as LayersIcon,
-    LogoutRounded,
-    People as PeopleIcon,
-    Security as SecurityIcon,
-    Settings as SettingsIcon,
-    SupportAgentOutlined,
-    TableRestaurant as TableRestaurantIcon,
-} from '@mui/icons-material';
+import BarChartIcon from '@mui/icons-material/BarChart';
+import BookOnlineIcon from '@mui/icons-material/BookOnline';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
+import CloseRounded from '@mui/icons-material/CloseRounded';
+import DashboardIcon from '@mui/icons-material/Dashboard';
+import EventIcon from '@mui/icons-material/Event';
+import ExpandLessRounded from '@mui/icons-material/ExpandLessRounded';
+import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
+import HomeIcon from '@mui/icons-material/Home';
+import LayersIcon from '@mui/icons-material/Layers';
+import LogoutRounded from '@mui/icons-material/LogoutRounded';
+import PeopleIcon from '@mui/icons-material/People';
+import SecurityIcon from '@mui/icons-material/Security';
+import SettingsIcon from '@mui/icons-material/Settings';
+import SupportAgentOutlined from '@mui/icons-material/SupportAgentOutlined';
+import TableRestaurantIcon from '@mui/icons-material/TableRestaurant';
 
 import LanguageSelect from '@modules/dashboard/components/LanguageSelect';
 import {DrawerFooterBox, DrawerHeaderBox, DrawerSection, DrawerSectionHeader} from '@modules/dashboard/styles/NavigationDrawer.styles';

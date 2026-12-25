@@ -1,14 +1,12 @@
 import {Box, MenuItem, Stack, Typography} from '@mui/material';
-import {
-    AccessTimeRounded,
-    CalendarTodayRounded,
-    DeleteOutlined,
-    EditOutlined,
-    GroupRounded,
-    LocalOfferOutlined,
-    PersonOutlined,
-    TableRestaurantOutlined,
-} from '@mui/icons-material';
+import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
+import CalendarTodayRounded from '@mui/icons-material/CalendarTodayRounded';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import GroupRounded from '@mui/icons-material/GroupRounded';
+import LocalOfferOutlined from '@mui/icons-material/LocalOfferOutlined';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined';
 
 import CardFrame from '@modules/app/components/CardFrame';
 import CardMenu from '@modules/app/components/CardMenu';

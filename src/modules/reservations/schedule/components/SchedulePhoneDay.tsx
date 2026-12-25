@@ -1,6 +1,8 @@
 import {Fragment, useState} from 'react';
 import {Box, Button, Divider, Stack, Typography} from '@mui/material';
-import {EventBusyRounded, PendingActionsRounded, SearchOffRounded} from '@mui/icons-material';
+import EventBusyRounded from '@mui/icons-material/EventBusyRounded';
+import PendingActionsRounded from '@mui/icons-material/PendingActionsRounded';
+import SearchOffRounded from '@mui/icons-material/SearchOffRounded';
 
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import FormSection from '@modules/app/components/FormSection';

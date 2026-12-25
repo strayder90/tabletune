@@ -2,7 +2,10 @@ import React from 'react';
 import type {ComponentType} from 'react';
 import {Grid, useTheme} from '@mui/material';
 import type {SvgIconProps} from '@mui/material';
-import {Apps, Groups, ShieldOutlined, VerifiedUser} from '@mui/icons-material';
+import Apps from '@mui/icons-material/Apps';
+import Groups from '@mui/icons-material/Groups';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
+import VerifiedUser from '@mui/icons-material/VerifiedUser';
 import {alpha} from '@mui/material/styles';
 
 import MetricCard from '@modules/app/components/MetricCard';

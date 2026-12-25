@@ -21,6 +21,15 @@ on:
           - staging
           - production
 
+# A newer push to a pull request replaces the run that is still going. Other runs never cancel each other.
+concurrency:
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+env:
+  # New code is what changed since this commit. Empty on a manual run.
+  BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+
 jobs:
   prepare:
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/develop')
@@ -36,41 +45,101 @@ jobs:
             *) echo "Unsupported deployment branch or target" >&2; exit 1 ;;
           esac
 
-  application-tests:
-    name: Application UI tests
+  lint:
+    name: ESLint
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 25
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
-      - name: Run full application tests
-        run: npm run test:ci
-      - name: Run migration tests
-        run: npm run test:migrations
-      - name: Run Firestore emulator tests
-        run: npm run test:rules
-
-  duplication:
-    name: Code duplication
-    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup
+      - name: Lint application
+        run: npm run lint
+      - name: Collect advice on changed lines
+        if: ${{ !cancelled() }}
+        run: |
+          npx eslint --config eslint.react.config.mjs src --format json --output-file "$RUNNER_TEMP/react.json"
+          npx fallow security --format json --quiet > "$RUNNER_TEMP/security.json"
+          node scripts/ci/advice.mjs "$RUNNER_TEMP/react.json" "$RUNNER_TEMP/security.json"
+
+  application-tests:
+    name: Application UI tests (${{ matrix.part }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - name: Run a quarter of the application tests
+        run: npm run test:ci:part -- --shard=${{ matrix.part }}/4
+      - uses: actions/upload-artifact@v4
         with:
-          node-version: 24
-          cache: npm
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+          name: test-results-${{ matrix.part }}
+          path: .vitest/blob
+          include-hidden-files: true
+          retention-days: 1
+
+  firestore-tests:
+    name: Firestore rules and scripts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          java: 'true'
+      - name: Run migration tests
+        run: npm run test:migrations
+      - name: Run CI script tests
+        run: npm run test:ci:scripts
+      - name: Run Firestore emulator tests
+        run: npm run test:rules
+        env:
+          COVERAGE_PART: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-results-emulators
+          path: .vitest/blob
+          include-hidden-files: true
+          retention-days: 1
+
+  end-to-end-tests:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+        with:
+          java: 'true'
+      - name: Install the browser
+        run: npx playwright install --with-deps chromium
+      - name: Test the app in a browser against local Firebase emulators
+        run: npm run test:e2e
+      - name: Keep screenshots and traces of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: end-to-end-report
+          path: .playwright/report
+          include-hidden-files: true
+          retention-days: 7
+
+  duplication:
+    name: Code duplication
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Show duplicated code on the lines it is in
+        run: npx fallow dupes --baseline fallow-baselines/dupes.json --format github-annotations
       - name: Check full-codebase duplication target
         run: npm run quality:dupes:target
       - name: Check duplication baseline
@@ -80,40 +149,82 @@ jobs:
         env:
           BASE_REF: ${{ github.event.pull_request.base.sha }}
         run: ./node_modules/.bin/fallow dupes --baseline fallow-baselines/dupes.json --fail-on-baseline-growth --baseline-base "$BASE_REF" --summary
+
   package-consistency:
     name: Package consistency
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+      - uses: ./.github/actions/setup
       - name: Check installed dependency tree
         run: npm ls --all --parseable > /dev/null
 
   build:
     name: Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-      - name: Install locked dependencies
-        run: npm ci --no-audit --no-fund
+      - uses: ./.github/actions/setup
       - name: Build application
         run: npm run build
-      - name: Lint application
-        run: npm run lint
       - name: Build Docker image target
         run: docker build --target build .
 
+  quality-report:
+    name: Coverage and quality report
+    # Also runs after a failed check, so the pull request shows what failed.
+    if: ${{ !cancelled() }}
+    needs: [lint, application-tests, firestore-tests, end-to-end-tests, duplication, package-consistency, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v4
+        if: needs.application-tests.result == 'success' && needs.firestore-tests.result == 'success'
+        with:
+          pattern: test-results-*
+          path: .vitest/blob
+          merge-multiple: true
+      - name: Check coverage of the whole app
+        if: needs.application-tests.result == 'success' && needs.firestore-tests.result == 'success'
+        run: npm run test:ci:merge
+      - name: Compare with the last commit that passed
+        id: last-passed
+        # The previous push may have failed. Its untested lines must not slip through with the next push.
+        if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh run list --workflow firebase-hosting-merge.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json headSha --jq 'map(.headSha) | first // empty')
+          if [ -n "$passed" ] && git merge-base --is-ancestor "$passed" HEAD; then
+            echo "sha=$passed" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Report, and check coverage of the changed lines
+        if: ${{ !cancelled() }}
+        env:
+          CHECKS: ${{ toJSON(needs) }}
+          BASE_SHA: ${{ steps.last-passed.outputs.sha || env.BASE_SHA }}
+        run: node scripts/ci/quality-report.mjs "$RUNNER_TEMP/report.md"
+      - name: Show the report on the pull request
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        # Pull requests from Dependabot may not write comments. The report is on the run page as well.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PULL_REQUEST" --edit-last --create-if-none --body-file "$RUNNER_TEMP/report.md"
+
   deploy:
-    needs: [prepare, application-tests, duplication, package-consistency, build]
+    needs: [prepare, lint, application-tests, firestore-tests, end-to-end-tests, duplication, package-consistency, build, quality-report]
     environment: ${{ inputs.environment || 'staging' }}
     concurrency:
       group: firebase-hosting-${{ inputs.environment || 'staging' }}
@@ -124,13 +235,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
+      - uses: ./.github/actions/setup
 
-      - name: Install dependencies and build
+      - name: Build for the deployment target
         run: |
           for key in VITE_FIREBASE_API_KEY VITE_FIREBASE_AUTH_DOMAIN VITE_FIREBASE_PROJECT_ID VITE_FIREBASE_STORAGE_BUCKET VITE_FIREBASE_MESSAGING_SENDER_ID VITE_FIREBASE_APP_ID VITE_FIREBASE_MEASUREMENT_ID; do
             if [ -z "${!key:-}" ]; then
@@ -142,7 +249,6 @@ jobs:
             echo "Firebase client project must match the deployment project" >&2
             exit 1
           fi
-          npm ci --no-audit --no-fund
           npm run build
         env:
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}

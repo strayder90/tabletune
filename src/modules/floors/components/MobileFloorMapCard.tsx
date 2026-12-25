@@ -12,16 +12,14 @@ import {
 } from '@mui/material';
 import {alpha} from '@mui/material/styles';
 import type {SvgIconComponent} from '@mui/icons-material';
-import {
-    CalendarMonthOutlined,
-    ContentCopyOutlined,
-    DeleteOutlined,
-    EditOutlined,
-    LayersOutlined,
-    MoreVert,
-    OpenInFull,
-    StarBorder,
-} from '@mui/icons-material';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import LayersOutlined from '@mui/icons-material/LayersOutlined';
+import MoreVert from '@mui/icons-material/MoreVert';
+import OpenInFull from '@mui/icons-material/OpenInFull';
+import StarBorder from '@mui/icons-material/StarBorder';
 
 import BackgroundSwatch from '@modules/floors/components/BackgroundSwatch';
 import FloorMapThumbnail from '@modules/floors/components/FloorMapThumbnail';

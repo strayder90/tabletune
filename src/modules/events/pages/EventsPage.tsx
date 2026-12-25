@@ -16,7 +16,10 @@ import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import SearchRoundedIcon from '@mui/icons-material/SearchRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import {alpha} from '@mui/material/styles';
-import {BoltOutlined, CalendarTodayOutlined, EventOutlined, HistoryOutlined} from '@mui/icons-material';
+import BoltOutlined from '@mui/icons-material/BoltOutlined';
+import CalendarTodayOutlined from '@mui/icons-material/CalendarTodayOutlined';
+import EventOutlined from '@mui/icons-material/EventOutlined';
+import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';

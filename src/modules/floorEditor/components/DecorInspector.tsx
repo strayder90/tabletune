@@ -1,5 +1,8 @@
 import {Box, Button, Divider, TextField, Typography} from '@mui/material';
-import {CloseOutlined, ContentCopyOutlined, DeleteOutlined, LockOutlined} from '@mui/icons-material';
+import CloseOutlined from '@mui/icons-material/CloseOutlined';
+import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import LockOutlined from '@mui/icons-material/LockOutlined';
 
 import type {DecorElement} from '@/types/firestore';
 import {floorAreaStyle, isAreaType} from '@/utils/floorAreas';

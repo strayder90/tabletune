@@ -5,13 +5,11 @@ import {
     Collapse,
     Typography,
 } from '@mui/material';
-import {
-    ErrorOutlineOutlined,
-    RefreshOutlined,
-    ArrowBackOutlined,
-    CheckOutlined,
-    ContentCopyOutlined,
-} from '@mui/icons-material';
+import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined';
+import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
+import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
+import CheckOutlined from '@mui/icons-material/CheckOutlined';
+import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import type {SxProps, Theme} from '@mui/material/styles';
 
 import type {ErrorStateProps} from '@modules/app/types';

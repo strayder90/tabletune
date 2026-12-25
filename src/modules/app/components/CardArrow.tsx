@@ -1,5 +1,5 @@
 import {Box} from '@mui/material';
-import {ChevronRight} from '@mui/icons-material';
+import ChevronRight from '@mui/icons-material/ChevronRight';
 
 /** Round arrow in the top right corner of a card that opens something. The card itself takes the click. */
 function CardArrow() {

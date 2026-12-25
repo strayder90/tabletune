@@ -1,8 +1,11 @@
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Grid, MenuItem} from '@mui/material';
-import {
-    BadgeOutlined, EventSeatOutlined, FlagOutlined, GroupsOutlined, NotesOutlined, ScheduleOutlined,
-} from '@mui/icons-material';
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
+import EventSeatOutlined from '@mui/icons-material/EventSeatOutlined';
+import FlagOutlined from '@mui/icons-material/FlagOutlined';
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
+import NotesOutlined from '@mui/icons-material/NotesOutlined';
+import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import {z} from 'zod';
 
 import AppBanner from '@modules/app/components/AppBanner';

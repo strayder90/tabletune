@@ -1,6 +1,10 @@
 import {Box, Button, Stack, Typography} from '@mui/material';
 import {alpha} from '@mui/material/styles';
-import {ArticleOutlined, EditNoteOutlined, EmailOutlined, ImageOutlined, SupportAgentOutlined} from '@mui/icons-material';
+import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
+import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
+import EmailOutlined from '@mui/icons-material/EmailOutlined';
+import ImageOutlined from '@mui/icons-material/ImageOutlined';
+import SupportAgentOutlined from '@mui/icons-material/SupportAgentOutlined';
 
 import CopyButton from '@modules/app/components/CopyButton';
 import SettingsPageLayout from '@modules/settings/components/SettingsPageLayout';

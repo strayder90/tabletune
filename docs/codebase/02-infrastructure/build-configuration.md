@@ -20,9 +20,11 @@ Build and tooling configuration lives at the repository root. Vite produces the 
 
 ## Implementation Details
 - `.npmrc` sets `min-release-age=7` to delay selection of newly published npm releases for seven days.
+- The Docker images and CI use npm 12.2.3, set in `Dockerfile`, `Dockerfile.emulators` and `.github/actions/setup/action.yml`. It needs Node 24.15 or newer (or 22.22.2 on Node 22), so check `node -v` before installing it outside Docker.
+- npm 12 runs no install script of a dependency unless `allowScripts` in `package.json` allows it. The three packages that have one are denied, because the app and the Firebase CLI work without them. After adding a package, `npm install-scripts ls` shows whether it needs a decision.
 - Path aliases (`@*`, `@assets`, `@modules`, `@appComponents`, `@constants`, `@utils`, `@redux`) are defined in `tsconfig.app.json`.
 - `vitest.config.ts` uses globals, happy-dom, `src/testing/setup.ts`, and an include pattern covering test/spec files under `src/`; rules suites under `scripts/rules-tests/` are excluded from unit runs.
-- Coverage uses provider `v8` with text/html/json reporters and thresholds of 85% for lines, functions, branches, and statements; it also carries an exclusion glob for a config directory that is not present in the current source tree.
+- Coverage uses provider `v8` with thresholds of 90% for lines, functions, branches, and statements. It counts every file in `src/`, also those no test loads. With `COVERAGE_PART` set, a run writes a partial result to `.vitest/blob` instead, which `test:ci:merge` joins.
 - `vite-plugin-pwa` generates assets via `pwa-assets.config.ts`; a mock for `virtual:pwa-register/react` supports tests.
 - `typecheck:prod` runs `tsc -p tsconfig.json --noEmit`; `build` runs `tsc -b && vite build`.
 
@@ -37,7 +39,7 @@ Build and tooling configuration lives at the repository root. Vite produces the 
 Build output feeds [CI/CD pipelines](ci-cd-pipelines.md) and [hosting and domains](hosting-and-domains.md). The tech choices are listed in [technology stack](../../../.ai/context/tech-stack.md); the parent [infrastructure overview](infrastructure-overview.md) is the section hub.
 
 ## Important Considerations
-- Coverage gate mismatch: 85% is enforced globally (`vitest.config.ts`) while project instructions demand at least 90% per new artifact.
+- Icons are imported one by one (`import Close from '@mui/icons-material/Close'`). Importing from the package itself loads every icon and made each test file seconds slower; ESLint rejects it.
 - `tsconfig.test.json` uses JSONC trailing commas and relaxed strictness (`strictNullChecks:false`, `noImplicitAny:false`, `jsx:'react'`), so test code can compile patterns app code cannot.
 - The PWA service worker is prompt-registered and disabled in development.
 - The coverage exclusion glob references a config directory that does not exist in the source tree; the fact sheet lists it, but the source and filesystem are authoritative.

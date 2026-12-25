@@ -1,6 +1,12 @@
 import {useState} from 'react';
 import {Box, Button, Checkbox, Divider, FormControlLabel, TextField, ToggleButton, ToggleButtonGroup, Typography} from '@mui/material';
-import {FormatAlignLeft, FormatAlignCenter, FormatAlignRight, CenterFocusStrong, SelectAll, Check, Checklist} from '@mui/icons-material';
+import FormatAlignLeft from '@mui/icons-material/FormatAlignLeft';
+import FormatAlignCenter from '@mui/icons-material/FormatAlignCenter';
+import FormatAlignRight from '@mui/icons-material/FormatAlignRight';
+import CenterFocusStrong from '@mui/icons-material/CenterFocusStrong';
+import SelectAll from '@mui/icons-material/SelectAll';
+import Check from '@mui/icons-material/Check';
+import Checklist from '@mui/icons-material/Checklist';
 
 import {ColorPickerField} from '@/components/ColorPickerField';
 import type {DecorElement, Table} from '@/types/firestore';

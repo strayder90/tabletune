@@ -39,7 +39,7 @@ External integrations are configured in [firebase configuration](firebase-config
 
 ## Important Considerations
 - Do not invent Cloud Function endpoints, REST APIs, or Storage usage; none exist in the current source.
-- Firebase Storage, Cloud Functions, and an E2E framework are Planned/absent and must not be documented as current.
+- Firebase Storage and Cloud Functions are Planned/absent and must not be documented as current.
 - Rules are emulator-verified but not confirmed deployed to the live project; remote telemetry is absent.
 
 ## Related Documentation

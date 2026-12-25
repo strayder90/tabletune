@@ -11,7 +11,8 @@ import {
     useMediaQuery,
     useTheme,
 } from '@mui/material';
-import {Add, MapOutlined} from '@mui/icons-material';
+import Add from '@mui/icons-material/Add';
+import MapOutlined from '@mui/icons-material/MapOutlined';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';

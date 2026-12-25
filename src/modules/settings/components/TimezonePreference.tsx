@@ -1,6 +1,7 @@
 import {useMemo} from 'react';
 import {Autocomplete, Box} from '@mui/material';
-import {KeyboardArrowDownRounded, LanguageOutlined} from '@mui/icons-material';
+import KeyboardArrowDownRounded from '@mui/icons-material/KeyboardArrowDownRounded';
+import LanguageOutlined from '@mui/icons-material/LanguageOutlined';
 
 import FormField from '@modules/app/components/FormField';
 import {LIST_GAP, useListBelow} from '@modules/settings/hooks/useListBelow';

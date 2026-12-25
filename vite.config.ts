@@ -61,13 +61,13 @@ export default defineConfig({
     resolve: {
         tsconfigPaths: true,
         alias: {
-            '@': resolve(__dirname, 'src'),
-            '@assets': resolve(__dirname, 'src/assets'),
-            '@modules': resolve(__dirname, 'src/modules'),
-            '@appComponents': resolve(__dirname, 'src/modules/app/components'),
-            '@constants': resolve(__dirname, 'src/modules/app/constants'),
-            '@utils': resolve(__dirname, 'src/utils'),
-            '@redux': resolve(__dirname, 'src/redux')
+            '@': resolve(import.meta.dirname, 'src'),
+            '@assets': resolve(import.meta.dirname, 'src/assets'),
+            '@modules': resolve(import.meta.dirname, 'src/modules'),
+            '@appComponents': resolve(import.meta.dirname, 'src/modules/app/components'),
+            '@constants': resolve(import.meta.dirname, 'src/modules/app/constants'),
+            '@utils': resolve(import.meta.dirname, 'src/utils'),
+            '@redux': resolve(import.meta.dirname, 'src/redux')
         }
     },
     build: {
@@ -97,6 +97,8 @@ export default defineConfig({
         },
     },
     server: {
-        host: '0.0.0.0'
+        host: '0.0.0.0',
+        // Reports hold HTML files, and a new one would reload every open page of the app.
+        watch: {ignored: ['**/.playwright/**', '**/coverage/**']}
     }
 });

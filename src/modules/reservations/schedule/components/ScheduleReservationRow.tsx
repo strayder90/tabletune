@@ -1,5 +1,6 @@
 import {alpha, Box, ButtonBase, Stack, Typography} from '@mui/material';
-import {GroupRounded, TableRestaurantOutlined} from '@mui/icons-material';
+import GroupRounded from '@mui/icons-material/GroupRounded';
+import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined';
 
 import CardMeta from '@modules/app/components/CardMeta';
 import ReservationStatusPill from '@modules/reservations/components/ReservationStatusPill';

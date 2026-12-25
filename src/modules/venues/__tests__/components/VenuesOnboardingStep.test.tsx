@@ -1,7 +1,7 @@
 import React from 'react';
 import {describe, expect, test, vi} from 'vitest';
 import {fireEvent, render, screen} from '@testing-library/react';
-import {Business} from '@mui/icons-material';
+import Business from '@mui/icons-material/Business';
 import {Button} from '@mui/material';
 
 import type {VenuesOnboardingStepProps} from '@modules/venues/types';

@@ -1,6 +1,10 @@
 import {useState} from 'react';
 import {Box, ButtonBase, IconButton, Typography} from '@mui/material';
-import {KeyboardArrowDown, KeyboardArrowUp, LinkRounded, LockOpenOutlined, LockOutlined} from '@mui/icons-material';
+import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown';
+import KeyboardArrowUp from '@mui/icons-material/KeyboardArrowUp';
+import LinkRounded from '@mui/icons-material/LinkRounded';
+import LockOpenOutlined from '@mui/icons-material/LockOpenOutlined';
+import LockOutlined from '@mui/icons-material/LockOutlined';
 
 import type {DecorElement, StructureElement, Table} from '@/types/firestore';
 import type {CanvasKey} from '@modules/floorEditor/utils/canvasTools';

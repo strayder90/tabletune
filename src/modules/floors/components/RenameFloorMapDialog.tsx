@@ -1,5 +1,6 @@
 import React, {useEffect, useState, useRef} from 'react';
-import {BadgeOutlined, DriveFileRenameOutlineOutlined} from '@mui/icons-material';
+import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
+import DriveFileRenameOutlineOutlined from '@mui/icons-material/DriveFileRenameOutlineOutlined';
 
 import EntityFormActions from '@modules/app/components/EntityFormActions';
 import FormDialog from '@modules/app/components/FormDialog';

@@ -6,12 +6,11 @@ import {
     ToggleButton, ToggleButtonGroup, Typography,
     useMediaQuery, useTheme,
 } from '@mui/material';
-import {
-    CalendarMonthOutlined,
-    GridViewOutlined,
-    PeopleOutlined,
-    TableBarOutlined, ViewListOutlined,
-} from '@mui/icons-material';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import GridViewOutlined from '@mui/icons-material/GridViewOutlined';
+import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
+import TableBarOutlined from '@mui/icons-material/TableBarOutlined';
+import ViewListOutlined from '@mui/icons-material/ViewListOutlined';
 import Tab from '@mui/material/Tab';
 import Tabs from '@mui/material/Tabs';
 import MapOutlined from '@mui/icons-material/MapOutlined';

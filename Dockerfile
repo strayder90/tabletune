@@ -1,5 +1,8 @@
 FROM node:24 AS dependencies
 
+# Keep this version the same in Dockerfile, Dockerfile.emulators and .github/actions/setup/action.yml.
+RUN npm install -g npm@12.2.3
+
 WORKDIR /usr/src/app
 COPY package.json package-lock.json .npmrc ./
 RUN npm ci --no-audit --no-fund

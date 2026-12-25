@@ -1,6 +1,8 @@
 import {useState} from 'react';
 import {Box, ButtonBase, FormControlLabel, Stack, Switch, Tooltip, Typography, useTheme} from '@mui/material';
-import {CheckCircleRounded, EditOutlined, RemoveRounded} from '@mui/icons-material';
+import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import RemoveRounded from '@mui/icons-material/RemoveRounded';
 
 import type {PermissionGroup, Role} from '@/types/firestore';
 import SearchInput from '@modules/app/components/SearchInput';

@@ -1,5 +1,5 @@
 import React from 'react';
-import {LockOutlined} from '@mui/icons-material';
+import LockOutlined from '@mui/icons-material/LockOutlined';
 
 import SettingsPageLayout from '@modules/settings/components/SettingsPageLayout';
 import SettingsPanel from '@modules/settings/components/SettingsPanel';

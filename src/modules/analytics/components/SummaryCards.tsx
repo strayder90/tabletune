@@ -6,12 +6,10 @@ import {
     Typography,
 } from '@mui/material';
 import {alpha, useTheme} from '@mui/material/styles';
-import {
-    EventNoteOutlined,
-    PeopleOutlined,
-    TrendingUpOutlined,
-    WorkspacePremiumOutlined,
-} from '@mui/icons-material';
+import EventNoteOutlined from '@mui/icons-material/EventNoteOutlined';
+import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
+import TrendingUpOutlined from '@mui/icons-material/TrendingUpOutlined';
+import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import type {SvgIconProps} from '@mui/material';
 import type {ComponentType} from 'react';
 

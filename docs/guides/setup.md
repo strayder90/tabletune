@@ -2,8 +2,8 @@
 
 ## Prerequisites
 
-- **Node.js** 22+ (the Docker image uses node:22)
-- **npm** 10+
+- **Node.js** 24.15+ (the Docker image uses node:24)
+- **npm** 12, as in the Docker image and CI; npm 11 installs the same packages
 - **Firebase CLI** (`npm install -g firebase-tools`) — for deployment only, not required for development
 - **Docker** (optional) — for containerized development
 
@@ -49,18 +49,7 @@ docker build -t tabletune .
 docker run -p 5173:5173 tabletune
 ```
 
-The Dockerfile uses `node:22`, copies package files, runs `npm install`, and starts the dev server on port 5173.
-
-```dockerfile
-# Dockerfile (project root)
-FROM node:22
-WORKDIR /usr/src/app
-COPY package*.json ./
-RUN npm install
-COPY . .
-EXPOSE 5173
-CMD ["npm", "start"]
-```
+The [Dockerfile](../../Dockerfile) uses `node:24` with npm 12, installs the locked packages with `npm ci`, and starts the dev server on port 5173.
 
 ## Firebase Project Setup
 

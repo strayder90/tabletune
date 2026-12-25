@@ -38,7 +38,8 @@ This directory is its own git repo. The parent `table-tune-docker/` is a separat
 | `src/utils/` | Pure helpers: `permission`, `date-utils`, `venue-time`, `zodResolver`, `mui/theme.ts`, `layout/constants` |
 | `src/testing/` | Vitest setup and permission-gate doubles |
 | `.config/firebase/` | `firestore.rules`, `firestore.indexes.json`, disabled Cloud Function |
-| `scripts/` | Migrations, emulator seed, `rules-tests/`, docs drift checker |
+| `scripts/` | Migrations, emulator seed, `rules-tests/`, docs drift checker, `ci/` (quality report) |
+| `e2e/` | Playwright browser tests |
 
 Modules: `analytics`, `app`, `authorization` (login and all guards), `dashboard` (also navigation), `events`,
 `floorEditor` (Konva canvas), `floors` (floor-map list), `permissions` (roles), `reservations` (event-based, plus
@@ -61,6 +62,7 @@ npm run quality:dupes:ci   # duplication gate; works on the host
 npm run docs:drift         # stale constants in docs; works on the host
 npm run test:rules         # Firestore rules; needs Java 21+ (CI uses 25)
 npm run test:migrations    # after changing the phone-number migration scripts
+docker compose -f compose.emulators.yml run --rm --build e2e   # browser tests in e2e/, own emulators, demo data untouched
 ```
 
 - The parent compose file runs a second container, `react_app`, on :5173 using the real `.env`; treat its data as live.
@@ -193,6 +195,7 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
   internal, then relative.
 - 4-space indent, single quotes (JSX too), `{a, b}` without inner spaces, trailing commas in multiline literals but not
   in function arguments, and a blank line before `return`, `if`, `for` and `try`. ESLint enforces most of this.
+- Import icons one by one: `import Close from '@mui/icons-material/Close'`. ESLint rejects the package itself.
 - No `console.*`. Comment only to explain why.
 - Aim for components under 300 lines; several older pages exceed this, so don't grow them without reason.
 
@@ -206,7 +209,8 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 - **Don't** test styling, static text, constants, plain presentational components, library behaviour or your own mocks,
   and don't repeat at one level what another already proves. If nothing is worth testing, say so in one line.
 - Every bug fix gets a regression test that fails without the fix.
-- No per-file coverage target. Never write filler for coverage or lower the global 85% threshold.
+- No per-file coverage target. CI fails below 90%, for the whole app and for the changed lines. Never write filler for
+  coverage or lower a limit.
 - Many older tests break these rules; don't copy them, and don't delete them without asking.
 
 Mechanics:
@@ -217,6 +221,8 @@ Mechanics:
 - Use `createPermissionGate` / `createDenyAllGate` / `createRoleGate` from `@/testing/permissionGate`, and `createWrapper`
   from `src/hooks/__tests__/testUtils.ts`.
 - Use `fireEvent`; `@testing-library/user-event` is not installed.
+- `src/testing/setup.ts` replaces `@/firebase/firebase`, so no test can reach Firebase. What only the rules or a real
+  transaction decides goes in a `*.emulator.test.ts` suite; a flow that must work before every release goes in `e2e/`.
 - Derive fixture dates from `Date.now()`, never fixed calendar dates.
 - `matchMedia` is mocked to mobile, and hidden responsive copies stay in the DOM, so scope queries with `within()` or
   test ids.

@@ -1,7 +1,7 @@
 import {Box, Button, Card, CardContent, Chip, Stack, Typography} from '@mui/material';
 import {useTheme} from '@mui/material/styles';
 import {alpha} from '@mui/material/styles';
-import {ShieldOutlined} from '@mui/icons-material';
+import ShieldOutlined from '@mui/icons-material/ShieldOutlined';
 
 import {comingSoonChipSx, settingsCardSx} from '@modules/settings/styles/Settings.styles';
 

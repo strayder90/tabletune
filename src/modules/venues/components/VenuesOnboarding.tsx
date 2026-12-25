@@ -1,14 +1,12 @@
 import {Box, Button, Container, Grid, Typography, useMediaQuery, useTheme} from '@mui/material';
-import {
-    ArrowCircleUp,
-    Business,
-    CalendarMonth,
-    CheckCircle,
-    ChevronRight,
-    Lightbulb,
-    Map,
-    People,
-} from '@mui/icons-material';
+import ArrowCircleUp from '@mui/icons-material/ArrowCircleUp';
+import Business from '@mui/icons-material/Business';
+import CalendarMonth from '@mui/icons-material/CalendarMonth';
+import CheckCircle from '@mui/icons-material/CheckCircle';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import Lightbulb from '@mui/icons-material/Lightbulb';
+import Map from '@mui/icons-material/Map';
+import People from '@mui/icons-material/People';
 import {alpha} from '@mui/material/styles';
 import type {SxProps, Theme} from '@mui/material';
 

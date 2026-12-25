@@ -1,11 +1,9 @@
 import {Grid, MenuItem} from '@mui/material';
-import {
-    AdminPanelSettingsOutlined,
-    BoltOutlined,
-    EmailOutlined,
-    PersonOutlined,
-    PhoneOutlined,
-} from '@mui/icons-material';
+import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
+import BoltOutlined from '@mui/icons-material/BoltOutlined';
+import EmailOutlined from '@mui/icons-material/EmailOutlined';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import PhoneOutlined from '@mui/icons-material/PhoneOutlined';
 
 import ConfirmDeleteDialog from '@modules/app/components/ConfirmDeleteDialog';
 import EntityFormActions from '@modules/app/components/EntityFormActions';

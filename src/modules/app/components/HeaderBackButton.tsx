@@ -1,5 +1,5 @@
 import {IconButton} from '@mui/material';
-import {ArrowBackRounded} from '@mui/icons-material';
+import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import {useInRouterContext, useLocation, useNavigate} from 'react-router-dom';
 
 import {useRouteHistory} from './RouteHistoryProvider';

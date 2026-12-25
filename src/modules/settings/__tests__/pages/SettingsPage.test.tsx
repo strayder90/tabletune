@@ -2,7 +2,7 @@ import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {fireEvent, render, screen} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
-import {Storefront} from '@mui/icons-material';
+import Storefront from '@mui/icons-material/Storefront';
 
 import {ThemeProvider} from '@utils/mui';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';

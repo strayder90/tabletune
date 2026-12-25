@@ -1,7 +1,10 @@
 import {useEffect, useState, type KeyboardEvent, type PointerEvent} from 'react';
 import {flushSync} from 'react-dom';
 import {Box, Button, ButtonBase, FormHelperText, IconButton, Popover, Slider, Stack, TextField, Tooltip, Typography} from '@mui/material';
-import {CheckCircleRounded, ContentCopyOutlined, ContentPasteOutlined, ColorizeRounded} from '@mui/icons-material';
+import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
+import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
+import ContentPasteOutlined from '@mui/icons-material/ContentPasteOutlined';
+import ColorizeRounded from '@mui/icons-material/ColorizeRounded';
 
 import {MOBILE_NAV_HEIGHT} from '@utils/layout/constants';
 import {hexToHsv, hexToRgb, hsvToHex, normalizeHex, rgbToHex, type HsvColor, type RgbColor} from '@/utils/colorPicker';

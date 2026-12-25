@@ -2,7 +2,7 @@ import {useId} from 'react';
 import type {ReactNode} from 'react';
 import {Box, IconButton, Stack, SwipeableDrawer, Typography} from '@mui/material';
 import type {SxProps, Theme} from '@mui/material';
-import {CloseRounded} from '@mui/icons-material';
+import CloseRounded from '@mui/icons-material/CloseRounded';
 
 import {useFilterSheetSlotProps} from '@modules/app/hooks/useFilterSheetSlotProps';
 import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';

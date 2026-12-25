@@ -1,6 +1,10 @@
 import React from 'react';
 import {Box, Button, Card, CardContent, Chip, Divider, IconButton, Tooltip, Typography} from '@mui/material';
-import {Apartment, ChevronRight, EditOutlined, PlaceOutlined, CalendarMonthOutlined} from '@mui/icons-material';
+import Apartment from '@mui/icons-material/Apartment';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import PlaceOutlined from '@mui/icons-material/PlaceOutlined';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 
 import type {VenueCardProps} from '@modules/venues/types';
 import {formatDateTime} from '@utils/date-utils';

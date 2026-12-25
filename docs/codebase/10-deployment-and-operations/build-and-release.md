@@ -24,7 +24,7 @@ Vite configuration adds manual chunks for `vendor`, `mui`, `firebase`, and `redu
 - `vite.config.ts` sets `maximumFileSizeToCacheInBytes` to 4 MiB for Workbox caching.
 - `firebase.json` declares hosting targets `production` and `staging`, both with `public: 'dist'` and rewrite `**` to `/index.html`.
 - `.firebaserc` maps `production` to the live project and `staging` to the staging project.
-- The CI workflow creates a `release-*` git tag as part of deployment.
+- The CI workflow records the deployed commit in the workflow summary. It creates no git tag.
 - `npm run preview` serves the built bundle locally with `vite preview`.
 
 ## Source Code References

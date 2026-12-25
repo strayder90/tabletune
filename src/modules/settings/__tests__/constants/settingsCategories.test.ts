@@ -1,5 +1,8 @@
 import {describe, expect, test} from 'vitest';
-import {CreditCardOutlined, LockOutlined, PersonOutlineOutlined, SettingsOutlined} from '@mui/icons-material';
+import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
+import LockOutlined from '@mui/icons-material/LockOutlined';
+import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 
 import {SETTINGS_CATEGORIES} from '@modules/settings/constants/settingsCategories';
 import type {AccentToken} from '@modules/settings/types';

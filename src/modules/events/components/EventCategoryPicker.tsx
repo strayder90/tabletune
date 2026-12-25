@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {ButtonBase, CircularProgress, Menu, MenuItem} from '@mui/material';
-import {ExpandMore, SellOutlined} from '@mui/icons-material';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import SellOutlined from '@mui/icons-material/SellOutlined';
 
 import EventCardDetail from '@modules/events/components/EventCardDetail';
 import {scrollableMenuPaper} from '@utils/mui/thinScrollbar';

@@ -37,6 +37,7 @@
 |-------------------|--------------------------------|-----------------|
 | Testing           | vitest                         | ^5.1.2           |
 | Coverage          | @vitest/coverage-v8            | ^5.1.2           |
+| End-to-end        | @playwright/test               | ^1.66.1          |
 | UI Testing        | @testing-library/react         | ^16.3.0          |
 | DOM Testing       | @testing-library/dom           | ^10.4.1          |
 | Jest DOM Matchers | @testing-library/jest-dom      | ^8.0.0           |

@@ -9,7 +9,8 @@ import {
     IconButton,
     Typography,
 } from '@mui/material';
-import {Close as CloseIcon, ReportProblemOutlined} from '@mui/icons-material';
+import CloseIcon from '@mui/icons-material/Close';
+import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 
 import {dialogSlotProps} from '@constants';
 import type {ErrorDialogProps} from '@modules/app/types';

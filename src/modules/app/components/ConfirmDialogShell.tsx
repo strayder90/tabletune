@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
 import {Box, Dialog, DialogTitle, IconButton, LinearProgress} from '@mui/material';
-import {Close} from '@mui/icons-material';
+import Close from '@mui/icons-material/Close';
 
 import {dialogSlotProps} from '@constants';
 

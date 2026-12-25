@@ -1,5 +1,7 @@
 import {Box, Divider, Stack, Typography, useTheme} from '@mui/material';
-import {BoltOutlined, PeopleOutlined, StarRounded} from '@mui/icons-material';
+import BoltOutlined from '@mui/icons-material/BoltOutlined';
+import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
+import StarRounded from '@mui/icons-material/StarRounded';
 
 import type {RoleCardProps} from '@/modules/permissions/types';
 import CardArrow from '@modules/app/components/CardArrow';

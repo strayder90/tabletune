@@ -1,7 +1,9 @@
 import {useState} from 'react';
 import {Box, Button, Stack, Typography} from '@mui/material';
 import {alpha} from '@mui/material/styles';
-import {AccountBalanceWalletOutlined, CheckCircleRounded, CreditCardOutlined} from '@mui/icons-material';
+import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWalletOutlined';
+import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
+import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import PayPalIcon from '@modules/app/components/PayPalIcon';

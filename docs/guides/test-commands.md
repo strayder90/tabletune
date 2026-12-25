@@ -10,9 +10,13 @@ All commands are defined in the root `package.json`. Vitest drives unit and comp
 |---|---|---|
 | `test` | `vitest` | Unit and component tests, watch in TTY |
 | `test:ci` | `vitest --run --maxWorkers=2` | Run the full Vitest suite |
+| `test:ci:part` | `COVERAGE_PART=1 vitest --run --maxWorkers=100%` | Part of the suite with coverage, for example `-- --shard=1/4` |
+| `test:ci:merge` | `vitest --merge-reports --coverage` | Join the parts in `.vitest/blob` and check the 90% limit |
+| `test:ci:scripts` | `node --test scripts/ci/__tests__/*.test.mjs` | Tests for the CI report scripts |
+| `test:e2e` | `tsc -p e2e && firebase emulators:exec --config firebase.emulators.json --project demo-tabletune --only auth,firestore "playwright test"` | The app in a real browser against local emulators |
 | `test:coverage` | `vitest --coverage` | Coverage run |
 | `test:watch` | `vitest --watch` | Explicit watch mode |
-| `test:rules` | `firebase emulators:exec --project demo-tabletune --only firestore "node scripts/rules-tests/users-rules.test.mjs && node scripts/rules-tests/roles-rules.test.mjs && node scripts/rules-tests/permissions-rules.test.mjs && node scripts/rules-tests/resource-permissions-rules.test.mjs"` | Four emulator rule suites |
+| `test:rules` | `firebase emulators:exec --project demo-tabletune --only firestore "node scripts/rules-tests/users-rules.test.mjs && node scripts/rules-tests/roles-rules.test.mjs && node scripts/rules-tests/permissions-rules.test.mjs && node scripts/rules-tests/resource-permissions-rules.test.mjs && node scripts/rules-tests/venue-schedule-rules.test.mjs && vitest run --config vitest.emulator.config.ts"` | Five rule suites, then the service tests against the emulator |
 | `test:migrations` | `node --test --experimental-test-coverage --test-coverage-include='scripts/*phone-number*.mjs' --test-coverage-lines=90 --test-coverage-functions=90 --test-coverage-branches=90 scripts/__tests__/*.test.mjs` | Node tests for operator migration scripts and their shared helper |
 | `lint` | `eslint . --ext .js --ext .jsx --ext .ts --ext .tsx --report-unused-disable-directives --max-warnings 0` | Zero-warning lint gate |
 | `lint-fix` | `eslint . --ext .js --ext .jsx --ext .ts --ext .tsx --fix` | Auto-fix lint issues |
@@ -22,14 +26,16 @@ All commands are defined in the root `package.json`. Vitest drives unit and comp
 | `quality:dupes:ci` | `fallow dupes --baseline fallow-baselines/dupes.json --fail-on-issues` | Fail on clone groups outside the committed baseline |
 
 ## Architecture
-`test`, `test:coverage`, and `test:watch` read `vitest.config.ts`. `test:rules` bypasses Vitest and invokes `firebase-tools` with `@firebase/rules-unit-testing` suites. `test:migrations` uses Node's built-in test runner and coverage for `scripts/__tests__/*.test.mjs`. Lint uses the flat ESLint 9 configuration in `eslint.config.mjs`, and the zero-warning flag makes any warning fail the gate. `typecheck:prod` uses the root project references rather than the relaxed test config.
+`test`, `test:coverage`, and `test:watch` read `vitest.config.ts`. `test:rules` starts the emulator through `firebase-tools`, runs the `@firebase/rules-unit-testing` suites with Node, then the `*.emulator.test.ts` suites with Vitest. `test:migrations` uses Node's built-in test runner and coverage for `scripts/__tests__/*.test.mjs`. Lint uses the flat ESLint 9 configuration in `eslint.config.mjs`, and the zero-warning flag makes any warning fail the gate. `typecheck:prod` uses the root project references rather than the relaxed test config.
 
 ## Implementation Details
-Related build commands are `build` (`tsc -b && vite build`) and `prebuild`/`prestart`, both of which run `scripts/generate-build-info.mjs`. No E2E command exists because no browser test framework is configured. The rules script is the only command that requires the Firestore emulator.
+Related build commands are `build` (`tsc -b && vite build`) and `prebuild`/`prestart`, both of which run `scripts/generate-build-info.mjs`. `test:rules` and `test:e2e` start their own emulators, so they need Java 21 or newer and free ports (8080, and 9099 for `test:e2e`): stop the [local stack](../pages/local-emulators.md) first, or use Docker as described below.
 
 ## Source Code References
 - `package.json` — script definitions.
 - `vitest.config.ts` — configuration used by test scripts.
+- `vitest.emulator.config.ts` — service tests that need the Firestore emulator.
+- `playwright.config.ts`, `e2e/` — browser tests.
 - `vitest.audit.config.mjs` — audit-only configuration without coverage thresholds.
 - `eslint.config.mjs` — flat lint configuration.
 - `scripts/docs-drift.mjs` — documentation drift checker.
@@ -37,6 +43,18 @@ Related build commands are `build` (`tsc -b && vite build`) and `prebuild`/`pres
 
 ## Dependencies and Relationships
 Script behaviour depends on configuration in [Test Architecture](../pages/testing.md). Threshold interpretation is in [Coverage and Quality](../pages/testing.md). The rule suites invoked by `test:rules` are described in [Integration Testing](../pages/testing.md). Adjacent hub: [API and Integrations Overview](../codebase/04-backend/service-layer.md).
+
+## End-to-end tests
+
+```bash
+docker compose -f compose.emulators.yml run --rm --build e2e
+```
+
+This runs the tests with emulators and a browser of their own, also while the local stack is running. Its demo data stays as it
+is. The report and traces of failed tests are in `.playwright/`. In CI the same tests run with `npm run test:e2e`.
+
+Every test opens a restaurant of its own through the `restaurant` fixture in `e2e/restaurant.ts`, so tests can run side by side
+and in any order. Its time zone is chosen so that it is about noon there, whatever the time of the run.
 
 ## Important Considerations
 
@@ -52,5 +70,5 @@ Fallow checks JavaScript and TypeScript duplication with the default mild mode, 
 
 > **Status:** Implemented
 > **Scope covered:** Test, coverage, migration-script, lint, typecheck, and drift commands with verbatim definitions.
-> **Verified against:** `package.json`, `vitest.config.ts`, `scripts/docs-drift.mjs`
-> **Not covered / gaps:** No E2E command; no coverage run executed during the source-verified audit.
+> **Verified against:** `package.json`, `vitest.config.ts`, `playwright.config.ts`, `scripts/docs-drift.mjs`
+> **Not covered / gaps:** None noted.

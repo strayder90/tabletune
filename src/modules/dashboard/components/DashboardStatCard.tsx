@@ -1,11 +1,9 @@
 import React from 'react';
 import type {ComponentType} from 'react';
-import {
-    EventNoteOutlined,
-    PeopleOutlined,
-    TableRestaurantOutlined,
-    WorkspacePremiumOutlined,
-} from '@mui/icons-material';
+import EventNoteOutlined from '@mui/icons-material/EventNoteOutlined';
+import PeopleOutlined from '@mui/icons-material/PeopleOutlined';
+import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined';
+import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import {Box} from '@mui/material';
 import type {SvgIconProps} from '@mui/material';
 import {alpha} from '@mui/material/styles';
