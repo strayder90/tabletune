@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import type {GuestProfile, Reservation, ServiceReservation, Venue} from '@/types/firestore';
 import {getScheduleBookings, getScheduleMetrics, getScheduleWindow, guestDisplayName, isCancelled, isScheduleVisible, reservationDate} from '@modules/reservations/schedule/utils/scheduleData';
@@ -20,7 +20,7 @@ const guest: GuestProfile = {id: 'g', organizationId: 'o', firstName: 'Ada', las
 const tables = [{id: 't', label: 'Table 1', capacity: 4}, {id: 't2', label: 'Table 2', capacity: 4}];
 
 describe('schedule calendar', () => {
-    it('handles calendar boundaries and period navigation', () => {
+    test('handles calendar boundaries and period navigation', () => {
         expect(shiftScheduleDate('2024-02-28', 1)).toBe('2024-02-29');
         expect(shiftSchedulePeriod('2024-01-31', 'month', 1)).toBe('2024-02-29');
         expect(shiftSchedulePeriod('2026-01-01', 'day', -1)).toBe('2025-12-31');
@@ -31,7 +31,7 @@ describe('schedule calendar', () => {
         expect(schedulePeriodDates('2026-06-10', 'month')[0]).toBe('2026-06-01');
     });
 
-    it('clips blocks and formats venue time', () => {
+    test('clips blocks and formats venue time', () => {
         expect(scheduleBlockPosition(0, 120_000, 60_000, 180_000)).toEqual({top: 0, height: 1});
         expect(scheduleBlockPosition(0, 60_000, 60_000, 180_000)).toBeNull();
         expect(scheduleBlockPosition(0, 60_000, 60_000, 0)).toBeNull();
@@ -41,7 +41,7 @@ describe('schedule calendar', () => {
 });
 
 describe('schedule data', () => {
-    it('renders arrival-only service and event bookings in venue time without changing their records', () => {
+    test('renders arrival-only service and event bookings in venue time without changing their records', () => {
         const service = {...booking, endsAt: null, status: 'confirmed' as const};
         const event: Reservation = {
             id: 'event-booking', organizationId: 'o', venueId: 'v', eventId: 'event', guestId: 'g', tableId: 't2',
@@ -57,7 +57,7 @@ describe('schedule data', () => {
         expect(event).not.toHaveProperty('endsAt');
         expect(getScheduleBookings([{...event, time: 'invalid'}], [], true, 'UTC')).toEqual([]);
     });
-    it('expands service hours for bookings outside opening hours', () => {
+    test('expands service hours for bookings outside opening hours', () => {
         expect(getScheduleWindow(venue, booking.serviceDate, [booking], 'UTC')).toEqual({
             start: Date.parse(booking.startsAt), end: Date.parse('2026-06-10T22:00:00Z'),
         });
@@ -66,7 +66,7 @@ describe('schedule data', () => {
         });
     });
 
-    it('shows tables that are booked for an event after closing time', () => {
+    test('shows tables that are booked for an event after closing time', () => {
         const forTheEvent: ScheduleBooking = {id: 'party', guestName: 'Ada Lee', guestsCount: 2, tableId: 't', status: 'confirmed', editable: false,
             startsAt: Date.parse('2026-06-10T23:00:00Z'), endsAt: Date.parse('2026-06-11T06:00:00Z')};
 
@@ -75,7 +75,7 @@ describe('schedule data', () => {
         });
     });
 
-    it('counts unique seated tables and excludes cancelled bookings', () => {
+    test('counts unique seated tables and excludes cancelled bookings', () => {
         const reservations = [booking, {...booking, id: 'b2'}, {...booking, id: 'b3', tableId: 't2', status: 'confirmed' as const},
             {...booking, id: 'b4', status: 'cancelled' as const}];
         expect(getScheduleMetrics(reservations, tables)).toEqual({reservations: 3, guests: 6, seatedTables: 1, totalTables: 2, occupancy: 50});
@@ -89,7 +89,7 @@ describe('schedule data', () => {
         expect(reservationDate(booking)).toBe(booking.serviceDate);
     });
 
-    it('hides released service bookings from the schedule and metrics while retaining event history behavior', () => {
+    test('hides released service bookings from the schedule and metrics while retaining event history behavior', () => {
         const released = {...booking, status: 'completed' as const, tableId: null};
         const other = {...booking, id: 'other', status: 'confirmed' as const};
         const event = {id: 'event-booking', organizationId: 'o', venueId: 'v', eventId: 'event', guestId: 'g', tableId: 't',

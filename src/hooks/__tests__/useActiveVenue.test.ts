@@ -2,6 +2,8 @@ import React from 'react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 import {renderHook, act} from '@testing-library/react';
 
+import {useActiveVenue} from '@/hooks/useActiveVenue';
+
 const mockSelectUser = vi.fn();
 const mockUseVenuesByOwner = vi.fn();
 const mockUseVenuesByIds = vi.fn();
@@ -10,7 +12,7 @@ const mockDispatch = vi.fn();
 const mockSelectSelectedVenueId = vi.fn();
 
 vi.mock('@redux/hooks', () => ({
-    useAppSelector: (selector: unknown) => {
+    useAppSelector: (selector: {name: string}) => {
         // Route to the correct mock based on which selector is called
         if (selector.name === 'selectUser') {
             return mockSelectUser(selector);
@@ -44,8 +46,6 @@ vi.mock('@/hooks/venues.hooks', () => ({
 vi.mock('@/hooks/users.hooks', () => ({
     useUser: (...args: unknown[]) => mockUseUser(...args),
 }));
-
-import {useActiveVenue} from '@/hooks/useActiveVenue';
 
 describe('useActiveVenue', () => {
     beforeEach(() => {

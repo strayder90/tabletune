@@ -105,7 +105,9 @@ login/logout: component → hook → thunk → authorization/services/authServic
   sanctioned cases: navigation from `dashboard`, `Can` from `authorization`, floor rendering from `floorEditor`, and
   some shared dialogs. Reuse those, but check `.ai/rules/module-rules.md` and record any new one there.
 - `src/utils` must not import from `@modules` or `@redux`.
-- "Live" views poll every 30 s (`DASHBOARD_POLL_INTERVAL_MS`). There is no `onSnapshot`.
+- **Reservations, tables, floor maps and events are live.** Their hooks use `useLiveQuery` (`hooks/liveQuery.ts`) with a `get*` and
+  a matching `watch*` service function. Never poll and never call `onSnapshot` outside `services/liveReads.ts`. Guests, users,
+  roles, venues and analytics are read once. A form open on live data must keep what the user has typed.
 
 ### Services and hooks
 
@@ -192,6 +194,8 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 - TypeScript strict. No `any`, `object` or `@ts-ignore`. Use `import type`. Shared types go in the module's `types.ts`,
   domain types in `src/types/firestore.ts`.
 - Components are `function` declarations with a default export; no `React.FC`. Hooks go in `.ts` files.
+- **All imports go at the very top of the file**, before any other code. In tests that means above `vi.mock` and
+  `vi.hoisted` too: Vitest runs those first wherever they stand.
 - Use aliases rather than `../`, without file extensions. Import groups are separated by a blank line: external, then
   internal, then relative.
 - 4-space indent, single quotes (JSX too), `{a, b}` without inner spaces, trailing commas in multiline literals but not
@@ -210,12 +214,18 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 - **Don't** test styling, static text, constants, plain presentational components, library behaviour or your own mocks,
   and don't repeat at one level what another already proves. If nothing is worth testing, say so in one line.
 - Every bug fix gets a regression test that fails without the fix.
+- **A new or changed user flow gets a Playwright test in `e2e/`** when it must work before every release and involves several
+  pages, several people, permissions or the browser itself (connection, reload, phone). Otherwise say in one line why not.
 - No per-file coverage target. CI fails below 90%, for the whole app and for the changed lines. Never write filler for
   coverage or lower a limit.
 - Many older tests break these rules; don't copy them, and don't delete them without asking.
 
 Mechanics:
 
+- **Write `test(...)`, never `it(...)`**, including `test.each` and `test.skipIf`. Import `describe`, `test`, `expect`, `vi` and the
+  rest from `vitest`; don't rely on globals.
+- Tests are type-checked by `typecheck:prod` and the build, like app code. Give fixtures every required field instead of
+  casting them.
 - Put tests in the `__tests__/` directory the surrounding code already uses; layouts vary by module.
 - Mock at the boundary: the SDK in service tests, services in hook tests, hooks in component tests. Declare shared mocks
   with `vi.hoisted`, and use `vi.resetAllMocks()` when tests set their own implementations.
@@ -223,7 +233,8 @@ Mechanics:
   from `src/hooks/__tests__/testUtils.ts`.
 - Use `fireEvent`; `@testing-library/user-event` is not installed.
 - `src/testing/setup.ts` replaces `@/firebase/firebase`, so no test can reach Firebase. What only the rules or a real
-  transaction decides goes in a `*.emulator.test.ts` suite; a flow that must work before every release goes in `e2e/`.
+  transaction decides goes in a `*.emulator.test.ts` suite.
+- Browser tests import `test` from `e2e/restaurant.ts`, which has ready-made people, data and steps (`testing` skill).
 - Derive fixture dates from `Date.now()`, never fixed calendar dates.
 - `matchMedia` is mocked to mobile, and hidden responsive copies stay in the DOM, so scope queries with `within()` or
   test ids.
@@ -237,8 +248,8 @@ Mechanics:
 3. **Implement** the smallest change that fits existing patterns: types → service → query keys and hook → component or
    page → route, guard and nav gate → rules and indexes. Skip what doesn't apply.
 4. **Verify.** Always run typecheck, lint and the affected tests. Run the full suite for shared code, routing, auth or
-   store changes, `quality:dupes:ci` after code changes, and `test:rules` for rules. Check UI changes at mobile and
-   desktop widths when a browser is available.
+   store changes, `quality:dupes:ci` after code changes, `test:rules` for rules, and the browser specs of a flow you
+   changed. Check UI changes at mobile and desktop widths when a browser is available.
 5. **Sync docs in the same task.** Update docs that describe what changed, using
    `.ai/skills/syncing-docs-to-diff/SKILL.md` to find them, then run `docs:drift`. If none apply, say so.
 6. **Report** what changed, which checks ran with their results, and anything unverified. Then stop; the user commits.

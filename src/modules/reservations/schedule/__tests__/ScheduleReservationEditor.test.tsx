@@ -1,7 +1,7 @@
 import {fireEvent, render as renderComponent, screen, waitFor} from '@testing-library/react';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import ScheduleReservationEditor from '@modules/reservations/schedule/components/ScheduleReservationEditor';
 import type {Event, GuestProfile, Reservation, ServiceReservation} from '@/types/firestore';
@@ -64,7 +64,7 @@ function enterGuest() {
 }
 
 describe('ScheduleReservationEditor', () => {
-    it('confirms deletion from edit and keeps the editor open on failure', async () => {
+    test('confirms deletion from edit and keeps the editor open on failure', async () => {
         const close = vi.fn();
         mocks.remove.mockRejectedValueOnce(new Error('Delete failed')).mockResolvedValueOnce(undefined);
         render(<ScheduleReservationEditor {...props} bookingSource='list' reservation={existing} canDelete onClose={close} />);
@@ -79,7 +79,7 @@ describe('ScheduleReservationEditor', () => {
         expect(mocks.remove).toHaveBeenCalledWith(existing.id);
     });
 
-    it('displays the work date in day/month/year format and retains the ISO value', () => {
+    test('displays the work date in day/month/year format and retains the ISO value', () => {
         render(<ScheduleReservationEditor {...props} onClose={vi.fn()} />);
         const date = screen.getByLabelText('Work date');
 
@@ -89,7 +89,7 @@ describe('ScheduleReservationEditor', () => {
         expect(date).toHaveValue('2026-12-31');
     });
 
-    it('saves the selected schedule tag with the default waiting status', async () => {
+    test('saves the selected schedule tag with the default waiting status', async () => {
         render(<ScheduleReservationEditor {...props} onClose={vi.fn()} />);
         expect(screen.getByText('Add to Wait List')).toBeInTheDocument();
         expect(screen.getByText('Wait List — No table assigned')).toBeInTheDocument();
@@ -101,7 +101,7 @@ describe('ScheduleReservationEditor', () => {
         await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({tag: 'VIP', status: 'waiting'})));
     });
 
-    it('shows one tag in place of status and saves new restaurant list bookings as waiting', async () => {
+    test('shows one tag in place of status and saves new restaurant list bookings as waiting', async () => {
         render(<ScheduleReservationEditor {...props} bookingSource='list' onClose={vi.fn()} />);
         expect(screen.getByText('Add to Wait List')).toBeInTheDocument();
         expect(screen.getByText('Wait List — No table assigned')).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe('ScheduleReservationEditor', () => {
         await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({tag: 'Birthday', status: 'waiting', tableId: null, bookingSource: 'list'})));
     });
 
-    it('saves a tag from the floor add form above the status and reserved-by controls', async () => {
+    test('saves a tag from the floor add form above the status and reserved-by controls', async () => {
         render(<ScheduleReservationEditor {...props} bookingSource='floor' initialTableId='t' onClose={vi.fn()} />);
         enterGuest();
         const tag = screen.getByRole('combobox', {name: 'Tag'});
@@ -131,7 +131,7 @@ describe('ScheduleReservationEditor', () => {
         })));
     });
 
-    it.each([['No tag', null], ['Birthday', 'Birthday']] as const)('preselects and saves %s in the floor edit form', async (label, value) => {
+    test.each([['No tag', null], ['Birthday', 'Birthday']] as const)('preselects and saves %s in the floor edit form', async (label, value) => {
         render(<ScheduleReservationEditor {...props} bookingSource='floor' initialTableId='t'
             reservation={{...existing, tableId: 't', tag: 'VIP'}} onClose={vi.fn()} />);
         const tag = screen.getByRole('combobox', {name: 'Tag'});
@@ -155,7 +155,7 @@ describe('ScheduleReservationEditor', () => {
         })));
     });
 
-    it.each([['No tag', null], ['Birthday', 'Birthday']] as const)('preselects and saves %s in the restaurant list edit form', async (label, value) => {
+    test.each([['No tag', null], ['Birthday', 'Birthday']] as const)('preselects and saves %s in the restaurant list edit form', async (label, value) => {
         render(<ScheduleReservationEditor {...props} bookingSource='list'
             reservation={{...existing, tableId: 't', status: 'checked_in', tag: 'VIP'}} onClose={vi.fn()} />);
         const tag = screen.getByRole('combobox', {name: 'Tag'});
@@ -180,7 +180,7 @@ describe('ScheduleReservationEditor', () => {
         })));
     });
 
-    it('preserves an existing overnight booking without a following-day control', async () => {
+    test('preserves an existing overnight booking without a following-day control', async () => {
         render(<ScheduleReservationEditor {...props} reservation={{...existing, startsAt: '2026-06-11T00:30:00Z',
             endsAt: '2026-06-11T01:30:00Z'}} onClose={vi.fn()} />);
         expect(screen.queryByText('Starts the following day')).not.toBeInTheDocument();
@@ -191,7 +191,7 @@ describe('ScheduleReservationEditor', () => {
         })})));
     });
 
-    it('retains the status control and existing tag when editing a schedule booking', async () => {
+    test('retains the status control and existing tag when editing a schedule booking', async () => {
         render(<ScheduleReservationEditor {...props} reservation={{...existing, tag: 'VIP', status: 'checked_in'}} onClose={vi.fn()} />);
         const save = screen.getByRole('button', {name: 'Save'});
         const status = screen.getByRole('combobox', {name: 'Status'});
@@ -216,7 +216,7 @@ describe('ScheduleReservationEditor', () => {
         mocks.guest.mockResolvedValue('new-guest');
     });
 
-    it('offers the wait list only once the names are loaded, so nobody is seated without one', () => {
+    test('offers the wait list only once the names are loaded, so nobody is seated without one', () => {
         mocks.scheduled = [{...existing, status: 'waiting'}];
         mocks.bookingGuests = {data: undefined};
         const editor = <ScheduleReservationEditor {...props} guests={[]} bookingSource='floor' initialTableId='t' onClose={vi.fn()} />;
@@ -228,7 +228,7 @@ describe('ScheduleReservationEditor', () => {
         expect(screen.getByRole('switch')).toBeInTheDocument();
     });
 
-    it('creates an unassigned schedule booking with visible contact fields', async () => {
+    test('creates an unassigned schedule booking with visible contact fields', async () => {
         const close = vi.fn();
 
         render(<ScheduleReservationEditor {...props} onClose={close} />);
@@ -241,7 +241,7 @@ describe('ScheduleReservationEditor', () => {
         expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({guestId: 'new-guest', tableId: null, bookingSource: 'schedule'}));
     });
 
-    it('offers scheduled reservations only when one still needs a table that day', () => {
+    test('offers scheduled reservations only when one still needs a table that day', () => {
         const switchControl = () => screen.queryByRole('switch', {name: 'Add scheduled reservation'});
         const open = () => render(<ScheduleReservationEditor {...props} initialTableId='t' onClose={vi.fn()} />);
 
@@ -266,7 +266,7 @@ describe('ScheduleReservationEditor', () => {
         expect(screen.getByText('Unable to load scheduled reservations.')).toBeInTheDocument();
     });
 
-    it('assigns the selected scheduled booking without creating another', async () => {
+    test('assigns the selected scheduled booking without creating another', async () => {
         mocks.scheduled = [{...existing, id: 'list', bookingSource: 'list', startsAt: '2026-06-10T12:30:00Z', guestsCount: 3}, {...existing, status: 'waiting'}, {...existing, id: 'assigned', tableId: 'other'}];
         const close = vi.fn();
 
@@ -307,7 +307,7 @@ describe('ScheduleReservationEditor', () => {
             mocks.eventGuests = [eventGuest, {...eventGuest, id: 'seated', tableId: 'other'}];
         });
 
-        it('lists the guests of both and seats an event guest as a guest of the event', async () => {
+        test('lists the guests of both and seats an event guest as a guest of the event', async () => {
             const close = vi.fn();
             render(<ScheduleReservationEditor {...props} initialTableId='t' seatableEvent={party} seatableEventDate='2026-06-10' onClose={close} />);
             openList();
@@ -331,7 +331,7 @@ describe('ScheduleReservationEditor', () => {
             expect(mocks.create).not.toHaveBeenCalled();
         });
 
-        it('seats a guest of an event after midnight on the work date before', async () => {
+        test('seats a guest of an event after midnight on the work date before', async () => {
             mocks.eventGuests = [{...eventGuest, date: '2026-06-11', time: '01:30'}];
             render(<ScheduleReservationEditor {...props} initialTableId='t' seatableEventDate='2026-06-10' onClose={vi.fn()}
                 seatableEvent={{...party, startDate: '2026-06-11T01:00:00', endDate: '2026-06-11T08:00:00'}} />);
@@ -344,14 +344,14 @@ describe('ScheduleReservationEditor', () => {
             })));
         });
 
-        it('leaves event guests out on another day', () => {
+        test('leaves event guests out on another day', () => {
             render(<ScheduleReservationEditor {...props} initialTableId='t' seatableEvent={party} seatableEventDate='2026-06-11' onClose={vi.fn()} />);
             openList();
 
             expect(screen.getAllByRole('option')).toHaveLength(1);
         });
 
-        it('offers nobody without the right to change reservations', () => {
+        test('offers nobody without the right to change reservations', () => {
             mocks.canUpdate = false;
             render(<ScheduleReservationEditor {...props} initialTableId='t' seatableEvent={party} seatableEventDate='2026-06-10' onClose={vi.fn()} />);
             mocks.canUpdate = true;
@@ -360,7 +360,7 @@ describe('ScheduleReservationEditor', () => {
         });
     });
 
-    it('requires an eligible scheduled booking even after the selection changes availability', () => {
+    test('requires an eligible scheduled booking even after the selection changes availability', () => {
         mocks.scheduled = [existing, {...existing, id: 'foreign', venueId: 'other'}, {...existing, id: 'closed', status: 'cancelled'}];
         const view = render(<ScheduleReservationEditor {...props} initialTableId='t' onClose={vi.fn()} />);
 
@@ -379,7 +379,7 @@ describe('ScheduleReservationEditor', () => {
         expect(submit).toBeDisabled();
     });
 
-    it('restores the manual draft when scheduled selection is turned off', () => {
+    test('restores the manual draft when scheduled selection is turned off', () => {
         mocks.scheduled = [existing];
         render(<ScheduleReservationEditor {...props} initialTableId='t' onClose={vi.fn()} />);
         enterGuest();
@@ -393,7 +393,7 @@ describe('ScheduleReservationEditor', () => {
         expect(screen.queryByRole('combobox', {name: 'Table'})).not.toBeInTheDocument();
     });
 
-    it('does not update guest details when assigning the booking fails', async () => {
+    test('does not update guest details when assigning the booking fails', async () => {
         mocks.scheduled = [existing];
         mocks.update.mockRejectedValue(new Error('Already assigned'));
         render(<ScheduleReservationEditor {...props} initialTableId='t' onClose={vi.fn()} />);
@@ -407,7 +407,7 @@ describe('ScheduleReservationEditor', () => {
         expect(mocks.create).not.toHaveBeenCalled();
     });
 
-    it('can retry guest details after assignment removes the booking from the eligible list', async () => {
+    test('can retry guest details after assignment removes the booking from the eligible list', async () => {
         mocks.scheduled = [existing];
         mocks.updateGuest.mockRejectedValueOnce(new Error('Guest update failed'));
         const close = vi.fn();
@@ -430,7 +430,7 @@ describe('ScheduleReservationEditor', () => {
         expect(mocks.create).not.toHaveBeenCalled();
     });
 
-    it('prefills edits and preserves a hidden assigned table', async () => {
+    test('prefills edits and preserves a hidden assigned table', async () => {
         const close = vi.fn();
 
         render(<ScheduleReservationEditor {...props} reservation={{...existing, tableId: 't'}} onClose={close} />);
@@ -444,7 +444,7 @@ describe('ScheduleReservationEditor', () => {
         expect(mocks.update).toHaveBeenCalledWith({reservationId: 'b', data: expect.objectContaining({tableId: 't'})});
     });
 
-    it.each([
+    test.each([
         [/First Name/, 'Alex', 'Robin'], [/Last Name/, 'Smith', 'Jones'], ['Phone Number', '+15551234567', '+15550000000'],
         ['Email', 'alex@example.com', 'other@example.com'], ['Guests', '2', '3'], ['Notes', '', 'Window seat'],
         ['Work date', '2026-06-10', '2026-06-11'], ['Starts', '12:00', '13:00'], ['Ends', '13:00', '14:00'],
@@ -460,7 +460,7 @@ describe('ScheduleReservationEditor', () => {
         expect(save).toBeDisabled();
     });
 
-    it('keeps Save disabled for invalid fields even when another field changed', () => {
+    test('keeps Save disabled for invalid fields even when another field changed', () => {
         render(<ScheduleReservationEditor {...props} reservation={{...existing, tableId: 't'}} onClose={vi.fn()} />);
         fireEvent.change(screen.getByLabelText('Notes'), {target: {value: 'Changed'}});
         fireEvent.change(screen.getByLabelText(/First Name/), {target: {value: ''}});
@@ -471,7 +471,7 @@ describe('ScheduleReservationEditor', () => {
         expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
     });
 
-    it('tracks status and reserved-by changes and their reversal', () => {
+    test('tracks status and reserved-by changes and their reversal', () => {
         render(<ScheduleReservationEditor {...props} bookingSource='schedule' operators={[...props.operators, {id: 'other', label: 'Other'}]}
             reservation={{...existing, tableId: 't'}} onClose={vi.fn()} />);
         const save = screen.getByRole('button', {name: 'Save'});
@@ -490,7 +490,7 @@ describe('ScheduleReservationEditor', () => {
         expect(save).toBeDisabled();
     });
 
-    it('shows only table statuses and requires contact information', () => {
+    test('shows only table statuses and requires contact information', () => {
         const close = vi.fn();
 
         render(<ScheduleReservationEditor {...props} initialTableId='t' onClose={close} />);
@@ -501,13 +501,13 @@ describe('ScheduleReservationEditor', () => {
         expect(close).not.toHaveBeenCalled();
     });
 
-    it('does not allow a new reservation to be created as Free', () => {
+    test('does not allow a new reservation to be created as Free', () => {
         render(<ScheduleReservationEditor {...props} bookingSource='floor' initialTableId='t' onClose={vi.fn()} />);
         fireEvent.mouseDown(screen.getByRole('combobox', {name: 'Status'}));
         expect(screen.getByRole('option', {name: 'Free'})).toHaveAttribute('aria-disabled', 'true');
     });
 
-    it.each([['Free', 'completed', 'confirmed'], ['Occupied', 'checked_in', 'confirmed'], ['Reserved', 'confirmed', 'checked_in']] as const)(
+    test.each([['Free', 'completed', 'confirmed'], ['Occupied', 'checked_in', 'confirmed'], ['Reserved', 'confirmed', 'checked_in']] as const)(
         'saves %s using the existing reservation lifecycle', async (label, status, initialStatus) => {
             render(<ScheduleReservationEditor {...props} bookingSource='schedule' reservation={{...existing, tableId: 't', status: initialStatus}} onClose={vi.fn()} />);
             fireEvent.mouseDown(screen.getByRole('combobox', {name: 'Status'}));
@@ -519,7 +519,7 @@ describe('ScheduleReservationEditor', () => {
         }
     );
 
-    it('preserves a legacy status when the displayed choice is reverted', () => {
+    test('preserves a legacy status when the displayed choice is reverted', () => {
         render(<ScheduleReservationEditor {...props} bookingSource='schedule' reservation={{...existing, tableId: 't', status: 'waiting'}} onClose={vi.fn()} />);
         const status = screen.getByRole('combobox', {name: 'Status'});
         expect(status).toHaveTextContent('Reserved');
@@ -530,7 +530,7 @@ describe('ScheduleReservationEditor', () => {
         expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
     });
 
-    it('prevents duplicate submissions while creating a booking', async () => {
+    test('prevents duplicate submissions while creating a booking', async () => {
         let finish!: (id: string) => void;
         const close = vi.fn();
 
@@ -546,7 +546,7 @@ describe('ScheduleReservationEditor', () => {
         await waitFor(() => expect(close).toHaveBeenCalledOnce());
     });
 
-    it('books two hours by default and keeps the length when only the start moves, also across midnight', async () => {
+    test('books two hours by default and keeps the length when only the start moves, also across midnight', async () => {
         render(<ScheduleReservationEditor {...props} onClose={vi.fn()} />);
         enterGuest();
         expect(screen.getByLabelText('Ends')).toHaveValue('14:00');
@@ -560,7 +560,7 @@ describe('ScheduleReservationEditor', () => {
         })));
     });
 
-    it('keeps the automatic end instant through a daylight-saving overlap', async () => {
+    test('keeps the automatic end instant through a daylight-saving overlap', async () => {
         render(<ScheduleReservationEditor {...props} serviceDate='2026-11-01' timeZone='America/New_York' onClose={vi.fn()} />);
         enterGuest();
         fireEvent.change(screen.getByLabelText('Ends'), {target: {value: '13:00'}});
@@ -573,7 +573,7 @@ describe('ScheduleReservationEditor', () => {
         })));
     });
 
-    it('allows an arrival without a planned end and requires date, start and positive guest count', () => {
+    test('allows an arrival without a planned end and requires date, start and positive guest count', () => {
         render(<ScheduleReservationEditor {...props} onClose={vi.fn()} />);
         enterGuest();
         const submit = screen.getByRole('button', {name: 'Create'});
@@ -596,7 +596,7 @@ describe('ScheduleReservationEditor', () => {
         expect(submit).toBeDisabled();
     });
 
-    it('keeps the editor open when assignment fails', async () => {
+    test('keeps the editor open when assignment fails', async () => {
         const close = vi.fn();
 
         mocks.update.mockRejectedValue(new Error('Table already reserved'));
@@ -607,7 +607,7 @@ describe('ScheduleReservationEditor', () => {
         expect(close).not.toHaveBeenCalled();
     });
 
-    it('shows table conflicts in a dismissible error banner', async () => {
+    test('shows table conflicts in a dismissible error banner', async () => {
         mocks.update.mockRejectedValue(new Error('This table is already reserved during that time.'));
         render(<ScheduleReservationEditor {...props} reservation={{...existing, tableId: 't'}} onClose={vi.fn()} />);
         fireEvent.change(screen.getByLabelText('Notes'), {target: {value: 'Changed'}});
@@ -620,7 +620,7 @@ describe('ScheduleReservationEditor', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
-    it.each([
+    test.each([
         ['more guests than the table has seats', 'Guests', '5', 'The selected table cannot accommodate this party.'],
         ['an email address with a mistake', 'Email', 'ada@', 'Enter a valid email address.'],
     ])('refuses %s without saving anything', async (_, field, value, reason) => {
@@ -635,7 +635,7 @@ describe('ScheduleReservationEditor', () => {
         expect(mocks.create).not.toHaveBeenCalled();
     });
 
-    it('keeps an open end open when the start moves', async () => {
+    test('keeps an open end open when the start moves', async () => {
         mocks.update.mockReset().mockResolvedValue(undefined);
         render(<ScheduleReservationEditor {...props} reservation={{...existing, endsAt: null}} onClose={vi.fn()} />);
         fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '15:00'}});
@@ -646,7 +646,7 @@ describe('ScheduleReservationEditor', () => {
         })));
     });
 
-    it('books a time after midnight on the next day while the venue is still open', async () => {
+    test('books a time after midnight on the next day while the venue is still open', async () => {
         mocks.create.mockReset().mockResolvedValue('new');
         render(<ScheduleReservationEditor {...props} defaultTime='01:00' nextDayBefore='04:00' onClose={vi.fn()} />);
         enterGuest();
@@ -657,7 +657,7 @@ describe('ScheduleReservationEditor', () => {
         })));
     });
 
-    it('deletes nothing when the question is cancelled, and keeps a colleague who left as the assignee', async () => {
+    test('deletes nothing when the question is cancelled, and keeps a colleague who left as the assignee', async () => {
         mocks.remove.mockReset();
         render(<ScheduleReservationEditor {...props} hint='Booked for a party from 21:00.' reservation={{...existing, reservedBy: 'gone'}} canDelete onClose={vi.fn()} />);
         expect(screen.getByText('Booked for a party from 21:00.')).toBeInTheDocument();

@@ -5,6 +5,7 @@ import * as tableService from '@/services/tables';
 import {FirestoreServiceError} from '@/services/errors';
 import type {Table, CreateTableInput, UpdateTableInput} from '@/types/firestore';
 
+import {useLiveQuery} from './liveQuery';
 import {tableKeys} from './queryKeys';
 
 export {FirestoreServiceError} from '@/services/errors';
@@ -25,6 +26,7 @@ export function useTable(tableId: string | undefined | null): UseQueryResult<Tab
 
 /**
  * Fetches all tables for a given venue.
+ * Live: a change by anybody shows at once.
  *
  * Returns an empty array when no tables are found.
  * Disabled when `venueId` is `undefined` or `null`.
@@ -32,15 +34,17 @@ export function useTable(tableId: string | undefined | null): UseQueryResult<Tab
 export function useTablesByVenue(
     venueId: string | undefined | null
 ): UseQueryResult<Table[], FirestoreServiceError> {
-    return useQuery<Table[], FirestoreServiceError>({
+    return useLiveQuery<Table[]>({
         queryKey: tableKeys.byVenue(venueId!),
-        queryFn: () => tableService.getTablesByVenue(venueId!),
+        read: () => tableService.getTablesByVenue(venueId!),
+        watch: tableService.watchTablesByVenue(venueId!),
         enabled: !!venueId,
     });
 }
 
 /**
  * Fetches all tables assigned to a given floor map within a venue.
+ * Live: a change by anybody shows at once.
  *
  * The `venueId` filter is MANDATORY — the security rules gate table reads on
  * `resource.data.venueId` (venue → org lookup), so list queries must constrain
@@ -48,19 +52,16 @@ export function useTablesByVenue(
  *
  * Returns an empty array when no tables are found.
  * Disabled when `venueId` or `floorMapId` is `undefined` / `null`.
- *
- * `options.refetchInterval` enables polling for live views (e.g. the dashboard).
  */
 export function useTablesByFloorMap(
     venueId: string | undefined | null,
-    floorMapId: string | undefined | null,
-    options?: {refetchInterval?: number}
+    floorMapId: string | undefined | null
 ): UseQueryResult<Table[], FirestoreServiceError> {
-    return useQuery<Table[], FirestoreServiceError>({
+    return useLiveQuery<Table[]>({
         queryKey: tableKeys.byFloorMap(venueId!, floorMapId!),
-        queryFn: () => tableService.getTablesByFloorMap(venueId!, floorMapId!),
+        read: () => tableService.getTablesByFloorMap(venueId!, floorMapId!),
+        watch: tableService.watchTablesByFloorMap(venueId!, floorMapId!),
         enabled: !!venueId && !!floorMapId,
-        refetchInterval: options?.refetchInterval,
     });
 }
 

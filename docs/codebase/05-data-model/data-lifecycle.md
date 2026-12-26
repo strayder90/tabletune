@@ -6,7 +6,7 @@ This page describes status transitions, single-active invariants, and immutable 
 
 ## Overview
 
-Lifecycle state lives on documents, not in UI state: events and reservations carry status enums, tables derive status from reservations, and two collections are immutable or append-only. "Live" views refresh by polling rather than by listening to Firestore snapshots.
+Lifecycle state lives on documents, not in UI state: events and reservations carry status enums, tables derive status from reservations, and two collections are immutable or append-only. "Live" views listen to Firestore snapshots.
 
 | Document | Lifecycle mechanism |
 |---|---|
@@ -19,7 +19,7 @@ Lifecycle state lives on documents, not in UI state: events and reservations car
 
 ## Architecture
 
-Services own transitions: `useEventsCrud` and `setActiveEvent` manage events; reservation service helpers manage booking state; `deriveTableStatusMap` computes table status from reservations. No `onSnapshot` listeners were found; dashboard queries set `refetchInterval` to `DASHBOARD_POLL_INTERVAL_MS` (30,000 ms).
+Services own transitions: `useEventsCrud` and `setActiveEvent` manage events; reservation service helpers manage booking state; `deriveTableStatusMap` computes table status from reservations. Changes reach open views through the listeners in `src/services/liveReads.ts`.
 
 ## Implementation Details
 
@@ -36,7 +36,7 @@ Services own transitions: `useEventsCrud` and `setActiveEvent` manage events; re
 - `src/services/events.ts` (`setActiveEvent`)
 - `src/services/reservations.ts` (`ACTIVE_RESERVATION_STATUSES`, `moveReservationToWaitingList`)
 - `src/modules/floorEditor/utils/tableUtils.ts` (`deriveTableStatusMap`)
-- `src/modules/dashboard/utils/dashboardOverview.ts` (`DASHBOARD_POLL_INTERVAL_MS`)
+- `src/services/liveReads.ts` (live reads)
 - `src/modules/events/hooks/useEventsCrud.ts` (`useEventsCrud`)
 
 ## Dependencies and Relationships
@@ -45,7 +45,7 @@ Lifecycle reads are cached and invalidated by the query keys in [Indexes and Que
 
 ## Important Considerations
 
-- "Live" dashboard and floor-preview views use 30-second polling, not `onSnapshot`; docs that say real-time must be qualified.
+- Only events, floor maps, tables and reservations are live (see [Live reads](../../pages/tanstack-query-hooks.md#live-reads-uselivequery)).
 - `EventFloorMap.originalFloorMapVersion` uses `Date.now()` rather than a version counter, so version semantics are weak.
 - No transaction or optimistic-locking mechanism was found beyond batch writes in snapshot and activation flows; runtime behaviour under concurrent assignment is UNKNOWN.
 - The `ReservationFormDialog` uses table-status UX values (`free|reserved|occupied`) mapped to lifecycle statuses on write.

@@ -2,6 +2,8 @@ import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render, screen} from '@testing-library/react';
 
+import {useResolveFloorMapId} from '@modules/floorEditor/hooks/useResolveFloorMapId';
+
 // Mock react-router-dom
 const mockUseSearchParams = vi.fn();
 
@@ -21,8 +23,6 @@ vi.mock('@/hooks/floorMaps.hooks', () => ({
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => ({id: 'dev-venue-001', name: 'Dev Venue', organizationId: 'dev-org-001', isLoading: false}),
 }));
-
-import {useResolveFloorMapId} from '@modules/floorEditor/hooks/useResolveFloorMapId';
 
 /**
  * Test helper component that renders the hook result.

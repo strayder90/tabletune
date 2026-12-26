@@ -122,7 +122,7 @@ function RestaurantFloorPage() {
     // Guests from the evening before can still sit at their table.
     const bookings = useScheduleReservations(active.organizationId, active.id,
         shiftScheduleDate(date, assignmentMode ? -2 : date === today ? -1 : 0), assignmentMode ? shiftScheduleDate(date, 2) : date,
-        {refetchInterval: 30_000, context: {kind: 'service'}});
+        {context: {kind: 'service'}});
     const guests = useBookingGuests(active.organizationId, [...(bookings.data ?? []), ...eventBookings]);
     const existingBooking = assignmentMode ? (bookings.data ?? []).find((item) => item.id === existing?.reservationId &&
         item.bookingType === 'service' && item.organizationId === active.organizationId && item.venueId === active.id &&

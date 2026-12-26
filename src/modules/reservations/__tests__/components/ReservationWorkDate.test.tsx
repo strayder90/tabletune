@@ -1,11 +1,11 @@
 import {fireEvent, render, screen} from '@testing-library/react';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
-import {expect, it, vi} from 'vitest';
+import {expect, test, vi} from 'vitest';
 
 import ReservationWorkDate from '@modules/reservations/components/ReservationWorkDate';
 
-it('moves across month boundaries using local calendar dates', () => {
+test('moves across month boundaries using local calendar dates', () => {
     const change = vi.fn();
     render(<LocalizationProvider dateAdapter={AdapterDayjs}><ReservationWorkDate date='2026-12-31' onChange={change} /></LocalizationProvider>);
 

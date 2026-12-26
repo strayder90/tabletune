@@ -6,6 +6,7 @@ import {BrowserRouter} from 'react-router-dom';
 import {ThemeProvider} from '@utils/mui';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 import type {ReservationDisplayData} from '@modules/reservations/types';
+import type {ReservationStatus} from '@/types/firestore';
 
 const mockReservation: ReservationDisplayData = {
     id: 'res-001',
@@ -348,7 +349,7 @@ describe('ReservationDetailModal', () => {
     });
 
     test('falls back to Pending style for unknown status', () => {
-        renderModal(true, {...mockReservation, status: 'unknown_status'});
+        renderModal(true, {...mockReservation, status: 'unknown_status' as string as ReservationStatus});
 
         expect(screen.getByText('Pending')).toBeInTheDocument();
     });

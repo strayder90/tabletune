@@ -45,7 +45,7 @@ Local setup feeds [Build and Release](../10-deployment-and-operations/build-and-
 ## Important Considerations
 
 - CI requires 90% coverage for the whole app and for the changed lines.
-- `tsconfig.test.json` is looser than the app config (`strictNullChecks: false`, `noImplicitAny: false`, JSONC trailing commas).
+- Tests are type-checked with the app's strict settings, through `tsconfig.json`.
 - The Docker image runs the development server; do not describe it as a production server.
 - Firebase emulator tests require `firebase-tools` and use project `demo-tabletune`.
 

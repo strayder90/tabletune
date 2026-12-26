@@ -1,27 +1,24 @@
-import {vi, describe, test, expect, beforeEach, afterEach} from 'vitest';
+import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
-const capturedUseQueryOptions = vi.hoisted(() => [] as unknown[]);
+import * as eventService from '@/services/events';
+import {FirestoreServiceError} from '@/services/errors';
+import type {Event} from '@/types/firestore';
+import {
+    useEvent,
+    useEventsByVenue,
+    useEventsByOrganization,
+    useCreateEvent,
+    useCreateEventWithSnapshot,
+    useUpdateEvent,
+    useDeleteEvent,
+} from '@/hooks/events.hooks';
 
-// Wrap useQuery to capture the options object (mock capture) while preserving
-// real TanStack Query behavior for every existing test in this file.
-vi.mock('@tanstack/react-query', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@tanstack/react-query')>();
+import {createWrapper, createTestContext} from './testUtils';
 
-    return {
-        ...actual,
-        useQuery: vi.fn(
-            <TData, TError>(options: import('@tanstack/react-query').UseQueryOptions<TData, TError>) => {
-                capturedUseQueryOptions.push(options);
-
-                return actual.useQuery<TData, TError>(options);
-            }
-        ),
-    };
-});
-
-// Mock the service module before any imports from the hooks
 vi.mock('@/services/events', () => ({
+    watchEvent: () => () => () => undefined,
+    watchEventsByVenue: () => () => () => undefined,
     getEvent: vi.fn(),
     getEventsByVenue: vi.fn(),
     getEventsByOrganization: vi.fn(),
@@ -58,21 +55,6 @@ vi.mock('@/hooks/useEventVisibility', () => ({
     },
 }));
 
-import * as eventService from '@/services/events';
-import {FirestoreServiceError} from '@/services/errors';
-import type {Event} from '@/types/firestore';
-import {
-    useEvent,
-    useEventsByVenue,
-    useEventsByOrganization,
-    useCreateEvent,
-    useCreateEventWithSnapshot,
-    useUpdateEvent,
-    useDeleteEvent,
-} from '@/hooks/events.hooks';
-
-import {createWrapper, createTestContext} from './testUtils';
-
 // ── Data fixtures ──
 
 const mockEvent = {
@@ -84,7 +66,7 @@ const mockEvent = {
     startDate: '18/06/2026',
     endDate: '19/06/2026',
     floorMapSnapshotId: 'snap-1',
-    status: 'published' as const,
+    status: 'confirmed' as const,
     createdAt: '18/06/2026',
     updatedAt: '18/06/2026',
 } as Event;
@@ -198,12 +180,7 @@ describe('useEvent', () => {
 describe('useEventsByVenue', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        capturedUseQueryOptions.length = 0;
         mockUseUser.mockReturnValue({data: null});
-    });
-
-    afterEach(() => {
-        vi.useRealTimers();
     });
 
     test('returns events when service resolves', async () => {
@@ -293,68 +270,6 @@ describe('useEventsByVenue', () => {
         const {result} = renderHook(() => useEventsByVenue('venue-1', null), {wrapper: createWrapper()});
 
         expect(result.current.isLoading).toBe(false);
-        expect(eventService.getEventsByVenue).not.toHaveBeenCalled();
-    });
-
-    test('passes refetchInterval through when options are provided', async () => {
-        vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
-
-        const {result} = renderHook(
-            () => useEventsByVenue('venue-1', 'org-1', {refetchInterval: 30_000}),
-            {wrapper: createWrapper()}
-        );
-
-        await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-        const options = capturedUseQueryOptions[capturedUseQueryOptions.length - 1] as {
-            refetchInterval?: number;
-        };
-        expect(options.refetchInterval).toBe(30_000);
-    });
-
-    test('omits refetchInterval when no options are provided (backward compatible)', async () => {
-        vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
-
-        const {result} = renderHook(() => useEventsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-        const options = capturedUseQueryOptions[capturedUseQueryOptions.length - 1] as {
-            refetchInterval?: number;
-        };
-        expect(options.refetchInterval).toBeUndefined();
-    });
-
-    test('polls on interval when refetchInterval is provided', async () => {
-        vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
-        vi.useFakeTimers();
-
-        renderHook(() => useEventsByVenue('venue-1', 'org-1', {refetchInterval: 30_000}), {
-            wrapper: createWrapper(),
-        });
-
-        // Flush the initial fetch so the interval's first tick hits an idle fetchStatus
-        await act(async () => {});
-        expect(eventService.getEventsByVenue).toHaveBeenCalledTimes(1);
-
-        await act(async () => {
-            vi.advanceTimersByTime(30_000);
-        });
-
-        expect(eventService.getEventsByVenue).toHaveBeenCalledTimes(2);
-    });
-
-    test('does not poll when disabled even with refetchInterval', async () => {
-        vi.mocked(eventService.getEventsByVenue).mockResolvedValue(mockEvents);
-        vi.useFakeTimers();
-
-        renderHook(() => useEventsByVenue(null, 'org-1', {refetchInterval: 30_000}), {wrapper: createWrapper()});
-
-        await act(async () => {
-            vi.advanceTimersByTime(30_000);
-            vi.advanceTimersByTime(30_000);
-        });
-
         expect(eventService.getEventsByVenue).not.toHaveBeenCalled();
     });
 });
@@ -467,7 +382,7 @@ describe('useCreateEvent', () => {
 
         await queryClient.fetchQuery({
             queryKey: ['events', 'venue', 'venue-1'],
-            queryFn: () => eventService.getEventsByVenue('venue-1'),
+            queryFn: () => eventService.getEventsByVenue('venue-1', 'org-1'),
         });
 
         expect(queryClient.getQueryData(['events', 'venue', 'venue-1'])).toEqual(mockEvents);
@@ -556,7 +471,7 @@ describe('useCreateEventWithSnapshot', () => {
         // Prime event cache
         await queryClient.fetchQuery({
             queryKey: ['events'],
-            queryFn: () => eventService.getEventsByVenue('venue-1'),
+            queryFn: () => eventService.getEventsByVenue('venue-1', 'org-1'),
         });
 
         // Prime event floor map cache
@@ -661,7 +576,7 @@ describe('useUpdateEvent', () => {
         // Prime the list cache
         await queryClient.fetchQuery({
             queryKey: ['events', 'venue', 'venue-1'],
-            queryFn: () => eventService.getEventsByVenue('venue-1'),
+            queryFn: () => eventService.getEventsByVenue('venue-1', 'org-1'),
         });
 
         expect(queryClient.getQueryData(['events', 'event-1'])).toBeDefined();
@@ -722,7 +637,7 @@ describe('useDeleteEvent', () => {
 
         await queryClient.fetchQuery({
             queryKey: ['events', 'venue', 'venue-1'],
-            queryFn: () => eventService.getEventsByVenue('venue-1'),
+            queryFn: () => eventService.getEventsByVenue('venue-1', 'org-1'),
         });
 
         expect(queryClient.getQueryData(['events', 'venue', 'venue-1'])).toBeDefined();

@@ -1,27 +1,32 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
-const capturedUseQueryOptions = vi.hoisted(() => [] as unknown[]);
+import * as reservationService from '@/services/reservations';
+import {FirestoreServiceError} from '@/services/errors';
+import type {Reservation, ReservationStatus} from '@/types/firestore';
 
-// Wrap useQuery to capture the options object (mock capture) while preserving
-// real TanStack Query behavior for every existing test in this file.
-vi.mock('@tanstack/react-query', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('@tanstack/react-query')>();
+import {createWrapper, createTestContext} from './testUtils';
+import {
+    useReservation,
+    useReservationsByEvent,
+    useReservationsByEventWithStatus,
+    useReservationsByVenue,
+    useReservationsByGuest,
+    useCreateReservation,
+    useCreateServiceReservation,
+    useCreateReservationWithTableAssignment,
+    useUpdateReservation,
+    useMoveReservationToWaitingList,
+    useUpdateReservationWithTableSync,
+    useDeleteReservation,
+} from '../reservations.hooks';
+import {reservationKeys} from '../queryKeys';
 
-    return {
-        ...actual,
-        useQuery: vi.fn(
-            <TData, TError>(options: import('@tanstack/react-query').UseQueryOptions<TData, TError>) => {
-                capturedUseQueryOptions.push(options);
-
-                return actual.useQuery<TData, TError>(options);
-            }
-        ),
-    };
-});
-
-// Mock the service module before any imports from the hooks
 vi.mock('@/services/reservations', () => ({
+    watchReservation: () => () => () => undefined,
+    watchReservationsByEvent: () => () => () => undefined,
+    watchServiceReservations: () => () => () => undefined,
+    watchScheduleReservations: () => () => () => undefined,
     getReservation: vi.fn(),
     getReservationsByEvent: vi.fn(),
     getReservationsByEventWithStatus: vi.fn(),
@@ -52,27 +57,6 @@ vi.mock('@/hooks/events.hooks', () => ({
 vi.mock('@/hooks/useEventVisibility', () => ({
     useEventVisibility: () => mockUseEventVisibility() ?? {hidesDrafts: false, isResolved: true},
 }));
-
-import * as reservationService from '@/services/reservations';
-import {FirestoreServiceError} from '@/services/errors';
-import type {Reservation, ReservationStatus} from '@/types/firestore';
-
-import {createWrapper, createTestContext} from './testUtils';
-import {
-    useReservation,
-    useReservationsByEvent,
-    useReservationsByEventWithStatus,
-    useReservationsByVenue,
-    useReservationsByGuest,
-    useCreateReservation,
-    useCreateServiceReservation,
-    useCreateReservationWithTableAssignment,
-    useUpdateReservation,
-    useMoveReservationToWaitingList,
-    useUpdateReservationWithTableSync,
-    useDeleteReservation,
-} from '../reservations.hooks';
-import {reservationKeys} from '../queryKeys';
 
 // ── Data fixtures ──
 
@@ -170,7 +154,6 @@ describe('useReservation', () => {
 describe('useReservationsByEvent', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        capturedUseQueryOptions.length = 0;
     });
 
     test('returns reservations when service resolves', async () => {
@@ -218,35 +201,6 @@ describe('useReservationsByEvent', () => {
 
         expect(result.current.isLoading).toBe(false);
         expect(reservationService.getReservationsByEvent).not.toHaveBeenCalled();
-    });
-
-    test('passes refetchInterval through when options are provided', async () => {
-        vi.mocked(reservationService.getReservationsByEvent).mockResolvedValue(mockReservations);
-
-        const {result} = renderHook(
-            () => useReservationsByEvent('event-1', 'org-1', {refetchInterval: 30_000}),
-            {wrapper: createWrapper()}
-        );
-
-        await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-        const options = capturedUseQueryOptions[capturedUseQueryOptions.length - 1] as {
-            refetchInterval?: number;
-        };
-        expect(options.refetchInterval).toBe(30_000);
-    });
-
-    test('omits refetchInterval when no options are provided (backward compatible)', async () => {
-        vi.mocked(reservationService.getReservationsByEvent).mockResolvedValue(mockReservations);
-
-        const {result} = renderHook(() => useReservationsByEvent('event-1', 'org-1'), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-        const options = capturedUseQueryOptions[capturedUseQueryOptions.length - 1] as {
-            refetchInterval?: number;
-        };
-        expect(options.refetchInterval).toBeUndefined();
     });
 });
 
@@ -799,8 +753,8 @@ describe('mutation cache invalidation', () => {
             queryFn: () => reservationService.getReservation('res-1'),
         });
         await queryClient.fetchQuery({
-            queryKey: reservationKeys.byEvent('event-1'),
-            queryFn: () => reservationService.getReservationsByEvent('event-1'),
+            queryKey: reservationKeys.byEvent('event-1', 'org-1'),
+            queryFn: () => reservationService.getReservationsByEvent('event-1', 'org-1'),
         });
 
         expect(queryClient.getQueryData(reservationKeys.detail('res-1'))).toEqual(mockReservation);
@@ -826,7 +780,7 @@ describe('mutation cache invalidation', () => {
         expect(detailState?.isInvalidated).toBe(true);
 
         // Reservation by event should be invalidated (by explicit + prefix sweep)
-        const byEventState = queryClient.getQueryState(reservationKeys.byEvent('event-1'));
+        const byEventState = queryClient.getQueryState(reservationKeys.byEvent('event-1', 'org-1'));
         expect(byEventState?.isInvalidated).toBe(true);
     });
 

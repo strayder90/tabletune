@@ -16,6 +16,8 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/services/reservations', () => ({
     getReservationsByEvent: mocks.byEvent, getServiceReservations: mocks.service,
     getScheduleReservations: mocks.schedule, updateServiceReservation: mocks.update,
+    watchReservationsByEvent: () => () => () => undefined, watchServiceReservations: () => () => () => undefined,
+    watchScheduleReservations: () => () => () => undefined,
 }));
 vi.mock('@/hooks/events.hooks', () => ({useEventsByVenue: () => mocks.events}));
 vi.mock('@/hooks/useEventVisibility', () => ({useEventVisibility: () => mocks.visibility}));
@@ -74,9 +76,9 @@ describe('the restaurant schedule', () => {
         expect(mocks.service).not.toHaveBeenCalled();
     });
 
-    test('keeps the previous day in view while a live list loads another one', async () => {
+    test('keeps the previous day in view while the list loads another one', async () => {
         let finish!: (bookings: ServiceReservation[]) => void;
-        const {result, rerender} = renderHook(({day}) => useServiceReservations('org', 'venue', day, day, {live: true}),
+        const {result, rerender} = renderHook(({day}) => useServiceReservations('org', 'venue', day, day, {keepPrevious: true}),
             {wrapper: createWrapper(), initialProps: {day: '2026-06-10'}});
 
         await waitFor(() => expect(result.current.data).toEqual([lunch]));

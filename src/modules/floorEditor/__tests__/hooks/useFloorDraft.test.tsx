@@ -1,5 +1,5 @@
 import {act, renderHook} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import type {FloorMap, Table} from '@/types/firestore';
 import {createSecondLevel, floorAtLevel, tablesAtLevel, type FloorLevel} from '@/utils/floorLevels';
@@ -15,7 +15,7 @@ function backend() {
 }
 
 describe('floor draft', () => {
-    it('adds, changes and removes objects in one undo step and saves the result against the original', async () => {
+    test('adds, changes and removes objects in one undo step and saves the result against the original', async () => {
         const api = backend();
         const other = {...table, id: 'u', label: 'T2'};
         const {result} = renderHook(() => useFloorDraft(api, floor, [table, other]));
@@ -37,7 +37,7 @@ describe('floor draft', () => {
         expect(result.current.dirty).toBe(false);
     });
 
-    it('keeps the whole draft when saving fails, so it can be corrected and saved again', async () => {
+    test('keeps the whole draft when saving fails, so it can be corrected and saved again', async () => {
         const api = backend();
         api.save.mockRejectedValueOnce(new Error('Table T1 is referenced by a reservation'));
         const {result} = renderHook(() => useFloorDraft(api, floor, [table]));
@@ -53,7 +53,7 @@ describe('floor draft', () => {
         expect(result.current).toMatchObject({error: null, dirty: false, canUndo: false});
     });
 
-    it('compares with the floor the draft started from, so a change made elsewhere is not reverted', async () => {
+    test('compares with the floor the draft started from, so a change made elsewhere is not reverted', async () => {
         const api = backend();
         const {result, rerender} = renderHook((tables: Table[]) => useFloorDraft(api, floor, tables), {initialProps: [table]});
 
@@ -65,7 +65,7 @@ describe('floor draft', () => {
         expect(after.tables[0]).toBe(before.tables[0]);
     });
 
-    it('leaves tables that did not change as they were, so they are not drawn again', () => {
+    test('leaves tables that did not change as they were, so they are not drawn again', () => {
         const other = {...table, id: 'u'};
         const {result} = renderHook(() => useFloorDraft(backend(), floor, [table, other]));
 
@@ -74,7 +74,7 @@ describe('floor draft', () => {
         expect(result.current.tables?.[1]).toBe(other);
     });
 
-    it('joins quick repeated nudges into one undo step but not separate ones', () => {
+    test('joins quick repeated nudges into one undo step but not separate ones', () => {
         const now = vi.spyOn(Date, 'now').mockReturnValue(10_000);
         const {result} = renderHook(() => useFloorDraft(backend(), floor, [table]));
         const nudge = (x: number) => act(() => result.current.applyCanvasPositions([{key: 'table:t', x, y: 50}], 'Moved', 'nudge'));
@@ -91,7 +91,7 @@ describe('floor draft', () => {
         expect(result.current.canUndo).toBe(false);
     });
 
-    it('isolates same-ID decorations across levels when arranging objects and discarding', () => {
+    test('isolates same-ID decorations across levels when arranging objects and discarding', () => {
         const api = backend();
         const chair = {id: 'chair', type: 'chair' as const, x: 25, y: 30, width: 20, height: 20, locked: false, rotation: 0};
         const map = {...floor, decorElements: [chair], secondLevel: {...createSecondLevel(floor), decorElements: [{...chair, x: 80}]}};
@@ -105,7 +105,7 @@ describe('floor draft', () => {
         expect(api.save).not.toHaveBeenCalled();
     });
 
-    it('keeps both levels in one draft and saves them together', async () => {
+    test('keeps both levels in one draft and saves them together', async () => {
         const api = backend();
         const map = {...floor, secondLevel: createSecondLevel(floor)};
         const {result, rerender} = renderHook((level: FloorLevel) => useFloorDraft(
@@ -131,7 +131,7 @@ describe('floor draft', () => {
             tables: [table, expect.objectContaining({level: 2, label: 'T2'})]}));
     });
 
-    it('reports the floor each undone or redone change was made on, with the restored map', () => {
+    test('reports the floor each undone or redone change was made on, with the restored map', () => {
         const moved = vi.fn();
         const map = {...floor, secondLevel: createSecondLevel(floor)};
         const {result, rerender} = renderHook((level: FloorLevel) => useFloorDraft(
@@ -151,7 +151,7 @@ describe('floor draft', () => {
         expect(moved).toHaveBeenLastCalledWith(2, expect.objectContaining({secondLevel: {...map.secondLevel, canvasWidth: 400}}));
     });
 
-    it('moves a mixed selection in one undoable step and preserves IDs', () => {
+    test('moves a mixed selection in one undoable step and preserves IDs', () => {
         const decor = {id: 'd', type: 'shapeRectangle' as const, x: 100, y: 80, width: 30, height: 20, rotation: 0, locked: false};
         const {result} = renderHook(() => useFloorDraft(backend(),
             {...floor, decorElements: [decor]}, [table]));
@@ -167,7 +167,7 @@ describe('floor draft', () => {
         expect(result.current.tables?.[0]).toMatchObject({id: 't', positionX: 60, positionY: 70});
     });
 
-    it('undoes a whole layout operation in one step and keeps original table IDs on renumber', () => {
+    test('undoes a whole layout operation in one step and keeps original table IDs on renumber', () => {
         const second = {...table, id: 'u', label: 'T2'};
         const {result} = renderHook(() => useFloorDraft(backend(), floor, [table, second]));
 
@@ -178,7 +178,7 @@ describe('floor draft', () => {
         expect(result.current.tables?.map(({label}) => label)).toEqual(['T1', 'T2']);
     });
 
-    it('stages all duplicate tables as one undoable step with distinct draft IDs', () => {
+    test('stages all duplicate tables as one undoable step with distinct draft IDs', () => {
         const api = backend();
         const {result} = renderHook(() => useFloorDraft(api, floor, [table]));
         const input = {venueId: 'v', floorMapId: 'f', shape: 'round' as const, capacity: 4};
@@ -190,7 +190,7 @@ describe('floor draft', () => {
         expect(api.save).not.toHaveBeenCalled();
     });
 
-    it('keeps edits local, supports undo and discard, and saves only on request', async () => {
+    test('keeps edits local, supports undo and discard, and saves only on request', async () => {
         const api = backend();
         const {result} = renderHook(() => useFloorDraft(api, floor, [table]));
         act(() => result.current.updateFloor({name: 'Terrace'}));

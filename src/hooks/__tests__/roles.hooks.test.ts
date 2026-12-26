@@ -1,6 +1,12 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
+import * as roleService from '@/services/roles';
+import {FirestoreServiceError} from '@/services/errors';
+
+import {createWrapper, createTestContext} from './testUtils';
+import {useRole, useRoles, useUpdateRole} from '../roles.hooks';
+
 vi.mock('@/services/roles', () => ({
     getRole: vi.fn(),
     getRolesByOrganization: vi.fn(),
@@ -8,12 +14,6 @@ vi.mock('@/services/roles', () => ({
     ensureOrgDefaultRoles: vi.fn(),
     findDefaultRoleByKind: vi.fn(),
 }));
-
-import * as roleService from '@/services/roles';
-import {FirestoreServiceError} from '@/services/errors';
-
-import {createWrapper, createTestContext} from './testUtils';
-import {useRole, useRoles, useUpdateRole} from '../roles.hooks';
 
 const mockRoles = [
     {

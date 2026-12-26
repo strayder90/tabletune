@@ -14,11 +14,14 @@ import {
 import type {
     DocumentReference,
     DocumentSnapshot,
+    Query,
     QuerySnapshot,
 } from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {readFirstFormattedDocument, readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
+import {mapWatch, watchFormattedDocument, watchFormattedDocuments} from '@/services/liveReads';
+import type {Watch} from '@/services/liveReads';
 import {getDoc, getDocs} from '@/services/timedReads';
 import {FirestoreServiceError, isFirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import {findReservedTable} from '@/services/reservations';
@@ -28,12 +31,31 @@ import type {
     CreateFloorMapInput,
     UpdateFloorMapInput,
     FloorMapUsageEvent,
+    Table,
 } from '@/types/firestore';
 
 const COLLECTION_NAME = 'floorMaps' as const;
 
 function floorMapDocRef(mapId: string): DocumentReference {
     return doc(db, COLLECTION_NAME, mapId);
+}
+
+function venueFloorMapsQuery(venueId: string, organizationId: string): Query {
+    return query(
+        collection(db, COLLECTION_NAME),
+        where('organizationId', '==', organizationId),
+        where('venueId', '==', venueId),
+        orderBy('updatedAt', 'desc')
+    );
+}
+
+function activeFloorMapQuery(venueId: string, organizationId: string): Query {
+    return query(
+        collection(db, COLLECTION_NAME),
+        where('organizationId', '==', organizationId),
+        where('venueId', '==', venueId),
+        where('activeMap', '==', true)
+    );
 }
 
 /**
@@ -43,6 +65,11 @@ function floorMapDocRef(mapId: string): DocumentReference {
  */
 export async function getFloorMap(mapId: string): Promise<FloorMap | null> {
     return readFormattedDocument<FloorMap>(() => floorMapDocRef(mapId), `Failed to get floor map ${mapId}`);
+}
+
+/** Follows what `getFloorMap` reads. */
+export function watchFloorMap(mapId: string): Watch<FloorMap | null> {
+    return watchFormattedDocument<FloorMap>(() => floorMapDocRef(mapId), `Failed to follow floor map ${mapId}`);
 }
 
 /**
@@ -55,12 +82,12 @@ export async function getFloorMap(mapId: string): Promise<FloorMap | null> {
  * Returns an empty array when no floor maps are found.
  */
 export async function getFloorMapsByVenue(venueId: string, organizationId: string): Promise<FloorMap[]> {
-    return readFormattedDocuments<FloorMap>(() => query(
-        collection(db, COLLECTION_NAME),
-        where('organizationId', '==', organizationId),
-        where('venueId', '==', venueId),
-        orderBy('updatedAt', 'desc')
-    ), `Failed to get floor maps for venue ${venueId}`);
+    return readFormattedDocuments<FloorMap>(() => venueFloorMapsQuery(venueId, organizationId), `Failed to get floor maps for venue ${venueId}`);
+}
+
+/** Follows what `getFloorMapsByVenue` reads. */
+export function watchFloorMapsByVenue(venueId: string, organizationId: string): Watch<FloorMap[]> {
+    return watchFormattedDocuments<FloorMap>(() => venueFloorMapsQuery(venueId, organizationId), `Failed to follow floor maps for venue ${venueId}`);
 }
 
 /**
@@ -73,12 +100,15 @@ export async function getFloorMapsByVenue(venueId: string, organizationId: strin
  * Returns the active floor map, or `null` if no map is marked as active.
  */
 export async function getActiveFloorMap(venueId: string, organizationId: string): Promise<FloorMap | null> {
-    return readFirstFormattedDocument<FloorMap>(() => query(
-        collection(db, COLLECTION_NAME),
-        where('organizationId', '==', organizationId),
-        where('venueId', '==', venueId),
-        where('activeMap', '==', true)
-    ), `Failed to get active floor map for venue ${venueId}`);
+    return readFirstFormattedDocument<FloorMap>(() => activeFloorMapQuery(venueId, organizationId), `Failed to get active floor map for venue ${venueId}`);
+}
+
+/** Follows what `getActiveFloorMap` reads. */
+export function watchActiveFloorMap(venueId: string, organizationId: string): Watch<FloorMap | null> {
+    return mapWatch(
+        watchFormattedDocuments<FloorMap>(() => activeFloorMapQuery(venueId, organizationId), `Failed to follow active floor map for venue ${venueId}`),
+        ([first]) => first ?? null
+    );
 }
 
 /**
@@ -234,6 +264,29 @@ async function isFloorMapInUse(map: FloorMap): Promise<boolean> {
     return events.some((event) => event.exists());
 }
 
+/** The tables that go with the floor map. Refuses when an event uses the floor map or a table was ever reserved. */
+async function getTablesToDelete(map: FloorMap): Promise<Table[]> {
+    if (await isFloorMapInUse(map)) {
+        throw new FirestoreServiceError(
+            'floor-map-in-use',
+            'This floor map cannot be deleted because it is already in use by events.'
+        );
+    }
+
+    // Legacy onboarding maps carry no venue or organization, and so have no tables to look up.
+    const tables = map.venueId && map.organizationId ? await getTablesByFloorMap(map.venueId, map.id) : [];
+    const reservedId = await findReservedTable(tables.map(({id}) => id), map.organizationId);
+
+    if (reservedId) {
+        const label = tables.find(({id}) => id === reservedId)?.label ?? '';
+
+        throw new FirestoreServiceError('floor-map-reserved',
+            `This floor map cannot be deleted because table ${label} has a current or past reservation.`);
+    }
+
+    return tables;
+}
+
 /**
  * Deletes a floor map together with its tables, in one commit.
  *
@@ -248,24 +301,7 @@ export async function deleteFloorMap(mapId: string): Promise<void> {
 
         if (!map) return;
 
-        if (await isFloorMapInUse(map)) {
-            throw new FirestoreServiceError(
-                'floor-map-in-use',
-                'This floor map cannot be deleted because it is already in use by events.'
-            );
-        }
-
-        // Legacy onboarding maps carry no venue or organization, and so have no tables to look up.
-        const tables = map.venueId && map.organizationId ? await getTablesByFloorMap(map.venueId, mapId) : [];
-        const reservedId = await findReservedTable(tables.map(({id}) => id), map.organizationId);
-
-        if (reservedId) {
-            const label = tables.find(({id}) => id === reservedId)?.label ?? '';
-
-            throw new FirestoreServiceError('floor-map-reserved',
-                `This floor map cannot be deleted because table ${label} has a current or past reservation.`);
-        }
-
+        const tables = await getTablesToDelete(map);
         const batch = writeBatch(db);
 
         tables.forEach(({id}) => batch.delete(doc(db, 'tables', id)));

@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import type {FloorMap, StructureElement, Table} from '@/types/firestore';
 import {assertTableLabels, floorPlanChanges} from '@modules/floorEditor/utils/floorPlanChanges';
@@ -10,7 +10,7 @@ const table = (id: string, changes: Partial<Table> = {}): Table => ({id, venueId
     capacity: 4, positionX: 50, positionY: 50, width: 80, height: 80, rotation: 0, createdAt: '', updatedAt: '', ...changes});
 
 describe('floor plan changes', () => {
-    it('writes only the fields that differ, however the draft got there', () => {
+    test('writes only the fields that differ, however the draft got there', () => {
         const before = {floor, tables: [table('a'), table('b'), table('c')]};
         const after = {floor: {...floor, canvasWidth: 800, objectOrder: undefined}, tables: [table('a', {positionX: 90}), table('b', {updatedAt: 'later'}),
             table('draft-1', {label: ' New ', level: 2})]};
@@ -22,7 +22,7 @@ describe('floor plan changes', () => {
         });
     });
 
-    it('ignores field order inside an element but not a changed value or a new element order', () => {
+    test('ignores field order inside an element but not a changed value or a new element order', () => {
         const reversed = Object.fromEntries(Object.entries(wall).reverse()) as unknown as StructureElement;
         const second = {...wall, id: 'x'};
         const changes = (elements: StructureElement[], source = [wall]) => floorPlanChanges(
@@ -33,7 +33,7 @@ describe('floor plan changes', () => {
         expect(changes([second, wall], [wall, second])).toEqual({structureElements: [second, wall]});
     });
 
-    it('allows swapped names, and rejects a new duplicate whatever its case or spaces', () => {
+    test('allows swapped names, and rejects a new duplicate whatever its case or spaces', () => {
         const before = {floor, tables: [table('a'), table('b')]};
         const check = (tables: Table[]) => () => assertTableLabels(tables, floorPlanChanges(before, {floor, tables}));
 
@@ -42,7 +42,7 @@ describe('floor plan changes', () => {
         expect(check([...before.tables, table('draft-1', {label: '  '})])).toThrow('Enter a table label');
     });
 
-    it('does not block unrelated changes because of an older duplicate name', () => {
+    test('does not block unrelated changes because of an older duplicate name', () => {
         const before = {floor, tables: [table('a'), table('b', {label: 'A'}), table('c')]};
         const tables = [...before.tables.slice(0, 2), table('c', {capacity: 6})];
 

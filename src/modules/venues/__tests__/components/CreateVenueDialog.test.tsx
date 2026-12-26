@@ -4,6 +4,7 @@ import {render, screen, fireEvent, waitFor, within} from '@testing-library/react
 
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
 import CreateVenueDialog from '@modules/venues/components/CreateVenueDialog';
+import type {CreateVenueDialogProps} from '@modules/venues/components/CreateVenueDialog';
 import type {Venue} from '@/types/firestore';
 import {defaultServiceHours} from '@/utils/venue-time';
 
@@ -37,7 +38,7 @@ const editVenue: Venue = {
     updatedAt: '2026-01-01T00:00:00Z',
 };
 
-function renderDialog(props: Partial<typeof defaultProps> = {}) {
+function renderDialog(props: Partial<CreateVenueDialogProps> = {}) {
     return render(
         <ThemeProvider>
             <CreateVenueDialog {...defaultProps} {...props} />

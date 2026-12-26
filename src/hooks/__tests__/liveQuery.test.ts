@@ -1,0 +1,120 @@
+import {act, renderHook} from '@testing-library/react';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+
+import {LISTEN_AGAIN_MS, LISTEN_ON_MS, useLiveQuery} from '@/hooks/liveQuery';
+import {FirestoreServiceError} from '@/services/errors';
+
+import {createTestContext} from './testUtils';
+
+const queryKey = ['bookings', 'tonight'];
+const read = vi.fn<() => Promise<string[]>>();
+const stop = vi.fn();
+let report: (value: string[]) => void;
+let refuse: (error: FirestoreServiceError) => void;
+const watch = vi.fn((onValue: typeof report, onError: typeof refuse) => {
+    report = onValue;
+    refuse = onError;
+
+    return stop;
+});
+
+describe('a live query', () => {
+    let context: ReturnType<typeof createTestContext>;
+    const show = (enabled = true) => renderHook(() => useLiveQuery({queryKey, read, watch, enabled}), {wrapper: context.Wrapper});
+    const settle = () => act(() => vi.advanceTimersByTimeAsync(0));
+    const push = (value: string[]) => {
+        report(value);
+
+        return settle();
+    };
+
+    beforeEach(() => {
+        vi.useFakeTimers();
+        vi.clearAllMocks();
+        read.mockResolvedValue(['Ada']);
+        context = createTestContext();
+    });
+
+    afterEach(() => vi.useRealTimers());
+
+    test('shows what a colleague changes on every page that uses the data, without reading again', async () => {
+        const list = show();
+        const floor = show();
+
+        await settle();
+        expect(list.result.current.data).toEqual(['Ada']);
+
+        await push(['Ada', 'Bob']);
+        expect(list.result.current.data).toEqual(['Ada', 'Bob']);
+        expect(floor.result.current.data).toEqual(['Ada', 'Bob']);
+        expect(watch).toHaveBeenCalledTimes(1);
+
+        // A save on this device asks for fresh data. The listener has it already.
+        await act(() => context.queryClient.invalidateQueries({queryKey}));
+        expect(list.result.current.data).toEqual(['Ada', 'Bob']);
+        expect(read).toHaveBeenCalledTimes(1);
+    });
+
+    test('a slow first read does not replace a change that arrived in the meantime', async () => {
+        let finish!: (value: string[]) => void;
+        read.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+        const {result} = show();
+
+        await settle();
+        await push(['Ada', 'Bob']);
+        await act(async () => finish(['Ada']));
+        await settle();
+        expect(result.current.data).toEqual(['Ada', 'Bob']);
+    });
+
+    test('keeps listening for a minute after the last page closed, then stops', async () => {
+        const first = show();
+
+        await settle();
+        first.unmount();
+        await vi.advanceTimersByTimeAsync(LISTEN_ON_MS - 1);
+
+        const second = show();
+
+        await vi.advanceTimersByTimeAsync(LISTEN_ON_MS);
+        expect(watch).toHaveBeenCalledTimes(1);
+        expect(stop).not.toHaveBeenCalled();
+
+        second.unmount();
+        await vi.advanceTimersByTimeAsync(LISTEN_ON_MS);
+        expect(stop).toHaveBeenCalledTimes(1);
+    });
+
+    test('falls back to a plain read when listening is refused, and listens again later', async () => {
+        const {result} = show();
+
+        await settle();
+        await push(['Ada', 'Bob']);
+        read.mockResolvedValue(['Ada', 'Bob', 'Cleo']);
+        await act(async () => refuse(new FirestoreServiceError('failed-precondition', 'The index is being built.')));
+        await settle();
+        expect(result.current.data).toEqual(['Ada', 'Bob', 'Cleo']);
+
+        await act(() => vi.advanceTimersByTimeAsync(LISTEN_AGAIN_MS));
+        expect(watch).toHaveBeenCalledTimes(2);
+        await push(['Dan']);
+        expect(result.current.data).toEqual(['Dan']);
+    });
+
+    test('shows the error when access was taken away', async () => {
+        const {result} = show();
+
+        await settle();
+        read.mockRejectedValue(new FirestoreServiceError('permission-denied', 'No access.'));
+        await act(async () => refuse(new FirestoreServiceError('permission-denied', 'No access.')));
+        await settle();
+        expect(result.current.isError).toBe(true);
+    });
+
+    test('does not listen before it is known what to listen to', async () => {
+        show(false);
+        await settle();
+        expect(watch).not.toHaveBeenCalled();
+        expect(read).not.toHaveBeenCalled();
+    });
+});

@@ -81,9 +81,9 @@ Component/Page → Custom Hook → useAppSelector(selectUser) for auth
 
 See `.ai/skills/data-firestore/SKILL.md` for full patterns and examples.
 
-### Dashboard live-feed polling
+### Live data
 
-The dashboard polls events, floor map (snapshot + direct dual-path), reservations, tables, and guests every `DASHBOARD_POLL_INTERVAL_MS = 30_000`. Full contract: `.ai/context/dashboard-data-contract.md`.
+Events, floor maps, reservations and tables are live through `useLiveQuery` (`src/hooks/liveQuery.ts`): a change by anybody shows at once. Nothing polls. Dashboard contract: `.ai/context/dashboard-data-contract.md`.
 
 ## 7. Edit Dialog State Management
 

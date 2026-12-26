@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import type {Venue} from '@/types/firestore';
 import {addLocalDays, defaultServiceHours, getServiceDayWindow, getServicePeriods, getVenueOperatingStatus, getVenueServiceDate, getVenueTimeGap, getVenueToday, instantToVenueParts, resolveVenueTimeZone, venueLocalToInstant} from '@/utils/venue-time';
@@ -11,7 +11,7 @@ const venue: Venue = {
 };
 
 describe('venue time', () => {
-    it('uses 08:00–23:00 every day when hours are missing and preserves custom closures', () => {
+    test('uses 08:00–23:00 every day when hours are missing and preserves custom closures', () => {
         const hours = defaultServiceHours();
         expect(Object.values(hours)).toHaveLength(7);
         for (const periods of Object.values(hours)) expect(periods).toEqual([{opens: '08:00', closes: '23:00'}]);
@@ -25,12 +25,12 @@ describe('venue time', () => {
         expect(hours.tuesday[0]!.opens).toBe('08:00');
     });
 
-    it('uses the device zone for missing or invalid timezone values', () => {
+    test('uses the device zone for missing or invalid timezone values', () => {
         expect(resolveVenueTimeZone('Europe/Paris')).toEqual({timeZone: 'Europe/Paris', isFallback: false});
         expect(resolveVenueTimeZone('invalid-zone').isFallback).toBe(true);
         expect(resolveVenueTimeZone().timeZone).toBeTruthy();
     });
-    it('converts wall times and calendar dates in the venue zone', () => {
+    test('converts wall times and calendar dates in the venue zone', () => {
         expect(venueLocalToInstant('2026-06-10', '18:00', 'Europe/Paris')).toBe('2026-06-10T16:00:00.000Z');
         expect(instantToVenueParts('2026-06-10T16:00:00Z', 'Europe/Paris')).toEqual({date: '2026-06-10', time: '18:00'});
         expect(getVenueToday('America/New_York', new Date('2026-06-10T01:00:00Z'))).toBe('2026-06-09');
@@ -39,14 +39,14 @@ describe('venue time', () => {
         expect(() => venueLocalToInstant('2026-06-10', '25:00', 'UTC')).toThrow();
     });
 
-    it('rejects nonexistent and ambiguous daylight-saving times by default', () => {
+    test('rejects nonexistent and ambiguous daylight-saving times by default', () => {
         expect(() => venueLocalToInstant('2026-03-29', '02:30', 'Europe/Paris')).toThrow();
         expect(() => venueLocalToInstant('2026-10-25', '02:30', 'Europe/Paris')).toThrow();
         expect(venueLocalToInstant('2026-10-25', '02:30', 'Europe/Paris', 'earlier')).toBe('2026-10-25T00:30:00.000Z');
         expect(venueLocalToInstant('2026-10-25', '02:30', 'Europe/Paris', 'later')).toBe('2026-10-25T01:30:00.000Z');
     });
 
-    it('supports overnight hours, overrides and operating status', () => {
+    test('supports overnight hours, overrides and operating status', () => {
         expect(getVenueServiceDate(venue, new Date('2026-06-10T23:45:00Z'))).toBe('2026-06-10');
         expect(getVenueServiceDate(venue, new Date('2026-06-11T03:00:00Z'))).toBe('2026-06-11');
         expect(getServiceDayWindow(venue, '2026-06-10')).toEqual({
@@ -65,12 +65,12 @@ describe('venue clock against the device clock', () => {
     const device = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const now = Date.parse('2026-06-10T19:20:00Z');
 
-    it('is silent when both show the same time or the venue has no timezone of its own', () => {
+    test('is silent when both show the same time or the venue has no timezone of its own', () => {
         expect(getVenueTimeGap(device, now)).toBeNull();
         expect(getVenueTimeGap(undefined, now)).toBeNull();
     });
 
-    it('gives both times when the venue is in another zone', () => {
+    test('gives both times when the venue is in another zone', () => {
         const zone = device === 'Asia/Tokyo' ? 'America/New_York' : 'Asia/Tokyo';
         const gap = getVenueTimeGap(zone, now);
 

@@ -361,7 +361,7 @@ describe('DashboardStatCard', () => {
             expect(getMediaRuleStyle(chip, 'transform', 0)).toBe('translateY(-50%)');
             expect(getMediaRuleStyle(chip, 'transform', 600)).toBe('none');
 
-            const icon = chip.querySelector('svg') as HTMLElement;
+            const icon = chip.querySelector<HTMLElement>('svg')!;
 
             expect(icon).not.toBeNull();
             expect(icon.getAttribute('aria-hidden')).toBe('true');

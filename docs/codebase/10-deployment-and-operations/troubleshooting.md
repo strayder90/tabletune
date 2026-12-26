@@ -13,7 +13,7 @@ Most failures fall into configuration, gate, or deployment categories: missing F
 | App fails at startup | Seven `VITE_FIREBASE_*` keys present |
 | Route shows "No access" | Role doc and capability gate |
 | Writes denied | Rules deployment and `roleId` scope |
-| Empty live view | 30-second polling and query filters |
+| Empty live view | Connection and query filters |
 | Lint/typecheck fails | Local Node and script versions |
 
 ## Architecture
@@ -25,7 +25,7 @@ Configuration is read in `src/firebase/config.ts`; gates resolve through `usePer
 - Startup throws from `getRequiredEnvVar` when a required `VITE_FIREBASE_*` key is missing.
 - A denied `PermissionGuard` renders inline "No access"; `Can` hides controls; neither redirects.
 - Rules writes fail closed when `roleId` is missing, dangling, or from another org (`roleMask` returns 0).
-- "Live" dashboard and floor views refresh on `DASHBOARD_POLL_INTERVAL_MS` (30,000 ms); an empty view may be a stale cache.
+- Live views use Firestore listeners (`src/services/liveReads.ts`). Without a connection they keep what they had. A refused listener, for example while an index is being built, falls back to a plain read and listens again after 30 seconds.
 - `npm run docs:drift` fails when docs contain stale numeric constants.
 - `npm run test:rules` exercises rules in the emulator with project `demo-tabletune`.
 

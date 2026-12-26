@@ -165,7 +165,7 @@ export function useReservationsPage() {
         isError: isDayReservationsError,
         error: dayReservationsError,
         refetch: refetchDayReservations,
-    } = useServiceReservations(orgId, isGeneralMode && !isLoadingVenue ? venueId : null, workDate, workDate, {live: true});
+    } = useServiceReservations(orgId, isGeneralMode && !isLoadingVenue ? venueId : null, workDate, workDate, {keepPrevious: true});
     const isListLoading = isGeneralMode && Boolean(isLoadingOtherDay);
     const serviceReservations = isGeneralMode && !isListLoading ? dayReservations : undefined;
     const {data: guests} = useBookingGuests(orgId, isGeneralMode ? serviceReservations : eventReservations);

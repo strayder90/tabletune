@@ -1,5 +1,5 @@
 import {act, fireEvent, render, screen, within} from '@testing-library/react';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import type {FloorMap, Table} from '@/types/firestore';
 import type {FloorCanvasProps} from '@modules/floorEditor/types';
@@ -77,7 +77,7 @@ describe('floor editor interactions', () => {
         mocks.tables = [table('a', 100), table('b', 300)];
     });
 
-    it('adds to the selection with Shift or Ctrl, and starts over on a plain click', () => {
+    test('adds to the selection with Shift or Ctrl, and starts over on a plain click', () => {
         setup();
         click('table:a');
         click('table:b', {shiftKey: true});
@@ -90,7 +90,7 @@ describe('floor editor interactions', () => {
         expect(selected()).toEqual(['table:b']);
     });
 
-    it('follows the mouse in the status bar without rendering the panels', () => {
+    test('follows the mouse in the status bar without rendering the panels', () => {
         const media = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({matches: query.includes('min-width: 1536px'), media: query,
             addEventListener: vi.fn(), removeEventListener: vi.fn(), addListener: vi.fn(), removeListener: vi.fn()}) as unknown as MediaQueryList);
 
@@ -103,7 +103,7 @@ describe('floor editor interactions', () => {
         media.mockRestore();
     });
 
-    it('selects what the drag rectangle touches', () => {
+    test('selects what the drag rectangle touches', () => {
         setup();
         act(() => canvas().onMarquee?.({x: 150, y: 50, width: 200, height: 100}));
         expect(selected()).toEqual(['table:a', 'table:b']);
@@ -111,7 +111,7 @@ describe('floor editor interactions', () => {
         expect(selected()).toEqual([]);
     });
 
-    it('selects and moves a group as one, until it is ungrouped', () => {
+    test('selects and moves a group as one, until it is ungrouped', () => {
         setup();
         ctrl('a');
         ctrl('g');
@@ -127,7 +127,7 @@ describe('floor editor interactions', () => {
         expect(selected()).toEqual(['table:a']);
     });
 
-    it('duplicates and pastes with new names, and undoes each in one step', () => {
+    test('duplicates and pastes with new names, and undoes each in one step', () => {
         setup();
         act(() => canvas().onMarquee?.({x: 150, y: 50, width: 200, height: 100}));
         ctrl('c');
@@ -145,7 +145,7 @@ describe('floor editor interactions', () => {
         expect(tables()).toHaveLength(4);
     });
 
-    it('deletes the selection and restores it with one undo', () => {
+    test('deletes the selection and restores it with one undo', () => {
         setup();
         ctrl('a');
         press('Delete');
@@ -156,7 +156,7 @@ describe('floor editor interactions', () => {
         expect(canvas().decorElements).toEqual([chair]);
     });
 
-    it('leaves the keyboard to focused fields', () => {
+    test('leaves the keyboard to focused fields', () => {
         setup();
         click('table:a');
         const field = screen.getByLabelText('Label');
@@ -168,7 +168,7 @@ describe('floor editor interactions', () => {
         expect(selected()).toEqual(['table:a']);
     });
 
-    it('protects a locked table from the keyboard, bulk selection and deletion', () => {
+    test('protects a locked table from the keyboard, bulk selection and deletion', () => {
         setup({...map, lockedTableIds: ['a']});
         click('table:a');
         press('ArrowRight');
@@ -183,7 +183,7 @@ describe('floor editor interactions', () => {
         expect(positions()).toEqual({b: 300});
     });
 
-    it('only deletes what the role may delete', () => {
+    test('only deletes what the role may delete', () => {
         mocks.bits.delete('tables:8');
         setup();
         ctrl('a');
@@ -192,7 +192,7 @@ describe('floor editor interactions', () => {
         expect(canvas().decorElements).toEqual([]);
     });
 
-    it('lists layers front to back and reorders them', () => {
+    test('lists layers front to back and reorders them', () => {
         setup();
         fireEvent.click(screen.getByRole('button', {name: /Layers/}));
         const layers = () => within(screen.getByRole('list', {name: 'Layers, front to back'})).getAllByRole('listitem').map((item) => item.textContent);
@@ -205,7 +205,7 @@ describe('floor editor interactions', () => {
         expect(screen.getByRole('button', {name: 'Send Chair backward'})).toBeDisabled();
     });
 
-    it('pans while Space is held', () => {
+    test('pans while Space is held', () => {
         setup();
         press(' ');
         expect(canvas().panMode).toBe(true);

@@ -1,7 +1,7 @@
 import {renderHook} from '@testing-library/react';
 import {describe, expect, test, vi, beforeEach} from 'vitest';
 
-import type {Venue, UserProfile} from '@/types/firestore';
+import type {Venue, AppUser} from '@/types/firestore';
 import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
@@ -35,6 +35,8 @@ const OWNED_VENUE: Venue = {
     type: 'nightclub',
     address: '123 Main St',
     ownerId: 'user-1',
+    organizationId: 'user-1',
+    active: true,
     createdAt: '2026-06-18T10:00:00Z',
     updatedAt: '2026-06-18T10:00:00Z',
 };
@@ -45,6 +47,8 @@ const ASSIGNED_VENUE: Venue = {
     type: 'bar',
     address: '456 Side St',
     ownerId: 'owner-9',
+    organizationId: 'owner-9',
+    active: true,
     createdAt: '2026-06-18T10:00:00Z',
     updatedAt: '2026-06-18T10:00:00Z',
 };
@@ -61,7 +65,7 @@ function makeQueryResult(overrides: Partial<Record<string, unknown>> = {}) {
     };
 }
 
-function setProfile(role: UserProfile['role'] | undefined, venueIds?: string[]) {
+function setProfile(role: AppUser['role'] | undefined, venueIds?: string[]) {
     mockUseUser.mockReturnValue({data: role ? {role, venueIds} : undefined});
 }
 

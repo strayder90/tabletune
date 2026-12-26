@@ -4,6 +4,7 @@ import {useQueryClient} from '@tanstack/react-query';
 import {initializeAuthState, teardownAuthStateListener} from '@redux/authentication/authenticationActions';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
+import {closeLiveQueries} from '@/hooks/liveQuery';
 
 /**
  * Initializes the Firebase auth state listener at app startup.
@@ -32,7 +33,10 @@ function AuthStateBootstrap(): null {
     const lastUid = useRef(uid);
 
     useEffect(() => {
-        if (lastUid.current && lastUid.current !== uid) queryClient.clear();
+        if (lastUid.current && lastUid.current !== uid) {
+            closeLiveQueries(queryClient);
+            queryClient.clear();
+        }
 
         lastUid.current = uid;
     }, [uid, queryClient]);

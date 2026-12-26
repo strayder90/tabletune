@@ -7,6 +7,8 @@ import type {PanBoundsConfig} from '@modules/floorEditor/types';
 
 import type Konva from 'konva';
 
+import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
+
 // ── Touch event test helpers ──
 function createTouch(clientX: number, clientY: number): Touch {
     return {clientX, clientY} as unknown as Touch;
@@ -119,8 +121,6 @@ vi.mock('@modules/floorEditor/components/TableLayer', () => ({
     },
 }));
 
-import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
-
 function createViewportRef(): React.RefObject<{scale: number; position: {x: number; y: number}; containerSize: {width: number; height: number}}> {
     return {current: {scale: 1, position: {x: 0, y: 0}, containerSize: {width: 800, height: 600}}};
 }
@@ -158,8 +158,6 @@ function createZoomHandlers() {
     };
 }
 
-
-
 describe('FloorCanvas', () => {
     afterEach(() => {
         vi.clearAllMocks();
@@ -170,6 +168,7 @@ describe('FloorCanvas', () => {
     test('renders a container Box with event-id data attribute', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event-123'
                 canvasViewportRef={createViewportRef()}
                 gridStep={8}
@@ -195,6 +194,7 @@ describe('FloorCanvas', () => {
     test('renders Stage element when container has size', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event-123'
                 canvasViewportRef={createViewportRef()}
                 gridStep={8}
@@ -219,6 +219,7 @@ describe('FloorCanvas', () => {
     test('Stage has draggable=true attribute when no table is dragging', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event-123'
                 canvasViewportRef={createViewportRef()}
                 gridStep={8}
@@ -243,6 +244,7 @@ describe('FloorCanvas', () => {
     test('Stage sets correct width and height from container size', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event-123'
                 canvasViewportRef={createViewportRef()}
                 gridStep={8}
@@ -268,6 +270,7 @@ describe('FloorCanvas', () => {
     test('renders empty Box when container size is zero', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 canvasViewportRef={createViewportRef()}
                 gridStep={8}
@@ -292,6 +295,7 @@ describe('FloorCanvas', () => {
     test('renders TableLayer when floorMapId is provided', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -318,6 +322,7 @@ describe('FloorCanvas', () => {
     test('passes the card highlight target separately from the map selection', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -348,6 +353,7 @@ describe('FloorCanvas', () => {
     test('passes gridStep to TableLayer', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -373,6 +379,7 @@ describe('FloorCanvas', () => {
     test('passes gridStep to GridLayer', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -398,6 +405,7 @@ describe('FloorCanvas', () => {
     test('passes previewMode to TableLayer', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -424,6 +432,7 @@ describe('FloorCanvas', () => {
     test('passes tableClickable to TableLayer', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -450,6 +459,7 @@ describe('FloorCanvas', () => {
     test('passes tableClickable=false to TableLayer by default', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -475,6 +485,7 @@ describe('FloorCanvas', () => {
     test('does NOT render TableLayer when floorMapId is undefined', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 canvasViewportRef={createViewportRef()}
                 gridStep={8}
@@ -499,6 +510,7 @@ describe('FloorCanvas', () => {
     test('does NOT render TableLayer when floorMapId is null', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId={null}
                 canvasViewportRef={createViewportRef()}
@@ -524,6 +536,7 @@ describe('FloorCanvas', () => {
     test('renders a grid and a shared object layer when floorMapId is provided', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -550,6 +563,7 @@ describe('FloorCanvas', () => {
     test('renders grid and structure layers when floorMapId is not provided', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 canvasViewportRef={createViewportRef()}
                 gridStep={8}
@@ -577,6 +591,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -606,6 +621,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -640,6 +656,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -668,6 +685,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={ref}
@@ -693,6 +711,7 @@ describe('FloorCanvas', () => {
     test('preview mode makes stage non-draggable', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -722,6 +741,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -750,6 +770,7 @@ describe('FloorCanvas', () => {
     test('does not throw when onCanvasClick is undefined and stage is clicked', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -779,6 +800,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -807,6 +829,7 @@ describe('FloorCanvas', () => {
     test('uses default background color when backgroundColor is undefined', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -833,6 +856,7 @@ describe('FloorCanvas', () => {
     test('passes panBoundsConfig to TableLayer', () => {
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -862,6 +886,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -883,7 +908,7 @@ describe('FloorCanvas', () => {
             tableLayerHandlerMocks.onTableDragStart?.('table-001');
         });
 
-        expect(stageRef.current.draggable).toHaveBeenCalledWith(false);
+        expect(stageRef.current!.draggable).toHaveBeenCalledWith(false);
 
         await waitFor(() => {
             expect(screen.getByTestId('konva-stage')).toHaveStyle({cursor: 'default'});
@@ -893,7 +918,7 @@ describe('FloorCanvas', () => {
             tableLayerHandlerMocks.onTableDragEnd?.('table-001');
         });
 
-        expect(stageRef.current.draggable).toHaveBeenCalledWith(true);
+        expect(stageRef.current!.draggable).toHaveBeenCalledWith(true);
 
         await waitFor(() => {
             expect(screen.getByTestId('konva-stage')).toHaveStyle({cursor: 'grab'});
@@ -923,6 +948,7 @@ describe('FloorCanvas', () => {
         try {
             render(
                 <FloorCanvas
+                    venueId='venue-1'
                     eventId='test-event'
                     floorMapId='floor-map-001'
                     canvasViewportRef={viewportRef}
@@ -943,10 +969,10 @@ describe('FloorCanvas', () => {
             // The useLayoutEffect detects mismatch between actual dimensions (1200x700)
             // and props (800x600) and corrects width/height.
             // Position is NOT corrected here — useCanvasZoom's useMemo handles centering.
-            expect(stageRef.current.width).toHaveBeenCalledWith(1200);
-            expect(stageRef.current.height).toHaveBeenCalledWith(700);
-            expect(stageRef.current.x).not.toHaveBeenCalled();
-            expect(stageRef.current.y).not.toHaveBeenCalled();
+            expect(stageRef.current!.width).toHaveBeenCalledWith(1200);
+            expect(stageRef.current!.height).toHaveBeenCalledWith(700);
+            expect(stageRef.current!.x).not.toHaveBeenCalled();
+            expect(stageRef.current!.y).not.toHaveBeenCalled();
         } finally {
             // Restore original prototype descriptors to avoid test pollution
             if (origWidthDesc) {
@@ -983,6 +1009,7 @@ describe('FloorCanvas', () => {
         try {
             render(
                 <FloorCanvas
+                    venueId='venue-1'
                     eventId='test-event'
                     floorMapId='floor-map-001'
                     canvasViewportRef={viewportRef}
@@ -1001,10 +1028,10 @@ describe('FloorCanvas', () => {
             );
 
             // Dimensions match — no correction should happen
-            expect(stageRef.current.width).not.toHaveBeenCalled();
-            expect(stageRef.current.height).not.toHaveBeenCalled();
-            expect(stageRef.current.x).not.toHaveBeenCalled();
-            expect(stageRef.current.y).not.toHaveBeenCalled();
+            expect(stageRef.current!.width).not.toHaveBeenCalled();
+            expect(stageRef.current!.height).not.toHaveBeenCalled();
+            expect(stageRef.current!.x).not.toHaveBeenCalled();
+            expect(stageRef.current!.y).not.toHaveBeenCalled();
         } finally {
             if (origWidthDesc) {
                 Object.defineProperty(HTMLElement.prototype, 'offsetWidth', origWidthDesc);
@@ -1040,6 +1067,7 @@ describe('FloorCanvas', () => {
         try {
             render(
                 <FloorCanvas
+                    venueId='venue-1'
                     eventId='test-event'
                     floorMapId='floor-map-001'
                     canvasViewportRef={viewportRef}
@@ -1060,10 +1088,10 @@ describe('FloorCanvas', () => {
 
             // The useLayoutEffect corrects width/height only, not position.
             // Position centering is handled by useCanvasZoom's useMemo.
-            expect(stageRef.current.width).toHaveBeenCalledWith(1200);
-            expect(stageRef.current.height).toHaveBeenCalledWith(700);
-            expect(stageRef.current.x).not.toHaveBeenCalled();
-            expect(stageRef.current.y).not.toHaveBeenCalled();
+            expect(stageRef.current!.width).toHaveBeenCalledWith(1200);
+            expect(stageRef.current!.height).toHaveBeenCalledWith(700);
+            expect(stageRef.current!.x).not.toHaveBeenCalled();
+            expect(stageRef.current!.y).not.toHaveBeenCalled();
         } finally {
             if (origWidthDesc) {
                 Object.defineProperty(HTMLElement.prototype, 'offsetWidth', origWidthDesc);
@@ -1089,6 +1117,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -1135,6 +1164,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -1176,6 +1206,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -1232,7 +1263,7 @@ describe('FloorCanvas', () => {
         }};
 
         Object.assign(stageRef.current!, {find: () => [touched]});
-        render(<FloorCanvas editor eventId='' floorMapId='floor-map-001' canvasViewportRef={createViewportRef()} gridStep={8}
+        render(<FloorCanvas editor venueId='venue-1' eventId='' floorMapId='floor-map-001' canvasViewportRef={createViewportRef()} gridStep={8}
             panBoundsConfig={DEFAULT_PAN_BOUNDS} roomWidth={900} roomHeight={1305} stageRef={stageRef} canvasContainerRef={vi.fn()}
             containerWidth={800} containerHeight={600} scale={1} position={{x: 100, y: 50}} {...createZoomHandlers()} transformRef={transformRef}/>);
         const container = screen.getByTestId('floor-canvas-container');
@@ -1249,6 +1280,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -1286,6 +1318,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -1327,6 +1360,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -1379,6 +1413,7 @@ describe('FloorCanvas', () => {
         try {
             render(
                 <FloorCanvas
+                    venueId='venue-1'
                     eventId='test-event'
                     floorMapId='floor-map-001'
                     canvasViewportRef={createViewportRef()}
@@ -1420,6 +1455,7 @@ describe('FloorCanvas', () => {
 
         const {unmount} = render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -1467,6 +1503,7 @@ describe('FloorCanvas', () => {
         try {
             render(
                 <FloorCanvas
+                    venueId='venue-1'
                     eventId='test-event'
                     floorMapId='floor-map-001'
                     canvasViewportRef={createViewportRef()}
@@ -1514,6 +1551,7 @@ describe('FloorCanvas', () => {
         try {
             render(
                 <FloorCanvas
+                    venueId='venue-1'
                     eventId='test-event'
                     floorMapId='floor-map-001'
                     canvasViewportRef={createViewportRef()}
@@ -1562,6 +1600,7 @@ describe('FloorCanvas', () => {
         try {
             render(
                 <FloorCanvas
+                    venueId='venue-1'
                     eventId='test-event'
                     floorMapId='floor-map-001'
                     canvasViewportRef={createViewportRef()}
@@ -1600,6 +1639,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}
@@ -1649,6 +1689,7 @@ describe('FloorCanvas', () => {
 
         render(
             <FloorCanvas
+                venueId='venue-1'
                 eventId='test-event'
                 floorMapId='floor-map-001'
                 canvasViewportRef={createViewportRef()}

@@ -1,0 +1,71 @@
+import {beforeEach, describe, expect, test, vi} from 'vitest';
+import type {DocumentReference, Query} from 'firebase/firestore';
+
+import {watchBoth, watchFormattedDocument, watchFormattedDocuments} from '@/services/liveReads';
+
+const mocks = vi.hoisted(() => ({onSnapshot: vi.fn()}));
+
+vi.mock('firebase/firestore', () => mocks);
+
+type Report = (snapshot: unknown) => void;
+
+const TIME = {toDate: () => new Date('2026-06-10T12:00:00Z')};
+const document = (id: string) => ({id, exists: () => true, data: () => ({name: id, updatedAt: TIME}), metadata: {fromCache: false}});
+const listOf = (ids: string[], fromCache = false) => ({docs: ids.map(document), metadata: {fromCache}});
+
+describe('live reads', () => {
+    const onValue = vi.fn();
+    const onError = vi.fn();
+    const stops = [vi.fn(), vi.fn()];
+    /** What Firestore would call, by the order in which the listeners were started. */
+    const reportTo = (index: number) => mocks.onSnapshot.mock.calls[index][2] as Report;
+    const refuse = (index: number) => (mocks.onSnapshot.mock.calls[index][3] as Report)({code: 'permission-denied', message: 'No access.'});
+    const watchList = () => watchFormattedDocuments(() => ({}) as Query, 'Failed to follow tables');
+
+    beforeEach(() => {
+        vi.resetAllMocks();
+        mocks.onSnapshot.mockReturnValueOnce(stops[0]).mockReturnValueOnce(stops[1]);
+    });
+
+    test('skips what Firestore remembers while there is no connection, which can be an empty list', () => {
+        watchList()(onValue, onError);
+
+        reportTo(0)(listOf([], true));
+        expect(onValue).not.toHaveBeenCalled();
+
+        reportTo(0)(listOf(['T1']));
+        expect(onValue).toHaveBeenCalledExactlyOnceWith([{id: 'T1', name: 'T1', updatedAt: '2026-06-10T12:00:00.000Z'}]);
+    });
+
+    test('reports a document that was deleted as missing', () => {
+        watchFormattedDocument(() => ({}) as DocumentReference, 'Failed to follow event')(onValue, onError);
+
+        reportTo(0)(document('party'));
+        reportTo(0)({...document('party'), exists: () => false});
+        expect(onValue.mock.calls).toEqual([[expect.objectContaining({id: 'party'})], [null]]);
+    });
+
+    test('reports a refusal, also when the listener could not even start', async () => {
+        watchList()(onValue, onError);
+        refuse(0);
+        expect(onError).toHaveBeenLastCalledWith(expect.objectContaining({code: 'permission-denied', message: 'Failed to follow tables: No access.'}));
+
+        mocks.onSnapshot.mockReset().mockImplementation(() => { throw Object.assign(new Error('Bad query.'), {code: 'invalid-argument'}); });
+        watchList()(onValue, onError);
+        await vi.waitFor(() => expect(onError).toHaveBeenLastCalledWith(expect.objectContaining({code: 'invalid-argument'})));
+    });
+
+    test('joins two lists only when both are known, and gives up on both when one is refused', () => {
+        watchBoth(watchList(), watchList())(onValue, onError);
+
+        reportTo(0)(listOf(['lunch']));
+        expect(onValue).not.toHaveBeenCalled();
+
+        reportTo(1)(listOf(['party']));
+        expect(onValue).toHaveBeenLastCalledWith([expect.objectContaining({id: 'lunch'}), expect.objectContaining({id: 'party'})]);
+
+        refuse(1);
+        expect(onError).toHaveBeenCalledTimes(1);
+        expect(stops[0]).toHaveBeenCalled();
+    });
+});

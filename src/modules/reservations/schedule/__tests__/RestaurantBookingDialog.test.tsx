@@ -1,7 +1,8 @@
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {fireEvent, render, screen} from '@testing-library/react';
 
 import type {Event} from '@/types/firestore';
+import RestaurantBookingDialog from '@modules/reservations/schedule/components/RestaurantBookingDialog';
 
 const mocks = vi.hoisted(() => ({zone: undefined as string | undefined, user: {uid: 'user'} as {uid: string} | null,
     authInitialized: true, guestLoading: false, guestError: false, venueLoading: false,
@@ -39,8 +40,6 @@ vi.mock('@modules/reservations/schedule/components/ScheduleReservationEditor', (
     ),
 }));
 
-import RestaurantBookingDialog from '@modules/reservations/schedule/components/RestaurantBookingDialog';
-
 describe('RestaurantBookingDialog', () => {
     beforeEach(() => {
         mocks.zone = undefined;
@@ -54,7 +53,7 @@ describe('RestaurantBookingDialog', () => {
         mocks.active = {id: 'venue', organizationId: 'org', ownerId: 'user', isLoading: false, venuesResolved: true, venuesError: false};
     });
 
-    it('shows no temporary dialog while loading, then opens the editor', () => {
+    test('shows no temporary dialog while loading, then opens the editor', () => {
         mocks.guestLoading = true;
         mocks.venueLoading = true;
         const view = render(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
@@ -69,7 +68,7 @@ describe('RestaurantBookingDialog', () => {
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     });
 
-    it('waits for authentication and venue resolution before reporting missing access', () => {
+    test('waits for authentication and venue resolution before reporting missing access', () => {
         mocks.authInitialized = false;
         mocks.user = null;
         const view = render(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
@@ -86,7 +85,7 @@ describe('RestaurantBookingDialog', () => {
         expect(screen.getByText('table 08:00')).toBeInTheDocument();
     });
 
-    it('waits for guest data and reports a failed guest lookup', () => {
+    test('waits for guest data and reports a failed guest lookup', () => {
         mocks.guestLoading = true;
         const view = render(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
 
@@ -98,7 +97,7 @@ describe('RestaurantBookingDialog', () => {
         mocks.guestError = false;
     });
 
-    it.each([
+    test.each([
         ['venue', 'The venue could not be loaded.'],
         ['tables', 'The floor tables could not be loaded.'],
         ['floor', 'The floor tables could not be loaded.'],
@@ -112,7 +111,7 @@ describe('RestaurantBookingDialog', () => {
         expect(close).toHaveBeenCalledOnce();
     });
 
-    it('explains why nobody can book without an account or a venue', () => {
+    test('explains why nobody can book without an account or a venue', () => {
         const dialog = () => <RestaurantBookingDialog tableId='table' floorId='floor' onClose={vi.fn()} />;
 
         mocks.user = null;
@@ -128,7 +127,7 @@ describe('RestaurantBookingDialog', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('Your venue or account details could not be loaded.');
     });
 
-    it('offers the tables of the active floor and the staff of this venue', () => {
+    test('offers the tables of the active floor and the staff of this venue', () => {
         mocks.staff = [{id: 'sam', firstName: 'Sam', lastName: 'Roe', venueIds: ['venue']},
             {id: 'eve', firstName: 'Eve', lastName: 'Poe', venueIds: ['elsewhere']}, {id: 'new', firstName: '', lastName: '', email: 'new@example.com', venueIds: ['venue']}];
         render(<RestaurantBookingDialog onClose={vi.fn()} />);
@@ -136,14 +135,14 @@ describe('RestaurantBookingDialog', () => {
         expect(screen.getByText('Operators Sam Roe,new@example.com,Owner Name')).toBeInTheDocument();
     });
 
-    it('opens the shared editor for legacy venues without a timezone or user directory', () => {
+    test('opens the shared editor for legacy venues without a timezone or user directory', () => {
         mocks.zone = undefined;
         render(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
         expect(screen.getByText('table 08:00')).toBeTruthy();
         expect(screen.queryByText(/timezone is not configured/)).toBeNull();
     });
 
-    it('offers the guests of an event after midnight on the evening before', () => {
+    test('offers the guests of an event after midnight on the evening before', () => {
         mocks.zone = 'Europe/Paris';
         const event = {id: 'party', startDate: '2026-06-11T01:00:00', endDate: '2026-06-11T08:00:00'} as Event;
         render(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' seatableEvent={event} onClose={vi.fn()} />);
@@ -151,7 +150,7 @@ describe('RestaurantBookingDialog', () => {
         expect(screen.getByText('Event of 2026-06-10')).toBeInTheDocument();
     });
 
-    it('uses the configured timezone without a warning', () => {
+    test('uses the configured timezone without a warning', () => {
         mocks.zone = 'Europe/Paris';
         render(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
         expect(screen.getByText('table 08:00')).toBeTruthy();

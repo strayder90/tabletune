@@ -1,4 +1,4 @@
-import {useQueries, useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
+import {useQueries, useMutation, useQueryClient} from '@tanstack/react-query';
 import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as floorMapService from '@/services/floorMaps';
@@ -6,6 +6,7 @@ import {duplicateFloorMap} from '@/services/floorPlanPersistence';
 import {FirestoreServiceError} from '@/services/errors';
 import type {FloorMap, CreateFloorMapInput, UpdateFloorMapInput} from '@/types/firestore';
 
+import {useLiveQuery} from './liveQuery';
 import {floorMapKeys, tableKeys} from './queryKeys';
 
 export {FirestoreServiceError} from '@/services/errors';
@@ -19,26 +20,25 @@ interface VenueFloorMap {
 
 /**
  * Fetches a single floor map by ID.
+ * Live: a change by anybody shows at once.
  *
  * Returns `null` when the document does not exist.
  * Disabled when `mapId` is `undefined` or `null`.
- *
- * `options.refetchInterval` enables polling for live views (e.g. the dashboard).
  */
 export function useFloorMap(
-    mapId: string | undefined | null,
-    options?: {refetchInterval?: number}
+    mapId: string | undefined | null
 ): UseQueryResult<FloorMap | null, FirestoreServiceError> {
-    return useQuery<FloorMap | null, FirestoreServiceError>({
+    return useLiveQuery<FloorMap | null>({
         queryKey: floorMapKeys.detail(mapId!),
-        queryFn: () => floorMapService.getFloorMap(mapId!),
+        read: () => floorMapService.getFloorMap(mapId!),
+        watch: floorMapService.watchFloorMap(mapId!),
         enabled: !!mapId,
-        refetchInterval: options?.refetchInterval,
     });
 }
 
 /**
  * Fetches all floor maps for a given venue.
+ * Live: a change by anybody shows at once.
  *
  * The `organizationId` filter is MANDATORY — the security rules gate floor map
  * reads on `resource.data.organizationId`, so list queries must constrain it or
@@ -51,9 +51,10 @@ export function useFloorMapsByVenue(
     venueId: string | undefined | null,
     organizationId: string | undefined | null
 ): UseQueryResult<FloorMap[], FirestoreServiceError> {
-    return useQuery<FloorMap[], FirestoreServiceError>({
+    return useLiveQuery<FloorMap[]>({
         queryKey: floorMapKeys.byVenue(venueId!, organizationId!),
-        queryFn: () => floorMapService.getFloorMapsByVenue(venueId!, organizationId!),
+        read: () => floorMapService.getFloorMapsByVenue(venueId!, organizationId!),
+        watch: floorMapService.watchFloorMapsByVenue(venueId!, organizationId!),
         enabled: !!venueId && !!organizationId,
     });
 }
@@ -73,6 +74,7 @@ export function useFloorMapCount(venues: readonly {id: string; organizationId: s
 
 /**
  * Fetches the active floor map for a given venue.
+ * Live: a change by anybody shows at once.
  *
  * The `organizationId` filter is MANDATORY — the security rules gate floor map
  * reads on `resource.data.organizationId`, so list queries must constrain it or
@@ -85,9 +87,10 @@ export function useActiveFloorMap(
     venueId: string | undefined | null,
     organizationId: string | undefined | null
 ): UseQueryResult<FloorMap | null, FirestoreServiceError> {
-    return useQuery<FloorMap | null, FirestoreServiceError>({
+    return useLiveQuery<FloorMap | null>({
         queryKey: floorMapKeys.active(venueId!, organizationId!),
-        queryFn: () => floorMapService.getActiveFloorMap(venueId!, organizationId!),
+        read: () => floorMapService.getActiveFloorMap(venueId!, organizationId!),
+        watch: floorMapService.watchActiveFloorMap(venueId!, organizationId!),
         enabled: !!venueId && !!organizationId,
     });
 }

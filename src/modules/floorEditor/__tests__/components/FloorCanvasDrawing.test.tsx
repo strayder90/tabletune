@@ -1,6 +1,6 @@
 import type {PropsWithChildren} from 'react';
 import {act, fireEvent, render, screen} from '@testing-library/react';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 import type Konva from 'konva';
 
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
@@ -44,7 +44,7 @@ function setup(zoneDrawing = false, invalid = false, selecting = false) {
         x: vi.fn(), y: vi.fn(), scaleX: vi.fn(), scaleY: vi.fn(), setAttrs: vi.fn(), getLayers: () => [], batchDraw: vi.fn(), width: vi.fn(), height: vi.fn(),
     } as unknown as Konva.Stage};
 
-    render(<FloorCanvas editor zoneDrawing={zoneDrawing} inspectZoneDraw={() => invalid} onZoneDraw={onZoneDraw}
+    render(<FloorCanvas editor venueId='venue' zoneDrawing={zoneDrawing} inspectZoneDraw={() => invalid} onZoneDraw={onZoneDraw}
         onMarquee={selecting ? onMarquee : undefined}
         drawStructureType={zoneDrawing || selecting ? undefined : 'wall'} onDrawStructure={onDrawStructure} onCanvasClick={onCanvasClick} eventId='' gridStep={8}
         canvasViewportRef={{current: {scale: 1, position: {x: 0, y: 0}, containerSize: {width: 800, height: 600}}}}
@@ -59,7 +59,7 @@ function setup(zoneDrawing = false, invalid = false, selecting = false) {
 describe('drag selection', () => {
     const press = (button: number, target = 'stage') => act(() => stage().onMouseDown({evt: {button}, target, currentTarget: 'stage'}));
 
-    it('selects an area from the empty canvas, also when released outside it, and leaves clicks alone', () => {
+    test('selects an area from the empty canvas, also when released outside it, and leaves clicks alone', () => {
         const {onMarquee} = setup(false, false, true);
 
         expect(stage().draggable).toBe(false);
@@ -73,7 +73,7 @@ describe('drag selection', () => {
         expect(onMarquee).toHaveBeenCalledExactlyOnceWith({x: 30, y: 40, width: 120, height: 80});
     });
 
-    it.each([['right', 2, 2], ['middle', 1, 4]])('moves the floor with the %s button and keeps the press from the objects', (_, button, buttons) => {
+    test.each([['right', 2, 2], ['middle', 1, 4]])('moves the floor with the %s button and keeps the press from the objects', (_, button, buttons) => {
         const {transformRef} = setup(false, false, true);
         const onPress = vi.fn();
         // Konva listens on an element inside the container.
@@ -96,7 +96,7 @@ describe('drag selection', () => {
         expect(onPress).toHaveBeenCalledOnce();
     });
 
-    it('stops moving the floor when the button was released outside the window', () => {
+    test('stops moving the floor when the button was released outside the window', () => {
         const {transformRef} = setup(false, false, true);
 
         fireEvent.mouseDown(screen.getByTestId('floor-canvas-container'), {button: 2, buttons: 2, clientX: 100, clientY: 100});
@@ -107,7 +107,7 @@ describe('drag selection', () => {
         expect(transformRef.current).toEqual(settled);
     });
 
-    it('does not start from an object', () => {
+    test('does not start from an object', () => {
         const {onMarquee} = setup(false, false, true);
 
         konva.pointer = {x: 0, y: 0};
@@ -119,7 +119,7 @@ describe('drag selection', () => {
 });
 
 describe('drawing zone boundaries', () => {
-    it('sends a normalized rectangle on release and ignores clicks', () => {
+    test('sends a normalized rectangle on release and ignores clicks', () => {
         const {onZoneDraw} = setup(true);
 
         konva.pointer = {x: 150, y: 120};
@@ -138,7 +138,7 @@ describe('drawing walls by touch', () => {
         konva.pointer = {x: 0, y: 0};
     });
 
-    it('draws with one finger without panning the floor', () => {
+    test('draws with one finger without panning the floor', () => {
         const {onDrawStructure, transformRef} = setup();
         const container = screen.getByTestId('floor-canvas-container');
 
@@ -155,7 +155,7 @@ describe('drawing walls by touch', () => {
         expect(transformRef.current).toEqual({x: 0, y: 0, scale: 1});
     });
 
-    it('keeps the new wall selected when the release also counts as a tap', async () => {
+    test('keeps the new wall selected when the release also counts as a tap', async () => {
         const {onDrawStructure, onCanvasClick} = setup();
         const background = {target: 'stage', currentTarget: 'stage'};
 
@@ -170,7 +170,7 @@ describe('drawing walls by touch', () => {
         expect(onCanvasClick).toHaveBeenCalledOnce();
     });
 
-    it('abandons the wall when a second finger starts a pinch', () => {
+    test('abandons the wall when a second finger starts a pinch', () => {
         const {onDrawStructure} = setup();
 
         act(() => stage().onTouchStart(fingers(1)));

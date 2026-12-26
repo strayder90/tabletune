@@ -8,6 +8,7 @@ import {ThemeProvider} from '@utils/mui';
 
 import {createDenyAllGate, createPermissionGate, createRoleGate} from '@/testing/permissionGate';
 import {PermissionAction} from '@/utils/permission';
+import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseDashboardActions = vi.hoisted(() => vi.fn());
@@ -32,8 +33,6 @@ vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: mockUseReserva
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: mockUsePermissionGate,
 }));
-
-import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
 
 const defaultUser = {uid: '1', name: 'Alex', email: 'alex@venue.com'};
 const defaultActions = {

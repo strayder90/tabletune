@@ -3,6 +3,7 @@ import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render} from '@testing-library/react';
 import type {PanBoundsConfig} from '@modules/floorEditor/types';
+import TableLayer from '@modules/floorEditor/components/TableLayer';
 /* eslint-enable import/order */
 
 vi.mock('react-konva', () => ({
@@ -88,8 +89,6 @@ vi.mock('@modules/floorEditor/components/TableShape', () => ({
     },
 }));
 
-import TableLayer from '@modules/floorEditor/components/TableLayer';
-
 const DEFAULT_PAN_BOUNDS: PanBoundsConfig = {
     roomWidth: 900,
     roomHeight: 1305,
@@ -159,7 +158,7 @@ describe('TableLayer', () => {
     });
 
     test('renders a Layer element when tables are loaded', () => {
-        render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+        render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         const layer = document.querySelector('layer');
 
@@ -167,7 +166,7 @@ describe('TableLayer', () => {
     });
 
     test('renders a TableShape Group for each positioned table', () => {
-        render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+        render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         const groups = document.querySelectorAll('group');
 
@@ -175,7 +174,7 @@ describe('TableLayer', () => {
     });
 
     test('passes correct table IDs to TableShape', () => {
-        render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+        render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         const groups = document.querySelectorAll('group');
 
@@ -185,7 +184,7 @@ describe('TableLayer', () => {
     });
 
     test('passes previewMode to TableShape', () => {
-        render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} previewMode={true} />);
+        render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} previewMode={true} />);
 
         const groups = document.querySelectorAll('group');
 
@@ -198,6 +197,7 @@ describe('TableLayer', () => {
         render(
             <TableLayer
                 floorMapId='floor-map-001'
+                venueId='venue-1'
                 gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 previewMode={true}
@@ -216,6 +216,7 @@ describe('TableLayer', () => {
         render(
             <TableLayer
                 floorMapId='floor-map-001'
+                venueId='venue-1'
                 gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 previewMode={true}
@@ -235,6 +236,7 @@ describe('TableLayer', () => {
         render(
             <TableLayer
                 floorMapId='floor-map-001'
+                venueId='venue-1'
                 gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 tableClickable={true}
@@ -249,7 +251,7 @@ describe('TableLayer', () => {
     });
 
     test('passes tableClickable=false to TableShape by default', () => {
-        render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+        render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         const groups = document.querySelectorAll('group');
 
@@ -266,7 +268,7 @@ describe('TableLayer', () => {
             error: null,
         });
 
-        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+        const {container} = render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         expect(container.innerHTML).toBe('');
     });
@@ -279,7 +281,7 @@ describe('TableLayer', () => {
             error: new Error('Firestore error'),
         });
 
-        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+        const {container} = render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         expect(container.innerHTML).toBe('');
     });
@@ -292,7 +294,7 @@ describe('TableLayer', () => {
             error: null,
         });
 
-        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+        const {container} = render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         expect(container.innerHTML).toBe('');
     });
@@ -305,7 +307,7 @@ describe('TableLayer', () => {
             error: null,
         });
 
-        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+        const {container} = render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         expect(container.innerHTML).toBe('');
     });
@@ -334,7 +336,7 @@ describe('TableLayer', () => {
             error: null,
         });
 
-        render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+        render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         const groups = document.querySelectorAll('group');
 
@@ -365,7 +367,7 @@ describe('TableLayer', () => {
             error: null,
         });
 
-        render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+        render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         const groups = document.querySelectorAll('group');
 
@@ -395,13 +397,13 @@ describe('TableLayer', () => {
             error: null,
         });
 
-        const {container} = render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+        const {container} = render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         expect(container.innerHTML).toBe('');
     });
 
     test('passes panBoundsConfig to each TableShape', () => {
-        render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+        render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
         const groups = document.querySelectorAll('group');
 
@@ -417,6 +419,7 @@ describe('TableLayer', () => {
             render(
                 <TableLayer
                     floorMapId='floor-map-001'
+                    venueId='venue-1'
                     gridStep={8}
                     selectedTableId='table-1'
                     onTableClick={vi.fn()}
@@ -435,6 +438,7 @@ describe('TableLayer', () => {
             render(
                 <TableLayer
                     floorMapId='floor-map-001'
+                    venueId='venue-1'
                     gridStep={8}
                     selectedTableId='table-2'
                     highlightedTableId='table-1'
@@ -455,6 +459,7 @@ describe('TableLayer', () => {
             const {rerender} = render(
                 <TableLayer
                     floorMapId='floor-map-001'
+                    venueId='venue-1'
                     gridStep={8}
                     selectedTableId='table-2'
                     highlightSelectedTable={false}
@@ -469,6 +474,7 @@ describe('TableLayer', () => {
             rerender(
                 <TableLayer
                     floorMapId='floor-map-001'
+                    venueId='venue-1'
                     gridStep={8}
                     selectedTableId='table-2'
                     highlightedTableId='table-1'
@@ -484,7 +490,7 @@ describe('TableLayer', () => {
         });
 
         test('passes isSelected=false to all tables when selectedTableId is undefined', () => {
-            render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+            render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
             const groups = document.querySelectorAll('group');
 
@@ -499,6 +505,7 @@ describe('TableLayer', () => {
             render(
                 <TableLayer
                     floorMapId='floor-map-001'
+                    venueId='venue-1'
                     gridStep={8}
                     onTableClick={onTableClick}
                     panBoundsConfig={DEFAULT_PAN_BOUNDS}
@@ -513,7 +520,7 @@ describe('TableLayer', () => {
         });
 
         test('does not set click handler when onTableClick is undefined', () => {
-            render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+            render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
             const groups = document.querySelectorAll('group');
 
@@ -528,6 +535,7 @@ describe('TableLayer', () => {
             render(
                 <TableLayer
                     floorMapId='floor-map-001'
+                    venueId='venue-1'
                     gridStep={8}
                     onTableDragStart={onTableDragStart}
                     panBoundsConfig={DEFAULT_PAN_BOUNDS}
@@ -556,6 +564,7 @@ describe('TableLayer', () => {
             render(
                 <TableLayer
                     floorMapId='floor-map-001'
+                    venueId='venue-1'
                     gridStep={8}
                     panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 />
@@ -615,6 +624,7 @@ describe('TableLayer', () => {
             render(
                 <TableLayer
                     floorMapId='floor-map-001'
+                    venueId='venue-1'
                     gridStep={8}
                     onTableDragEnd={onTableDragEnd}
                     panBoundsConfig={DEFAULT_PAN_BOUNDS}
@@ -688,6 +698,7 @@ describe('TableLayer', () => {
             render(
                 <TableLayer
                     floorMapId='floor-map-001'
+                    venueId='venue-1'
                     gridStep={8}
                     panBoundsConfig={DEFAULT_PAN_BOUNDS}
                 />
@@ -717,6 +728,7 @@ describe('TableLayer', () => {
             render(
                 <TableLayer
                     floorMapId='floor-map-001'
+                    venueId='venue-1'
                     gridStep={8}
                     panBoundsConfig={DEFAULT_PAN_BOUNDS}
                     previewMode={true}
@@ -740,7 +752,7 @@ describe('TableLayer', () => {
     // refused it, and the table snapped back with no message.
     describe('read-only canvas (interactive={false})', () => {
         test('defaults to interactive=true so an existing caller keeps writing', () => {
-            render(<TableLayer floorMapId='floor-map-001' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
+            render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
             document.querySelectorAll('group').forEach((group) => {
                 expect(group).toHaveAttribute('data-interactive', 'true');
@@ -751,6 +763,7 @@ describe('TableLayer', () => {
             render(
                 <TableLayer
                     floorMapId='floor-map-001'
+                    venueId='venue-1'
                     gridStep={8}
                     panBoundsConfig={DEFAULT_PAN_BOUNDS}
                     interactive={false}
@@ -787,6 +800,7 @@ describe('TableLayer', () => {
             render(
                 <TableLayer
                     floorMapId='floor-map-001'
+                    venueId='venue-1'
                     gridStep={8}
                     panBoundsConfig={DEFAULT_PAN_BOUNDS}
                     interactive={false}

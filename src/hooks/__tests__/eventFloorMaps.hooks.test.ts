@@ -1,7 +1,18 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
-// Mock the service module before any imports from the hooks
+import * as eventFloorMapService from '@/services/eventFloorMaps';
+import {FirestoreServiceError} from '@/services/errors';
+import type {EventFloorMap} from '@/types/firestore';
+import {
+    useEventFloorMap,
+    useEventFloorMapsByEvent,
+    useCreateEventFloorMap,
+    useDeleteEventFloorMap,
+} from '@/hooks/eventFloorMaps.hooks';
+
+import {createWrapper, createTestContext} from './testUtils';
+
 vi.mock('@/services/eventFloorMaps', () => ({
     getEventFloorMap: vi.fn(),
     getEventFloorMapsByEvent: vi.fn(),
@@ -17,18 +28,6 @@ vi.mock('@/hooks/events.hooks', () => ({
 vi.mock('@/hooks/useEventVisibility', () => ({
     useEventVisibility: () => ({hidesDrafts: false, isResolved: true}),
 }));
-
-import * as eventFloorMapService from '@/services/eventFloorMaps';
-import {FirestoreServiceError} from '@/services/errors';
-import type {EventFloorMap} from '@/types/firestore';
-import {
-    useEventFloorMap,
-    useEventFloorMapsByEvent,
-    useCreateEventFloorMap,
-    useDeleteEventFloorMap,
-} from '@/hooks/eventFloorMaps.hooks';
-
-import {createWrapper, createTestContext} from './testUtils';
 
 // ── Data fixtures ──
 
@@ -242,7 +241,7 @@ describe('useCreateEventFloorMap', () => {
         // Prime by-event cache
         await queryClient.fetchQuery({
             queryKey: ['eventFloorMaps', 'event', 'event-1'],
-            queryFn: () => eventFloorMapService.getEventFloorMapsByEvent('event-1'),
+            queryFn: () => eventFloorMapService.getEventFloorMapsByEvent('event-1', 'org-1'),
         });
 
         expect(queryClient.getQueryData(['eventFloorMaps', 'event', 'event-1'])).toEqual(mockSnapshots);
@@ -309,7 +308,7 @@ describe('useDeleteEventFloorMap', () => {
 
         await queryClient.fetchQuery({
             queryKey: ['eventFloorMaps', 'event', 'event-1'],
-            queryFn: () => eventFloorMapService.getEventFloorMapsByEvent('event-1'),
+            queryFn: () => eventFloorMapService.getEventFloorMapsByEvent('event-1', 'org-1'),
         });
 
         expect(queryClient.getQueryData(['eventFloorMaps', 'event', 'event-1'])).toBeDefined();

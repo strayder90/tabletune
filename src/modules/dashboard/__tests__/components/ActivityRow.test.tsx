@@ -14,7 +14,6 @@ const minutesAgo = (minutes: number): string =>
 
 function makeItem(overrides: Partial<DashboardActivityItem> & {id: string}): DashboardActivityItem {
     return {
-        id: overrides.id,
         title: 'Table assigned',
         statusLabel: 'Confirmed',
         tableLabel: 'Table 1',
@@ -204,7 +203,7 @@ describe('ActivityRow', () => {
         render(
             <ThemeProvider>
                 <Stack>
-                    {toneCases.map(({tone, tint, color}) => (
+                    {toneCases.map(({tone}) => (
                         <ActivityRow key={tone} item={makeItem({id: `a-${tone}`, tone})}/>
                     ))}
                 </Stack>
@@ -226,7 +225,7 @@ describe('ActivityRow', () => {
             expect(getBaseRuleStyle(chip, 'border-radius')).toBe('12px');
             expect(getBaseRuleStyle(chip, 'display')).toBe('flex');
 
-            const icon = chip.querySelector('svg') as HTMLElement;
+            const icon = chip.querySelector<HTMLElement>('svg')!;
 
             expect(icon).not.toBeNull();
             expect(icon.getAttribute('aria-hidden')).toBe('true');

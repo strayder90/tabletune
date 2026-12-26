@@ -23,7 +23,7 @@ import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions'
 import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {formatOperationsDate, getGreeting, getTodaysDayName} from '@modules/dashboard/utils/dashboardEvents';
-import {computeLiveStatusRows, DASHBOARD_POLL_INTERVAL_MS} from '@modules/dashboard/utils/dashboardOverview';
+import {computeLiveStatusRows, DASHBOARD_TICK_MS} from '@modules/dashboard/utils/dashboardOverview';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
@@ -78,21 +78,20 @@ function Dashboard(): React.JSX.Element {
     // Same query key as the overview chain's reservation query — TanStack
     // dedupes, so this adds no network traffic; the overview result does not
     // expose raw reservations, so the card subscribes here instead.
-    const {data: reservationsData} = useReservationsByEvent(activeEvent?.id, activeEvent?.organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    const {data: reservationsData} = useReservationsByEvent(activeEvent?.id, activeEvent?.organizationId);
     const liveStatusRows = useMemo(
         () => computeLiveStatusRows(activeEvent, tables, statusMap, reservationsData ?? [],
             floorMap?.canvasWidth ?? 0, floorMap?.canvasHeight ?? 0, floorMap?.secondLevel),
         [activeEvent, tables, statusMap, reservationsData, floorMap]
     );
 
-    // Re-render every 30s so feed relative times stay fresh even when TanStack
-    // refetch returns an identical data reference (no re-render of its own).
+    // Re-render every 30s so the relative times in the feed stay right while nothing else changes.
     const [, forceTick] = useReducer((x: number) => x + 1, 0);
 
     useEffect(() => {
         if (!hasActiveEvent) return;
 
-        const id = setInterval(forceTick, DASHBOARD_POLL_INTERVAL_MS);
+        const id = setInterval(forceTick, DASHBOARD_TICK_MS);
 
         return () => clearInterval(id);
     }, [hasActiveEvent]);

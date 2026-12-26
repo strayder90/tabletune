@@ -293,6 +293,8 @@ export function useFloorMaps(): UseFloorMapsReturn {
                         if (previous) {
                             queryClient.setQueryData(queryKey, previous);
                         }
+                        // Somebody else may have changed a floor in the meantime.
+                        void queryClient.invalidateQueries({queryKey});
                         setSetActiveError(error.message);
                     },
                 }

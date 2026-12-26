@@ -1,4 +1,4 @@
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import {downloadFloorPlan, parseFloorPlanFile, serializeFloorPlan} from '@modules/floorEditor/utils/floorPlanFile';
 import type {FloorMap, Table} from '@/types/firestore';
@@ -16,7 +16,7 @@ const table: Table = {
 };
 
 describe('portable floor plans', () => {
-    it('exports groups and table locks by table index, drops stale references and rejects broken ones', () => {
+    test('exports groups and table locks by table index, drops stale references and rejects broken ones', () => {
         const chair = {id: 'c', type: 'chair' as const, x: 10, y: 20, width: 28, height: 28, rotation: 0, locked: false};
         const plan = serializeFloorPlan({...floor, decorElements: [chair], lockedTableIds: ['table-1', 'deleted'],
             objectGroups: [{id: 'g', keys: ['table:table-1', 'decor:c', 'table:deleted']}, {id: 'h', keys: ['decor:gone', 'table:deleted']}]}, [table]);
@@ -28,7 +28,7 @@ describe('portable floor plans', () => {
         expect(parse({lockedTableIds: ['table:4']})).toThrow('missing table');
     });
 
-    it('uses shared indexes for two layouts and rejects cross-level zone or layer references', () => {
+    test('uses shared indexes for two layouts and rejects cross-level zone or layer references', () => {
         const upstairs = {...table, level: 2 as const, label: 'T2', id: 'upper-table'};
         const zone = {id: 'z', type: 'zone' as const, x: 0, y: 0, width: 100, height: 80, rotation: 0, locked: false,
             zone: {tableIds: [upstairs.id], color: '#123456', visible: true}};
@@ -48,7 +48,7 @@ describe('portable floor plans', () => {
         expect(() => parseFloorPlanFile(JSON.stringify(plan))).toThrow('missing table');
     });
 
-    it('exports zone memberships by table index and rejects overlapping or missing assignments', () => {
+    test('exports zone memberships by table index and rejects overlapping or missing assignments', () => {
         const zone = {id: 'zone', type: 'zone' as const, name: 'Dining', x: 10, y: 20, width: 100, height: 80,
             rotation: 0, locked: false, style: {fontSize: 22, opacity: 0.35}, zone: {tableIds: ['table-1', 'deleted'],
                 color: '#123456', visible: true, labelPosition: 'center' as const, boundsMode: 'drawn' as const}};
@@ -64,7 +64,7 @@ describe('portable floor plans', () => {
         expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor,
             decorElements: [{...zone, zone: {...zone.zone, tableIds: ['table:9']}}]}}))).toThrow('missing table');
     });
-    it('round trips the new named zones and illustrated fixtures', () => {
+    test('round trips the new named zones and illustrated fixtures', () => {
         const elements = (['smokingArea', 'elevator', 'outdoorTerrace', 'serviceStation'] as const).map((type, i) => ({
             id: type, type, name: type === 'outdoorTerrace' ? 'Garden' : undefined,
             x: i * 30, y: 20, width: 100, height: 80, rotation: 0, locked: false,
@@ -75,7 +75,7 @@ describe('portable floor plans', () => {
         expect(imported.floor.decorElements?.map(({type}) => type)).toEqual(elements.map(({type}) => type));
         expect(imported.floor.decorElements?.[2].name).toBe('Garden');
     });
-    it('round trips styled text and custom polygons and rejects invalid styling', () => {
+    test('round trips styled text and custom polygons and rejects invalid styling', () => {
         const label = {id: 'label', type: 'shapeText' as const, name: 'Main Dining', x: 10, y: 20,
             width: 140, height: 35, rotation: 15, locked: false,
             style: {fill: '#AABBCC', fontSize: 24, fontWeight: 700 as const, textAlign: 'left' as const, opacity: 0.8}};
@@ -90,14 +90,14 @@ describe('portable floor plans', () => {
                 .toThrow('damaged');
         }
     });
-    it('round trips offices and rope dividers as decorative objects', () => {
+    test('round trips offices and rope dividers as decorative objects', () => {
         const office = {id: 'office', type: 'office' as const, x: 10, y: 20, width: 110, height: 90, rotation: 0, locked: false};
         const divider = {id: 'divider', type: 'ropeDivider' as const, x: 150, y: 20, width: 100, height: 28, rotation: 90, locked: false};
         const plan = serializeFloorPlan({...floor, decorElements: [office, divider]}, [table]);
 
         expect(parseFloorPlanFile(JSON.stringify(plan)).floor.decorElements).toEqual([office, divider]);
     });
-    it('preserves renamed areas and rejects oversized names', () => {
+    test('preserves renamed areas and rejects oversized names', () => {
         const area = {id: 'area-1', type: 'vipArea' as const, name: 'Terrace', x: 10, y: 20,
             width: 220, height: 160, rotation: 30, locked: false};
         const plan = serializeFloorPlan({...floor, decorElements: [area]}, [table]);
@@ -106,7 +106,7 @@ describe('portable floor plans', () => {
         expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor,
             decorElements: [{...area, name: 'x'.repeat(81)}]}}))).toThrow('damaged');
     });
-    it('round trips independent furniture and its stacking without exporting table IDs', () => {
+    test('round trips independent furniture and its stacking without exporting table IDs', () => {
         const chair = {id: 'chair-1', type: 'chair' as const, x: 30, y: 40, width: 28, height: 28, rotation: 45, locked: false};
         const plan = serializeFloorPlan({...floor, decorElements: [chair], objectOrder: ['decor:chair-1', 'table:table-1']}, [table]);
         const imported = parseFloorPlanFile(JSON.stringify(plan));
@@ -120,7 +120,7 @@ describe('portable floor plans', () => {
             .toThrow('damaged');
     });
 
-    it('exports mixed stacking by table index and rejects missing or repeated references', () => {
+    test('exports mixed stacking by table index and rejects missing or repeated references', () => {
         const plan = serializeFloorPlan({...floor, structureElements: [{id: 'w', type: 'wall', width: 100,
             height: 10, x: 10, y: 10, rotation: 13.7, locked: false, layer: 0, color: '#334455'}],
         objectOrder: ['table:table-1', 'structure:w']}, [table]);
@@ -132,7 +132,7 @@ describe('portable floor plans', () => {
         expect(() => parseFloorPlanFile(json.replace('table:0', 'structure:w'))).toThrow('layer order');
     });
 
-    it('round trips geometry without exporting identities, ownership or reservations', () => {
+    test('round trips geometry without exporting identities, ownership or reservations', () => {
         const plan = serializeFloorPlan(floor, [table]);
 
         expect(parseFloorPlanFile(JSON.stringify(plan))).toEqual(plan);
@@ -142,7 +142,7 @@ describe('portable floor plans', () => {
         expect(plan.tables[0].diameter).toBe(96);
     });
 
-    it('downloads valid JSON using a safe filename and releases the temporary URL', async () => {
+    test('downloads valid JSON using a safe filename and releases the temporary URL', async () => {
         vi.useFakeTimers();
         const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
         const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:plan');
@@ -161,7 +161,7 @@ describe('portable floor plans', () => {
         }
     });
 
-    it('supplies portable defaults for legacy maps and tables with missing fields', () => {
+    test('supplies portable defaults for legacy maps and tables with missing fields', () => {
         const legacy = {shape: 'square', capacity: 2, label: 'Legacy'} as Table;
         const plan = serializeFloorPlan({} as FloorMap, [legacy]);
 
@@ -169,14 +169,14 @@ describe('portable floor plans', () => {
         expect(plan.tables[0]).toMatchObject({positionX: null, positionY: null, width: null, height: null, rotation: null});
     });
 
-    it('accepts earlier files without diameter', () => {
+    test('accepts earlier files without diameter', () => {
         const plan = serializeFloorPlan(floor, [table]);
         delete plan.tables[0].diameter;
 
         expect(parseFloorPlanFile(JSON.stringify(plan)).tables[0]).not.toHaveProperty('diameter');
     });
 
-    it('rejects malformed, unsupported and identity-bearing files', () => {
+    test('rejects malformed, unsupported and identity-bearing files', () => {
         const plan = serializeFloorPlan(floor, [table]);
 
         expect(() => parseFloorPlanFile('{')).toThrow('not valid JSON');
@@ -187,7 +187,7 @@ describe('portable floor plans', () => {
         expect(() => parseFloorPlanFile(JSON.stringify({...plan, tables: [{...plan.tables[0], id: 'old-id'}]}))).toThrow('damaged');
     });
 
-    it('says where a damaged file is wrong', () => {
+    test('says where a damaged file is wrong', () => {
         const plan = serializeFloorPlan(floor, [table]);
 
         expect(() => parseFloorPlanFile(JSON.stringify({...plan, tables: [plan.tables[0], {...plan.tables[0], capacity: 0}]})))
@@ -195,7 +195,7 @@ describe('portable floor plans', () => {
         expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor, canvasWidth: '900'}}))).toThrow('at floor › canvasWidth');
     });
 
-    it('refuses reservations and guests anywhere in the file', () => {
+    test('refuses reservations and guests anywhere in the file', () => {
         const plan = serializeFloorPlan(floor, [table]);
 
         for (const extra of [{...plan, reservations: [{guestName: 'Ana'}]}, {...plan, floor: {...plan.floor, guests: []}},
@@ -204,7 +204,7 @@ describe('portable floor plans', () => {
         }
     });
 
-    it('imports version 1 plans and round trips structural elements in version 2', () => {
+    test('imports version 1 plans and round trips structural elements in version 2', () => {
         const old = {format: 'tabletune-floor-plan', version: 1,
             floor: {name: floor.name, canvasWidth: 900, canvasHeight: 1305, gridStep: 20, backgroundColor: '#333333'},
             tables: []};
@@ -220,7 +220,7 @@ describe('portable floor plans', () => {
             structureElements: [structure, structure]}}))).toThrow('IDs must be unique');
     });
 
-    it('keeps the door opening direction', () => {
+    test('keeps the door opening direction', () => {
         const door = {id: 'door-1', type: 'door' as const, x: 20, y: 30, width: 48, height: 12, rotation: 0,
             color: '#B99164', locked: false, layer: 1, hinge: 'right' as const, swing: 'down' as const};
         const plan = serializeFloorPlan({...floor, structureElements: [door]}, []);
@@ -228,14 +228,14 @@ describe('portable floor plans', () => {
         expect(parseFloorPlanFile(JSON.stringify(plan)).floor.structureElements).toEqual([door]);
     });
 
-    it('rejects grids that would be too dense to draw', () => {
+    test('rejects grids that would be too dense to draw', () => {
         const plan = serializeFloorPlan(floor, [table]);
 
         expect(() => parseFloorPlanFile(JSON.stringify({...plan, floor: {...plan.floor,
             canvasWidth: 100000, canvasHeight: 100000, gridStep: 1}}))).toThrow('grid is too dense');
     });
 
-    it('rejects duplicate labels and incomplete coordinates', () => {
+    test('rejects duplicate labels and incomplete coordinates', () => {
         const plan = serializeFloorPlan(floor, [table]);
 
         expect(() => parseFloorPlanFile(JSON.stringify({...plan, tables: [...plan.tables, {...plan.tables[0], label: 't1'}]})))

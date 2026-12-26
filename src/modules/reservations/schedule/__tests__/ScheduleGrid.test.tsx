@@ -1,5 +1,5 @@
 import {fireEvent, render, screen} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import ScheduleGrid from '@modules/reservations/schedule/components/ScheduleGrid';
 import type {ScheduleBooking} from '@modules/reservations/schedule/types';
@@ -11,7 +11,7 @@ const booking: ScheduleBooking = {
 const tables = [{id: 't', label: 'T1', capacity: 4}, {id: 't2', label: 'T2', capacity: 2}];
 
 describe('ScheduleGrid', () => {
-    it('keeps the scrollable grid keyboard accessible without visible scrollbars', () => {
+    test('keeps the scrollable grid keyboard accessible without visible scrollbars', () => {
         render(<ScheduleGrid tables={tables} bookings={[booking]} windowStart={0} windowEnd={120 * 60_000}
             timeZone='UTC' now={NaN} intervalMinutes={30} onEdit={vi.fn()} onMove={vi.fn()} />);
         const area = screen.getByRole('region', {name: 'Reservation schedule grid'});
@@ -23,7 +23,7 @@ describe('ScheduleGrid', () => {
         expect(area).toHaveFocus();
     });
 
-    it('shows a booking of the other business without opening it', () => {
+    test('shows a booking of the other business without opening it', () => {
         render(<ScheduleGrid tables={tables} bookings={[{...booking, editable: false, bookedFor: 'Neon Night'}]} windowStart={0} windowEnd={120 * 60_000}
             timeZone='UTC' now={NaN} intervalMinutes={30} onEdit={vi.fn()} onMove={vi.fn()} />);
 
@@ -31,7 +31,7 @@ describe('ScheduleGrid', () => {
         expect(screen.queryByRole('button', {name: /Ada Lee/})).not.toBeInTheDocument();
     });
 
-    it('opens a booking of the other business that may be adjusted, and moves it to another table at its own time', () => {
+    test('opens a booking of the other business that may be adjusted, and moves it to another table at its own time', () => {
         vi.stubGlobal('DragEvent', MouseEvent);
         const onEdit = vi.fn();
         const onMove = vi.fn();
@@ -52,7 +52,7 @@ describe('ScheduleGrid', () => {
         }
     });
 
-    it('sorts table columns naturally and keeps bookings with their table', () => {
+    test('sorts table columns naturally and keeps bookings with their table', () => {
         render(<ScheduleGrid tables={[{id: 't10', label: 'T10', capacity: 4}, {id: 't42', label: 'T42', capacity: 4},
             {id: 't2', label: 'T2', capacity: 4}, {id: 't', label: 'T1', capacity: 4}, {id: 'unnamed', label: '', capacity: 4}]}
             bookings={[booking]} windowStart={0} windowEnd={120 * 60_000} timeZone='UTC' now={NaN} intervalMinutes={30}
@@ -63,7 +63,7 @@ describe('ScheduleGrid', () => {
         expect(screen.getByRole('group', {name: 'T1 schedule'})).toContainElement(screen.getByRole('button', {name: /Ada Lee/}));
     });
 
-    it('pans empty space with the mouse in both axes while leaving touch and booking clicks alone', () => {
+    test('pans empty space with the mouse in both axes while leaving touch and booking clicks alone', () => {
         class TestPointerEvent extends MouseEvent {
             pointerId: number;
             pointerType: string;
@@ -109,7 +109,7 @@ describe('ScheduleGrid', () => {
         }
     });
 
-    it('highlights all matching blocks and scrolls to the earliest visible match', () => {
+    test('highlights all matching blocks and scrolls to the earliest visible match', () => {
         const scroll = vi.fn();
         const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
 
@@ -133,7 +133,7 @@ describe('ScheduleGrid', () => {
         }
     });
 
-    it('uses the floor status colors regardless of tags or party size', () => {
+    test('uses the floor status colors regardless of tags or party size', () => {
         render(<ScheduleGrid tables={tables} bookings={[
             {...booking, tag: 'VIP', guestsCount: 8},
             {...booking, id: 'occupied', guestName: 'Ben', tableId: 't2', status: 'checked_in'},
@@ -144,7 +144,7 @@ describe('ScheduleGrid', () => {
         expect(screen.getByRole('button', {name: /Ben/})).toHaveStyle({backgroundColor: 'rgba(255, 152, 0, 0.32)'});
     });
 
-    it('renders dynamic tables, time and editable bookings', () => {
+    test('renders dynamic tables, time and editable bookings', () => {
         const onEdit = vi.fn();
         render(<ScheduleGrid tables={tables} bookings={[booking]} windowStart={0} windowEnd={120 * 60_000}
             timeZone='UTC' now={30 * 60_000} intervalMinutes={30} onEdit={onEdit} onMove={vi.fn()} />);
@@ -155,7 +155,7 @@ describe('ScheduleGrid', () => {
         expect(onEdit).toHaveBeenCalledWith('b');
     });
 
-    it('layers sticky table headers above the current-time line', () => {
+    test('layers sticky table headers above the current-time line', () => {
         render(<ScheduleGrid tables={tables} bookings={[]} windowStart={0} windowEnd={120 * 60_000}
             timeZone='UTC' now={30 * 60_000} intervalMinutes={30} onEdit={vi.fn()} onMove={vi.fn()} />);
         const header = screen.getByText('T1').parentElement!.parentElement!;
@@ -164,14 +164,14 @@ describe('ScheduleGrid', () => {
         expect(Number(window.getComputedStyle(header).zIndex)).toBeGreaterThan(Number(window.getComputedStyle(timeLine).zIndex));
     });
 
-    it('does not make read-only bookings draggable or show an out-of-range indicator', () => {
+    test('does not make read-only bookings draggable or show an out-of-range indicator', () => {
         render(<ScheduleGrid tables={tables} bookings={[{...booking, editable: false}]} windowStart={0}
             windowEnd={120 * 60_000} timeZone='UTC' now={NaN} intervalMinutes={30} onEdit={vi.fn()} onMove={vi.fn()} />);
         expect(screen.getByRole('button', {name: /Ada Lee/})).toHaveAttribute('draggable', 'false');
         expect(screen.getAllByText('00:30')).toHaveLength(1);
     });
 
-    it('scrolls to the current time once without interrupting manual scrolling', () => {
+    test('scrolls to the current time once without interrupting manual scrolling', () => {
         const props = {tables, bookings: [booking], windowStart: 0, windowEnd: 180 * 60_000,
             timeZone: 'UTC', intervalMinutes: 30, onEdit: vi.fn(), onMove: vi.fn()};
         const {rerender} = render(<ScheduleGrid {...props} now={30 * 60_000} />);
@@ -182,7 +182,7 @@ describe('ScheduleGrid', () => {
         expect(scrollArea.scrollTop).toBe(10);
     });
 
-    it('moves a booking to another table and snaps its start time', () => {
+    test('moves a booking to another table and snaps its start time', () => {
         vi.stubGlobal('DragEvent', MouseEvent);
         const onMove = vi.fn();
         render(<ScheduleGrid tables={tables} bookings={[booking]} windowStart={0} windowEnd={180 * 60_000}
@@ -195,7 +195,7 @@ describe('ScheduleGrid', () => {
         vi.unstubAllGlobals();
     });
 
-    it('drags arrival-only event markers without treating their visual size as a duration', () => {
+    test('drags arrival-only event markers without treating their visual size as a duration', () => {
         vi.stubGlobal('DragEvent', MouseEvent);
         const onMove = vi.fn();
         try {
@@ -213,7 +213,7 @@ describe('ScheduleGrid', () => {
         }
     });
 
-    it('resizes a booking using the snapped bottom edge', () => {
+    test('resizes a booking using the snapped bottom edge', () => {
         vi.stubGlobal('PointerEvent', MouseEvent);
         const onMove = vi.fn();
         try {

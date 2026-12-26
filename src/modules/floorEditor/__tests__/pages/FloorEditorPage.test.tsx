@@ -2,6 +2,8 @@ import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render, screen} from '@testing-library/react';
 
+import FloorEditorPage from '@modules/floorEditor/pages/FloorEditorPage';
+
 // ── Mocks ──
 
 // Dynamic mock for useMediaQuery
@@ -41,8 +43,6 @@ vi.mock('react-router-dom', () => ({
     useNavigate: () => vi.fn(),
     useParams: () => ({eventId: 'test-event-123'}),
 }));
-
-import FloorEditorPage from '@modules/floorEditor/pages/FloorEditorPage';
 
 const mockMap = {
     id: 'active-map-001',

@@ -1,5 +1,5 @@
 import {fireEvent, render, screen} from '@testing-library/react';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import type {StructureElement} from '@/types/firestore';
 import {StructureLayer} from '@modules/floorEditor/components/StructureLayer';
@@ -36,7 +36,7 @@ describe('structure canvas layer', () => {
         Object.assign(node, {rotation: 0, scaleX: 1, scaleY: 1});
     });
 
-    it('saves a resize from the handles without detaching a door from its wall', () => {
+    test('saves a resize from the handles without detaching a door from its wall', () => {
         const onChange = vi.fn();
         const door: StructureElement = {...wall, id: 'door', type: 'door', x: 40, width: 40, wallId: 'wall'};
 
@@ -47,7 +47,7 @@ describe('structure canvas layer', () => {
         expect(onChange).toHaveBeenCalledExactlyOnceWith('door', {x: 100, y: 100, width: 60});
     });
 
-    it('changes wall thickness from the side handles, leaving length to the endpoints', () => {
+    test('changes wall thickness from the side handles, leaving length to the endpoints', () => {
         const onChange = vi.fn();
 
         node.scaleY = 2;
@@ -58,7 +58,7 @@ describe('structure canvas layer', () => {
         expect(onChange).toHaveBeenCalledExactlyOnceWith('wall', {x: 100, y: 100, height: 16});
     });
 
-    it('redraws only the objects whose selection changed, although every handler is new', () => {
+    test('redraws only the objects whose selection changed, although every handler is new', () => {
         const chair = {id: 'c', type: 'chair' as const, x: 50, y: 50, width: 28, height: 28, rotation: 0, locked: false};
         const elements = [wall, {...wall, id: 'b', x: 11}, {...wall, id: 'c', x: 12}];
         const decor = [chair];
@@ -71,7 +71,7 @@ describe('structure canvas layer', () => {
         expect(node.drawn.filter((x) => x !== undefined).sort()).toEqual([10, 11]);
     });
 
-    it('discards a resize that would not fit in the room', () => {
+    test('discards a resize that would not fit in the room', () => {
         const onChange = vi.fn();
 
         node.scaleX = 9;
@@ -81,7 +81,7 @@ describe('structure canvas layer', () => {
         expect(onChange).not.toHaveBeenCalled();
     });
 
-    it('saves arbitrary rotation from the handle and hides it when locked or previewing', () => {
+    test('saves arbitrary rotation from the handle and hides it when locked or previewing', () => {
         const onChange = vi.fn();
 
         node.rotation = -32.54;
@@ -95,7 +95,7 @@ describe('structure canvas layer', () => {
         expect(screen.queryByText('Transform')).toBeNull();
     });
 
-    it('renders structures on either side of a table in preview', () => {
+    test('renders structures on either side of a table in preview', () => {
         const tables = new Map([['a', <span key='a'>T1</span>]]);
         const {container} = render(<StructureLayer tables={tables} roomWidth={300} roomHeight={200} snapStep={20}
             elements={[{...wall, type: 'entrance'}, {...wall, id: 'exit', type: 'exit'}]}
@@ -103,7 +103,7 @@ describe('structure canvas layer', () => {
         expect(container.textContent).toBe('OUTT1IN');
     });
 
-    it('selects and snaps moved elements within room bounds', () => {
+    test('selects and snaps moved elements within room bounds', () => {
         const onSelect = vi.fn();
         const onChange = vi.fn();
 
@@ -117,7 +117,7 @@ describe('structure canvas layer', () => {
         expect(onChange).toHaveBeenCalledWith('wall', {x: 100, y: 92});
     });
 
-    it('keeps locked and preview elements immovable', () => {
+    test('keeps locked and preview elements immovable', () => {
         const onChange = vi.fn();
         const {rerender} = render(<StructureLayer elements={[{...wall, locked: true}]} editor onChange={onChange}
             roomWidth={200} roomHeight={100} snapStep={20}/>);
@@ -129,14 +129,14 @@ describe('structure canvas layer', () => {
         expect(onChange).not.toHaveBeenCalled();
     });
 
-    it('renders entrance and exit labels in the preview', () => {
+    test('renders entrance and exit labels in the preview', () => {
         render(<StructureLayer elements={[{...wall, type: 'entrance'}, {...wall, id: 'exit', type: 'exit', x: 30}]}
             roomWidth={200} roomHeight={100} snapStep={20}/>);
         expect(screen.getByText('IN')).toBeInTheDocument();
         expect(screen.getByText('OUT')).toBeInTheDocument();
     });
 
-    it('draws endpoint handles for a selected wall and updates its length after dragging an endpoint', () => {
+    test('draws endpoint handles for a selected wall and updates its length after dragging an endpoint', () => {
         const onChange = vi.fn();
 
         render(<StructureLayer elements={[wall]} selectedId='wall' editor onChange={onChange}

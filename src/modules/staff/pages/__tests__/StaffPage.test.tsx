@@ -314,6 +314,7 @@ const OWNER_UID = 'test-user';
  * pre-existing owner-path assertions byte-identical to before the change.
  */
 const OWNER_ORG_ID = OWNER_UID;
+const venueScope = (id: string, name: string) => ({id, name, organizationId: OWNER_ORG_ID, ownerId: OWNER_UID});
 
 /**
  * Builds an `ActiveVenue` shaped value. Only the fields a test cares about
@@ -332,9 +333,9 @@ function activeVenue(overrides: Partial<ActiveVenue> = {}): ActiveVenue {
         venuesResolved: true,
         refetchVenues: mockRefetchVenues,
         venues: [
-            {id: 'venue-1', name: 'Luminus Vienna'},
-            {id: 'venue-2', name: 'Luminus Downtown'},
-            {id: 'venue-3', name: 'Luminus Rooftop'},
+            venueScope('venue-1', 'Luminus Vienna'),
+            venueScope('venue-2', 'Luminus Downtown'),
+            venueScope('venue-3', 'Luminus Rooftop'),
         ],
         ...overrides,
     };
@@ -1103,8 +1104,8 @@ describe('StaffPage', () => {
             name: undefined,
             organizationId: OWNER_ORG_ID,
             venues: [
-                {id: 'venue-1', name: 'Luminus Vienna'},
-                {id: 'venue-2', name: 'Luminus Downtown'},
+                venueScope('venue-1', 'Luminus Vienna'),
+                venueScope('venue-2', 'Luminus Downtown'),
             ],
             venuesResolved: true,
         }));
@@ -1131,8 +1132,8 @@ describe('StaffPage', () => {
             name: 'Missing Venue',
             venuesResolved: true,
             venues: [
-                {id: 'venue-1', name: 'Luminus Vienna'},
-                {id: 'venue-2', name: 'Luminus Downtown'},
+                venueScope('venue-1', 'Luminus Vienna'),
+                venueScope('venue-2', 'Luminus Downtown'),
             ],
         }));
 
@@ -1176,9 +1177,9 @@ describe('StaffPage', () => {
             id: undefined,
             name: undefined,
             venues: [
-                {id: 'venue-1', name: 'Luminus Vienna'},
-                {id: 'venue-2', name: 'Luminus Downtown'},
-                {id: 'venue-3', name: 'Luminus Rooftop'},
+                venueScope('venue-1', 'Luminus Vienna'),
+                venueScope('venue-2', 'Luminus Downtown'),
+                venueScope('venue-3', 'Luminus Rooftop'),
             ],
             venuesResolved: false,
         }));
@@ -1562,8 +1563,8 @@ describe('StaffPage', () => {
         // Only venue-1 and venue-2 exist; user-3 references venue-3 (stale/deleted)
         mockUseActiveVenue.mockReturnValue(activeVenue({
             venues: [
-                {id: 'venue-1', name: 'Luminus Vienna'},
-                {id: 'venue-2', name: 'Luminus Downtown'},
+                venueScope('venue-1', 'Luminus Vienna'),
+                venueScope('venue-2', 'Luminus Downtown'),
             ],
         }));
 
@@ -1771,8 +1772,8 @@ describe('StaffPage', () => {
             mockUseActiveVenue.mockReturnValue(activeVenue({
                 organizationId: MANAGER_ORG_ID,
                 venues: [
-                    {id: 'venue-1', name: 'Luminus Vienna'},
-                    {id: 'venue-2', name: 'Luminus Downtown'},
+                    venueScope('venue-1', 'Luminus Vienna'),
+                    venueScope('venue-2', 'Luminus Downtown'),
                 ],
             }));
         }
@@ -2464,9 +2465,9 @@ describe('StaffPage', () => {
                 id: undefined,
                 name: undefined,
                 venues: [
-                    {id: 'venue-1', name: 'Luminus Vienna'},
-                    {id: 'venue-2', name: 'Luminus Downtown'},
-                    {id: 'venue-3', name: 'Luminus Rooftop'},
+                    venueScope('venue-1', 'Luminus Vienna'),
+                    venueScope('venue-2', 'Luminus Downtown'),
+                    venueScope('venue-3', 'Luminus Rooftop'),
                 ],
                 venuesResolved: true,
             }));

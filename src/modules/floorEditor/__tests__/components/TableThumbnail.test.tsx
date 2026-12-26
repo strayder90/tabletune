@@ -1,9 +1,9 @@
 import {render} from '@testing-library/react';
-import {expect, it} from 'vitest';
+import {expect, test} from 'vitest';
 
 import {TableThumbnail} from '../../components/TableThumbnail';
 
-it('renders distinct seating previews with independent gradients for the library and inspector', () => {
+test('renders distinct seating previews with independent gradients for the library and inspector', () => {
     const {container} = render(<>
         <TableThumbnail shape='round'/>
         <TableThumbnail shape='square'/>

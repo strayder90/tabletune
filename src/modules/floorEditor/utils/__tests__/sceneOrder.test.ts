@@ -1,10 +1,10 @@
 import {Group} from 'konva/lib/Group';
-import {describe, expect, it} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import {syncSceneOrder} from '../sceneOrder';
 
 describe('scene order', () => {
-    it('keeps zones behind other objects after a selection remount changes their order', () => {
+    test('keeps zones behind other objects after a selection remount changes their order', () => {
         const scene = new Group();
         const zone = new Group({id: 'canvas-decor:zone'});
         const table = new Group({id: 'canvas-table:table'});

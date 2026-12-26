@@ -1,11 +1,11 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import {buildImagePdf} from '@/utils/imagePdf';
 
 const decode = (bytes: Uint8Array) => new TextDecoder('latin1').decode(bytes);
 
 describe('image PDF', () => {
-    it('gives every image its own page and points the reference table at each object', () => {
+    test('gives every image its own page and points the reference table at each object', () => {
         const jpeg = new Uint8Array([0xff, 0xd8, 0x00, 0x80, 0xff, 0xd9]);
         const page = {jpeg, width: 200, height: 100, pageWidth: 842, pageHeight: 595};
         const text = decode(buildImagePdf([page, {...page, pageWidth: 595, pageHeight: 842}]));

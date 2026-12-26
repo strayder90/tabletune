@@ -1,6 +1,8 @@
 import {act, renderHook, waitFor} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
+import {useChangePassword} from '@/hooks/account.hooks';
+
 const authServiceMocks = vi.hoisted(() => {
     class AuthorizationServiceError extends Error {
         public readonly code: string;
@@ -24,8 +26,6 @@ vi.mock('@modules/authorization/services/authService', () => ({
     reauthenticateUser: authServiceMocks.reauthenticateUserMock,
     updateUserPassword: authServiceMocks.updateUserPasswordMock,
 }));
-
-import {useChangePassword} from '@/hooks/account.hooks';
 
 /** Promise whose settlement the test controls — used to observe `isPending`. */
 function createDeferred() {

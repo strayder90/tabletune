@@ -10,6 +10,7 @@ import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import type {Event, Reservation} from '@/types/firestore';
 import {eventTimes, openEveryDay} from '@/testing/eventTimes';
 import reservationsReducer from '@redux/reservations/ReservationsSlice';
+import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
 
 // ── Mocks ──
 const mockUseActiveVenue = vi.fn();
@@ -70,8 +71,6 @@ vi.mock('@/hooks/users.hooks', () => ({
     useUser: (...args: unknown[]) => mockUseUser(...args),
     useUsersByOrganization: (...args: unknown[]) => mockUseUsersByOrganization(...args),
 }));
-
-import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
 
 const today = new Date().toISOString().split('T')[0];
 const future = '2099-01-01';
@@ -245,13 +244,13 @@ describe('useReservationsPage', () => {
 
         expect(result.current.selectedEventId).toBe('active');
         expect(result.current.isGeneralMode).toBe(false);
-        expect(mockUseServiceReservations).toHaveBeenLastCalledWith('org-1', null, expect.any(String), expect.any(String), {live: true});
+        expect(mockUseServiceReservations).toHaveBeenLastCalledWith('org-1', null, expect.any(String), expect.any(String), {keepPrevious: true});
 
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [{...event, ...eventTimes(48)}]}));
         rerender();
         expect(result.current.isGeneralMode).toBe(true);
         expect(result.current.selectedEventId).toBeNull();
-        expect(mockUseServiceReservations).toHaveBeenLastCalledWith('org-1', 'venue-1', expect.any(String), expect.any(String), {live: true});
+        expect(mockUseServiceReservations).toHaveBeenLastCalledWith('org-1', 'venue-1', expect.any(String), expect.any(String), {keepPrevious: true});
 
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [event]}));
         rerender();
@@ -280,7 +279,7 @@ describe('useReservationsPage', () => {
         const {result} = renderHook(() => useReservationsPage(), {wrapper: legacyWrapper});
         expect(result.current.isGeneralMode).toBe(true);
         expect(result.current.selectedEventId).toBeNull();
-        expect(mockUseServiceReservations).toHaveBeenLastCalledWith('org-1', 'venue-1', expect.any(String), expect.any(String), {live: true});
+        expect(mockUseServiceReservations).toHaveBeenLastCalledWith('org-1', 'venue-1', expect.any(String), expect.any(String), {keepPrevious: true});
     });
 
     test('picking a tab drops the event a link asked for and stays until the clock moves on', () => {
@@ -308,7 +307,7 @@ describe('useReservationsPage', () => {
         const {result} = renderHook(() => useReservationsPage(), {wrapper: restaurantWrapper});
         expect(result.current.isGeneralMode).toBe(false);
         expect(result.current.showEventFilter).toBe(true);
-        expect(mockUseServiceReservations).toHaveBeenLastCalledWith('org-1', null, expect.any(String), expect.any(String), {live: true});
+        expect(mockUseServiceReservations).toHaveBeenLastCalledWith('org-1', null, expect.any(String), expect.any(String), {keepPrevious: true});
         act(() => result.current.setSelectedEventId('upcoming'));
         expect(result.current.selectedEventId).toBe('upcoming');
     });
@@ -389,7 +388,7 @@ describe('useReservationsPage', () => {
         mockUseServiceReservations.mockReturnValue(queryResult({data: [tableBooking]}));
         const {result, rerender} = renderHook(() => useReservationsPage(), {wrapper});
 
-        expect(mockUseServiceReservations).toHaveBeenCalledWith('org-1', 'venue-1', expect.any(String), expect.any(String), {live: true});
+        expect(mockUseServiceReservations).toHaveBeenCalledWith('org-1', 'venue-1', expect.any(String), expect.any(String), {keepPrevious: true});
         expect(result.current.stats.pending).toBe(1);
         expect(result.current.searchedData).toEqual([expect.objectContaining({id: 'table-booking', tableId: 'table-1', status: 'pending', bookingType: 'service'})]);
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'active', ...eventTimes()})]}));

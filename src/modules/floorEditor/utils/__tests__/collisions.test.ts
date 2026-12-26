@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import type {DecorElement, Table} from '@/types/firestore';
 import {findCollisions, solidObjects} from '@modules/floorEditor/utils/collisions';
@@ -9,11 +9,11 @@ const table = (id: string, positionX: number, positionY: number, changes: Partia
 const colliding = (...args: Parameters<typeof solidObjects>) => findCollisions(solidObjects(...args)).map(({key}) => key).sort();
 
 describe('overlapping objects', () => {
-    it('reports tables that overlap, but not tables that only touch', () => {
+    test('reports tables that overlap, but not tables that only touch', () => {
         expect(colliding([table('a', 0, 0), table('b', 80, 0), table('c', 150, 0)], [], [])).toEqual(['table:b', 'table:c']);
     });
 
-    it('uses the true outline of round and rotated tables, not their bounding boxes', () => {
+    test('uses the true outline of round and rotated tables, not their bounding boxes', () => {
         const round = {shape: 'round' as const, diameter: 80};
 
         expect(colliding([table('a', 40, 40, round), table('b', 105, 105, round)], [], [])).toEqual([]);
@@ -22,7 +22,7 @@ describe('overlapping objects', () => {
         expect(colliding([table('a', 100, 0, {rotation: 45}), table('b', 130, 60)], [], [])).toEqual(['table:a', 'table:b']);
     });
 
-    it('counts walls and bars as solid, but not doors, chairs or two walls that cross', () => {
+    test('counts walls and bars as solid, but not doors, chairs or two walls that cross', () => {
         const wall = {...makeStructure('wall', 0, 0, 10), id: 'wall', x: 0, y: 40, width: 200, height: 10, rotation: 0};
         const item = (type: DecorElement['type'], x: number): DecorElement => ({id: type, type, x, y: 300, width: 40, height: 40, rotation: 0, locked: false});
 

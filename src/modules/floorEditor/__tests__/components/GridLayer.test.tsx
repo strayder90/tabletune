@@ -9,6 +9,7 @@ import {
     MIN_GRID_STEP,
     drawGridCrosses,
 } from '@modules/floorEditor/utils/gridUtils';
+import GridLayer from '@modules/floorEditor/components/GridLayer';
 
 const gridLayerMocks = vi.hoisted(() => ({
     capturedSceneFunc: {
@@ -24,8 +25,6 @@ vi.mock('react-konva', () => ({
     },
     Rect: 'rect',
 }));
-
-import GridLayer from '@modules/floorEditor/components/GridLayer';
 
 function createMockContext() {
     return {

@@ -61,7 +61,7 @@ function AssignTablePage(): React.JSX.Element {
     const {tables, canvasProps, hasSecondLevel, level, setLevel} = useEventZoneLayout(
         eventFloorMap?.canvasData, venueId, floorMapId, floorMapData, liveTables, reservation?.tableId);
 
-    const {data: eventReservations} = useReservationsByEvent(eventId, organizationId, {refetchInterval: 30_000});
+    const {data: eventReservations} = useReservationsByEvent(eventId, organizationId);
     const existingReservations = useHeldReservations(event, eventReservations);
     const dayToDayHolds = useDayToDayHolds(event);
     const tableStatusOverride = useTableStatusMap(existingReservations, dayToDayHolds);

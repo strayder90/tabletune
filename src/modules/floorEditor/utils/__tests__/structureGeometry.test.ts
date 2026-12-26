@@ -1,9 +1,10 @@
+import {describe, expect, test} from 'vitest';
 import {applyStructureChange, attachToWall, drawWall, dropPosition, makeStructure, moveStructures, wallEndpoints} from '@modules/floorEditor/utils/structureGeometry';
 
 const room = {roomWidth: 600, roomHeight: 400};
 
 describe('floor structure geometry', () => {
-    it('carries doors along with a moved wall and lets a door moved on its own leave it', () => {
+    test('carries doors along with a moved wall and lets a door moved on its own leave it', () => {
         const wall = {...makeStructure('wall', 200, 100, 10), id: 'wall', x: 100, y: 100, width: 200, rotation: 0};
         const door = {...attachToWall({...makeStructure('door', 150, 100, 10), id: 'door', x: 150, y: 100}, [wall])};
 
@@ -14,7 +15,7 @@ describe('floor structure geometry', () => {
         expect(alone.wallId).toBeUndefined();
     });
 
-    it('joins wall centre lines when a whole wall is dropped near another', () => {
+    test('joins wall centre lines when a whole wall is dropped near another', () => {
         const fixed = {...makeStructure('wall', 100, 100, 10), width: 100};
         const moving = {...makeStructure('wall', 300, 300, 10), width: 80, rotation: 90};
         const [joined] = wallEndpoints({...moving, ...dropPosition(moving, {x: 212, y: 111}, [fixed, moving], 10, room)});
@@ -27,25 +28,25 @@ describe('floor structure geometry', () => {
         expect(loose.y).toBeCloseTo(200);
     });
 
-    it('joins endpoints with grid snapping off', () => {
+    test('joins endpoints with grid snapping off', () => {
         const wall = {...makeStructure('wall', 100, 100, 10), width: 100};
 
         expect(drawWall({x: 207, y: 111}, {x: 200, y: 200}, {step: 1, existing: [wall], room})).toMatchObject({x: 206, y: 106, rotation: 90});
     });
 
-    it('keeps walls drawn along or past the edge inside the room', () => {
+    test('keeps walls drawn along or past the edge inside the room', () => {
         expect(drawWall({x: 0, y: 0}, {x: 900, y: 0}, {step: 10, existing: [], room}))
             .toEqual({x: 0, y: 0, width: 600, rotation: 0});
     });
 
-    it('keeps openings centred when a wall gets thicker', () => {
+    test('keeps openings centred when a wall gets thicker', () => {
         const wall = makeStructure('wall', 100, 100, 10);
         const door = attachToWall(makeStructure('door', 120, 100, 10), [wall]);
 
         expect(applyStructureChange([wall, door], wall.id, {height: 32})[1]).toMatchObject({x: 120, y: 110, wallId: wall.id});
     });
 
-    it('drops door settings when the element becomes something else', () => {
+    test('drops door settings when the element becomes something else', () => {
         const door = {...makeStructure('door', 0, 0, 10), hinge: 'right' as const, swing: 'down' as const};
         const [changed] = applyStructureChange([door], door.id, {type: 'window'});
 
@@ -53,7 +54,7 @@ describe('floor structure geometry', () => {
         expect(changed).not.toHaveProperty('swing');
     });
 
-    it('snaps a new wall endpoint to an existing wall and keeps connected openings with a moved wall', () => {
+    test('snaps a new wall endpoint to an existing wall and keeps connected openings with a moved wall', () => {
         const wall = {...makeStructure('wall', 20, 20, 10), width: 100};
         const next = drawWall({x: 118, y: 22}, {x: 118, y: 92}, {step: 10, existing: [wall], room});
 
@@ -70,7 +71,7 @@ describe('floor structure geometry', () => {
         expect(applyStructureChange(independent, door.id, {color: '#cccccc'})[1].rotation).toBe(13.7);
     });
 
-    it('removes a cleared wall reference before saving and leaves unconnected openings detached', () => {
+    test('removes a cleared wall reference before saving and leaves unconnected openings detached', () => {
         const door = {...makeStructure('door', 200, 200, 10), wallId: 'old-wall'};
         const detached = applyStructureChange([door], door.id, {wallId: undefined})[0];
 

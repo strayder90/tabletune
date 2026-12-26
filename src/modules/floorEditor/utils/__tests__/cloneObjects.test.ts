@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import type {DecorElement, Table} from '@/types/firestore';
 import {canvasObjects} from '@modules/floorEditor/utils/canvasTools';
@@ -17,7 +17,7 @@ const source: CanvasClip = {tables: [table], structures: [wall, door], decor: [z
 const room = {step: 20, roomWidth: 600, roomHeight: 600};
 
 describe('copying objects', () => {
-    it('gives copies new IDs while keeping the links between them', () => {
+    test('gives copies new IDs while keeping the links between them', () => {
         const clip = clipObjects(['table:t', 'structure:w', 'structure:d', 'decor:z'], source);
         const copy = cloneObjects(clip, {dx: 20, dy: 20, structures: source.structures, nextLabel: () => 'T9'});
         const [newWall, newDoor] = copy.structures;
@@ -31,7 +31,7 @@ describe('copying objects', () => {
         expect(copy.order[2]).toBe(`table:${created.id}`);
     });
 
-    it('puts copied tables in free space, or leaves them in place when that space is free', () => {
+    test('puts copied tables in free space, or leaves them in place when that space is free', () => {
         const clip = clipObjects(['table:t'], source);
         const blocked = canvasObjects([table, {...table, id: 'right', positionX: 220}], [], []);
 
@@ -39,7 +39,7 @@ describe('copying objects', () => {
         expect(copyOffset(clip, [], {...room, attempt: 0})).toEqual({dx: 0, dy: 0});
     });
 
-    it('looks further away when nothing next to the original is free', () => {
+    test('looks further away when nothing next to the original is free', () => {
         const row = {left: 0, width: 600};
         const offset = copyOffset(clipObjects(['table:t'], source), [{...row, top: 0, height: 380}], {...room, attempt: 1});
 
@@ -48,7 +48,7 @@ describe('copying objects', () => {
         expect(copyOffset(clipObjects(['table:t'], source), [{...row, top: 0, height: 500}], {...room, attempt: 1})).toEqual({dx: 0, dy: 400});
     });
 
-    it('refuses copies that are larger than the floor', () => {
+    test('refuses copies that are larger than the floor', () => {
         expect(copyOffset(clipObjects(['structure:w'], source), [], {...room, roomWidth: 150, attempt: 1})).toBeNull();
     });
 });

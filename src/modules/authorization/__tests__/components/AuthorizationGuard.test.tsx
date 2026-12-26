@@ -3,6 +3,8 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 
+import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
+
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 
 vi.mock('@redux/hooks', () => ({
@@ -23,8 +25,6 @@ vi.mock('react-router-dom', async (importOriginal) => ({
         return <div data-testid='outlet' />;
     },
 }));
-
-import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
 
 function renderGuard(redirectTo?: string): void {
     render(

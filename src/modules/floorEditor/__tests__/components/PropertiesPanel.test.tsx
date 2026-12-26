@@ -2,6 +2,9 @@ import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 
+import PropertiesPanel from '@modules/floorEditor/components/PropertiesPanel';
+import type {Table, TableShape} from '@/types/firestore';
+
 // ── Mock hooks ──
 
 const mockUseTable = vi.fn();
@@ -18,9 +21,6 @@ vi.mock('@/hooks/tables.hooks', () => ({
 vi.mock('@/hooks/floorMaps.hooks', () => ({
     useUpdateFloorMap: (...args: unknown[]) => mockUseUpdateFloorMap(...args),
 }));
-
-import PropertiesPanel from '@modules/floorEditor/components/PropertiesPanel';
-import type {Table, TableShape} from '@/types/firestore';
 
 function createTableData(overrides: Partial<Table> = {}): Table {
     return {

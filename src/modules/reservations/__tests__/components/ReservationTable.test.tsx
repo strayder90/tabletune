@@ -4,6 +4,7 @@ import {describe, expect, test, vi, beforeEach} from 'vitest';
 
 import ReservationTable from '@modules/reservations/components/ReservationTable';
 import type {ReservationDisplayData} from '@modules/reservations/types';
+import type {ReservationStatus} from '@/types/firestore';
 import {formatDateTime} from '@utils/date-utils';
 
 function createMockReservation(overrides: Partial<ReservationDisplayData> = {}): ReservationDisplayData {
@@ -34,7 +35,7 @@ const defaultProps = {
     onSelect: vi.fn(),
 };
 
-function renderComponent(props: Partial<typeof defaultProps> = {}) {
+function renderComponent(props: Partial<React.ComponentProps<typeof ReservationTable>> = {}) {
     return render(<ReservationTable {...defaultProps} {...props} />);
 }
 
@@ -135,7 +136,7 @@ describe('ReservationTable', () => {
 
     test('renders pending status label for unknown status', () => {
         renderComponent({
-            reservations: [createMockReservation({status: 'unknown-status'})],
+            reservations: [createMockReservation({status: 'unknown-status' as string as ReservationStatus})],
         });
 
         // Falls back to pending style label

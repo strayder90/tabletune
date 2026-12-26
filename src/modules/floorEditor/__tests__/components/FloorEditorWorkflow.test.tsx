@@ -3,7 +3,7 @@
  * What a user does on the canvas is played back through the callbacks the canvas receives.
  */
 import {act, createEvent, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import type {DecorElement, FloorMap, StructureElement, Table} from '@/types/firestore';
 import type {FloorCanvasProps} from '@modules/floorEditor/types';
@@ -129,7 +129,7 @@ afterEach(() => {
 });
 
 describe('zones', () => {
-    it('assigns the tables clicked after adding a zone, and selects tables again once that is finished', () => {
+    test('assigns the tables clicked after adding a zone, and selects tables again once that is finished', () => {
         setup();
         openLibrary('Zones and Regions');
         press('Add zone');
@@ -147,7 +147,7 @@ describe('zones', () => {
         expect(canvas().selectedTableId).toBe('a');
     });
 
-    it('stops assigning on Escape and keeps the zone selected', () => {
+    test('stops assigning on Escape and keeps the zone selected', () => {
         setup();
         openLibrary('Zones and Regions');
         press('Add zone');
@@ -159,7 +159,7 @@ describe('zones', () => {
         expect(canvas().selectedDecorId).toBe(decorations()[0].id);
     });
 
-    it('keeps a table in one zone only', () => {
+    test('keeps a table in one zone only', () => {
         setup({decorElements: [zone('terrace', 'Terrace', ['a']), zone('bar', 'Bar area', [])]});
         clickDecor('bar');
         press('Select tables on canvas');
@@ -172,7 +172,7 @@ describe('zones', () => {
         expect(assigned('bar')).toEqual(['b']);
     });
 
-    it('assigns every table inside a rectangle drawn on the floor, and grows it for a table outside', () => {
+    test('assigns every table inside a rectangle drawn on the floor, and grows it for a table outside', () => {
         setup({decorElements: [zone('bar', 'Bar area', [])]});
         clickDecor('bar');
         press('Select tables on canvas');
@@ -184,7 +184,7 @@ describe('zones', () => {
         expect(decorations()[0].width).toBeGreaterThan(300);
     });
 
-    it('refuses a rectangle over another zone, while drawing and after', () => {
+    test('refuses a rectangle over another zone, while drawing and after', () => {
         setup({decorElements: [zone('terrace', 'Terrace', ['b']), zone('bar', 'Bar area', [])]});
         clickDecor('bar');
         press('Select tables on canvas');
@@ -197,7 +197,7 @@ describe('zones', () => {
         expect(assigned('bar')).toEqual([]);
     });
 
-    it('does not grow a drawn zone over another one', () => {
+    test('does not grow a drawn zone over another one', () => {
         mocks.tables = [table('a', 100), table('b', 300), table('c', 500)];
         setup({decorElements: [zone('middle', 'Middle', ['b']), zone('bar', 'Bar area', [])]});
         clickDecor('bar');
@@ -208,7 +208,7 @@ describe('zones', () => {
         expect(assigned('bar')).toEqual(['a']);
     });
 
-    it('hides and shows a zone from the library, but not a locked one', () => {
+    test('hides and shows a zone from the library, but not a locked one', () => {
         setup({decorElements: [zone('terrace', 'Terrace', ['a']), zone('bar', 'Bar area', [], {locked: true})]});
         openLibrary('Zones and Regions');
         press('Hide Terrace');
@@ -220,14 +220,14 @@ describe('zones', () => {
         expect(canvas().selectedDecorId).toBe('terrace');
     });
 
-    it('finds zones by name in the library', () => {
+    test('finds zones by name in the library', () => {
         setup({decorElements: [zone('terrace', 'Terrace', []), zone('bar', 'Bar area', [])]});
         fireEvent.change(screen.getByLabelText('Search elements'), {target: {value: 'terr'}});
         expect(button('Hide Terrace')).toBeInTheDocument();
         expect(screen.queryByRole('button', {name: 'Hide Bar area'})).not.toBeInTheDocument();
     });
 
-    it('changes how a zone looks, and goes back to the default name when the name is cleared', () => {
+    test('changes how a zone looks, and goes back to the default name when the name is cleared', () => {
         setup({decorElements: [zone('bar', 'Bar area', [])]});
         clickDecor('bar');
         type('Area name', '  ');
@@ -241,7 +241,7 @@ describe('zones', () => {
         expect(screen.getByLabelText('Font size')).toHaveValue(20);
     });
 
-    it('searches the table list of a zone', () => {
+    test('searches the table list of a zone', () => {
         setup({decorElements: [zone('bar', 'Bar area', [])]});
         clickDecor('bar');
         press('Select tables from list');
@@ -251,7 +251,7 @@ describe('zones', () => {
 });
 
 describe('objects from the library', () => {
-    it('drops each kind of object where the mouse is released', () => {
+    test('drops each kind of object where the mouse is released', () => {
         setup();
         openLibrary('Tables and Seating');
         openLibrary('Structure');
@@ -266,7 +266,7 @@ describe('objects from the library', () => {
         expect(canvas().selectedTableId).toBe(tables()[2].id);
     });
 
-    it('ignores a file dragged in from outside the app', () => {
+    test('ignores a file dragged in from outside the app', () => {
         setup();
         const dataTransfer = {types: ['Files'], getData: () => ''};
 
@@ -276,7 +276,7 @@ describe('objects from the library', () => {
         expect(decorations()).toEqual([]);
     });
 
-    it('names shapes that show text', () => {
+    test('names shapes that show text', () => {
         setup();
         openLibrary('Basic Shapes');
         press('Place Text label');
@@ -287,7 +287,7 @@ describe('objects from the library', () => {
         expect(screen.getByLabelText('Label text')).toHaveValue('N');
     });
 
-    it('does not place an object that is larger than the floor', () => {
+    test('does not place an object that is larger than the floor', () => {
         setup({canvasWidth: 100, canvasHeight: 100});
         openLibrary('Venue Features');
         press('Place Swimming pool');
@@ -295,7 +295,7 @@ describe('objects from the library', () => {
         expect(decorations()).toEqual([]);
     });
 
-    it('stops at the largest number of tables a floor may hold', () => {
+    test('stops at the largest number of tables a floor may hold', () => {
         mocks.tables = Array.from({length: MAX_TABLES}, (_, index) => table('t' + index, 0));
         setup();
         openLibrary('Tables and Seating');
@@ -304,7 +304,7 @@ describe('objects from the library', () => {
         expect(tables()).toHaveLength(MAX_TABLES);
     });
 
-    it('asks to choose a place when there is no room near the middle', () => {
+    test('asks to choose a place when there is no room near the middle', () => {
         mocks.tables = [table('a', 0, 0, {width: 120, height: 120})];
         setup({canvasWidth: 120, canvasHeight: 120});
         openLibrary('Tables and Seating');
@@ -313,7 +313,7 @@ describe('objects from the library', () => {
         expect(tables()).toHaveLength(1);
     });
 
-    it('adds nothing while a preview is open', () => {
+    test('adds nothing while a preview is open', () => {
         setup();
         press('Toggle preview');
         fireEvent.drop(screen.getByTestId('canvas'), {dataTransfer: {types: [], getData: () => 'chair'}});
@@ -324,7 +324,7 @@ describe('objects from the library', () => {
 });
 
 describe('object properties', () => {
-    it('moves and resizes by typing, and restores a value that is not possible', () => {
+    test('moves and resizes by typing, and restores a value that is not possible', () => {
         setup({decorElements: [decor('sofa')]});
         clickDecor('sofa');
         type('X', '200');
@@ -336,7 +336,7 @@ describe('object properties', () => {
         expect(decorations()[0].rotation).toBe(45);
     });
 
-    it('keeps an object on the floor when it is turned or placed over the edge', () => {
+    test('keeps an object on the floor when it is turned or placed over the edge', () => {
         setup({decorElements: [decor('sofa', {width: 800, height: 60, x: 50, y: 0})], canvasHeight: 500});
         clickDecor('sofa');
         type('Rotation', '90');
@@ -347,7 +347,7 @@ describe('object properties', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
-    it('keeps a circle round, whichever side is changed', () => {
+    test('keeps a circle round, whichever side is changed', () => {
         setup({decorElements: [decor('shapeCircle')]});
         clickDecor('shapeCircle');
         act(() => canvas().onDecorChange?.('shapeCircle', {width: 90}));
@@ -356,7 +356,7 @@ describe('object properties', () => {
         expect(decorations()[0]).toMatchObject({width: 40, height: 40});
     });
 
-    it('protects a locked object until it is unlocked', () => {
+    test('protects a locked object until it is unlocked', () => {
         setup({decorElements: [decor('sofa')]});
         clickDecor('sofa');
         press('Lock');
@@ -373,7 +373,7 @@ describe('object properties', () => {
         expect(canvas().selectedDecorId).toBeNull();
     });
 
-    it('styles a shape', async () => {
+    test('styles a shape', async () => {
         setup({decorElements: [decor('shapeRectangle'), decor('shapePolygon')]});
         clickDecor('shapeRectangle');
         type('Border thickness', '4');
@@ -390,7 +390,7 @@ describe('object properties', () => {
 });
 
 describe('walls and doors', () => {
-    it('draws a wall between two points and then lets go of the tool', () => {
+    test('draws a wall between two points and then lets go of the tool', () => {
         setup();
         openLibrary('Structure');
         press('Draw wall');
@@ -402,7 +402,7 @@ describe('walls and doors', () => {
         expect(canvas().drawStructureType).toBeNull();
     });
 
-    it('adds no wall for a click without a drag, or when drawing is cancelled', () => {
+    test('adds no wall for a click without a drag, or when drawing is cancelled', () => {
         setup();
         openLibrary('Structure');
         press('Draw wall');
@@ -413,7 +413,7 @@ describe('walls and doors', () => {
         expect(canvas().drawStructureType).toBeNull();
     });
 
-    it('turns a door around and protects it once locked', () => {
+    test('turns a door around and protects it once locked', () => {
         setup({structureElements: [wall('w', 100, 500), {...wall('d', 150, 500), type: 'door', width: 60}]});
         clickStructure('d');
         press('Flip hinge');
@@ -429,7 +429,7 @@ describe('walls and doors', () => {
         expect(structures()).toHaveLength(2);
     });
 
-    it('frees the doors of a wall that is deleted', () => {
+    test('frees the doors of a wall that is deleted', () => {
         setup({structureElements: [wall('w', 100, 500), {...wall('d', 150, 500), type: 'door', width: 60, wallId: 'w'}]});
         clickStructure('w');
         press('Delete');
@@ -443,7 +443,7 @@ describe('walls and doors', () => {
 });
 
 describe('tools', () => {
-    it('measures between two points, starts over with a third, and clears', () => {
+    test('measures between two points, starts over with a third, and clears', () => {
         setup();
         openLibrary('Tools');
         press('Measure');
@@ -458,7 +458,7 @@ describe('tools', () => {
         expect(canvas().measureMode).toBe(false);
     });
 
-    it('collects objects by tapping them, then aligns and locks them together', () => {
+    test('collects objects by tapping them, then aligns and locks them together', () => {
         mocks.tables = [table('a', 100, 100), table('b', 300, 160)];
         setup({decorElements: [decor('chair')]});
         openLibrary('Tools');
@@ -476,7 +476,7 @@ describe('tools', () => {
         expect(canvas().multiSelectedKeys).toEqual([]);
     });
 
-    it('spreads three tables evenly', () => {
+    test('spreads three tables evenly', () => {
         mocks.tables = [table('a', 100), table('b', 200), table('c', 500)];
         setup();
         fireEvent.keyDown(document.body, {key: 'a', ctrlKey: true});
@@ -485,7 +485,7 @@ describe('tools', () => {
         expect(tables().map(({positionX}) => positionX)).toEqual([100, 300, 500]);
     });
 
-    it('drags a group from any of its members', () => {
+    test('drags a group from any of its members', () => {
         setup();
         fireEvent.keyDown(document.body, {key: 'a', ctrlKey: true});
         press('Group');
@@ -496,7 +496,7 @@ describe('tools', () => {
         expect(tables().map(({positionX}) => positionX)).toEqual([140, 340]);
     });
 
-    it('adds to the selection with a second rectangle while Shift is held', () => {
+    test('adds to the selection with a second rectangle while Shift is held', () => {
         setup();
         clickTable('a');
         fireEvent.pointerDown(screen.getByTestId('canvas'), {shiftKey: true});
@@ -506,7 +506,7 @@ describe('tools', () => {
         expect(canvas().multiSelectedKeys).toEqual(['table:a', 'table:b']);
     });
 
-    it('places objects freely when snapping is off', () => {
+    test('places objects freely when snapping is off', () => {
         setup();
         openLibrary('Tools');
         fireEvent.click(within(screen.getByTestId('sidebar-section-tools')).getByRole('switch', {name: 'Snap to grid'}));
@@ -522,14 +522,14 @@ describe('several objects at once', () => {
         fireEvent.keyDown(document.body, {key: 'a', ctrlKey: true});
     });
 
-    it('locks them together', () => {
+    test('locks them together', () => {
         press('Lock');
         expect(canvas().lockedTableIds).toEqual(['a', 'b']);
         expect(decorations()[0].locked).toBe(true);
         expect(canvas().multiSelectedKeys).toBeUndefined();
     });
 
-    it('deletes them, and brings them back from the history', () => {
+    test('deletes them, and brings them back from the history', () => {
         press('Delete');
         expect(tables()).toEqual([]);
         press('History');
@@ -538,7 +538,7 @@ describe('several objects at once', () => {
         expect(tables()).toHaveLength(2);
     });
 
-    it('selects from the layer list, one at a time or several with Shift', () => {
+    test('selects from the layer list, one at a time or several with Shift', () => {
         press('Layers');
         const list = within(screen.getByRole('list', {name: 'Layers, front to back'}));
 
@@ -548,7 +548,7 @@ describe('several objects at once', () => {
         expect(canvas().multiSelectedKeys).toEqual(['decor:chair', 'table:a']);
     });
 
-    it('reorders layers by dragging one onto another', () => {
+    test('reorders layers by dragging one onto another', () => {
         press('Layers');
         const items = () => within(screen.getByRole('list', {name: 'Layers, front to back'})).getAllByRole('listitem');
         const names = () => items().map((item) => item.textContent);
@@ -562,7 +562,7 @@ describe('several objects at once', () => {
 });
 
 describe('saving, exporting and leaving', () => {
-    it('saves the difference, and shows why a save failed without losing the changes', async () => {
+    test('saves the difference, and shows why a save failed without losing the changes', async () => {
         mocks.save.mockRejectedValueOnce(new Error('No connection'));
         setup();
         type('Floor Name', 'Garden');
@@ -574,14 +574,14 @@ describe('saving, exporting and leaving', () => {
             expect.objectContaining({floor: expect.objectContaining({name: 'Garden'})}));
     });
 
-    it('restores the saved floor when changes are discarded', () => {
+    test('restores the saved floor when changes are discarded', () => {
         setup();
         type('Floor Name', 'Garden');
         press('Discard');
         expect(screen.getByLabelText('Floor Name')).toHaveValue('Main');
     });
 
-    it('leaves without a question when nothing changed', () => {
+    test('leaves without a question when nothing changed', () => {
         const onExit = vi.fn();
 
         setup({}, {onExit});
@@ -589,7 +589,7 @@ describe('saving, exporting and leaving', () => {
         expect(onExit).toHaveBeenCalledOnce();
     });
 
-    it('stays when the question about unsaved changes is closed', () => {
+    test('stays when the question about unsaved changes is closed', () => {
         const onExit = vi.fn();
 
         setup({}, {onExit});
@@ -599,7 +599,7 @@ describe('saving, exporting and leaving', () => {
         expect(onExit).not.toHaveBeenCalled();
     });
 
-    it('downloads both floors in one PDF', async () => {
+    test('downloads both floors in one PDF', async () => {
         mocks.floorPdf.mockResolvedValue('pdf');
         mocks.tables = [table('a', 100), table('up', 100, 100, {level: 2})];
         setup({secondLevel: {canvasWidth: 900, canvasHeight: 900, gridStep: 20, backgroundColor: '#333333'}});
@@ -609,7 +609,7 @@ describe('saving, exporting and leaving', () => {
         expect(mocks.floorPdf.mock.calls[0][0].map(({title}: {title: string}) => title)).toEqual(['Main – Floor 1', 'Main – Floor 2']);
     });
 
-    it('says why a picture could not be made', async () => {
+    test('says why a picture could not be made', async () => {
         mocks.floorPng.mockRejectedValue(new Error('Canvas is too large'));
         setup();
         press('Floor menu');
@@ -618,7 +618,7 @@ describe('saving, exporting and leaving', () => {
         expect(mocks.downloadFile).not.toHaveBeenCalled();
     });
 
-    it('gives up on a picture that never finishes drawing', async () => {
+    test('gives up on a picture that never finishes drawing', async () => {
         vi.useFakeTimers();
 
         try {
@@ -633,7 +633,7 @@ describe('saving, exporting and leaving', () => {
         }
     });
 
-    it('reports a floor file that could not be downloaded', () => {
+    test('reports a floor file that could not be downloaded', () => {
         mocks.downloadFile.mockImplementation(() => {throw new Error('Downloads are blocked');});
         setup();
         press('Floor menu');
@@ -643,7 +643,7 @@ describe('saving, exporting and leaving', () => {
 });
 
 describe('access and small screens', () => {
-    it('blocks editing when the tables cannot be loaded', () => {
+    test('blocks editing when the tables cannot be loaded', () => {
         mocks.tablesFailed = true;
         setup();
         expect(alert()).toHaveTextContent('Unable to load tables');
@@ -653,7 +653,7 @@ describe('access and small screens', () => {
         expect(canvas().interactive).toBe(false);
     });
 
-    it('lets a role without floor rights move tables but not the furniture', () => {
+    test('lets a role without floor rights move tables but not the furniture', () => {
         mocks.bits = new Set(['tables:4']);
         setup({decorElements: [decor('chair')]});
         expect(canvas().interactive).toBe(true);
@@ -665,7 +665,7 @@ describe('access and small screens', () => {
         expect(button('A')).toBeEnabled();
     });
 
-    it('shows one side panel at a time on a small screen', () => {
+    test('shows one side panel at a time on a small screen', () => {
         useScreen((query) => query === '(max-width: 979px)');
         setup({decorElements: [decor('chair')], structureElements: [wall('w', 100, 500)]});
         const open = () => [button(/library/).getAttribute('aria-pressed'), button('Toggle properties').getAttribute('aria-pressed')];

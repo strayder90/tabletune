@@ -4,6 +4,8 @@ import {fireEvent, render, screen, within} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
+import VenueFloorEditorPage from '@modules/floorEditor/pages/VenueFloorEditorPage';
+
 // Dynamic mock for useMediaQuery
 const mockUseMediaQuery = vi.fn().mockReturnValue(false);
 
@@ -35,8 +37,6 @@ const mockTablesLoading = vi.fn().mockReturnValue(false);
 vi.mock('@/hooks/tables.hooks', () => ({
     useTablesByFloorMap: () => ({isLoading: mockTablesLoading()}),
 }));
-
-import VenueFloorEditorPage from '@modules/floorEditor/pages/VenueFloorEditorPage';
 
 function renderAtRoute(route: string) {
     const queryClient = new QueryClient({defaultOptions: {queries: {retry: false}}});

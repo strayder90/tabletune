@@ -2,12 +2,12 @@ import {fireEvent, render, screen} from '@testing-library/react';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {MemoryRouter} from 'react-router-dom';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import ScheduleToolbar from '@modules/reservations/schedule/components/ScheduleToolbar';
 
 describe('ScheduleToolbar', () => {
-    it('navigates views and dates and opens filters', () => {
+    test('navigates views and dates and opens filters', () => {
         const onView = vi.fn();
         const onShift = vi.fn();
         const onToday = vi.fn();
@@ -31,7 +31,7 @@ describe('ScheduleToolbar', () => {
         expect(screen.queryByLabelText('Table')).not.toBeInTheDocument();
     });
 
-    it('offers table statuses and clears filters', () => {
+    test('offers table statuses and clears filters', () => {
         const onFilters = vi.fn();
         render(<LocalizationProvider dateAdapter={AdapterDayjs}>
             <ScheduleToolbar view='day' date='2026-06-10' filters={{status: 'reserved'}} canCreate={false}

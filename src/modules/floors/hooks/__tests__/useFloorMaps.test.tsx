@@ -5,6 +5,7 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
 import type {FloorMap, FloorMapUsageEvent} from '@/types/firestore';
 import {floorMapKeys} from '@/hooks/queryKeys';
+import {useFloorMaps} from '@modules/floors/hooks/useFloorMaps';
 
 // ── Mocks ──
 const {mockDuplicateMutate, mockCreateMutate, mockUpdateMutate, mockSetActiveMutate, mockDeleteMutate} = vi.hoisted(() => ({
@@ -104,8 +105,6 @@ vi.mock('@/services/floorMaps', () => ({
     getFloorMapUsage: mockGetFloorMapUsage,
 }));
 
-import {useFloorMaps} from '@modules/floors/hooks/useFloorMaps';
-
 const mockFloorMap: FloorMap = {
     id: 'map-1',
     venueId: 'venue-1',
@@ -115,6 +114,7 @@ const mockFloorMap: FloorMap = {
     canvasWidth: 1200,
     canvasHeight: 800,
     gridStep: 24,
+    backgroundColor: '#000000',
     createdAt: '2026-06-18T10:00:00Z',
     updatedAt: '2026-06-18T10:00:00Z',
 };

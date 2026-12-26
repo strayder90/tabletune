@@ -1,7 +1,5 @@
 # TanStack Query Hooks — Reference
 
-> Last verified: 2026-08-11
-
 > All hooks for tables and floor maps, their signatures, query keys, invalidation behavior, and usage examples.
 > Layer: Components → TanStack Query Hooks → Service Functions → Firebase SDK
 
@@ -41,6 +39,24 @@ floorMapKeys
 │   └── active(venueId)              ['floor_maps', 'venue', venueId, 'active']
 └── detail(mapId)                    ['floor_maps', mapId]
 ```
+
+### Live Reads (`useLiveQuery`)
+
+`useLiveQuery({queryKey, read, watch, enabled, select, placeholderData})` in `src/hooks/liveQuery.ts` is `useQuery` plus
+one Firestore listener per query key. The listener's values go into the query cache, so every viewer of that key sees a
+change by anybody at once. `read` is the `get*` service function and `watch` the matching `watch*` one beside it;
+`src/services/liveReads.ts` is the only place that uses `onSnapshot`.
+
+- Snapshots from Firestore's memory (`fromCache`) are skipped, so a lost connection does not empty a view.
+- A listener stays for 60 seconds after its last viewer leaves.
+- After a refusal the plain `read` is used, and listening starts again after 30 seconds.
+- `closeLiveQueries` stops all listeners when the signed-in user changes (`AuthStateBootstrap`).
+
+**Live:** `useTablesByVenue`, `useTablesByFloorMap`, `useFloorMap`, `useFloorMapsByVenue`, `useActiveFloorMap`,
+`useEvent`, `useEventsByVenue`, `useReservation`, `useReservationsByEvent`, `useReservationsByEvents`,
+`useServiceReservations`, `useScheduleReservations`.
+**Not live:** guests (a new booking still brings its guest's name), users, roles, venues, activity logs, analytics
+(`useReservationsByVenue`) and the immutable `eventFloorMaps`.
 
 ### Invalidation Rules
 
@@ -123,31 +139,31 @@ const {data: freeTables} = useTablesByVenue(venueId, 'free');
 
 ---
 
-### `useTablesByFloorMap(floorMapId, options?)`
+### `useTablesByFloorMap(venueId, floorMapId)`
 
-Fetches all tables assigned to a specific floor map.
+Fetches all tables assigned to a specific floor map. Live.
 
 ```typescript
 type UseTablesByFloorMap = (
-    floorMapId: string | undefined | null,
-    options?: {refetchInterval?: number}
+    venueId: string | undefined | null,
+    floorMapId: string | undefined | null
 ) => UseQueryResult<Table[], FirestoreServiceError>;
 ```
 
 | Param        | Type                          | Description                                    |
 |--------------|-------------------------------|------------------------------------------------|
+| `venueId`    | `string \| undefined \| null` | The venue ID. Hook is disabled when falsy.     |
 | `floorMapId` | `string \| undefined \| null` | The floor map ID. Hook is disabled when falsy. |
-| `options`    | `{refetchInterval?: number}` (optional) | Opt-in polling interval (ms), passed through to `useQuery`. Enables polling for live views (e.g. the dashboard's 30s poll via `DASHBOARD_POLL_INTERVAL_MS`). Omit for default behavior (no polling). |
 
 **Returns:** `Table[]` — empty array when no tables on this map.
 
-**Query key:** `tableKeys.byFloorMap(floorMapId)` → `['tables', 'floorMap', floorMapId]`
+**Query key:** `tableKeys.byFloorMap(venueId, floorMapId)` → `['tables', 'venue', venueId, 'floorMap', floorMapId]`
 
 **Example (canvas integration):**
 
 ```tsx
 // Inside TableLayer component
-const {data: tables, isLoading, error} = useTablesByFloorMap(floorMapId);
+const {data: tables, isLoading, error} = useTablesByFloorMap(venueId, floorMapId);
 
 if (!floorMapId) return null;               // No map selected
 if (isLoading) return null;                  // No flash, tables appear on arrival
@@ -271,25 +287,23 @@ const deleteTable = useDeleteTable();
 
 ## 3. Floor Map Hooks
 
-### `useFloorMap(mapId, options?)`
+### `useFloorMap(mapId)`
 
-Fetches a single floor map by document ID.
+Fetches a single floor map by document ID. Live.
 
 ```typescript
 type UseFloorMap = (
-    mapId: string | undefined | null,
-    options?: {refetchInterval?: number}
+    mapId: string | undefined | null
 ) => UseQueryResult<FloorMap | null, FirestoreServiceError>;
 ```
 
-| Param    | Type                          | Description                                             |
-|----------|-------------------------------|---------------------------------------------------------|
-| `mapId`  | `string \| undefined \| null` | The floor map document ID. Hook is disabled when falsy. |
-| `options` | `{refetchInterval?: number}` (optional) | Opt-in polling interval (ms), passed through to `useQuery`. Enables polling for live views (e.g. the dashboard's 30s poll via `DASHBOARD_POLL_INTERVAL_MS`). Omit for default behavior (no polling). |
+| Param   | Type                          | Description                                             |
+|---------|-------------------------------|---------------------------------------------------------|
+| `mapId` | `string \| undefined \| null` | The floor map document ID. Hook is disabled when falsy. |
 
 **Returns:** `FloorMap | null` — null when document doesn't exist.
 
-**Query key:** `floorMapKeys.detail(mapId)` → `['floor_maps', mapId]`
+**Query key:** `floorMapKeys.detail(mapId)` → `['floorMaps', mapId]`
 
 ---
 
@@ -458,7 +472,7 @@ class FirestoreServiceError extends Error {
 Pattern for handling errors in components:
 
 ```tsx
-const {data, error, isLoading} = useTablesByFloorMap(mapId);
+const {data, error, isLoading} = useTablesByFloorMap(venueId, mapId);
 
 if (error) {
     return (
@@ -508,11 +522,11 @@ Defaults from `src/utils/react-query/queryClient.ts`:
 |------------------------|----------|-----------------------|--------------------|
 | `useTable`             | Query    | `tableId`             | `Table \| null`    |
 | `useTablesByVenue`     | Query    | `venueId, status?`    | `Table[]`          |
-| `useTablesByFloorMap`  | Query    | `floorMapId, options?` | `Table[]`          |
+| `useTablesByFloorMap`  | Query    | `venueId, floorMapId` | `Table[]`          |
 | `useCreateTable`       | Mutation | `CreateTableInput`     | `string` (new ID)  |
 | `useUpdateTable`       | Mutation | `{tableId, data}`      | `void`             |
 | `useDeleteTable`       | Mutation | `{tableId}`            | `void`             |
-| `useFloorMap`          | Query    | `mapId, options?`      | `FloorMap \| null` |
+| `useFloorMap`          | Query    | `mapId`               | `FloorMap \| null` |
 | `useFloorMapsByVenue`  | Query    | `venueId`             | `FloorMap[]`       |
 | `useActiveFloorMap`    | Query    | `venueId`             | `FloorMap \| null` |
 | `useCreateFloorMap`    | Mutation | `CreateFloorMapInput` | `string` (new ID)  |

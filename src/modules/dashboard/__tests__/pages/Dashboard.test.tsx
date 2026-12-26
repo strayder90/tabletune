@@ -5,6 +5,12 @@ import {MemoryRouter} from 'react-router-dom';
 
 // eslint-disable-next-line import/order
 import {ThemeProvider} from '@utils/mui';
+import type {DashboardMetricCard, UseDashboardOverviewResult} from '@modules/dashboard/types';
+import {DASHBOARD_TICK_MS} from '@modules/dashboard/utils/dashboardOverview';
+import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import {eventTimes} from '@/testing/eventTimes';
+import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
+import Dashboard from '@modules/dashboard/pages/Dashboard';
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseDashboardActions = vi.hoisted(() => vi.fn());
@@ -88,13 +94,6 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
         );
     },
 }));
-
-import type {DashboardMetricCard, UseDashboardOverviewResult} from '@modules/dashboard/types';
-import {DASHBOARD_POLL_INTERVAL_MS} from '@modules/dashboard/utils/dashboardOverview';
-import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import {eventTimes} from '@/testing/eventTimes';
-import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
-import Dashboard from '@modules/dashboard/pages/Dashboard';
 
 function DrawerStateObserver(): React.JSX.Element {
     const {isDrawerOpen} = useDrawer();
@@ -1111,7 +1110,7 @@ describe('Dashboard', () => {
             expect(screen.getByText('1m ago')).toBeInTheDocument();
 
             act(() => {
-                vi.advanceTimersByTime(DASHBOARD_POLL_INTERVAL_MS);
+                vi.advanceTimersByTime(DASHBOARD_TICK_MS);
             });
 
             // 120s old → 2m ago (relative time re-evaluated on the tick)
@@ -1130,7 +1129,7 @@ describe('Dashboard', () => {
             renderDashboard();
 
             // Empty state — no feed card rendered, so the 30s tick must not be scheduled
-            expect(setIntervalSpy).not.toHaveBeenCalledWith(expect.any(Function), DASHBOARD_POLL_INTERVAL_MS);
+            expect(setIntervalSpy).not.toHaveBeenCalledWith(expect.any(Function), DASHBOARD_TICK_MS);
 
             act(() => {
                 vi.advanceTimersByTime(60_000);

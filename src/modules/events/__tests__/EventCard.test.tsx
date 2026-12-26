@@ -30,6 +30,7 @@ const mockEvent: EventDisplayData = {
     guestsTotal: 200,
     guestsWaiting: 12,
     hasFloorMap: false,
+    floorMapName: '',
     isActive: false,
     isPast: false,
 };
@@ -50,6 +51,7 @@ const mockEventDraft: EventDisplayData = {
     guestsTotal: 80,
     guestsWaiting: 0,
     hasFloorMap: true,
+    floorMapName: '',
     isActive: false,
     isPast: false,
 };
@@ -70,6 +72,7 @@ const mockEventCancelled: EventDisplayData = {
     guestsTotal: 50,
     guestsWaiting: 0,
     hasFloorMap: false,
+    floorMapName: '',
     isActive: false,
     isPast: false,
 };

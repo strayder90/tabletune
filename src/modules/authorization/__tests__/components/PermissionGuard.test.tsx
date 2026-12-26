@@ -10,7 +10,7 @@ import {store} from '@redux/store';
 import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
 import {PermissionAction} from '@/utils/permission';
 import type {PermissionExpression} from '@/utils/permission';
-import type {UserRole} from '@/types/firestore';
+import type {PermissionGuardProps} from '@modules/authorization/types';
 
 const mockUsePermissionGate = vi.hoisted(() => vi.fn());
 
@@ -18,16 +18,7 @@ vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: mockUsePermissionGate,
 }));
 
-type GuardProps = {
-    resource?: Parameters<typeof renderGuard>[0]['resource'];
-    action?: number;
-    capability?: string;
-    any?: PermissionExpression[];
-    roles?: UserRole[];
-    redirectTo?: string;
-};
-
-function renderGuard(props: GuardProps, initialEntries: string[] = ['/protected']) {
+function renderGuard(props: PermissionGuardProps, initialEntries: string[] = ['/protected']) {
     return render(
         <Provider store={store}>
             <MemoryRouter initialEntries={initialEntries}>

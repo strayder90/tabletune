@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import type {Table} from '@/types/firestore';
 import {canvasObjects, groupTranslation, layoutPositions, type CanvasObject} from '../canvasTools';
@@ -10,7 +10,7 @@ const objects: CanvasObject[] = [
 ];
 
 describe('canvas tools', () => {
-    it('uses the visible bounds of rotated objects and the center anchor of round tables', () => {
+    test('uses the visible bounds of rotated objects and the center anchor of round tables', () => {
         const table = {id: 'a', shape: 'round', capacity: 4, diameter: 40, positionX: 50, positionY: 60} as Table;
         const result = canvasObjects([table], [], [{id: 'b', type: 'shapeRectangle', x: 50, y: 20,
             width: 20, height: 10, rotation: 90, locked: false}]);
@@ -20,7 +20,7 @@ describe('canvas tools', () => {
         expect(result[1].width).toBeCloseTo(10);
     });
 
-    it('aligns edges and distributes equal gaps while preserving spatial order', () => {
+    test('aligns edges and distributes equal gaps while preserving spatial order', () => {
         expect(layoutPositions(objects, 'left', 200, 200).map(({left}) => left)).toEqual([10, 10, 10]);
         const distributed = layoutPositions(objects, 'horizontal', 200, 200);
 
@@ -28,7 +28,7 @@ describe('canvas tools', () => {
         expect(layoutPositions(objects.slice(0, 2), 'vertical', 200, 200)).toEqual([]);
     });
 
-    it('clamps a group movement as a unit at the floor boundary', () => {
+    test('clamps a group movement as a unit at the floor boundary', () => {
         expect(groupTranslation(objects, 100, -50, 120, 100)).toEqual({dx: 10, dy: -10});
     });
 });

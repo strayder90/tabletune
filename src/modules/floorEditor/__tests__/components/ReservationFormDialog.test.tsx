@@ -2,6 +2,16 @@ import React from 'react';
 import {beforeEach, afterEach, describe, expect, test, vi} from 'vitest';
 import {act, render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import dayjs from 'dayjs';
+import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
+import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
+
+import {ThemeProvider} from '@utils/mui';
+import type {Event, GuestProfile, Reservation} from '@/types/firestore';
+import type {GatedProps} from '@modules/floorEditor/__tests__/types';
+import {SLOW_SAVE_MS} from '@/hooks/useLeavableSave';
+import {PermissionAction} from '@/utils/permission';
+import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
+import type {ReservationFormDialogProps} from '@modules/floorEditor/types';
 
 // ── Mocks (hoisted before vi.mock) ──
 
@@ -80,17 +90,6 @@ vi.mock('@/hooks/permissions.hooks', () => ({
         hasCapability: () => true,
     }),
 }));
-
-import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
-import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
-import {ThemeProvider} from '@utils/mui';
-
-import type {Event, GuestProfile, Reservation} from '@/types/firestore';
-import type {GatedProps} from '@modules/floorEditor/__tests__/types';
-import {SLOW_SAVE_MS} from '@/hooks/useLeavableSave';
-import {PermissionAction} from '@/utils/permission';
-import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
-import type {ReservationFormDialogProps} from '@modules/floorEditor/types';
 
 // ── Fixtures ──
 
@@ -357,7 +356,7 @@ describe('ReservationFormDialog', () => {
     // ── Seating a guest who is already booked for the event ──
 
     describe('add scheduled reservation', () => {
-        const waitingGuest = {...existingReservation, id: 'res-wait', tableId: null, status: 'waiting', tag: 'vip', notes: 'Window'} as Reservation;
+        const waitingGuest: Reservation = {...existingReservation, id: 'res-wait', tableId: null, status: 'waiting', tag: 'VIP', notes: 'Window'};
         const switchName = /Add scheduled reservation/;
         const openAdd = () => renderDialog({existingReservation: undefined});
         const offer = (...data: Reservation[]) => mockUseReservationsByEvent.mockReturnValue({data});
@@ -420,7 +419,7 @@ describe('ReservationFormDialog', () => {
             expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith({
                 reservationId: 'res-wait',
                 data: {tableId: 'table-001', status: 'confirmed', guestsCount: 4, notes: 'Window', date: '2026-06-01', time: '19:30',
-                    reservedBy: 'staff-001', tag: 'vip'},
+                    reservedBy: 'staff-001', tag: 'VIP'},
                 assignScheduled: {organizationId: 'org-001', venueId: 'venue-001', eventId: 'event-001'},
             });
             expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({guestId: 'guest-001', data: {phoneNumber: '+1-555-0199', email: ''}});
@@ -521,6 +520,19 @@ describe('ReservationFormDialog', () => {
         expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
         expect(screen.getByText('T1')).toBeInTheDocument();
         expect(screen.getByText('Reserved')).toBeInTheDocument();
+    });
+
+    test('keeps what is being typed when a colleague changes the same booking, and starts over for another one', async () => {
+        const {rerender} = renderDialog();
+        const guests = () => screen.getByLabelText(/Guests/);
+
+        fireEvent.change(guests(), {target: {value: '7'}});
+        rerender(renderDialogJsx({existingReservation: {...existingReservation, guestsCount: 3, notes: 'Birthday'}}));
+        expect(await screen.findByDisplayValue('Birthday')).toBeInTheDocument();
+        expect(guests()).toHaveValue(7);
+
+        rerender(renderDialogJsx({existingReservation: {...existingReservation, id: 'another', guestsCount: 5}}));
+        await waitFor(() => expect(guests()).toHaveValue(5));
     });
 
     test('edit mode Free detaches to waiting list, carrying same-submit field edits (move hook called, updateReservation NOT called)', async () => {

@@ -3,7 +3,7 @@
 How floor plans are drawn and edited today. The canvas is shared by the venue editor, the event floor, the restaurant
 floor and the table maps, so a visual change shows on all of them. Code: `src/modules/floorEditor/`.
 
-The editor uses `react-konva` to draw a grid and table shapes alongside a library and properties panel. The venue editor edits live `floorMaps` and `tables` documents. Event floor views show the live floor too; only older events have a stored copy (snapshot) of their own. Table status is derived from reservations and refreshed by polling.
+The editor uses `react-konva` to draw a grid and table shapes alongside a library and properties panel. The venue editor edits live `floorMaps` and `tables` documents. Event floor views show the live floor too; only older events have a stored copy (snapshot) of their own. Table status is derived from reservations and follows them live.
 
 ```mermaid
 flowchart LR
@@ -218,7 +218,7 @@ where an operational view resolves the original floor.
 
 - `createEventWithSnapshot`, which nothing calls at the moment, serializes canvas metadata and table geometry into `canvasData`; `originalFloorMapVersion` uses `Date.now()`, not a version counter.
 - Stored snapshots are immutable (`update: false` in rules).
-- "Real-time" status is opt-in 30-second polling, not `onSnapshot`.
+- Tables, floor maps and reservations are [live reads](tanstack-query-hooks.md#live-reads-uselivequery). Floor edits reach others when the editor saves, not while dragging. When two people edit one floor, the last save wins for the same part.
 - The venue editor supports table placement, drag, resize and rotation handles, numeric properties, snapping, preview, zones, multi-select, groups, locks, layers and keyboard shortcuts.
 - **JSON** import and export use a versioned TableTune file. Export validates the file before download. Import accepts versions 1 and 2, checks size (1 MB), geometry, unique labels and grid density, and says where a damaged file is wrong or that it needs a newer app. It creates a new inactive floor in one commit and gives every table, structure, decoration and group a new ID, keeping their relationships, look and layer order. Unknown fields are refused, so reservations, guests and ownership IDs can never come in. Import requires floor and table creation permissions. When a change makes the file unreadable for older apps, raise `FILE_VERSION` and add an upgrade step in `floorPlanFile.ts`.
 - **Image and PDF** export is in the same menu. `FloorImageExport` draws the floor once out of sight with the same `FloorCanvas` in preview mode, so grid, selection and zoom never show. PNG holds the floor on screen, at most 4,096 pixels on its longest side. PDF has an A4 page for every floor, turned to suit the room. Both show the draft as it is, saved or not. `utils/imagePdf.ts` writes the PDF without a library.

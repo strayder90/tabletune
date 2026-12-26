@@ -142,7 +142,7 @@ function RestaurantSchedulePage() {
     const reservationsQuery = useScheduleReservations(active.organizationId, active.id,
         // The guests of a night can have the next date, and those of an event also the one before.
         activeEvent ? shiftScheduleDate(dates[0]!, -1) : dates[0]!, shiftScheduleDate(dates[dates.length - 1]!, 1),
-        {refetchInterval: 30_000, enabled: mode.isResolved && !mode.error,
+        {enabled: mode.isResolved && !mode.error,
             context: activeEvent ? {kind: 'event', eventId: activeEvent.id} : undefined});
     const dateOf = (item: ScheduleReservation) => reservationDate(item, activeEvent);
     const events = useEventsByVenue(active.id, active.organizationId);

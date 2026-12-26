@@ -108,7 +108,7 @@ describe('PageScrollArea', () => {
     });
 
     test('renders empty container when no children given', () => {
-        const {container} = render(<PageScrollArea />);
+        const {container} = render(<PageScrollArea>{null}</PageScrollArea>);
         const inner = container.querySelector('.MuiContainer-root') as HTMLElement;
         expect(inner).not.toBeNull();
         expect(inner.textContent).toBe('');

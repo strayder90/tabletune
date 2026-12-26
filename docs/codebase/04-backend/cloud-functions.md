@@ -26,7 +26,7 @@ There is no callable HTTPS function, no scheduled function, and no Firestore tri
 - `.ai/architecture/functions-deployment.md` — historical removal notes.
 
 ## Dependencies and Relationships
-The absence of compute is part of the surface described in [Backend Overview](backend-overview.md) and [Firebase Services](firebase-services.md). Work that might otherwise be server-side is currently client polling and manual scripts, covered in [Background Processes](background-processes.md). Adjacent hub: [Data Model Overview](../05-data-model/data-model-overview.md).
+The absence of compute is part of the surface described in [Backend Overview](backend-overview.md) and [Firebase Services](firebase-services.md). Work that might otherwise be server-side is currently done by the client and by manual scripts, covered in [Background Processes](background-processes.md). Adjacent hub: [Data Model Overview](../05-data-model/data-model-overview.md).
 
 ## Important Considerations
 Do not invent Cloud Function names, triggers, or HTTP endpoints. Any scaffold under `.config/firebase/functions/` is non-deployable and its source is commented out. Whether the legacy function will be revived is UNKNOWN; the only verified fact is its absence from the deploy configuration. Do not describe remote claim synchronization as active.

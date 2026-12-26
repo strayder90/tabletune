@@ -3,6 +3,8 @@ import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render} from '@testing-library/react';
 import type {PanBoundsConfig} from '@modules/floorEditor/types';
+import TableShape from '@modules/floorEditor/components/TableShape';
+import {type TableShapeProps} from '@modules/floorEditor/types';
 /* eslint-enable import/order */
 
 const TABLE_RECT = 'rect';
@@ -224,9 +226,6 @@ vi.mock('react-konva', () => ({
     Shape: ({sceneFunc: _draw, ...props}: Record<string, unknown>) => React.createElement('seats', toDataAttrs(props)),
     Text: (props: Record<string, unknown>) => React.createElement('text', {'data-testid': 'konva-text', ...toDataAttrs(props)}),
 }));
-
-import TableShape from '@modules/floorEditor/components/TableShape';
-import {type TableShapeProps} from '@modules/floorEditor/types';
 
 function createTableProps(
     overrides: Partial<TableShapeProps['table']> = {},

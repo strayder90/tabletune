@@ -56,7 +56,7 @@ authorization/__tests__/
   components/AuthorizationGuard.test.tsx
 ```
 
-**Rationale**: Clear separation of test and source files. Easy to exclude in `tsconfig.app.json` without glob patterns matching individual test files.
+**Rationale**: Clear separation of test and source files. Easy to leave out of tools that only look at app code, such as ESLint.
 
 ## ADR-005: Persisted Auth State + Firebase Listener
 
@@ -356,3 +356,21 @@ createEventWithSnapshot() no longer batch-updates table documents.
 **Trade-off**: EventFloorMap creation no longer updates table documents, so the event-floor-map-to-table linkage is no longer stored on the table. Tables are loaded by venue floor map ID, which is resolved through EventFloorMap.originalFloorMapId or Event.floorMapSnapshotId.
 
 **Future-proofing**: Validation function validateNoDuplicateReservation() is structured to support multi-table reservation validation in the future.
+
+## ADR-019: Firestore Listeners for What Colleagues Change During Service
+
+**Status**: Accepted (2026-12-26)
+
+**Context**: Several people work on one floor at the same time. The dashboard and floor pages asked for news every 30 seconds, some pages not at all, so a colleague's booking or a moved table showed late.
+
+**Decision**: Reservations, tables, floor maps and events use Firestore listeners (`onSnapshot`), fed into the TanStack Query cache by `useLiveQuery`. Pages keep using the same hooks. This extends ADR-006 and replaces polling completely.
+
+- The first answer still comes from a plain read, which has a time limit, a Retry and a way around a missing index.
+- A listener stays open for a minute after the last page that needs it, so going back and forth reads nothing again.
+- A refused listener falls back to the plain read and tries again every 30 seconds.
+- Guests, users, roles, venues and analytics are not live: they rarely change during service.
+
+**Consequences**:
+- (+) Everybody sees a change at once, and after the first load only changes are read
+- (-) Data can change while a form is open, so forms have to keep what was typed
+- (-) Two people who edit the same part of one floor still overwrite each other: the last save wins (accepted for now)

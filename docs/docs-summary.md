@@ -92,8 +92,8 @@ deliberately ungated; `/admin/venue` and the `*` catch-all are `replace` redirec
 
 Hard rules: no Firebase SDK import in components; no Firestore data in Redux; roles are cached under `['roles', roleId]`
 and never mirrored into Redux. `useActiveVenue` is role-aware — owners resolve via `useVenuesByOwner`, staff via their
-profile's `venueIds` + `useVenuesByIds`. "Real-time" here means **opt-in polling** (e.g. dashboard refetch intervals);
-there is **no** Firestore `onSnapshot` listener. Details: [Data Flow](architecture/overview.md#data-flow),
+profile's `venueIds` + `useVenuesByIds`. Events, floors, tables and
+reservations are **live** ([`useLiveQuery`](pages/tanstack-query-hooks.md#live-reads-uselivequery)); other data is read on demand. Details: [Data Flow](architecture/overview.md#data-flow),
 [State Management](stack/state-management.md), [TanStack Query + Firestore](stack/tanstack-query.md).
 
 ### 3.4 Permissions and the security boundary

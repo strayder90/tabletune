@@ -2,7 +2,7 @@ import {act, renderHook} from '@testing-library/react';
 import {configureStore} from '@reduxjs/toolkit';
 import {Provider} from 'react-redux';
 import {MemoryRouter, useLocation} from 'react-router-dom';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {useLoginActions} from '@modules/authorization/hooks/useLoginActions';
 import AuthenticationReducer from '@redux/authentication/AuthenticationSlice';
@@ -29,7 +29,7 @@ beforeEach(() => {
 });
 
 describe('signing in', () => {
-    it.each([
+    test.each([
         ['the dashboard', undefined, '/dashboard'],
         ['the page they were sent away from', {from: {pathname: '/operations/reservations'}}, '/operations/reservations'],
     ])('opens %s', async (_, state, path) => {
@@ -41,7 +41,7 @@ describe('signing in', () => {
         expect(store.getState().authentication).toMatchObject({isAuthenticated: true, user});
     });
 
-    it('stays on the login page with the reason, which goes away on the next try', async () => {
+    test('stays on the login page with the reason, which goes away on the next try', async () => {
         const {store, result} = setup();
 
         service.loginUser.mockRejectedValueOnce(new Error('Wrong email or password.'));

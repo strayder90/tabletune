@@ -195,6 +195,8 @@ function ReservationForm({
         [isEventSelectionEnabled]
     );
 
+    // A colleague can change this booking while the form is open: that only updates the fields nobody touched here.
+    const filledWithRef = useRef<string | undefined>(undefined);
     const {
         register,
         handleSubmit,
@@ -209,7 +211,13 @@ function ReservationForm({
         mode: 'onChange',
         defaultValues: RESERVATION_FORM_DEFAULTS,
         values: editFormValues,
+        resetOptions: {keepDirtyValues: open && filledWithRef.current === effectiveReservation?.id},
     });
+
+    useEffect(() => {
+        filledWithRef.current = open ? effectiveReservation?.id : undefined;
+    }, [open, effectiveReservation?.id]);
+
     // One save takes several steps, from finding the guest to writing the booking. `isSaving` covers all of them:
     // between two steps no mutation is pending, and a second tap would book the same guests twice.
     const isSubmitting = isSaving || createReservationWithTableAssignment.isPending || updateReservation.isPending || updateServiceReservation.isPending || moveReservationToWaitingList.isPending || deleteReservation.isPending || updateGuest.isPending;

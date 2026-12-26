@@ -16,6 +16,7 @@
 - **No `object` as a type.** Define a proper interface or use `Record<K, V>`.
 
 ## Imports
+- **ALWAYS put every import at the top of the file**, before any other code. In tests that includes `vi.mock` and `vi.hoisted`.
 - **NEVER use relative imports** (`../../`, `../`). Always use path aliases (`@modules/`, `@utils/`, `@redux/`).
   - Known violation: staff module uses relative imports (`../types`, `../components/*`) extensively — needs migration.
 - **NEVER include file extensions** in imports.

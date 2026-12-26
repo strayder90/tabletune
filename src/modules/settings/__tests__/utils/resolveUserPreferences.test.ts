@@ -4,6 +4,9 @@ import {DEFAULT_USER_PREFERENCES} from '@modules/settings/constants/preferencesO
 import {resolveUserPreferences} from '@modules/settings/utils/resolveUserPreferences';
 import type {UserPreferences} from '@/types/firestore';
 
+/** What the database can hold: nothing there checks the values. */
+const stored = (preferences: Record<string, unknown>) => preferences as UserPreferences;
+
 describe('resolveUserPreferences', () => {
     test('given no preferences at all, when resolved, then every default is returned', () => {
         // GIVEN a user document written before preferences existed
@@ -46,7 +49,7 @@ describe('resolveUserPreferences', () => {
 
     test('given an unrecognised timezone, when resolved, then only the timezone falls back', () => {
         // GIVEN a value outside the allow-list (e.g. written by an older client)
-        const preferences = {timezone: 'Mars/Olympus', currency: 'GBP', dateFormat: 'D MMM YYYY'};
+        const preferences = stored({timezone: 'Mars/Olympus', currency: 'GBP', dateFormat: 'D MMM YYYY'});
 
         // WHEN it is resolved
         // THEN the bad value is replaced and the valid siblings are kept
@@ -58,7 +61,7 @@ describe('resolveUserPreferences', () => {
     });
 
     test('given an unrecognised currency, when resolved, then only the currency falls back', () => {
-        const preferences = {timezone: 'Europe/London', currency: 'XYZ', dateFormat: 'YYYY-MM-DD'};
+        const preferences = stored({timezone: 'Europe/London', currency: 'XYZ', dateFormat: 'YYYY-MM-DD'});
 
         expect(resolveUserPreferences(preferences)).toEqual({
             timezone: 'Europe/London',
@@ -68,7 +71,7 @@ describe('resolveUserPreferences', () => {
     });
 
     test('given an unrecognised date format, when resolved, then only the format falls back', () => {
-        const preferences = {timezone: 'Europe/Berlin', currency: 'GBP', dateFormat: 'JULIAN'};
+        const preferences = stored({timezone: 'Europe/Berlin', currency: 'GBP', dateFormat: 'JULIAN'});
 
         expect(resolveUserPreferences(preferences)).toEqual({
             timezone: 'Europe/Berlin',
@@ -79,7 +82,7 @@ describe('resolveUserPreferences', () => {
 
     test('given values of the wrong type, when resolved, then the defaults are returned', () => {
         // GIVEN a malformed document (Firestore does not enforce the DTO)
-        const preferences = {timezone: 42, currency: null, dateFormat: true};
+        const preferences = stored({timezone: 42, currency: null, dateFormat: true});
 
         // WHEN it is resolved
         // THEN nothing non-string survives the allow-list check

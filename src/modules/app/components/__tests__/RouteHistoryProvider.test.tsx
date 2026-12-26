@@ -1,6 +1,6 @@
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {BrowserRouter, Link, Route, Routes, useLocation, useNavigate} from 'react-router-dom';
-import {describe, expect, it} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import PageHeader from '../PageHeader';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
@@ -65,7 +65,7 @@ async function expectPath(path: string) {
 }
 
 describe('route dialog history', () => {
-    it('returns from a cancelled form to the previous actual page via header back', async () => {
+    test('returns from a cancelled form to the previous actual page via header back', async () => {
         start('/operations/tables?day=1#tables');
         fireEvent.click(screen.getByText('Events'));
         fireEvent.click(screen.getByText('Add'));
@@ -80,7 +80,7 @@ describe('route dialog history', () => {
         expect(window.location.hash).toBe('#tables');
     });
 
-    it('closes nested dialogs to their original list and skips legacy orphan entries', async () => {
+    test('closes nested dialogs to their original list and skips legacy orphan entries', async () => {
         start('/operations/tables');
         fireEvent.click(screen.getByText('Events'));
         fireEvent.click(screen.getByText('Add'));
@@ -91,7 +91,7 @@ describe('route dialog history', () => {
         await expectPath('/operations/tables');
     });
 
-    it('skips orphan dialogs and duplicate pages created by old close paths', async () => {
+    test('skips orphan dialogs and duplicate pages created by old close paths', async () => {
         start('/operations/tables');
         fireEvent.click(screen.getByText('Events'));
         fireEvent.click(screen.getByText('Add'));
@@ -100,7 +100,7 @@ describe('route dialog history', () => {
         await expectPath('/operations/tables');
     });
 
-    it('does not jump across a different standalone page to an older parent', async () => {
+    test('does not jump across a different standalone page to an older parent', async () => {
         start('/operations/events');
         fireEvent.click(screen.getByText('Tables'));
         fireEvent.click(screen.getByText('Add'));
@@ -111,14 +111,14 @@ describe('route dialog history', () => {
         await expectPath('/operations/tables');
     });
 
-    it('uses a replacement fallback for direct dialog entry', async () => {
+    test('uses a replacement fallback for direct dialog entry', async () => {
         start('/operations/events/add?direct=1');
         fireEvent.click(screen.getByText('Cancel'));
         await expectPath('/operations/events');
         expect(window.history.state.idx).toBe(0);
     });
 
-    it('tracks replacements and forward navigation for floor headers', async () => {
+    test('tracks replacements and forward navigation for floor headers', async () => {
         start('/operations/tables');
         fireEvent.click(screen.getByText('Events'));
         fireEvent.click(screen.getByText('Add'));
@@ -134,7 +134,7 @@ describe('route dialog history', () => {
         await expectPath('/operations/tables');
     });
 
-    it('returns from a directly opened reservation floor to its list after a batched replacement', async () => {
+    test('returns from a directly opened reservation floor to its list after a batched replacement', async () => {
         start('/operations/reservations/r1/details?eventId=e1');
         fireEvent.click(screen.getByText('View floor'));
         await expectPath('/reservation-floor');
@@ -143,7 +143,7 @@ describe('route dialog history', () => {
         expect(window.location.search).toBe('?eventId=e1');
     });
 
-    it('preserves standalone floor navigation', async () => {
+    test('preserves standalone floor navigation', async () => {
         start('/operations/tables');
         act(() => {
             window.history.pushState({idx: 1}, '', '/floor');

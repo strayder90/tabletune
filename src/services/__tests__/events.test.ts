@@ -141,12 +141,13 @@ describe('events service', () => {
                 })),
             });
 
-            const result = await getEventsByVenue(venueId);
+            const result = await getEventsByVenue(venueId, orgId);
 
             expect(result).toHaveLength(2);
             expect(result[0].id).toBe('e1');
             expect(result[1].id).toBe('e2');
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('venueId', '==', venueId);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
         });
 
         test('returns empty array when no events exist', async () => {
@@ -155,7 +156,7 @@ describe('events service', () => {
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
 
-            const result = await getEventsByVenue(venueId);
+            const result = await getEventsByVenue(venueId, orgId);
 
             expect(result).toEqual([]);
         });
@@ -169,7 +170,7 @@ describe('events service', () => {
                 message: 'Service unavailable.',
             });
 
-            await expect(getEventsByVenue(venueId)).rejects.toThrow(FirestoreServiceError);
+            await expect(getEventsByVenue(venueId, orgId)).rejects.toThrow(FirestoreServiceError);
         });
     });
 

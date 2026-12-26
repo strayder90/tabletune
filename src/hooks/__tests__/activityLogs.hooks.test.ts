@@ -1,7 +1,20 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
-// Mock the service module before any imports from the hooks
+import * as activityLogService from '@/services/activityLogs';
+import {useEventVisibility} from '@/hooks/useEventVisibility';
+import {FirestoreServiceError} from '@/services/errors';
+import type {ActivityLog} from '@/types/firestore';
+
+import {createWrapper, createTestContext} from './testUtils';
+import {
+    useActivityLog,
+    useActivityLogsByVenue,
+    useActivityLogsByOrganization,
+    useCreateActivityLog,
+    useDeleteActivityLog,
+} from '../activityLogs.hooks';
+
 vi.mock('@/services/activityLogs', () => ({
     getActivityLog: vi.fn(),
     getActivityLogsByVenue: vi.fn(),
@@ -23,20 +36,6 @@ vi.mock('@/hooks/useEventVisibility', () => ({
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => ({organizationId: 'org-1'}),
 }));
-
-import * as activityLogService from '@/services/activityLogs';
-import {useEventVisibility} from '@/hooks/useEventVisibility';
-import {FirestoreServiceError} from '@/services/errors';
-import type {ActivityLog} from '@/types/firestore';
-
-import {createWrapper, createTestContext} from './testUtils';
-import {
-    useActivityLog,
-    useActivityLogsByVenue,
-    useActivityLogsByOrganization,
-    useCreateActivityLog,
-    useDeleteActivityLog,
-} from '../activityLogs.hooks';
 
 // ── Data fixtures ──
 

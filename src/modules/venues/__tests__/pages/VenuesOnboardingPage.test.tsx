@@ -3,7 +3,7 @@ import {act, fireEvent, render, screen} from '@testing-library/react';
 import {MemoryRouter, useNavigate} from 'react-router-dom';
 import {Provider} from 'react-redux';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import type {FloorMap, Venue} from '@/types/firestore';
 import type {ErrorDialogProps} from '@modules/app/types';
@@ -119,7 +119,7 @@ const mockUseCreateFloorMap = vi.hoisted(() => vi.fn(() => ({
     isPending: false,
 })));
 
-const mockUseFloorMapsByVenue = vi.hoisted(() => vi.fn(() => ({data: []})));
+const mockUseFloorMapsByVenue = vi.hoisted(() => vi.fn((): {data: FloorMap[]} => ({data: []})));
 
 const mockUseUpdateFloorMap = vi.hoisted(() => vi.fn(() => ({
     mutate: vi.fn(),
@@ -1023,6 +1023,7 @@ describe('VenuesOnboardingPage', () => {
                 firstName: 'Jane',
                 lastName: 'Doe',
                 email: 'jane.doe@luminus.org',
+                phoneNumber: null,
                 password: 'secret123',
                 role: 'manager',
                 venueIds: ['v1'],
@@ -1050,6 +1051,7 @@ describe('VenuesOnboardingPage', () => {
                 firstName: 'Jane',
                 lastName: 'Doe',
                 email: 'jane.doe@luminus.org',
+                phoneNumber: null,
                 password: 'secret123',
                 role: 'manager',
                 venueIds: ['v1'],
@@ -1083,6 +1085,7 @@ describe('VenuesOnboardingPage', () => {
                 firstName: 'Jane',
                 lastName: 'Doe',
                 email: 'jane.doe@luminus.org',
+                phoneNumber: null,
                 password: 'secret123',
                 role: 'manager',
                 venueIds: ['v1'],
@@ -1095,7 +1098,7 @@ describe('VenuesOnboardingPage', () => {
         });
 
         act(() => {
-            getLastErrorDialogProps().onCancel();
+            getLastErrorDialogProps().onCancel?.();
         });
 
         expect(getLastErrorDialogProps().open).toBe(false);
@@ -1125,6 +1128,7 @@ describe('VenuesOnboardingPage', () => {
                 firstName: 'Jane',
                 lastName: 'Doe',
                 email: 'jane.doe@luminus.org',
+                phoneNumber: null,
                 password: 'secret123',
                 role: 'manager',
                 venueIds: ['v1'],

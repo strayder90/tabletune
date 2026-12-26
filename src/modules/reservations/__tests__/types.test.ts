@@ -17,6 +17,7 @@ function createMockReservation(overrides: Partial<Reservation> = {}): Reservatio
         deposit: 0,
         depositCurrency: 'GBP',
         notes: '',
+        date: '2026-06-15',
         time: '19:30',
         tag: null,
         createdAt: '2026-06-15T20:30:00.000Z',

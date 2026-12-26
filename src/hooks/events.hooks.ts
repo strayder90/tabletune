@@ -4,12 +4,14 @@ import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 import * as eventService from '@/services/events';
 import {FirestoreServiceError} from '@/services/errors';
 import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
+import {useLiveQuery} from '@/hooks/liveQuery';
 import {eventKeys, eventFloorMapKeys, reservationKeys} from '@/hooks/queryKeys';
 import {useEventVisibility} from '@/hooks/useEventVisibility';
 import {filterVisibleEvents, hideDraftEvent} from '@/utils/eventVisibility';
 
 /**
  * Fetches a single event by ID.
+ * Live: a change by anybody shows at once.
  *
  * Returns `null` when the document does not exist.
  * Disabled when `eventId` is `undefined` or `null`.
@@ -17,9 +19,10 @@ import {filterVisibleEvents, hideDraftEvent} from '@/utils/eventVisibility';
 export function useEvent(eventId: string | undefined | null): UseQueryResult<Event | null, FirestoreServiceError> {
     const {isResolved} = useEventVisibility();
 
-    return useQuery<Event | null, FirestoreServiceError>({
+    return useLiveQuery<Event | null>({
         queryKey: eventKeys.detail(eventId!),
-        queryFn: () => eventService.getEvent(eventId!),
+        read: () => eventService.getEvent(eventId!),
+        watch: eventService.watchEvent(eventId!),
         enabled: !!eventId && isResolved,
         select: hideDraftEvent,
     });
@@ -27,6 +30,7 @@ export function useEvent(eventId: string | undefined | null): UseQueryResult<Eve
 
 /**
  * Fetches all events for a given venue.
+ * Live: a change by anybody shows at once.
  *
  * The `organizationId` filter is MANDATORY — the security rules gate event
  * reads on `resource.data.organizationId`, so list queries must constrain it
@@ -35,21 +39,19 @@ export function useEvent(eventId: string | undefined | null): UseQueryResult<Eve
  *
  * Returns an empty array when no events are found.
  * Disabled when `venueId` or `organizationId` is `undefined` / `null`.
- *
- * `options.refetchInterval` enables polling for live views (e.g. the dashboard).
  */
 export function useEventsByVenue(
     venueId: string | undefined | null,
     organizationId: string | undefined | null,
-    options?: {refetchInterval?: number; includeDraftEvents?: boolean}
+    options?: {includeDraftEvents?: boolean}
 ): UseQueryResult<Event[], FirestoreServiceError> {
     const {hidesDrafts, isResolved} = useEventVisibility();
 
-    return useQuery<Event[], FirestoreServiceError>({
+    return useLiveQuery<Event[]>({
         queryKey: eventKeys.byVenue(venueId!, organizationId!),
-        queryFn: () => eventService.getEventsByVenue(venueId!, organizationId!),
+        read: () => eventService.getEventsByVenue(venueId!, organizationId!),
+        watch: eventService.watchEventsByVenue(venueId!, organizationId!),
         enabled: !!venueId && !!organizationId && isResolved,
-        refetchInterval: options?.refetchInterval,
         select: (events) => filterVisibleEvents(
             events,
             hidesDrafts,

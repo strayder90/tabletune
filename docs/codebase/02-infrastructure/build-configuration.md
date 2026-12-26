@@ -4,13 +4,13 @@
 Answers how Vite, TypeScript, ESLint, and Vitest are configured and how the configurations differ. Audience: engineers changing build, test, or type-check behavior.
 
 ## Overview
-Build and tooling configuration lives at the repository root. Vite produces the production bundle, TypeScript has separate strict app and looser test configs, ESLint 9 uses a flat config, and Vitest defines unit-test and coverage behavior.
+Build and tooling configuration lives at the repository root. Vite produces the production bundle, TypeScript checks the app and its tests with the same strict settings, ESLint 9 uses a flat config, and Vitest defines unit-test and coverage behavior.
 
 | File | Role |
 |---|---|
 | `vite.config.ts` | React plugin, native tsconfig paths, PWA, chunk splitting, dev server |
 | `tsconfig.app.json` | Strict app TypeScript and path aliases |
-| `tsconfig.test.json` | Looser test-only TypeScript |
+| `tsconfig.test.json` | Same as `tsconfig.json`, under the name some tools look for |
 | `vitest.config.ts` | Unit tests, happy-dom, coverage thresholds |
 | `eslint.config.mjs` | Flat ESLint 9 configuration |
 | `.babelrc` | Babel presets for lint parser support |
@@ -32,7 +32,7 @@ Build and tooling configuration lives at the repository root. Vite produces the 
 - `vite.config.ts` — build, PWA, and chunk configuration.
 - `vitest.config.ts` — test and coverage settings.
 - `tsconfig.app.json` — strict app config and aliases.
-- `tsconfig.test.json` — relaxed test config.
+- `tsconfig.test.json` — extends `tsconfig.json` and changes nothing.
 - `eslint.config.mjs` — lint configuration.
 
 ## Dependencies and Relationships
@@ -40,7 +40,7 @@ Build output feeds [CI/CD pipelines](ci-cd-pipelines.md) and [hosting and domain
 
 ## Important Considerations
 - Icons are imported one by one (`import Close from '@mui/icons-material/Close'`). Importing from the package itself loads every icon and made each test file seconds slower; ESLint rejects it.
-- `tsconfig.test.json` uses JSONC trailing commas and relaxed strictness (`strictNullChecks:false`, `noImplicitAny:false`, `jsx:'react'`), so test code can compile patterns app code cannot.
+- `tsconfig.json` includes the test files that `tsconfig.app.json` leaves out, so `typecheck:prod`, the build and editors check tests as strictly as app code.
 - The PWA service worker is prompt-registered and disabled in development.
 - The coverage exclusion glob references a config directory that does not exist in the source tree; the fact sheet lists it, but the source and filesystem are authoritative.
 

@@ -162,6 +162,22 @@ describe('EventFormDialog', () => {
         });
     });
 
+    test('keeps what is being typed when a colleague changes the same event, and takes over the rest', () => {
+        const form = (event: typeof mockEvent) => (
+            <ThemeProvider>
+                <LocalizationProvider dateAdapter={AdapterDayjs}>
+                    <EventFormDialog open event={event} isSubmitting={false} onSubmit={vi.fn()} onClose={vi.fn()} />
+                </LocalizationProvider>
+            </ThemeProvider>
+        );
+        const {rerender} = render(form(mockEvent));
+
+        fireEvent.change(screen.getByDisplayValue('Test Night'), {target: {value: 'Jazz Night'}});
+        rerender(form({...mockEvent, name: 'Rock Night', description: 'With a live band'}));
+        expect(screen.getByDisplayValue('Jazz Night')).toBeInTheDocument();
+        expect(screen.getByDisplayValue('With a live band')).toBeInTheDocument();
+    });
+
     test('uses shorter DD/MM/YY format on mobile viewports', () => {
         const originalMatchMedia = window.matchMedia;
         window.matchMedia = vi.fn().mockImplementation((query: string) => ({

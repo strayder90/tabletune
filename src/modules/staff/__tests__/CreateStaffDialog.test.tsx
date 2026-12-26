@@ -4,7 +4,7 @@ import {describe, expect, test, vi, afterEach} from 'vitest';
 import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import {ThemeProvider} from '@utils/mui';
 import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
-import type {StaffMember} from '@modules/staff/types';
+import type {CreateStaffDialogProps, StaffMember} from '@modules/staff/types';
 import {computeEditDirty, validateForm} from '@modules/staff/utils/staffForm';
 
 const defaultProps = {
@@ -35,7 +35,7 @@ const editStaff: StaffMember = {
     updatedBy: 'admin',
 };
 
-function renderDialog(props: Partial<typeof defaultProps> = {}) {
+function renderDialog(props: Partial<CreateStaffDialogProps> = {}) {
     return render(
         <ThemeProvider>
             <CreateStaffDialog {...defaultProps} {...props} />
@@ -1143,7 +1143,7 @@ describe('CreateStaffDialog', () => {
 
     describe('legacy and in-flight edge interactions', () => {
         test('given a staff member with no venueIds, when edit opens, then no venues are selected', () => {
-            renderDialog({staff: {...editStaff, venueIds: undefined} as StaffMember, onDelete: vi.fn()});
+            renderDialog({staff: {...editStaff, venueIds: undefined as unknown as string[]}, onDelete: vi.fn()});
             openVenues();
 
             expect(screen.getByRole('checkbox', {name: 'Luminus Vienna'})).toHaveAttribute('aria-checked', 'false');

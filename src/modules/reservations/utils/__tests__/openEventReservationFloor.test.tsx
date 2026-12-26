@@ -1,6 +1,6 @@
 import React from 'react';
 import {fireEvent, render, screen} from '@testing-library/react';
-import {describe, expect, it} from 'vitest';
+import {describe, expect, test} from 'vitest';
 import {MemoryRouter, Route, Routes, useLocation, useNavigate} from 'react-router-dom';
 import {openEventReservationFloor} from '../openEventReservationFloor';
 
@@ -38,7 +38,7 @@ function Router({entries}: {entries: string[]}) {
 }
 
 describe('event reservation floor history', () => {
-    it('replaces details and returns to the original filtered list', () => {
+    test('replaces details and returns to the original filtered list', () => {
         render(<Router entries={['/dashboard', '/operations/reservations?eventId=e1&status=waiting#list']} />);
         fireEvent.click(screen.getByText('Details'));
         fireEvent.click(screen.getByText('View table'));
@@ -47,7 +47,7 @@ describe('event reservation floor history', () => {
         expect(screen.getByText('/operations/reservations?eventId=e1&status=waiting#list null')).toBeInTheDocument();
     });
 
-    it('returns a directly opened detail route to the list with its query', () => {
+    test('returns a directly opened detail route to the list with its query', () => {
         render(<Router entries={['/operations/reservations/r1/details?eventId=e1']} />);
         fireEvent.click(screen.getByText('View table'));
         fireEvent.click(screen.getByText('Go back'));

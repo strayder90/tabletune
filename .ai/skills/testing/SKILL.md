@@ -1,11 +1,11 @@
 ---
 name: testing
-description: How to write tests in Table Tune (Vitest + React Testing Library) - mocks, wrappers, permission gates, queries. Use when adding or changing a test.
+description: How to write tests in Table Tune - Vitest + React Testing Library (mocks, wrappers, permission gates, queries) and Playwright browser tests in e2e/. Use when adding or changing a test, or a user flow that may need a browser test.
 ---
 
 # Testing Skill
 
-> Vitest + React Testing Library patterns for this project. This file is **how** to write tests. **What** to test, and what
+> Vitest + React Testing Library patterns for this project, and Playwright for browser tests. This file is **how** to write tests. **What** to test, and what
 > not to, is in `.ai/rules/testing-rules.md`: read that first.
 
 ## Test Structure
@@ -30,6 +30,10 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen} from '@testing-library/react';
 ```
 
+- Always `test(...)`, never `it(...)`, also for `test.each` and `test.skipIf`.
+- All imports at the top, above `vi.mock` and `vi.hoisted`: Vitest runs those two first wherever they stand.
+- Test files are type-checked by `typecheck:prod`, so a fixture needs every required field. A test that uses Node, such as an
+  emulator suite, starts with `/// <reference types="node" />`.
 - Test the error path as well as the happy path wherever the code handles errors.
 - Mock Firebase — never hit real Firebase.
 - Wrap components with real providers (Redux store, Router).
@@ -141,6 +145,29 @@ The matchers are already registered in `src/testing/setup.ts`.
   when tests set their own implementations.
 - Dates: derive from `Date.now()`, never fixed calendar dates.
 - `matchMedia` is mocked to mobile, and hidden responsive copies stay in the DOM. Scope with `within()` or test ids.
+
+## Browser tests (Playwright)
+
+When a flow needs one is in `.ai/rules/testing-rules.md`. They live in `e2e/<feature>.spec.ts` and run the real app against
+local emulators. Import `test` and `expect` from `./restaurant`, never from `@playwright/test`: ours also blocks every
+request that would leave this machine.
+
+```ts
+import {expect, signIn, signInMember, test} from './restaurant';
+
+test('a table booked by one host shows up at once for a colleague', async ({page, secondDevice: other, restaurant}) => {
+    await signIn(page, restaurant);
+    await signInMember(other, await restaurant.addMember({kind: 'hostess'}));
+    // Both open their page. One of them books, and the other sees it without a reload: e2e/live.spec.ts.
+});
+```
+
+- The fixtures (`restaurant`, `competitor`, `newcomer`, `secondDevice`), the functions that prepare data and how to run one
+  spec are in `docs/guides/test-commands.md#end-to-end-tests`. Add a new spec to the table there. Only click through what the
+  test is about; prepare the rest.
+- Steps that exist already: `signIn`, `signInMember`, `openMenu`, `floorPlan`, `openTheTable`, `fillInGuest`.
+- Find things by role and name. Wait with `await expect(...)`, never with a fixed pause.
+- Name the test after what the person notices, and check once that it can fail.
 
 ## Commands
 
