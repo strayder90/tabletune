@@ -163,3 +163,22 @@ test('the overview and the scheduler offer the event beside the day to day only 
     await page.goto('/operations/schedule');
     await expect(eventButton).toBeVisible();
 });
+
+test('when tonight is cancelled only the reservations page goes on to the next event', async ({page, restaurant}) => {
+    const eventButton = page.getByRole('button', {name: 'Event', exact: true});
+    const nextEvent = await restaurant.addEvent({name: 'Tomorrow jazz', startsIn: 24});
+
+    await restaurant.addEvent({name: 'Tonight opera', startsIn: 3, status: 'cancelled'});
+    await restaurant.book('Eve Night', {eventId: nextEvent, startsIn: 24});
+    await signIn(page, restaurant);
+
+    for (const path of ['/dashboard', '/operations/schedule']) {
+        await page.goto(path);
+        await expect(eventButton, path).toBeDisabled();
+        await expect(page.getByRole('button', {name: /^Day to day/}), path).toHaveAttribute('aria-pressed', 'true');
+    }
+
+    await page.goto('/operations/reservations');
+    await eventButton.click();
+    await expect(page.getByRole('row', {name: /Eve Night/})).toBeVisible();
+});

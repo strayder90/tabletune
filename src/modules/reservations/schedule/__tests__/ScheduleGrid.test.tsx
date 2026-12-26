@@ -219,12 +219,27 @@ describe('ScheduleGrid', () => {
             const column = screen.getByRole('group', {name: 'T2 schedule'});
 
             expect(window.getComputedStyle(column).height).toBe(`${expected}px`);
-            fireEvent.dragStart(screen.getByRole('button', {name: /Ada Lee/}), {clientY: 0, dataTransfer: {setData: vi.fn(), effectAllowed: 'move'}});
-            fireEvent.drop(column, {clientY: expected / hours});
+            // Picked up at its middle, half an hour below its start, and dropped an hour later.
+            const hour = expected / hours;
+            fireEvent.dragStart(screen.getByRole('button', {name: /Ada Lee/}), {clientY: hour / 2, dataTransfer: {setData: vi.fn(), effectAllowed: 'move'}});
+            fireEvent.drop(column, {clientY: hour * 1.5});
             expect(onMove).toHaveBeenCalledWith({id: 'b', tableId: 't2', startsAt: 60 * 60_000, endsAt: 120 * 60_000});
         } finally {
             vi.unstubAllGlobals();
         }
+    });
+
+    test('draws bookings, times and the current time to the scale of a stretched day', () => {
+        mocks.visibleHeight = 424;
+        render(<ScheduleGrid tables={tables} bookings={[{...booking, startsAt: 30 * 60_000}]} windowStart={0} windowEnd={120 * 60_000}
+            timeZone='UTC' now={60 * 60_000} intervalMinutes={30} onEdit={vi.fn()} onMove={vi.fn()} />);
+        const card = window.getComputedStyle(screen.getByRole('button', {name: /Ada Lee/}));
+        const currentTime = screen.getAllByText('01:00')[1]!.parentElement!.parentElement!;
+
+        // Three pixels a minute, with a pixel of air around the card and three above a time.
+        expect([card.top, card.height]).toEqual(['91px', '178px']);
+        expect(window.getComputedStyle(screen.getByText('00:30')).top).toBe('93px');
+        expect(window.getComputedStyle(currentTime).top).toBe(`${64 + 180}px`);
     });
 
     test('drags arrival-only event markers without treating their visual size as a duration', () => {
@@ -245,7 +260,11 @@ describe('ScheduleGrid', () => {
         }
     });
 
-    test('resizes a booking using the snapped bottom edge', () => {
+    test.each([
+        ['a long day', 0, 45],
+        ['a stretched day', 604, 90],
+    ])('resizes a booking of %s using the snapped bottom edge', (_day, visibleHeight, halfAnHour) => {
+        mocks.visibleHeight = visibleHeight;
         vi.stubGlobal('PointerEvent', MouseEvent);
         const onMove = vi.fn();
         try {
@@ -254,8 +273,8 @@ describe('ScheduleGrid', () => {
             const handle = screen.getByRole('button', {name: /Ada Lee/}).querySelector('span[aria-hidden="true"]')!;
             Object.defineProperty(handle, 'setPointerCapture', {value: vi.fn()});
             fireEvent.pointerDown(handle, {clientY: 100, pointerId: 1});
-            fireEvent.pointerMove(handle, {clientY: 145, pointerId: 1});
-            fireEvent.pointerUp(handle, {clientY: 145, pointerId: 1});
+            fireEvent.pointerMove(handle, {clientY: 100 + halfAnHour, pointerId: 1});
+            fireEvent.pointerUp(handle, {clientY: 100 + halfAnHour, pointerId: 1});
             expect(onMove).toHaveBeenCalledWith({id: 'b', tableId: 't', startsAt: 0, endsAt: 120 * 60_000});
         } finally {
             vi.unstubAllGlobals();

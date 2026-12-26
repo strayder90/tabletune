@@ -73,3 +73,30 @@ test('the hours of a short event fill the scheduler to the bottom', async ({page
     await page.setViewportSize({width: 1280, height: 1200});
     await expect.poll(emptySpace).toBeLessThan(3);
 });
+
+test('a reservation dragged to another table and time of an event is saved there', async ({page, restaurant}) => {
+    const t2 = await restaurant.addTable('T2');
+    const eventId = await restaurant.addEvent({name: 'Short set', startsIn: -0.5, lasts: 2});
+
+    await restaurant.book('Eve Night', {eventId, startsIn: 0});
+    await signIn(page, restaurant);
+    await page.goto('/operations/schedule');
+    const eve = (table: string) => column(page, table).getByRole('button', {name: /Eve Night/});
+
+    await expect(eve('T1')).toBeVisible();
+    const from = (await eve('T1').boundingBox())!;
+    const target = (await column(page, 'T2').boundingBox())!;
+    const halfAnHour = target.height / 4;
+
+    await eve('T1').dragTo(column(page, 'T2'), {
+        sourcePosition: {x: 30, y: halfAnHour / 2}, targetPosition: {x: 30, y: from.y - target.y + halfAnHour * 1.5},
+    });
+    await expect(page.getByText('Reservation updated.')).toBeVisible();
+    await expect(eve('T2')).toBeVisible();
+    await expect(eve('T1')).toHaveCount(0);
+
+    const [event] = await restaurant.stored('events');
+    const anHourIn = new Date(Date.parse(`${event!.startDate}Z`) + 3_600_000).toISOString().slice(11, 16);
+
+    expect(await restaurant.stored('reservations')).toEqual([expect.objectContaining({tableId: t2, time: anHourIn, status: 'confirmed'})]);
+});

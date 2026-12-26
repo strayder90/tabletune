@@ -241,6 +241,38 @@ describe('RestaurantSchedulePage', () => {
         }
     });
 
+    test('keeps the details of a restaurant booking open when the event starts, and moves on once they are closed', () => {
+        vi.useFakeTimers();
+        try {
+            vi.setSystemTime(Date.parse('2026-06-10T20:14:50Z'));
+            mocks.events.mockReturnValue({data: [{id: 'party', name: 'Party', venueId: 'v', status: 'confirmed', floorMapSnapshotId: 'f',
+                startDate: '2026-06-10T20:15:00', endDate: '2026-06-11T03:00:00'}]});
+            mocks.schedule.mockReturnValue({data: [{id: 'booking', bookingType: 'service', serviceDate: '2026-06-10', startsAt: '2026-06-10T19:00:00Z',
+                endsAt: '2026-06-10T21:00:00Z', guestId: 'g', tableId: 't', guestsCount: 2, status: 'confirmed'}]});
+            render(<ScheduleTestApp />);
+            // The page behind an open dialog is hidden from assistive technology.
+            const dayTab = screen.getByRole('button', {name: /^Day to day/});
+            fireEvent.click(screen.getByText('Open booking'));
+            act(() => vi.advanceTimersByTime(10_000));
+            expect(screen.getByRole('dialog', {name: 'Reservation Details'})).toBeInTheDocument();
+            expect(dayTab).toHaveAttribute('aria-pressed', 'true');
+
+            fireEvent.click(within(screen.getByRole('dialog', {name: 'Reservation Details'})).getAllByRole('button', {name: /close/i})[0]!);
+            act(() => vi.advanceTimersByTime(1_000));
+            expect(dayTab).toHaveAttribute('aria-pressed', 'false');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    test('offers no event of another day', () => {
+        mocks.events.mockReturnValue({data: [{id: 'party', name: 'Party', venueId: 'v', status: 'confirmed', floorMapSnapshotId: 'f', ...eventTimes(48)}]});
+        render(<ScheduleTestApp />);
+
+        expect(screen.getByTestId('grid-bookings')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Event'})).not.toBeInTheDocument();
+    });
+
     test('points a guest search to matches on the other floor and keeps the search when switching', () => {
         const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
         try {
