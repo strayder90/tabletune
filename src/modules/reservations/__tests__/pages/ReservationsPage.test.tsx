@@ -782,6 +782,21 @@ describe('ReservationsPage — URL-derived modal state', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
     });
 
+    test('still opens a later event when tonight is cancelled, and has nothing to open without one', () => {
+        const setTab = vi.fn();
+        const later = {id: 'later', name: 'Later'} as Event;
+        const operations = {tab: 'day', event: later, setTab, showTabs: true, isDayClosed: false, cancelledEvent: {id: 'tonight'} as Event};
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, isGeneralMode: true, operations});
+        const {unmount} = renderReservationsPage({pathname: '/operations/reservations'});
+        fireEvent.click(screen.getByRole('button', {name: 'Event'}));
+        expect(setTab).toHaveBeenCalledWith('event');
+        unmount();
+
+        mockUseReservationsPage.mockReturnValue({...defaultMockData, isGeneralMode: true, operations: {...operations, event: null}});
+        renderReservationsPage({pathname: '/operations/reservations'});
+        expect(screen.getByRole('button', {name: 'Event'})).toBeDisabled();
+    });
+
     test('add button navigates to /operations/reservations/add', () => {
         renderReservationsPage({
             pathname: '/operations/reservations',

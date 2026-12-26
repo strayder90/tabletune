@@ -74,7 +74,7 @@ gone. The Password card remains the single labelled `section` landmark in the re
 
 ### Visual contract (shared settings geometry)
 
-- The card is a `SettingsPanel`, as on Account, General and Billing: dark surface, a border that runs from blue to purple,
+- The card is a `SettingsPanel`, as on Account, General and Pricing: dark surface, a border that runs from blue to purple,
   and an icon tile beside the title and its helper line. `panelFormSx` tints the labels, input borders and show/hide
   buttons blue; the label icons get `iconColor='primary.main'`. Errors keep their own colour.
 - Fields are the shared `PasswordField` (a `FormField` with a lock icon and a show/hide button) inside a

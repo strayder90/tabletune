@@ -10,8 +10,6 @@ import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
 import {useOperationsTab} from '@/hooks/useOperationsTab';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
-import type {Event} from '@/types/firestore';
-import {isEventOnWorkDay} from '@/utils/operations';
 import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
 import type {UseDashboardOverviewResult} from '@modules/dashboard/types';
 import {
@@ -35,16 +33,9 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     const {id: venueId, isLoading: venueLoading, dayToDayBusiness} = useActiveVenue();
     const mode = useReservationMode();
     const operationsTab = useOperationsTab(mode);
-    // This page is about now: beside day to day there is only an event of the same working day, after working hours that event
-    // is all there is left to look at, and a later event does not stand in for a cancelled one.
-    const isToday = (event: Event | null) => event !== null && isEventOnWorkDay(event, mode.hours, mode.now);
-    const hasEventToday = !mode.hasDayToDay || isToday(operationsTab.event);
-    const isDayClosed = operationsTab.isDayClosed && hasEventToday;
-    const showsEvent = isDayClosed || (hasEventToday && operationsTab.tab === 'event' && !operationsTab.cancelledEvent);
-    const operations = {
-        ...operationsTab, isDayClosed, tab: showsEvent ? 'event' as const : 'day' as const,
-        showTabs: operationsTab.showTabs && (hasEventToday || isToday(operationsTab.cancelledEvent)),
-    };
+    // This page is about now: after working hours only the event is left to look at.
+    const showsEvent = operationsTab.isDayClosed || operationsTab.tab === 'event';
+    const operations = {...operationsTab, tab: showsEvent ? 'event' as const : 'day' as const};
     // Without an event on screen none of the event queries below run.
     const activeEvent = showsEvent ? operationsTab.event : null;
     const snapshotId = activeEvent?.floorMapSnapshotId;

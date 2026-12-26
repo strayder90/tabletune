@@ -137,20 +137,29 @@ test('an event uses the room as it is now, so a table added later can be booked 
     await expect(page.getByTestId('table-count-available')).toContainText('2');
 });
 
-test('the overview offers the event beside the day to day only on the day of the event', async ({page, restaurant}) => {
-    const dayToDay = page.getByTestId('restaurant-dashboard');
+test('the overview and the scheduler offer the event beside the day to day only on the day of the event', async ({page, restaurant}) => {
     const eventButton = page.getByRole('button', {name: 'Event', exact: true});
 
     await restaurant.addEvent({name: 'Tomorrow jazz', startsIn: 24});
     await signIn(page, restaurant);
-    await expect(dayToDay).toBeVisible();
-    await expect(eventButton).toHaveCount(0);
+
+    // Each page has loaded once it shows its day-to-day half.
+    for (const [path, dayToDay] of [
+        ['/operations/schedule', page.getByRole('group', {name: / schedule$/})],
+        ['/dashboard', page.getByTestId('restaurant-dashboard')],
+    ] as const) {
+        await page.goto(path);
+        await expect(dayToDay, path).toBeVisible();
+        await expect(eventButton, path).toHaveCount(0);
+    }
 
     // A colleague confirms an event for tonight.
     await restaurant.addEvent({name: 'Tonight opera', startsIn: 3});
     await eventButton.click();
-    await expect(dayToDay).toHaveCount(0);
+    await expect(page.getByTestId('restaurant-dashboard')).toHaveCount(0);
     const date = new Date(`${restaurant.today}T12:00:00Z`).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});
 
     await expect(page.getByTestId('dashboard-header-row').getByText(`Tonight opera${date}`)).toBeVisible();
+    await page.goto('/operations/schedule');
+    await expect(eventButton).toBeVisible();
 });

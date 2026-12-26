@@ -79,7 +79,7 @@ function RestaurantSchedulePage() {
     const mode = useReservationMode();
     const {now} = mode;
     // The start of an event never pulls an open booking away.
-    const operations = useOperationsTab(mode, Boolean(isAdding || addingToEvent || detailId));
+    const operations = useOperationsTab(mode, {hold: Boolean(isAdding || addingToEvent || detailId)});
     // The editor is only for restaurant bookings.
     const activeEvent = operations.tab === 'event' && !isAdding ? operations.event : null;
     const eventFloor = useEventFloorMap(activeEvent?.floorMapSnapshotId);

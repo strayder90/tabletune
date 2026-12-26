@@ -1,33 +1,31 @@
-# Page: Settings — Billing
+# Page: Settings — Pricing
 
-> Last verified: 2026-12-24
-
-The owner compares the two plans, chooses how to pay and sees the current billing.
+The owner compares three monthly plans, chooses how to pay and reviews current usage.
 
 | Property | Value |
 |---|---|
-| **URL** | `/admin/settings/billing` |
+| **URL** | `/admin/settings/pricing` |
 | **Access** | Owner only: `PermissionGuard` with `roles.manage` and the `venue_owner` allow-list. The Settings card has the same gate |
 | **Page** | `src/modules/settings/pages/BillingPage.tsx` |
 
 ## What works today, and what doesn't
 
-- **Prices are decided; limits and features are still proposals.** They live in one file, `src/modules/settings/constants/billingPlans.ts`.
+- Plan prices, limits and features live in `src/modules/settings/constants/billingPlans.ts`.
 - **Limits are shown, not enforced.** Nothing in the app is locked by plan.
 - **PayPal is not connected.** *Subscribe with PayPal* charges nothing: it says that online payment isn't switched on and
   offers an email to support with the plan in the subject. No subscription, payment method or invoice is stored.
 
 ## Sections
 
-1. **Plans** (`PlanCard`): Basic and Pro side by side, one under the other below 600px. Pro is marked as recommended. Basic is chosen first for every
-   owner, because the app doesn't store which plan an organization has.
+1. **Plans** (`PlanCard`) shows Basic, Pro and Enterprise. Basic is selected when the page opens.
+   Pro is marked as recommended. Enterprise includes Pro features with higher limits.
 
-   | | Basic | Pro |
-   |---|---|---|
-   | Price per month | €49 | €149 |
-   | Venues | 1 | 10 |
-   | Users | 12 | 100 |
-   | Floor plans | 2 | 5 |
+   | | Basic | Pro | Enterprise |
+   |---|---|---|---|
+   | Price per month | €49 | €139 | €199 |
+   | Venues | 1 | 3 | 5 |
+   | Users | 15 | 50 | 80 |
+   | Floor plans | 2 | 6 | 10 |
 
 2. **Payment** (`PaymentSection`): PayPal as the only method, the chosen plan with its price, and the subscribe button. A
    warning appears when the organization already uses more than the chosen plan includes.

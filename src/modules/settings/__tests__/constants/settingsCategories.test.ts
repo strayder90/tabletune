@@ -26,7 +26,7 @@ const TIER_2_IDS: readonly string[] = [
 describe('SETTINGS_CATEGORIES', () => {
     // The catalogue order is the DOM order — never re-sort without a UI change.
     test('exposes the categories in the exact hub order', () => {
-        expect(SETTINGS_CATEGORIES.map((category) => category.id)).toEqual(['account', 'security', 'general', 'billing']);
+        expect(SETTINGS_CATEGORIES.map((category) => category.id)).toEqual(['account', 'security', 'general', 'pricing']);
     });
 
     test('carries the verbatim title, description and meta copy per card', () => {
@@ -64,7 +64,7 @@ describe('SETTINGS_CATEGORIES', () => {
             {id: 'account', icon: PersonOutlineOutlined, accentToken: 'blue'},
             {id: 'security', icon: LockOutlined, accentToken: 'orange'},
             {id: 'general', icon: SettingsOutlined, accentToken: 'purple'},
-            {id: 'billing', icon: CreditCardOutlined, accentToken: 'green'},
+            {id: 'pricing', icon: CreditCardOutlined, accentToken: 'green'},
         ];
 
         for (const {id, icon, accentToken} of expected) {
@@ -81,17 +81,17 @@ describe('SETTINGS_CATEGORIES', () => {
     // Account, Security and General are SELF-SERVICE: every operator manages their
     // own profile, so there is nothing to gate and no placeholder to show.
 
-    test('routes every card and gates only Billing', () => {
+    test('routes every card and gates only Pricing', () => {
         expect(SETTINGS_CATEGORIES.map((category) => category.to)).toEqual([
             '/admin/settings/account',
             '/admin/settings/security',
             '/admin/settings/general',
-            '/admin/settings/billing',
+            '/admin/settings/pricing',
         ]);
 
         const gated = SETTINGS_CATEGORIES.filter((category) => category.gate !== undefined);
 
-        expect(gated.map(({id}) => id)).toEqual(['billing']);
+        expect(gated.map(({id}) => id)).toEqual(['pricing']);
     });
 
     test('contains no coming-soon placeholder and no full-width strip', () => {

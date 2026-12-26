@@ -66,7 +66,7 @@ across mobile and desktop.
 
 - **Staff / Users** → `/admin/staff` — Create staff users, manage roles (Manager, Hostess, Staff)
 - **Roles & Permissions** → `/admin/roles` — Role-based access control, UI restrictions
-- **Settings** → `/admin/settings` — Settings hub: account, security, general and, for the owner, billing (**ungated entry** so it is visible to every role)
+- **Settings** → `/admin/settings` — Settings hub: account, security, general and, for the owner, pricing (**ungated entry** so it is visible to every role)
 
 ### 4. Analytics / Reports
 

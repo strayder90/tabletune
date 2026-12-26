@@ -8,17 +8,17 @@ const ROLES = [
     {
         kind: 'manager',
         menu: ['dashboard', 'venues', 'floor-maps', 'events', 'tables', 'reservations', 'schedule', 'staff', 'roles', 'settings', 'analytics'],
-        closed: ['/venues/add', '/admin/settings/billing'],
+        closed: ['/venues/add', '/admin/settings/pricing'],
     },
     {
         kind: 'hostess',
         menu: ['dashboard', 'events', 'reservations', 'schedule', 'staff', 'settings'],
-        closed: ['/venues', '/floor-maps', '/operations/tables', '/operations/events/add', '/admin/roles', '/analytics', '/admin/settings/billing'],
+        closed: ['/venues', '/floor-maps', '/operations/tables', '/operations/events/add', '/admin/roles', '/analytics', '/admin/settings/pricing'],
     },
     {
         kind: 'staff',
         menu: ['dashboard', 'events', 'reservations', 'schedule', 'settings'],
-        closed: ['/venues', '/floor-maps', '/operations/tables', '/operations/events/add', '/admin/staff', '/admin/roles', '/analytics', '/admin/settings/billing'],
+        closed: ['/venues', '/floor-maps', '/operations/tables', '/operations/events/add', '/admin/staff', '/admin/roles', '/analytics', '/admin/settings/pricing'],
     },
 ] as const;
 

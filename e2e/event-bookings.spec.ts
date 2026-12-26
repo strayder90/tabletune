@@ -47,12 +47,16 @@ test('guests of the restaurant and of an event cannot be given the same table at
     expect(await restaurant.stored('reservations')).toHaveLength(1);
 });
 
-test('a guest on the wait list of an event is given a table on its floor', async ({page, restaurant}) => {
+test('a guest on the wait list of a later event is given a table on its floor', async ({page, restaurant}) => {
     const eventId = await restaurant.addEvent({name: 'Jazz night', startsIn: 24});
 
     await restaurant.book('Eve Night', {eventId, startsIn: 24, status: 'waiting', tableId: null});
     await signIn(page, restaurant);
-    await page.goto(`/operations/reservations?eventId=${eventId}`);
+    await page.goto('/operations/reservations');
+    // The page starts with the guests of today, and the event is one tap away.
+    await expect(page.getByRole('button', {name: /^Day to day/})).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('No restaurant reservations yet.')).toBeVisible();
+    await page.getByRole('button', {name: 'Event', exact: true}).click();
     await page.getByRole('button', {name: '1 Waiting'}).click();
     await page.getByRole('row', {name: /Eve Night/}).click();
     await page.getByRole('dialog', {name: 'Reservation Details'}).getByRole('button', {name: 'Assign reservation to a table'}).click();

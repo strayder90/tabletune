@@ -111,9 +111,12 @@ The current event is the running one, otherwise the next one. The old `events.is
 event without a usable end (older events were all saved with 23:59) ends when the venue opens next, or at 06:00.
 
 **Tabs.** The dashboard, the Scheduler and the Reservations page show **Day to day** and **Event** (`OperationsTabs`) when the
-venue has `dayToDayBusiness` on and a running or upcoming event. Otherwise there are no tabs, only the half that exists.
-The dashboard is about today only, so it shows the tabs just on the working day of the event (`isEventOnWorkDay`) and Day to day on
-all others. The Scheduler and Reservations also plan ahead: their Event tab is the way to the bookings of a later event.
+venue has `dayToDayBusiness` on and an event of the current working day (`isEventOnWorkDay`): it runs now, or starts that day or in
+the night after it. On all other days there are no tabs and Day to day stays, also after closing time. A venue without day to day
+always shows its running or next event.
+The Reservations page also offers **Event** for a later event (`plansAhead`), because its waiting list is only there: guests without a
+table are added, seen and given one long before the day itself. It still starts on Day to day, also after closing time, until someone
+chooses Event. The dashboard and the Scheduler leave a later event out.
 
 | Moment | Selected tab |
 |---|---|
@@ -130,9 +133,9 @@ all others. The Scheduler and Reservations also plan ahead: their Event tab is t
 - The Scheduler and Reservations keep Day to day open after closing time, so other days can still be booked. Under the tab
   the working hours show in a small pill, green while the venue is open ("Open until 16:00") and in red while it is not.
 - The two tabs are one pill whose highlight slides to the selected half. Event shows only its label, no event name or time.
-- The Event tab is disabled when tonight's event is cancelled and no
-  other confirmed event replaces it. On the Scheduler and Reservations it then opens the next event, if there is one, so
-  that one can still be booked.
+- The Event tab is disabled when tonight's event is cancelled and no other confirmed event of that day replaces it. On the
+  Reservations page it then opens the next event, if there is one.
+- A tab picked by hand on a day without an event ends with that working day.
 - `useNow()` ticks on the whole minute and half minute, and when a sleeping device wakes, so a switch is on time.
 - `VenueTimeNotice` shows both clocks when the device's time differs from the venue's, on the dashboard, the Events page and
   the event form. A wrong venue timezone is the usual reason why an event "does not start".
@@ -240,7 +243,8 @@ to the first visible match. On two-floor maps a notice counts matches on the oth
 Switching floors, dates or views keeps the search. Conflict messages use the shared error banner treatment with a red left border.
 The exact table-conflict message dismisses after five seconds. Repeated conflicts restart the timer and other errors
 remain visible. Normal floor date arrows shift the working date and query; assignment mode hides date controls.
-`ScheduleGrid` sorts columns with a numeric-aware label collator and preserves input order for equal labels.
+`ScheduleGrid` fills its panel to the bottom: the hours of a short event or working day are stretched, a long day keeps 1.5 px per
+minute and scrolls. It sorts columns with a numeric-aware label collator and preserves input order for equal labels.
 The toolbar displays dates as `Dec 24, 2026` and the shared editor as `DD/MM/YYYY`; both pass `YYYY-MM-DD` to state and persistence.
 Mouse pointer capture pans empty grid surfaces on both axes. Booking controls, touch gestures and native scrolling remain available.
 The scroll region hides browser scrollbars and is focusable with a visible keyboard focus indicator.

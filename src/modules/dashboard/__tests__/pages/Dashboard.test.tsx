@@ -450,7 +450,7 @@ describe('Dashboard', () => {
 
         test('keeps the day to day open and closes the event tab when tonight is cancelled', () => {
             mockUseDashboardOverview.mockReturnValue({
-                ...emptyOverview, operations: {...operations, cancelledEvent: {...upcoming, name: 'Called Off', status: 'cancelled'}},
+                ...emptyOverview, operations: {...operations, event: null, cancelledEvent: {...upcoming, name: 'Called Off', status: 'cancelled'}},
             });
             renderDashboard();
 

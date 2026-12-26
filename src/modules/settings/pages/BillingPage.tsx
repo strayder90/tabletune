@@ -33,8 +33,8 @@ function BillingPage(): React.JSX.Element {
     return (
         <SettingsPageLayout
             wide
-            title='Billing'
-            helper='Choose a plan and see your current billing.'
+            title='Pricing'
+            helper='Compare plans, choose a payment method and review your usage.'
             isLoading={profile.isLoading || organization.isLoading}
             hasError={profile.isError || !profile.data || organization.isError}
             onRetry={() => {
@@ -45,7 +45,7 @@ function BillingPage(): React.JSX.Element {
         >
             <Grid container spacing={2}>
                 {BILLING_PLANS.map((option) => (
-                    <Grid key={option.id} size={{xs: 12, sm: 6}}>
+                    <Grid key={option.id} size={{xs: 12, md: 4}}>
                         <PlanCard plan={option} selected={option.id === plan.id} onSelect={() => setPlan(option)} />
                     </Grid>
                 ))}

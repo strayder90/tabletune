@@ -251,21 +251,21 @@ describe('SettingsPage', () => {
         expect(screen.getAllByRole('link')).toHaveLength(3);
         // The seven Tier-2 entries live only as comments in the catalogue.
         expect(screen.queryByRole('heading', {name: 'Reservations'})).not.toBeInTheDocument();
-        expect(screen.queryByRole('heading', {name: 'Billing'})).not.toBeInTheDocument();
+        expect(screen.queryByRole('heading', {name: 'Pricing'})).not.toBeInTheDocument();
         expect(screen.queryByText('Coming soon')).not.toBeInTheDocument();
     });
 
-    test('shows Billing to the owner and not to a manager who manages roles', () => {
+    test('shows Pricing to the owner and not to a manager who manages roles', () => {
         mockPermissionGate.mockReturnValue(createPermissionGate({userRole: 'venue_owner'}));
         const {unmount} = renderPage();
-        expect(screen.getByRole('link', {name: /^Billing/})).toHaveAttribute('href', '/admin/settings/billing');
+        expect(screen.getByRole('link', {name: /^Pricing/})).toHaveAttribute('href', '/admin/settings/pricing');
         unmount();
 
         mockPermissionGate.mockReturnValue(
             createPermissionGate({userRole: 'manager', hasCapability: (key) => key === 'roles.manage'})
         );
         renderPage();
-        expect(screen.queryByRole('link', {name: /^Billing/})).not.toBeInTheDocument();
+        expect(screen.queryByRole('link', {name: /^Pricing/})).not.toBeInTheDocument();
     });
 
     test('shows the deployed version, and nothing in a build that has none', () => {

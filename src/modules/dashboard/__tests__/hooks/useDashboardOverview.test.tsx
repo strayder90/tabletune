@@ -408,33 +408,20 @@ describe('useDashboardOverview', () => {
 
         test('leaves only the event once working hours are over, whatever tab was picked', () => {
             mockUseActiveVenue.mockReturnValue(venue('11:00'));
-            mockUseAppSelector.mockReturnValue({phase: 'venue-1:event', tab: 'day'});
+            mockUseAppSelector.mockReturnValue({phase: 'venue-1:evt-1:event', tab: 'day'});
             const {result} = renderHook(() => useDashboardOverview());
 
             expect(result.current.operations).toMatchObject({tab: 'event', isDayClosed: true});
             expect(result.current.activeEvent?.id).toBe('evt-1');
         });
 
-        test.each([
-            ['during working hours', '16:00'],
-            ['after working hours', '11:00'],
-        ])('leaves out an event of another day %s, also when it was picked elsewhere', (_, closes) => {
-            mockUseActiveVenue.mockReturnValue(venue(closes));
-            mockUseEventsByVenue.mockReturnValue(query([{...activeEvent, ...eventTimes(33)}]));
-            mockUseAppSelector.mockReturnValue({phase: `venue-1:${closes === '16:00' ? 'day' : 'event'}`, tab: 'event'});
-            const {result} = renderHook(() => useDashboardOverview());
-
-            expect(result.current.operations).toMatchObject({tab: 'day', showTabs: false, isDayClosed: false});
-            expect(result.current.activeEvent).toBeNull();
-        });
-
         test('stays on the day to day when tonight is cancelled, even with the next event picked elsewhere', () => {
             mockUseActiveVenue.mockReturnValue(venue('11:00'));
             mockUseEventsByVenue.mockReturnValue(query([{...activeEvent, ...eventTimes(4), status: 'cancelled'}, {...activeEvent, id: 'next', ...eventTimes(48)}]));
-            mockUseAppSelector.mockReturnValue({phase: 'venue-1:day:cancelled', tab: 'event'});
+            mockUseAppSelector.mockReturnValue({phase: `venue-1:${new Date().toISOString().slice(0, 10)}:day:cancelled`, tab: 'event'});
             const {result} = renderHook(() => useDashboardOverview());
 
-            expect(result.current.operations).toMatchObject({tab: 'day', cancelledEvent: {id: 'evt-1'}});
+            expect(result.current.operations).toMatchObject({tab: 'day', event: null, cancelledEvent: {id: 'evt-1'}});
             expect(result.current.activeEvent).toBeNull();
         });
     });

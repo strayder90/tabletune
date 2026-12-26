@@ -90,7 +90,7 @@ stored, only a picked zone.
 
 ### Visual contract (shared settings geometry)
 
-- The card is a `SettingsPanel`, as on Account and Billing: dark surface, a border that runs from blue to purple, and an
+- The card is a `SettingsPanel`, as on Account and Pricing: dark surface, a border that runs from blue to purple, and an
   icon tile beside the title and its helper line. `panelFormSx` tints the labels and input borders blue; the label icons
   get `iconColor='primary.main'`.
 - Timezone is a `TimezonePreference` (an `Autocomplete`), the other two a `PreferenceSelect` (a `Select`). All are built on

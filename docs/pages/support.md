@@ -11,5 +11,5 @@ Shows how to reach us: the support address with a copy button, a button that ope
 | **Entry** | **Contact Support** under the sections of the [navigation drawer](navigation-drawer.md) |
 | **Page** | `src/modules/settings/pages/SupportPage.tsx` |
 
-- The address is `SUPPORT_EMAIL` in `src/modules/settings/constants/support.ts`. Billing uses the same one.
+- The address is `SUPPORT_EMAIL` in `src/modules/settings/constants/support.ts`. Pricing uses the same one.
 - The page sends nothing itself. It opens the person's own email app and asks them to mention their account email.

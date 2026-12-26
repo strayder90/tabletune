@@ -1,4 +1,4 @@
-import type {Page} from '@playwright/test';
+import type {Locator, Page} from '@playwright/test';
 
 import {expect, fillInGuest, openTheTable, signIn, signInMember, test} from './restaurant';
 
@@ -52,4 +52,24 @@ test('every day of the scheduler shows its own bookings and totals', async ({pag
     await expect(column(page, 'T1').getByRole('button', {name: /Ada Guest/})).toBeVisible();
     await page.getByRole('textbox', {name: 'Search guest name...'}).fill('tom');
     await expect(page.getByText('0 matching reservations')).toBeVisible();
+});
+
+test('the hours of a short event fill the scheduler to the bottom', async ({page, restaurant}) => {
+    const eventId = await restaurant.addEvent({name: 'Short set', startsIn: -0.5, lasts: 2});
+
+    await restaurant.book('Eve Night', {eventId, startsIn: 0});
+    await signIn(page, restaurant);
+    await page.goto('/operations/schedule');
+    await expect(column(page, 'T1').getByRole('button', {name: /Eve Night/})).toBeVisible();
+    const bottomOf = async (part: Locator) => {
+        const box = (await part.boundingBox())!;
+
+        return box.y + box.height;
+    };
+    const emptySpace = async () => Math.abs(await bottomOf(page.getByRole('region', {name: 'Reservation schedule grid'})) - await bottomOf(column(page, 'T1')));
+
+    await expect.poll(emptySpace).toBeLessThan(3);
+    // It follows the window, here a tall screen.
+    await page.setViewportSize({width: 1280, height: 1200});
+    await expect.poll(emptySpace).toBeLessThan(3);
 });

@@ -13,7 +13,7 @@ import type {SettingsCategory} from '@modules/settings/types';
  * The settings catalogue — ONE source of truth for the hub's DOM order and copy.
  *
  * Account, Security and General are UNGATED (every operator manages their own
- * profile). Billing is for the owner, who pays. The remaining seven categories
+ * profile). Pricing is for the owner, who pays. The remaining seven categories
  * are commented out below, verbatim and in their original order, so Tier 2 can
  * re-enable them with a single uncomment.
  *
@@ -68,14 +68,14 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
         to: '/admin/settings/general',
     },
     {
-        id: 'billing',
-        title: 'Billing',
+        id: 'pricing',
+        title: 'Pricing',
         description: 'Compare plans, subscribe and see what you use now.',
         meta: 'Plan, payment, usage',
         metaIcon: ReceiptLongOutlined,
         icon: CreditCardOutlined,
         accentToken: 'green',
-        to: '/admin/settings/billing',
+        to: '/admin/settings/pricing',
         // Route parity: only an owner passes both, because nobody else has this level.
         gate: {kind: 'any', gates: [{capability: 'roles.manage', roles: ['venue_owner']}]},
     },

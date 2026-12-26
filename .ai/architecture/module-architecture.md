@@ -164,7 +164,7 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 ### `settings` (Settings hub)
 - Route: `/admin/settings` — **ungated** (Auth + DashboardGuard + DashboardLayout only); the former `/admin/venue` URL redirects here
 - Pages: `SettingsPage` — shared shell (`PageShell`/`PageHeader`/`PageScrollArea`) + MUI Grid + `MobileBottomNav` (PermissionsPage pattern)
-- Also: `BillingPage` (`/admin/settings/billing`, owner only) and `SupportPage` (`/support`, ungated)
+- Also: `BillingPage` (`/admin/settings/pricing`, owner only) and `SupportPage` (`/support`, ungated)
 - Components: `SettingsCard` (navigable / coming-soon variants), `SecurityCard` (static security strip)
 - Constants: `settingsCategories.ts` — `SETTINGS_CATEGORIES` (single source of truth for card order, copy, icons, gates, destinations)
 - Utils: `settingsGates.ts` — `isSettingsGateSatisfied()` fail-closed per-card gate evaluation (mirrors drawer nav gating; not imported from `dashboard`)

@@ -56,7 +56,7 @@ absence falls back to the shared em-dash placeholder rather than blocking the ed
 
 - `AccountProfileForm` — the editable card (first/last/phone form fields + Reset/Save); its `phone` value is normalized and saved as nullable `phoneNumber`.
 - `AccountOverviewCard` — the read-only rows (Email, Role, Organization, Assigned venues).
-- `SettingsPanel` — gradient section with an icon, title and helper line; wraps both cards. Shared with General, Security and Billing.
+- `SettingsPanel` — gradient section with an icon, title and helper line; wraps both cards. Shared with General, Security and Pricing.
 - `useAccountForm` — React Hook Form state, submit and local reset.
 
 ## Layout
@@ -81,7 +81,7 @@ PageShell (default shell background)
 
 ### Visual contract (inline, dialog-matched geometry)
 
-- Both cards are a `SettingsPanel`, as on General, Security and Billing: dark surface, a border that runs from blue to purple, and an icon tile
+- Both cards are a `SettingsPanel`, as on General, Security and Pricing: dark surface, a border that runs from blue to purple, and an icon tile
   beside the title and its helper line.
 - The page stays **inline**: no `Dialog`, overlay, `Cancel`, auto-focus or unsaved-changes
   prompt. The add-event dialog is a visual reference only; nothing is imported from `@modules/events/*`.

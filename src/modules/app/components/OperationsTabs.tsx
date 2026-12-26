@@ -17,7 +17,7 @@ const TIGHT_DAY_SHARE = 62;
 interface OperationsTabsProps {
     mode: Pick<ReservationMode, 'hours' | 'now'>;
     operations: Pick<ReturnType<typeof useOperationsTab>, 'tab' | 'event' | 'setTab' | 'showTabs' | 'isDayClosed' | 'cancelledEvent'>;
-    /** For a page about today only: disables day to day after working hours, and the event when tonight's is cancelled. */
+    /** For a page about today only: disables day to day after working hours. */
     todayOnly?: boolean;
     onChange?: (tab: OperationsTab) => void;
 }
@@ -26,8 +26,6 @@ interface OperationsTabsProps {
 function OperationsTabs({mode: {hours, now}, operations, todayOnly = false, onChange}: OperationsTabsProps) {
     const {palette} = useTheme();
     const {tab, event, setTab, showTabs, isDayClosed, cancelledEvent} = operations;
-    // Pages that also plan other days still open the next event, if there is one.
-    const isCalledOff = cancelledEvent !== null && (todayOnly || !event);
 
     if (!showTabs) return null;
 
@@ -40,7 +38,7 @@ function OperationsTabs({mode: {hours, now}, operations, todayOnly = false, onCh
             value: 'day', label: 'Day to day', Icon: RestaurantRounded, disabled: todayOnly && isDayClosed,
             detail: service && <StatusPill dense uppercase={false} label={service} color={serviceColor} />,
         },
-        {value: 'event', label: 'Event', Icon: EventOutlined, disabled: isCalledOff, detail: null},
+        {value: 'event', label: 'Event', Icon: EventOutlined, disabled: cancelledEvent !== null && !event, detail: null},
     ] as const;
 
     return (

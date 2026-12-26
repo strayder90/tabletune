@@ -4,6 +4,9 @@ import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 
 import type {BillingPlan} from '@modules/settings/types';
 
+const proLimits = {venues: 3, users: 50, floorPlans: 6};
+const enterpriseLimits = {venues: 5, users: 80, floorPlans: 10};
+
 /**
  * What we sell: prices, limits and features in one place.
  *
@@ -17,7 +20,7 @@ export const BILLING_PLANS: readonly BillingPlan[] = [
         tagline: 'Everything one venue needs to run service.',
         monthlyPrice: 49,
         accentToken: 'blue',
-        limits: {venues: 1, users: 12, floorPlans: 2},
+        limits: {venues: 1, users: 15, floorPlans: 2},
         features: [
             'Events, reservations and wait list',
             'Scheduler for day-to-day restaurant service',
@@ -30,17 +33,32 @@ export const BILLING_PLANS: readonly BillingPlan[] = [
     {
         id: 'pro',
         name: 'Pro',
-        tagline: 'For growing teams and more than one venue.',
-        monthlyPrice: 149,
+        tagline: 'For managers who need reports and control over staff access.',
+        monthlyPrice: 139,
         accentToken: 'purple',
         recommended: true,
-        limits: {venues: 10, users: 100, floorPlans: 5},
+        limits: proLimits,
         features: [
             'Everything in Basic',
-            'Analytics and team performance reports',
-            'Custom roles with your own permissions',
-            'Floor plan export as image and PDF',
+            'See booking trends by venue',
+            'Review team performance reports',
+            'Set custom roles and permissions',
+            'Export floor plans as images or PDFs',
             'Priority email support',
+        ],
+    },
+    {
+        id: 'enterprise',
+        name: 'Enterprise',
+        tagline: 'For groups opening new venues and expanding their teams.',
+        monthlyPrice: 199,
+        accentToken: 'green',
+        limits: enterpriseLimits,
+        features: [
+            'Everything in Pro, plus extra capacity',
+            `Manage ${enterpriseLimits.venues - proLimits.venues} more venues under one plan`,
+            `Add ${enterpriseLimits.users - proLimits.users} more staff accounts`,
+            `Save ${enterpriseLimits.floorPlans - proLimits.floorPlans} more floor plans for service and events`,
         ],
     },
 ];

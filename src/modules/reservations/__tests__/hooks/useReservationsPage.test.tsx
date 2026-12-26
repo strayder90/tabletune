@@ -1,5 +1,5 @@
 import React from 'react';
-import {describe, expect, test, vi, beforeEach} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {renderHook, act} from '@testing-library/react';
 import {MemoryRouter, useLocation} from 'react-router-dom';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
@@ -8,7 +8,7 @@ import {Provider} from 'react-redux';
 
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import type {Event, Reservation} from '@/types/firestore';
-import {eventTimes, openEveryDay} from '@/testing/eventTimes';
+import {eventTimes, noonToday, openEveryDay} from '@/testing/eventTimes';
 import reservationsReducer from '@redux/reservations/ReservationsSlice';
 import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
 
@@ -189,6 +189,10 @@ function setupDefaultMocks() {
 }
 
 describe('useReservationsPage', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         reservationStore = createReservationStore();
@@ -283,6 +287,7 @@ describe('useReservationsPage', () => {
     });
 
     test('picking a tab drops the event a link asked for and stays until the clock moves on', () => {
+        vi.setSystemTime(noonToday());
         const upcoming = makeEvent({id: 'tonight', ...eventTimes(5)});
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [upcoming, makeEvent({id: 'later', startDate: future})]}));
         const {result, rerender} = renderHook(() => ({page: useReservationsPage(), location: useLocation()}), {wrapper: eventWrapper('later')});
@@ -452,6 +457,10 @@ describe('useReservationsPage', () => {
         expect(result.current.isGeneralMode).toBe(true);
         expect(result.current.showEventFilter).toBe(false);
         expect(result.current.operations).toMatchObject({tab: 'day', showTabs: true});
+
+        act(() => result.current.operations.setTab('event'));
+        expect(result.current.selectedEventId).toBe('evt-future-inactive');
+        expect(result.current.showEventFilter).toBe(true);
     });
 
     test('d. no active + no upcoming (empty events) — filter hidden', () => {
