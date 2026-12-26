@@ -4,14 +4,14 @@ import {
     venueLocalToInstant,
 } from '@/utils/venue-time';
 
-/** How long guests normally stay, and how long a table waits for guests who have not checked in. */
+/** How long guests normally stay. */
 export const DEFAULT_STAY_MS = 2 * 3_600_000;
+/** How long a day-to-day table waits for guests who have not checked in. */
+export const NO_SHOW_MS = 3_600_000;
 
 const DAY_MS = 24 * 3_600_000;
 /** Ends an event when the venue has no day-to-day opening time that could end it. */
 const FALLBACK_EVENT_END = '06:00';
-/** Starts a new event on a day without a closing time to start from. */
-const FALLBACK_EVENT_START = '20:00';
 
 export type VenueHours = Partial<Pick<Venue, 'dayToDayBusiness' | 'timeZone' | 'serviceHours'>>;
 type EventTimes = Pick<Event, 'startDate' | 'endDate'>;
@@ -105,34 +105,61 @@ function defaultEventEnd(date: string, start: number, venue: VenueHours & {timeZ
     return sameDay > start ? sameDay : localToMs(nextDate, FALLBACK_EVENT_END, venue.timeZone);
 }
 
-/** The start time to suggest for a new event, as `HH:mm`: the moment the day-to-day business closes that day. */
-export function suggestEventStartTime(date: string, venue: VenueHours): string {
-    if (!venue.dayToDayBusiness) return FALLBACK_EVENT_START;
+/** The working hours of an evening's date. `null` on a closed day, `undefined` when the venue has no usable hours to keep to. */
+function getOpeningHours(night: string, venue: VenueHours): EventWindow | null | undefined {
+    if (!venue.dayToDayBusiness) return undefined;
 
     try {
-        const zoned = withTimeZone(venue);
-        const lastPeriod = getServicePeriods(zoned, date).at(-1);
-        const closes = lastPeriod && instantToVenueParts(lastPeriod.end, zoned.timeZone);
+        const day = getServiceDayWindow(withTimeZone(venue), night);
 
-        if (!closes) return FALLBACK_EVENT_START;
-
-        // Hours past midnight end on the next date. That is still this evening, unless they run into the morning.
-        return closes.date === date || getEventStartDate(date, closes.time, zoned) === closes.date ? closes.time : FALLBACK_EVENT_START;
+        return day && {start: Date.parse(day.start), end: Date.parse(day.end)};
     } catch {
-        return FALLBACK_EVENT_START;
+        return undefined;
     }
 }
 
-/** The end time to suggest while someone fills in an event of an evening, as `HH:mm`. */
-export function suggestEventEndTime(night: string, time: string, venue: VenueHours): string {
-    try {
-        const zoned = withTimeZone(venue);
-        const date = getEventStartDate(night, time, zoned);
-        const end = defaultEventEnd(date, localToMs(date, time, zoned.timeZone), zoned);
+/** The end time to suggest for a new event, as `HH:mm`: when the venue closes. Empty on a closed day. */
+export function suggestEventEndTime(night: string, venue: VenueHours): string {
+    const hours = getOpeningHours(night, venue);
 
-        return instantToVenueParts(new Date(end).toISOString(), zoned.timeZone).time;
+    if (hours === null) return '';
+
+    return hours ? formatVenueTime(hours.end, venue) : FALLBACK_EVENT_END;
+}
+
+/** When an event of this evening can take place, in a few words, or `null` when the venue has no working hours. */
+export function describeEventHours(night: string, venue: VenueHours): string | null {
+    const hours = getOpeningHours(night, venue);
+
+    if (hours === undefined) return null;
+
+    return hours ? `Open from ${formatVenueTime(hours.start, venue)} to ${formatVenueTime(hours.end, venue)}.` : 'The venue is closed on this day.';
+}
+
+/** The first thing wrong with the times of an event at a venue with working hours: nothing happens while the doors are closed. */
+export function findEventHoursProblem(
+    {night, startTime, endTime}: {night: string; startTime: string; endTime: string}, venue: VenueHours
+): {field: 'startDate' | 'startTime' | 'endTime'; message: string} | null {
+    const hours = getOpeningHours(night, venue);
+
+    if (hours === undefined) return null;
+
+    if (hours === null) return {field: 'startDate', message: 'The venue is closed on this day.'};
+
+    try {
+        const {timeZone} = withTimeZone(venue);
+        const date = getEventStartDate(night, startTime, venue);
+        const start = localToMs(date, startTime, timeZone);
+        // An end at or before the start belongs to the next morning.
+        const end = localToMs(endTime > startTime ? date : addLocalDays(date, 1), endTime, timeZone);
+
+        if (start < hours.start) return {field: 'startTime', message: `The venue opens at ${formatVenueTime(hours.start, venue)}.`};
+
+        if (start >= hours.end) return {field: 'startTime', message: `The venue closes at ${formatVenueTime(hours.end, venue)}.`};
+
+        return end > hours.end ? {field: 'endTime', message: `The venue closes at ${formatVenueTime(hours.end, venue)}.`} : null;
     } catch {
-        return FALLBACK_EVENT_END;
+        return null;
     }
 }
 
@@ -155,6 +182,15 @@ export function getEventWindow(event: EventTimes, venue: VenueHours): EventWindo
     } catch {
         return null;
     }
+}
+
+/** Until when the guests of an event keep their tables: until the venue closes, also when the event is over before that. */
+export function getEventTableEnd(event: EventTimes, venue: VenueHours): number | null {
+    const window = getEventWindow(event, venue);
+
+    if (!window) return null;
+
+    return Math.max(window.end, getOpeningHours(getEventNight(event, venue), venue)?.end ?? window.end);
 }
 
 export function getEventPhase(event: EventTimes, venue: VenueHours, now: number): EventPhase {
@@ -188,6 +224,20 @@ export function selectCurrentEvent(events: Event[] | undefined, venue: VenueHour
     if (live) return {event: live.event, isLive: true};
 
     return {event: confirmed.find(({phase}) => phase === 'upcoming')?.event ?? null, isLive: false};
+}
+
+/**
+ * The event whose guests have tables on the floor: the current one, or one that has just ended while the venue is still open.
+ * An event that is still to come this evening goes first, because its tables have to be free in time.
+ */
+export function selectTableEvent(events: Event[] | undefined, venue: VenueHours, now: number): Event | null {
+    const {event: current, isLive} = selectCurrentEvent(events, venue, now);
+    const ended = (events ?? []).filter((event) => event.status === 'confirmed' && getEventPhase(event, venue, now) === 'past' &&
+        now < (getEventTableEnd(event, venue) ?? 0)).at(-1);
+
+    if (!ended || isLive) return current;
+
+    return current && getEventNight(current, venue) === getEventNight(ended, venue) ? current : ended;
 }
 
 /** Tonight's event when it was called off and no other event takes its place. */
@@ -256,13 +306,14 @@ function nextServiceStart(serviceDate: string, venue: VenueHours & {timeZone: st
     }
 }
 
-/** When the guests of an event are expected. An hour after midnight belongs to the night that started the day before. */
+/** When the guests of an event are expected, also shortly before it starts. An hour after midnight belongs to the night that started the day before. */
 function eventArrival(booking: Reservation, window: EventWindow, timeZone: string): number {
     try {
         const arrival = localToMs(booking.date.slice(0, 10), booking.time, timeZone);
-        const isNextDay = arrival < window.start && arrival + DAY_MS < window.end;
+        const fits = (time: number) => time > window.start - DEFAULT_STAY_MS && time < window.end;
 
-        return Math.max(window.start, isNextDay ? arrival + DAY_MS : arrival) || window.start;
+        // Any other time says nothing about this event, as when it was moved to another day.
+        return [arrival, arrival + DAY_MS].find(fits) ?? window.start;
     } catch {
         return window.start;
     }
@@ -283,42 +334,25 @@ export function getBookingArrival(booking: ScheduleReservation, venue: VenueHour
 }
 
 /**
- * When a booking loses its table if nobody frees it earlier. Without a check-in that is two hours after its time.
- * Guests who checked in stay until the event ends, or in day to day until the venue opens the next day.
+ * When a booking loses its table if nobody frees it earlier. In day to day that is one hour after the time of guests who did
+ * not check in, and the next opening for those who did. The guests of an event keep theirs until the venue closes.
  */
 export function getTableRelease(booking: ScheduleReservation, venue: VenueHours, event?: EventTimes | null): number {
-    const zoned = withTimeZone(venue);
+    if (booking.bookingType !== 'service') return (event ? getEventTableEnd(event, venue) : null) ?? Infinity;
 
-    if (booking.bookingType === 'service') {
-        const end = getServiceBookingEnd(booking);
+    const end = getServiceBookingEnd(booking);
 
-        return isGuestPresent(booking)
-            ? Math.max(end, nextServiceStart(booking.serviceDate, zoned))
-            : Math.min(end, Date.parse(booking.startsAt) + DEFAULT_STAY_MS);
-    }
+    if (isGuestPresent(booking)) return Math.max(end, nextServiceStart(booking.serviceDate, withTimeZone(venue)));
 
-    const window = event ? getEventWindow(event, venue) : null;
-
-    if (!window) return Infinity;
-
-    return isGuestPresent(booking) ? window.end : Math.min(window.end, eventArrival(booking, window, zoned.timeZone) + DEFAULT_STAY_MS);
+    // Written down after the guests were due, a booking still gets its full hour.
+    return Math.min(end, Math.max(Date.parse(booking.startsAt), Date.parse(booking.createdAt) || 0) + NO_SHOW_MS);
 }
 
-/**
- * Until when a day-to-day booking takes its table away from another booking.
- * Tonight's event gets no table that is booked today, because the guests may stay for it. Another day-to-day booking
- * only has to wait for the planned end, or two more hours while the guests still sit there.
- */
-export function getServiceHoldEnd(booking: ServiceReservation, forEvent: boolean, venue: VenueHours, now: number): number {
+/** Until when a day-to-day booking takes its table away from others: its planned end, or as long as the guests still sit there. */
+export function getServiceHoldEnd(booking: ServiceReservation, now: number): number {
     const end = getServiceBookingEnd(booking);
-    const isPresent = isGuestPresent(booking);
 
-    if (!forEvent) return isPresent ? Math.max(end, now + DEFAULT_STAY_MS) : end;
-
-    const zoned = withTimeZone(venue);
-    const isToday = booking.serviceDate === getVenueServiceDate(zoned, new Date(now));
-
-    return isPresent || isToday ? Math.max(end, nextServiceStart(booking.serviceDate, zoned)) : end;
+    return isGuestPresent(booking) ? Math.max(end, now + 1) : end;
 }
 
 /** Clock time of an instant at the venue, such as `21:00`. */

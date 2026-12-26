@@ -1,6 +1,6 @@
 import type {Page} from '@playwright/test';
 
-import {clickTheTable, expect, openTheTable, signIn, test} from './restaurant';
+import {clickTheTable, expect, fillInGuest, openTheTable, signIn, test} from './restaurant';
 
 const LIST = '/operations/reservations?mode=restaurant';
 const row = (page: Page, guest: string) => page.getByRole('row', {name: new RegExp(guest)});
@@ -71,7 +71,7 @@ test('a table that its guests have left can be given to the next ones', async ({
     await signIn(page, restaurant);
     await page.goto('/operations/reservations/floor');
     await openTheTable(page);
-    await page.getByRole('dialog', {name: 'Reservation Details'}).getByRole('button', {name: 'Edit reservation'}).click();
+    await page.getByRole('dialog', {name: 'Table T1'}).getByRole('button', {name: 'Edit'}).click();
     const form = page.getByRole('dialog', {name: 'Edit Reservation'});
 
     await form.getByRole('combobox', {name: 'Status'}).click();
@@ -93,4 +93,85 @@ test('a waiting party is not given a table that is too small for it', async ({pa
     await clickTheTable(page, page.getByText('This table cannot accommodate the selected party.'));
     await expect(page.getByRole('dialog', {name: 'Assign Table'})).toHaveCount(0);
     expect(await restaurant.stored('reservations')).toEqual([expect.objectContaining({status: 'waiting', tableId: null})]);
+});
+
+test('one table takes several reservations a day, each checked in or freed from its own card', async ({page, restaurant}) => {
+    await restaurant.book('Ada Guest');
+    await restaurant.book('Bob Later', {startsIn: 3});
+    await signIn(page, restaurant);
+    await page.goto('/operations/reservations/floor');
+    await openTheTable(page);
+    const table = page.getByRole('dialog', {name: 'Table T1'});
+
+    await expect(table.getByRole('heading', {level: 3})).toHaveText(['Ada Guest', 'Bob Later']);
+    await table.getByRole('button', {name: 'Add reservation'}).click();
+    // The next free time is after Ada, and lasts until Bob comes.
+    await fillInGuest(page.getByRole('dialog', {name: 'New Reservation'}), 'Cleo');
+    await page.getByRole('dialog', {name: 'New Reservation'}).getByRole('button', {name: 'Create'}).click();
+    await expect(page.getByText('Reservation created.')).toBeVisible();
+
+    await openTheTable(page);
+    await expect(table.getByRole('heading', {level: 3})).toHaveText(['Ada Guest', 'Cleo Guest', 'Bob Later']);
+    await table.getByRole('button', {name: 'Check'}).first().click();
+    await expect(page.getByText('Reservation checked in.')).toBeVisible();
+    await openTheTable(page);
+    await expect(table.getByRole('button', {name: 'Check'})).toHaveCount(2);
+    await table.getByRole('button', {name: 'Free'}).last().click();
+    await expect(page.getByText('Reservation moved to Waiting.')).toBeVisible();
+    await openTheTable(page);
+    await expect(table.getByRole('heading', {level: 3})).toHaveText(['Ada Guest', 'Cleo Guest']);
+
+    // Free keeps a reservation under Waiting; Delete removes it for good.
+    await table.getByRole('button', {name: 'Edit'}).last().click();
+    await page.getByRole('dialog', {name: 'Edit Reservation'}).getByRole('button', {name: 'Delete'}).click();
+    await page.getByRole('dialog', {name: 'Delete Reservation?'}).getByRole('button', {name: 'Delete'}).click();
+    await expect.poll(async () => (await restaurant.stored('reservations')).map(({status}) => status).sort()).toEqual(['checked_in', 'waiting']);
+
+    await page.goto(LIST);
+    await page.getByRole('button', {name: '1 Waiting'}).click();
+    await row(page, 'Bob Later').click();
+    await expect(page.getByRole('dialog', {name: 'Reservation Details'})).toContainText('Waiting');
+});
+
+test('the last guests of the day are booked until closing time and not longer', async ({page, restaurant}) => {
+    // The venue closes at 23:00, less than two hours after the new guests come.
+    await restaurant.book('Ada Guest', {startsIn: 7, lasts: 2});
+    await signIn(page, restaurant);
+    await page.goto('/operations/reservations/floor');
+    await openTheTable(page);
+    await page.getByRole('button', {name: 'Add reservation'}).click();
+    const form = page.getByRole('dialog', {name: 'New Reservation'});
+
+    await fillInGuest(form, 'Zika');
+    await form.getByRole('group', {name: 'Starts'}).getByRole('button', {name: /choose time/i}).click();
+    await page.getByRole('option', {name: '22 hours'}).click();
+    await expect(page.getByRole('option')).toHaveCount(0);
+    await form.getByRole('group', {name: 'Ends'}).getByRole('button', {name: /choose time/i}).click();
+    await expect(page.getByRole('option', {name: '23 hours'})).toBeEnabled();
+    await expect(page.getByRole('option', {name: /^0 hours$/})).toBeDisabled();
+    await page.getByRole('option', {name: '23 hours'}).click();
+    await form.getByRole('button', {name: 'Create'}).click();
+    await expect(page.getByText('Reservation created.')).toBeVisible();
+    const stays = (await restaurant.stored('reservations')).map(({endsAt}) => (endsAt as {toMillis: () => number}).toMillis());
+
+    // Noon at the venue is this hour, so closing time is a full hour, eleven hours after it.
+    expect(Math.max(...stays)).toBe(Math.floor(Date.now() / 3_600_000) * 3_600_000 + 11 * 3_600_000);
+});
+
+test('guests who do not come within an hour lose their table and are found under Waiting', async ({page, restaurant}) => {
+    await restaurant.book('Nora Late', {startsIn: -1.1, createdIn: -5});
+    await signIn(page, restaurant);
+    await page.goto(LIST);
+    await page.getByRole('button', {name: '1 Waiting'}).click();
+    await expect(row(page, 'Nora Late')).toContainText('Waiting');
+
+    // She comes after all and gets the table from now on.
+    await row(page, 'Nora Late').click();
+    await page.getByRole('dialog', {name: 'Reservation Details'}).getByRole('button', {name: 'Assign table'}).click();
+    await openTheTable(page);
+    await page.getByRole('dialog', {name: 'Assign Table'}).getByRole('button', {name: 'Assign'}).click();
+    await expect(page.getByText('Table assigned.')).toBeVisible();
+    await page.reload();
+    await openTheTable(page);
+    await expect(page.getByRole('dialog', {name: 'Table T1'})).toContainText('Nora Late');
 });

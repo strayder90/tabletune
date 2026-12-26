@@ -23,6 +23,7 @@ import EventCoverField from '@modules/events/components/EventCoverField';
 import type {EventFormDialogProps} from '@modules/events/types';
 import {
     eventFormSchema,
+    eventFormSchemaFor,
     type EventFormValues,
 } from '@modules/events/validation/eventFormSchema';
 import {eventCategoryOptions, NO_CATEGORY_LABEL} from '@modules/events/utils/eventCategories';
@@ -32,7 +33,7 @@ import {useConfirmation} from '@/hooks/useConfirmation';
 import {useFloorMapsByVenue} from '@/hooks/floorMaps.hooks';
 import VenueTimeNotice from '@modules/app/components/VenueTimeNotice';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
-import {getEventNight, getEventStartDate, suggestEventEndTime, suggestEventStartTime, type VenueHours} from '@/utils/operations';
+import {describeEventHours, getEventNight, getEventStartDate, suggestEventEndTime, type VenueHours} from '@/utils/operations';
 
 const DEFAULT_VALUES: EventFormValues = {
     name: '',
@@ -52,14 +53,12 @@ function initialValues(event: Event | null, venue: VenueHours, mainFloorMapId: s
     if (event) return {...eventToFormValues(event, venue), startDate: event.startDate ? getEventNight(event, venue) : ''};
 
     const startDate = dayjs().format('YYYY-MM-DD');
-    const startTime = suggestEventStartTime(startDate, venue);
 
     return {
         ...DEFAULT_VALUES,
         floorMapId: mainFloorMapId,
         startDate,
-        startTime,
-        endTime: suggestEventEndTime(startDate, startTime, venue),
+        endTime: suggestEventEndTime(startDate, venue),
     };
 }
 
@@ -77,6 +76,11 @@ function EventFormDialog({
     const isEditMode = Boolean(eventSnapshot || event);
     const shownEvent = eventSnapshot ?? event;
 
+    const {id: activeVenueId, organizationId: activeOrgId, dayToDayBusiness, timeZone, serviceHours} = useActiveVenue();
+    const venueHours = useMemo<VenueHours>(() => ({dayToDayBusiness, timeZone, serviceHours}), [dayToDayBusiness, timeZone, serviceHours]);
+    // An older event can lie outside the working hours. It only has to fit them once somebody changes its time.
+    const [checksHours, setChecksHours] = useState(false);
+
     const {
         control,
         register,
@@ -87,12 +91,13 @@ function EventFormDialog({
         setValue,
         formState: {errors, isDirty, dirtyFields},
     } = useForm<EventFormValues>({
-        resolver: zodResolver(eventFormSchema),
+        resolver: zodResolver(checksHours ? eventFormSchemaFor(venueHours) : eventFormSchema),
         defaultValues: DEFAULT_VALUES,
     });
 
-    const {id: activeVenueId, organizationId: activeOrgId, dayToDayBusiness, timeZone, serviceHours} = useActiveVenue();
-    const venueHours = useMemo<VenueHours>(() => ({dayToDayBusiness, timeZone, serviceHours}), [dayToDayBusiness, timeZone, serviceHours]);
+    const hasNewTimes = !isEditMode || Boolean(dirtyFields.startDate || dirtyFields.startTime || dirtyFields.endTime);
+
+    if (checksHours !== hasNewTimes) setChecksHours(hasNewTimes);
 
     const effectiveVenueId = shownEvent?.venueId || venueId || activeVenueId;
     const effectiveOrgId = shownEvent?.organizationId || activeOrgId;
@@ -137,23 +142,13 @@ function EventFormDialog({
     const calendarDate = watchStartDate && watchStartTime
         ? calendarDateOf({startDate: watchStartDate, startTime: watchStartTime}) : watchStartDate;
 
-    // A new event fills the gap in the working hours: it starts when the venue closes that day and runs until it opens again.
-    // Both times follow the date until someone sets them.
-    const suggestTimes = (startDate: string) => {
-        if (isEditMode || !startDate) return;
+    // A new event lasts until the venue closes that day, until someone sets another end.
+    const suggestEnd = (startDate: string) => {
+        if (isEditMode || dirtyFields.endTime || !startDate) return;
 
-        const startTime = dirtyFields.startTime ? watchStartTime : suggestEventStartTime(startDate, venueHours);
-
-        if (!dirtyFields.startTime) resetField('startTime', {defaultValue: startTime});
-
-        suggestEnd(startDate, startTime);
+        resetField('endTime', {defaultValue: suggestEventEndTime(startDate, venueHours)});
     };
-
-    const suggestEnd = (startDate: string, startTime: string) => {
-        if (isEditMode || dirtyFields.endTime || !startDate || !startTime) return;
-
-        resetField('endTime', {defaultValue: suggestEventEndTime(startDate, startTime, venueHours)});
-    };
+    const openingHours = watchStartDate ? describeEventHours(watchStartDate, venueHours) : null;
 
     const restoreEmptyPrice = (event: React.FocusEvent<HTMLInputElement>) => {
         if (event.target.value === '') {
@@ -248,7 +243,7 @@ function EventFormDialog({
                                 <FormDatePicker label='Event Date' value={field.value} options={pickerOptions('startDate')}
                                     onChange={(value) => {
                                         field.onChange(value);
-                                        suggestTimes(value);
+                                        suggestEnd(value);
                                     }} />
                             )}
                         />
@@ -258,11 +253,8 @@ function EventFormDialog({
                             name='startTime'
                             control={control}
                             render={({field}) => (
-                                <FormTimePicker label='Starts' Icon={ScheduleOutlined} value={field.value} options={pickerOptions('startTime')}
-                                    onChange={(value) => {
-                                        field.onChange(value);
-                                        suggestEnd(watchStartDate, value);
-                                    }} />
+                                <FormTimePicker label='Starts' Icon={ScheduleOutlined} value={field.value} onChange={field.onChange}
+                                    options={pickerOptions('startTime')} />
                             )}
                         />
                     </Grid>
@@ -276,6 +268,11 @@ function EventFormDialog({
                             )}
                         />
                     </Grid>
+                    {openingHours && (
+                        <Grid size={12}>
+                            <Typography variant='body2' sx={{color: 'text.secondary'}}>{openingHours}</Typography>
+                        </Grid>
+                    )}
                     {calendarDate !== watchStartDate && (
                         <Grid size={12}>
                             <Typography role='status' variant='body2' sx={{color: 'text.secondary'}}>

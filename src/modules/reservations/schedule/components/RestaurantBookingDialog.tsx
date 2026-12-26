@@ -11,6 +11,7 @@ import {useAppSelector} from '@redux/hooks';
 import {selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
 import {getEventNight} from '@/utils/operations';
 import {getCurrentWorkDate, getServiceDayWindow, resolveVenueTimeZone} from '@/utils/venue-time';
+import type {TimeSpan} from '@/services/reservation-availability';
 import type {Event, ReservationStatus, ServiceReservation} from '@/types/firestore';
 import {defaultBookingStart} from '@modules/reservations/schedule/utils/bookingTimes';
 
@@ -26,12 +27,14 @@ interface RestaurantBookingDialogProps {
     canDelete?: boolean;
     /** Something to know about the table before booking it. */
     hint?: string;
+    /** When the table is already taken; a new booking goes in between. */
+    takenTimes?: TimeSpan[];
     /** Event on this floor whose guests can be given the table too. */
     seatableEvent?: Event | null;
 }
 
 /** Shared entry point for restaurant bookings from the floor and reservation list. */
-function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, onClose, onSaved, canDelete, hint, seatableEvent}: RestaurantBookingDialogProps) {
+function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, onClose, onSaved, canDelete, hint, takenTimes, seatableEvent}: RestaurantBookingDialogProps) {
     const active = useActiveVenue();
     const venue = useVenue(active.id);
     const floor = useActiveFloorMap(active.id, active.organizationId);
@@ -93,10 +96,10 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
 
     return (
         <ScheduleReservationEditor reservation={reservation} initialTableId={tableId}
-            bookingSource={tableId ? 'floor' : 'list'} canDelete={canDelete} hint={hint}
+            bookingSource={tableId ? 'floor' : 'list'} canDelete={canDelete} hint={hint} takenTimes={takenTimes}
             seatableEvent={seatableEvent} seatableEventDate={seatableEvent ? getEventNight(seatableEvent, {...venue.data, timeZone: zone}) : undefined}
             organizationId={active.organizationId} venueId={active.id} userId={user.uid}
-            serviceDate={date} timeZone={zone} defaultTime={defaultStart?.time ?? '12:00'} nextDayBefore={defaultStart?.nextDayBefore}
+            serviceDate={date} timeZone={zone} serviceHours={venue.data.serviceHours} defaultTime={defaultStart ?? '12:00'}
             tables={availableTables} guests={guests.data ?? []} operators={operators} onClose={onClose} onSaved={onSaved} />
     );
 }

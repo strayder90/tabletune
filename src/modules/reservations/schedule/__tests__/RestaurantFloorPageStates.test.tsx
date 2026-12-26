@@ -10,21 +10,20 @@ import RestaurantFloorPage from '@modules/reservations/schedule/pages/Restaurant
 type Query = {data?: unknown; isLoading?: boolean; isError?: boolean; refetch?: () => void};
 
 const mocks = vi.hoisted(() => ({
-    venue: {} as Query, floor: {} as Query, tables: {} as Query, bookings: {} as Query, denied: [] as string[], update: vi.fn(), nav: vi.fn(),
+    venue: {} as Query, floor: {} as Query, tables: {} as Query, bookings: {} as Query, denied: [] as string[], update: vi.fn(), free: vi.fn(), nav: vi.fn(),
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'venue', organizationId: 'org'})}));
-vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: () => ({activeEvent: null, hours: {timeZone: 'UTC'}, now: Date.now()})}));
+vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: () => ({activeEvent: null, tableEvent: null, hours: {timeZone: 'UTC'}, now: Date.now()})}));
 vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
-    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useEventHolds: () => ({bookings: [], planned: [], startsAt: null}),
+    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useEventHolds: () => ({bookings: [], planned: []}),
 }));
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => mocks.venue}));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => mocks.floor, useFloorMap: () => mocks.floor}));
 vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: () => mocks.tables}));
 vi.mock('@/hooks/eventFloorMaps.hooks', () => ({useEventFloorMap: () => ({})}));
 vi.mock('@/hooks/guests.hooks', () => ({useBookingGuests: () => ({data: [{id: 'guest', firstName: 'Alex', lastName: 'Smith'}]})}));
-vi.mock('@/hooks/users.hooks', () => ({useUsersByOrganization: () => ({data: [{id: 'sam', firstName: 'Sam', lastName: 'Roe'}]})}));
-vi.mock('@/hooks/reservations.hooks', () => ({useScheduleReservations: () => mocks.bookings,
+vi.mock('@/hooks/reservations.hooks', () => ({useScheduleReservations: () => mocks.bookings, useFreeTable: () => ({mutateAsync: mocks.free}),
     useUpdateServiceReservation: () => ({mutateAsync: mocks.update}), useUpdateReservation: () => ({mutateAsync: mocks.update}), useReservationsByEvent: () => ({})}));
 vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({isReady: true, can: (_resource: string, action: number) => !mocks.denied.includes(String(action))})}));
 vi.mock('@modules/dashboard/hooks/useDrawer', () => ({useDrawer: () => ({toggleDrawer: vi.fn(), isDrawerOpen: false})}));
@@ -76,6 +75,7 @@ beforeEach(() => {
     mocks.bookings = {data: []};
     mocks.denied = [];
     mocks.update.mockReset();
+    mocks.free.mockReset();
     mocks.nav.mockReset();
 });
 
@@ -146,8 +146,7 @@ describe('working with a booking', () => {
         mocks.bookings = {data: [booking]};
         open();
         press('Select table');
-        expect(screen.getByText('Sam Roe')).toBeInTheDocument();
-        press('Edit reservation');
+        press('Edit');
         expect(screen.getByRole('dialog', {name: 'Booking form'})).toHaveTextContent('booking');
         press('Save form');
         expect(await screen.findByText('Reservation updated.')).toBeInTheDocument();
@@ -175,6 +174,19 @@ describe('working with a booking', () => {
         expect(await screen.findByText('Offline')).toBeInTheDocument();
         press('Check');
         expect(await screen.findByText('Reservation checked in.')).toBeInTheDocument();
+    });
+
+    test('keeps the list open when a table cannot be freed, and says where the guests went once it is', async () => {
+        mocks.bookings = {data: [booking]};
+        mocks.free.mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce(undefined);
+        open();
+        press('Select table');
+        press('Free');
+        expect(await screen.findByText('Offline')).toBeInTheDocument();
+        press('Free');
+        expect(await screen.findByText('Reservation moved to Waiting.')).toBeInTheDocument();
+        expect(mocks.free).toHaveBeenLastCalledWith('booking');
+        await waitFor(() => expect(location()).toBe(floorPath + '?date=2026-01-15'));
     });
 
     test('checks nobody in when the question is cancelled', async () => {

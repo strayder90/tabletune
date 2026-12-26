@@ -1,5 +1,7 @@
 import {z} from 'zod/v4';
 
+import {findEventHoursProblem, type VenueHours} from '@/utils/operations';
+
 export const eventFormSchema = z.object({
     name: z.string().min(1, 'Event name is required'),
     // Text while editing, so the field can be cleared; an empty price is saved as 0.
@@ -15,3 +17,12 @@ export const eventFormSchema = z.object({
 });
 
 export type EventFormValues = z.infer<typeof eventFormSchema>;
+
+/** The form of a venue with working hours: an event takes place while the venue is open. `startDate` is the evening of the event. */
+export function eventFormSchemaFor(venue: VenueHours) {
+    return eventFormSchema.superRefine(({startDate, startTime, endTime}, context) => {
+        const problem = findEventHoursProblem({night: startDate, startTime, endTime}, venue);
+
+        if (problem) context.addIssue({code: 'custom', path: [problem.field], message: problem.message});
+    });
+}

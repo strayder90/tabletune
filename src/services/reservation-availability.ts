@@ -1,6 +1,6 @@
 import type {Event, EventStatus, ReservationStatus, ScheduleReservation} from '@/types/firestore';
 import {
-    DEFAULT_STAY_MS, getEventWindow, getServiceBookingEnd, getServiceHoldEnd, getTableRelease, isGuestPresent, type VenueHours,
+    DEFAULT_STAY_MS, getBookingArrival, getEventTableEnd, getServiceBookingEnd, getServiceHoldEnd, getTableRelease, isGuestPresent, type VenueHours,
 } from '@/utils/operations';
 
 export const ACTIVE_RESERVATION_STATUSES: ReservationStatus[] = ['pending', 'confirmed', 'arrived', 'checked_in', 'waiting'];
@@ -22,7 +22,7 @@ type BookedEvent = Pick<Event, 'startDate' | 'endDate' | 'status'>;
 
 /**
  * The time a booking is planned to keep its table: a day-to-day booking until its end or for the normal stay,
- * an event booking for the whole event. `event` is only needed for event bookings.
+ * an event booking from the arrival of its guests until the venue closes. `event` is only needed for event bookings.
  */
 export function bookingInterval(
     reservation: ScheduleReservation,
@@ -43,10 +43,10 @@ export function bookingInterval(
     }
 
     const eventDate = reservation.date?.slice(0, 10);
-    const window = event && !CLOSED_EVENT_STATUSES.includes(event.status) ? getEventWindow(event, venue) : null;
+    const end = event && !CLOSED_EVENT_STATUSES.includes(event.status) ? getEventTableEnd(event, venue) : null;
 
     return {
-        kind: 'event', eventId: reservation.eventId || null, start: window?.start ?? null, end: window?.end ?? null,
+        kind: 'event', eventId: reservation.eventId || null, start: end === null ? null : getBookingArrival(reservation, venue, event), end,
         ...(eventDate ? {eventDate} : {}), status,
     };
 }
@@ -72,6 +72,17 @@ export function keepsTable(reservation: ScheduleReservation, venue: VenueHours, 
         now < getTableRelease(reservation, venue, event);
 }
 
+/**
+ * A day-to-day booking as everybody should see it. Nothing runs on a server that could write it down when guests do not come,
+ * so whoever reads such a booking after its hour sees it back on the waiting list, without its table.
+ */
+export function withoutUnclaimedTable<T extends ScheduleReservation>(booking: T, now: number): T {
+    if (booking.bookingType !== 'service' || !booking.tableId || isGuestPresent(booking) || keepsTable(booking, {}, now) ||
+        !ACTIVE_RESERVATION_STATUSES.includes(booking.status ?? 'pending')) return booking;
+
+    return {...booking, tableId: null, status: 'waiting'};
+}
+
 /** The time a booking asks for. Guests who sit down after their planned time need the table from now on. */
 export function requestedInterval(
     reservation: ScheduleReservation, venue: VenueHours, now: number, event?: BookedEvent | null
@@ -93,10 +104,40 @@ export function isTableTaken(
         if (!interval || !keepsTable(existing, venue, now, event)) return false;
 
         return bookingsConflict(wanted, existing.bookingType === 'service'
-            ? {...interval, end: getServiceHoldEnd(existing, wanted.kind === 'event', venue, now)} : interval);
+            ? {...interval, end: getServiceHoldEnd(existing, now)} : interval);
     } catch {
         return true;
     }
+}
+
+export interface TimeSpan {
+    start: number;
+    end: number;
+}
+
+/** When one table is taken by the given bookings. One with unreadable times is left out here; saving still refuses its table. */
+export function getTakenTimes(bookings: ScheduleReservation[], venue: VenueHours, now: number, event?: BookedEvent | null): TimeSpan[] {
+    return bookings.flatMap((booking) => {
+        try {
+            const interval = keepsTable(booking, venue, now, event) ? bookingInterval(booking, venue, event) : null;
+
+            if (!interval || interval.start === null || interval.end === null) return [];
+
+            return [{start: interval.start, end: booking.bookingType === 'service' ? getServiceHoldEnd(booking, now) : interval.end}];
+        } catch {
+            return [];
+        }
+    });
+}
+
+/** The first moment from the given one on at which the table is free. */
+export function getNextFreeTime(taken: TimeSpan[], from: number): number {
+    return [...taken].sort((a, b) => a.start - b.start).reduce((free, {start, end}) => start <= free && free < end ? end : free, from);
+}
+
+/** When the next guests need a table that is free at the given moment. `Infinity` without any. */
+export function getFreeUntil(taken: TimeSpan[], from: number): number {
+    return Math.min(...taken.filter(({start}) => start > from).map(({start}) => start), Infinity);
 }
 
 /** Whether a changed booking still keeps its table for exactly the same time as before. */

@@ -105,10 +105,11 @@ loaded, or the venues read failed) a create is a no-op rather than a write again
     - **Event Name** (required) and **Entry Price** (number, 0 or more, up to two decimals; starts at 0, and goes
       back to 0 when left empty) side by side
     - **Description** (multiline, optional)
-    - **Event Date**, **Starts** and **Ends** (required). A new event starts today, when the venue closes that day, also after midnight (20:00
-      without a usable closing time), and ends when it opens again (06:00 without day-to-day hours). Both follow
-      the date, and Ends follows Starts, until they are changed by hand. An end at or before the
-      start is on the next day. At a venue with day-to-day hours, Event Date is the evening the event belongs to: a start
+    - **Event Date**, **Starts** and **Ends** (required). A new event is today. Starts is empty and always filled in by hand. Ends is
+      suggested: when the venue closes that day (06:00 without day-to-day hours). It follows the date until it is changed by hand. An end
+      at or before the start is on the next day. At a venue with day-to-day hours the event has to lie within them
+      (`findEventHoursProblem`): the form shows "Open from 08:00 to 23:00." and refuses other times with the reason. An older event
+      outside the hours can still be edited as long as its date and times stay the same. At a venue with day-to-day hours, Event Date is the evening the event belongs to: a start
       after midnight, before the venue opens and at the latest 06:00, is saved on the next calendar date
       (`getEventStartDate`), and the form then shows "After midnight: starts Fri, Dec 25 at 01:00." Lists and details
       show the calendar date. Editing without touching date or start keeps the saved date. Times are the venue's own; `VenueTimeNotice` warns when this device shows another time

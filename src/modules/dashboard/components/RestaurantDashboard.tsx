@@ -28,8 +28,8 @@ function RestaurantDashboard() {
     const floor = useActiveFloorMap(id, organizationId);
     const tables = useTablesByFloorMap(id, floor.data?.id);
     const {hasCapability, can} = usePermissionGate();
-    const {activeEvent, now} = useReservationMode();
-    const {bookings: eventBookings} = useEventHolds(activeEvent);
+    const {tableEvent, now} = useReservationMode();
+    const {bookings: eventBookings} = useEventHolds(tableEvent);
 
     const {timeZone} = resolveVenueTimeZone(venue.data?.timeZone);
     const date = getCurrentWorkDate(venue.data, now);

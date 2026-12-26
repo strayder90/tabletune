@@ -50,7 +50,8 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   when ready, and a separate error dialog appears only if the required data cannot be loaded.
   Table details use the shared dialog surface, dividers and outlined actions.
   The shared restaurant editor offers Free, Reserved and Occupied. These save as completed, confirmed and checked-in
-  reservations respectively. Free clears the booking's table assignment and completes it. The historical record
+  reservations respectively. Free clears the booking's table assignment and completes it, or moves guests who never sat down back to
+  Waiting. The historical record of a completed one
   remains stored, but is absent from the schedule, assignment section and schedule totals. A new booking cannot
   be created as Free. The floor clears its table highlight after release. Existing legacy statuses are preserved
   when the displayed choice is unchanged.
@@ -67,8 +68,8 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   The list includes entries regardless of the status filter or guest search. Select an entry to open its details. Operators with update access
   can use the table action to open the restaurant floor, choose a table and confirm with Assign. After success the
   floor stays open with a success banner and the reserved border. Cancel keeps the floor open, and errors leave the booking unchanged.
-  Only tables displayed as Free can open confirmation. Reserved and Occupied tables show the notice
-  “Table has a different reservation assigned.” even when their bookings do not overlap the selected reservation.
+  A table that is taken at the time of the reservation shows the notice “Table has a different reservation assigned.” When it is
+  needed again before the stay would end, the confirmation names that time and the reservation ends there.
   The assignment floor displays “Please assign the selected reservation to a free table” until assignment succeeds
   or the instruction is dismissed. Starts and Ends close after selecting an hour or minute on desktop. Reopen to
   change the other part. On mobile, select the hour and then the minutes on the clock.
@@ -76,7 +77,8 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   information banner returns to the reservation date before assigning a table.
 - Select a scheduled booking to open its details. The table action for an assigned table on the active floor opens
   that floor in view mode, with the table filled in blinking red. Reserved tables retain their blue border.
-  Details show Reserved for pending or confirmed bookings. Operators with update access can check in an assigned
+  Details show Reserved for pending or confirmed bookings and Waiting for those on the waiting list. A day-to-day booking whose guests
+  did not come within an hour is Waiting again, see [One set of tables](restaurant-schedule.md#which-mode-applies). Operators with update access can check in an assigned
   reservation with Check. Unassigned bookings have no Check action. Schedule blocks use blue for reserved and orange for occupied. The floor shows the day's
   table statuses during assignment and checks the selected booking's time for conflicts. To free a table, see
   [Releasing a table](restaurant-schedule.md#releasing-a-table).
@@ -182,7 +184,7 @@ to `/edit`. Only a **free** table opens the create form.
 | reserved, active reservation | UPDATE              | The same modal **with Edit and Check In**                                                  |
 | occupied, active reservation | READ only           | `ReservationDetailModal` — no Edit, no Check In                                            |
 | occupied, active reservation | UPDATE              | The same modal **with Edit, no Check In**                                                  |
-| reserved / occupied by day-to-day guests | any       | Their details with "Booked for: Day to day"; UPDATE adds Check In and Edit, which opens the restaurant form |
+| reserved / occupied by day-to-day guests | any       | The list of the table's guests, see [Event floor](event-floor.md); UPDATE adds Check, Free and Edit |
 | free                         | any write bit       | `ReservationFormDialog` in create mode (`readOnly` when the form's bit is absent)          |
 
 **Check In is withheld on an occupied table.** Check In *is* the `reserved → occupied` write, so on a table that is

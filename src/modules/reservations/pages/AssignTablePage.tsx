@@ -21,7 +21,7 @@ import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import {FirestoreServiceError} from '@/services/errors';
-import {describeDayToDayHold} from '@/utils/operations';
+import {describeDayToDayHold, getBookingArrival} from '@/utils/operations';
 import {useGuest} from '@/hooks/guests.hooks';
 import ReservationMapPanel from '@modules/floorEditor/components/ReservationMapPanel';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
@@ -63,7 +63,9 @@ function AssignTablePage(): React.JSX.Element {
 
     const {data: eventReservations} = useReservationsByEvent(eventId, organizationId);
     const existingReservations = useHeldReservations(event, eventReservations);
-    const dayToDayHolds = useDayToDayHolds(event);
+    // Only guests who are still there when these come are in the way.
+    const arrival = reservation && event ? getBookingArrival(reservation, activeVenue, event) : undefined;
+    const dayToDayHolds = useDayToDayHolds(event, arrival);
     const tableStatusOverride = useTableStatusMap(existingReservations, dayToDayHolds);
 
     const {data: guestProfile} = useGuest(reservation?.guestId);

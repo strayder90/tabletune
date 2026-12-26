@@ -12,12 +12,12 @@ import {useEvent} from '@/hooks/events.hooks';
 import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
-import {useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
+import {useFreeTable, useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
-import type {ServiceReservation, Table, TableStatus} from '@/types/firestore';
+import type {ScheduleReservation, ServiceReservation, Table, TableStatus} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservations';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {NAV_CONTENT_HEIGHT_SM, NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
@@ -25,6 +25,7 @@ import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 import RestaurantBookingDialog from '@modules/reservations/schedule/components/RestaurantBookingDialog';
+import TableReservationsDialog from '@modules/reservations/schedule/components/TableReservationsDialog';
 import {buildReservationDisplayData, type ReservationDisplayData} from '@modules/reservations/types';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
 import FloorLoader from '@modules/floorEditor/components/FloorLoader';
@@ -39,7 +40,7 @@ import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import {tablesAtLevel} from '@/utils/floorLevels';
-import {eventBookingDefaults, isGuestPresent} from '@/utils/operations';
+import {eventBookingDefaults} from '@/utils/operations';
 import {resolveVenueTimeZone} from '@/utils/venue-time';
 
 const NO_TABLES: Table[] = [];
@@ -115,6 +116,7 @@ function EventFloorPage(): React.JSX.Element {
     const {data: guests = []} = useBookingGuests(organizationId, [...reservations, ...dayToDayHolds]);
     const {data: users = []} = useUsersByOrganization(organizationId);
     const checkInMutation = useUpdateReservation();
+    const freeMutation = useFreeTable();
 
     const guestLookup = useMemo(
         () => new Map(guests.map((guest) => [guest.id, guest])),
@@ -167,12 +169,9 @@ function EventFloorPage(): React.JSX.Element {
     const editedReservation = activeReservation
         ?? (tableId ? eventReservations?.find((r) => r.tableId === tableId && ACTIVE_RESERVATION_STATUSES.includes(r.status)) : undefined);
 
-    // The same table can also be booked in day to day. Whoever sits there comes first.
-    const shownReservation = useMemo(() => {
-        const dayToDay = dayToDayHolds.filter((item) => item.tableId === tableId);
-
-        return dayToDay.find(isGuestPresent) ?? activeReservation ?? dayToDay[0];
-    }, [dayToDayHolds, tableId, activeReservation]);
+    // The same table can also be booked in day to day. Then it opens the list of all its guests, who can make room for the event.
+    const tableDayToDay = tableId ? dayToDayHolds.filter((item) => item.tableId === tableId) : [];
+    const tableBookings: ScheduleReservation[] = [...tableDayToDay, ...(activeReservation ? [activeReservation] : [])];
 
     const tableLabel = useMemo(() => {
         if (!tableId) return '';
@@ -262,10 +261,10 @@ function EventFloorPage(): React.JSX.Element {
     }, [shouldRedirect, navigate, plainFloorPath]);
 
     const detailDisplayData: ReservationDisplayData | null = useMemo(
-        () => shownReservation
-            ? buildReservationDisplayData(shownReservation, guestLookup, userLookup, tableLookup, timeZone)
+        () => activeReservation
+            ? buildReservationDisplayData(activeReservation, guestLookup, userLookup, tableLookup, timeZone)
             : null,
-        [shownReservation, guestLookup, userLookup, tableLookup, timeZone]
+        [activeReservation, guestLookup, userLookup, tableLookup, timeZone]
     );
 
     // ── Handlers ──
@@ -331,32 +330,25 @@ function EventFloorPage(): React.JSX.Element {
 
     const handleReservationDialogClose = closeRouteDialog;
 
-    const handleDetailEdit = () => {
-        if (shownReservation?.bookingType === 'service') {
-            setDayToDayForm({reservation: shownReservation, openedAt: location.key});
-        } else {
-            navigate(`/operations/events/${eventId}/floors/${floorId}/tables/${tableId}/edit${location.search ?? ''}`);
-        }
+    const openTableForm = (form: 'add' | 'edit') =>
+        navigate(`/operations/events/${eventId}/floors/${floorId}/tables/${tableId}/${form}${location.search ?? ''}`);
+
+    const handleListEdit = (id: string) => {
+        const dayToDay = tableDayToDay.find((item) => item.id === id);
+
+        if (dayToDay) setDayToDayForm({reservation: dayToDay, openedAt: location.key});
+        else openTableForm('edit');
     };
 
     const handleDetailModalClose = closeRouteDialog;
 
-    const handleCheckIn = useCallback(
-        (_id: string) => {
-            if (!shownReservation) return;
+    const handleCheckIn = (reservationId: string) => {
+        if (!tableBookings.some(({id}) => id === reservationId)) return;
 
-            // Close the modal only when the write succeeds — closing on navigate
-            // would hide a failed check-in (offline/permission/quota) as success.
-            checkInMutation.mutate(
-                {
-                    reservationId: shownReservation.id,
-                    data: {status: 'checked_in'},
-                },
-                {onSuccess: closeRouteDialog}
-            );
-        },
-        [checkInMutation, shownReservation, closeRouteDialog]
-    );
+        // Close the modal only when the write succeeds — closing on navigate
+        // would hide a failed check-in (offline/permission/quota) as success.
+        checkInMutation.mutate({reservationId, data: {status: 'checked_in'}}, {onSuccess: closeRouteDialog});
+    };
 
     // ── Mobile bottom nav ──
     const {isDrawerOpen, toggleDrawer} = useDrawer();
@@ -497,6 +489,27 @@ function EventFloorPage(): React.JSX.Element {
                     />
                 )}
 
+                {detailModalOpen && tableDayToDay.length > 0 && (
+                    <TableReservationsDialog
+                        tableLabel={tableLabel}
+                        bookings={tableBookings}
+                        bookedFor={(booking) => booking.bookingType === 'service' ? 'Day to day' : eventForFloor?.name}
+                        guests={guests}
+                        timeZone={timeZone}
+                        canUpdate={canUpdateReservation}
+                        pending={checkInMutation.isPending || freeMutation.isPending}
+                        error={(checkInMutation.error ?? freeMutation.error)?.message ?? ''}
+                        errorRevision={checkInMutation.failureCount + freeMutation.failureCount}
+                        onErrorClose={() => { checkInMutation.reset(); freeMutation.reset(); }}
+                        onEdit={handleListEdit}
+                        onCheckIn={handleCheckIn}
+                        onFree={({id}) => freeMutation.mutate(id, {onSuccess: closeRouteDialog})}
+                        // An event has one reservation per table.
+                        onAdd={canCreateReservation && !activeReservation ? () => openTableForm('add') : undefined}
+                        onClose={closeRouteDialog}
+                    />
+                )}
+
                 {/* Busy-table detail modal — the shared READ view every role gets for a
                     reserved OR occupied table (editing is reached from the Edit button
                     inside it, as on `EventAllTablesPage`).
@@ -508,15 +521,14 @@ function EventFloorPage(): React.JSX.Element {
                     rendering it dead — the same callback-presence pattern that
                     hides Edit from a read-only host. */}
                 <ReservationDetailModal
-                    open={detailModalOpen && !!shownReservation}
+                    open={detailModalOpen && !!activeReservation && !tableDayToDay.length}
                     reservation={detailDisplayData}
                     onClose={handleDetailModalClose}
                     isCheckInPending={checkInMutation.isPending}
                     errorMessage={checkInMutation.error?.message}
                     onErrorClose={checkInMutation.reset}
                     hideFloorPlanAction
-                    bookedFor={shownReservation?.bookingType === 'service' ? 'Day to day' : undefined}
-                    onEdit={canUpdateReservation ? handleDetailEdit : undefined}
+                    onEdit={canUpdateReservation ? () => openTableForm('edit') : undefined}
                     onCheckIn={canUpdateReservation && selectedTableStatus !== 'occupied'
                         ? handleCheckIn
                         : undefined}

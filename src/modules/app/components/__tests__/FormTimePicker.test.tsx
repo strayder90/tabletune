@@ -55,6 +55,19 @@ describe('FormTimePicker', () => {
         await waitFor(() => expect(screen.queryByRole('option', {name: /^30 minutes$/i})).not.toBeInTheDocument());
     });
 
+    test('offers an hour as long as one of its minutes can be picked', async () => {
+        const matchMedia = window.matchMedia.bind(window);
+        vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({...matchMedia(query), matches: query.includes('pointer: fine') || matchMedia(query).matches}));
+        render(<LocalizationProvider dateAdapter={AdapterDayjs}>
+            <FormTimePicker label='Ends' value='22:44' onChange={vi.fn()} isUnavailable={(time) => time > '22:50'} options={{disabled: false, error: false}} />
+        </LocalizationProvider>);
+        fireEvent.click(screen.getByRole('button', {name: /choose time/i}));
+        expect(await screen.findByRole('option', {name: '22 hours'})).not.toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getByRole('option', {name: '23 hours'})).toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getByRole('option', {name: '50 minutes'})).not.toHaveAttribute('aria-disabled', 'true');
+        expect(screen.getByRole('option', {name: '55 minutes'})).toHaveAttribute('aria-disabled', 'true');
+    });
+
     test('keeps the mobile clock open after hours and closes after minutes are selected', async () => {
         const change = vi.fn();
         function PickerHarness() {

@@ -5,7 +5,7 @@ import {useNow} from '@/hooks/useNow';
 import {useReservationsByEvent, useScheduleReservations} from '@/hooks/reservations.hooks';
 import {isTableTaken, keepsTable} from '@/services/reservation-availability';
 import type {Event, Reservation, ScheduleReservation, ServiceReservation} from '@/types/firestore';
-import {DEFAULT_STAY_MS, getEventWindow, type VenueHours} from '@/utils/operations';
+import {DEFAULT_STAY_MS, getEventTableEnd, getEventWindow, type VenueHours} from '@/utils/operations';
 import {addLocalDays} from '@/utils/venue-time';
 
 const DAY_MS = 24 * 3_600_000;
@@ -30,8 +30,8 @@ export function useHeldReservations(event: Event | null | undefined, reservation
     }, [event, reservations, window, venue, now]);
 }
 
-/** Day-to-day bookings of the same tables that the guests of the event have to respect. */
-export function useDayToDayHolds(event: Event | null | undefined): ServiceReservation[] {
+/** Day-to-day bookings that take a table away from the guests of the event: from all of them, or from those who come at `arrival`. */
+export function useDayToDayHolds(event: Event | null | undefined, arrival?: number): ServiceReservation[] {
     const {id, organizationId, dayToDayBusiness} = useActiveVenue();
     const venue = useVenueHours();
     const now = useNow();
@@ -44,10 +44,10 @@ export function useDayToDayHolds(event: Event | null | undefined): ServiceReserv
     return useMemo(() => {
         if (!enabled || !window) return [];
 
-        const wanted = {kind: 'event' as const, eventId: event!.id, start: Math.max(window.start, now), end: window.end};
+        const wanted = {kind: 'event' as const, eventId: event!.id, start: Math.max(arrival ?? window.start, now), end: getEventTableEnd(event!, venue)};
 
         return (data ?? []).filter((item): item is ServiceReservation => item.bookingType === 'service' && isTableTaken(item, wanted, venue, now));
-    }, [enabled, window, event, data, venue, now]);
+    }, [enabled, window, event, arrival, data, venue, now]);
 }
 
 /** Day-to-day bookings that keep a table right now, including guests who have been there since the evening before. */
@@ -62,24 +62,23 @@ export function useServiceHolds(bookings: ScheduleReservation[] | undefined): Se
 }
 
 interface EventHolds {
-    /** Bookings that take tables away now: while the event runs, and before it as soon as a normal stay would no longer fit. */
+    /** Bookings that take tables away now: from the start of the event until the venue closes, and before it as soon as a normal stay would no longer fit. */
     bookings: Reservation[];
     /** Every table booked for the event, from a day before it starts. */
     planned: Reservation[];
-    startsAt: number | null;
 }
 
-/** Bookings of the current event on tables that the day-to-day business uses too. */
+/** Bookings of an event (see `selectTableEvent`) on tables that the day-to-day business uses too. */
 export function useEventHolds(event: Event | null | undefined): EventHolds {
     const venue = useVenueHours();
     const now = useNow();
     const window = useMemo(() => event ? getEventWindow(event, venue) : null, [event, venue]);
-    const enabled = Boolean(window && now > window.start - DAY_MS && now < window.end);
+    const enabled = Boolean(window && now > window.start - DAY_MS && now < getEventTableEnd(event!, venue)!);
     const {data} = useReservationsByEvent(enabled ? event?.id : null, event?.organizationId);
 
     return useMemo(() => {
         const planned = enabled ? (data ?? []).filter((item) => keepsTable(item, venue, now, event)) : NO_BOOKINGS;
 
-        return {bookings: window && now > window.start - DEFAULT_STAY_MS ? planned : NO_BOOKINGS, planned, startsAt: window?.start ?? null};
+        return {bookings: window && now > window.start - DEFAULT_STAY_MS ? planned : NO_BOOKINGS, planned};
     }, [enabled, data, event, window, venue, now]);
 }

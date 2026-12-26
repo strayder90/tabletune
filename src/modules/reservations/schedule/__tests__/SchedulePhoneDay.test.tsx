@@ -10,7 +10,7 @@ const booking = (id: string, time: string, status: ServiceReservation['status'])
 const names = () => screen.queryAllByRole('button', {name: /guests, /}).map((row) => row.getAttribute('aria-label')!.split(',')[0]);
 
 function renderDay(now: number, matchedIds?: Set<string>, onOpenUnassigned = vi.fn()) {
-    const reservations = [booking('Seated', '18:30', 'checked_in'), booking('Missed', '15:00', 'confirmed'), booking('Late', '19:30', 'confirmed'),
+    const reservations = [booking('Seated', '18:30', 'checked_in'), {...booking('Missed', '15:00', 'waiting'), tableId: null}, booking('Late', '19:30', 'confirmed'),
         booking('Next', '20:30', 'confirmed'), booking('Waiting', '21:00', 'waiting')];
     render(<SchedulePhoneDay date='2026-06-10' dateLabel='Wednesday' now={now} reservations={reservations} unassignedIds={new Set(['Waiting'])} matchedIds={matchedIds}
         guests={reservations.map(({id}) => ({id, firstName: id, lastName: ''}) as GuestProfile)} tables={[{id: 't', label: 'T1', capacity: 4}]}
@@ -30,7 +30,7 @@ test('keeps guests without a table folded away in their own list', () => {
     expect(names()).not.toContain('Waiting');
 
     fireEvent.click(screen.getByRole('button', {name: /Needs a table/}));
-    expect(within(screen.getByRole('list', {name: 'Reservations without a table'})).getByText('Waiting')).toBeInTheDocument();
+    expect(within(screen.getByRole('list', {name: 'Reservations without a table'})).getByRole('button', {name: /^Waiting/})).toBeInTheDocument();
 });
 
 test('shows everything a search finds right in the list, also earlier guests and those without a table', () => {

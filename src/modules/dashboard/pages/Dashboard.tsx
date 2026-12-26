@@ -237,27 +237,8 @@ function Dashboard(): React.JSX.Element {
                                         ))}
                                     </Stack>
 
-                                    {/* Feed heading below lg (2nd DOM child): display:none at lg+ → it generates no
-                                        box and CSS auto-placement SKIPS it, so the four rendered children place exactly
-                                        as before at lg+ (metrics r1c1, LIVE STATUS r1c2, floor r2c1, recent r2c2).
-                                        NO gridColumn — below lg it stacks in DOM order between the metrics grid and
-                                        LIVE STATUS (single column). minWidth 0 prevents grid-track blowout. */}
-                                    <Box data-testid='dashboard-feed-header-mobile' sx={{display: {xs: 'block', lg: 'none'}, minWidth: 0}}>
-                                        <LiveOperationsFeedHeader
-                                            title={'Live Operations Feed'}
-                                            description={'Real-time event operations and recent activity.'}
-                                        />
-                                    </Box>
-
-                                    {/* 3rd DOM child (2nd *rendered* — the feed heading above is `display:none`
-                                        at lg+ so it occupies no grid cell) → r1c2 at lg+; NO gridColumn (an explicit
-                                        rule would break the mobile single-column stack). alignSelf stretch matches the
-                                        feed-column styling it replaces. */}
-                                    <Box data-testid='dashboard-live-status' sx={{minWidth: 0, alignSelf: 'stretch'}}>
-                                        <LiveStatusCard rows={liveStatusRows}/>
-                                    </Box>
-
-                                    {/* Grid placement (lg+, 2 columns):
+                                    {/* Below lg the cards stack in DOM order, so the floor comes before the feed. At lg+
+                                        `order` puts the floor and the recent activity after LIVE STATUS, which stays at r1c2:
                                         · both sections visible → floor r2c1, feed auto-places r2c2.
                                         · feed hidden → floor spans BOTH columns (no orphan cell).
                                         · floor hidden → feed spans BOTH columns.
@@ -271,7 +252,7 @@ function Dashboard(): React.JSX.Element {
                                             // Column 1 when the feed shares the row; the whole row when it does not.
                                             // Auto-placement (row-major sparse) puts the next rendered child (the
                                             // feed) at r2c2 in the both-visible case.
-                                            sx={{gridColumn: canViewActivityLogs ? '1' : '1 / -1', minWidth: 0}}
+                                            sx={{order: {lg: 1}, gridColumn: canViewActivityLogs ? '1' : '1 / -1', minWidth: 0}}
                                         >
                                             <EventFloorPreview
                                                 floorMap={floorMap}
@@ -287,6 +268,19 @@ function Dashboard(): React.JSX.Element {
                                         </Box>
                                     ) : null}
 
+                                    {/* Feed heading below lg, right above LIVE STATUS. At lg+ it takes no grid cell and
+                                        the copy in the header row is shown instead. */}
+                                    <Box data-testid='dashboard-feed-header-mobile' sx={{display: {xs: 'block', lg: 'none'}, minWidth: 0}}>
+                                        <LiveOperationsFeedHeader
+                                            title={'Live Operations Feed'}
+                                            description={'Real-time event operations and recent activity.'}
+                                        />
+                                    </Box>
+
+                                    <Box data-testid='dashboard-live-status' sx={{minWidth: 0, alignSelf: 'stretch'}}>
+                                        <LiveStatusCard rows={liveStatusRows}/>
+                                    </Box>
+
                                     {/* The recent-activity feed surfaces other operators' reservation
                                         activity, so it renders only for roles carrying the
                                         `activityLogs.view` flag. The check is fail-closed while the
@@ -298,7 +292,7 @@ function Dashboard(): React.JSX.Element {
                                         <Box
                                             data-testid='dashboard-recent-activity'
                                             sx={[
-                                                {minWidth: 0, alignSelf: 'stretch'},
+                                                {order: {lg: 1}, minWidth: 0, alignSelf: 'stretch'},
                                                 !canViewFloorPreview && {gridColumn: '1 / -1'},
                                             ]}
                                         >

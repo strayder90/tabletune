@@ -2,7 +2,7 @@ import {describe, expect, test} from 'vitest';
 
 import type {GuestProfile, Reservation} from '@/types/firestore';
 import {formatDateMedium} from '@utils/date-utils';
-import {buildReservationDisplayData} from '@modules/reservations/types';
+import {buildReservationDisplayData, reservationStatusStyle} from '@modules/reservations/types';
 
 function createMockReservation(overrides: Partial<Reservation> = {}): Reservation {
     return {
@@ -213,5 +213,16 @@ describe('buildReservationDisplayData', () => {
         const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
 
         expect(result.date).toBe('not-a-date');
+    });
+});
+
+describe('reservationStatusStyle', () => {
+    test.each(['service', 'event'] as const)('calls a waiting %s booking Waiting, as the list does', (bookingType) => {
+        expect(reservationStatusStyle('waiting', bookingType)).toEqual(reservationStatusStyle('waiting'));
+        expect(reservationStatusStyle('waiting', bookingType).label).toBe('Waiting');
+    });
+
+    test.each(['pending', 'confirmed', 'arrived'])('calls a %s restaurant booking Reserved', (status) => {
+        expect(reservationStatusStyle(status, 'service').label).toBe('Reserved');
     });
 });

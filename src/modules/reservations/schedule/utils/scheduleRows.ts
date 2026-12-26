@@ -1,5 +1,5 @@
 import type {GuestProfile, ScheduleReservation} from '@/types/firestore';
-import {DEFAULT_STAY_MS} from '@/utils/operations';
+import {NO_SHOW_MS} from '@/utils/operations';
 import {reservationStatusStyle} from '@modules/reservations/types';
 import type {ScheduleTable} from '@modules/reservations/schedule/types';
 import {getScheduleBookings, guestDisplayName} from '@modules/reservations/schedule/utils/scheduleData';
@@ -40,9 +40,10 @@ export function buildScheduleRows(reservations: ScheduleReservation[], guests: G
     });
 }
 
-/** Whether the guests are still to come: later today, or late but their table still waits for them. */
+/** Whether the guests are still to come: later today, or late but their table still waits for them. Without one they count as late for an hour. */
 export function isStillExpected({reservation, startsAt}: ScheduleRow, now: number): boolean {
     if (startsAt === undefined || !(startsAt <= now)) return true;
 
-    return ['pending', 'waiting', 'confirmed', 'arrived'].includes(reservation.status) && now < startsAt + DEFAULT_STAY_MS;
+    return ['pending', 'waiting', 'confirmed', 'arrived'].includes(reservation.status) &&
+        (Boolean(reservation.tableId) || now < startsAt + NO_SHOW_MS);
 }

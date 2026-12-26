@@ -242,8 +242,9 @@ All venue staff who need to monitor and manage table and event operations for th
   wrapper stretches (`alignSelf: 'stretch'`) to match the floor preview's natural scale-derived height
   (`PREVIEW_MAX_HEIGHT` 600), so the card bottoms align in one line (the normal case where the recent activity
   card is shorter than the floor preview)
-- **Below `lg`:** single column (`xs: '1fr'`) — the page stacks in DOM order: Overview → metric cards → Live Operations
-  Feed heading (copy inside the grid) → LIVE STATUS card → floor preview → Recent Activity card
+- **Below `lg`:** single column (`xs: '1fr'`) — the page stacks in DOM order: Overview → metric cards → floor preview →
+  Live Operations Feed heading (copy inside the grid) → LIVE STATUS card → Recent Activity card. At `lg+` the floor preview and
+  Recent Activity wrappers carry `order: 1`, so LIVE STATUS still comes second
 - **Gap:** 24px (`gap: 3`) below `lg`, 16px (`gap: 2`) at `lg+`
 - **Header row stays full-width above the grid:** `dashboard-header-row` (Overview block + desktop
   `LiveOperationsFeedHeader` instance) renders before the grid Box and is not a grid child — the desktop feed heading
@@ -253,26 +254,24 @@ All venue staff who need to monitor and manage table and event operations for th
     `minWidth: 0`, `alignSelf: 'stretch'`) — auto-placed at row 1, column 1; stretches so row 1 is equal-height
     (row height = max(metrics grid, LIVE STATUS card), no dead space below the shorter item)
   - Mobile feed heading wrapper (`data-testid='dashboard-feed-header-mobile'`, `Box`,
-    `display: {xs: 'block', lg: 'none'}`, `minWidth: 0`) — 2nd DOM child; **NO `gridColumn`** (below `lg` it stacks
-    between the metrics grid and LIVE STATUS in the single-column stack). At `lg+` it is `display: none` — it
-    generates no box, occupies no grid cell, and CSS auto-placement skips it, so the four rendered children place
-    exactly as before
+    `display: {xs: 'block', lg: 'none'}`, `minWidth: 0`) — **NO `gridColumn`** (below `lg` it stacks
+    between the floor preview and LIVE STATUS in the single-column stack). At `lg+` it is `display: none` — it
+    generates no box, occupies no grid cell, and CSS auto-placement skips it
   - LIVE STATUS wrapper (`data-testid='dashboard-live-status'`, `Box`, `minWidth: 0`, `alignSelf: 'stretch'`):
-    `LiveStatusCard` — 3rd DOM child (2nd *rendered* — the mobile feed heading above is `display:none` at `lg+`),
-    auto-placed at row 1, column 2; stretches alongside the metrics grid to fill the
+    `LiveStatusCard` — right after its heading, auto-placed at row 1, column 2; stretches alongside the metrics grid to fill the
     equal-height row 1 at `lg+`.
     See [Live Status Card](../features/live-status-card.md) for row semantics and derivation formulas
-  - Floor preview wrapper (`data-testid='dashboard-floor-preview'`, `Box`, `gridColumn: '1'`, `minWidth: 0`):
-    `EventFloorPreview` — auto-placement (row-major sparse) lands it at row 2, column 1, so the card fills the
+  - Floor preview wrapper (`data-testid='dashboard-floor-preview'`, `Box`, `order: {lg: 1}`, `gridColumn: '1'`,
+    `minWidth: 0`): `EventFloorPreview` — 2nd DOM child, above the feed heading below `lg`; at `lg+` auto-placement (row-major sparse) lands it at row 2, column 1, so the card fills the
     left-column width (~789px at lg, the 2fr column), not the full section; the map box inside stays content-sized
     (`maxWidth: canvasWidth × scale`) and centered via the full-width flex wrapper (see Floor Preview)
-  - Recent Activity wrapper (`data-testid='dashboard-recent-activity'`, `Box`, `minWidth: 0`, `alignSelf: 'stretch'`):
-    `RecentActivityCard` — the 5th DOM child (4th rendered) is **fully auto** — **no explicit `gridColumn`** (an explicit rule
+  - Recent Activity wrapper (`data-testid='dashboard-recent-activity'`, `Box`, `order: {lg: 1}`, `minWidth: 0`,
+    `alignSelf: 'stretch'`): `RecentActivityCard` — the last DOM child is **fully auto** — **no explicit `gridColumn`** (an explicit rule
     would break the mobile single-column stack). Auto-placement (row-major sparse) scans from the cursor (2,1)
     and lands it at **r2c2 automatically** — it does not flow to row 3. `alignSelf: 'stretch'` fills the row-2
     height (set by the floor preview's natural scale-derived height, `PREVIEW_MAX_HEIGHT` 600), aligning the
     card bottom with the floor preview bottom. Below `lg` the card stacks in DOM order
-    after the floor preview (full width)
+    after LIVE STATUS (full width)
 - `minWidth: 0` on the metrics grid, mobile feed heading wrapper, LIVE STATUS wrapper, floor wrapper, and Recent
   Activity wrapper is mandatory —
   it prevents grid-track blowout (the capped, centered map box can no longer stretch tracks) and enables ellipsis
@@ -354,9 +353,9 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ### LIVE STATUS Card (`LiveStatusCard`)
 
-- Compact six-row ops snapshot for the active event — **rendered only when `hasActiveEvent` is true**; 3rd DOM child
-  (2nd *rendered* — the mobile feed heading is `display:none` at `lg+`) auto-placing at r1c2 at `lg+` (right column,
-  stretched beside the metrics grid), full-width after the metrics grid below `lg`
+- Compact six-row ops snapshot for the active event — **rendered only when `hasActiveEvent` is true**;
+  auto-placing at r1c2 at `lg+` (right column,
+  stretched beside the metrics grid), full-width below the floor preview and the feed heading below `lg`
 - Data derived entirely from the existing `useDashboardOverview` result (`activeEvent`, `tables`, `statusMap`) plus a
   direct `useReservationsByEvent(activeEvent.id, activeEvent.organizationId)` subscription — the
   overview result does not expose raw reservations, so the page subscribes to the **same query key** as the overview
@@ -378,14 +377,14 @@ All venue staff who need to monitor and manage table and event operations for th
   (`DASHBOARD_COLUMNS_SX`)
 - **Gated on `hasActiveEvent`** — renders in **two responsive instances**: one in the second column of
   `dashboard-header-row` (`display: {xs: 'none', lg: 'block'}`) and, below `lg`, one inside the grid
-  (`data-testid='dashboard-feed-header-mobile'`, `display: {xs: 'block', lg: 'none'}`, 2nd DOM child of
+  (`data-testid='dashboard-feed-header-mobile'`, `display: {xs: 'block', lg: 'none'}`, below the floor preview in
   `dashboard-active-grid`); hidden entirely without an active event
 
 ### Recent Activity Card (`RecentActivityCard`)
 
 - Single "Recent Activity" panel (`Paper`, `elevation: 0`, `p: 2`, `height: '100%'`, `borderRadius: 2.5`,
   `borderPrimary` border, `backgroundSurface`) — fed by `feedItems` from `useDashboardOverview`
-- **Placement (lg+):** 5th DOM child (4th *rendered* — the mobile feed heading is `display:none` at `lg+`) auto-placing
+- **Placement (lg+):** last DOM child, auto-placing
   at **r2c2** (right column, below the LIVE STATUS card) with no explicit `gridColumn` — the wrapper carries
   `minWidth: 0` and `alignSelf: 'stretch'`, so the Paper's
   `height: '100%'` resolves against the stretched wrapper and fills the row-2 height set by the floor preview
@@ -470,8 +469,7 @@ All venue staff who need to monitor and manage table and event operations for th
 10. **Logout:** Dispatches `logoutThunk` via `handleLogout`; error alert on failure; button reflects "Logging out..."
 11. **Mobile navigation targets:** Events → `/operations/events`, Reservations → `/operations/reservations`,
     Menu → drawer toggle, Overview → stay on dashboard
-12. **LIVE STATUS card:** 3rd DOM child (2nd *rendered* — the mobile feed heading is `display:none` at `lg+`)
-    auto-placing at r1c2 (`lg+`, right column); the wrapper is **fully auto
+12. **LIVE STATUS card:** auto-placing at r1c2 (`lg+`, right column); the wrapper is **fully auto
     with no explicit `gridColumn`**, `minWidth: 0`, and `alignSelf: 'stretch'`. All six rows derive from the
     `useDashboardOverview` result + a direct
     `useReservationsByEvent` subscription (same query key as the overview chain — deduped). **All card inputs are live.** Arrived Reservations numerator counts only

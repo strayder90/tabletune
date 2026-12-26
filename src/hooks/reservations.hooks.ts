@@ -3,6 +3,7 @@ import type {QueryClient, UseQueryResult, UseMutationResult} from '@tanstack/rea
 
 import * as reservationService from '@/services/reservations';
 import type {AssignScheduledScope} from '@/services/reservation-transactions';
+import {withoutUnclaimedTable} from '@/services/reservation-availability';
 import {FirestoreServiceError} from '@/services/errors';
 import type {
     Reservation,
@@ -19,6 +20,7 @@ import {mapWatch} from '@/services/liveReads';
 import {useLiveQuery, useLiveSources} from '@/hooks/liveQuery';
 import type {LiveSource} from '@/hooks/liveQuery';
 import {reservationKeys} from '@/hooks/queryKeys';
+import {useNow} from '@/hooks/useNow';
 import {useEventsByVenue, useEventsByOrganization, useEvent} from '@/hooks/events.hooks';
 import {useEventVisibility} from '@/hooks/useEventVisibility';
 import {filterItemsOfVisibleEvents} from '@/utils/eventVisibility';
@@ -43,12 +45,15 @@ export function useServiceReservations(
     organizationId: string | null | undefined, venueId: string | null | undefined,
     fromServiceDate: string, throughServiceDate: string, options?: {keepPrevious: boolean}
 ): UseQueryResult<ServiceReservation[], FirestoreServiceError> {
+    const now = useNow();
+
     return useLiveQuery({
         queryKey: reservationKeys.service(organizationId!, venueId!, fromServiceDate, throughServiceDate),
         read: () => reservationService.getServiceReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate),
         watch: reservationService.watchServiceReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate),
         enabled: !!organizationId && !!venueId && !!fromServiceDate && !!throughServiceDate,
         placeholderData: options?.keepPrevious ? keepPreviousData : undefined,
+        select: (bookings) => bookings.map((booking) => withoutUnclaimedTable(booking, now)),
     });
 }
 
@@ -90,15 +95,16 @@ export function useScheduleReservations(
     const {hidesDrafts} = useEventVisibility();
     const events = useEventsByVenue(venueId, organizationId);
     const visibleIds = new Set((events.data ?? []).map((event) => event.id));
+    const now = useNow();
 
     return useLiveQuery({
         queryKey: [...reservationKeys.schedule(organizationId!, venueId!, fromServiceDate, throughServiceDate),
             options?.context?.kind ?? 'all', options?.context?.kind === 'event' ? options.context.eventId : null],
         ...scheduleSource(organizationId!, venueId!, fromServiceDate, throughServiceDate, options?.context),
         enabled: !!organizationId && !!venueId && !!fromServiceDate && !!throughServiceDate && options?.enabled !== false,
-        select: (bookings) => !hidesDrafts ? bookings : bookings.filter(
+        select: (bookings) => (!hidesDrafts ? bookings : bookings.filter(
             (booking) => booking.bookingType === 'service' || (events.isSuccess && visibleIds.has(booking.eventId))
-        ),
+        )).map((booking) => withoutUnclaimedTable(booking, now)),
     });
 }
 
@@ -137,11 +143,13 @@ export function useDeleteServiceReservation(): UseMutationResult<void, Firestore
 export function useReservation(
     reservationId: string | undefined | null
 ): UseQueryResult<Reservation | null, FirestoreServiceError> {
+    const now = useNow();
     const reservationQuery = useLiveQuery<Reservation | null>({
         queryKey: reservationKeys.detail(reservationId!),
         read: () => reservationService.getReservation(reservationId!),
         watch: reservationService.watchReservation(reservationId!),
         enabled: !!reservationId,
+        select: (reservation) => reservation && withoutUnclaimedTable<ScheduleReservation>(reservation, now) as Reservation,
     });
     const eventQuery = useEvent(reservationQuery.data?.eventId);
     const {hidesDrafts} = useEventVisibility();
@@ -375,6 +383,16 @@ export function useMoveReservationToWaitingList(): UseMutationResult<
         onSuccess: (_data, {reservationId}) => {
             invalidateReservationQueries(queryClient, reservationId);
         },
+    });
+}
+
+/** Takes a booking of either kind off its table. */
+export function useFreeTable(): UseMutationResult<void, FirestoreServiceError, string> {
+    const client = useQueryClient();
+
+    return useMutation({
+        mutationFn: reservationService.freeTable,
+        onSuccess: (_data, reservationId) => invalidateReservationQueries(client, reservationId),
     });
 }
 

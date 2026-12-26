@@ -1,9 +1,15 @@
-import type {Page} from '@playwright/test';
+import type {Locator, Page} from '@playwright/test';
 
 import {expect, signIn, signInMember, test, type Restaurant} from './restaurant';
 
 const events = async ({stored}: Restaurant) => (await stored('events')).map(({name}) => name);
 const eventCard = (page: Page, name: string) => page.getByTestId('event-card').filter({hasText: name});
+
+/** The time field has an hour and a minute part, and moves on by itself. */
+async function setStart(form: Locator, digits: string): Promise<void> {
+    await form.getByRole('group', {name: 'Starts'}).getByRole('spinbutton').first().click();
+    await form.page().keyboard.type(digits);
+}
 
 async function openTab(page: Page, tab: 'Active' | 'Upcoming' | 'Past'): Promise<void> {
     await page.goto('/operations/events');
@@ -23,10 +29,15 @@ test('a new event is made on the floor in use and can be booked right away', asy
 
     await expect(form.getByRole('combobox', {name: 'Select floor map'})).toHaveText('Dining Room');
     await expect(form.getByRole('button', {name: 'Create'})).toBeDisabled();
+    await expect(form).toContainText('Open from 08:00 to 23:00.');
     await form.getByRole('textbox', {name: 'Event Name'}).fill('Swing night');
+    await setStart(form, '0700');
     await form.getByRole('spinbutton', {name: 'Entry Price'}).fill('12.50');
     await form.getByRole('combobox', {name: 'Event Status'}).click();
     await page.getByRole('option', {name: 'Confirmed'}).click();
+    await form.getByRole('button', {name: 'Create'}).click();
+    await expect(form).toContainText('The venue opens at 08:00.');
+    await setStart(form, '2000');
     await form.getByRole('button', {name: 'Create'}).click();
     await expect(form).toBeHidden();
     await expect(eventCard(page, 'Swing night')).toContainText('Confirmed');
@@ -34,7 +45,7 @@ test('a new event is made on the floor in use and can be booked right away', asy
     const [event] = await restaurant.stored('events');
 
     expect(event).toMatchObject({name: 'Swing night', status: 'confirmed', entryPrice: 12.5, venueId: restaurant.venueId, organizationId: restaurant.organizationId,
-        floorMapSnapshotId: restaurant.floorId});
+        floorMapSnapshotId: restaurant.floorId, startDate: `${restaurant.today}T20:00:00`, endDate: `${restaurant.today}T23:00:00`});
     await page.goto(`/operations/tables/events/${event!.id}/manage`);
     await expect(page.getByTestId('table-count-available')).toContainText('1');
 });

@@ -498,7 +498,7 @@ describe('RestaurantSchedulePage', () => {
             fireEvent.change(screen.getByRole('textbox', {name: 'Search reservations'}), {target: {value: 'Guest'}});
             fireEvent.click(screen.getByRole('button', {name: /Guest.*2 guests/}));
             expect(screen.getByText('Reservation Details')).toBeInTheDocument();
-            expect(screen.getByText('Reserved')).toBeInTheDocument();
+            expect(screen.getByText('Waiting')).toBeInTheDocument();
             expect(screen.queryByRole('button', {name: 'Check'})).not.toBeInTheDocument();
             expect(screen.queryByText('Assign a table before checking in.')).not.toBeInTheDocument();
             expect(screen.queryByText('Editor open')).not.toBeInTheDocument();

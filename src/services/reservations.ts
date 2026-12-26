@@ -272,6 +272,17 @@ export async function moveReservationToWaitingList(
     }
 }
 
+/** Takes a booking off its table: guests who were there have left, all others go back to the waiting list. */
+export async function freeTable(reservationId: string): Promise<void> {
+    try {
+        await writeReservationAtomically({id: reservationId, free: true});
+    } catch (error: unknown) {
+        if (isExplainedRefusal(error)) throw error;
+
+        throw mapToFirestoreServiceError(error, 'Failed to free the table');
+    }
+}
+
 /**
  * Deletes a reservation document by ID.
  */
