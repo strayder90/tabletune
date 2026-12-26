@@ -967,5 +967,31 @@ service cloud.firestore {
       allow update: if false; // APPEND-ONLY
       allow delete: if isSuperAdmin(); // super_admin cleanup via console
     }
+
+    // ── registrationRequests — sign-up form of the public website ───────────
+    // The only collection that somebody without an account can write to. A
+    // visitor may add one complete, pending request and never see, change or
+    // remove any. A request gives no access: no account or organization follows
+    // from it. The limits match `registrationLimits` in the tabletune-website
+    // repository (src/services/registration.ts).
+    function isShortText(value, maximum) {
+      return value is string && value.size() <= maximum && value.trim().size() > 0;
+    }
+
+    match /registrationRequests/{requestId} {
+      allow read, update, delete: if isSuperAdmin();
+      allow create: if requestId.matches('^[0-9a-f-]{36}$')
+        && request.resource.data.keys().hasOnly([
+          'firstName', 'lastName', 'email', 'organization', 'status', 'environment', 'createdAt'
+        ])
+        && isShortText(request.resource.data.firstName, 50)
+        && isShortText(request.resource.data.lastName, 50)
+        && isShortText(request.resource.data.organization, 100)
+        && isShortText(request.resource.data.email, 254)
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
+        && request.resource.data.status == 'pending'
+        && request.resource.data.environment in ['production', 'staging']
+        && request.resource.data.createdAt == request.time;
+    }
   }
 }

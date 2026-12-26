@@ -15,6 +15,7 @@ Lifecycle state lives on documents, not in UI state: events and reservations car
 | `tables` | Status derived from active reservations |
 | `eventFloorMaps` | Immutable snapshot |
 | `activity_logs` | Append-only audit entry |
+| `registrationRequests` | Created as `pending` by the public website, then handled by a super admin |
 
 ## Architecture
 
