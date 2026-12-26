@@ -1,4 +1,6 @@
-import {expect, fillInGuest, openTheTable, signInMember, test} from './restaurant';
+import type {Locator, Page} from '@playwright/test';
+
+import {expect, fillInGuest, floorPlan, openTheTable, signInMember, test} from './restaurant';
 
 test.use({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true});
 
@@ -39,4 +41,54 @@ test('no page has to be scrolled sideways on the narrowest phone', async ({page,
         await expect(page.getByRole('progressbar'), path).toHaveCount(0);
         expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(320);
     }
+});
+
+/** Spreads two fingers over the middle of something on the page. */
+async function spreadFingers(page: Page, target: Locator): Promise<void> {
+    const box = (await target.boundingBox())!;
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const browser = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', distance?: number) => browser.send('Input.dispatchTouchEvent', {
+        type, touchPoints: distance ? [{x: x - distance, y, id: 0}, {x: x + distance, y, id: 1}] : [],
+    });
+
+    // Chrome only takes it for a pinch when the fingers end up well apart.
+    await touch('touchStart', 40);
+
+    for (let distance = 50; distance <= 100; distance += 10) await touch('touchMove', distance);
+    await touch('touchEnd');
+    await browser.detach();
+}
+
+const pageZoom = (page: Page) => page.evaluate(() => window.visualViewport!.scale);
+const floorZoom = (page: Page) => page.evaluate(() => (window as unknown as {Konva: {stages: {scaleX: () => number}[]}}).Konva.stages.at(-1)!.scaleX());
+
+test('two fingers enlarge a page, but on a floor map only the floor', async ({page, restaurant}) => {
+    await signInMember(page, await restaurant.addMember({kind: 'hostess'}));
+    const openFloor = page.getByRole('button', {name: 'Open Floor Map'});
+
+    await expect(openFloor).toBeVisible();
+    await spreadFingers(page, openFloor);
+    await expect.poll(() => pageZoom(page)).toBeGreaterThan(1.5);
+
+    // An enlarged page would show nothing but the floor, which takes every finger, so there would be no way back.
+    // Playwright misses its target on an enlarged page, so this button is pressed with the keyboard.
+    await openFloor.press('Enter');
+    await expect(floorPlan(page)).toBeVisible();
+    await expect.poll(() => pageZoom(page)).toBe(1);
+
+    const before = await floorZoom(page);
+
+    await spreadFingers(page, floorPlan(page));
+    await expect.poll(() => floorZoom(page)).toBeGreaterThan(before * 1.2);
+    expect(await pageZoom(page)).toBe(1);
+    await spreadFingers(page, page.getByRole('button', {name: 'Reservations', exact: true}));
+    expect(await pageZoom(page)).toBe(1);
+
+    await page.getByRole('button', {name: 'Reservations', exact: true}).click();
+    const heading = page.getByRole('heading', {name: 'Reservations', exact: true});
+
+    await expect(heading).toBeVisible();
+    await spreadFingers(page, heading);
+    await expect.poll(() => pageZoom(page)).toBeGreaterThan(1.5);
 });

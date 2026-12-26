@@ -270,6 +270,12 @@ Both the `handleWheel` and `handleDragEnd` callbacks in `useCanvasZoom` clamp th
 
 ## Touch & Gesture Interaction
 
+**Page zoom.** Two fingers enlarge every page of the app, for people who need larger text, except a page with a `FloorCanvas`.
+There the canvas takes every touch, so an enlarged page could fill the screen with floor and leave no way back. While it is
+mounted, `lockPageZoom()` (`src/utils/pageZoom.ts`) returns the page to its normal size and keeps it there. Previews made
+with `FloorDrawing` don't lock anything. On an iPhone or iPad the lock is always on, because Safari would otherwise zoom in on
+every field with text below 16px; Safari ignores the lock for two fingers.
+
 The canvas supports touch-based navigation via native DOM event listeners attached to the canvas container. These run
 outside Konva's event system to avoid interference with Konva's pointer event handling.
 

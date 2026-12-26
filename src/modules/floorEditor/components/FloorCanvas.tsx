@@ -15,6 +15,7 @@ import {groupTranslation, type CanvasKey, type CanvasObject} from '@modules/floo
 import {alignmentGuides, unionBox, type AxisGuide} from '@modules/floorEditor/utils/smartGuides';
 import {GUIDE_X, GUIDE_Y} from '@modules/floorEditor/utils/snapUtils';
 import {pauseHitDetection, resumeHitDetection} from '@modules/floorEditor/utils/hitDetection';
+import {lockPageZoom} from '@utils/pageZoom';
 
 // ── Gesture constants ──
 const DOUBLE_TAP_THRESHOLD = 300; // ms
@@ -72,6 +73,7 @@ function FloorCanvas({
     tableStatusOverride,
 }: FloorCanvasProps): React.JSX.Element {
     useStrictMode(true);
+    useEffect(lockPageZoom, []);
 
     const localContainerRef = useRef<HTMLDivElement | null>(null);
     const [isTableDragging, setTableIsDragging] = useState(false);
