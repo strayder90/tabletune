@@ -125,7 +125,7 @@ after it opens.
 - **Sections**: Each visible section is a collapsible card with a header icon and an expanded-state indicator. Every time
   the drawer opens, only the section containing the current page is expanded, including on its subpages. Moving to a page
   in another section expands that one instead. Pages outside the menu fall back to Dashboard.
-- **Language**: The small language-code button in the fixed footer (`LanguageSelect`) opens a list upwards with English, German, Serbian
+- **Language**: The small button in the fixed footer (`LanguageSelect`) shows the flag and code of the chosen language and opens a list upwards with English, German, Serbian
   and Turkish, each with its flag (`LanguageFlag`, drawn as SVG because Windows has no emoji flags). The selection is saved
   for the signed-in user on this device and defaults to English. Translations are pending, so selecting a language
   does not change the app's displayed text yet.

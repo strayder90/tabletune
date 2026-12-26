@@ -6,7 +6,7 @@ import {LANGUAGE_OPTIONS, readLanguagePreference, saveLanguagePreference} from '
 import {scrollableMenuPaper} from '@utils/mui/thinScrollbar';
 
 /**
- * Language choice of one user, remembered on this device. A small button with the language code; its list opens upwards.
+ * Language choice of one user, remembered on this device. A small button with the flag and code of the language; its list opens upwards.
  */
 function LanguageSelect({userId}: {userId?: string}) {
     const [language, setLanguage] = useState(() => readLanguagePreference(userId));
@@ -20,7 +20,12 @@ function LanguageSelect({userId}: {userId?: string}) {
                 setLanguage(target.value);
                 saveLanguagePreference(userId, target.value);
             }}
-            renderValue={(value) => value.toUpperCase()}
+            renderValue={(value) => (
+                <Stack direction='row' spacing={1} sx={{alignItems: 'center'}}>
+                    <LanguageFlag language={value} />
+                    <span>{value.toUpperCase()}</span>
+                </Stack>
+            )}
             IconComponent={() => null}
             SelectDisplayProps={{'aria-label': `Language: ${selected}`}}
             MenuProps={{
@@ -40,7 +45,7 @@ function LanguageSelect({userId}: {userId?: string}) {
                 fontSize: '0.8rem', fontWeight: 600, letterSpacing: '0.04em',
                 '&:hover, &.Mui-focused': {color: 'text.primary'},
                 // Outweighs the space MUI keeps free for the arrow.
-                '& .MuiSelect-select.MuiSelect-select.MuiSelect-select': {px: 2, textAlign: 'center'},
+                '& .MuiSelect-select.MuiSelect-select.MuiSelect-select': {px: 1.5},
                 '&:not(.Mui-focused) .MuiOutlinedInput-notchedOutline': {borderColor: 'transparent'},
             }}
         >

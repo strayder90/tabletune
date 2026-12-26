@@ -7,11 +7,10 @@ import type {LanguagePreference} from '@modules/dashboard/utils/languagePreferen
 const FLAGS: Record<LanguagePreference, ReactNode> = {
     en: (
         <>
-            <path fill='#00247D' d='M0 0h30v20H0z' />
-            <path stroke='#FFF' strokeWidth='4' d='m0 0 30 20M30 0 0 20' />
-            <path stroke='#CF142B' strokeWidth='1.4' d='m0 0 30 20M30 0 0 20' />
-            <path stroke='#FFF' strokeWidth='6.5' d='M15 0v20M0 10h30' />
-            <path stroke='#CF142B' strokeWidth='4' d='M15 0v20M0 10h30' />
+            <path fill='#B22234' d='M0 0h30v20H0z' />
+            <path stroke='#FFF' strokeWidth='1.54' d='M0 2.31h30M0 5.38h30M0 8.46h30M0 11.54h30M0 14.62h30M0 17.69h30' />
+            <path fill='#3C3B6E' d='M0 0h12v10.77H0z' />
+            <path stroke='#FFF' strokeWidth='1' strokeLinecap='round' strokeDasharray='0 2.1' d='M1.8 2.05h8.5M1.8 4.27h8.5M1.8 6.49h8.5M1.8 8.71h8.5' />
         </>
     ),
     de: (
@@ -38,7 +37,7 @@ const FLAGS: Record<LanguagePreference, ReactNode> = {
     ),
 };
 
-/** Decorative: always shown beside the name of the language. */
+/** Decorative: always shown beside the name or code of the language. */
 function LanguageFlag({language}: {language: LanguagePreference}) {
     return (
         <Box component='svg' viewBox='0 0 30 20' aria-hidden sx={{width: 21, height: 14, flexShrink: 0, borderRadius: '2px'}}>
