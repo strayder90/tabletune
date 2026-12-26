@@ -38,6 +38,7 @@ The actively referenced collections and their key fields are:
 | `reservations/{id}` | `organizationId`, `venueId`, `guestId`, `tableId`, `status`; event bookings have `eventId`, `date`, `time`; service bookings have `bookingType: service`, `serviceDate`, timestamp `startsAt`, `endsAt` | org, venue |
 | `reservationTableLocks/{tableId}` | `organizationId`, `venueId`, `revision`, `lastReservationId`, `entries` | org, venue, table |
 | `activity_logs/{id}` | `organizationId`, `venueId` (nullable), `userId`, `entityType`, `action`, `diff` | org or venue; append-only |
+| `registrationRequests/{id}` | `firstName`, `lastName`, `email`, `organization`, `status` (`pending`), `environment` (`production` or `staging`), `createdAt` | none; anyone may create, super admin handles |
 
 `operations_feed` has no type or service and is Planned; only two indexes exist for it.
 

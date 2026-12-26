@@ -17,6 +17,7 @@ The table below summarizes collections referenced by the client. Services own co
 | `guestProfiles`, `reservations` | Guest identities and their bookings |
 | `reservationTableLocks` | Per-table booking intervals used in reservation transactions |
 | `activity_logs` | Append-only audit trail |
+| `registrationRequests` | Sign-up requests from the public website |
 
 ## Architecture
 
@@ -42,6 +43,7 @@ Per-collection detail:
 | `guestProfiles` | Guest id, nullable `phoneNumber` dedup within org | Query key root is `guest_profiles`, a naming trap |
 | `reservations` | Reservation id, filtered by event and venue | Table assignment mirrored on the doc |
 | `activity_logs` | Log id, filtered by venue or organization | Append-only; `update: false` in rules |
+| `registrationRequests` | Random UUID | Written by the `tabletune-website` repository, not by this app; read only by super admins |
 
 `operations_feed` is referenced only by indexes in `.config/firebase/firestore.indexes.json` and is Planned.
 
