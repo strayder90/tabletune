@@ -785,9 +785,9 @@ describe('RestaurantSchedulePage', () => {
 
     test('opens the menu and leaves for the reservations list from the bottom bar', () => {
         render(<ScheduleTestApp />);
-        fireEvent.click(screen.getByText('Menu'));
+        fireEvent.click(screen.getByLabelText('Menu'));
         expect(screen.getByTestId('drawer-state')).toHaveTextContent('true');
-        fireEvent.click(within(screen.getByText('Menu').closest('.MuiBottomNavigation-root') as HTMLElement).getByText('Reservations'));
+        fireEvent.click(screen.getByLabelText('Reservations'));
         expect(screen.getByTestId('drawer-state')).toHaveTextContent('false');
         expect(screen.getByTestId('schedule-location').textContent).toBe('/operations/reservations');
     });
@@ -797,9 +797,9 @@ describe('RestaurantSchedulePage', () => {
         render(<ScheduleTestApp />);
         fireEvent.click(screen.getByText('New'));
         expect(screen.getByText('Editor open')).toBeInTheDocument();
-        expect(screen.queryByText('Menu')).not.toBeInTheDocument();
+        expect(screen.queryByLabelText('Menu')).not.toBeInTheDocument();
         fireEvent.click(screen.getByText('Save editor'));
-        expect(screen.getByText('Menu')).toBeInTheDocument();
+        expect(screen.getByLabelText('Menu')).toBeInTheDocument();
     });
 
     test('opens the previous service date during an overnight service', () => {

@@ -10,6 +10,7 @@ import MenuOutlinedIcon from '@mui/icons-material/MenuOutlined';
 import type {MobileBottomNavProps, MobileSection, NavItemGate} from '@modules/dashboard/types';
 import {crudReadGate, isNavGateSatisfied} from '@modules/dashboard/utils/navGating';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {useCompactMobileNav} from '@modules/dashboard/hooks/useCompactMobileNav';
 import {MOBILE_NAV_HEIGHT} from '@utils/layout/constants';
 
 /**
@@ -49,24 +50,20 @@ const actionSx: SxProps<Theme> = {
     position: 'relative',
     minWidth: 0,
     color: 'text.secondary',
-    '& .MuiSvgIcon-root': {fontSize: 22},
-    // Same label size for both states, so nothing shifts on selection.
-    '& .MuiBottomNavigationAction-label, & .MuiBottomNavigationAction-label.Mui-selected': {
-        fontSize: '0.7rem',
-        transition: 'none',
-    },
     '& + &::before': {
         content: '""', position: 'absolute', left: 0, top: '26%', bottom: '26%', width: '1px', bgcolor: 'borderPrimary',
     },
     '&.Mui-selected': {color: 'beige.main'},
     '&.Mui-selected::after': {
-        content: '""', position: 'absolute', left: '14%', right: '14%', bottom: 0, height: 3,
-        borderRadius: '3px 3px 0 0', background: ({palette}: Theme) => palette.gradientGold,
+        // Short and centred, so that the round corners of the bar never cut it off.
+        content: '""', position: 'absolute', left: 'calc(50% - 12px)', width: 24, bottom: 5, height: 3,
+        borderRadius: '3px', background: ({palette}: Theme) => palette.gradientGold,
     },
 };
 
 function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps): React.JSX.Element {
     const permissions = usePermissionGate();
+    const compact = useCompactMobileNav(Boolean(isMenuActive));
 
     const visibleSections = useMemo(
         () => MOBILE_SECTION_ORDER.filter((section) => isNavGateSatisfied(MOBILE_SECTION_GATES[section], permissions)),
@@ -96,18 +93,25 @@ function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps):
             }}
         >
             <BottomNavigation
+                data-compact={compact}
                 value={selectedValue}
                 onChange={(_event, newValue: MobileSection) => onChange(newValue)}
-                showLabels
                 sx={({palette}) => ({
-                    height: 56,
-                    mx: 1.5,
+                    height: compact ? 48 : 56,
+                    mx: compact ? '15%' : 1.5,
+                    // Keeps the distance to the bottom of the screen the same in both sizes.
+                    transform: compact ? 'translateY(8px)' : 'none',
+                    '& .MuiSvgIcon-root': {fontSize: compact ? 22 : 26},
+                    '@media (prefers-reduced-motion: no-preference)': {
+                        transition: 'height 220ms ease, margin 220ms ease, transform 220ms ease, border-radius 220ms ease',
+                        '& .MuiSvgIcon-root': {transition: 'font-size 220ms ease'},
+                    },
                     overflow: 'hidden',
                     pointerEvents: 'auto',
-                    borderRadius: '20px',
+                    borderRadius: compact ? '24px' : '20px',
                     border: `1px solid ${palette.borderPrimary}`,
                     background: `linear-gradient(180deg, ${alpha(palette.backgroundSurfaceLight, 0.8)}, ${alpha(palette.backgroundSurface, 0.8)})`,
-                    // Text scrolling behind the bar must not disturb its labels.
+                    // What scrolls behind the bar must not disturb its icons.
                     backdropFilter: 'blur(12px)',
                 })}
             >
@@ -116,7 +120,7 @@ function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps):
                         key={section}
                         value={section}
                         icon={SECTION_ICON[section]}
-                        label={SECTION_LABEL[section]}
+                        aria-label={SECTION_LABEL[section]}
                         sx={actionSx}
                     />
                 ))}

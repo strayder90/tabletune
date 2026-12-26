@@ -434,8 +434,10 @@ All venue staff who need to monitor and manage table and event operations for th
 - Fixed bottom bar (`position: fixed`, `zIndex: 1400`), **mobile only** (`display: {xs: 'block', sm: 'none'}`)
 - A 76px strip (`MOBILE_NAV_HEIGHT`, the space pages reserve) holds a 56px rounded, bordered panel with thin dividers
   between the tabs. The 20px below it and 12px beside it keep it clear of a phone's rounded corners and home indicator
+- While the user scrolls down a page the panel [squeezes to a smaller pill](../features/shared-page-shell.md#mobile-navigation)
+  inside the same strip
 - The panel is 80% opaque with a 12px blur; the strip around it is see-through and lets touches pass to the page
-- 4 tabs (selected color `beige.main` with a `gradientGold` underline, fixed 0.7rem labels); pages without a tab
+- 4 tabs with an icon and no visible text (selected color `beige.main` with a short `gradientGold` underline); pages without a tab
   of their own pass `value={null}` and highlight nothing:
   - **Overview** — stays on `/dashboard` (Dashboard passes `value='overview'`)
   - **Events** — `navigate('/operations/events')`
