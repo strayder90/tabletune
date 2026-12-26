@@ -47,18 +47,18 @@ describe('PageScrollArea', () => {
         expect(scrollBox).toHaveStyle('flex: 1');
         expect(scrollBox).toHaveStyle('overflow-y: auto');
         // The sx-array form emits the safe-area-aware fallback pair for the
-        // scroll box: plain 80px first (legacy Safari), then the max() lift —
+        // scroll box: plain 92px first (legacy Safari), then the max() lift —
         // both valid declarations, last valid wins. No NaNpx (the array-in-
         // spacing-prop serialization bug).
         const css = emotionCss();
-        expect(css).toContain('padding-bottom:80px');
-        expect(css).toContain('padding-bottom:max(80px, calc(64px + env(safe-area-inset-bottom)))');
-        // Order is load-bearing: plain 80px fallback first, then the max() lift —
+        expect(css).toContain('padding-bottom:92px');
+        expect(css).toContain('padding-bottom:max(92px, calc(76px + env(safe-area-inset-bottom)))');
+        // Order is load-bearing: plain 92px fallback first, then the max() lift —
         // last-valid-wins cascade. The pair is emitted as separate per-property
         // rules, so assert relative order within the scroll box's own CSS.
         const scrollCss = scrollBoxCss(scrollBox);
-        expect(scrollCss.indexOf('padding-bottom:80px')).toBeLessThan(
-            scrollCss.indexOf('padding-bottom:max(80px')
+        expect(scrollCss.indexOf('padding-bottom:92px')).toBeLessThan(
+            scrollCss.indexOf('padding-bottom:max(92px')
         );
         expect(css).not.toContain('NaNpx');
     });
@@ -75,8 +75,8 @@ describe('PageScrollArea', () => {
         expect(getComputedStyle(scrollBox).paddingBottom).toBe('0px');
         // Scoped to this box's own class: zeroed reserve, no nav-lift pair, no NaN.
         const css = scrollBoxCss(scrollBox);
-        expect(css).not.toContain('padding-bottom:80px');
-        expect(css).not.toContain('padding-bottom:max(80px');
+        expect(css).not.toContain('padding-bottom:92px');
+        expect(css).not.toContain('padding-bottom:max(92px');
         expect(css).not.toContain('NaNpx');
     });
 

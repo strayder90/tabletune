@@ -44,8 +44,8 @@ PageShell
   aria-label `Open navigation`.
 - **Header container padding:** `[{pt: {xs: 2, md: 3}}, {pb: 1}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]`;
   no bottom padding claim beyond `pb: 1`.
-- **Scroll reserve:** `pb: {xs: MOBILE_NAV_LIFT, md: 0}` after the fallback `80px`. `MOBILE_NAV_LIFT` is
-  `max(80px, calc(64px + env(safe-area-inset-bottom)))`, defined in `src/utils/layout/constants.ts`.
+- **Scroll reserve:** `pb: {xs: MOBILE_NAV_LIFT, md: 0}` after the fallback `92px`. `MOBILE_NAV_LIFT` is
+  `max(92px, calc(76px + env(safe-area-inset-bottom)))`, defined in `src/utils/layout/constants.ts`.
 - **Background override:** `PageShell` accepts `background`; the default is the radial gradient above. Pages such as
   Settings pass a different background.
 - **No per-page inline shell:** page docs should describe only their title, helper, tools, and content.

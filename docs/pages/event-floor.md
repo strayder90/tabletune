@@ -73,11 +73,11 @@ Venue staff who need to view and manage the floor layout, table assignments, and
 
 ### Mobile Layout
 
-On mobile (<600px, MUI `xs`), the page ends exactly where `MobileBottomNav` starts. The bar is a flat 64px
-(`MOBILE_NAV_HEIGHT` in `@utils/layout/constants`), flush at the bottom, with 14px inner padding that covers the iOS
-home indicator. It does not grow with the safe-area inset.
-The inner container uses the `NAV_CONTENT_HEIGHT_XS` pair: `calc(100vh - 64px)` for browsers without `dvh`, then
-`calc(100dvh - 64px)`. Scrolling pages use the larger `MOBILE_NAV_LIFT` instead, whose extra breathing room would show
+On mobile (<600px, MUI `xs`), the page ends exactly where `MobileBottomNav` starts. The bar floats in a
+76px strip (`MOBILE_NAV_HEIGHT` in `@utils/layout/constants`): 56px of bar and 20px below it, clear of the rounded corners
+and the home indicator of a phone. It does not grow with the safe-area inset.
+The inner container uses the `NAV_CONTENT_HEIGHT_XS` pair: `calc(100vh - 76px)` for browsers without `dvh`, then
+`calc(100dvh - 76px)`. Scrolling pages use the larger `MOBILE_NAV_LIFT` instead, whose extra breathing room would show
 as an empty strip under a floor map. The sticky header is visible (arrow + title, no
 burger), then the canvas gets the remaining viewport height.
 

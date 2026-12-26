@@ -6,7 +6,7 @@ import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants
 const DashboardRoot = styled(Box)(({theme}) => ({
     minHeight: '100vh',
     padding: theme.spacing(2),
-    // space for mobile bottom nav (64px flat bar + safe-area inset, min 80px floor):
+    // space for mobile bottom nav (76px strip + safe-area inset, min 92px):
     // array value = declaration pair: '80px' fallback for legacy Safari (<11.2,
     // no env()/max()) then the max() clearance — last valid declaration wins
     paddingBottom: [MOBILE_NAV_LIFT_FALLBACK, MOBILE_NAV_LIFT],

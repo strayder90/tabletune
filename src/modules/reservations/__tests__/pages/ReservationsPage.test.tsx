@@ -1561,8 +1561,8 @@ describe('ReservationsPage — mobile filters sheet', () => {
         const contentCss = Array.from(document.querySelectorAll('style'))
             .map((node) => node.textContent ?? '')
             .find((css) => contentClass && css.includes(`.${contentClass}{`)) ?? '';
-        const fallbackIndex = contentCss.indexOf('padding-bottom:80px');
-        const liftIndex = contentCss.indexOf('padding-bottom:max(80px, calc(64px + env(safe-area-inset-bottom)))');
+        const fallbackIndex = contentCss.indexOf('padding-bottom:92px');
+        const liftIndex = contentCss.indexOf('padding-bottom:max(92px, calc(76px + env(safe-area-inset-bottom)))');
 
         expect(contentCss).toContain('padding:16px');
         expect(contentCss).toContain('flex-direction:column');

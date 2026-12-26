@@ -209,7 +209,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                         bgcolor: 'background.default',
                         backgroundImage: 'linear-gradient(160deg, #242B3B 0%, #171D29 55%, #151A25 100%)',
                         borderLeft: '1px solid', borderColor: 'borderPrimary',
-                        // mobile bottom nav clearance: flat 64px bar + safe-area inset, min 80px
+                        // mobile bottom nav clearance: 76px strip + safe-area inset, min 92px
                         paddingBottom: {xs: MOBILE_NAV_LIFT, sm: 0},
                         display: 'flex',
                         flexDirection: 'column',
