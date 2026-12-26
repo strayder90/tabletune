@@ -98,6 +98,7 @@ MUI 9 supports the responsive array syntax:
 
 ## What NOT to Do
 
+- ❌ Don't block page zoom in `index.html` (`user-scalable=no`, `maximum-scale`) — only a floor map may, through `lockPageZoom()`
 - ❌ Don't hardcode `width` in px — use % or MUI Grid
 - ❌ Don't use `max-width` media queries (desktop-first) — use `min-width` (mobile-first)
 - ❌ Don't set `overflow: hidden` on `body` — scope to containers

@@ -41,7 +41,8 @@ export function useListBelow(): ListBelow {
 
         const roomBelow = (): number => {
             const {visualViewport, innerHeight} = window;
-            const keyboardTop = visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight;
+            // On an enlarged page the visible part is smaller, but the keyboard is where it was.
+            const keyboardTop = visualViewport ? visualViewport.offsetTop + visualViewport.height * visualViewport.scale : innerHeight;
             const navTop = innerHeight - (hasBottomNav ? MOBILE_NAV_HEIGHT : 0);
 
             return Math.min(keyboardTop, navTop) - field.getBoundingClientRect().bottom - 2 * LIST_GAP;
