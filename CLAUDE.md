@@ -194,6 +194,8 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 - TypeScript strict. No `any`, `object` or `@ts-ignore`. Use `import type`. Shared types go in the module's `types.ts`,
   domain types in `src/types/firestore.ts`.
 - Components are `function` declarations with a default export; no `React.FC`. Hooks go in `.ts` files.
+- **All imports go at the very top of the file**, before any other code. In tests that means above `vi.mock` and
+  `vi.hoisted` too: Vitest runs those first wherever they stand.
 - Use aliases rather than `../`, without file extensions. Import groups are separated by a blank line: external, then
   internal, then relative.
 - 4-space indent, single quotes (JSX too), `{a, b}` without inner spaces, trailing commas in multiline literals but not
@@ -220,6 +222,10 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 
 Mechanics:
 
+- **Write `test(...)`, never `it(...)`**, including `test.each` and `test.skipIf`. Import `describe`, `test`, `expect`, `vi` and the
+  rest from `vitest`; don't rely on globals.
+- Tests are type-checked by `typecheck:prod` and the build, like app code. Give fixtures every required field instead of
+  casting them.
 - Put tests in the `__tests__/` directory the surrounding code already uses; layouts vary by module.
 - Mock at the boundary: the SDK in service tests, services in hook tests, hooks in component tests. Declare shared mocks
   with `vi.hoisted`, and use `vi.resetAllMocks()` when tests set their own implementations.

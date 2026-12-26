@@ -5,6 +5,7 @@ import type {AnalyticsFilters} from '@modules/analytics/types';
 
 function filters(overrides: Partial<AnalyticsFilters> = {}): AnalyticsFilters {
     return {
+        venueId: 'venue-1',
         preset: 'thisWeek',
         eventId: 'all',
         customStart: '',

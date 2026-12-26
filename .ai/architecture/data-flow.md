@@ -129,6 +129,7 @@ Firebase SDK error
           → thunk: catch & rejectWithValue(message)
               → hook: setServerError(message)
                   → component: <Alert severity="error">
+```
 
 ## 5. Server Data Flow (TanStack Query + Firestore)
 
@@ -277,4 +278,3 @@ createEventWithSnapshot() no longer writes to table documents:
 - Creates EventFloorMap snapshot (canvas data only)
 - Updates Event.floorMapSnapshotId
 - **Does NOT update tables** — eventFloorMapId removed from Table schema
-```

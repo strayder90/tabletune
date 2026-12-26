@@ -1,5 +1,5 @@
 import {fireEvent, render, screen} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import type {Table} from '@/types/firestore';
 import {TableLayoutPanel} from '@modules/floorEditor/components/TableLayoutPanel';
@@ -8,7 +8,7 @@ const table: Table = {id: 'a', venueId: 'v', floorMapId: 'f', label: 'T1', shape
     positionX: 20, positionY: 20, width: 80, height: 40, rotation: 0, createdAt: '', updatedAt: ''};
 
 describe('table layout controls', () => {
-    it('opens on Row each time the layout section is expanded', () => {
+    test('opens on Row each time the layout section is expanded', () => {
         render(<TableLayoutPanel tables={[table]} selectedId='a' roomWidth={600} roomHeight={400} canCreate canUpdate
             onPreview={vi.fn()} onApply={vi.fn()}/>);
         const section = screen.getByRole('button', {name: 'Table layout'});
@@ -21,7 +21,7 @@ describe('table layout controls', () => {
         expect(screen.getByRole('button', {name: 'Row'})).toHaveAttribute('aria-pressed', 'true');
     });
 
-    it('keeps renumber selection when the searchable table list is collapsed', () => {
+    test('keeps renumber selection when the searchable table list is collapsed', () => {
         const second = {...table, id: 'b', label: 'T2', positionX: 180};
         const preview = vi.fn();
 
@@ -40,7 +40,7 @@ describe('table layout controls', () => {
         expect(screen.getByRole('checkbox', {name: 'T2'})).toBeChecked();
     });
 
-    it('previews changes while editing and clears the preview on cancel', () => {
+    test('previews changes while editing and clears the preview on cancel', () => {
         const preview = vi.fn(), apply = vi.fn();
 
         render(<TableLayoutPanel tables={[table]} selectedId='a' roomWidth={600} roomHeight={400} canCreate canUpdate
@@ -54,7 +54,7 @@ describe('table layout controls', () => {
         expect(apply).not.toHaveBeenCalled();
     });
 
-    it('applies the grid as one operation', () => {
+    test('applies the grid as one operation', () => {
         const apply = vi.fn();
 
         render(<TableLayoutPanel tables={[table]} selectedId='a' roomWidth={600} roomHeight={400} canCreate canUpdate
@@ -66,7 +66,7 @@ describe('table layout controls', () => {
         expect(apply.mock.calls[0][0].creates).toHaveLength(3);
     });
 
-    it('adds a column of tables below the source', () => {
+    test('adds a column of tables below the source', () => {
         const apply = vi.fn();
 
         render(<TableLayoutPanel tables={[table]} selectedId='a' roomWidth={600} roomHeight={400} canCreate canUpdate
@@ -78,11 +78,11 @@ describe('table layout controls', () => {
         expect(apply.mock.calls[0][0].creates.map(({positionX, positionY}: Table) => [positionX, positionY])).toEqual([[20, 70], [20, 120]]);
     });
 
-    it('renumbers every table from the chosen prefix and number, top left first', () => {
+    test('renumbers every table from the chosen prefix and number, top left first', () => {
         const apply = vi.fn();
         const tables = [{...table, id: 'low', positionY: 200, label: 'X'}, table, {...table, id: 'loose', label: 'Y', positionX: null, positionY: null}];
 
-        render(<TableLayoutPanel tables={tables} roomWidth={600} roomHeight={400} canCreate canUpdate onPreview={vi.fn()} onApply={apply}/>);
+        render(<TableLayoutPanel tables={tables} selectedId={null} roomWidth={600} roomHeight={400} canCreate canUpdate onPreview={vi.fn()} onApply={apply}/>);
         fireEvent.click(screen.getByRole('button', {name: 'Table layout'}));
         fireEvent.click(screen.getByRole('button', {name: 'Renumber'}));
         fireEvent.click(screen.getByRole('button', {name: 'All tables'}));
@@ -92,8 +92,8 @@ describe('table layout controls', () => {
         expect(apply.mock.calls[0][0].labels).toEqual([{id: 'a', label: 'B10'}, {id: 'low', label: 'B11'}, {id: 'loose', label: 'B12'}]);
     });
 
-    it.each([
-        ['no source table', undefined, '3'],
+    test.each([
+        ['no source table', null, '3'],
         ['less than one table', 'a', '0'],
         ['more tables than fit in the room', 'a', '50'],
     ])('explains why it cannot copy with %s', (_, selectedId, total) => {

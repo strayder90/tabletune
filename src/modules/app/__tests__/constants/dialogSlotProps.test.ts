@@ -15,13 +15,13 @@ describe('dialogSlotProps', () => {
     });
 
     test('backdrop sx dims and blurs the screen behind the dialog', () => {
-        expect(dialogSlotProps.backdrop?.sx).toEqual({
+        expect(dialogSlotProps).toHaveProperty('backdrop.sx', {
             backgroundColor: 'rgba(5, 8, 15, 0.72)',
             backdropFilter: 'blur(8px)',
         });
     });
 
     test('paper sx references the shared dialogPaperSx (single source)', () => {
-        expect(dialogSlotProps.paper?.sx).toBe(dialogPaperSx);
+        expect(dialogSlotProps).toHaveProperty('paper.sx', dialogPaperSx);
     });
 });

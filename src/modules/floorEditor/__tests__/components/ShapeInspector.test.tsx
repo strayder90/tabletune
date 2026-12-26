@@ -1,5 +1,5 @@
 import {fireEvent, render, screen} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import type {DecorElement} from '@/types/firestore';
 import {ShapeInspector} from '@modules/floorEditor/components/ShapeInspector';
@@ -8,7 +8,7 @@ const label: DecorElement = {id: 'label', type: 'shapeText', name: 'Bar', x: 0, 
     width: 140, height: 35, rotation: 0, locked: false, style: {opacity: 0.5}};
 
 describe('shape inspector', () => {
-    it('updates label text and preserves existing styling when changing font size', () => {
+    test('updates label text and preserves existing styling when changing font size', () => {
         const change = vi.fn();
 
         render(<ShapeInspector element={label} onChange={change}/>);
@@ -23,7 +23,7 @@ describe('shape inspector', () => {
         expect(change).toHaveBeenCalledWith('label', {style: {opacity: 0.5, fontSize: 26}});
     });
 
-    it('rejects out-of-range opacity without modifying the floor', () => {
+    test('rejects out-of-range opacity without modifying the floor', () => {
         const change = vi.fn();
 
         render(<ShapeInspector element={label} onChange={change}/>);

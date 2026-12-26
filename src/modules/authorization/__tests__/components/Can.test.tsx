@@ -18,7 +18,7 @@ function Secret(): React.JSX.Element {
     return <button type='button'>Secret Action</button>;
 }
 
-function renderCan(props: Parameters<typeof Can>[0]) {
+function renderCan(props: Omit<Parameters<typeof Can>[0], 'children'>) {
     return render(<Can {...props}><Secret /></Can>);
 }
 

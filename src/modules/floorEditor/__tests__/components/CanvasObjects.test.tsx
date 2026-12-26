@@ -1,7 +1,7 @@
 /** Moving, resizing and measuring on the canvas. Konva itself is replaced by plain elements that keep their props. */
 import type {PropsWithChildren, RefObject} from 'react';
 import {act, render, screen} from '@testing-library/react';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 import type Konva from 'konva';
 
 import type {DecorElement, StructureElement, Table} from '@/types/firestore';
@@ -125,7 +125,7 @@ describe('furniture and shapes on the canvas', () => {
         return on;
     }
 
-    it('selects an object, and drops it on the grid inside the floor', () => {
+    test('selects an object, and drops it on the grid inside the floor', () => {
         const {select, change} = setup([decor('sofa')]);
 
         act(() => object('decor:sofa').onClick?.({}));
@@ -136,7 +136,7 @@ describe('furniture and shapes on the canvas', () => {
         expect(change).toHaveBeenLastCalledWith('sofa', {x: 540, y: 0});
     });
 
-    it('moves the whole selection when one of its objects is dropped, and waits for the new positions', () => {
+    test('moves the whole selection when one of its objects is dropped, and waits for the new positions', () => {
         const {change, group} = setup([decor('sofa'), decor('chair', {x: 300})], {multiSelectedKeys: ['decor:sofa', 'decor:chair']});
 
         expect(drop('decor:sofa', 200, 200).at()).toEqual({x: 100, y: 100});
@@ -145,7 +145,7 @@ describe('furniture and shapes on the canvas', () => {
         expect(all('Transformer')).toEqual([]);
     });
 
-    it('cannot move a locked object', () => {
+    test('cannot move a locked object', () => {
         const {change} = setup([decor('sofa', {locked: true})]);
 
         expect(object('decor:sofa').draggable).toBe(false);
@@ -153,7 +153,7 @@ describe('furniture and shapes on the canvas', () => {
         expect(change).not.toHaveBeenCalled();
     });
 
-    it('selects nothing in a preview', () => {
+    test('selects nothing in a preview', () => {
         const {select} = setup([decor('sofa')], {editor: false});
 
         act(() => object('decor:sofa').onClick?.({}));
@@ -161,7 +161,7 @@ describe('furniture and shapes on the canvas', () => {
         expect(object('decor:sofa').listening).toBe(false);
     });
 
-    it('resizes and turns with the handles, and puts back what does not fit', () => {
+    test('resizes and turns with the handles, and puts back what does not fit', () => {
         const {change} = setup([decor('sofa')], {selectedDecorId: 'sofa'});
 
         resize(new NodeDouble('', 100, 100, 0, {x: 2, y: 1.5}));
@@ -176,7 +176,7 @@ describe('furniture and shapes on the canvas', () => {
         expect([node.at(), node.turn, node.scales]).toEqual([{x: 100, y: 100}, 0, {x: 1, y: 1}]);
     });
 
-    it('moves one corner of a polygon, within its box', () => {
+    test('moves one corner of a polygon, within its box', () => {
         const {change} = setup([decor('shapePolygon', {width: 100, height: 100, points: [0, 0, 100, 0, 50, 100]})], {selectedDecorId: 'shapePolygon'});
         const corners = all('Circle');
         const event = {target: new NodeDouble('', 70, 250), cancelBubble: false};
@@ -188,7 +188,7 @@ describe('furniture and shapes on the canvas', () => {
         expect(event.cancelBubble).toBe(true);
     });
 
-    it('draws every kind of shape, and the text of those that have one', () => {
+    test('draws every kind of shape, and the text of those that have one', () => {
         setup([decor('shapeRectangle'), decor('shapeCircle'), decor('shapeLine'), decor('shapeText', {name: 'Way out'}), decor('shapeDirection')]);
         expect(screen.getByText('Way out')).toBeInTheDocument();
         expect(screen.getByText('N')).toBeInTheDocument();
@@ -207,7 +207,7 @@ describe('zones on the canvas', () => {
         return on;
     }
 
-    it('takes over the tables of the place a drawn zone is moved to', () => {
+    test('takes over the tables of the place a drawn zone is moved to', () => {
         const {change, select} = setup([drawnZone('bar', 100, ['a'])]);
 
         drop('decor:bar', 300, 100);
@@ -216,7 +216,7 @@ describe('zones on the canvas', () => {
         expect(select).toHaveBeenCalledWith('bar');
     });
 
-    it('turns red over another zone and goes back when it is dropped there', () => {
+    test('turns red over another zone and goes back when it is dropped there', () => {
         const {change} = setup([drawnZone('bar', 100, ['a']), drawnZone('terrace', 300, ['b'])]);
         const node = new NodeDouble('canvas-decor:bar', 250, 80);
         const fills = () => all('Rect').map(({fill}) => fill);
@@ -229,13 +229,13 @@ describe('zones on the canvas', () => {
         expect(fills()).not.toContain('#EF4444');
     });
 
-    it('moves only a selected, unlocked zone that was drawn by hand', () => {
+    test('moves only a selected, unlocked zone that was drawn by hand', () => {
         setup([drawnZone('bar', 100, [], {locked: true}), drawnZone('terrace', 300)]);
         expect(object('decor:bar').draggable).toBe(false);
         expect(object('decor:terrace').draggable).toBe(false);
     });
 
-    it('leaves out a hidden zone', () => {
+    test('leaves out a hidden zone', () => {
         const hidden = drawnZone('bar', 100);
 
         setup([{...hidden, zone: {...hidden.zone!, visible: false}}, drawnZone('terrace', 300)]);
@@ -252,7 +252,7 @@ describe('the canvas around the objects', () => {
         const stage = {findOne: (matches: (node: NodeDouble) => boolean) => nodes.find(matches), draggable: vi.fn(), width: vi.fn(), height: vi.fn(),
             getPointerPosition: () => konva.pointer, getRelativePointerPosition: () => konva.pointer};
 
-        render(<FloorCanvas editor eventId='' gridStep={20} decorElements={chairs} guideObjects={canvasObjects([], [], chairs)}
+        render(<FloorCanvas editor venueId='venue' eventId='' gridStep={20} decorElements={chairs} guideObjects={canvasObjects([], [], chairs)}
             onDecorChange={vi.fn()} onStructureChange={vi.fn()} canvasViewportRef={{current: {scale: 1, position: {x: 0, y: 0}, containerSize: {width: 600, height: 400}}}}
             panBoundsConfig={{roomWidth: 600, roomHeight: 400, padding: 50}} roomWidth={600} roomHeight={400}
             stageRef={{current: stage as unknown as Konva.Stage}} canvasContainerRef={vi.fn()} containerWidth={600} containerHeight={400}
@@ -272,7 +272,7 @@ describe('the canvas around the objects', () => {
         return lines;
     }
 
-    it('lines a dragged object up with another one and shows the guide until it is dropped', () => {
+    test('lines a dragged object up with another one and shows the guide until it is dropped', () => {
         const {node, stage} = setup();
         const target = node('decor:a');
 
@@ -289,7 +289,7 @@ describe('the canvas around the objects', () => {
         expect(drawnGuides()).toEqual([]);
     });
 
-    it('drags a group along inside the floor and puts it back until the move is saved', () => {
+    test('drags a group along inside the floor and puts it back until the move is saved', () => {
         const {node, stage} = setup({dragObjects: () => canvasObjects([], [], chairs.slice(0, 2))});
         const target = node('decor:a');
 
@@ -301,7 +301,7 @@ describe('the canvas around the objects', () => {
         expect([target.at(), node('decor:b').at()]).toEqual([{x: 100, y: 100}, {x: 300, y: 200}]);
     });
 
-    it('lets a single wall join other walls without guides', () => {
+    test('lets a single wall join other walls without guides', () => {
         const wall: StructureElement = {id: 'w', type: 'wall', x: 0, y: 300, width: 200, height: 10, rotation: 0, color: '#888888', layer: 1, locked: false};
         const {node, stage} = setup({structureElements: [wall], guideObjects: canvasObjects([], [wall], chairs)});
         const target = node('structure:w');
@@ -313,7 +313,7 @@ describe('the canvas around the objects', () => {
         expect(drawnGuides()).toEqual([]);
     });
 
-    it('shows the rectangle while objects are being selected', () => {
+    test('shows the rectangle while objects are being selected', () => {
         const {stage} = setup({onMarquee: vi.fn()});
 
         konva.pointer = {x: 200, y: 150};
@@ -325,7 +325,7 @@ describe('the canvas around the objects', () => {
         expect(drawnGuides()).toEqual([]);
     });
 
-    it.each([[true, '#EF4444'], [false, '#6366F1']])('shows whether a zone may be drawn there (blocked: %s)', (blocked, color) => {
+    test.each([[true, '#EF4444'], [false, '#6366F1']])('shows whether a zone may be drawn there (blocked: %s)', (blocked, color) => {
         const {stage} = setup({zoneDrawing: true, inspectZoneDraw: () => blocked});
 
         konva.pointer = {x: 10, y: 10};
@@ -335,7 +335,7 @@ describe('the canvas around the objects', () => {
         expect(all('Rect').map(({fill}) => fill)).toContain(color);
     });
 
-    it('measures from click to click and names the distance', () => {
+    test('measures from click to click and names the distance', () => {
         const onMeasurePoint = vi.fn();
         const onCanvasClick = vi.fn();
         const {stage} = setup({measureMode: true, measurePoints: [{x: 0, y: 0}, {x: 30, y: 40}], onMeasurePoint, onCanvasClick});
@@ -347,7 +347,7 @@ describe('the canvas around the objects', () => {
         expect(onCanvasClick).not.toHaveBeenCalled();
     });
 
-    it('reports where the mouse is on the floor, but not while something is dragged', () => {
+    test('reports where the mouse is on the floor, but not while something is dragged', () => {
         const onMouseMove = vi.fn();
         const {stage} = setup({onMouseMove});
 
@@ -358,7 +358,7 @@ describe('the canvas around the objects', () => {
         expect(onMouseMove).toHaveBeenCalledOnce();
     });
 
-    it('moves and resizes nothing while the floor is being panned', () => {
+    test('moves and resizes nothing while the floor is being panned', () => {
         setup({panMode: true, selectedDecorId: 'a', onDecorSelect: vi.fn()});
         expect(object('decor:a').draggable).toBe(false);
         expect(all('Transformer')).toEqual([]);

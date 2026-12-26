@@ -10,6 +10,8 @@ import {
 import {FirestoreServiceError} from '@/services/errors';
 import type {FloorMap, Table} from '@/types/firestore';
 import type {MockedFirestoreModule, MockedFirebaseInstance, MockedBatch} from '@/services/__tests__/types';
+import * as floorMapsService from '@/services/floorMaps';
+import * as tablesService from '@/services/tables';
 
 const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
     (): MockedFirestoreModule => ({
@@ -62,9 +64,6 @@ vi.mock('@/services/floorMaps', () => ({
 vi.mock('@/services/tables', () => ({
     getTablesByFloorMap: vi.fn(),
 }));
-
-import * as floorMapsService from '@/services/floorMaps';
-import * as tablesService from '@/services/tables';
 
 describe('eventFloorMaps service', () => {
     beforeEach(() => {
@@ -146,11 +145,12 @@ describe('eventFloorMaps service', () => {
                 })),
             });
 
-            const result = await getEventFloorMapsByEvent(eventId);
+            const result = await getEventFloorMapsByEvent(eventId, orgId);
 
             expect(result).toHaveLength(2);
             expect(result[0].id).toBe('s1');
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('eventId', '==', eventId);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
         });
 
         test('returns empty array when no snapshots exist', async () => {
@@ -159,7 +159,7 @@ describe('eventFloorMaps service', () => {
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
 
-            const result = await getEventFloorMapsByEvent(eventId);
+            const result = await getEventFloorMapsByEvent(eventId, orgId);
 
             expect(result).toEqual([]);
         });
@@ -173,7 +173,7 @@ describe('eventFloorMaps service', () => {
                 message: 'Unavailable.',
             });
 
-            await expect(getEventFloorMapsByEvent(eventId)).rejects.toThrow(FirestoreServiceError);
+            await expect(getEventFloorMapsByEvent(eventId, orgId)).rejects.toThrow(FirestoreServiceError);
         });
     });
 
@@ -423,7 +423,7 @@ describe('eventFloorMaps service', () => {
             const canvasDataCall = batch.set.mock.calls.find(
                 (call: unknown[]) => call[0] === snapshotDocRef
             );
-            const canvasData = JSON.parse(canvasDataCall[1].canvasData);
+            const canvasData = JSON.parse(canvasDataCall![1].canvasData);
 
             expect(canvasData.tables).toHaveLength(2);
             expect(canvasData.tables[0].label).toBe(mockTables[0].label);
@@ -462,7 +462,7 @@ describe('eventFloorMaps service', () => {
             await createEventWithSnapshot(eventInput, floorMapId);
 
             const snapshotCall = batch.set.mock.calls.find((call: unknown[]) => call[0] === snapshotDocRef);
-            const canvasData = JSON.parse(snapshotCall[1].canvasData);
+            const canvasData = JSON.parse(snapshotCall![1].canvasData);
             expect(canvasData.decorElements).toEqual([zone]);
             expect(canvasData.tables.map((table: {id: string}) => table.id)).toEqual(['table-1', 'table-2']);
         });
@@ -480,7 +480,7 @@ describe('eventFloorMaps service', () => {
             const floorMapNoUpdatedAt = {
                 ...floorMapDoc,
                 updatedAt: undefined,
-            } as FloorMap;
+            } as unknown as FloorMap;
 
             vi.mocked(floorMapsService.getFloorMap).mockResolvedValue(floorMapNoUpdatedAt);
             vi.mocked(tablesService.getTablesByFloorMap).mockResolvedValue(mockTables);

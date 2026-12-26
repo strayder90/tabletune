@@ -1,6 +1,6 @@
 import type Konva from 'konva';
 import {fireEvent, render, screen} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import {TableHandles, TableSeats} from '../../components/EditorTable';
 import type {TableShapeProps} from '../../types';
@@ -43,7 +43,7 @@ function setup(scale: number) {
 }
 
 describe('table handles', () => {
-    it('attaches the selected node and persists the resulting size and angle once', () => {
+    test('attaches the selected node and persists the resulting size and angle once', () => {
         const {node, save} = setup(1.5);
 
         expect(handles.nodes).toHaveBeenCalledWith([node]);
@@ -55,7 +55,7 @@ describe('table handles', () => {
         expect(handles.limit(initial, {width: 50, height: 50})).toEqual({width: 50, height: 50});
     });
 
-    it('restores the original transform if the resize exceeds the room', () => {
+    test('restores the original transform if the resize exceeds the room', () => {
         const {node, save} = setup(10);
 
         expect(save).not.toHaveBeenCalled();
@@ -63,7 +63,7 @@ describe('table handles', () => {
         expect(node.rotation).toHaveBeenCalledWith(0);
     });
 
-    it('draws a chair for every seat, or one bench behind a booth, inside bounds that leave room for them', () => {
+    test('draws a chair for every seat, or one bench behind a booth, inside bounds that leave room for them', () => {
         const drawn = () => {
             const canvas = {save: vi.fn(), restore: vi.fn(), translate: vi.fn(), rotate: vi.fn(), beginPath: vi.fn(), roundRect: vi.fn(),
                 // At this zoom the drawing is too large to prepare as a picture, so it is painted straight away.

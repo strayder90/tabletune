@@ -6,6 +6,15 @@
 **Tools:** Vitest + React Testing Library + `@testing-library/jest-dom`. Vitest has a Jest-style API (`vi.fn()` instead
 of `jest.fn()`). Do not add Jest or another test runner.
 
+## Always
+
+- **Write `test(...)`, never `it(...)`**, including `test.each`, `test.skipIf` and the other variants. Existing tests all do.
+- **Put every import at the top of the file**, above `vi.mock` and `vi.hoisted`. Vitest runs those two first wherever they
+  stand, so a mock never needs an import below it.
+- Import `describe`, `test`, `expect`, `vi`, `beforeEach` and the rest from `vitest`; don't rely on globals.
+- **Tests must pass the type check.** `typecheck:prod` and `npm run build` cover them. Give a fixture every required field,
+  or use a factory, instead of casting it. Never use `any` or `@ts-ignore`.
+
 ## The one question
 
 Before writing a test, finish this sentence: **"This test fails when a user or a caller would notice that ___ is

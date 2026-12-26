@@ -1,6 +1,6 @@
 import {act, renderHook} from '@testing-library/react';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {useFloorPersistence} from '@modules/floorEditor/hooks/useFloorPersistence';
 import {floorMapKeys, tableKeys} from '@/hooks/queryKeys';
@@ -40,7 +40,7 @@ beforeEach(() => {
 });
 
 describe('saving a floor draft', () => {
-    it('shows new tables under their stored IDs without waiting for a refetch', async () => {
+    test('shows new tables under their stored IDs without waiting for a refetch', async () => {
         const {result, client} = setup();
         const added = {...table, id: 'draft-1', label: 'T3'};
 
@@ -51,31 +51,33 @@ describe('saving a floor draft', () => {
         expect(client.getQueryData<FloorMap>(floorMapKeys.detail('floor'))?.objectOrder).toEqual(['table:stored']);
     });
 
-    it('writes nothing when the draft ends where it started', async () => {
+    test('writes nothing when the draft ends where it started', async () => {
         await setup().result.current.save(before, {floor: {...floor}, tables: [{...table}, second]});
         expect(mocks.save).not.toHaveBeenCalled();
     });
 
-    it('checks only deleted tables for reservations and names the one that is taken', async () => {
+    test('checks only deleted tables for reservations and names the one that is taken', async () => {
         mocks.reserved.mockResolvedValue('t2');
         await expect(setup().result.current.save(before, {floor, tables: [table]})).rejects.toThrow('Table T2 is referenced by a reservation');
         expect(mocks.reserved).toHaveBeenCalledWith(['t2'], 'org');
         expect(mocks.save).not.toHaveBeenCalled();
     });
 
-    it('refuses to write over a table that was removed elsewhere', async () => {
+    test('refuses to write over a table that was removed elsewhere', async () => {
         const {result} = setup({tables: [table]});
 
         await expect(result.current.save(before, {floor, tables: [table, {...second, capacity: 8}]})).rejects.toThrow('Table T2 was removed elsewhere');
         expect(mocks.save).not.toHaveBeenCalled();
     });
 
-    it.each([
+    type Permission = 'canCreateTable' | 'canUpdateTable' | 'canDeleteTable' | 'canUpdateFloor';
+
+    test.each<[Permission, {floor: FloorMap; tables: Table[]}]>([
         ['canCreateTable', {floor, tables: [...before.tables, {...table, id: 'draft-1', label: 'T3'}]}],
         ['canUpdateTable', {floor, tables: [{...table, capacity: 6}, second]}],
         ['canDeleteTable', {floor, tables: [table]}],
         ['canUpdateFloor', {floor: {...floor, name: 'Renamed'}, tables: before.tables}],
-    ] as const)('needs %s', async (permission, after) => {
+    ])('needs %s', async (permission, after) => {
         await expect(setup({[permission]: false}).result.current.save(before, after)).rejects.toThrow('permission');
         await expect(setup().result.current.save(before, after)).resolves.toBeUndefined();
         expect(mocks.save).toHaveBeenCalledOnce();
@@ -85,7 +87,7 @@ describe('saving a floor draft', () => {
 describe('importing a file', () => {
     const file = (text: string, size = text.length) => ({size, text: vi.fn().mockResolvedValue(text)}) as unknown as File;
 
-    it('imports a new inactive floor with destination ownership and reports its ID', async () => {
+    test('imports a new inactive floor with destination ownership and reports its ID', async () => {
         const onImported = vi.fn();
         const plan = serializeFloorPlan({...floor, activeMap: true}, [table]);
 
@@ -98,7 +100,7 @@ describe('importing a file', () => {
             expect.objectContaining({venueId: 'venue', organizationId: 'org', activeMap: false}), plan.tables);
     });
 
-    it('refuses without permission, and rejects an oversized file before reading it', async () => {
+    test('refuses without permission, and rejects an oversized file before reading it', async () => {
         const denied = setup({canCreateFloor: false, onImported: vi.fn()}).result;
         const allowed = setup({onImported: vi.fn()}).result;
         const large = file('', 1024 * 1024 + 1);

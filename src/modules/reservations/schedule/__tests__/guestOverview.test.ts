@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import type {GuestProfile, Reservation, ServiceReservation} from '@/types/firestore';
 import {getGuestOverview} from '@modules/reservations/schedule/utils/guestOverview';
@@ -20,7 +20,7 @@ const guests: GuestProfile[] = [{
 const at = (time: string) => Date.parse(`2026-06-10T${time}:00Z`);
 
 describe('getGuestOverview', () => {
-    it('splits the guests by arrival and leaves out cancelled reservations', () => {
+    test('splits the guests by arrival and leaves out cancelled reservations', () => {
         const overview = getGuestOverview([
             service('a', '10:00', 4, {status: 'checked_in'}),
             service('b', '11:00', 2, {status: 'waiting', tableId: null}),
@@ -30,13 +30,13 @@ describe('getGuestOverview', () => {
         expect(overview).toMatchObject({total: 6, checkedIn: 4, expected: 2, waitList: 0, withoutTable: 2, average: 3});
     });
 
-    it('keeps the wait list of an event apart from the guests still to come', () => {
+    test('keeps the wait list of an event apart from the guests still to come', () => {
         const overview = getGuestOverview([event('a', {}), event('b', {status: 'waiting', tableId: null})], guests, 'UTC', 0);
 
         expect(overview).toMatchObject({total: 4, expected: 2, waitList: 2, withoutTable: 0, hours: [{label: '20:00', guests: 2}]});
     });
 
-    it('groups arrivals by the hour on the clock of the venue', () => {
+    test('groups arrivals by the hour on the clock of the venue', () => {
         const overview = getGuestOverview([service('a', '10:15', 2), service('b', '10:29', 3), service('c', '12:30', 4)], guests, 'Asia/Kolkata', 0);
 
         expect(overview.hours).toEqual([
@@ -45,14 +45,14 @@ describe('getGuestOverview', () => {
         expect(overview.busiest).toEqual({label: '15:00', guests: 5});
     });
 
-    it('names the next party that has not checked in', () => {
+    test('names the next party that has not checked in', () => {
         const day = [service('late', '10:00', 2), service('seated', '12:00', 2, {status: 'checked_in'}), service('next', '13:00', 5)];
 
         expect(getGuestOverview(day, guests, 'UTC', at('11:00')).next?.id).toBe('next');
         expect(getGuestOverview(day, guests, 'UTC', at('14:00')).next).toBeUndefined();
     });
 
-    it('handles a day without reservations', () => {
+    test('handles a day without reservations', () => {
         expect(getGuestOverview([], [], 'UTC', 0)).toMatchObject({total: 0, average: 0, hours: [], busiest: undefined, largest: undefined});
     });
 });

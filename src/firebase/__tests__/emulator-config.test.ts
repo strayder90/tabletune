@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, test, vi} from 'vitest';
 
 afterEach(() => {
     vi.unstubAllEnvs();
@@ -7,7 +7,7 @@ afterEach(() => {
 });
 
 describe('local Firebase emulator configuration', () => {
-    it('uses the fixed demo project only when explicitly enabled', async () => {
+    test('uses the fixed demo project only when explicitly enabled', async () => {
         vi.stubEnv('VITE_USE_FIREBASE_EMULATORS', 'true');
         vi.stubEnv('DEV', true);
         const {firebaseConfig} = await import('../config');
@@ -15,14 +15,14 @@ describe('local Firebase emulator configuration', () => {
         expect(firebaseConfig.projectId).toBe('demo-tabletune');
     });
 
-    it('rejects emulator mode in production builds', async () => {
+    test('rejects emulator mode in production builds', async () => {
         vi.stubEnv('VITE_USE_FIREBASE_EMULATORS', 'true');
         vi.stubEnv('DEV', false);
 
         await expect(import('../emulator-config')).rejects.toThrow('local development server');
     });
 
-    it('gives every page its own Firestore address, so open pages cannot use up its connections', async () => {
+    test('gives every page its own Firestore address, so open pages cannot use up its connections', async () => {
         const {createFirestoreEmulatorHost} = await import('../emulator-config');
         const hosts = [createFirestoreEmulatorHost(), createFirestoreEmulatorHost()];
 
@@ -30,7 +30,7 @@ describe('local Firebase emulator configuration', () => {
         expect(hosts.every((host) => host.endsWith('.localhost'))).toBe(true);
     });
 
-    it('only accepts loopback browser addresses', async () => {
+    test('only accepts loopback browser addresses', async () => {
         const {assertLocalEmulatorBrowser} = await import('../emulator-config');
 
         for (const hostname of ['localhost', '127.0.0.1', '[::1]']) {

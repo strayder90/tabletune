@@ -4,6 +4,7 @@ import {render as renderPlain} from '@testing-library/react';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
 import {useLiveQuery} from '@/hooks/liveQuery';
+import AuthStateBootstrap from '@modules/authorization/components/AuthStateBootstrap';
 
 const mockAuth = vi.hoisted(() => ({user: null as {uid: string} | null}));
 const mockDispatch = vi.hoisted(() => vi.fn());
@@ -19,8 +20,6 @@ vi.mock('@redux/authentication/authenticationActions', () => ({
     initializeAuthState: mockInitializeAuthState,
     teardownAuthStateListener: mockTeardownAuthStateListener,
 }));
-
-import AuthStateBootstrap from '@modules/authorization/components/AuthStateBootstrap';
 
 const queryClient = new QueryClient();
 const app = () => <QueryClientProvider client={queryClient}><AuthStateBootstrap /></QueryClientProvider>;

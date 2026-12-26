@@ -80,7 +80,7 @@ describe('useSelection', () => {
         expect(result.current.selectedTableId).toBe('table-1');
 
         // Make them the same object — simulating click on the Stage itself
-        const sharedTarget: EventTarget = {};
+        const sharedTarget = new EventTarget();
 
         act(() => {
             result.current.handleCanvasClick({

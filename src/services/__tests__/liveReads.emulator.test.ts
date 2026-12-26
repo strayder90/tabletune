@@ -1,16 +1,17 @@
+/// <reference types="node" />
 import {readFile} from 'node:fs/promises';
-import {afterAll, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterAll, beforeAll, beforeEach, describe, expect, test, vi} from 'vitest';
 import {initializeTestEnvironment, type RulesTestEnvironment} from '@firebase/rules-unit-testing';
 import {deleteDoc, doc, setDoc, updateDoc, type Firestore} from 'firebase/firestore';
-
-const holder = vi.hoisted(() => ({db: undefined as Firestore | undefined}));
-vi.mock('@/firebase/firebase', () => ({get db() { return holder.db; }}));
 
 import {watchEvent, watchEventsByVenue} from '@/services/events';
 import {watchActiveFloorMap, watchFloorMap, watchFloorMapsByVenue} from '@/services/floorMaps';
 import type {Watch} from '@/services/liveReads';
 import {watchReservation, watchReservationsByEvent, watchScheduleReservations, watchServiceReservations} from '@/services/reservations';
 import {watchTablesByFloorMap, watchTablesByVenue} from '@/services/tables';
+
+const holder = vi.hoisted(() => ({db: undefined as Firestore | undefined}));
+vi.mock('@/firebase/firebase', () => ({get db() { return holder.db; }}));
 
 const DAY = '2026-06-10';
 const scope = {organizationId: 'org', venueId: 'venue'};
@@ -56,7 +57,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('live reads with Firestore
         ['the whole schedule', () => watchScheduleReservations('org', 'venue', DAY, DAY), 'reservations/dance', ['lunch', 'dance']],
     ];
 
-    it.each(lists)('shows a colleague\'s changes: %s', async (_, watch, path, ids) => {
+    test.each(lists)('shows a colleague\'s changes: %s', async (_, watch, path, ids) => {
         const onValue = vi.fn();
         const onError = vi.fn();
         const stop = watch()(onValue, onError);
@@ -77,7 +78,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('live reads with Firestore
         ['a booking', () => watchReservation('lunch'), 'reservations/lunch'],
     ];
 
-    it.each(single)('shows a colleague\'s changes: %s', async (_, watch, path) => {
+    test.each(single)('shows a colleague\'s changes: %s', async (_, watch, path) => {
         const onValue = vi.fn();
         const onError = vi.fn();
         const stop = watch()(onValue, onError);
@@ -89,7 +90,9 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('live reads with Firestore
         stop();
     });
 
-    it.each([...lists, ...single] as [string, () => Watch<unknown>][])('refuses to show another organization: %s', async (_, watch) => {
+    const everything: [string, () => Watch<unknown>][] = [...lists, ...single].map(([name, watch]) => [name, watch]);
+
+    test.each(everything)('refuses to show another organization: %s', async (_, watch) => {
         signIn('competitor');
         const onValue = vi.fn();
         const onError = vi.fn();
@@ -100,7 +103,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('live reads with Firestore
         stop();
     });
 
-    it('stops showing changes to somebody whose account is switched off while the page is open', async () => {
+    test('stops showing changes to somebody whose account is switched off while the page is open', async () => {
         const onValue = vi.fn();
         const onError = vi.fn();
         const stop = watchReservationsByEvent('party', 'org')(onValue, onError);

@@ -3,7 +3,7 @@ import {fireEvent, render, screen, within} from '@testing-library/react';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {MemoryRouter, Route, Routes, useLocation} from 'react-router-dom';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
@@ -92,7 +92,7 @@ afterEach(() => {
 });
 
 describe('when something is missing', () => {
-    it('offers another try when the bookings cannot be loaded, for everything the page needs', () => {
+    test('offers another try when the bookings cannot be loaded, for everything the page needs', () => {
         const refetch = vi.fn();
 
         for (const query of [mocks.venue, mocks.floor, mocks.tables, mocks.guests, mocks.events]) query.refetch = refetch;
@@ -104,13 +104,13 @@ describe('when something is missing', () => {
         expect(refetch).toHaveBeenCalledTimes(6);
     });
 
-    it('asks for a venue when there is none', () => {
+    test('asks for a venue when there is none', () => {
         mocks.venue = {data: null};
         open();
         expect(screen.getByText('Select a venue to view its schedule.')).toBeInTheDocument();
     });
 
-    it('asks for a floor map before it can show or assign tables', () => {
+    test('asks for a floor map before it can show or assign tables', () => {
         mocks.floor = {data: null};
         mocks.tables = {data: []};
         open();
@@ -125,7 +125,7 @@ describe('when something is missing', () => {
 describe('moving a booking', () => {
     const moved = {id: 'dinner', tableId: 't', startsAt: Date.parse('2026-06-10T19:00:00Z'), endsAt: Date.parse('2026-06-10T21:00:00Z')};
 
-    it('saves the new time with its end, or only the arrival', async () => {
+    test('saves the new time with its end, or only the arrival', async () => {
         mocks.move = moved;
         open();
         press('Drop booking');
@@ -136,7 +136,7 @@ describe('moving a booking', () => {
         expect(mocks.update).toHaveBeenLastCalledWith({reservationId: 'dinner', data: {tableId: 't', startsAt: '2026-06-10T19:00:00.000Z'}});
     });
 
-    it('refuses a table that is not on this floor, and lets the message be closed', () => {
+    test('refuses a table that is not on this floor, and lets the message be closed', () => {
         mocks.floor = {data: twoFloors};
         mocks.move = {...moved, tableId: 'up'};
         open();
@@ -149,7 +149,7 @@ describe('moving a booking', () => {
 });
 
 describe('where the actions lead', () => {
-    it('confirms a table that was just assigned on the floor', () => {
+    test('confirms a table that was just assigned on the floor', () => {
         open({assignmentSuccess: true, restaurantScheduleDate: '2026-06-12'});
         expect(screen.getByText('Table assigned.')).toBeInTheDocument();
         expect(screen.getByRole('heading', {name: /Friday/})).toBeInTheDocument();
@@ -157,7 +157,7 @@ describe('where the actions lead', () => {
         expect(screen.getByRole('heading', {name: /Wednesday/})).toBeInTheDocument();
     });
 
-    it('opens the day chosen in the week and steps from there', () => {
+    test('opens the day chosen in the week and steps from there', () => {
         open();
         press('Week');
         press('Next period');
@@ -168,14 +168,14 @@ describe('where the actions lead', () => {
         expect(screen.getByRole('heading', {name: /Thursday/})).toBeInTheDocument();
     });
 
-    it.each([[[], '/operations/reservations'], [['reservations'], '/dashboard']])('goes back to a page the user may see (without %s)', (denied, path) => {
+    test.each([[[], '/operations/reservations'], [['reservations'], '/dashboard']])('goes back to a page the user may see (without %s)', (denied, path) => {
         mocks.denied = denied;
         open();
         press('Go back');
         expect(destination()).toBe(path);
     });
 
-    it('shows the table of a booking upstairs on the right floor', () => {
+    test('shows the table of a booking upstairs on the right floor', () => {
         mocks.floor = {data: twoFloors};
         mocks.bookings = {data: [{...booking, tableId: 'up'}]};
         open();
@@ -184,7 +184,7 @@ describe('where the actions lead', () => {
         expect(destination()).toBe('/operations/reservations/floor/f?date=2026-06-10&highlight=up&level=2');
     });
 
-    it('shows the table of an event guest on the floor of the event', () => {
+    test('shows the table of an event guest on the floor of the event', () => {
         mocks.events = {data: [{id: 'party', name: 'Party', venueId: 'v', status: 'confirmed', ...eventTimes(), floorMapSnapshotId: 'copy'}]};
         mocks.bookings = {data: [{id: 'vip', eventId: 'party', organizationId: 'o', venueId: 'v', date: '2026-06-10', time: '12:30', guestId: 'ada',
             tableId: 't', guestsCount: 2, status: 'confirmed', createdAt: '2026-06-01T10:00:00Z'}]};
@@ -194,7 +194,7 @@ describe('where the actions lead', () => {
         expect(destination()).toBe('/operations/events/party/floors/copy?highlight=t');
     });
 
-    it('closes the details of a booking without changing it', async () => {
+    test('closes the details of a booking without changing it', async () => {
         mocks.update.mockRejectedValue(new Error('Offline'));
         open();
         press('Booking dinner');
@@ -205,7 +205,7 @@ describe('where the actions lead', () => {
         expect(screen.queryByText('Offline')).not.toBeInTheDocument();
     });
 
-    it('lets a booking be taken by the owner and the staff of this venue only', () => {
+    test('lets a booking be taken by the owner and the staff of this venue only', () => {
         mocks.users = {data: [{id: 'sam', firstName: 'Sam', lastName: 'Roe', venueIds: ['v']}, {id: 'eve', firstName: 'Eve', lastName: 'Poe', venueIds: ['other']},
             {id: 'u', firstName: '', lastName: '', email: 'me@example.com'}]};
         open();
@@ -221,7 +221,7 @@ describe('where the actions lead', () => {
 describe('on a phone', () => {
     beforeEach(onPhone);
 
-    it('says that a day has no bookings and leads back to today', () => {
+    test('says that a day has no bookings and leads back to today', () => {
         mocks.floor = {data: null};
         open({restaurantScheduleDate: '2026-06-12'});
         expect(screen.getByText('No reservations')).toBeInTheDocument();
@@ -230,7 +230,7 @@ describe('on a phone', () => {
         expect(screen.getByText('Ada Lee')).toBeInTheDocument();
     });
 
-    it('folds guests who are already seated away', () => {
+    test('folds guests who are already seated away', () => {
         mocks.bookings = {data: [{...booking, status: 'checked_in', startsAt: '2026-06-10T11:00:00Z'}]};
         open();
         expect(screen.queryByText('Ada Lee')).not.toBeInTheDocument();
@@ -241,7 +241,7 @@ describe('on a phone', () => {
         expect(screen.queryByText('Ada Lee')).not.toBeInTheDocument();
     });
 
-    it('says when nobody has the name that was searched for', () => {
+    test('says when nobody has the name that was searched for', () => {
         open();
         fireEvent.click(screen.getByTestId('schedule-filters-open'));
         const sheet = within(screen.getByRole('dialog', {name: 'Scheduler Filters'}));

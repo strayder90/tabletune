@@ -44,6 +44,7 @@ function makeUser(id: string, role: string, roleId?: string): AppUser {
         firstName: 'User',
         lastName: id,
         email: `${id}@test.com`,
+        phoneNumber: null,
         organizationId: 'org-1',
         role: role as AppUser['role'],
         roleId,
@@ -196,7 +197,7 @@ describe('roleStats', () => {
         });
 
         test('returns zeroed stats for empty rows', () => {
-            expect(deriveGroupSelectionStats({stations: 15}, {'dashboard.view': true}, [], [])).toEqual({
+            expect(deriveGroupSelectionStats({venues: 15}, {'dashboard.view': true}, [], [])).toEqual({
                 selectedCount: 0,
                 totalCount: 0,
                 allChecked: false,

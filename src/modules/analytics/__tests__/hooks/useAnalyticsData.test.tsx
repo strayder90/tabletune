@@ -46,7 +46,7 @@ function venue(overrides: Partial<ActiveVenue> = {}): ActiveVenue {
         venuesError: false,
         venuesResolved: true,
         refetchVenues: vi.fn(),
-        venues: [{id: 'venue-1', name: 'Main Room'}],
+        venues: [{id: 'venue-1', name: 'Main Room', organizationId: 'org-1', ownerId: 'org-1'}],
         ...overrides,
     };
 }
@@ -82,6 +82,7 @@ function user(overrides: Partial<AppUser> = {}): AppUser {
         firstName: 'Ada',
         lastName: 'Lovelace',
         email: 'ada@example.com',
+        phoneNumber: null,
         role: 'staff',
         venueIds: ['venue-1'],
         isActive: true,

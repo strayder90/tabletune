@@ -217,7 +217,7 @@ describe('LiveStatusCard', () => {
             expect(getBaseRuleStyle(chip, 'border-radius')).toBe('12px');
             expect(chip.getAttribute('aria-hidden')).toBe('true');
 
-            const icon = chip.querySelector('svg') as HTMLElement;
+            const icon = chip.querySelector<HTMLElement>('svg')!;
 
             expect(icon).not.toBeNull();
             expect(getBaseRuleStyle(icon, 'color')).toBe(expectedIconColors[index]);

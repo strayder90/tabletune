@@ -2,6 +2,9 @@ import {renderHook, waitFor} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {createTestContext, createWrapper} from '@/hooks/__tests__/testUtils';
+import {useOrganization} from '@/hooks/organizations.hooks';
+import {FirestoreServiceError} from '@/services/errors';
+import type {Organization} from '@/types/firestore';
 
 const organizationServiceMocks = vi.hoisted(() => ({
     getOrganizationMock: vi.fn(),
@@ -10,10 +13,6 @@ const organizationServiceMocks = vi.hoisted(() => ({
 vi.mock('@/services/organizations', () => ({
     getOrganization: organizationServiceMocks.getOrganizationMock,
 }));
-
-import {useOrganization} from '@/hooks/organizations.hooks';
-import {FirestoreServiceError} from '@/services/errors';
-import type {Organization} from '@/types/firestore';
 
 const mockOrganization: Organization = {
     id: 'org-1',

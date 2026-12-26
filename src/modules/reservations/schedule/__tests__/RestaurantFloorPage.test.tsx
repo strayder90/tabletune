@@ -4,6 +4,8 @@ import {MemoryRouter, Route, Routes, useLocation, useNavigate} from 'react-route
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 
+import RestaurantFloorPage from '@modules/reservations/schedule/pages/RestaurantFloorPage';
+
 const mocks = vi.hoisted(() => ({
     dual: false,
     layout: vi.fn(),
@@ -79,7 +81,7 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
 vi.mock('@modules/reservations/schedule/components/RestaurantBookingDialog', () => ({
     default: ({tableId, reservation, hint, seatableEvent, onSaved}: {tableId: string; reservation?: unknown; hint?: string;
         seatableEvent?: {name: string} | null; onSaved: (status: string) => void}) =>
-        <div>Booking for {tableId}<p>{hint}</p><p>Guests of {seatableEvent?.name ?? 'nobody'}</p>{reservation && <button onClick={() => onSaved('completed')}>Save as Free</button>}</div>,
+        <div>Booking for {tableId}<p>{hint}</p><p>Guests of {seatableEvent?.name ?? 'nobody'}</p>{reservation ? <button onClick={() => onSaved('completed')}>Save as Free</button> : null}</div>,
 }));
 
 vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
@@ -87,9 +89,6 @@ vi.mock('@modules/floorEditor/components/ReservationFormDialog', () => ({
         eventId: string; tableLabel: string; existingReservation: {id: string}; onSaved: () => void; onClose: () => void;
     }) => <div>Event form {eventId} {tableLabel} {existingReservation.id}<button onClick={() => { onSaved(); onClose(); }}>Save event booking</button></div>,
 }));
-
-import {PermissionAction} from '@/utils/permission';
-import RestaurantFloorPage from '@modules/reservations/schedule/pages/RestaurantFloorPage';
 
 function LocationProbe() {
     const location = useLocation();
@@ -131,7 +130,7 @@ describe('RestaurantFloorPage', () => {
         vi.setSystemTime(Date.parse('2026-01-14T09:00:00Z'));
     });
 
-    it.each([['floor-copy', 'Gala'], ['terrace-copy', 'nobody']])('offers event guests a table only on the floor of their event (%s)', (floorMapSnapshotId, name) => {
+    test.each([['floor-copy', 'Gala'], ['terrace-copy', 'nobody']])('offers event guests a table only on the floor of their event (%s)', (floorMapSnapshotId, name) => {
         mocks.event = {id: 'gala', name: 'Gala', floorMapSnapshotId};
         renderFloor('/operations/reservations/floor/floor/tables/table/add?date=2026-01-15');
 

@@ -14,8 +14,8 @@ import {
 import {FirestoreServiceError} from '@/services/errors';
 import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
 
-const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
-    (): MockedFirestoreModule => ({
+const firestoreModuleMocks = vi.hoisted(
+    () => ({
         docMock: vi.fn(),
         getDocMock: vi.fn(),
         getDocsMock: vi.fn(),
@@ -30,7 +30,7 @@ const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
         orderByMock: vi.fn(),
         serverTimestampMock: vi.fn(),
         writeBatchMock: vi.fn(),
-    })
+    }) satisfies MockedFirestoreModule
 );
 
 const firebaseInstanceMocks: MockedFirebaseInstance = vi.hoisted(

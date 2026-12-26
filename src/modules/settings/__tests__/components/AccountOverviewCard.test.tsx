@@ -23,6 +23,9 @@ const baseUser: AppUser = {
     updatedBy: null,
 };
 
+/** An account from before the email address was stored with it. */
+const userWithoutEmail: AppUser = {...baseUser, email: undefined as unknown as string};
+
 interface RenderOptions {
     user?: AppUser;
     organizationName?: string | null;
@@ -125,7 +128,7 @@ describe('AccountOverviewCard', () => {
     });
 
     test('given an absent email, when rendered, then the em-dash placeholder is shown', () => {
-        renderCard({user: {...baseUser, email: undefined}});
+        renderCard({user: userWithoutEmail});
 
         expect(rowValue('Email')).toBe('—');
     });
@@ -161,7 +164,7 @@ describe('AccountOverviewCard', () => {
     });
 
     test('given every value absent, when rendered, then no row renders an empty cell', () => {
-        renderCard({user: {...baseUser, email: undefined}, organizationName: undefined, venueNames: undefined});
+        renderCard({user: userWithoutEmail, organizationName: undefined, venueNames: undefined});
 
         // Value nodes are the em dash, never an empty string.
         expect(screen.getAllByText('—')).toHaveLength(3);

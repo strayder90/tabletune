@@ -1,4 +1,4 @@
-import {describe, expect, test, vi, beforeEach} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {renderHook, act, waitFor} from '@testing-library/react';
 import type Konva from 'konva';
 

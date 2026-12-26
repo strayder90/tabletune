@@ -1,5 +1,5 @@
 import React from 'react';
-import {describe, expect, test, vi, beforeEach} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import {Provider} from 'react-redux';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
@@ -99,6 +99,7 @@ function makeUser(id: string, role: string, roleId?: string): AppUser {
         firstName: 'User',
         lastName: id,
         email: `${id}@test.com`,
+        phoneNumber: null,
         organizationId: 'org-1',
         role: role as AppUser['role'],
         roleId,

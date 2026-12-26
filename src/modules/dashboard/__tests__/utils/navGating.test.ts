@@ -2,14 +2,13 @@ import {describe, expect, test, vi} from 'vitest';
 
 import {anyGate, crudReadGate, isNavGateSatisfied, isNavItemVisible} from '@modules/dashboard/utils/navGating';
 import type {NavItem} from '@modules/dashboard/types';
-import type {PermissionGate} from '@/hooks/permissions.hooks';
 import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
 import {PermissionAction} from '@/utils/permission';
 
 /** Records the (resource, action) pairs a gate was asked about. */
 function spyGate(allowed: boolean, isReady = true) {
     const can = vi.fn().mockReturnValue(allowed);
-    const gate: PermissionGate = {isReady, isBypass: false, can, hasCapability: () => false};
+    const gate = createPermissionGate({isReady, can, hasCapability: () => false});
 
     return {gate, can};
 }
@@ -49,7 +48,7 @@ describe('isNavGateSatisfied', () => {
 
     test('given an unresolved gate, when a capability entry is evaluated, then it is hidden', () => {
         // GIVEN the role document has not settled
-        const gate: PermissionGate = {isReady: false, isBypass: false, can: () => true, hasCapability: () => true};
+        const gate = createPermissionGate({isReady: false});
 
         // WHEN a capability entry is evaluated
         const result = isNavGateSatisfied({kind: 'capability', capability: 'dashboard.view'}, gate);

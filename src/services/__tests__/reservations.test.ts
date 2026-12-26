@@ -81,6 +81,7 @@ describe('reservations service', () => {
     });
 
     const reservationId = 'res-1';
+    const orgId = 'org-1';
     const eventId = 'event-1';
     const venueId = 'venue-1';
     const guestId = 'guest-1';
@@ -237,12 +238,13 @@ describe('reservations service', () => {
                 })),
             });
 
-            const result = await getReservationsByEvent(eventId);
+            const result = await getReservationsByEvent(eventId, orgId);
 
             expect(result).toHaveLength(2);
             expect(result[0].id).toBe('r1');
             expect(result[1].id).toBe('r2');
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('eventId', '==', eventId);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
         });
 
         test('returns empty array when no reservations exist', async () => {
@@ -251,7 +253,7 @@ describe('reservations service', () => {
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
 
-            const result = await getReservationsByEvent(eventId);
+            const result = await getReservationsByEvent(eventId, orgId);
 
             expect(result).toEqual([]);
         });
@@ -265,7 +267,7 @@ describe('reservations service', () => {
                 message: 'Service unavailable.',
             });
 
-            await expect(getReservationsByEvent(eventId)).rejects.toThrow(FirestoreServiceError);
+            await expect(getReservationsByEvent(eventId, orgId)).rejects.toThrow(FirestoreServiceError);
         });
     });
 
@@ -287,11 +289,12 @@ describe('reservations service', () => {
                 })),
             });
 
-            const result = await getReservationsByEventWithStatus(eventId, status);
+            const result = await getReservationsByEventWithStatus(eventId, status, orgId);
 
             expect(result).toHaveLength(2);
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('eventId', '==', eventId);
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('status', '==', status);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
         });
 
         test('returns empty array when no reservations match', async () => {
@@ -300,7 +303,7 @@ describe('reservations service', () => {
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
 
-            const result = await getReservationsByEventWithStatus(eventId, 'confirmed' as ReservationStatus);
+            const result = await getReservationsByEventWithStatus(eventId, 'confirmed' as ReservationStatus, orgId);
 
             expect(result).toEqual([]);
         });
@@ -315,7 +318,7 @@ describe('reservations service', () => {
             });
 
             await expect(
-                getReservationsByEventWithStatus(eventId, 'pending' as ReservationStatus)
+                getReservationsByEventWithStatus(eventId, 'pending' as ReservationStatus, orgId)
             ).rejects.toThrow(FirestoreServiceError);
         });
     });
@@ -423,11 +426,12 @@ describe('reservations service', () => {
                 })),
             });
 
-            const result = await getReservationsByGuest(guestId);
+            const result = await getReservationsByGuest(guestId, orgId);
 
             expect(result).toHaveLength(1);
             expect(result[0].id).toBe('r1');
             expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('guestId', '==', guestId);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
         });
 
         test('returns empty array when no guest reservations exist', async () => {
@@ -436,7 +440,7 @@ describe('reservations service', () => {
             firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
 
-            const result = await getReservationsByGuest(guestId);
+            const result = await getReservationsByGuest(guestId, orgId);
 
             expect(result).toEqual([]);
         });
@@ -450,7 +454,7 @@ describe('reservations service', () => {
                 message: 'Unavailable.',
             });
 
-            await expect(getReservationsByGuest(guestId)).rejects.toThrow(FirestoreServiceError);
+            await expect(getReservationsByGuest(guestId, orgId)).rejects.toThrow(FirestoreServiceError);
         });
     });
 

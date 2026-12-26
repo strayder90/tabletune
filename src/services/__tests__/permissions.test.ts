@@ -173,8 +173,8 @@ describe('permissions service', () => {
 
     describe('ensurePermissions', () => {
         const catalog: PermissionDefinition[] = [
-            {id: 'dashboard.view', name: 'View Dashboard', description: 'View dashboard.', groupId: 'dashboard', groupLabel: 'Dashboard'},
-            {id: 'staff.create', name: 'Create Staff', description: 'Create staff.', groupId: 'staff', groupLabel: 'Staff'},
+            {id: 'dashboard.view', name: 'View Dashboard', description: 'View dashboard.', groupId: 'dashboard', groupLabel: 'Dashboard', type: 'capability'},
+            {id: 'staff.create', name: 'Create Staff', description: 'Create staff.', groupId: 'staff', groupLabel: 'Staff', type: 'crud'},
         ];
 
         function permissionSnapshot(exists: boolean): {exists: () => boolean; data: () => unknown} {
@@ -199,6 +199,7 @@ describe('permissions service', () => {
                 description: 'Create staff.',
                 groupId: 'staff',
                 groupLabel: 'Staff',
+                type: 'crud',
                 createdAt: timestampToken,
                 updatedAt: timestampToken,
             });

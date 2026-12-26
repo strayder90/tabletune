@@ -3,6 +3,8 @@ import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render, screen, fireEvent, act, within, waitFor} from '@testing-library/react';
 
+import FloorEditorShell from '@modules/floorEditor/components/FloorEditorShell';
+
 // ── Mock child components ──
 
 vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
@@ -290,10 +292,6 @@ vi.mock('@/hooks/permissions.hooks', () => ({
     }),
 }));
 
-
-
-import FloorEditorShell from '@modules/floorEditor/components/FloorEditorShell';
-
 describe('FloorEditorShell', () => {
 
     const baseMockMap = {
@@ -354,7 +352,6 @@ describe('FloorEditorShell', () => {
             mutate: mockCreateMutate,
             isPending: false,
         });
-
 
     });
 
@@ -691,7 +688,7 @@ describe('FloorEditorShell', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Create zone'}));
         expect(screen.getByTestId('mock-floor-canvas')).toHaveAttribute('data-zone-drawing', 'true');
 
-        fireEvent.click(screen.getByRole('button', {name: 'Close', exact: true}));
+        fireEvent.click(screen.getByRole('button', {name: 'Close'}));
         expect(screen.getByTestId('mock-floor-canvas')).toHaveAttribute('data-zone-drawing', 'false');
     });
 
@@ -815,7 +812,6 @@ describe('FloorEditorShell', () => {
         mockGate.bits = new Set<string>(['tables:2', 'tables:4', 'tables:8']);
         const mutate = vi.fn();
 
-
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
 
         // The top bar's name field is suppressed, so the only way to reach
@@ -832,7 +828,6 @@ describe('FloorEditorShell', () => {
     test('refuses the rename callback when the floors UPDATE bit is absent', () => {
         mockGate.bits = new Set<string>(['tables:2', 'tables:4', 'tables:8']);
         const mutate = vi.fn();
-
 
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
 

@@ -1,10 +1,10 @@
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import AssignTableConfirmation from '@modules/reservations/components/AssignTableConfirmation';
 
 describe('AssignTableConfirmation', () => {
-    it('confirms or cancels the named table and prevents repeated actions while pending', async () => {
+    test('confirms or cancels the named table and prevents repeated actions while pending', async () => {
         const onConfirm = vi.fn();
         const onCancel = vi.fn();
         const props = {table: {id: 't', label: 'T1'}, guestName: 'Alex Smith', pending: false, onConfirm, onCancel};

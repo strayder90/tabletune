@@ -1,10 +1,10 @@
 import {act, render, screen} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import ErrorBanner, {TABLE_CONFLICT_MESSAGE} from '@modules/app/components/ErrorBanner';
 
 describe('ErrorBanner', () => {
-    it('dismisses conflicts after five seconds and restarts the timer for a repeat', () => {
+    test('dismisses conflicts after five seconds and restarts the timer for a repeat', () => {
         vi.useFakeTimers();
         const close = vi.fn();
 
@@ -23,7 +23,7 @@ describe('ErrorBanner', () => {
         }
     });
 
-    it('keeps other errors visible and cancels pending dismissal on unmount', () => {
+    test('keeps other errors visible and cancels pending dismissal on unmount', () => {
         vi.useFakeTimers();
         const close = vi.fn();
 

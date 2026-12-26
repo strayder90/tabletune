@@ -1,7 +1,27 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
-// Mock the service module before any imports from the hooks
+import * as reservationService from '@/services/reservations';
+import {FirestoreServiceError} from '@/services/errors';
+import type {Reservation, ReservationStatus} from '@/types/firestore';
+
+import {createWrapper, createTestContext} from './testUtils';
+import {
+    useReservation,
+    useReservationsByEvent,
+    useReservationsByEventWithStatus,
+    useReservationsByVenue,
+    useReservationsByGuest,
+    useCreateReservation,
+    useCreateServiceReservation,
+    useCreateReservationWithTableAssignment,
+    useUpdateReservation,
+    useMoveReservationToWaitingList,
+    useUpdateReservationWithTableSync,
+    useDeleteReservation,
+} from '../reservations.hooks';
+import {reservationKeys} from '../queryKeys';
+
 vi.mock('@/services/reservations', () => ({
     watchReservation: () => () => () => undefined,
     watchReservationsByEvent: () => () => () => undefined,
@@ -37,27 +57,6 @@ vi.mock('@/hooks/events.hooks', () => ({
 vi.mock('@/hooks/useEventVisibility', () => ({
     useEventVisibility: () => mockUseEventVisibility() ?? {hidesDrafts: false, isResolved: true},
 }));
-
-import * as reservationService from '@/services/reservations';
-import {FirestoreServiceError} from '@/services/errors';
-import type {Reservation, ReservationStatus} from '@/types/firestore';
-
-import {createWrapper, createTestContext} from './testUtils';
-import {
-    useReservation,
-    useReservationsByEvent,
-    useReservationsByEventWithStatus,
-    useReservationsByVenue,
-    useReservationsByGuest,
-    useCreateReservation,
-    useCreateServiceReservation,
-    useCreateReservationWithTableAssignment,
-    useUpdateReservation,
-    useMoveReservationToWaitingList,
-    useUpdateReservationWithTableSync,
-    useDeleteReservation,
-} from '../reservations.hooks';
-import {reservationKeys} from '../queryKeys';
 
 // ── Data fixtures ──
 
@@ -754,8 +753,8 @@ describe('mutation cache invalidation', () => {
             queryFn: () => reservationService.getReservation('res-1'),
         });
         await queryClient.fetchQuery({
-            queryKey: reservationKeys.byEvent('event-1'),
-            queryFn: () => reservationService.getReservationsByEvent('event-1'),
+            queryKey: reservationKeys.byEvent('event-1', 'org-1'),
+            queryFn: () => reservationService.getReservationsByEvent('event-1', 'org-1'),
         });
 
         expect(queryClient.getQueryData(reservationKeys.detail('res-1'))).toEqual(mockReservation);
@@ -781,7 +780,7 @@ describe('mutation cache invalidation', () => {
         expect(detailState?.isInvalidated).toBe(true);
 
         // Reservation by event should be invalidated (by explicit + prefix sweep)
-        const byEventState = queryClient.getQueryState(reservationKeys.byEvent('event-1'));
+        const byEventState = queryClient.getQueryState(reservationKeys.byEvent('event-1', 'org-1'));
         expect(byEventState?.isInvalidated).toBe(true);
     });
 

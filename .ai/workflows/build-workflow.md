@@ -14,7 +14,7 @@ Runs `tsc -b` first (typecheck), then `vite build` (production bundle).
 npm run typecheck:prod
 ```
 
-Uses `tsc --noEmit` with the production tsconfig (excludes test files).
+Uses `tsc --noEmit` with `tsconfig.json`, which covers the app code and the tests.
 
 ## Preview Production Build
 

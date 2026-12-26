@@ -3,8 +3,12 @@ import {act} from 'react';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render, screen, fireEvent, waitFor} from '@testing-library/react';
+import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
+import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 
 import {PermissionAction} from '@/utils/permission';
+import EventFloorPage, {deriveTableAction} from '@modules/floorEditor/pages/EventFloorPage';
+import {ThemeProvider} from '@utils/mui';
 
 // ── Mocks ──
 
@@ -194,8 +198,6 @@ vi.mock('@modules/dashboard/hooks/useDrawer', () => ({
     }),
 }));
 
-import EventFloorPage, {deriveTableAction} from '@modules/floorEditor/pages/EventFloorPage';
-
 const mockMap = {
     id: 'active-map-001',
     name: 'Main Floor',
@@ -219,10 +221,6 @@ function getMobileNavButton(label: RegExp): HTMLButtonElement {
 
     return button;
 }
-
-import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
-import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
-import {ThemeProvider} from '@utils/mui';
 
 // ── Helpers ──
 

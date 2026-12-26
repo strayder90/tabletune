@@ -1,17 +1,16 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
-// Mock the service module before any imports from the hooks
-vi.mock('@/services/floors', () => ({
-    getFloorMapsByOwner: vi.fn(),
-    createFloorMap: vi.fn(),
-}));
-
 import * as floorService from '@/services/floors';
 import {FirestoreServiceError} from '@/services/errors';
 
 import {createWrapper, createTestContext} from './testUtils';
 import {useCreateFloorMap} from '../floors.hooks';
+
+vi.mock('@/services/floors', () => ({
+    getFloorMapsByOwner: vi.fn(),
+    createFloorMap: vi.fn(),
+}));
 
 // ── Data fixtures ──
 

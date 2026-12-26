@@ -1,6 +1,20 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor} from '@testing-library/react';
 
+import * as permissionService from '@/services/permissions';
+import {FirestoreServiceError} from '@/services/errors';
+import {
+    selectAuthInitialized,
+    selectIsAuthenticated,
+    selectUser,
+} from '@redux/authentication/authenticationSelectors';
+import type {PermissionGate} from '@/hooks/permissions.hooks';
+import type {AppUser, Role} from '@/types/firestore';
+import {PermissionAction} from '@/utils/permission';
+
+import {createWrapper} from './testUtils';
+import {usePermission, usePermissionGate, usePermissions} from '../permissions.hooks';
+
 vi.mock('@/services/permissions', () => ({
     getPermission: vi.fn(),
     getPermissions: vi.fn(),
@@ -32,26 +46,13 @@ vi.mock('@/hooks/roles.hooks', () => ({
     useRole: mockUseRole,
 }));
 
-import * as permissionService from '@/services/permissions';
-import {FirestoreServiceError} from '@/services/errors';
-import {
-    selectAuthInitialized,
-    selectIsAuthenticated,
-    selectUser,
-} from '@redux/authentication/authenticationSelectors';
-
-import {createWrapper} from './testUtils';
-import {usePermission, usePermissionGate, usePermissions} from '../permissions.hooks';
-import type {PermissionGate} from '@/hooks/permissions.hooks';
-import type {AppUser, Role} from '@/types/firestore';
-import {PermissionAction} from '@/utils/permission';
-
 const mockPermission = {
     id: 'dashboard.view',
     name: 'View Dashboard',
     description: 'View the operations dashboard.',
     groupId: 'dashboard' as const,
     groupLabel: 'Dashboard',
+    type: 'capability' as const,
     createdAt: '18/06/2026',
     updatedAt: '18/06/2026',
 };
@@ -64,6 +65,7 @@ const mockPermissions = [
         description: 'Create staff.',
         groupId: 'staff' as const,
         groupLabel: 'Staff',
+        type: 'crud' as const,
         createdAt: '18/06/2026',
         updatedAt: '18/06/2026',
     },
@@ -199,6 +201,7 @@ function makeProfile(overrides?: Partial<AppUser>): AppUser {
         firstName: 'Alex',
         lastName: 'Doe',
         email: 'alex@venue.com',
+        phoneNumber: null,
         role: 'manager',
         venueIds: ['venue-1'],
         isActive: true,

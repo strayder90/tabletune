@@ -1,7 +1,21 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
-// Mock the service module before any imports from the hooks
+import * as eventService from '@/services/events';
+import {FirestoreServiceError} from '@/services/errors';
+import type {Event} from '@/types/firestore';
+import {
+    useEvent,
+    useEventsByVenue,
+    useEventsByOrganization,
+    useCreateEvent,
+    useCreateEventWithSnapshot,
+    useUpdateEvent,
+    useDeleteEvent,
+} from '@/hooks/events.hooks';
+
+import {createWrapper, createTestContext} from './testUtils';
+
 vi.mock('@/services/events', () => ({
     watchEvent: () => () => () => undefined,
     watchEventsByVenue: () => () => () => undefined,
@@ -41,21 +55,6 @@ vi.mock('@/hooks/useEventVisibility', () => ({
     },
 }));
 
-import * as eventService from '@/services/events';
-import {FirestoreServiceError} from '@/services/errors';
-import type {Event} from '@/types/firestore';
-import {
-    useEvent,
-    useEventsByVenue,
-    useEventsByOrganization,
-    useCreateEvent,
-    useCreateEventWithSnapshot,
-    useUpdateEvent,
-    useDeleteEvent,
-} from '@/hooks/events.hooks';
-
-import {createWrapper, createTestContext} from './testUtils';
-
 // ── Data fixtures ──
 
 const mockEvent = {
@@ -67,7 +66,7 @@ const mockEvent = {
     startDate: '18/06/2026',
     endDate: '19/06/2026',
     floorMapSnapshotId: 'snap-1',
-    status: 'published' as const,
+    status: 'confirmed' as const,
     createdAt: '18/06/2026',
     updatedAt: '18/06/2026',
 } as Event;
@@ -383,7 +382,7 @@ describe('useCreateEvent', () => {
 
         await queryClient.fetchQuery({
             queryKey: ['events', 'venue', 'venue-1'],
-            queryFn: () => eventService.getEventsByVenue('venue-1'),
+            queryFn: () => eventService.getEventsByVenue('venue-1', 'org-1'),
         });
 
         expect(queryClient.getQueryData(['events', 'venue', 'venue-1'])).toEqual(mockEvents);
@@ -472,7 +471,7 @@ describe('useCreateEventWithSnapshot', () => {
         // Prime event cache
         await queryClient.fetchQuery({
             queryKey: ['events'],
-            queryFn: () => eventService.getEventsByVenue('venue-1'),
+            queryFn: () => eventService.getEventsByVenue('venue-1', 'org-1'),
         });
 
         // Prime event floor map cache
@@ -577,7 +576,7 @@ describe('useUpdateEvent', () => {
         // Prime the list cache
         await queryClient.fetchQuery({
             queryKey: ['events', 'venue', 'venue-1'],
-            queryFn: () => eventService.getEventsByVenue('venue-1'),
+            queryFn: () => eventService.getEventsByVenue('venue-1', 'org-1'),
         });
 
         expect(queryClient.getQueryData(['events', 'event-1'])).toBeDefined();
@@ -638,7 +637,7 @@ describe('useDeleteEvent', () => {
 
         await queryClient.fetchQuery({
             queryKey: ['events', 'venue', 'venue-1'],
-            queryFn: () => eventService.getEventsByVenue('venue-1'),
+            queryFn: () => eventService.getEventsByVenue('venue-1', 'org-1'),
         });
 
         expect(queryClient.getQueryData(['events', 'venue', 'venue-1'])).toBeDefined();

@@ -1,10 +1,10 @@
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import ScheduleAssignmentPicker from '@modules/reservations/schedule/components/ScheduleAssignmentPicker';
 
 describe('ScheduleAssignmentPicker', () => {
-    it('pages three at a time and searches the full list from the first page', () => {
+    test('pages three at a time and searches the full list from the first page', () => {
         const bookings = Array.from({length: 7}, (_, index) => ({id: String(index), guestName: `Guest ${index + 1}`,
             time: '12:00', guestsCount: 2}));
 
@@ -27,7 +27,7 @@ describe('ScheduleAssignmentPicker', () => {
         expect(screen.getByText('1–3 of 7')).toBeInTheDocument();
     });
 
-    it('searches, clears on close and opens the selected reservation', async () => {
+    test('searches, clears on close and opens the selected reservation', async () => {
         const select = vi.fn();
         render(<ScheduleAssignmentPicker bookings={[{id: 'a', guestName: 'Alex Lee', time: '12:00', guestsCount: 2},
             {id: 'b', guestName: 'Sam Lee', time: '13:00', guestsCount: 4}]} matchedIds={new Set(['a'])} onSelect={select} />);

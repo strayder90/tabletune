@@ -1,4 +1,6 @@
 {
   "extends": "./tsconfig.app.json",
-  "include": ["src/**/*"]
+  "include": ["src/**/*"],
+  // The tests belong to the project as well: without them, editors open a test without its settings and matchers.
+  "exclude": []
 }

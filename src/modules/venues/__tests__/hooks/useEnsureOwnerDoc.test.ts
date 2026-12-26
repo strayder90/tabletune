@@ -43,7 +43,7 @@ function makeVenue(id: string): Venue {
 
 function createWrapper() {
     return function Wrapper({children}: {children: ReactNode}): React.JSX.Element {
-        return createElement(Provider, {store}, children);
+        return createElement(Provider, {store, children});
     };
 }
 

@@ -1,5 +1,5 @@
 import {act, fireEvent, render, screen, waitFor} from '@testing-library/react';
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, test, vi} from 'vitest';
 
 import {ColorPickerField} from '@/components/ColorPickerField';
 
@@ -11,7 +11,7 @@ describe('color picker field', () => {
         else Reflect.deleteProperty(navigator, 'clipboard');
     });
 
-    it('commits valid HEX on blur and leaves invalid values uncommitted', () => {
+    test('commits valid HEX on blur and leaves invalid values uncommitted', () => {
         const change = vi.fn();
 
         render(<ColorPickerField label='Zone color' value='#6366f1' onChange={change}/>);
@@ -27,7 +27,7 @@ describe('color picker field', () => {
         expect(screen.getByText('Enter a valid HEX color.')).toBeInTheDocument();
     });
 
-    it('copies and pastes HEX and only applies popup changes on confirmation', async () => {
+    test('copies and pastes HEX and only applies popup changes on confirmation', async () => {
         const writeText = vi.fn().mockResolvedValue(undefined);
         const readText = vi.fn().mockResolvedValue('#123456');
         const change = vi.fn();
@@ -45,7 +45,7 @@ describe('color picker field', () => {
         expect(change).toHaveBeenCalledWith('#123456');
     });
 
-    it('selects presets and copies the corresponding RGB values', async () => {
+    test('selects presets and copies the corresponding RGB values', async () => {
         const writeText = vi.fn().mockResolvedValue(undefined);
         const change = vi.fn();
 
@@ -61,7 +61,7 @@ describe('color picker field', () => {
         expect(change).not.toHaveBeenCalled();
     });
 
-    it('hides the picker while sampling the screen and restores it after selection or cancellation', async () => {
+    test('hides the picker while sampling the screen and restores it after selection or cancellation', async () => {
         const original = Object.getOwnPropertyDescriptor(window, 'EyeDropper');
         let resolve!: (value: {sRGBHex: string}) => void;
         let reject!: () => void;
@@ -107,7 +107,7 @@ describe('color picker field', () => {
 
         afterEach(() => localStorage.clear());
 
-        it('mixes a color from red, green and blue, and refuses a channel above 255', () => {
+        test('mixes a color from red, green and blue, and refuses a channel above 255', () => {
             const change = open();
             const green = screen.getByLabelText('G');
 
@@ -124,7 +124,7 @@ describe('color picker field', () => {
             expect(change).toHaveBeenCalledExactlyOnceWith('#ff8000');
         });
 
-        it('adjusts saturation and brightness with the arrow keys, in larger steps with Shift', () => {
+        test('adjusts saturation and brightness with the arrow keys, in larger steps with Shift', () => {
             open();
             fireEvent.keyDown(plane(), {key: 'ArrowLeft', shiftKey: true});
             expect(plane()).toHaveAttribute('aria-valuetext', 'Saturation 90%, brightness 100%');
@@ -136,7 +136,7 @@ describe('color picker field', () => {
             expect(plane()).toHaveAttribute('aria-valuetext', 'Saturation 91%, brightness 100%');
         });
 
-        it('picks the color under the pointer while it is held down, also past the edge', () => {
+        test('picks the color under the pointer while it is held down, also past the edge', () => {
             open();
             const held = new Set<number>();
 
@@ -150,7 +150,7 @@ describe('color picker field', () => {
             expect(hex()).toHaveValue('#ff0000');
         });
 
-        it('cannot apply or copy an unfinished HEX value', () => {
+        test('cannot apply or copy an unfinished HEX value', () => {
             const change = open();
 
             fireEvent.change(hex(), {target: {value: '#00f'}});
@@ -162,7 +162,7 @@ describe('color picker field', () => {
             expect(change).not.toHaveBeenCalled();
         });
 
-        it('offers the colors used before and leaves out damaged ones', () => {
+        test('offers the colors used before and leaves out damaged ones', () => {
             localStorage.setItem(recentKey, JSON.stringify(['#123456', 'nonsense', 7]));
             const change = open();
 
@@ -172,7 +172,7 @@ describe('color picker field', () => {
             expect(change).toHaveBeenCalledExactlyOnceWith('#123456');
         });
 
-        it('still opens when the list of recent colors cannot be read', () => {
+        test('still opens when the list of recent colors cannot be read', () => {
             localStorage.setItem(recentKey, 'broken');
             open();
             expect(hex()).toHaveValue('#ff0000');
@@ -180,7 +180,7 @@ describe('color picker field', () => {
         });
     });
 
-    it('says what to do instead when the clipboard is blocked or holds no color', async () => {
+    test('says what to do instead when the clipboard is blocked or holds no color', async () => {
         const writeText = vi.fn().mockRejectedValue(new Error('denied'));
         const readText = vi.fn().mockResolvedValueOnce('hello').mockRejectedValueOnce(new Error('denied')).mockResolvedValueOnce('#0f0');
         const change = vi.fn();

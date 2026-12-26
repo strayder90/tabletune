@@ -1,6 +1,6 @@
 import {fireEvent, render, screen} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {eventTimes} from '@/testing/eventTimes';
 import ReservationScheduleGuard from '@modules/authorization/components/ReservationScheduleGuard';
@@ -30,27 +30,27 @@ describe('ReservationScheduleGuard', () => {
         mocks.can.mockReset().mockReturnValue(true);
     });
 
-    it('allows the schedule for an active event even when day-to-day operations are off', () => {
+    test('allows the schedule for an active event even when day-to-day operations are off', () => {
         mocks.events.mockReturnValue({data: [currentEvent]});
         render(<TestRoutes />);
         expect(screen.getByText('Schedule')).toBeInTheDocument();
     });
 
-    it('keeps the restaurant floor open while an event runs at a day-to-day venue', () => {
+    test('keeps the restaurant floor open while an event runs at a day-to-day venue', () => {
         mocks.venue.mockReturnValue({id: 'venue', organizationId: 'org', venuesResolved: true, dayToDayBusiness: true, timeZone: 'UTC'});
         mocks.events.mockReturnValue({data: [currentEvent]});
         render(<TestRoutes path='/operations/reservations/floor/floor' />);
         expect(screen.getByText('Restaurant floor')).toBeInTheDocument();
     });
 
-    it('redirects a restaurant floor link to the schedule when day-to-day operations are off', () => {
+    test('redirects a restaurant floor link to the schedule when day-to-day operations are off', () => {
         mocks.events.mockReturnValue({data: [currentEvent]});
         render(<TestRoutes path='/operations/reservations/floor/floor' />);
         expect(screen.getByText('Event schedule')).toBeInTheDocument();
         expect(screen.queryByText('Restaurant floor')).not.toBeInTheDocument();
     });
 
-    it('sends people only to a page their permissions open', () => {
+    test('sends people only to a page their permissions open', () => {
         mocks.can.mockImplementation((resource: string) => resource === 'schedule');
         const {unmount} = render(<TestRoutes />);
         expect(screen.getByText('Dashboard')).toBeInTheDocument();
@@ -62,19 +62,19 @@ describe('ReservationScheduleGuard', () => {
         expect(screen.getByText('Reservations')).toBeInTheDocument();
     });
 
-    it('allows day-to-day scheduling only when enabled if there is no active event', () => {
+    test('allows day-to-day scheduling only when enabled if there is no active event', () => {
         mocks.venue.mockReturnValue({id: 'venue', organizationId: 'org', venuesResolved: true, dayToDayBusiness: true});
         render(<TestRoutes />);
         expect(screen.getByText('Schedule')).toBeInTheDocument();
     });
 
-    it('redirects legacy venues with no active event to event reservations', () => {
+    test('redirects legacy venues with no active event to event reservations', () => {
         mocks.venue.mockReturnValue({id: 'venue', organizationId: 'org', venuesResolved: true});
         render(<TestRoutes />);
         expect(screen.getByText('Reservations')).toBeInTheDocument();
     });
 
-    it('waits for venue and event resolution before deciding', () => {
+    test('waits for venue and event resolution before deciding', () => {
         mocks.venue.mockReturnValue({id: 'venue', venuesResolved: false, dayToDayBusiness: true});
         mocks.events.mockReturnValue({data: undefined});
         render(<TestRoutes />);
@@ -82,7 +82,7 @@ describe('ReservationScheduleGuard', () => {
         expect(screen.queryByText('Reservations')).not.toBeInTheDocument();
     });
 
-    it('offers retry on a failed event lookup without showing either context', () => {
+    test('offers retry on a failed event lookup without showing either context', () => {
         mocks.events.mockReturnValue({isError: true, refetch: mocks.retry});
         render(<TestRoutes />);
         fireEvent.click(screen.getByRole('button', {name: 'Retry'}));

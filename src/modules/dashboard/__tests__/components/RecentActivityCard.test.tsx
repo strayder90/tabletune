@@ -13,7 +13,6 @@ const minutesAgo = (minutes: number): string =>
 
 function makeItem(overrides: Partial<DashboardActivityItem> & {id: string}): DashboardActivityItem {
     return {
-        id: overrides.id,
         title: 'Table assigned',
         statusLabel: 'Confirmed',
         tableLabel: 'Table 1',

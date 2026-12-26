@@ -11,6 +11,7 @@ const mockStaff: StaffMember = {
     firstName: 'Maria',
     lastName: 'Schmidt',
     email: 'maria@luminus.org',
+    phoneNumber: null,
     role: 'manager',
     organizationId: 'org-1',
     venueIds: ['venue-1'],

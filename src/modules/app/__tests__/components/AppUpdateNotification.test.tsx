@@ -4,6 +4,7 @@ import {render, screen, fireEvent} from '@testing-library/react';
 
 // eslint-disable-next-line import/order
 import {ThemeProvider} from '@utils/mui';
+import AppUpdateNotification from '@modules/app/components/AppUpdateNotification';
 
 const mockClosePrompt = vi.fn();
 const mockUpdateServiceWorker = vi.fn();
@@ -13,8 +14,6 @@ const mockUseAppUpdate = vi.hoisted(() => vi.fn());
 vi.mock('@modules/app/hooks/useAppUpdate', () => ({
     useAppUpdate: mockUseAppUpdate,
 }));
-
-import AppUpdateNotification from '@modules/app/components/AppUpdateNotification';
 
 function renderComponent(): ReturnType<typeof render> {
     return render(

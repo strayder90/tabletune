@@ -1,7 +1,13 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
-// Mock the service module before any imports from the hooks
+import * as venueService from '@/services/venues';
+import {FirestoreServiceError} from '@/services/errors';
+import type {Venue} from '@/types/firestore';
+
+import {createWrapper, createTestContext} from './testUtils';
+import {useVenue, useVenuesByOwner, useVenuesByIds, useCreateVenue, useUpdateVenue, useDeleteVenue} from '../venues.hooks';
+
 vi.mock('@/services/venues', () => ({
     getVenue: vi.fn(),
     getVenuesByOwner: vi.fn(),
@@ -10,13 +16,6 @@ vi.mock('@/services/venues', () => ({
     updateVenue: vi.fn(),
     deleteVenue: vi.fn(),
 }));
-
-import * as venueService from '@/services/venues';
-import {FirestoreServiceError} from '@/services/errors';
-import type {Venue} from '@/types/firestore';
-
-import {createWrapper, createTestContext} from './testUtils';
-import {useVenue, useVenuesByOwner, useVenuesByIds, useCreateVenue, useUpdateVenue, useDeleteVenue} from '../venues.hooks';
 
 // ── Data fixtures ──
 

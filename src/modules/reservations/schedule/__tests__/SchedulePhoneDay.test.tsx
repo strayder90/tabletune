@@ -1,5 +1,5 @@
 import {fireEvent, render, screen, within} from '@testing-library/react';
-import {expect, it, vi} from 'vitest';
+import {expect, test, vi} from 'vitest';
 
 import SchedulePhoneDay from '@modules/reservations/schedule/components/SchedulePhoneDay';
 import type {GuestProfile, ServiceReservation} from '@/types/firestore';
@@ -17,7 +17,7 @@ function renderDay(now: number, matchedIds?: Set<string>, onOpenUnassigned = vi.
         timeZone='UTC' onClearSearch={vi.fn()} onOpen={vi.fn()} onOpenUnassigned={onOpenUnassigned} />);
 }
 
-it('starts today with late and coming guests, and shows the others on request', () => {
+test('starts today with late and coming guests, and shows the others on request', () => {
     renderDay(Date.parse('2026-06-10T20:00:00Z'));
     expect(names()).toEqual(['Late', 'Next']);
 
@@ -25,7 +25,7 @@ it('starts today with late and coming guests, and shows the others on request', 
     expect(names()).toEqual(['Missed', 'Seated', 'Late', 'Next']);
 });
 
-it('keeps guests without a table folded away in their own list', () => {
+test('keeps guests without a table folded away in their own list', () => {
     renderDay(NaN);
     expect(names()).not.toContain('Waiting');
 
@@ -33,7 +33,7 @@ it('keeps guests without a table folded away in their own list', () => {
     expect(within(screen.getByRole('list', {name: 'Reservations without a table'})).getByText('Waiting')).toBeInTheDocument();
 });
 
-it('shows everything a search finds right in the list, also earlier guests and those without a table', () => {
+test('shows everything a search finds right in the list, also earlier guests and those without a table', () => {
     const onOpenUnassigned = vi.fn();
     renderDay(Date.parse('2026-06-10T20:00:00Z'), new Set(['Seated', 'Waiting']), onOpenUnassigned);
 
@@ -44,7 +44,7 @@ it('shows everything a search finds right in the list, also earlier guests and t
     expect(onOpenUnassigned).toHaveBeenCalledWith('Waiting');
 });
 
-it('shows everybody on another day', () => {
+test('shows everybody on another day', () => {
     renderDay(NaN);
     expect(names()).toEqual(['Missed', 'Seated', 'Late', 'Next']);
 });

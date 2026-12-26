@@ -1,15 +1,16 @@
+/// <reference types="node" />
 import {readFile} from 'node:fs/promises';
-import {afterAll, beforeAll, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterAll, beforeAll, beforeEach, describe, expect, test, vi} from 'vitest';
 import {initializeTestEnvironment, type RulesTestEnvironment} from '@firebase/rules-unit-testing';
 import {collection, deleteDoc, doc, getDocs, setDoc, writeBatch, type Firestore} from 'firebase/firestore';
-
-const holder = vi.hoisted(() => ({db: undefined as Firestore | undefined}));
-vi.mock('@/firebase/firebase', () => ({get db() { return holder.db; }}));
 
 import {deleteEvent} from '@/services/events';
 import {deleteFloorMap} from '@/services/floorMaps';
 import {writeReservationAtomically} from '@/services/reservation-transactions';
 import {deleteVenue} from '@/services/venues';
+
+const holder = vi.hoisted(() => ({db: undefined as Firestore | undefined}));
+vi.mock('@/firebase/firebase', () => ({get db() { return holder.db; }}));
 
 const COLLECTIONS = [
     'venues', 'events', 'eventFloorMaps', 'floorMaps', 'tables', 'reservations', 'reservationTableLocks', 'guestProfiles',
@@ -82,7 +83,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('deleting an event or a ve
 
     afterAll(async () => env?.cleanup());
 
-    it('deletes an event with its bookings and saved floor, and frees the table', async () => {
+    test('deletes an event with its bookings and saved floor, and frees the table', async () => {
         const kept = await writeReservationAtomically({create: {...eventBooking('other-event', null)}});
 
         await deleteEvent('event');
@@ -94,7 +95,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('deleting an event or a ve
         await expect(writeReservationAtomically({create: eventBooking('other-event', 'table')})).resolves.toBeTruthy();
     });
 
-    it('deletes a venue with everything in it and nothing of another venue', async () => {
+    test('deletes a venue with everything in it and nothing of another venue', async () => {
         await deleteVenue('venue');
 
         expect(await readIds()).toEqual({
@@ -108,7 +109,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('deleting an event or a ve
         });
     });
 
-    it('deletes more bookings than fit in one write', async () => {
+    test('deletes more bookings than fit in one write', async () => {
         await asAdmin(async (db) => {
             const batch = writeBatch(db);
 
@@ -123,7 +124,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('deleting an event or a ve
         expect((await readIds()).reservations).toEqual([]);
     });
 
-    it('lets a team member with every delete permission remove a venue', async () => {
+    test('lets a team member with every delete permission remove a venue', async () => {
         await removeBookingOnDeletedTable();
         signIn('manager');
 
@@ -134,7 +135,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('deleting an event or a ve
         });
     });
 
-    it('deletes nothing for a team member when only the owner can finish it', async () => {
+    test('deletes nothing for a team member when only the owner can finish it', async () => {
         signIn('manager');
         const before = await readIds();
 
@@ -142,7 +143,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('deleting an event or a ve
         expect(await readIds()).toEqual(before);
     });
 
-    it('frees the floor for deleting once no event uses it, also when a saved copy stayed behind', async () => {
+    test('frees the floor for deleting once no event uses it, also when a saved copy stayed behind', async () => {
         await asAdmin(async (db) => {
             for (const id of ['event', 'other-event']) {
                 await setDoc(doc(db, 'eventFloorMaps', `floor-of-${id}`), {
@@ -160,7 +161,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('deleting an event or a ve
         expect((await readIds()).floorMaps).toEqual(['other-floor']);
     });
 
-    it('deletes nothing for a team member who may not delete the bookings', async () => {
+    test('deletes nothing for a team member who may not delete the bookings', async () => {
         await removeBookingOnDeletedTable();
         await setPermissions({...TEAM_PERMISSIONS, reservations: 0});
         signIn('manager');

@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import type {GuestProfile, ScheduleReservation, Table} from '@/types/firestore';
 import {findTablesBySearch} from '@modules/floorEditor/utils/tableSearch';
@@ -8,7 +8,7 @@ const guests = [{id: 'g1', firstName: 'Teodora', lastName: 'Šarić'}, {id: 'g2'
 const bookings = [{id: 'b1', guestId: 'g1', tableId: 'T2'}, {id: 'b2', guestId: 'g2', tableId: null}] as ScheduleReservation[];
 
 describe('findTablesBySearch', () => {
-    it.each([
+    test.each([
         ['a full table name, without the longer ones', 't1', ['T1']],
         ['the start of a table name', 'vip', ['VIP 1']],
         ['a guest, before tables that start with the same letter', 't', ['T2']],

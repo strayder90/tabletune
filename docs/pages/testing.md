@@ -13,7 +13,7 @@ Deployment requires every check to pass on the triggering commit. Required check
 - **@vitest/coverage-v8** for coverage reporting
 - **Playwright** for the end-to-end tests in `e2e/`, against local Firebase emulators
 - Test files run in `vmThreads`, and `src/testing/setup.ts` replaces `@/firebase/firebase` so that no test can open a connection to Firebase
-- Test config: `tsconfig.test.json`
+- Tests are type-checked with the same strict settings as the app, through `tsconfig.json` (`npm run typecheck:prod`)
 
 ## Coverage
 

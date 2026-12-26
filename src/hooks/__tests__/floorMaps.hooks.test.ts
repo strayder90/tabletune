@@ -1,20 +1,6 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
-// Mock the service module before any imports from the hooks
-vi.mock('@/services/floorMaps', () => ({
-    watchFloorMap: () => () => () => undefined,
-    watchFloorMapsByVenue: () => () => () => undefined,
-    watchActiveFloorMap: () => () => () => undefined,
-    getFloorMap: vi.fn(),
-    getFloorMapsByVenue: vi.fn(),
-    getActiveFloorMap: vi.fn(),
-    createFloorMap: vi.fn(),
-    updateFloorMap: vi.fn(),
-    setActiveFloorMap: vi.fn(),
-    deleteFloorMap: vi.fn(),
-}));
-
 import * as floorMapService from '@/services/floorMaps';
 import {FirestoreServiceError} from '@/services/errors';
 import type {FloorMap} from '@/types/firestore';
@@ -30,6 +16,19 @@ import {
     useSetActiveFloorMap,
     useDeleteFloorMap,
 } from '../floorMaps.hooks';
+
+vi.mock('@/services/floorMaps', () => ({
+    watchFloorMap: () => () => () => undefined,
+    watchFloorMapsByVenue: () => () => () => undefined,
+    watchActiveFloorMap: () => () => () => undefined,
+    getFloorMap: vi.fn(),
+    getFloorMapsByVenue: vi.fn(),
+    getActiveFloorMap: vi.fn(),
+    createFloorMap: vi.fn(),
+    updateFloorMap: vi.fn(),
+    setActiveFloorMap: vi.fn(),
+    deleteFloorMap: vi.fn(),
+}));
 
 // ── Data fixtures ──
 
@@ -592,7 +591,7 @@ describe('mutation cache invalidation', () => {
 
         await queryClient.fetchQuery({
             queryKey: ['floorMaps', 'venue', 'venue-1'],
-            queryFn: () => floorMapService.getFloorMapsByVenue('venue-1'),
+            queryFn: () => floorMapService.getFloorMapsByVenue('venue-1', 'org-1'),
         });
 
         expect(queryClient.getQueryData(['floorMaps', 'map-1'])).toEqual(mockFloorMap);

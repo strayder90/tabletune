@@ -1,6 +1,22 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
+import * as guestService from '@/services/guests';
+import {FirestoreServiceError} from '@/services/errors';
+import type {GuestProfile, GuestTag} from '@/types/firestore';
+
+import {createWrapper, createTestContext} from './testUtils';
+import {
+    useGuest,
+    useBookingGuests,
+    useGuestsByOrganization,
+    useGuestByPhone,
+    useCreateGuest,
+    useFindOrCreateGuest,
+    useUpdateGuest,
+    useDeleteGuest,
+} from '../guests.hooks';
+
 const capturedUseQueryOptions = vi.hoisted(() => [] as unknown[]);
 
 // Wrap useQuery to capture the options object (mock capture) while preserving
@@ -20,7 +36,6 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
     };
 });
 
-// Mock the service module before any imports from the hooks
 vi.mock('@/services/guests', () => ({
     getGuest: vi.fn(),
     getGuestsByOrganization: vi.fn(),
@@ -31,22 +46,6 @@ vi.mock('@/services/guests', () => ({
     updateGuest: vi.fn(),
     deleteGuest: vi.fn(),
 }));
-
-import * as guestService from '@/services/guests';
-import {FirestoreServiceError} from '@/services/errors';
-import type {GuestProfile, GuestTag} from '@/types/firestore';
-
-import {createWrapper, createTestContext} from './testUtils';
-import {
-    useGuest,
-    useBookingGuests,
-    useGuestsByOrganization,
-    useGuestByPhone,
-    useCreateGuest,
-    useFindOrCreateGuest,
-    useUpdateGuest,
-    useDeleteGuest,
-} from '../guests.hooks';
 
 // ── Data fixtures ──
 

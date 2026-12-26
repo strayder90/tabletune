@@ -3,7 +3,7 @@ import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {MemoryRouter, Route, Routes, useLocation} from 'react-router-dom';
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import RestaurantFloorPage from '@modules/reservations/schedule/pages/RestaurantFloorPage';
 
@@ -84,7 +84,7 @@ afterEach(() => {
 });
 
 describe('without a usable floor', () => {
-    it('offers another try when loading fails', () => {
+    test('offers another try when loading fails', () => {
         const refetch = vi.fn();
 
         for (const query of [mocks.venue, mocks.floor, mocks.bookings]) query.refetch = refetch;
@@ -95,14 +95,14 @@ describe('without a usable floor', () => {
         expect(refetch).toHaveBeenCalledTimes(4);
     });
 
-    it('never shows the floor of another venue', () => {
+    test('never shows the floor of another venue', () => {
         mocks.floor = {data: {id: 'floor', venueId: 'other', organizationId: 'org'}};
         open();
         expect(screen.getByRole('alert')).toHaveTextContent('This floor does not belong to the selected venue.');
         expect(screen.queryByText('Select table')).not.toBeInTheDocument();
     });
 
-    it('asks for a floor map when none is active', () => {
+    test('asks for a floor map when none is active', () => {
         mocks.floor = {data: null};
         open();
         expect(screen.getByText('Activate a floor map for this venue to view its tables.')).toBeInTheDocument();
@@ -111,7 +111,7 @@ describe('without a usable floor', () => {
 });
 
 describe('links that no longer work', () => {
-    it.each([
+    test.each([
         ['a table that is gone', '/tables/gone/details', []],
         ['a new booking without the right to make one', '/tables/table/add', [CREATE]],
         ['a booking that moved to another table', '/tables/table/reservations/other/edit', []],
@@ -127,7 +127,7 @@ describe('links that no longer work', () => {
         expect(screen.queryByText(/unavailable/)).not.toBeInTheDocument();
     });
 
-    it.each([
+    test.each([
         ['belongs to another floor', {...assignment, floorId: 'elsewhere'}, booking, 'no longer available for the selected venue'],
         ['was cancelled meanwhile', assignment, {...booking, tableId: null, status: 'cancelled'}, 'no longer available for assignment'],
         ['ends before it starts', assignment, {...booking, tableId: null, endsAt: '2026-01-15T11:00:00Z'}, 'no longer available for assignment'],
@@ -142,7 +142,7 @@ describe('links that no longer work', () => {
 });
 
 describe('working with a booking', () => {
-    it('edits a booking from its details and returns to the floor once it is saved', async () => {
+    test('edits a booking from its details and returns to the floor once it is saved', async () => {
         mocks.bookings = {data: [booking]};
         open();
         press('Select table');
@@ -156,7 +156,7 @@ describe('working with a booking', () => {
         expect(screen.queryByText('Reservation updated.')).not.toBeInTheDocument();
     });
 
-    it('confirms a new booking, and changes nothing when the form is closed', async () => {
+    test('confirms a new booking, and changes nothing when the form is closed', async () => {
         open();
         press('Select table');
         press('Cancel form');
@@ -166,7 +166,7 @@ describe('working with a booking', () => {
         expect(await screen.findByText('Reservation created.')).toBeInTheDocument();
     });
 
-    it('keeps the details open when checking in fails, and lets it be tried again', async () => {
+    test('keeps the details open when checking in fails, and lets it be tried again', async () => {
         mocks.bookings = {data: [booking]};
         mocks.update.mockRejectedValueOnce(new Error('Offline')).mockResolvedValueOnce(undefined);
         open();
@@ -177,7 +177,7 @@ describe('working with a booking', () => {
         expect(await screen.findByText('Reservation checked in.')).toBeInTheDocument();
     });
 
-    it('checks nobody in when the question is cancelled', async () => {
+    test('checks nobody in when the question is cancelled', async () => {
         mocks.bookings = {data: [booking]};
         render(<LocalizationProvider dateAdapter={AdapterDayjs}><MemoryRouter initialEntries={[{pathname: floorPath, search: '?date=2026-01-15&highlight=table',
             state: {fromRestaurantList: true, restaurantCheckInReservationId: 'booking'}}]}><Routes>
@@ -192,7 +192,7 @@ describe('working with a booking', () => {
 });
 
 describe('going back', () => {
-    it.each([
+    test.each([
         [{fromRestaurantList: true}, '/operations/reservations?mode=restaurant'],
         [{fromRestaurantSchedule: true}, '/operations/schedule'],
         [{restaurantExistingAssignment: assignment}, '/operations/schedule'],
@@ -202,7 +202,7 @@ describe('going back', () => {
         expect(location()).toBe(path);
     });
 
-    it('returns to the dashboard when it was opened from the menu', () => {
+    test('returns to the dashboard when it was opened from the menu', () => {
         open();
         press('Back');
         expect(mocks.nav).toHaveBeenCalledWith('overview');

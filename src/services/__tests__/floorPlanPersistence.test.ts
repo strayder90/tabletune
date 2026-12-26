@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {duplicateFloorMap, importFloorPlan, saveFloorPlan} from '@/services/floorPlanPersistence';
 import type {CreateFloorMapInput, DecorElement, FloorMap, StructureElement, Table} from '@/types/firestore';
@@ -39,7 +39,7 @@ const written = () => {
 };
 
 describe('importing a floor plan', () => {
-    it('creates an inactive copy with fresh IDs everywhere and keeps relationships, look and layer order', async () => {
+    test('creates an inactive copy with fresh IDs everywhere and keeps relationships, look and layer order', async () => {
         const id = await importFloorPlan({...floor, structureElements: [wall, door], decorElements: [zone], lockedTableIds: ['table:0'],
             objectOrder: ['structure:d', 'decor:w', 'table:0', 'structure:w'], objectGroups: [{id: 'g', keys: ['table:0', 'decor:w']}]}, [layout]);
         const copy = written();
@@ -60,7 +60,7 @@ describe('importing a floor plan', () => {
         expect(mocks.commit).toHaveBeenCalledOnce();
     });
 
-    it('links the upstairs layout to the upstairs table', async () => {
+    test('links the upstairs layout to the upstairs table', async () => {
         await importFloorPlan({...floor, secondLevel: {canvasWidth: 600, canvasHeight: 700, gridStep: 10, backgroundColor: '#222222',
             objectOrder: ['table:1', 'decor:w'], decorElements: [{...zone, zone: {...zone.zone!, tableIds: ['table:1']}}]}},
         [layout, {...layout, level: 2, label: 'T2'}]);
@@ -71,14 +71,14 @@ describe('importing a floor plan', () => {
         expect(copy.secondLevel?.decorElements?.[0].zone?.tableIds).toEqual([tables[1].id]);
     });
 
-    it('refuses too many tables or a floor beyond the document limit before writing', async () => {
+    test('refuses too many tables or a floor beyond the document limit before writing', async () => {
         await expect(importFloorPlan(floor, Array.from({length: 201}, () => layout))).rejects.toThrow('200');
         await expect(importFloorPlan({...floor, decorElements: Array.from({length: 300}, () => ({...zone, name: 'x'.repeat(4000)}))}, []))
             .rejects.toThrow('too large');
         expect(mocks.commit).not.toHaveBeenCalled();
     });
 
-    it('reports a refused commit', async () => {
+    test('reports a refused commit', async () => {
         mocks.commit.mockRejectedValue({code: 'permission-denied', message: 'denied'});
         await expect(importFloorPlan(floor, [])).rejects.toMatchObject({code: 'permission-denied'});
     });
@@ -88,7 +88,7 @@ describe('duplicating a floor map', () => {
     const source = {...floor, id: 'source', createdAt: '', updatedAt: '', createdBy: 'someone', guestNotes: 'private',
         lockedTableIds: ['t1', 'deleted'], objectOrder: ['table:deleted', 'table:t1']} as unknown as FloorMap;
 
-    it('copies the layout and tables only, never status, ownership or reservations', async () => {
+    test('copies the layout and tables only, never status, ownership or reservations', async () => {
         mocks.getFloorMap.mockResolvedValue(source);
         mocks.getTables.mockResolvedValue([{...layout, id: 't1', venueId: 'v1', floorMapId: 'source', createdAt: '', updatedAt: '',
             reservationId: 'r1', guestName: 'Ana'}]);
@@ -103,7 +103,7 @@ describe('duplicating a floor map', () => {
         expect(copy.tables[0].id).not.toBe('t1');
     });
 
-    it('says so when the floor map is gone', async () => {
+    test('says so when the floor map is gone', async () => {
         mocks.getFloorMap.mockResolvedValue(null);
         await expect(duplicateFloorMap('source', 'Copy')).rejects.toThrow('no longer exists');
         expect(mocks.commit).not.toHaveBeenCalled();
@@ -111,7 +111,7 @@ describe('duplicating a floor map', () => {
 });
 
 describe('saving a draft', () => {
-    it('writes every change in one commit and points the floor at the stored tables', async () => {
+    test('writes every change in one commit and points the floor at the stored tables', async () => {
         const ids = await saveFloorPlan('f1', {
             creates: [{id: 'draft-1', input: {...layout, venueId: 'v1', floorMapId: 'f1'}}],
             updates: [{id: 't1', changes: {positionX: 5}}], removes: ['t2'],
@@ -128,7 +128,7 @@ describe('saving a draft', () => {
         expect(mocks.commit).toHaveBeenCalledOnce();
     });
 
-    it('refuses more writes than one commit can hold', async () => {
+    test('refuses more writes than one commit can hold', async () => {
         await expect(saveFloorPlan('f1', {creates: [], updates: [], removes: Array.from({length: 500}, (_, i) => String(i))})).rejects.toThrow('Too many tables');
         expect(mocks.commit).not.toHaveBeenCalled();
     });

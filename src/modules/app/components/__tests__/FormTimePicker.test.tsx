@@ -2,14 +2,14 @@ import {useState} from 'react';
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
-import {afterEach, describe, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, test, vi} from 'vitest';
 
 import FormTimePicker from '@modules/app/components/FormTimePicker';
 
 describe('FormTimePicker', () => {
     afterEach(() => vi.restoreAllMocks());
 
-    it('still accepts exact minutes entered through the field', () => {
+    test('still accepts exact minutes entered through the field', () => {
         const change = vi.fn();
         function PickerHarness() {
             const [value, setValue] = useState('12:00');
@@ -24,7 +24,7 @@ describe('FormTimePicker', () => {
         expect(change).toHaveBeenCalledWith('12:47');
     });
 
-    it('closes after either desktop selection and preserves exact minutes when changing hours', async () => {
+    test('closes after either desktop selection and preserves exact minutes when changing hours', async () => {
         const matchMedia = window.matchMedia.bind(window);
         vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({...matchMedia(query), matches: query.includes('pointer: fine') || matchMedia(query).matches}));
         const change = vi.fn();
@@ -55,7 +55,7 @@ describe('FormTimePicker', () => {
         await waitFor(() => expect(screen.queryByRole('option', {name: /^30 minutes$/i})).not.toBeInTheDocument());
     });
 
-    it('keeps the mobile clock open after hours and closes after minutes are selected', async () => {
+    test('keeps the mobile clock open after hours and closes after minutes are selected', async () => {
         const change = vi.fn();
         function PickerHarness() {
             const [value, setValue] = useState('12:00');
@@ -86,7 +86,7 @@ describe('FormTimePicker', () => {
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
 
-    it('closes after accepting a restaurant time selection', async () => {
+    test('closes after accepting a restaurant time selection', async () => {
         const change = vi.fn();
         function PickerHarness() {
             const [value, setValue] = useState('12:00');

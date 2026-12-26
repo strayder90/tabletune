@@ -56,7 +56,7 @@ authorization/__tests__/
   components/AuthorizationGuard.test.tsx
 ```
 
-**Rationale**: Clear separation of test and source files. Easy to exclude in `tsconfig.app.json` without glob patterns matching individual test files.
+**Rationale**: Clear separation of test and source files. Easy to leave out of tools that only look at app code, such as ESLint.
 
 ## ADR-005: Persisted Auth State + Firebase Listener
 

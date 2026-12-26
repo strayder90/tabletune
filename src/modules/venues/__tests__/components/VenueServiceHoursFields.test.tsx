@@ -1,5 +1,5 @@
 import {fireEvent, render, screen, within} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import VenueServiceHoursFields from '@modules/venues/components/VenueServiceHoursFields';
 import {defaultServiceHours} from '@/utils/venue-time';
@@ -11,7 +11,7 @@ vi.mock('@modules/app/components/FormTimePicker', () => ({
 }));
 
 describe('VenueServiceHoursFields', () => {
-    it('opens a closed day and toggles the temporary closure', () => {
+    test('opens a closed day and toggles the temporary closure', () => {
         const onChange = vi.fn();
         const value = {...defaultServiceHours(), monday: []};
         render(<VenueServiceHoursFields value={value} disabled={false} onChange={onChange} />);
@@ -21,7 +21,7 @@ describe('VenueServiceHoursFields', () => {
         expect(onChange).toHaveBeenCalledWith({...value, closed: true});
     });
 
-    it('edits, adds and removes a period', () => {
+    test('edits, adds and removes a period', () => {
         const onChange = vi.fn();
         const value = {...defaultServiceHours(), monday: [{opens: '12:00', closes: '22:00'}]};
         render(<VenueServiceHoursFields value={value} disabled={false} onChange={onChange} />);

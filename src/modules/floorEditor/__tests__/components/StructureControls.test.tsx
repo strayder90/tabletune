@@ -1,5 +1,5 @@
 import {fireEvent, render, screen} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import type {StructureElement} from '@/types/firestore';
 import {StructureLibrary, STRUCTURE_TYPES} from '@modules/floorEditor/components/StructureLibrary';
@@ -9,7 +9,7 @@ const wall: StructureElement = {id: 'wall1', type: 'wall', x: 10, y: 20, width: 
     rotation: 0, color: '#667788', locked: false, layer: 0};
 
 describe('structure controls', () => {
-    it('places each supported element and starts wall drawing', () => {
+    test('places each supported element and starts wall drawing', () => {
         const onPlace = vi.fn();
         const onStartDraw = vi.fn();
 
@@ -21,13 +21,13 @@ describe('structure controls', () => {
         expect(onStartDraw).toHaveBeenCalledWith('wall');
     });
 
-    it('disables placement without edit permission', () => {
+    test('disables placement without edit permission', () => {
         render(<StructureLibrary canEdit={false} onPlace={vi.fn()} onStartDraw={vi.fn()}/>);
         expect(screen.getByRole('button', {name: 'Wall'})).toBeDisabled();
         expect(screen.getByRole('button', {name: 'Draw wall'})).toBeDisabled();
     });
 
-    it('commits valid dimensions and exposes lock and delete controls', () => {
+    test('commits valid dimensions and exposes lock and delete controls', () => {
         const onChange = vi.fn();
         const onDelete = vi.fn();
         const onDuplicate = vi.fn();
@@ -47,7 +47,7 @@ describe('structure controls', () => {
         expect(onDuplicate).toHaveBeenCalledWith('wall1');
     });
 
-    it('saves a colour once, when the picker is applied', () => {
+    test('saves a colour once, when the picker is applied', () => {
         const onChange = vi.fn();
 
         render(<StructureInspector selected={wall} elements={[wall]} onChange={onChange} onDelete={vi.fn()}
@@ -62,7 +62,7 @@ describe('structure controls', () => {
         expect(onChange).toHaveBeenCalledExactlyOnceWith('wall1', {color: '#222222'});
     });
 
-    it('flips the hinge and opening side of a door', () => {
+    test('flips the hinge and opening side of a door', () => {
         const onChange = vi.fn();
         const door: StructureElement = {...wall, id: 'door1', type: 'door', swing: 'down'};
 
@@ -73,7 +73,7 @@ describe('structure controls', () => {
         expect(onChange.mock.calls).toEqual([['door1', {hinge: 'right'}], ['door1', {swing: 'up'}]]);
     });
 
-    it('rejects invalid dimensions and prevents changes to locked elements', () => {
+    test('rejects invalid dimensions and prevents changes to locked elements', () => {
         const onChange = vi.fn();
 
         render(<StructureInspector selected={{...wall, locked: true}} elements={[wall]} onChange={onChange}

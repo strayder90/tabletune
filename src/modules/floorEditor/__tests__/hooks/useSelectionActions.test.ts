@@ -1,6 +1,6 @@
 /** Limits, locks and permissions of the edits that act on a selection; the editor tests cover the edits themselves. */
 import {renderHook} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import type {FloorMap, Table} from '@/types/firestore';
 import {useSelectionActions} from '@modules/floorEditor/hooks/useSelectionActions';
@@ -29,7 +29,7 @@ function setup({selection, tables = [table('a', 40), table('b', 240), table('c',
 }
 
 describe('what a selection may do', () => {
-    it('deletes only what is unlocked and allowed', () => {
+    test('deletes only what is unlocked and allowed', () => {
         const locked = setup({selection: ['table:a', 'table:b'], floor: {lockedTableIds: ['a']}});
 
         locked.actions.remove();
@@ -40,7 +40,7 @@ describe('what a selection may do', () => {
         expect(forbidden.edits.applyEdit).not.toHaveBeenCalled();
     });
 
-    it('copies only the kinds of object this user may add', () => {
+    test('copies only the kinds of object this user may add', () => {
         const noTables = setup({selection: ['table:a', 'structure:wall'], can: {...everything, createTable: false}});
 
         noTables.actions.duplicate();
@@ -53,7 +53,7 @@ describe('what a selection may do', () => {
         expect(onlyTable.edits.applyEdit).not.toHaveBeenCalled();
     });
 
-    it('refuses copies a full or small floor has no room for', () => {
+    test('refuses copies a full or small floor has no room for', () => {
         const full = setup({selection: ['table:a'], total: MAX_TABLES});
 
         full.actions.duplicate();
@@ -65,7 +65,7 @@ describe('what a selection may do', () => {
         expect([full, narrow].flatMap(({edits}) => edits.applyEdit.mock.calls)).toEqual([]);
     });
 
-    it('does not lock, group or reorder without the right to change the floor', () => {
+    test('does not lock, group or reorder without the right to change the floor', () => {
         const {actions, edits} = setup({selection: ['table:a', 'table:b'], can: {...everything, updateFloor: false}});
 
         actions.setLocked(['table:a'], true);
@@ -76,7 +76,7 @@ describe('what a selection may do', () => {
         expect(edits.applyEdit).not.toHaveBeenCalled();
     });
 
-    it('spreads objects evenly, and says so when they do not fit side by side', () => {
+    test('spreads objects evenly, and says so when they do not fit side by side', () => {
         const wide = setup({selection: ['table:a', 'table:b', 'table:c']});
 
         wide.actions.arrange('horizontal');

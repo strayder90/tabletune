@@ -1,7 +1,7 @@
 import type {ReactNode} from 'react';
 import {act, renderHook} from '@testing-library/react';
 import {MemoryRouter, useLocation} from 'react-router-dom';
-import {describe, expect, it} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import type {FloorMap, Table} from '@/types/firestore';
 import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout';
@@ -18,7 +18,7 @@ const layout = {
 };
 
 describe('event floor levels', () => {
-    it('opens the target table level from a snapshot even without the live floor', () => {
+    test('opens the target table level from a snapshot even without the live floor', () => {
         const wrapper = ({children}: {children: ReactNode}) => <MemoryRouter initialEntries={['/floor?highlight=upper&date=2026-06-10']}>{children}</MemoryRouter>;
         const {result} = renderHook(() => ({...useEventZoneLayout(JSON.stringify(layout), 'venue', 'floor', undefined, undefined, 'upper'),
             location: useLocation()}), {wrapper});
@@ -32,7 +32,7 @@ describe('event floor levels', () => {
         expect(result.current.location.search).toContain('level=1');
     });
 
-    it('does not expose a live second level for an older single-level snapshot', () => {
+    test('does not expose a live second level for an older single-level snapshot', () => {
         const {secondLevel: _secondLevel, ...oldLayout} = layout;
         const zone = {id: 'zone', type: 'zone', name: 'Dining', x: 10, y: 20, width: 100, height: 80,
             rotation: 0, locked: false, zone: {tableIds: ['lower'], color: '#123456', visible: true}};
@@ -46,7 +46,7 @@ describe('event floor levels', () => {
         expect(result.current.tables?.map(({id}) => id)).toEqual(['lower']);
     });
 
-    it('keeps legacy ID-less snapshots on the first level when the live map gains a second', () => {
+    test('keeps legacy ID-less snapshots on the first level when the live map gains a second', () => {
         const legacy = {...layout, secondLevel: undefined, tables: [{label: 'T1'}]};
         const live = {id: 'floor', secondLevel: layout.secondLevel} as unknown as FloorMap;
         const tables = layout.tables as unknown as Table[];

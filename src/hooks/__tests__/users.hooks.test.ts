@@ -1,17 +1,6 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
-// Mock the service module before importing the hooks.
-vi.mock('@/services/users', () => ({
-    getUser: vi.fn(),
-    getUsersByOrganization: vi.fn(),
-    createUser: vi.fn(),
-    createUserIfAbsent: vi.fn(),
-    createUserAccount: vi.fn(),
-    updateUser: vi.fn(),
-    deleteUser: vi.fn(),
-}));
-
 import * as userService from '@/services/users';
 import {FirestoreServiceError} from '@/services/errors';
 import type {AppUser, CreateAppUserInput, UpdateAppUserInput} from '@/types/firestore';
@@ -27,6 +16,16 @@ import {
     useDeleteUser,
 } from '../users.hooks';
 
+vi.mock('@/services/users', () => ({
+    getUser: vi.fn(),
+    getUsersByOrganization: vi.fn(),
+    createUser: vi.fn(),
+    createUserIfAbsent: vi.fn(),
+    createUserAccount: vi.fn(),
+    updateUser: vi.fn(),
+    deleteUser: vi.fn(),
+}));
+
 // ── Data fixtures ──
 
 const mockUser: AppUser = {
@@ -35,6 +34,7 @@ const mockUser: AppUser = {
     firstName: 'Maria',
     lastName: 'Schmidt',
     email: 'maria@luminus.org',
+    phoneNumber: null,
     role: 'manager',
     venueIds: ['venue-1'],
     isActive: true,

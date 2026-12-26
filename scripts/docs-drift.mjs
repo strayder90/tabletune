@@ -194,7 +194,7 @@ function expandGlob(glob) {
     if (matches.length === 0) {
         const base = resolve(root, dirPrefix);
         if (exists(base)) {
-            let entryCount = 0;
+            let entryCount;
             try {
                 entryCount = readdirSync(base).length;
             } catch {

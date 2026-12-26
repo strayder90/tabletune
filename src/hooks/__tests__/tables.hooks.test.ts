@@ -1,18 +1,6 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
-// Mock the service module before any imports from the hooks
-vi.mock('@/services/tables', () => ({
-    watchTablesByVenue: () => () => () => undefined,
-    watchTablesByFloorMap: () => () => () => undefined,
-    getTable: vi.fn(),
-    getTablesByVenue: vi.fn(),
-    getTablesByFloorMap: vi.fn(),
-    createTable: vi.fn(),
-    updateTable: vi.fn(),
-    deleteTable: vi.fn(),
-}));
-
 import * as tableService from '@/services/tables';
 import {FirestoreServiceError} from '@/services/errors';
 import type {Table} from '@/types/firestore';
@@ -26,6 +14,17 @@ import {
     useUpdateTable,
     useDeleteTable,
 } from '../tables.hooks';
+
+vi.mock('@/services/tables', () => ({
+    watchTablesByVenue: () => () => () => undefined,
+    watchTablesByFloorMap: () => () => () => undefined,
+    getTable: vi.fn(),
+    getTablesByVenue: vi.fn(),
+    getTablesByFloorMap: vi.fn(),
+    createTable: vi.fn(),
+    updateTable: vi.fn(),
+    deleteTable: vi.fn(),
+}));
 
 // ── Data fixtures ──
 

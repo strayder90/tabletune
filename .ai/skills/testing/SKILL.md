@@ -30,6 +30,10 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen} from '@testing-library/react';
 ```
 
+- Always `test(...)`, never `it(...)`, also for `test.each` and `test.skipIf`.
+- All imports at the top, above `vi.mock` and `vi.hoisted`: Vitest runs those two first wherever they stand.
+- Test files are type-checked by `typecheck:prod`, so a fixture needs every required field. A test that uses Node, such as an
+  emulator suite, starts with `/// <reference types="node" />`.
 - Test the error path as well as the happy path wherever the code handles errors.
 - Mock Firebase — never hit real Firebase.
 - Wrap components with real providers (Redux store, Router).

@@ -2,14 +2,14 @@ import React from 'react';
 import {describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 
+import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
+import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
+
 const mockUseActiveVenue = vi.fn();
 
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => mockUseActiveVenue(),
 }));
-
-import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
-import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 
 describe('DashboardHeader', () => {
     test('renders welcome message, user name, venue name, and date', () => {

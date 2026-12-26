@@ -2,7 +2,7 @@ import {act, renderHook} from '@testing-library/react';
 import {configureStore} from '@reduxjs/toolkit';
 import {Provider} from 'react-redux';
 import {MemoryRouter, useLocation} from 'react-router-dom';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import AuthenticationReducer, {login} from '@redux/authentication/AuthenticationSlice';
@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 describe('signing out', () => {
-    it('forgets the user and their venue, then shows the login page', async () => {
+    test('forgets the user and their venue, then shows the login page', async () => {
         const {store, result} = setup();
         const before = store.getState().venue;
 
@@ -41,7 +41,7 @@ describe('signing out', () => {
         expect(store.getState().venue).not.toEqual(before);
     });
 
-    it('keeps the user signed in and says why when it fails', async () => {
+    test('keeps the user signed in and says why when it fails', async () => {
         const {store, result} = setup();
 
         service.logoutUser.mockRejectedValue(new Error('No connection.'));
@@ -52,7 +52,7 @@ describe('signing out', () => {
 });
 
 describe('opening the floor of an event', () => {
-    it.each([
+    test.each([
         ['copy', undefined, '/operations/events/party/floors/copy'],
         ['copy', 2, '/operations/events/party/floors/copy?level=2'],
         [null, 2, '/dashboard'],

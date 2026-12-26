@@ -1,5 +1,5 @@
 import {act, fireEvent, render, screen, within} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import ScheduleReservationsDialog from '@modules/reservations/schedule/components/ScheduleReservationsDialog';
 import type {GuestProfile, ServiceReservation} from '@/types/firestore';
@@ -26,7 +26,7 @@ function renderDialog() {
 const names = () => screen.getAllByRole('button', {name: /guests, /}).map((row) => row.getAttribute('aria-label'));
 
 describe('ScheduleReservationsDialog', () => {
-    it('lists the reservations by arrival and opens the chosen one', () => {
+    test('lists the reservations by arrival and opens the chosen one', () => {
         const {onSelect} = renderDialog();
 
         expect(names()).toEqual(['José Lee, 2 guests, 12:00', 'Ada Lee, 2 guests, 19:00']);
@@ -35,7 +35,7 @@ describe('ScheduleReservationsDialog', () => {
         expect(onSelect).toHaveBeenCalledWith('late');
     });
 
-    it('opens the search from its icon, and Escape closes the search but not the dialog', () => {
+    test('opens the search from its icon, and Escape closes the search but not the dialog', () => {
         const {onClose} = renderDialog();
 
         expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
@@ -50,7 +50,7 @@ describe('ScheduleReservationsDialog', () => {
         expect(onClose).not.toHaveBeenCalled();
     });
 
-    it('retracts and clears the search on a click elsewhere, without swallowing that click', async () => {
+    test('retracts and clears the search on a click elsewhere, without swallowing that click', async () => {
         const {onSelect} = renderDialog();
 
         fireEvent.click(screen.getByRole('button', {name: 'Search guests'}));
@@ -64,7 +64,7 @@ describe('ScheduleReservationsDialog', () => {
         expect(names()).toHaveLength(2);
     });
 
-    it('filters by status, offered in the order a booking goes through them', () => {
+    test('filters by status, offered in the order a booking goes through them', () => {
         renderDialog();
         expect(within(screen.getByRole('group', {name: 'Filter by status'})).getAllByRole('button').map((button) => button.textContent))
             .toEqual(['All 2', 'Reserved 1', 'Checked 1']);

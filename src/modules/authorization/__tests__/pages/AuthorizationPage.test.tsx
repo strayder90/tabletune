@@ -3,6 +3,11 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 import {BrowserRouter, useNavigate} from 'react-router-dom';
 import {ThemeProvider, theme} from '@utils/mui';
+import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
+import {selectIsAuthenticated, selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
+import {selectVenue} from '@redux/venue/VenueSlice';
+import type {GateReturn} from '@modules/authorization/__tests__/types';
+import type {Venue} from '@/types/firestore';
 
 const mockUseLoginForm = vi.hoisted(() => vi.fn());
 const mockUseLoginActions = vi.hoisted(() => vi.fn());
@@ -44,12 +49,6 @@ vi.mock('@modules/authorization/hooks/useLoginForm', () => ({
 vi.mock('@/hooks/users.hooks', () => ({
     useUser: mockUseUser,
 }));
-
-import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
-import {selectIsAuthenticated, selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
-import {selectVenue} from '@redux/venue/VenueSlice';
-import type {GateReturn} from '@modules/authorization/__tests__/types';
-import type {Venue} from '@/types/firestore';
 
 function createMockForm(overrides?: Partial<{
     errors: Record<string, {type: string; message: string}>;

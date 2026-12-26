@@ -67,11 +67,12 @@ const formValues: CreateVenueFormValues = {
     type: 'nightclub',
     address: '123 Main St',
     active: true,
+    dayToDayBusiness: true,
 };
 
 function createWrapper() {
     return function Wrapper({children}: {children: ReactNode}): React.JSX.Element {
-        return createElement(Provider, {store}, children);
+        return createElement(Provider, {store, children});
     };
 }
 
@@ -251,6 +252,7 @@ describe('useVenueCrudDialogs', () => {
                 type: 'nightclub',
                 address: '123 Main St',
                 active: true,
+                dayToDayBusiness: true,
             },
             expect.objectContaining({onSuccess: expect.any(Function), onError: expect.any(Function)})
         );
@@ -405,6 +407,7 @@ describe('useVenueCrudDialogs', () => {
                     type: 'nightclub',
                     address: '123 Main St',
                     active: true,
+                    dayToDayBusiness: true,
                 },
             },
             expect.objectContaining({onSuccess: expect.any(Function), onError: expect.any(Function)})

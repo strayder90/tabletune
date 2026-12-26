@@ -38,32 +38,11 @@ function createMockEvent(id: string, name: string, overrides: Partial<Event> = {
 }
 
 // Mock the hooks used by TablesPage
-const mockUseActiveVenue = vi.hoisted(() => vi.fn(() => ({
-    id: 'venue-1',
-    name: 'Main Venue',
-    organizationId: 'org-1',
-    isLoading: false,
-    venuesError: false,
-    venuesResolved: true,
-    refetchVenues: vi.fn(),
-    venues: [{id: 'venue-1', name: 'Main Venue'}],
-})));
+const mockUseActiveVenue = vi.hoisted(() => vi.fn());
 
-const mockUseEventsByVenue = vi.hoisted(() => vi.fn(() => ({
-    data: undefined,
-    isLoading: false,
-    isFetching: false,
-    isError: false,
-    error: null,
-    refetch: vi.fn(),
-})));
+const mockUseEventsByVenue = vi.hoisted(() => vi.fn());
 
-const mockUseVenuesByOwner = vi.hoisted(() => vi.fn(() => ({
-    data: [{id: 'venue-1', name: 'Main Venue'}],
-    isLoading: false,
-    isError: false,
-    error: null,
-})));
+const mockUseVenuesByOwner = vi.hoisted(() => vi.fn());
 
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: mockUseActiveVenue,

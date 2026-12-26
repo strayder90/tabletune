@@ -1,6 +1,6 @@
 import {fireEvent, render, screen} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
-import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import RestaurantDashboard from '@modules/dashboard/components/RestaurantDashboard';
 
@@ -45,7 +45,7 @@ describe('RestaurantDashboard', () => {
         ]});
     });
 
-    it.each([
+    test.each([
         ['open', 'Open', 'success.main'],
         ['closed', 'Closed', 'error.main'],
         ['closing_soon', 'Closing soon', 'warning.main'],
@@ -58,7 +58,7 @@ describe('RestaurantDashboard', () => {
         expect(card.getAttribute('data-value-color')).toBe(color);
     });
 
-    it('replaces the cards with a banner leading to Floors when no floor is active', () => {
+    test('replaces the cards with a banner leading to Floors when no floor is active', () => {
         mocks.floor.mockReturnValue(null);
         render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
 
@@ -67,7 +67,7 @@ describe('RestaurantDashboard', () => {
         expect(screen.queryByText(/Expected Guests/)).not.toBeInTheDocument();
     });
 
-    it('hides the Floors button from roles that cannot open Floors', () => {
+    test('hides the Floors button from roles that cannot open Floors', () => {
         mocks.floor.mockReturnValue(null);
         mocks.can.mockImplementation((resource: string) => resource !== 'floors');
         render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
@@ -76,7 +76,7 @@ describe('RestaurantDashboard', () => {
         expect(screen.queryByRole('link', {name: 'Floors'})).not.toBeInTheDocument();
     });
 
-    it('opens the operational restaurant floor from the dashboard', () => {
+    test('opens the operational restaurant floor from the dashboard', () => {
         mocks.preview = true;
         render(<MemoryRouter><Routes>
             <Route path='/' element={<RestaurantDashboard />} />
@@ -86,14 +86,14 @@ describe('RestaurantDashboard', () => {
         expect(screen.getByText('Restaurant floor destination')).toBeInTheDocument();
     });
 
-    it('counts only physically seated tables as occupied', () => {
+    test('counts only physically seated tables as occupied', () => {
         render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
         expect(screen.getByText('Table Occupancy 50%')).toBeInTheDocument();
         expect(screen.getByText('Expected Guests 5')).toHaveAttribute('data-description', 'Guest count');
         expect(screen.getByText('Reservations 2')).toHaveAttribute('data-description', 'Active reservations');
     });
 
-    it('excludes event bookings from day-to-day floor occupancy', () => {
+    test('excludes event bookings from day-to-day floor occupancy', () => {
         mocks.reservations.mockReturnValue({data: [
             {bookingType: 'service', serviceDate: today, startsAt, tableId: 't', status: 'confirmed', guestsCount: 2},
             {eventId: 'event', tableId: 't2', status: 'checked_in', guestsCount: 3},
@@ -103,7 +103,7 @@ describe('RestaurantDashboard', () => {
         expect(screen.getByText('Expected Guests 2')).toBeInTheDocument();
     });
 
-    it('counts guests until somebody frees their table', () => {
+    test('counts guests until somebody frees their table', () => {
         const seated = {bookingType: 'service', serviceDate: today, startsAt: new Date(Date.now() - 5 * 3_600_000).toISOString(),
             tableId: 't', status: 'checked_in', guestsCount: 2};
         mocks.reservations.mockReturnValue({data: [seated]});
@@ -115,7 +115,7 @@ describe('RestaurantDashboard', () => {
         expect(screen.getByText('Table Occupancy 0%')).toBeInTheDocument();
     });
 
-    it('counts tables that the event already took', () => {
+    test('counts tables that the event already took', () => {
         mocks.reservations.mockReturnValue({data: []});
         mocks.eventHolds.mockReturnValue([{eventId: 'event', tableId: 't2', status: 'checked_in', guestsCount: 3}]);
         render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);

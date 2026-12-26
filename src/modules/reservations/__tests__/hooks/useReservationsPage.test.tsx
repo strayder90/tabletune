@@ -10,6 +10,7 @@ import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import type {Event, Reservation} from '@/types/firestore';
 import {eventTimes, openEveryDay} from '@/testing/eventTimes';
 import reservationsReducer from '@redux/reservations/ReservationsSlice';
+import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
 
 // ── Mocks ──
 const mockUseActiveVenue = vi.fn();
@@ -70,8 +71,6 @@ vi.mock('@/hooks/users.hooks', () => ({
     useUser: (...args: unknown[]) => mockUseUser(...args),
     useUsersByOrganization: (...args: unknown[]) => mockUseUsersByOrganization(...args),
 }));
-
-import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
 
 const today = new Date().toISOString().split('T')[0];
 const future = '2099-01-01';

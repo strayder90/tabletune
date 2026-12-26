@@ -1,10 +1,10 @@
 import {fireEvent, render, screen} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import ReservationConfirmationDialog from '@modules/reservations/components/ReservationConfirmationDialog';
 
 describe('ReservationConfirmationDialog', () => {
-    it('shows errors and prevents actions while pending', () => {
+    test('shows errors and prevents actions while pending', () => {
         const cancel = vi.fn();
         const confirm = vi.fn();
         const props = {open: true, title: 'Check in Reservation', action: 'Check', pendingAction: 'Checking...',

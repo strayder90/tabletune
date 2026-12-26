@@ -1,6 +1,5 @@
 import {describe, expect, test, vi} from 'vitest';
 
-import type {PermissionGate} from '@/hooks/permissions.hooks';
 import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
 import {PermissionAction} from '@/utils/permission';
 import {isSettingsGateSatisfied} from '@modules/settings/utils/settingsGates';
@@ -9,7 +8,7 @@ import type {SettingsGate} from '@modules/settings/types';
 /** Records the (resource, action) pairs a gate was asked about. */
 function spyGate(allowed: boolean, isReady = true) {
     const can = vi.fn().mockReturnValue(allowed);
-    const gate: PermissionGate = {isReady, isBypass: false, can, hasCapability: () => false};
+    const gate = createPermissionGate({isReady, can, hasCapability: () => false});
 
     return {gate, can};
 }

@@ -1,11 +1,11 @@
 import {fireEvent, render, screen} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import {ThemeProvider} from '@utils/mui';
 import {CanvasToolsPanel} from '@modules/floorEditor/components/CanvasToolsPanel';
 
 describe('CanvasToolsPanel', () => {
-    it('shows the snapping explanation when hovering the label and toggles snapping', async () => {
+    test('shows the snapping explanation when hovering the label and toggles snapping', async () => {
         const onSnap = vi.fn();
 
         render(<ThemeProvider><CanvasToolsPanel snap onSnap={onSnap}/></ThemeProvider>);
@@ -15,7 +15,7 @@ describe('CanvasToolsPanel', () => {
         expect(onSnap).toHaveBeenCalledWith(false);
     });
 
-    it('switches tools and only enables layout actions for a sufficient selection', () => {
+    test('switches tools and only enables layout actions for a sufficient selection', () => {
         const onMode = vi.fn();
         const onLayout = vi.fn();
         const {rerender} = render(<ThemeProvider><CanvasToolsPanel mode='multi' count={2} onMode={onMode} onLayout={onLayout}/></ThemeProvider>);

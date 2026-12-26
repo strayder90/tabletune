@@ -64,6 +64,7 @@ function makeUser(overrides: Partial<AppUser> = {}): AppUser {
         firstName: 'Ada',
         lastName: 'Lovelace',
         email: 'ada@example.com',
+        phoneNumber: null,
         role: 'staff',
         venueIds: ['venue-1'],
         isActive: true,

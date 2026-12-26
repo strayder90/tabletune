@@ -31,6 +31,7 @@ import type {
     CreateFloorMapInput,
     UpdateFloorMapInput,
     FloorMapUsageEvent,
+    Table,
 } from '@/types/firestore';
 
 const COLLECTION_NAME = 'floorMaps' as const;
@@ -263,6 +264,29 @@ async function isFloorMapInUse(map: FloorMap): Promise<boolean> {
     return events.some((event) => event.exists());
 }
 
+/** The tables that go with the floor map. Refuses when an event uses the floor map or a table was ever reserved. */
+async function getTablesToDelete(map: FloorMap): Promise<Table[]> {
+    if (await isFloorMapInUse(map)) {
+        throw new FirestoreServiceError(
+            'floor-map-in-use',
+            'This floor map cannot be deleted because it is already in use by events.'
+        );
+    }
+
+    // Legacy onboarding maps carry no venue or organization, and so have no tables to look up.
+    const tables = map.venueId && map.organizationId ? await getTablesByFloorMap(map.venueId, map.id) : [];
+    const reservedId = await findReservedTable(tables.map(({id}) => id), map.organizationId);
+
+    if (reservedId) {
+        const label = tables.find(({id}) => id === reservedId)?.label ?? '';
+
+        throw new FirestoreServiceError('floor-map-reserved',
+            `This floor map cannot be deleted because table ${label} has a current or past reservation.`);
+    }
+
+    return tables;
+}
+
 /**
  * Deletes a floor map together with its tables, in one commit.
  *
@@ -277,24 +301,7 @@ export async function deleteFloorMap(mapId: string): Promise<void> {
 
         if (!map) return;
 
-        if (await isFloorMapInUse(map)) {
-            throw new FirestoreServiceError(
-                'floor-map-in-use',
-                'This floor map cannot be deleted because it is already in use by events.'
-            );
-        }
-
-        // Legacy onboarding maps carry no venue or organization, and so have no tables to look up.
-        const tables = map.venueId && map.organizationId ? await getTablesByFloorMap(map.venueId, mapId) : [];
-        const reservedId = await findReservedTable(tables.map(({id}) => id), map.organizationId);
-
-        if (reservedId) {
-            const label = tables.find(({id}) => id === reservedId)?.label ?? '';
-
-            throw new FirestoreServiceError('floor-map-reserved',
-                `This floor map cannot be deleted because table ${label} has a current or past reservation.`);
-        }
-
+        const tables = await getTablesToDelete(map);
         const batch = writeBatch(db);
 
         tables.forEach(({id}) => batch.delete(doc(db, 'tables', id)));

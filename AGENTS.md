@@ -101,6 +101,7 @@ Persist, TanStack Query 5, React Hook Form 7 + Zod 4, Firebase 13, Vitest 5 + Re
 - Every alert or banner is `AppBanner` (`src/modules/app/components/AppBanner.tsx`) or one built on it: `ErrorBanner`,
   `SuccessBanner`, `PageInfoBanner`. Never MUI's `Alert`; ESLint rejects the import.
 - Forms: `zodResolver` from `@utils/zodResolver`, validation on submit, `noValidate`.
+- All imports at the top of the file, in tests also above `vi.mock`. Tests use `test(...)`, never `it(...)`.
 - No `any` or `object` types, no `React.FC`, no file extensions in imports, aliases for new imports.
 - Ask the user before a new dependency, a schema change or a looser security rule. Never deploy, never run a script with
   `--apply`, never change git state.

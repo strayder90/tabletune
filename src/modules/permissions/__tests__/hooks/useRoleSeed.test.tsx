@@ -52,7 +52,7 @@ function createWrapper(): ({children}: {children: React.ReactNode}) => React.JSX
     };
 }
 
-function mockAuthenticatedState(user = {uid: 'user-1'}): void {
+function mockAuthenticatedState(user: {uid: string; email?: string} = {uid: 'user-1'}): void {
     mockUseAppSelector.mockImplementation((selector: string) => {
         if (selector === 'auth-initialized') return true;
         if (selector === 'is-authenticated') return true;

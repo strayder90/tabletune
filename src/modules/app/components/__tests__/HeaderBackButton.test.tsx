@@ -1,6 +1,6 @@
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {BrowserRouter, Link, Route, Routes, useLocation, useNavigate} from 'react-router-dom';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import {RouteHistoryProvider} from '@modules/app/components/RouteHistoryProvider';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -32,7 +32,7 @@ function TestApp({floor}: {floor: boolean}) {
 }
 
 describe('header back navigation', () => {
-    it.each([false, true])('returns to the previous URL and state for floor=%s', async (floor) => {
+    test.each([false, true])('returns to the previous URL and state for floor=%s', async (floor) => {
         window.history.replaceState({idx: 0, usr: {selected: 'waiting'}, key: 'origin'}, '', '/origin?workDate=2026-06-10#list');
         render(<TestApp floor={floor} />);
         fireEvent.click(screen.getByRole('link', {name: 'Open destination'}));
@@ -45,7 +45,7 @@ describe('header back navigation', () => {
         expect(location.state).toEqual({selected: 'waiting'});
     });
 
-    it.each([false, true])('uses the safe fallback for a direct entry with floor=%s', (floor) => {
+    test.each([false, true])('uses the safe fallback for a direct entry with floor=%s', (floor) => {
         window.history.replaceState({idx: 0}, '', '/destination?direct=1');
         render(<TestApp floor={floor} />);
         fireEvent.click(screen.getByRole('button', {name: floor ? 'Back' : 'Go back'}));

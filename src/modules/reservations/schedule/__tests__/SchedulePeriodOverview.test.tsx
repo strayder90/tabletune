@@ -1,12 +1,12 @@
 import {fireEvent, render, screen} from '@testing-library/react';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vitest';
 
 import SchedulePeriodOverview from '@modules/reservations/schedule/components/SchedulePeriodOverview';
 import {schedulePeriodDates} from '@modules/reservations/schedule/utils/scheduleLayout';
 import {ThemeProvider} from '@utils/mui';
 
 describe('SchedulePeriodOverview', () => {
-    it('opens the selected day from a week overview', () => {
+    test('opens the selected day from a week overview', () => {
         const onSelect = vi.fn();
         render(<SchedulePeriodOverview dates={schedulePeriodDates('2026-06-10', 'week')} selectedDate='2026-06-10'
             reservations={[]} tables={[]} onSelect={onSelect} />);
@@ -14,7 +14,7 @@ describe('SchedulePeriodOverview', () => {
         expect(onSelect).toHaveBeenCalledWith('2026-06-10');
     });
 
-    it('uses the shared status colors for week and month totals', () => {
+    test('uses the shared status colors for week and month totals', () => {
         render(<ThemeProvider><SchedulePeriodOverview dates={schedulePeriodDates('2026-06-10', 'month')}
             selectedDate='2026-06-10' reservations={[]} tables={[]} onSelect={vi.fn()} /></ThemeProvider>);
         expect(screen.getAllByText('0 reservations')[0]).toHaveStyle({color: '#8B5CF6'});

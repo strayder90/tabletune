@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, test} from 'vitest';
 
 import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
 
@@ -12,7 +12,7 @@ const snapshot = {
 };
 
 describe('event zone snapshots', () => {
-    it('restores two floors without zones using original IDs for both layer stacks', () => {
+    test('restores two floors without zones using original IDs for both layer stacks', () => {
         const data = {...snapshot, objectOrder: ['table:0'], decorElements: undefined,
             tables: [...snapshot.tables, {...snapshot.tables[0], id: 't2', label: 'T2', level: 2}],
             secondLevel: {canvasWidth: 400, canvasHeight: 800, backgroundColor: '#ffffff', gridStep: 10, objectOrder: ['table:1']}};
@@ -23,7 +23,7 @@ describe('event zone snapshots', () => {
         expect(layout?.secondLevel).toMatchObject({canvasWidth: 400, objectOrder: ['table:t2']});
     });
 
-    it('keeps snapshot table identities, zone assignments and stacking', () => {
+    test('keeps snapshot table identities, zone assignments and stacking', () => {
         const layout = readEventZoneSnapshot(JSON.stringify(snapshot), 'venue', 'floor');
 
         expect(layout?.tables[0]).toMatchObject({id: 't1', venueId: 'venue', floorMapId: 'floor', positionX: 100});
@@ -31,7 +31,7 @@ describe('event zone snapshots', () => {
         expect(layout?.objectOrder).toEqual(['decor:z1', 'table:t1']);
     });
 
-    it('leaves legacy or malformed snapshots to the existing resolution path', () => {
+    test('leaves legacy or malformed snapshots to the existing resolution path', () => {
         expect(readEventZoneSnapshot('{', 'venue', 'floor')).toBeNull();
         expect(readEventZoneSnapshot(JSON.stringify({...snapshot, tables: [{...snapshot.tables[0], id: undefined}]}), 'venue', 'floor')).toBeNull();
     });

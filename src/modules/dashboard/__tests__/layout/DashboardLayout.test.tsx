@@ -1,5 +1,5 @@
 import React from 'react';
-import {describe, expect, test, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {fireEvent, render, screen} from '@testing-library/react';
 import {Link, MemoryRouter, Route, Routes} from 'react-router-dom';
 

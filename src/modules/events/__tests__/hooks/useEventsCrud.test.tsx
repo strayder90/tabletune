@@ -4,6 +4,7 @@ import {renderHook, act} from '@testing-library/react';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
 import {eventKeys} from '@/hooks/queryKeys';
+import {useEventsCrud} from '@modules/events/hooks/useEventsCrud';
 
 // ── Mocks ──
 const mockSelectUser = vi.fn();
@@ -31,8 +32,6 @@ vi.mock('@/hooks/events.hooks', () => ({
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => mockUseActiveVenue(),
 }));
-
-import {useEventsCrud} from '@modules/events/hooks/useEventsCrud';
 
 let sharedQueryClient: QueryClient;
 

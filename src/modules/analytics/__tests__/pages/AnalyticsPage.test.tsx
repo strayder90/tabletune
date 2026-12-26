@@ -1,6 +1,6 @@
 import React from 'react';
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {ThemeProvider} from '@utils/mui';
 import AnalyticsPage from '@modules/analytics/pages/AnalyticsPage';
@@ -32,6 +32,7 @@ vi.mock('react-router-dom', async () => {
 interface MockFilterBarProps {
     rangeError: string | null;
     venueOptions: AnalyticsVenueScope[];
+    filters: {preset: AnalyticsPresetKey};
     onVenueChange: (venueId: string) => void;
     onPresetChange: (preset: AnalyticsPresetKey) => void;
     onEventChange: (eventId: string) => void;
