@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {Grid, Stack} from '@mui/material';
 import BadgeOutlined from '@mui/icons-material/BadgeOutlined';
 import Grid4x4Outlined from '@mui/icons-material/Grid4x4Outlined';
@@ -23,6 +23,16 @@ import {floorMapSchema} from '@modules/floors/forms/floorMapSchema';
 const SECOND_FLOOR_LOCKED = 'You can’t go back to 1 floor, because that would delete the Floor 2 layout and its tables.';
 
 const WHOLE_NUMBER = {htmlInput: {min: 1, step: 1}};
+
+function toFields(map?: FloorMap | null) {
+    return {
+        name: map?.name ?? '',
+        canvasWidth: String(map?.canvasWidth ?? 900),
+        canvasHeight: String(map?.canvasHeight ?? 1300),
+        gridStep: String(map?.gridStep ?? 24),
+        backgroundColor: map?.backgroundColor ?? '#333333',
+    };
+}
 
 function CreateFloorMapDialog({
     open,
@@ -51,26 +61,50 @@ function CreateFloorMapDialog({
         }
     }
 
-    function fillForm(map?: FloorMap | null): void {
-        setName(map?.name ?? '');
-        setCanvasWidth(String(map?.canvasWidth ?? 900));
-        setCanvasHeight(String(map?.canvasHeight ?? 1300));
-        setGridStep(String(map?.gridStep ?? 24));
-        setBackgroundColor(map?.backgroundColor ?? '#333333');
-        setFieldErrors({});
+    /** Fills the form with a floor map. With `replaced`, only the fields that still show its values: the others are being edited. */
+    function fillForm(map?: FloorMap | null, replaced?: FloorMap | null): void {
+        const next = toFields(map);
+        const last = replaced && toFields(replaced);
+        const fill = (field: keyof typeof next) => (typed: string) => last && typed !== last[field] ? typed : next[field];
+
+        setName(fill('name'));
+        setCanvasWidth(fill('canvasWidth'));
+        setCanvasHeight(fill('canvasHeight'));
+        setGridStep(fill('gridStep'));
+        setBackgroundColor(fill('backgroundColor'));
     }
 
     function handleReset(): void {
         setFloorCountOverride(undefined);
+        setFieldErrors({});
         fillForm(shownFloorMap);
     }
 
+    const filledWith = useRef<{map: FloorMap | null} | null>(null);
+
     useEffect(() => {
-        if (open) {
-            setFloorMapSnapshot(floorMap ?? null);
-            setFloorCountOverride(undefined);
-            fillForm(floorMap);
+        if (!open) {
+            filledWith.current = null;
+
+            return;
         }
+
+        const map = floorMap ?? null;
+        const shown = filledWith.current?.map;
+
+        filledWith.current = {map};
+        setFloorMapSnapshot(map);
+
+        // A colleague saved the floor map that is open here.
+        if (map && shown?.id === map.id) {
+            fillForm(map, shown);
+
+            return;
+        }
+
+        setFloorCountOverride(undefined);
+        setFieldErrors({});
+        fillForm(map);
     }, [open, floorMap]);
 
     // ── Dirty check: disable Save when nothing changed (edit mode) ──

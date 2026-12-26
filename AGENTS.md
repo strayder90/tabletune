@@ -86,7 +86,9 @@ Persist, TanStack Query 5, React Hook Form 7 + Zod 4, Firebase 13, Vitest 5 + Re
 4. **Mobile first.** Every layout works on phone, tablet and desktop; tables become cards on phones.
 5. **Meaningful tests only.** New or changed behaviour is tested and every bug fix has a regression test. Don't test
    styling, static text, constants, plain presentational components, library behaviour or mocks, and don't write tests for
-   coverage. If nothing is worth testing, say why in one line. See `.ai/rules/testing-rules.md`.
+   coverage. If nothing is worth testing, say why in one line. A user flow that must work before every release and spans
+   several pages, people or permissions, or depends on the browser itself, also gets a Playwright test in `e2e/`. See
+   `.ai/rules/testing-rules.md`.
 
 ## Non-negotiable
 

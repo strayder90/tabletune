@@ -112,3 +112,10 @@
 - **Read what the page shows, not what the organization has (2026-12-25):** the whole guest list and every booking of a venue were loaded, and polled, only to print a few names. Use `useBookingGuests`, `useReservationsByEvents` and date ranges; a new page that needs "all" of a growing collection is a warning sign.
 - **A query for documents by id is refused as a whole when one of them was deleted (2026-12-25):** the rule can't read `organizationId` of a missing document. `getGuestsByIds` falls back to one read each.
 - **A document that collects entries needs a rule for old ones (2026-12-25):** table locks kept every past booking and read each again on every save.
+
+### 2026-12-26 — Live data instead of polling
+
+- **A listener without a connection reports Firestore's memory, which can be an empty list (2026-12-26):** `services/liveReads.ts` skips every snapshot with `fromCache` and listens with `includeMetadataChanges`, or the moment the connection has caught up would go unnoticed.
+- **A slow read can overwrite a newer pushed value (2026-12-26):** with a listener and a plain read on the same key, the read must return the listener's value if there is one. See `readOrLatest` in `hooks/liveQuery.ts`.
+- **Live data resets open forms (2026-12-26):** effects keyed on the record object, and `values` in React Hook Form, wiped what somebody was typing as soon as a colleague saved the same record. Compare ids and keep dirty fields.
+- **`query()` and `onSnapshot()` can throw at once (2026-12-26):** inside an effect that takes the whole page down, so `liveReads.ts` reports it as an ordinary error.

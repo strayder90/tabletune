@@ -15,7 +15,6 @@ import type {UseDashboardOverviewResult} from '@modules/dashboard/types';
 import {
     buildActivityFeed,
     computeDashboardMetrics,
-    DASHBOARD_POLL_INTERVAL_MS,
 } from '@modules/dashboard/utils/dashboardOverview';
 
 /**
@@ -25,15 +24,13 @@ import {
  * EventFloorPage). Disabled TanStack v5 queries report `isLoading: false`, so
  * OR-ing loading flags stays safe while ids resolve.
  *
- * All overview sources poll on `DASHBOARD_POLL_INTERVAL_MS` so the live status
- * card stays fresh: events, the direct floor map snapshot, the legacy
- * original floor map, reservations, and tables. The legacy `eventFloorMaps`
- * snapshot query (`useEventFloorMap`) is the exception — it is an immutable
- * guaranteed-miss snapshot (legacy path), so it is never polled.
+ * Events, floor maps, reservations and tables are live, so a change by anybody
+ * shows at once. The legacy `eventFloorMaps` snapshot query (`useEventFloorMap`)
+ * is the exception: a snapshot never changes.
  */
 export function useDashboardOverview(): UseDashboardOverviewResult {
     const {id: venueId, isLoading: venueLoading, dayToDayBusiness} = useActiveVenue();
-    const mode = useReservationMode({refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    const mode = useReservationMode();
     const operationsTab = useOperationsTab(mode);
     // This page is about now: after working hours only the event is left to look at, and a later event does not stand in
     // for a cancelled one.
@@ -44,12 +41,12 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     const snapshotId = activeEvent?.floorMapSnapshotId;
 
     // floorMapSnapshotId is a floorMaps document ID — fetch directly
-    const directFloorMapQuery = useFloorMap(snapshotId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    const directFloorMapQuery = useFloorMap(snapshotId);
 
     // Legacy event floor map snapshot path
     const snapshotQuery = useEventFloorMap(snapshotId);
     const originalFloorMapId = snapshotQuery.data?.originalFloorMapId;
-    const snapshotFloorMapQuery = useFloorMap(originalFloorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    const snapshotFloorMapQuery = useFloorMap(originalFloorMapId);
 
     // Standard resolution: snapshot floor map first, then the direct snapshot
     const floorMapId = originalFloorMapId ?? snapshotId;
@@ -69,12 +66,12 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     // Reservation / table queries are org- and venue-scoped (rules contract).
     // The event's own organizationId is the authoritative scope for
     // reservations; venueId scopes the tables-by-floor-map query.
-    const reservationsQuery = useReservationsByEvent(activeEvent?.id, activeEvent?.organizationId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
-    const tablesQuery = useTablesByFloorMap(venueId, floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    const reservationsQuery = useReservationsByEvent(activeEvent?.id, activeEvent?.organizationId);
+    const tablesQuery = useTablesByFloorMap(venueId, floorMapId);
     const dayToDayHolds = useDayToDayHolds(activeEvent);
     const statusMap = useTableStatusMap(useHeldReservations(activeEvent, reservationsQuery.data), dayToDayHolds);
 
-    // Guest names for the activity feed; a new booking in the polled list brings its guest along.
+    // Guest names for the activity feed; a new booking in the live list brings its guest along.
     const guestsQuery = useBookingGuests(activeEvent?.organizationId, reservationsQuery.data);
 
     const isLoading = venueLoading || (!mode.isResolved && !mode.error)

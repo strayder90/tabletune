@@ -115,8 +115,8 @@ function EventFormDialog({
             return;
         }
 
-        // Working hours and floors that arrive after the form opened only correct what nobody typed yet.
-        const keepDirtyValues = shownForm.current !== null && shownForm.current.event === event;
+        // Working hours, floors and changes by a colleague that arrive after the form opened only correct what nobody typed yet.
+        const keepDirtyValues = shownForm.current !== null && shownForm.current.event?.id === event?.id;
 
         shownForm.current = {event};
         setEventSnapshot(event);

@@ -1,15 +1,15 @@
 # Dashboard Data Contract (Live Feed)
 
-> Last verified: 2026-08-14
+> Last verified: 2026-12-26
 
-> Source of truth: `src/modules/dashboard/` (pages, hooks, utils, components) + `src/hooks/*.hooks.ts`. The dashboard is the live operations view: 4 metric cards, a 6-row LIVE STATUS card, a read-only floor preview, and a recent-activity feed, all polled on a 30s cadence.
+> Source of truth: `src/modules/dashboard/` (pages, hooks, utils, components) + `src/hooks/*.hooks.ts`. The dashboard is the live operations view: 4 metric cards, a 6-row LIVE STATUS card, a read-only floor preview, and a recent-activity feed, all live.
 
-## Polling
+## Live data
 
-- `DASHBOARD_POLL_INTERVAL_MS = 30_000` (`src/modules/dashboard/utils/dashboardOverview.ts:12`).
-- `useDashboardOverview` passes `{refetchInterval: DASHBOARD_POLL_INTERVAL_MS}` to: events (`useEventsByVenue`), the direct floor map snapshot (`useFloorMap(snapshotId)`), the legacy-path floor map (`useFloorMap(originalFloorMapId)`), reservations (`useReservationsByEvent`) and tables (`useTablesByFloorMap`). Guests are read once each through `useBookingGuests`.
-- **Legacy `eventFloorMaps` query (`useEventFloorMap`) is NEVER polled** — it is an immutable guaranteed-miss snapshot (legacy path), so polling it would be pointless.
-- `Dashboard.tsx` additionally subscribes its own `useReservationsByEvent(activeEvent?.id, {refetchInterval})` (same query key — TanStack dedupes, no extra traffic) so LIVE STATUS rows stay fresh, and force-ticks a reducer every 30s so relative feed times re-render even when a refetch returns an identical data reference.
+- Events (`useEventsByVenue`), floor maps (`useFloorMap`, both paths), reservations (`useReservationsByEvent`) and tables (`useTablesByFloorMap`) are live through `useLiveQuery`: a change by anybody shows at once. Guests are read once each through `useBookingGuests`; a new booking brings its guest along.
+- The legacy `eventFloorMaps` query (`useEventFloorMap`) is not live: a snapshot never changes.
+- `Dashboard.tsx` calls `useReservationsByEvent` itself too. Both share one listener.
+- `DASHBOARD_TICK_MS = 30_000` (`src/modules/dashboard/utils/dashboardOverview.ts`) only redraws relative times, such as "5m ago". It reads nothing.
 
 ## Layout Grid (Dashboard.tsx)
 
@@ -89,7 +89,7 @@
 - `useBookingGuests(orgId, reservations)` reads only the guests of the event's reservations.
 - `guestLookup` = `Map<guestId, "firstName lastName">` built in `useDashboardOverview`.
 - **Guests loading/error are deliberately EXCLUDED** from the returned `isLoading`/`isError` — a slow/failed guest fetch must never block or error the dashboard shell; missing profiles degrade to guestName `'Unknown'`.
-- **Accepted cost (MVP):** the full org guest collection is polled every 30s (unbounded read). Precedent: EventAllTablesPage / useReservationsPage already fetch full org lists; TanStack Query dedupes. **Phase-5 fix:** embed `guestName` on the reservation document at write time (planned denormalization).
+- A changed guest name is not live: other devices see it after the next read. **Phase-5 idea:** embed `guestName` on the reservation document at write time.
 
 ## Walk-in
 

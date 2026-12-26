@@ -90,6 +90,7 @@ wait until the browser has saved the login; a test that is faster than that has 
 | `onboarding`, `venues`, `staff`, `floors`, `floor-editor` | Setting up and changing a restaurant |
 | `booking`, `reservations`, `schedule`, `events`, `event-bookings` | Daily work and events, including double bookings |
 | `settings`, `analytics`, `phone`, `connection` | Profile and password, reports, phone layout, lost connection |
+| `live` | A colleague sees a new booking or a changed floor at once |
 
 Find elements by role and name first. Use a `data-testid` where a name is missing or not unique, such as `event-card`,
 `reservation-card`, `table-count-available` and the menu entries (`reservations-nav-link`).

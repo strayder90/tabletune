@@ -5,10 +5,12 @@ import {
     query,
     where,
 } from 'firebase/firestore';
-import type {DocumentReference, QueryConstraint} from 'firebase/firestore';
+import type {DocumentReference, Query, QueryConstraint} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {readFormattedDocument, readFormattedDocuments, splitForInFilter} from '@/services/formattedReads';
+import {mapWatch, watchBoth, watchFormattedDocument, watchFormattedDocuments} from '@/services/liveReads';
+import type {Watch} from '@/services/liveReads';
 import {getDocs} from '@/services/timedReads';
 import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import {writeReservationAtomically} from '@/services/reservation-transactions';
@@ -34,6 +36,28 @@ function reservationDocRef(reservationId: string): DocumentReference {
     return doc(db, COLLECTION_NAME, reservationId);
 }
 
+function eventReservationsQuery(eventId: string, organizationId: string): Query {
+    return query(
+        collection(db, COLLECTION_NAME),
+        where('organizationId', '==', organizationId),
+        where('eventId', '==', eventId)
+    );
+}
+
+/** Restaurant bookings carry their day in `serviceDate`, event bookings in `date`. */
+function venueDaysQuery(dayField: 'serviceDate' | 'date', organizationId: string, venueId: string, from: string, through: string): Query {
+    return query(
+        collection(db, COLLECTION_NAME),
+        where('organizationId', '==', organizationId),
+        where('venueId', '==', venueId),
+        where(dayField, '>=', from),
+        where(dayField, '<=', through)
+    );
+}
+
+const isServiceBooking = (record: ScheduleReservation): record is ServiceReservation => record.bookingType === 'service';
+const isEventBooking = (record: ScheduleReservation): record is Reservation => record.bookingType !== 'service';
+
 /**
  * Retrieves a single reservation document by ID.
  *
@@ -41,6 +65,11 @@ function reservationDocRef(reservationId: string): DocumentReference {
  */
 export async function getReservation(reservationId: string): Promise<Reservation | null> {
     return readFormattedDocument<Reservation>(() => reservationDocRef(reservationId), `Failed to get reservation ${reservationId}`);
+}
+
+/** Follows what `getReservation` reads. */
+export function watchReservation(reservationId: string): Watch<Reservation | null> {
+    return watchFormattedDocument<Reservation>(() => reservationDocRef(reservationId), `Failed to follow reservation ${reservationId}`);
 }
 
 /**
@@ -54,12 +83,16 @@ export async function getReservation(reservationId: string): Promise<Reservation
  */
 export async function getReservationsByEvent(eventId: string, organizationId: string): Promise<Reservation[]> {
     return readFormattedDocuments<Reservation>(
-        () => query(
-            collection(db, COLLECTION_NAME),
-            where('organizationId', '==', organizationId),
-            where('eventId', '==', eventId)
-        ),
+        () => eventReservationsQuery(eventId, organizationId),
         `Failed to get reservations for event ${eventId}`
+    );
+}
+
+/** Follows what `getReservationsByEvent` reads. */
+export function watchReservationsByEvent(eventId: string, organizationId: string): Watch<Reservation[]> {
+    return watchFormattedDocuments<Reservation>(
+        () => eventReservationsQuery(eventId, organizationId),
+        `Failed to follow reservations for event ${eventId}`
     );
 }
 
@@ -132,7 +165,7 @@ export async function getReservationsByVenue(
         reservations = await read();
     }
 
-    return reservations.filter((item): item is Reservation => item.bookingType !== 'service');
+    return reservations.filter(isEventBooking);
 }
 
 /**
@@ -265,22 +298,29 @@ export async function getServiceReservations(
 
         const records = await getScheduleReservationsWithoutDateIndex(organizationId, venueId, fromServiceDate, throughServiceDate);
 
-        return records.filter((record): record is ServiceReservation => record.bookingType === 'service');
+        return records.filter(isServiceBooking);
     }
 }
 
 async function getServiceReservationsIndexed(
     organizationId: string, venueId: string, fromServiceDate: string, throughServiceDate: string
 ): Promise<ServiceReservation[]> {
-    const records = await readFormattedDocuments<ServiceReservation>(() => query(
-        collection(db, COLLECTION_NAME),
-        where('organizationId', '==', organizationId),
-        where('venueId', '==', venueId),
-        where('serviceDate', '>=', fromServiceDate),
-        where('serviceDate', '<=', throughServiceDate)
-    ), 'Failed to get service reservations');
+    const records = await readFormattedDocuments<ScheduleReservation>(
+        () => venueDaysQuery('serviceDate', organizationId, venueId, fromServiceDate, throughServiceDate),
+        'Failed to get service reservations'
+    );
 
-    return records.filter((record) => record.bookingType === 'service');
+    return records.filter(isServiceBooking);
+}
+
+/** Follows what `getServiceReservations` reads. */
+export function watchServiceReservations(
+    organizationId: string, venueId: string, fromServiceDate: string, throughServiceDate: string
+): Watch<ServiceReservation[]> {
+    return mapWatch(watchFormattedDocuments<ScheduleReservation>(
+        () => venueDaysQuery('serviceDate', organizationId, venueId, fromServiceDate, throughServiceDate),
+        'Failed to follow service reservations'
+    ), (records) => records.filter(isServiceBooking));
 }
 
 /** Includes legacy event bookings for display; their duration is unknown. */
@@ -290,16 +330,13 @@ export async function getScheduleReservations(
     try {
         const [service, events] = await Promise.all([
             getServiceReservationsIndexed(organizationId, venueId, fromServiceDate, throughServiceDate),
-            readFormattedDocuments<ScheduleReservation>(() => query(
-                collection(db, COLLECTION_NAME),
-                where('organizationId', '==', organizationId),
-                where('venueId', '==', venueId),
-                where('date', '>=', fromServiceDate),
-                where('date', '<=', throughServiceDate)
-            ), 'Failed to get event reservations for the schedule'),
+            readFormattedDocuments<ScheduleReservation>(
+                () => venueDaysQuery('date', organizationId, venueId, fromServiceDate, throughServiceDate),
+                'Failed to get event reservations for the schedule'
+            ),
         ]);
 
-        return [...service, ...events.filter((booking) => booking.bookingType !== 'service')];
+        return [...service, ...events.filter(isEventBooking)];
     } catch (error) {
         // Composite indexes can be unavailable until the Firestore deployment finishes.
         // Keep the tenant constraint on every fallback query.
@@ -309,6 +346,21 @@ export async function getScheduleReservations(
 
         return getScheduleReservationsWithoutDateIndex(organizationId, venueId, fromServiceDate, throughServiceDate);
     }
+}
+
+/** Follows what `getScheduleReservations` reads. */
+export function watchScheduleReservations(
+    organizationId: string, venueId: string, fromServiceDate: string, throughServiceDate: string
+): Watch<ScheduleReservation[]> {
+    const events = watchFormattedDocuments<ScheduleReservation>(
+        () => venueDaysQuery('date', organizationId, venueId, fromServiceDate, throughServiceDate),
+        'Failed to follow event reservations for the schedule'
+    );
+
+    return watchBoth(
+        watchServiceReservations(organizationId, venueId, fromServiceDate, throughServiceDate),
+        mapWatch(events, (records) => records.filter(isEventBooking))
+    );
 }
 
 async function getScheduleReservationsWithoutDateIndex(

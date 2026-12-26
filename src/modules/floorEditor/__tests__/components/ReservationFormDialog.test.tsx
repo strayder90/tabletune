@@ -523,6 +523,19 @@ describe('ReservationFormDialog', () => {
         expect(screen.getByText('Reserved')).toBeInTheDocument();
     });
 
+    test('keeps what is being typed when a colleague changes the same booking, and starts over for another one', async () => {
+        const {rerender} = renderDialog();
+        const guests = () => screen.getByLabelText(/Guests/);
+
+        fireEvent.change(guests(), {target: {value: '7'}});
+        rerender(renderDialogJsx({existingReservation: {...existingReservation, guestsCount: 3, notes: 'Birthday'}}));
+        expect(await screen.findByDisplayValue('Birthday')).toBeInTheDocument();
+        expect(guests()).toHaveValue(7);
+
+        rerender(renderDialogJsx({existingReservation: {...existingReservation, id: 'another', guestsCount: 5}}));
+        await waitFor(() => expect(guests()).toHaveValue(5));
+    });
+
     test('edit mode Free detaches to waiting list, carrying same-submit field edits (move hook called, updateReservation NOT called)', async () => {
         renderDialog();
 

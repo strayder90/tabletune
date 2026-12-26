@@ -9,9 +9,9 @@ import {getServicePhase, hasOpenedSince, selectCancelledEvent, selectCurrentEven
  * What the active venue is doing by the clock: its day-to-day service and its current event.
  * `activeEvent` is the confirmed event that is running, or else the next one. Nobody switches it on.
  */
-export function useReservationMode(options?: {refetchInterval?: number}) {
+export function useReservationMode() {
     const venue = useActiveVenue();
-    const events = useEventsByVenue(venue.id, venue.organizationId, options);
+    const events = useEventsByVenue(venue.id, venue.organizationId);
     const now = useNow();
     const {dayToDayBusiness, timeZone, serviceHours} = venue;
     const hours = useMemo<VenueHours>(() => ({dayToDayBusiness, timeZone, serviceHours}), [dayToDayBusiness, timeZone, serviceHours]);

@@ -8,7 +8,7 @@ const NOTICED = {timeout: 45_000};
 
 const cutConnection = (page: Page) => page.route(DATABASE, (route) => route.abort());
 
-test('a list that cannot be read says so instead of looking empty, and Retry brings it back', async ({page, restaurant}) => {
+test('a list that cannot be read says so instead of looking empty, and comes back with the connection', async ({page, restaurant}) => {
     test.slow();
     await restaurant.book('Ada Guest');
     await signInMember(page, await restaurant.addMember({kind: 'manager'}));
@@ -22,10 +22,7 @@ test('a list that cannot be read says so instead of looking empty, and Retry bri
 
     await page.unroute(DATABASE);
     await restaurant.book('Tom Tomorrow', {startsIn: 24});
-    await expect(async () => {
-        await page.getByRole('button', {name: 'Retry'}).click({timeout: 2_000});
-        await expect(page.getByRole('row', {name: /Tom Tomorrow/})).toBeVisible({timeout: 5_000});
-    }).toPass(NOTICED);
+    await expect(page.getByRole('row', {name: /Tom Tomorrow/})).toBeVisible(NOTICED);
 });
 
 test('a booking made while the connection is gone is saved when it comes back, and only once', async ({page, restaurant}) => {

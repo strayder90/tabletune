@@ -1,7 +1,5 @@
 # Feature: LIVE STATUS Card (Dashboard)
 
-> Last verified: 2026-08-14
-
 ## Purpose
 
 A compact six-row operations snapshot for the currently active event, rendered as a dashboard card in the
@@ -22,7 +20,7 @@ Floor Preview)
 ### Inputs (from the `useDashboardOverview` result + one deduped direct reservation subscription — no new network queries)
 
 > **Note on `reservations`:** `useDashboardOverview` does not expose raw reservations, so the Dashboard page
-> subscribes to `useReservationsByEvent(activeEvent.id, {refetchInterval: 30_000})` directly — **the same query key
+> subscribes to `useReservationsByEvent(activeEvent.id, activeEvent.organizationId)` directly — **the same query key
 > the overview chain already uses** (`reservationKeys.byEvent`), so TanStack dedupes the cache and no extra network
 > traffic is added. All six rows are derived in the pure util `computeLiveStatusRows` (`dashboardOverview.ts`),
 > `useMemo`-cached on `[activeEvent, tables, statusMap, reservationsData, floorMap]` in `pages/Dashboard.tsx` — `floorMap` is a
@@ -31,14 +29,12 @@ Floor Preview)
 | Input             | Source                                            | Used by rows                       |
 |--------------------|---------------------------------------------------|-------------------------------------|
 | `activeEvent`      | `selectActiveEvent` over `useEventsByVenue`       | Current Event                      |
-| `reservations`     | `useReservationsByEvent(activeEvent.id, {refetchInterval: 30_000})` — all statuses | Arrived Reservations, Walk-ins, Waiting List |
-| `tables`           | `useTablesByFloorMap(floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})` | Tables Occupied, VIP Tables Occupied |
+| `reservations`     | `useReservationsByEvent(activeEvent.id, organizationId)` — all statuses            | Arrived Reservations, Walk-ins, Waiting List |
+| `tables`           | `useTablesByFloorMap(venueId, floorMapId)`        | Tables Occupied, VIP Tables Occupied |
 | `statusMap`        | `useTableStatusMap(reservations)` (reservation-derived, upgrade-only precedence) | Tables Occupied, VIP Tables Occupied |
 
-Refresh cadence inherited from the overview chain: **every** overview input polls at `DASHBOARD_POLL_INTERVAL_MS`
-(30_000) — events, the floor map (both the direct `floorMapSnapshotId` path and the legacy original-map path),
-tables, and reservations. "Live" is up to 30s stale, matching the existing metrics cards. The legacy
-`useEventFloorMap` snapshot query is **not** polled — it reads an immutable, guaranteed-miss snapshot (legacy path).
+Events, the floor map, tables and reservations are [live reads](../pages/tanstack-query-hooks.md#live-reads-uselivequery), so every row follows a
+change by anybody at once. The legacy `useEventFloorMap` snapshot query is not live: a snapshot never changes.
 
 ## Row Semantics + Exact Derivation Formulas
 
@@ -141,12 +137,9 @@ with a non-`checked_in` active status still appear in the Walk-ins row but **not
    cards measure aggregate load. VIP Tables Occupied is the one row that directly mirrors `computeDashboardMetrics`:
    it counts the same `BOOKED` (`reserved`/`occupied`) set and `statusMap[id] ?? 'free'` defaults as the VIP Tables
    metric card.
-6. **No new data, opt-in polling only:** every row derives from the existing `useDashboardOverview` result plus a
-   direct `useReservationsByEvent` subscription in `Dashboard.tsx` that reuses the overview chain's query key
-   (deduped — no new network queries or schema changes). The shared hooks (`useEventsByVenue`, `useFloorMap`,
-   `useTablesByFloorMap`) gained an additive, backward-compatible `options?: {refetchInterval?: number}` param
-   (mirroring `useReservationsByEvent`); `useDashboardOverview` threads `DASHBOARD_POLL_INTERVAL_MS` (30_000) through
-   the live sources. Polling is opt-in per call site — no existing consumer is affected
+6. **No new data:** every row derives from the existing `useDashboardOverview` result plus a direct
+   `useReservationsByEvent` subscription in `Dashboard.tsx` that reuses the overview chain's query key (deduped, no new
+   network queries or schema changes)
 
 ## Assumptions
 
@@ -162,7 +155,6 @@ with a non-`checked_in` active status still appear in the Walk-ins row but **not
 - "VIP Tables Occupied" = canvas-visible `vip_booth` tables in `reserved`/`occupied` status over the canvas-visible
   `vip_booth` total; renders `—` (no progress bar) when there are no VIP booths
 - Walk-ins row counts active walk-ins only
-- 30s polling staleness acceptable, consistent with existing metrics
 
 ## Edge Cases
 
@@ -182,10 +174,10 @@ with a non-`checked_in` active status still appear in the Walk-ins row but **not
 
 | Type       | File                                                      | Purpose                                              |
 |-----------|-----------------------------------------------------------|------------------------------------------------------|
-| Hook       | `hooks/useDashboardOverview.ts`                           | Sole data source (activeEvent, tables, statusMap); threads `DASHBOARD_POLL_INTERVAL_MS` through live sources |
-| Hook       | `@/hooks/events.hooks` (`useEventsByVenue`)               | Events source; polled via `{refetchInterval: DASHBOARD_POLL_INTERVAL_MS}` |
-| Hook       | `@/hooks/floorMaps.hooks` (`useFloorMap`)                 | Floor map source (direct snapshot + legacy original-map paths); polled via `{refetchInterval: DASHBOARD_POLL_INTERVAL_MS}` |
-| Hook       | `@/hooks/tables.hooks` (`useTablesByFloorMap`)            | Tables source; polled via `{refetchInterval: DASHBOARD_POLL_INTERVAL_MS}` |
+| Hook       | `hooks/useDashboardOverview.ts`                           | Sole data source (activeEvent, tables, statusMap) |
+| Hook       | `@/hooks/events.hooks` (`useEventsByVenue`)               | Live events source |
+| Hook       | `@/hooks/floorMaps.hooks` (`useFloorMap`)                 | Live floor map source (direct snapshot + legacy original-map paths) |
+| Hook       | `@/hooks/tables.hooks` (`useTablesByFloorMap`)            | Live tables source |
 | Hook       | `@/hooks/reservations.hooks` (`useReservationsByEvent`)   | Reservations subscription in `Dashboard.tsx` (same key as overview chain — deduped) |
 | Utils      | `utils/dashboardOverview.ts`                              | `ACTIVE_RESERVATION_STATUSES` reuse + `computeLiveStatusRows` (row derivation) |
 | Utils      | `@modules/floorEditor/utils/tableUtils`                   | `deriveTableStatusMap` semantics (via `useTableStatusMap`) |

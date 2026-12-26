@@ -8,7 +8,6 @@ import type {Event, Reservation, ScheduleReservation, ServiceReservation} from '
 import {DEFAULT_STAY_MS, getEventWindow, type VenueHours} from '@/utils/operations';
 import {addLocalDays} from '@/utils/venue-time';
 
-const REFRESH_MS = 30_000;
 const DAY_MS = 24 * 3_600_000;
 const NO_BOOKINGS: Reservation[] = [];
 
@@ -40,7 +39,7 @@ export function useDayToDayHolds(event: Event | null | undefined): ServiceReserv
     const date = window ? event!.startDate.slice(0, 10) : '';
     const enabled = Boolean(window && dayToDayBusiness && event?.venueId === id && now < window.end);
     const {data} = useScheduleReservations(organizationId, id, date && addLocalDays(date, -1), date && addLocalDays(date, 1),
-        {refetchInterval: REFRESH_MS, enabled, context: {kind: 'service'}});
+        {enabled, context: {kind: 'service'}});
 
     return useMemo(() => {
         if (!enabled || !window) return [];
@@ -76,7 +75,7 @@ export function useEventHolds(event: Event | null | undefined): EventHolds {
     const now = useNow();
     const window = useMemo(() => event ? getEventWindow(event, venue) : null, [event, venue]);
     const enabled = Boolean(window && now > window.start - DAY_MS && now < window.end);
-    const {data} = useReservationsByEvent(enabled ? event?.id : null, event?.organizationId, {refetchInterval: REFRESH_MS});
+    const {data} = useReservationsByEvent(enabled ? event?.id : null, event?.organizationId);
 
     return useMemo(() => {
         const planned = enabled ? (data ?? []).filter((item) => keepsTable(item, venue, now, event)) : NO_BOOKINGS;

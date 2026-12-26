@@ -168,7 +168,14 @@ Non-admin users see only their assigned venues in the event creation form.
 
 ### Real-time Subscription Flow
 
-No real-time subscriptions via @tanstack-query-firebase. Components use useQuery with refetchInterval or manual refetch.
+```
+useLiveQuery (src/hooks/liveQuery.ts)
+  → read(): the first answer, with a time limit and a Retry
+  → watch(): one shared Firestore listener per query key (src/services/liveReads.ts)
+      → every change goes into the query cache → every page with that key shows it
+```
+
+Live: reservations, tables, floor maps, events. Everything else is read with `useQuery`.
 
 ### Auth-Dependent Query Flow
 ```

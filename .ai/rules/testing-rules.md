@@ -24,6 +24,21 @@ broken."** If you can't, don't write it. A change with no testable behaviour nee
 | Conditional UI | Loading, error, empty and success, when the component itself decides between them |
 | Bug fixes | One regression test that fails without the fix. Always required |
 
+## Browser tests (Playwright)
+
+Whenever you add or change a user flow, decide whether it needs a browser test. **It does when it must work before every
+release and at least one of these is true:**
+
+- it runs through several pages, such as making an event and then booking a table for it
+- several people take part, such as a colleague who sees a change at once, or two hosts who want the same table
+- a role, an organization or a login decides what somebody sees or may do, from the page down to the database rules
+- it depends on the browser itself: a lost connection, a reload, the Back button, a phone's screen, dragging on the floor
+
+Otherwise a unit or component test is enough. Then say in one line why no browser test is needed. Keep browser tests few:
+they are slower, so test the flow once and leave its details, such as each validation message, to component tests. Extend
+the spec of that feature before adding a file, and update the specs that your change breaks. How to write one:
+`.ai/skills/testing/SKILL.md`.
+
 ## Don't write a test for
 
 - **Styling:** colours, spacing, fonts, `sx`, CSS rules, MUI class names, theme tokens. Check these in a browser.
@@ -74,5 +89,4 @@ broken."** If you can't, don't write it. A change with no testable behaviour nee
 - Never call real Firebase. Rules tests go in `scripts/rules-tests/`.
 - Behaviour that only the rules or a real transaction decides, such as refusing a double booking, goes in a
   `*.emulator.test.ts` suite.
-- A flow that must work before every release goes in `e2e/` (Playwright). Keep these few: they are slower, and a detail
-  belongs in a component test.
+- A flow that needs a real browser goes in `e2e/` (Playwright). See "Browser tests" above.

@@ -74,15 +74,12 @@ const CHECKS = [
         ],
     },
     {
-        label: 'DASHBOARD_POLL_INTERVAL_MS',
+        label: 'DASHBOARD_TICK_MS',
         srcFile: 'src/modules/dashboard/utils/dashboardOverview.ts',
-        srcPattern: /DASHBOARD_POLL_INTERVAL_MS = ([\d_]+)/,
+        srcPattern: /DASHBOARD_TICK_MS = ([\d_]+)/,
         docPatterns: [
-            /DASHBOARD_POLL_INTERVAL_MS = ([\d_]+)/,
-            /DASHBOARD_POLL_INTERVAL_MS[\s`]*\(([\d_]+)\)/,
-            // bare value claims in hook options, e.g. `{refetchInterval: 30_000}`;
-            // `{refetchInterval?: number}` / `refetchInterval: options?.…` don't match (digits required).
-            /refetchInterval:\s*([\d_]+)/,
+            /DASHBOARD_TICK_MS = ([\d_]+)/,
+            /DASHBOARD_TICK_MS[\s`]*\(([\d_]+)\)/,
         ],
         docGlobs: [
             '.ai/context/dashboard-data-contract.md',
@@ -263,7 +260,7 @@ for (const check of CHECKS) {
         filesScanned++;
         lines.forEach((line, idx) => {
             // Join with the next line so claims spanning a line break
-            // ("…polls at `DASHBOARD_POLL_INTERVAL_MS`\n(30_000) …") match.
+            // ("…redraws at `DASHBOARD_TICK_MS`\n(30_000) …") match.
             // Matches that START on the continuation line are skipped — their
             // own window (idx + 1) reports them with the correct line number.
             const window = idx + 1 < lines.length ? `${line}\n${lines[idx + 1]}` : line;

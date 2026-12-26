@@ -8,7 +8,7 @@ A paginated feed of the active event's latest reservation activity, rendered as 
 slot** (right column, below the LIVE STATUS card at `lg+`). Gives floor staff a readable, color-coded timeline of
 what is happening right now: check-ins, new/assigned reservations, waiting parties, arrivals, and terminal states —
 each with the guest's name, party size, and table. Derived entirely from live Firestore data already present in the
-`useDashboardOverview` result (reservations + tables) plus a polled guest-profile lookup for display names. No new
+`useDashboardOverview` result (reservations + tables) plus a guest-profile lookup for display names. No new
 schema, no snapshot history — it is an inference over the reservation documents' current state.
 
 **Route:** renders inside `/dashboard` (grid child of `dashboard-active-grid`, 5th DOM child — the 2nd DOM child is
@@ -24,12 +24,12 @@ Preview)
 
 | Input            | Source                                                                                        | Used by                              |
 |-------------------|-----------------------------------------------------------------------------------------------|--------------------------------------|
-| `reservations`    | `useReservationsByEvent(activeEvent.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})`       | Feed rows, classification, timestamps |
-| `tables`          | `useTablesByFloorMap(floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})`              | `tableLabel` resolution              |
+| `reservations`    | `useReservationsByEvent(activeEvent.id, organizationId)`                                      | Feed rows, classification, timestamps |
+| `tables`          | `useTablesByFloorMap(venueId, floorMapId)`                                                    | `tableLabel` resolution              |
 | `guestLookup`     | `useBookingGuests(organizationId, reservations)` → `Map<guestId, "firstName lastName">` (memoized) | `guestName` resolution |
 
-- **Polling:** events and reservations poll at `DASHBOARD_POLL_INTERVAL_MS` (30_000), consistent with the rest of the
-  overview chain. "Live" is up to 30s stale.
+- **Live:** reservations and tables are [live reads](../pages/tanstack-query-hooks.md#live-reads-uselivequery), so a change by anybody shows at
+  once. `DASHBOARD_TICK_MS` only redraws the relative times.
 - **Guest query isolation:** `guestsQuery.isLoading` / `guestsQuery.isError` are deliberately **NOT** OR-ed into the
   overview's `isLoading` / `isError`. A slow or failed guest fetch must never block (or error) the dashboard shell —
   missing profiles simply degrade to the `"Unknown"` fallback in feed rows.
@@ -81,8 +81,8 @@ renders `just now` / `Xm ago` / `Xh ago` / `Xd ago`; unparseable input renders n
   reservation (current state only), never duplicates.
 - **Pagination:** `RecentActivityCard` slices the feed at `PAGE_SIZE = 6` per page. MUI `Pagination`
   (`size='small'`, `shape='rounded'`, `aria-label='Activity pagination'`) renders **only when the feed exceeds 6
-  items** (`totalPages > 1`). The active page clamps to the valid range when the feed shrinks (e.g. a 30s poll
-  returns fewer items) via a render-time clamp — `safePage = Math.min(page, totalPages)`, no effect — so rows
+  items** (`totalPages > 1`). The active page clamps to the valid range when the feed shrinks (e.g. a
+  reservation is deleted) via a render-time clamp — `safePage = Math.min(page, totalPages)`, no effect — so rows
   render immediately instead of flashing the empty state for one frame on the stale page.
 
 ## Row Anatomy & Tone Accents
@@ -119,7 +119,7 @@ under the header, rendered in both content states (rows and the empty placeholde
 - **Missing / stale table reference:** `tableLabel: null` → "No table assigned" (red accent); still rendered normally
 - **Unparseable timestamp:** no relative-time label for that row (icon still renders)
 - **Feed > 6 items:** pagination appears; page 1 default
-- **Feed shrinks between polls:** active page clamps to the last valid page
+- **Feed shrinks:** active page clamps to the last valid page
 - **No reservations:** `buildActivityFeed` returns `[]` → empty state "No recent activity"
 - **Unknown reservation status:** humanized title, muted tone (defensive default)
 
@@ -134,8 +134,8 @@ under the header, rendered in both content states (rows and the empty placeholde
    creation flows may misclassify "Reservation created" vs "Table assigned".
 3. **Later reservation edits bump `updatedAt`**, so the activity time for state-change statuses drifts forward with
    any subsequent edit — the displayed "Xm ago" reflects the last edit, not the original event.
-4. **Live refresh (30s poll) can reshuffle paginated page content** — rows move between pages on re-sort; the page
-   clamps to the valid range but the reader may see different rows after a poll.
+4. **A live change can reshuffle paginated page content**: rows move between pages on re-sort; the page clamps to the
+   valid range but the reader may see different rows.
 5. **One row per reservation (current state), never duplicates** — the feed reflects the latest state of the newest
    50 reservations, not a sequence of events.
 
@@ -147,7 +147,7 @@ under the header, rendered in both content states (rows and the empty placeholde
 | Component  | `components/ActivityRow.tsx` (new)                          | Tone-coded row rendering                                    |
 | Hook       | `hooks/useDashboardOverview.ts`                             | Composes reservations + tables + `guestLookup`; feeds `feedItems` |
 | Hook       | `@/hooks/guests.hooks.ts` (`useBookingGuests`)       | Guests of the event's reservations → `guestLookup` |
-| Hook       | `@/hooks/reservations.hooks.ts` (`useReservationsByEvent`)  | Polled reservation source                                   |
+| Hook       | `@/hooks/reservations.hooks.ts` (`useReservationsByEvent`)  | Live reservation source                                     |
 | Hook       | `@/hooks/tables.hooks.ts` (`useTablesByFloorMap`)           | Table label resolution                                      |
 | Utils      | `utils/dashboardOverview.ts`                                | `classifyActivity`, `getActivityTime`, `buildActivityFeed`, `ACTIVITY_FEED_LIMIT`, `ACTIVITY_ASSIGNED_DELTA_MS`, `formatRelativeTime` |
 | Utils      | `@utils/mui/colorTokens`                                    | `ACCENT_BLUE`, `ACCENT_ORANGE`, `ACCENT_PURPLE`             |

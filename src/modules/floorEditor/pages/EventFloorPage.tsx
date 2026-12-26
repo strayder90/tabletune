@@ -101,7 +101,7 @@ function EventFloorPage(): React.JSX.Element {
         isPending: reservationsPending,
         isSuccess: reservationsLoaded,
         isError: reservationsFailed,
-    } = useReservationsByEvent(eventId, organizationId, {refetchInterval: 30_000});
+    } = useReservationsByEvent(eventId, organizationId);
 
     const {timeZone} = resolveVenueTimeZone(useActiveVenue().timeZone);
     const reservations = useHeldReservations(eventForFloor, eventReservations);

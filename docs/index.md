@@ -288,7 +288,8 @@ because every candidate bounce target is itself gated and would loop.
 ### Data Flow
 
 Auth state is persisted in Redux; all Firestore data is read and written through TanStack Query hooks backed by typed
-services. Dashboard views opt into polling; no Firestore `onSnapshot` listener is used today. The diagrams and full
+services. Events, floors, tables and reservations follow other
+people's changes through [live reads](pages/tanstack-query-hooks.md#live-reads-uselivequery). The diagrams and full
 explanation live in [Architecture Overview](architecture/overview.md#data-flow) to avoid duplicating them here.
 
 The database layer covers 12 production collections with typed services, hooks, security rules, and tests.

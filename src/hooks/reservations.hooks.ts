@@ -15,6 +15,9 @@ import type {
     CreateServiceReservationInput,
     UpdateServiceReservationInput,
 } from '@/types/firestore';
+import {mapWatch} from '@/services/liveReads';
+import {useLiveQuery, useLiveSources} from '@/hooks/liveQuery';
+import type {LiveSource} from '@/hooks/liveQuery';
 import {reservationKeys} from '@/hooks/queryKeys';
 import {useEventsByVenue, useEventsByOrganization, useEvent} from '@/hooks/events.hooks';
 import {useEventVisibility} from '@/hooks/useEventVisibility';
@@ -33,50 +36,66 @@ function invalidateReservationQueries(client: QueryClient, reservationId: string
 }
 
 /**
- * Restaurant bookings of the given days. `live` keeps them up to date and leaves the previous days in `data`, marked
- * by `isPlaceholderData`, while other days are loading.
+ * Restaurant bookings of the given days. Live: a change by anybody shows at once. `keepPrevious` leaves the previous days
+ * in `data`, marked by `isPlaceholderData`, while other days are loading.
  */
 export function useServiceReservations(
     organizationId: string | null | undefined, venueId: string | null | undefined,
-    fromServiceDate: string, throughServiceDate: string, options?: {live: boolean}
+    fromServiceDate: string, throughServiceDate: string, options?: {keepPrevious: boolean}
 ): UseQueryResult<ServiceReservation[], FirestoreServiceError> {
-    return useQuery({
+    return useLiveQuery({
         queryKey: reservationKeys.service(organizationId!, venueId!, fromServiceDate, throughServiceDate),
-        queryFn: () => reservationService.getServiceReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate),
+        read: () => reservationService.getServiceReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate),
+        watch: reservationService.watchServiceReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate),
         enabled: !!organizationId && !!venueId && !!fromServiceDate && !!throughServiceDate,
-        ...(options?.live ? {refetchInterval: 30_000, placeholderData: keepPreviousData} : {}),
+        placeholderData: options?.keepPrevious ? keepPreviousData : undefined,
     });
 }
 
-/** Service bookings plus event bookings visible to the current operator. */
+type ScheduleContext = {kind: 'service'} | {kind: 'event'; eventId: string};
+
+/** Where the schedule gets its bookings from: one event, the restaurant alone, or both together. */
+function scheduleSource(
+    organizationId: string, venueId: string, from: string, through: string, context?: ScheduleContext
+): Pick<LiveSource<ScheduleReservation[]>, 'read' | 'watch'> {
+    if (context?.kind === 'event') {
+        const onTheseDays = (bookings: Reservation[]): ScheduleReservation[] => bookings.filter((item) => item.venueId === venueId &&
+            item.date.slice(0, 10) >= from && item.date.slice(0, 10) <= through);
+
+        return {
+            read: async () => onTheseDays(await reservationService.getReservationsByEvent(context.eventId, organizationId)),
+            watch: mapWatch(reservationService.watchReservationsByEvent(context.eventId, organizationId), onTheseDays),
+        };
+    }
+
+    if (context?.kind === 'service') {
+        return {
+            read: () => reservationService.getServiceReservations(organizationId, venueId, from, through),
+            watch: mapWatch(reservationService.watchServiceReservations(organizationId, venueId, from, through),
+                (bookings): ScheduleReservation[] => bookings),
+        };
+    }
+
+    return {
+        read: () => reservationService.getScheduleReservations(organizationId, venueId, from, through),
+        watch: reservationService.watchScheduleReservations(organizationId, venueId, from, through),
+    };
+}
+
+/** Service bookings plus event bookings visible to the current operator. Live: a change by anybody shows at once. */
 export function useScheduleReservations(
     organizationId: string | null | undefined, venueId: string | null | undefined,
-    fromServiceDate: string, throughServiceDate: string, options?: {refetchInterval?: number; enabled?: boolean;
-        context?: {kind: 'service'} | {kind: 'event'; eventId: string}}
+    fromServiceDate: string, throughServiceDate: string, options?: {enabled?: boolean; context?: ScheduleContext}
 ): UseQueryResult<ScheduleReservation[], FirestoreServiceError> {
     const {hidesDrafts} = useEventVisibility();
     const events = useEventsByVenue(venueId, organizationId);
     const visibleIds = new Set((events.data ?? []).map((event) => event.id));
 
-    return useQuery({
+    return useLiveQuery({
         queryKey: [...reservationKeys.schedule(organizationId!, venueId!, fromServiceDate, throughServiceDate),
             options?.context?.kind ?? 'all', options?.context?.kind === 'event' ? options.context.eventId : null],
-        queryFn: async () => {
-            if (options?.context?.kind === 'event') {
-                const events = await reservationService.getReservationsByEvent(options.context.eventId, organizationId!);
-
-                return events.filter((item) => item.venueId === venueId &&
-                    item.date.slice(0, 10) >= fromServiceDate && item.date.slice(0, 10) <= throughServiceDate);
-            }
-
-            if (options?.context?.kind === 'service') {
-                return reservationService.getServiceReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate);
-            }
-
-            return reservationService.getScheduleReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate);
-        },
+        ...scheduleSource(organizationId!, venueId!, fromServiceDate, throughServiceDate, options?.context),
         enabled: !!organizationId && !!venueId && !!fromServiceDate && !!throughServiceDate && options?.enabled !== false,
-        refetchInterval: options?.refetchInterval,
         select: (bookings) => !hidesDrafts ? bookings : bookings.filter(
             (booking) => booking.bookingType === 'service' || (events.isSuccess && visibleIds.has(booking.eventId))
         ),
@@ -110,6 +129,7 @@ export function useDeleteServiceReservation(): UseMutationResult<void, Firestore
 
 /**
  * Fetches a single reservation by ID.
+ * Live: a change by anybody shows at once.
  *
  * Returns `null` when the document does not exist.
  * Disabled when `reservationId` is `undefined` or `null`.
@@ -117,9 +137,10 @@ export function useDeleteServiceReservation(): UseMutationResult<void, Firestore
 export function useReservation(
     reservationId: string | undefined | null
 ): UseQueryResult<Reservation | null, FirestoreServiceError> {
-    const reservationQuery = useQuery<Reservation | null, FirestoreServiceError>({
+    const reservationQuery = useLiveQuery<Reservation | null>({
         queryKey: reservationKeys.detail(reservationId!),
-        queryFn: () => reservationService.getReservation(reservationId!),
+        read: () => reservationService.getReservation(reservationId!),
+        watch: reservationService.watchReservation(reservationId!),
         enabled: !!reservationId,
     });
     const eventQuery = useEvent(reservationQuery.data?.eventId);
@@ -135,6 +156,7 @@ export function useReservation(
 
 /**
  * Fetches all reservations for a given event.
+ * Live: a change by anybody shows at once.
  *
  * The `organizationId` filter is MANDATORY — the security rules gate reads on
  * `resource.data.organizationId`, so list queries must constrain it or
@@ -142,22 +164,19 @@ export function useReservation(
  *
  * Returns an empty array when no reservations are found.
  * Disabled when `eventId` or `organizationId` is `undefined` / `null`.
- *
- * `options.refetchInterval` enables polling for live views (e.g. the dashboard).
  */
 export function useReservationsByEvent(
     eventId: string | undefined | null,
-    organizationId: string | undefined | null,
-    options?: {refetchInterval?: number}
+    organizationId: string | undefined | null
 ): UseQueryResult<Reservation[], FirestoreServiceError> {
     const eventQuery = useEvent(eventId);
     const {hidesDrafts} = useEventVisibility();
 
-    return useQuery<Reservation[], FirestoreServiceError>({
+    return useLiveQuery<Reservation[]>({
         queryKey: reservationKeys.byEvent(eventId!, organizationId!),
-        queryFn: () => reservationService.getReservationsByEvent(eventId!, organizationId!),
+        read: () => reservationService.getReservationsByEvent(eventId!, organizationId!),
+        watch: reservationService.watchReservationsByEvent(eventId!, organizationId!),
         enabled: !!eventId && !!organizationId && (!hidesDrafts || eventQuery.isSuccess),
-        refetchInterval: options?.refetchInterval,
         select: (reservations) => (
             hidesDrafts && !eventQuery.data
                 ? []
@@ -202,14 +221,14 @@ function joinBookings(results: readonly {data?: Reservation[]}[]): Reservation[]
 
 /** Bookings of the given events together, as far as they are loaded. Pass only events the user may see. */
 export function useReservationsByEvents(eventIds: readonly string[], organizationId: string | undefined | null): Reservation[] {
-    return useQueries({
-        queries: eventIds.map((eventId) => ({
-            queryKey: reservationKeys.byEvent(eventId, organizationId!),
-            queryFn: () => reservationService.getReservationsByEvent(eventId, organizationId!),
-            enabled: !!organizationId,
-        })),
-        combine: joinBookings,
-    });
+    const queries = useLiveSources(eventIds.map((eventId) => ({
+        queryKey: reservationKeys.byEvent(eventId, organizationId!),
+        read: () => reservationService.getReservationsByEvent(eventId, organizationId!),
+        watch: reservationService.watchReservationsByEvent(eventId, organizationId!),
+        enabled: !!organizationId,
+    })));
+
+    return useQueries({queries, combine: joinBookings});
 }
 
 /**

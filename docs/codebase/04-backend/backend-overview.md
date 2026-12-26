@@ -24,7 +24,7 @@ Further detail is split across child documents:
 - [Firestore Architecture](firestore-architecture.md) — collections, rules, indexes, tenancy.
 - [Cloud Functions](cloud-functions.md) — Planned compute, not deployed.
 - [Service Layer](service-layer.md) — exported service functions and their collections.
-- [Background Processes](background-processes.md) — polling, PWA, scripts, deployment jobs.
+- [Background Processes](background-processes.md) — live reads, PWA, scripts, deployment jobs.
 - [Backend Error Handling](error-handling.md) — service error normalization and fail-closed rules.
 
 ## Source Code References

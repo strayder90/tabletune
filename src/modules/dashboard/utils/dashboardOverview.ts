@@ -9,8 +9,8 @@ import type {
 } from '@modules/dashboard/types';
 import {getOnFloorMapTables} from '@modules/floorEditor/utils/tableUtils';
 
-/** Poll interval (ms) for the dashboard's live overview queries */
-export const DASHBOARD_POLL_INTERVAL_MS = 30_000;
+/** How often (ms) the dashboard redraws its relative times, such as "5 min ago". The data itself is live. */
+export const DASHBOARD_TICK_MS = 30_000;
 
 function visibleAcrossLevels(tables: Table[], width: number, height: number, upper?: FloorLevelLayout) {
     if (!upper) return getOnFloorMapTables(tables, width, height);

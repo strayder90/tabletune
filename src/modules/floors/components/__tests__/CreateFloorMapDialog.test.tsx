@@ -123,6 +123,19 @@ describe('CreateFloorMapDialog', () => {
         expect(defaultProps.onSubmit).toHaveBeenLastCalledWith(expect.not.objectContaining({secondLevel: expect.anything()}));
     });
 
+    test('keeps what is being typed when a colleague saves the same floor map, and takes over the rest', () => {
+        const floorMap = createMockFloorMap();
+        const {rerender} = renderComponent({floorMap});
+
+        fireEvent.change(screen.getByDisplayValue('1200'), {target: {value: '1400'}});
+        rerender(<CreateFloorMapDialog {...defaultProps} floorMap={{...floorMap, name: 'Terrace', canvasWidth: 1000}}/>);
+        submitForm();
+        expect(defaultProps.onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({name: 'Terrace', canvasWidth: 1400}));
+
+        rerender(<CreateFloorMapDialog {...defaultProps} floorMap={{...floorMap, id: 'other', canvasWidth: 700}}/>);
+        expect(screen.getByDisplayValue('700')).toBeInTheDocument();
+    });
+
     test('shows validation errors for empty form submission', async () => {
         renderComponent();
 

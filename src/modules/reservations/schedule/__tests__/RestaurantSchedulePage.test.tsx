@@ -777,7 +777,7 @@ describe('RestaurantSchedulePage', () => {
                 serviceHours: {wednesday: [{opens: '18:00', closes: '02:00'}]}}});
             render(<ScheduleTestApp />);
             expect(mocks.schedule).toHaveBeenCalledWith('o', 'v', '2026-06-10', '2026-06-11',
-                {refetchInterval: 30_000, enabled: true, context: undefined});
+                {enabled: true, context: undefined});
         } finally {
             clock.mockRestore();
         }

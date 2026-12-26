@@ -206,7 +206,8 @@
 3. TanStack Query:
    a. Checks cache → if fresh data exists, returns immediately
    b. If stale/missing → calls Firebase SDK (Firestore)
-   c. Refreshes stale data via opt-in polling (refetchInterval); the app does not use Firestore onSnapshot listeners
+   c. For events, floor maps, tables and reservations, useLiveQuery also listens (onSnapshot) and writes changes
+      into the cache
 4. Firebase SDK → Security Rules → Firestore → returns data
 5. TanStack Query:
    a. Updates query cache

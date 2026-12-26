@@ -80,7 +80,7 @@ describe('tables shared by the restaurant and the event', () => {
         mocks.byEvent.mockReturnValue({data: [booking]});
 
         expect(renderHook(() => useEventHolds(party(30))).result.current.planned).toEqual([]);
-        expect(mocks.byEvent).toHaveBeenLastCalledWith(null, 'o', expect.anything());
+        expect(mocks.byEvent).toHaveBeenLastCalledWith(null, 'o');
         expect(renderHook(() => useEventHolds(party(2.5))).result.current).toMatchObject({bookings: [], planned: [booking]});
         expect(renderHook(() => useEventHolds(party(1.5))).result.current).toMatchObject({bookings: [booking], startsAt: Date.parse(inHours(1.5))});
         expect(renderHook(() => useEventHolds(party(-5))).result.current.bookings).toEqual([]);

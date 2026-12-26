@@ -11,7 +11,7 @@ driven by real Firestore data via the `useDashboardOverview` query chain. A venu
 Day to day is disabled, unless tonight's event is cancelled. "Live Operations Feed" stands right above LIVE STATUS. See [Which mode applies](restaurant-schedule.md#which-mode-applies). Without an active floor map, Day to day shows only a "No active floor" banner
 with a **Floors** button. A venue with neither shows a "No upcoming event" banner with an **Events** button and an empty state. Event and reservation management live on dedicated pages
 (`/operations/events`, `/operations/reservations`), not on the Dashboard. For filterable historical reporting across the
-venue see [Analytics & Reports](analytics-reports.md); the Dashboard stays the live, 30s-polling operations view.
+venue see [Analytics & Reports](analytics-reports.md); the Dashboard stays the live operations view.
 
 **Route configuration:** `src/modules/routes.tsx:57-78`
 
@@ -67,24 +67,24 @@ All venue staff who need to monitor and manage table and event operations for th
 
   ```
   useActiveVenue (venueId)
-    → useEventsByVenue(venueId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
+    → useEventsByVenue(venueId, organizationId)
     → selectActiveEvent (activeEvent | null)
     → floor map dual-path resolution:
-        legacy:  useEventFloorMap(floorMapSnapshotId)   # NOT polled — immutable guaranteed-miss snapshot
-                 → originalFloorMapId → useFloorMap(originalFloorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
-        direct:  useFloorMap(floorMapSnapshotId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
+        legacy:  useEventFloorMap(floorMapSnapshotId)   # NOT live — a snapshot never changes
+                 → originalFloorMapId → useFloorMap(originalFloorMapId)
+        direct:  useFloorMap(floorMapSnapshotId)
         floorMap = legacy result ?? direct result ?? null
         floorMapId = originalFloorMapId ?? floorMapSnapshotId
-    → useReservationsByEvent(activeEvent?.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
-    → useTablesByFloorMap(floorMapId, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})
+    → useReservationsByEvent(activeEvent?.id, activeEvent?.organizationId)
+    → useTablesByFloorMap(venueId, floorMapId)
     → useBookingGuests(activeEvent?.organizationId, reservations)
         # guests of the event's reservations → guestLookup Map for feed guest names
     → useTableStatusMap(reservations)   # derives table status from reservation docs
   ```
 
-  Every live overview source polls at `DASHBOARD_POLL_INTERVAL_MS` (30_000) — events, both `useFloorMap` paths,
-  reservations, and tables. The legacy `useEventFloorMap` snapshot query is the sole exception: it reads an
-  immutable, guaranteed-miss snapshot and is never polled.
+  Events, both `useFloorMap` paths, reservations and tables are [live reads](tanstack-query-hooks.md#live-reads-uselivequery), so a
+  change by anybody shows at once. The legacy `useEventFloorMap` snapshot query is the exception: a snapshot never
+  changes.
 
   `isLoading` is the OR of all seven sources (venue, events, both floor-map paths, reservations, tables) — legacy-path
   queries resolve fast, so they never delay the spinner. `isError` excludes the two legacy `eventFloorMaps`-chain
@@ -94,7 +94,7 @@ All venue staff who need to monitor and manage table and event operations for th
   error the dashboard shell; missing guest profiles just degrade to "Unknown" in the feed.
 
 - **Hooks:** `useDashboardActions` (logout + error state), `useDrawer` (menu drawer state), `useMemo`-cached `now`
-  date, `useDashboardOverview` (all dashboard data), plus a 30s `setInterval` tick (`useReducer` force re-render) that
+  date, `useDashboardOverview` (all dashboard data), plus a `DASHBOARD_TICK_MS` (30_000) `setInterval` tick (`useReducer` force re-render) that
   keeps feed relative times fresh — the tick is gated on `hasActiveEvent` (no interval runs without an active event)
 
 ### Outputs
@@ -358,11 +358,9 @@ All venue staff who need to monitor and manage table and event operations for th
   (2nd *rendered* — the mobile feed heading is `display:none` at `lg+`) auto-placing at r1c2 at `lg+` (right column,
   stretched beside the metrics grid), full-width after the metrics grid below `lg`
 - Data derived entirely from the existing `useDashboardOverview` result (`activeEvent`, `tables`, `statusMap`) plus a
-  direct `useReservationsByEvent(activeEvent.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS})` subscription — the
+  direct `useReservationsByEvent(activeEvent.id, activeEvent.organizationId)` subscription — the
   overview result does not expose raw reservations, so the page subscribes to the **same query key** as the overview
-  chain (TanStack dedupes — no extra network traffic). **All card inputs refresh every 30s:** every live overview
-  source polls at `DASHBOARD_POLL_INTERVAL_MS` — events, the floor map (both direct snapshot + original-map paths),
-  tables, and reservations; the legacy `useEventFloorMap` snapshot query is **not** polled (immutable snapshot).
+  chain (TanStack dedupes — no extra network traffic). All card inputs are live.
    Rows are computed by `computeLiveStatusRows` (pure util, `useMemo`-cached on
    `[activeEvent, tables, statusMap, reservationsData, floorMap]`)
 - Rows (canonical order): Current Event (event name) · Arrived Reservations (`checked_in / all event reservations` +
@@ -397,7 +395,7 @@ All venue staff who need to monitor and manage table and event operations for th
   — 16px), rendered in both content states (rows and empty placeholder)
 - **Feed construction:** newest-first sorted by the status-derived activity time (state-change statuses →
   `updatedAt`, created → `createdAt`), tie-broken by `updatedAt`, capped at **50** items — all in `buildActivityFeed`
-  (`dashboardOverview.ts`); guest names resolved via the polled `guestLookup` Map
+  (`dashboardOverview.ts`); guest names resolved via the `guestLookup` Map
 - **Rows (`ActivityRow`, one per reservation):** 32×32 rounded-square tinted icon container (tone-coded) + a
   content stack (`spacing: 0.5`): line 1 guest name (`body2` semibold, `text.primary`, ellipsis-truncated), line 2
   status label on its own line (`body2`, weight 500, `text.primary`), line 3 detail `caption` (ellipsis-truncated)
@@ -412,7 +410,7 @@ All venue staff who need to monitor and manage table and event operations for th
   (`HistoryOutlined`); each icon sits on a `0.12` alpha tinted background
 - **Pagination:** MUI `Pagination` (small, rounded, `aria-label='Activity pagination'`), **6 rows per page**
   (`PAGE_SIZE`), rendered **only when the feed exceeds 6 items**; the active page clamps to the valid range when the
-  feed shrinks between polls
+  feed shrinks
 - List semantics: `role='list'` on the rows stack, `role='listitem'` per row
 - Empty `activityItems` → centered "No recent activity" placeholder (`py: 3`)
 - **Rendered only when `hasActiveEvent` is true** (it is a grid child of `dashboard-active-grid`)
@@ -466,7 +464,7 @@ All venue staff who need to monitor and manage table and event operations for th
 8. **Activity feed:** Newest-first by status-derived activity time (state-change statuses `checked_in`/`waiting`/
    `arrived`/assigned-later → `updatedAt`, created → `createdAt`), tie-broken by `updatedAt`, capped at **50**
    (one row per reservation, current state). Tone classification per status (`checkedIn`/`confirmed`/`waiting`/
-   `muted`); guest names via the polled `guestLookup` with "Unknown" fallback; "No table assigned" (red) when the
+   `muted`); guest names via `guestLookup` with "Unknown" fallback; "No table assigned" (red) when the
    table reference is missing; paginated 6/page (hidden when ≤ 6 items, page clamped)
 9. **Display name fallback chain:** `user.name` → `user.email` (before `@`) → "Operator", first letter capitalized
 10. **Logout:** Dispatches `logoutThunk` via `handleLogout`; error alert on failure; button reflects "Logging out..."
@@ -476,9 +474,7 @@ All venue staff who need to monitor and manage table and event operations for th
     auto-placing at r1c2 (`lg+`, right column); the wrapper is **fully auto
     with no explicit `gridColumn`**, `minWidth: 0`, and `alignSelf: 'stretch'`. All six rows derive from the
     `useDashboardOverview` result + a direct
-    `useReservationsByEvent` subscription (same query key as the overview chain — deduped). **All card inputs poll at
-    30s** via `DASHBOARD_POLL_INTERVAL_MS` (events, floor map — both paths, tables, reservations); the legacy
-    `useEventFloorMap` snapshot query is excluded. Arrived Reservations numerator counts only
+    `useReservationsByEvent` subscription (same query key as the overview chain — deduped). **All card inputs are live.** Arrived Reservations numerator counts only
     `status === 'checked_in'` reservations, denominator is **ALL event reservations** (every status incl.
     `cancelled`/`no_show`/`waiting`/`completed`, no `tableId` filter); Tables Occupied counts only tables with
     `statusMap[id] === 'occupied'` (**strict — `reserved` NOT counted**), denominator is tables on the canvas

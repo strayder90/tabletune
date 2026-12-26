@@ -327,7 +327,8 @@ away from the floor view.
 8. **Check In write:** Check In calls `useUpdateReservation` → `{status: 'checked_in'}`, then navigates back to the
    plain floor route. Query invalidation re-derives table status, so the canvas stroke flips from blue (reserved) to
    orange (occupied) automatically. The modal closes only on success; a failed check-in keeps it open and shows the reason.
-   The floor refreshes every 30 seconds
+   The floor shows other people's changes at once ([live reads](tanstack-query-hooks.md#live-reads-uselivequery)). An open
+   booking form keeps the fields you typed in and takes over the others
 9. **Hidden floor-plan action:** `ReservationDetailModal` renders with `hideFloorPlanAction` — the left "view floor
    plan / assign" icon button is suppressed (the user is already on the floor)
 10. **Freeing a table:** through Edit, see [Releasing a table](restaurant-schedule.md#releasing-a-table)

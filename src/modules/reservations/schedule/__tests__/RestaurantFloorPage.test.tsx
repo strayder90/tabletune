@@ -219,11 +219,11 @@ describe('RestaurantFloorPage', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Next day'}));
         expect(screen.getByTestId('location')).toHaveTextContent('?date=2026-02-01');
         expect(mocks.query).toHaveBeenLastCalledWith('org', 'venue', '2026-02-01', '2026-02-01',
-            {refetchInterval: 30_000, context: {kind: 'service'}});
+            {context: {kind: 'service'}});
         fireEvent.click(screen.getByRole('button', {name: 'Previous day'}));
         expect(screen.getByTestId('location')).toHaveTextContent('?date=2026-01-31');
         expect(mocks.query).toHaveBeenLastCalledWith('org', 'venue', '2026-01-31', '2026-01-31',
-            {refetchInterval: 30_000, context: {kind: 'service'}});
+            {context: {kind: 'service'}});
     });
 
     test('opens a restaurant booking with the clicked free table', () => {

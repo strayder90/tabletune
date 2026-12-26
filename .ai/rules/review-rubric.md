@@ -16,7 +16,7 @@ findings that matter over many weak ones; skip rows the diff doesn't touch.
 | **Forms** | Validation on blur; Save enabled without changes; server error not in an `Alert`; title flash on close |
 | **Effects** | Listener or timer not cleaned up; wrong dependencies; state derived in an effect that could be computed |
 | **Types and style** | `any`, `object`, `@ts-ignore`, `React.FC`, `console.*`, hardcoded colours, new relative imports across folders |
-| **Tests** | See `testing-rules.md`: missing test for changed behaviour, no regression test for a fix, filler tests |
+| **Tests** | See `testing-rules.md`: missing test for changed behaviour, no regression test for a fix, user flow without the browser test it needs, filler tests |
 | **Duplication** | A shared component, hook or helper already does this |
 
 ## Severity

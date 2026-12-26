@@ -17,7 +17,7 @@ Table Tune follows a **module-per-feature** architecture with strict dependency 
 
 - **Redux** is great for client state that needs persistence (auth + venue selection survive page reload via
   localStorage) and cross-module sync
-- **TanStack Query** is purpose-built for server state — it handles caching, deduplication (2 components = 1 Firestore read), background refetching, and opt-in polling (the dashboard uses `refetchInterval`)
+- **TanStack Query** is purpose-built for server state — it handles caching, deduplication (2 components = 1 Firestore read), background refetching, and a cache that live Firestore listeners write into ([`useLiveQuery`](../pages/tanstack-query-hooks.md#live-reads-uselivequery))
 
 ## Provider Hierarchy
 

@@ -148,7 +148,7 @@ function EventAllTablesPage(): React.JSX.Element {
     const floorMapId = eventFloorMap?.originalFloorMapId ?? floorMapSnapshotId;
 
     const {data: liveTables, isLoading: tablesLoading} = useTablesByFloorMap(event?.venueId ?? '', floorMapId);
-    const {data: eventReservations} = useReservationsByEvent(eventId, event?.organizationId ?? '', {refetchInterval: 30_000});
+    const {data: eventReservations} = useReservationsByEvent(eventId, event?.organizationId ?? '');
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
     const {tables = NO_TABLES, canvasProps, hasSecondLevel, level, setLevel} = useEventZoneLayout(
         eventFloorMap?.canvasData, event?.venueId ?? '', floorMapId, floorMapData, liveTables);

@@ -23,7 +23,7 @@ layouts that are then viewed and interacted with by staff during events.
 
 - Floor maps are created at the venue level, NOT at the event level (see §2a of `floor-plan-editor.md`)
 - The editor has two modes: Edit Mode (desktop ≥1440px) and View Mode (all screen sizes)
-- All furniture and structural elements are persisted to Firestore real-time
+- All furniture and structural elements are persisted to Firestore when the editor saves, not while dragging
 
 ---
 
@@ -653,7 +653,7 @@ implementation status.
 | **Reservation Integration**                   |
 | Reservation popup on table tap                | ✅ Implemented      | `EventFloorPage` + `ReservationFormDialog` on table tap (`…/tables/:tableId/{add,details,edit}`); consistent with §Implementation Status row 3   |
 | Guest placement                               | ❌ Future (Phase 3) | Drag guest to table                                                                                                                               |
-| Real-time status updates                      | ⚠️ Partial          | Dashboard polls Firestore with `refetchInterval` (`useDashboardOverview`); no `onSnapshot` listener / floor-editor live subscription exists yet    |
+| Real-time status updates                      | ✅ Implemented      | Live reads (`useLiveQuery`): tables, floor maps, events and reservations show other people's saved changes at once  |
 
 ---
 

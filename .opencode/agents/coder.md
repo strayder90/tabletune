@@ -32,7 +32,8 @@ For past mistakes in this area, search `.ai/memory/lessons/` by keyword. Don't r
 - **Bug or finding:** confirm it is real, find the root cause, write the failing test, then fix the cause and not the
   symptom. If a finding is wrong, say why and leave the code alone.
 - **Data layer:** update type, service, hook, rules and index together, and test rules in `scripts/rules-tests/`.
-- **Tests:** only for new or changed behaviour, per `.ai/rules/testing-rules.md`.
+- **Tests:** only for new or changed behaviour, per `.ai/rules/testing-rules.md`. For a user flow, decide there whether it
+  needs a Playwright test in `e2e/`.
 
 ## Verify
 

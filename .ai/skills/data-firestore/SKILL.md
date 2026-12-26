@@ -42,7 +42,10 @@ export function useThing(id: string | undefined | null): UseQueryResult<Thing | 
 - Defaults (5 min stale, 30 min cache, one retry) are in `src/utils/react-query/queryClient.ts`.
 - A **disabled** query has `isLoading: false` and `data: undefined`. That is unresolved, not empty. Check that a read has
   settled before redirecting, clearing state or showing an empty view.
-- "Live" views poll: `DASHBOARD_POLL_INTERVAL_MS = 30_000`. There is no `onSnapshot`.
+- Data that colleagues change during service is **live**: `useLiveQuery` from `src/hooks/liveQuery.ts` takes `read` (the `get*`
+  function) and `watch` (its `watch*` twin, built on `src/services/liveReads.ts`). Both use the same query builder. Copy
+  `useTablesByFloorMap`. Never poll, and never import `onSnapshot` elsewhere: ESLint rejects it.
+- A live value can change while a form is open. Fill the form once per record and keep the fields somebody has touched.
 
 ## Tenancy
 

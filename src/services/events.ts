@@ -7,11 +7,13 @@ import {
     where,
     serverTimestamp,
 } from 'firebase/firestore';
-import type {DocumentReference} from 'firebase/firestore';
+import type {DocumentReference, Query} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {deleteEventWithContents} from '@/services/cascadeDelete';
 import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
+import {watchFormattedDocument, watchFormattedDocuments} from '@/services/liveReads';
+import type {Watch} from '@/services/liveReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {getDoc} from '@/services/timedReads';
 import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
@@ -24,6 +26,14 @@ function eventDocRef(eventId: string): DocumentReference {
     return doc(db, COLLECTION_NAME, eventId);
 }
 
+function venueEventsQuery(venueId: string, organizationId: string): Query {
+    return query(
+        collection(db, COLLECTION_NAME),
+        where('organizationId', '==', organizationId),
+        where('venueId', '==', venueId)
+    );
+}
+
 /**
  * Retrieves a single event document by ID.
  *
@@ -31,6 +41,11 @@ function eventDocRef(eventId: string): DocumentReference {
  */
 export async function getEvent(eventId: string): Promise<Event | null> {
     return readFormattedDocument<Event>(() => eventDocRef(eventId), `Failed to get event ${eventId}`);
+}
+
+/** Follows what `getEvent` reads. */
+export function watchEvent(eventId: string): Watch<Event | null> {
+    return watchFormattedDocument<Event>(() => eventDocRef(eventId), `Failed to follow event ${eventId}`);
 }
 
 /**
@@ -43,11 +58,12 @@ export async function getEvent(eventId: string): Promise<Event | null> {
  * Returns an empty array when no events are found.
  */
 export async function getEventsByVenue(venueId: string, organizationId: string): Promise<Event[]> {
-    return readFormattedDocuments<Event>(() => query(
-            collection(db, COLLECTION_NAME),
-            where('organizationId', '==', organizationId),
-            where('venueId', '==', venueId)
-        ), `Failed to get events for venue ${venueId}`);
+    return readFormattedDocuments<Event>(() => venueEventsQuery(venueId, organizationId), `Failed to get events for venue ${venueId}`);
+}
+
+/** Follows what `getEventsByVenue` reads. */
+export function watchEventsByVenue(venueId: string, organizationId: string): Watch<Event[]> {
+    return watchFormattedDocuments<Event>(() => venueEventsQuery(venueId, organizationId), `Failed to follow events for venue ${venueId}`);
 }
 
 /**

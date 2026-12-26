@@ -19,7 +19,6 @@ import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
 import EventFloorPreview from '@modules/dashboard/components/EventFloorPreview';
 import type {DashboardMetricCard} from '@modules/dashboard/types';
 import {ACTIVE_RESERVATION_STATUSES} from '@modules/dashboard/utils/dashboardOverview';
-import {DASHBOARD_POLL_INTERVAL_MS} from '@modules/dashboard/utils/dashboardOverview';
 import {deriveTableStatusMap} from '@modules/floorEditor/utils/tableUtils';
 
 function RestaurantDashboard() {
@@ -27,7 +26,7 @@ function RestaurantDashboard() {
     const {id, organizationId} = useActiveVenue();
     const venue = useVenue(id);
     const floor = useActiveFloorMap(id, organizationId);
-    const tables = useTablesByFloorMap(id, floor.data?.id, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS});
+    const tables = useTablesByFloorMap(id, floor.data?.id);
     const {hasCapability, can} = usePermissionGate();
     const {activeEvent, now} = useReservationMode();
     const {bookings: eventBookings} = useEventHolds(activeEvent);
@@ -36,7 +35,7 @@ function RestaurantDashboard() {
     const date = getCurrentWorkDate(venue.data, now);
 
     // Guests from the evening before can still sit at their table.
-    const reservations = useScheduleReservations(organizationId, id, addLocalDays(date, -1), date, {refetchInterval: DASHBOARD_POLL_INTERVAL_MS, context: {kind: 'service'}});
+    const reservations = useScheduleReservations(organizationId, id, addLocalDays(date, -1), date, {context: {kind: 'service'}});
     const data = (reservations.data ?? []).filter((item) => item.bookingType === 'service' && item.serviceDate === date);
     const keptNow = useServiceHolds(reservations.data);
     const active = data.filter((item) => ACTIVE_RESERVATION_STATUSES.includes(item.status));
