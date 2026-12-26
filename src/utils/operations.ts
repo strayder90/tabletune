@@ -1,6 +1,6 @@
 import type {Event, Reservation, ReservationStatus, ScheduleReservation, ServiceReservation, Venue} from '@/types/firestore';
 import {
-    addLocalDays, getServiceDayWindow, getServicePeriods, getVenueServiceDate, getVenueToday, instantToVenueParts, resolveVenueTimeZone,
+    addLocalDays, getCurrentWorkDate, getServiceDayWindow, getServicePeriods, getVenueServiceDate, getVenueToday, instantToVenueParts, resolveVenueTimeZone,
     venueLocalToInstant,
 } from '@/utils/venue-time';
 
@@ -211,6 +211,12 @@ export function getEventPhase(event: EventTimes, venue: VenueHours, now: number)
     if (!window || now >= window.end) return 'past';
 
     return now < window.start ? 'upcoming' : 'live';
+}
+
+/** Whether an event belongs to the working day the venue is in now: it is running, or starts that day or in the night after it. */
+export function isEventOnWorkDay(event: EventTimes, venue: VenueHours, now: number): boolean {
+    return getEventPhase(event, venue, now) === 'live' ||
+        [event.startDate.slice(0, 10), getEventNight(event, venue)].includes(getCurrentWorkDate(venue, now));
 }
 
 /** The confirmed event that is running now, otherwise the next one. */

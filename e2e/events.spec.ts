@@ -136,3 +136,21 @@ test('an event uses the room as it is now, so a table added later can be booked 
     await expect(page.getByTestId('table-count-total')).toContainText('2');
     await expect(page.getByTestId('table-count-available')).toContainText('2');
 });
+
+test('the overview offers the event beside the day to day only on the day of the event', async ({page, restaurant}) => {
+    const dayToDay = page.getByTestId('restaurant-dashboard');
+    const eventButton = page.getByRole('button', {name: 'Event', exact: true});
+
+    await restaurant.addEvent({name: 'Tomorrow jazz', startsIn: 24});
+    await signIn(page, restaurant);
+    await expect(dayToDay).toBeVisible();
+    await expect(eventButton).toHaveCount(0);
+
+    // A colleague confirms an event for tonight.
+    await restaurant.addEvent({name: 'Tonight opera', startsIn: 3});
+    await eventButton.click();
+    await expect(dayToDay).toHaveCount(0);
+    const date = new Date(`${restaurant.today}T12:00:00Z`).toLocaleDateString('en-US', {month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'});
+
+    await expect(page.getByTestId('dashboard-header-row').getByText(`Tonight opera${date}`)).toBeVisible();
+});

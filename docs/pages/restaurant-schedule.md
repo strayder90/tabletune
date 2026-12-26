@@ -112,6 +112,8 @@ event without a usable end (older events were all saved with 23:59) ends when th
 
 **Tabs.** The dashboard, the Scheduler and the Reservations page show **Day to day** and **Event** (`OperationsTabs`) when the
 venue has `dayToDayBusiness` on and a running or upcoming event. Otherwise there are no tabs, only the half that exists.
+The dashboard is about today only, so it shows the tabs just on the working day of the event (`isEventOnWorkDay`) and Day to day on
+all others. The Scheduler and Reservations also plan ahead: their Event tab is the way to the bookings of a later event.
 
 | Moment | Selected tab |
 |---|---|
@@ -262,7 +264,7 @@ about the selected day, which ignore the grid's status filter:
   arrivals by hour, the next arrival, busiest hour, largest and average party, guests without a table, an event's wait
   list, and reservation tags.
 - **Reservations** (`ScheduleReservationsDialog`): every reservation by arrival time, filtered by status or by guest name
-  through a search icon that slides open (`ExpandingSearch`) and retracts, cleared, on a click elsewhere. The dialog keeps
+  through a search icon that slides open into a field (`ExpandingSearch`) and comes back, with the search cleared, on a click elsewhere or Escape. The dialog keeps
   its size while filtering. A row opens the reservation details over the list.
 
 Assignment hides Today and

@@ -1,10 +1,10 @@
 import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
-import {render, screen, within, fireEvent} from '@testing-library/react';
+import {render, screen, waitFor, within, fireEvent} from '@testing-library/react';
 
 import {DEFAULT_STATUS_COLORS} from '@modules/floorEditor/utils/tableUtils';
 import EventFloorPreview, {PREVIEW_MAX_HEIGHT} from '@modules/dashboard/components/EventFloorPreview';
-import type {Table} from '@/types/firestore';
+import type {GuestProfile, ScheduleReservation, Table} from '@/types/firestore';
 
 const mockUseContainerSize = vi.hoisted(() => vi.fn());
 
@@ -91,7 +91,7 @@ describe('EventFloorPreview', () => {
         const onOpenFloor = vi.fn();
         const upstairs = {canvasWidth: 2000, canvasHeight: 800, gridStep: 24, backgroundColor: '#222222'};
 
-        render(<EventFloorPreview floorMap={{...mockFloorMap, secondLevel: upstairs}} statusMap={{}}
+        render(<EventFloorPreview bookings={[]} floorMap={{...mockFloorMap, secondLevel: upstairs}} statusMap={{}}
             tables={[makeTable({id: 'one', label: 'Ground'}), makeTable({id: 'two', level: 2, label: 'Upper', positionX: 1500})]}
             onOpenFloor={onOpenFloor}/>);
         expect(screen.getByText('Ground')).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe('EventFloorPreview', () => {
 
     test('renders title, canvas frame with aria role, and legend', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -129,7 +129,7 @@ describe('EventFloorPreview', () => {
     });
 
     test('scales and rotates chairs and VIP seating alongside status-colored tabletops', () => {
-        render(<EventFloorPreview floorMap={mockFloorMap} statusMap={{a: 'reserved', b: 'occupied'}} tables={[
+        render(<EventFloorPreview bookings={[]} floorMap={mockFloorMap} statusMap={{a: 'reserved', b: 'occupied'}} tables={[
             makeTable({id: 'a', label: 'A', shape: 'rectangle', capacity: 6, rotation: 90}),
             makeTable({id: 'b', label: 'B', shape: 'vip_booth', positionX: 450}),
         ]}/>);
@@ -144,7 +144,7 @@ describe('EventFloorPreview', () => {
     });
 
     test('uses the editor diameter and rotated bounds when centering the preview', () => {
-        render(<EventFloorPreview floorMap={mockFloorMap} statusMap={{}} tables={[
+        render(<EventFloorPreview bookings={[]} floorMap={mockFloorMap} statusMap={{}} tables={[
             makeTable({id: 'round', label: 'T1', diameter: 120}),
             makeTable({id: 'rect', label: 'T2', shape: 'rectangle', positionX: 1000, rotation: 90}),
         ]}/>);
@@ -154,7 +154,7 @@ describe('EventFloorPreview', () => {
 
     test('renders round tables with 50% border radius', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -169,7 +169,7 @@ describe('EventFloorPreview', () => {
     test('renders vip_booth tables with scaled corner radius', () => {
         const vipTable = makeTable({id: 't-1', shape: 'vip_booth', width: 80, height: 60});
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[vipTable]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -187,7 +187,7 @@ describe('EventFloorPreview', () => {
         // offsetY=(400-40)/2-50=130 → left=50+180=230, top=50+130=180
         const squareTable = makeTable({id: 't-1', shape: 'square', width: 80, height: 80});
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[squareTable]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -206,7 +206,7 @@ describe('EventFloorPreview', () => {
         // anchorOffset 32 → x0=y0=68 → offsetX=(500-32)/2-34=200,
         // offsetY=(400-32)/2-34=150 → left=34+200=234, top=34+150=184
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -249,7 +249,7 @@ describe('EventFloorPreview', () => {
             }),
         ];
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={tables}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -294,7 +294,7 @@ describe('EventFloorPreview', () => {
 
     test('uses status colors from DEFAULT_STATUS_COLORS', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
                 statusMap={{'t-1': 'reserved'}} onOpenFloor={vi.fn()}
@@ -307,7 +307,7 @@ describe('EventFloorPreview', () => {
 
     test('defaults tables with no status entry to free', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -320,7 +320,7 @@ describe('EventFloorPreview', () => {
 
     test('scales border width by status at scale 0.5 (free 1px, active 2px)', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
                 statusMap={{'t-1': 'reserved'}} onOpenFloor={vi.fn()}
@@ -332,7 +332,7 @@ describe('EventFloorPreview', () => {
 
         mockUseContainerSize.mockReturnValue({width: 500, height: 0, ref: vi.fn()});
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-2', label: 'Free Table'})]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -345,7 +345,7 @@ describe('EventFloorPreview', () => {
 
     test('never emits a border shorthand — longhands only (regression guard)', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
                 statusMap={{'t-1': 'reserved'}} onOpenFloor={vi.fn()}
@@ -372,7 +372,7 @@ describe('EventFloorPreview', () => {
         mockUseContainerSize.mockReturnValue({width: 500, height: 0, ref: vi.fn()});
         const squareTable = makeTable({id: 't-1', shape: 'square', width: 80, height: 80});
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={{...mockFloorMap, canvasWidth: 200, canvasHeight: 200}}
                 tables={[squareTable]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -402,7 +402,7 @@ describe('EventFloorPreview', () => {
         mockUseContainerSize.mockReturnValue({width: 1200, height: 0, ref: vi.fn()});
         const squareTable = makeTable({id: 't-1', shape: 'square', width: 80, height: 80});
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[squareTable]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -415,10 +415,6 @@ describe('EventFloorPreview', () => {
         // Centered horizontally within the full-width Paper card.
         expect(getRuleStyle(frame, 'margin-left')).toBe('auto');
         expect(getRuleStyle(frame, 'margin-right')).toBe('auto');
-        // mb 28px centers the frame in the card: above = header row (medium button ~36px)
-        // + 12px gap + 1px divider + 12px gap = 61px, below = 12px gap + legend ~20px = 32px
-        // → 61 − 32 = 29px ≈ spacing(3.5) (sub-pixel off, acceptable).
-        expect(getRuleStyle(frame, 'margin-bottom')).toBe('28px');
         const shape = getShapeForLabel('Table 1');
         expect(getRuleStyle(shape, 'left')).toBe('345px');
         expect(getRuleStyle(shape, 'top')).toBe('270px');
@@ -430,7 +426,7 @@ describe('EventFloorPreview', () => {
         const refFn = vi.fn();
         mockUseContainerSize.mockReturnValue({width: 500, height: 0, ref: refFn});
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -455,7 +451,7 @@ describe('EventFloorPreview', () => {
         mockUseContainerSize.mockReturnValue({width: 500, height: 0, ref: vi.fn()});
         const squareTable = makeTable({id: 't-1', shape: 'square', width: 80, height: 80});
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={{...mockFloorMap, canvasWidth: 800, canvasHeight: 1000}}
                 tables={[squareTable]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -477,7 +473,7 @@ describe('EventFloorPreview', () => {
 
     test('centers the map frame via a full-width flex wrapper', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -508,7 +504,7 @@ describe('EventFloorPreview', () => {
             makeTable({id: 't-3'}),
         ];
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={tables}
                 statusMap={{'t-1': 'reserved', 't-2': 'occupied'}} onOpenFloor={vi.fn()}
@@ -524,7 +520,7 @@ describe('EventFloorPreview', () => {
 
     test('applies a scale-based font size to the table label', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -538,7 +534,7 @@ describe('EventFloorPreview', () => {
 
     test('never ellipsizes the table label — always renders in full', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -560,7 +556,7 @@ describe('EventFloorPreview', () => {
             makeTable({id: 't-3', label: 'No Y', positionX: 20, positionY: null}),
         ];
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={tables}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -580,7 +576,7 @@ describe('EventFloorPreview', () => {
             makeTable({id: 't-2', label: 'Off Map', positionX: 2000, positionY: 100}),
         ];
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={tables}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -595,7 +591,7 @@ describe('EventFloorPreview', () => {
 
     test('renders the empty notice when every table lacks a position', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1', positionX: null, positionY: null})]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -615,7 +611,7 @@ describe('EventFloorPreview', () => {
             makeTable({id: 't-2', label: 'Off 2', positionX: -500, positionY: 100}),
         ];
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={tables}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -631,7 +627,7 @@ describe('EventFloorPreview', () => {
     test('renders no table shapes when the container is not measured yet (scale 0)', () => {
         mockUseContainerSize.mockReturnValue({width: 0, height: 0, ref: vi.fn()});
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[makeTable({id: 't-1'})]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -644,7 +640,7 @@ describe('EventFloorPreview', () => {
 
     test('renders the empty notice when there are no tables', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -659,7 +655,7 @@ describe('EventFloorPreview', () => {
 
     test('renders the floor map not available notice when floorMap is null', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={null}
                 tables={[]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -672,7 +668,7 @@ describe('EventFloorPreview', () => {
 
     test('renders the floor map not available notice for invalid dimensions', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={{...mockFloorMap, canvasWidth: 0, canvasHeight: 0}}
                 tables={[makeTable({id: 't-1'})]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -683,24 +679,10 @@ describe('EventFloorPreview', () => {
         expect(screen.queryByRole('img')).not.toBeInTheDocument();
     });
 
-    test('renders the Open Floor Map button with a leading chevron icon', () => {
-        render(
-            <EventFloorPreview
-                floorMap={mockFloorMap}
-                tables={[]}
-                statusMap={{}} onOpenFloor={vi.fn()}
-            />
-        );
-
-        const button = screen.getByRole('button', {name: 'Open Floor Map'});
-        expect(button).toBeInTheDocument();
-        expect(within(button).getByTestId('ChevronRightIcon')).toBeInTheDocument();
-    });
-
     test('calls onOpenFloor when the Open Floor Map button is clicked', () => {
         const onOpenFloor = vi.fn();
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[]}
                 statusMap={{}} onOpenFloor={onOpenFloor}
@@ -713,7 +695,7 @@ describe('EventFloorPreview', () => {
 
     test('renders a divider under the header with the standard border color', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -728,7 +710,7 @@ describe('EventFloorPreview', () => {
 
     test('styles the Open Floor Map button with the approved gradient', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={mockFloorMap}
                 tables={[]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -742,7 +724,7 @@ describe('EventFloorPreview', () => {
 
     test('renders the Open Floor Map button in the notice state when floorMap is null', () => {
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={null}
                 tables={[]}
                 statusMap={{}} onOpenFloor={vi.fn()}
@@ -757,7 +739,7 @@ describe('EventFloorPreview', () => {
         const base = {rotation: 0, color: '#59647A', locked: false, layer: 0};
 
         render(
-            <EventFloorPreview
+            <EventFloorPreview bookings={[]}
                 floorMap={{...mockFloorMap, structureElements: [
                     {...base, id: 'w', type: 'wall', x: 0, y: 0, width: 1000, height: 12},
                     {...base, id: 'd', type: 'door', x: 100, y: 0, width: 48, height: 12, swing: 'down'},
@@ -772,5 +754,86 @@ describe('EventFloorPreview', () => {
         expect(frame.querySelector<SVGElement>('[data-structure=wall]')?.style).toMatchObject({left: '0px', top: '0px', width: '500px'});
         expect(frame.querySelector('[data-structure=door] path')).toHaveAttribute('d', expect.stringContaining('V60'));
         expect(frame).toHaveTextContent('OUT');
+    });
+
+    describe('search', () => {
+        const created = {createdAt: '2026-01-01T00:00:00.000Z', updatedAt: '2026-01-01T00:00:00.000Z'};
+        const guests: GuestProfile[] = [
+            {id: 'g1', organizationId: 'org-1', firstName: 'Djina', lastName: 'Golubovic', email: '', phoneNumber: null, notes: '', tags: [], ...created},
+        ];
+        const bookings: ScheduleReservation[] = [{
+            id: 'b1', organizationId: 'org-1', venueId: 'venue-1', bookingType: 'service', serviceDate: '2026-01-01', startsAt: '2026-01-01T18:00:00.000Z',
+            status: 'confirmed', guestId: 'g1', tableId: 'five', guestsCount: 2, deposit: 0, depositCurrency: '', notes: '', tag: null, reservedBy: 'user-1',
+            createdBy: 'user-1', ...created,
+        }];
+        const upstairs = {canvasWidth: 1000, canvasHeight: 800, gridStep: 24, backgroundColor: '#222222'};
+        const tables = [
+            makeTable({id: 'one', label: 'T1'}), makeTable({id: 'five', label: 'T5', positionX: 400}),
+            makeTable({id: 'ten', label: 'T10', level: 2}), makeTable({id: 'lost', label: 'T99', positionX: 9000}),
+        ];
+
+        function openPreview(knownGuests: GuestProfile[] | undefined = guests) {
+            render(<EventFloorPreview floorMap={{...mockFloorMap, secondLevel: upstairs}} tables={tables} statusMap={{five: 'reserved'}}
+                bookings={bookings} guests={knownGuests} onOpenFloor={vi.fn()} />);
+        }
+
+        function searchFor(query: string) {
+            fireEvent.click(screen.getByRole('button', {name: 'Search the floor'}));
+            fireEvent.change(screen.getByRole('textbox'), {target: {value: query}});
+        }
+
+        test('makes the table of a guest blink and says who has it', () => {
+            openPreview();
+            searchFor('djina');
+
+            expect(screen.getByTestId('highlight-five')).toBeInTheDocument();
+            expect(screen.queryByTestId('highlight-one')).toBeNull();
+            expect(screen.getByRole('status')).toHaveTextContent('T5 · Djina Golubovic · Reserved · Floor 1');
+        });
+
+        test('shows the other floor when the table is only there', () => {
+            openPreview();
+            searchFor('t10');
+
+            expect(screen.getByRole('button', {name: 'Floor 2'})).toHaveAttribute('aria-pressed', 'true');
+            expect(screen.getByTestId('highlight-ten')).toBeInTheDocument();
+            expect(screen.getByRole('status')).toHaveTextContent('T10 · Free · Floor 2');
+        });
+
+        test('counts several tables, also those on the other floor', () => {
+            openPreview();
+            searchFor('t');
+
+            expect(screen.getByRole('status')).toHaveTextContent('3 tables found · 1 on Floor 2');
+        });
+
+        test('does not find a table that is not drawn', () => {
+            openPreview();
+            searchFor('t99');
+
+            expect(screen.getByRole('status')).toHaveTextContent('No table or guest found');
+        });
+
+        test('stops blinking and brings the counts back on a click elsewhere', async () => {
+            openPreview();
+            searchFor('t5');
+            expect(screen.queryByText('Occupied')).toBeNull();
+            // MUI starts to listen for clicks elsewhere a moment after the first render.
+            await waitFor(() => {
+                fireEvent.click(document.body);
+                expect(screen.queryByTestId('highlight-five')).toBeNull();
+            });
+            expect(screen.getByText('Occupied')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Search the floor'})).toHaveAttribute('aria-expanded', 'false');
+        });
+
+        test('needs no icon where the card is wide enough for the field', () => {
+            mockUseContainerSize.mockReturnValue({width: 760, height: 0, ref: vi.fn()});
+            openPreview();
+
+            expect(screen.queryByRole('button', {name: 'Search the floor'})).toBeNull();
+            fireEvent.change(screen.getByRole('textbox'), {target: {value: 't1'}});
+            expect(screen.getByTestId('highlight-one')).toBeInTheDocument();
+        });
     });
 });

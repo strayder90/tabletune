@@ -1,6 +1,6 @@
 import React, {useMemo} from 'react';
 import {Box, Typography} from '@mui/material';
-import type {SxProps, Theme} from '@mui/material';
+import {alpha, type SxProps, type Theme} from '@mui/material/styles';
 
 import StructurePreview from '@modules/floorEditor/components/StructurePreview';
 import {DecorThumbnail} from '@modules/floorEditor/components/DecorArtwork';
@@ -10,6 +10,7 @@ import {isAreaType} from '@/utils/floorAreas';
 import {
     CHAIR_SURFACE,
     DEFAULT_STATUS_COLORS,
+    HIGHLIGHT_BLINK,
     TABLE_SURFACE,
     getTableSeats,
     getCornerRadius,
@@ -19,6 +20,9 @@ import {
 } from '@modules/floorEditor/utils/tableUtils';
 import type {FloorMap, Table, TableStatus} from '@/types/firestore';
 import {floorOrder} from '@/utils/floorOrder';
+
+/** How far the highlight sticks out around a table. */
+const HIGHLIGHT_REACH = 5;
 
 const ALL_FREE: Record<string, TableStatus> = {};
 
@@ -31,11 +35,13 @@ interface FloorDrawingProps {
     scale: number;
     /** False for a thumbnail, where text would not be readable. */
     showLabels?: boolean;
+    /** Tables that blink red, like a found table on the interactive floor. */
+    highlightedTableIds?: string[];
     sx?: SxProps<Theme>;
 }
 
 /** A still picture of a floor in plain HTML, for places that don't need the interactive canvas. */
-function FloorDrawing({floorMap, tables, statusMap = ALL_FREE, scale, showLabels = true, sx = {}}: FloorDrawingProps) {
+function FloorDrawing({floorMap, tables, statusMap = ALL_FREE, scale, showLabels = true, highlightedTableIds, sx = {}}: FloorDrawingProps) {
     const {canvasWidth, canvasHeight} = floorMap;
     const boxHeight = canvasHeight * scale;
     const structures = floorMap.structureElements;
@@ -242,8 +248,24 @@ function FloorDrawing({floorMap, tables, statusMap = ALL_FREE, scale, showLabels
                                 px: showLabels ? 0.5 : 0,
                             }}
                         >
+                            {highlightedTableIds?.includes(table.id) && <Box
+                                data-testid={`highlight-${table.id}`}
+                                sx={({palette}) => ({
+                                    position: 'absolute',
+                                    inset: `${-HIGHLIGHT_REACH - table.borderWidth}px`,
+                                    border: '2px solid',
+                                    borderColor: 'error.light',
+                                    borderRadius: table.borderRadius === '50%' ? '50%' : `calc(${table.borderRadius} + ${HIGHLIGHT_REACH}px)`,
+                                    bgcolor: alpha(palette.error.light, 0.5),
+                                    boxShadow: `0 0 12px ${palette.error.light}`,
+                                    '@keyframes tableBlink': {to: {opacity: HIGHLIGHT_BLINK.lowOpacity}},
+                                    animation: `tableBlink ${HIGHLIGHT_BLINK.seconds}s ease-in-out infinite alternate`,
+                                    '@media (prefers-reduced-motion: reduce)': {animation: 'none'},
+                                })}
+                            />}
                             {showLabels && <Typography
                                 sx={{
+                                    position: 'relative',
                                     color: table.colors.text,
                                     fontWeight: 600,
                                     fontSize: `${Math.max(8, TABLE_SURFACE.labelSize * scale)}px`,

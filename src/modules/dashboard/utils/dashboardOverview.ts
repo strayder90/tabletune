@@ -12,7 +12,8 @@ import {getOnFloorMapTables} from '@modules/floorEditor/utils/tableUtils';
 /** How often (ms) the dashboard redraws its relative times, such as "5 min ago". The data itself is live. */
 export const DASHBOARD_TICK_MS = 30_000;
 
-function visibleAcrossLevels(tables: Table[], width: number, height: number, upper?: FloorLevelLayout) {
+/** The tables that are drawn, on both floors of a map with two. */
+export function visibleAcrossLevels(tables: Table[], width: number, height: number, upper?: FloorLevelLayout) {
     if (!upper) return getOnFloorMapTables(tables, width, height);
 
     return [...getOnFloorMapTables(tablesAtLevel(tables, 1), width, height),

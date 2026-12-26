@@ -4,7 +4,7 @@ import {openEveryDay} from '@/testing/eventTimes';
 import type {Event, Reservation, ServiceReservation} from '@/types/firestore';
 import {
     describeEventHours, describeService, findEventHoursProblem, getBookingArrival, getEventPhase, getEventWindow, getServicePhase, getTableRelease,
-    hasOpenedSince, selectCancelledEvent, selectCurrentEvent, selectTableEvent, getEventNight, getEventStartDate, suggestEventEndTime,
+    hasOpenedSince, isEventOnWorkDay, selectCancelledEvent, selectCurrentEvent, selectTableEvent, getEventNight, getEventStartDate, suggestEventEndTime,
 } from '@/utils/operations';
 
 const venue = {dayToDayBusiness: true, timeZone: 'UTC', serviceHours: openEveryDay('08:00', '16:00')};
@@ -215,6 +215,24 @@ describe('the current event', () => {
         expect(calledOff([cancelled], '2026-06-11T04:00')).toBeNull();
         expect(calledOff([cancelled, {...tonight, id: 'other'}], '2026-06-10T12:00')).toBeNull();
         expect(calledOff([tonight], '2026-06-10T12:00')).toBeNull();
+    });
+});
+
+describe('an event of the working day', () => {
+    const club = {...venue, serviceHours: openEveryDay('18:00', '04:00')};
+    const afterMidnight = {startDate: '2026-06-11T00:30:00', endDate: '2026-06-11T03:00:00'};
+
+    test.each([
+        ['later the same day', party, venue, '2026-06-10T12:00', true],
+        ['the day before', party, venue, '2026-06-09T22:00', false],
+        ['in the early hours, while the evening before still goes on', party, club, '2026-06-10T02:00', false],
+        ['in the early hours, once the evening before is over', party, club, '2026-06-10T04:30', true],
+        ['still running the next morning', {...party, endDate: '2026-06-11T10:00:00'}, venue, '2026-06-11T09:00', true],
+        ['over', party, venue, '2026-06-11T12:00', false],
+        ['after midnight, seen from the evening before', afterMidnight, venue, '2026-06-10T20:00', true],
+        ['after midnight, seen just before it starts', afterMidnight, venue, '2026-06-11T00:10', true],
+    ])('%s', (_, event, hours, now, expected) => {
+        expect(isEventOnWorkDay(event, hours, at(now))).toBe(expected);
     });
 });
 

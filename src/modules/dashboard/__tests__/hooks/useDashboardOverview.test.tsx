@@ -199,7 +199,7 @@ describe('useDashboardOverview', () => {
         expect(result.current.isError).toBe(false);
         expect(result.current.metrics.map((m) => m.value)).toEqual(['0', '0', '0%', '0']);
         // No active event → guests query receives undefined orgId and self-disables
-        expect(mockUseBookingGuests).toHaveBeenCalledWith(undefined, []);
+        expect(mockUseBookingGuests).toHaveBeenCalledWith(undefined, mockDayToDayHolds);
     });
 
     test('ORs loading across the venue and every query', () => {
@@ -250,7 +250,7 @@ describe('useDashboardOverview', () => {
 
         expect(result.current.activeEvent).toBeNull();
         expect(mockUseReservationsByEvent).toHaveBeenCalledWith(undefined, undefined);
-        expect(mockUseBookingGuests).toHaveBeenCalledWith(undefined, []);
+        expect(mockUseBookingGuests).toHaveBeenCalledWith(undefined, mockDayToDayHolds);
         expect(result.current.isLoading).toBe(false);
     });
 
@@ -297,7 +297,7 @@ describe('useDashboardOverview', () => {
         expect(mockUseReservationsByEvent).toHaveBeenCalledWith('evt-1', 'org-1');
         expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('venue-1', 'map-orig');
         expect(mockUseTableStatusMap).toHaveBeenCalledWith(expect.any(Array), mockDayToDayHolds);
-        expect(mockUseBookingGuests).toHaveBeenCalledWith('org-1', mockUseReservationsByEvent.mock.results.at(-1)?.value.data);
+        expect(mockUseBookingGuests).toHaveBeenCalledWith('org-1', [...mockUseReservationsByEvent.mock.results.at(-1)?.value.data, ...mockDayToDayHolds]);
 
         const metricById = new Map(result.current.metrics.map((m) => [m.id, m.value]));
         expect(metricById.get('metric-reservations')).toBe('2');
@@ -413,6 +413,19 @@ describe('useDashboardOverview', () => {
 
             expect(result.current.operations).toMatchObject({tab: 'event', isDayClosed: true});
             expect(result.current.activeEvent?.id).toBe('evt-1');
+        });
+
+        test.each([
+            ['during working hours', '16:00'],
+            ['after working hours', '11:00'],
+        ])('leaves out an event of another day %s, also when it was picked elsewhere', (_, closes) => {
+            mockUseActiveVenue.mockReturnValue(venue(closes));
+            mockUseEventsByVenue.mockReturnValue(query([{...activeEvent, ...eventTimes(33)}]));
+            mockUseAppSelector.mockReturnValue({phase: `venue-1:${closes === '16:00' ? 'day' : 'event'}`, tab: 'event'});
+            const {result} = renderHook(() => useDashboardOverview());
+
+            expect(result.current.operations).toMatchObject({tab: 'day', showTabs: false, isDayClosed: false});
+            expect(result.current.activeEvent).toBeNull();
         });
 
         test('stays on the day to day when tonight is cancelled, even with the next event picked elsewhere', () => {

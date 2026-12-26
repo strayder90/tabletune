@@ -7,8 +7,10 @@
 Main operations overview hub for venue staff. Shows the live operations of the event or of the restaurant at a glance — key metrics
 (reservations, guests, occupancy, VIP tables), a read-only scaled floor preview, and a recent-activity feed — all
 driven by real Firestore data via the `useDashboardOverview` query chain. A venue that is both has the tabs
-**Day to day** (`RestaurantDashboard`) and **Event** under the header, and the clock selects the right one; after closing time
-Day to day is disabled, unless tonight's event is cancelled. "Live Operations Feed" stands right above LIVE STATUS. See [Which mode applies](restaurant-schedule.md#which-mode-applies). Without an active floor map, Day to day shows only a "No active floor" banner
+**Day to day** (`RestaurantDashboard`) and **Event** under the header, but only on the working day of an event (`isEventOnWorkDay`: it
+runs now, or starts that day or in the night after it). The clock selects the right one; after closing time Day to day is
+disabled, unless tonight's event is cancelled. On any other day there are no tabs and Day to day stays, also after closing time. The
+name of the event stands under the title, with the date it starts to the right of it. "Live Operations Feed" stands right above LIVE STATUS. See [Which mode applies](restaurant-schedule.md#which-mode-applies). Without an active floor map, Day to day shows only a "No active floor" banner
 with a **Floors** button. A venue with neither shows a "No upcoming event" banner with an **Events** button and an empty state. Event and reservation management live on dedicated pages
 (`/operations/events`, `/operations/reservations`), not on the Dashboard. For filterable historical reporting across the
 venue see [Analytics & Reports](analytics-reports.md); the Dashboard stays the live operations view.
@@ -290,16 +292,23 @@ All venue staff who need to monitor and manage table and event operations for th
   a table stays occupied once a guest arrives regardless of Firestore document order. Waiting counts as reserved,
   keeping the preview consistent with the feed's tone accents. Tables with no active reservation are omitted from
   the map and render as `free`.
-- Layout: `Paper` card (`borderRadius: 2.5`, `backgroundSurface`, `borderPrimary` border) with a header row —
-  "Floor Preview" title (`subtitle1`, semibold, truncated with ellipsis) on the **left** and an "Open Floor Map"
-  contained button on the **right** (Add-Venue gradient style — `linear-gradient(135deg, #5B8CFF, #7C5CFC)`,
-  `ChevronRight` `startIcon` on the left of the text) — followed by a `<Divider>` (`borderColor:
-  'rgba(255, 255, 255, 0.08)'`) under the header. The header is **unconditional**: it renders even when there is no
-  floor map / the notice state shows. Clicking "Open Floor Map" calls `onOpenFloor` (wired by Dashboard to
-  `handleOpenEventFloor(activeEvent.id)`) → `navigate('/operations/events/:eventId/floors/:floorId')`. Below the header sit the map box
-  (`role='img'`, `aria-label="Floor preview: {name}"`) and a legend row. The card fills its grid cell — the left
-  column at lg+ (~789px wide, 2fr) — not the full section width; only the map box is content-sized and centered
-  within it
+- **Layout:** a card with a header (`FloorPreviewHeader`), a divider, the map box (`role='img'`,
+  `aria-label="Floor preview: {name}"`) and the legend. The header also shows when there is no floor map. It follows the
+  width of the card, not of the window (`WIDE_HEADER_MIN_WIDTH`, 740px):
+  - **Wide:** one row with the title, an open search field, Floor 1 / Floor 2 and **Open Floor Map** with its text.
+  - **Narrow (phones):** the title with two round buttons, search and Open Floor Map (icon only, same accessible name). The
+    floor switch has a row of its own. The search icon slides its field open over the title (`ExpandingSearch` with
+    `slidesOver`) and makes way for it, so that a long name fits. A click elsewhere or Escape closes and clears the field and
+    brings the icon back; ✕ only clears the text.
+- **Open Floor Map** calls `onOpenFloor` with the floor on screen. The event dashboard opens
+  `/operations/events/:eventId/floors/:floorId`, day to day `/operations/reservations/floor/:floorId`. Day to day hides the button from
+  people who may read neither reservations nor the schedule.
+- **Search:** by table name or guest, with the same rules as the floor pages (`findTablesBySearch`). Only drawn tables count.
+  Tables it finds blink red (`highlightedTableIds` of `FloorDrawing`; steady red with reduced motion), and the card switches
+  floors when a match is only on the other one. While searching, a line in place of the legend says what was found
+  (`describeFoundTables`): "T5 · Djina Golubovic · Reserved · Floor 1", "3 tables found · 1 on Floor 2" or "No table or guest found".
+  It covers the bookings behind the table colours, of the event and of day to day. People who may read neither reservations nor
+  the schedule search by table only and see no guest names.
 - **Scaling:** `scale = min(MAX_ZOOM, containerSize.width / canvasWidth, PREVIEW_MAX_HEIGHT / canvasHeight)`
   (`MAX_ZOOM = 2` imported from `@modules/floorEditor/utils/gridUtils`, `PREVIEW_MAX_HEIGHT = 600` exported
   const in `EventFloorPreview.tsx`); frame `height` is explicit px (`boxHeight = canvasHeight × scale`), not CSS
@@ -308,11 +317,7 @@ All venue staff who need to monitor and manage table and event operations for th
   `maxWidth: canvasWidth × scale` (`frameWidth`), with `mx: 'auto'` — a compact, centered map inside the card
   instead of a letterboxed band. The frame sits in a full-width flex wrapper
   (`display: 'flex', justifyContent: 'center', alignSelf: 'stretch'`) that centers it in the card
-  unconditionally; `mx: 'auto'` remains as a redundant safeguard. The frame also carries `mb: 3.5` (28px,
-  `theme.spacing(3.5)`) for vertical centering compensation — the header row above the frame (medium "Open Floor Map"
-  button ~36px + 12px gaps + 1px divider) is taller than the legend line below (12px gap + ~20px caption, ~32px), so
-  the extra bottom margin (61px above − 32px below = 29 ≈ 28px) drops the card center and lands the frame center
-  exactly on the card center (`mx: 'auto'` horizontal and `mb: 3.5` vertical are independent). `useContainerSize`'s ref lives on the
+  unconditionally; `mx: 'auto'` remains as a redundant safeguard. `useContainerSize`'s ref lives on the
   Paper card (a stable parent — avoids a resize feedback loop and mount flash); the frame width is a pure derivation
   from the measured container.
   `containerSize.height` is **never** used (frame height comes from `boxHeight`). The `PREVIEW_MAX_HEIGHT /

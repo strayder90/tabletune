@@ -9,6 +9,7 @@ import type {DashboardMetricCard, UseDashboardOverviewResult} from '@modules/das
 import {DASHBOARD_TICK_MS} from '@modules/dashboard/utils/dashboardOverview';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {eventTimes} from '@/testing/eventTimes';
+import {formatDateMedium} from '@/utils/date-utils';
 import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
 import Dashboard from '@modules/dashboard/pages/Dashboard';
 
@@ -134,6 +135,8 @@ const emptyOverview: UseDashboardOverviewResult = {
     floorMap: null,
     tables: [],
     statusMap: {},
+    bookings: [],
+    guests: [],
     isLoading: false,
     isError: false,
 };
@@ -404,6 +407,7 @@ describe('Dashboard', () => {
 
         // DOM order: event row precedes the day row (header instance, not the card row)
         const eventRow = screen.getAllByText('Neon Night')[0];
+        expect(eventRow.nextElementSibling).toHaveTextContent(formatDateMedium(activeOverview.activeEvent!.startDate));
         const dayRow = screen.getByText(/Today's operations/);
         expect(eventRow.compareDocumentPosition(dayRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });

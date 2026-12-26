@@ -27,6 +27,7 @@ import {computeLiveStatusRows, DASHBOARD_TICK_MS} from '@modules/dashboard/utils
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {formatDateMedium} from '@/utils/date-utils';
 import {PermissionAction} from '@/utils/permission';
 import {DashboardRoot} from '@modules/dashboard/styles/Dashboard.styles';
 
@@ -55,6 +56,8 @@ function Dashboard(): React.JSX.Element {
         floorMap,
         tables,
         statusMap,
+        bookings,
+        guests,
         isLoading,
         isError,
     } = useDashboardOverview();
@@ -74,6 +77,7 @@ function Dashboard(): React.JSX.Element {
     // The floor preview is the selected venue's read-only floor map — gated
     // independently so a role can see the feed without the map (or vice versa).
     const canViewFloorPreview = hasCapability('floorPreview.view');
+    const canViewReservations = can('reservations', PermissionAction.READ) || can('schedule', PermissionAction.READ);
 
     // Same query key as the overview chain's reservation query — TanStack
     // dedupes, so this adds no network traffic; the overview result does not
@@ -140,8 +144,11 @@ function Dashboard(): React.JSX.Element {
                                         {hasActiveEvent ? (
                                             <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
                                                 <EventOutlined sx={{fontSize: 18, color: 'text.disabled', flexShrink: 0}} />
-                                                <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600}}>
+                                                <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600, minWidth: 0, overflowWrap: 'anywhere'}}>
                                                     {activeEvent?.name}
+                                                </Typography>
+                                                <Typography variant='body2' sx={{color: 'text.secondary', whiteSpace: 'nowrap', flexShrink: 0}}>
+                                                    {formatDateMedium(activeEvent?.startDate)}
                                                 </Typography>
                                             </Stack>
                                         ) : null}
@@ -258,6 +265,8 @@ function Dashboard(): React.JSX.Element {
                                                 floorMap={floorMap}
                                                 tables={tables}
                                                 statusMap={statusMap}
+                                                bookings={bookings}
+                                                guests={canViewReservations ? guests : undefined}
                                                 onOpenFloor={(level) => {
                                                     if (activeEvent) {
                                                         if (level === 2) handleOpenEventFloor(activeEvent.id, activeEvent.floorMapSnapshotId, level);
