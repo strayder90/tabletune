@@ -1,6 +1,8 @@
 import {describe, expect, test} from 'vitest';
 
-import {bookingInterval, bookingsConflict, isTableTaken, requestedInterval} from '@/services/reservation-availability';
+import {
+    bookingInterval, bookingsConflict, getFreeUntil, getNextFreeTime, getTakenTimes, isTableTaken, requestedInterval, withoutUnclaimedTable,
+} from '@/services/reservation-availability';
 import type {Reservation, ServiceReservation} from '@/types/firestore';
 
 const venue = {timeZone: 'UTC'};
@@ -69,29 +71,38 @@ describe('a table that somebody else already has', () => {
     const tonight = bookingInterval({...booking, id: 'new'}, venue, party)!;
     const seated = {...service, status: 'checked_in' as const, startsAt: '2026-06-10T12:00:00Z'};
 
-    test('stays with seated guests during the event until somebody frees it', () => {
-        expect(isTableTaken(seated, tonight, venue, at('2026-06-10T15:00'))).toBe(true);
+    test('stays with guests who still sit there when the event has begun, until somebody frees it', () => {
+        expect(isTableTaken(seated, tonight, venue, at('2026-06-10T15:00'))).toBe(false);
         expect(isTableTaken(seated, tonight, venue, at('2026-06-10T23:30'))).toBe(true);
-        expect(isTableTaken({...seated, status: 'completed'}, tonight, venue, at('2026-06-10T15:00'))).toBe(false);
+        expect(isTableTaken({...seated, status: 'completed'}, tonight, venue, at('2026-06-10T23:30'))).toBe(false);
     });
 
     test('can be booked for dinner while lunch guests still sit there, but not for right now', () => {
         const now = at('2026-06-10T15:00');
 
-        expect(isTableTaken(seated, dinner('2026-06-10T16:00:00Z'), venue, now)).toBe(true);
-        expect(isTableTaken(seated, dinner('2026-06-10T20:00:00Z'), venue, now)).toBe(false);
+        expect(isTableTaken(seated, dinner('2026-06-10T15:00:00Z'), venue, now)).toBe(true);
+        expect(isTableTaken(seated, dinner('2026-06-10T16:00:00Z'), venue, now)).toBe(false);
+        // Also while their own time is not over yet.
+        expect(isTableTaken(seated, dinner('2026-06-10T13:30:00Z'), venue, at('2026-06-10T12:30'))).toBe(true);
+        expect(isTableTaken(seated, dinner('2026-06-10T14:00:00Z'), venue, at('2026-06-10T12:30'))).toBe(false);
     });
 
-    test('is not available for the event on a day it is reserved in day to day, but on other days only the times count', () => {
-        expect(isTableTaken(service, tonight, venue, at('2026-06-10T10:00'))).toBe(true);
-        expect(isTableTaken(service, tonight, venue, at('2026-06-08T10:00'))).toBe(false);
+    test('is shared by the day and the event as long as the guests of the event come after the others leave', () => {
+        const early = bookingInterval({...booking, id: 'new', time: '19:30'}, venue, party)!;
+
+        expect(isTableTaken(service, tonight, venue, at('2026-06-10T10:00'))).toBe(false);
+        expect(isTableTaken(service, early, venue, at('2026-06-10T10:00'))).toBe(true);
+        expect(isTableTaken({...booking, time: '20:30'}, dinner('2026-06-10T19:00:00Z', '2026-06-10T20:30:00Z'), venue, at('2026-06-10T19:00'), party)).toBe(false);
+        expect(isTableTaken({...booking, time: '20:30'}, dinner('2026-06-10T19:00:00Z'), venue, at('2026-06-10T19:00'), party)).toBe(true);
     });
 
-    test('is given up two hours after the time of guests who never came, in day to day and at the event', () => {
-        expect(isTableTaken(service, dinner('2026-06-10T19:30:00Z'), venue, at('2026-06-10T19:59'))).toBe(true);
-        expect(isTableTaken(service, tonight, venue, at('2026-06-10T20:00'))).toBe(false);
-        expect(isTableTaken(booking, tonight, venue, at('2026-06-10T22:59'), party)).toBe(true);
-        expect(isTableTaken(booking, tonight, venue, at('2026-06-10T23:00'), party)).toBe(false);
+    test('is given up one hour after the time of day-to-day guests who never came, but never by the event', () => {
+        const wanted = dinner('2026-06-10T18:30:00Z');
+
+        expect(isTableTaken(service, wanted, venue, at('2026-06-10T18:59'))).toBe(true);
+        expect(isTableTaken(service, wanted, venue, at('2026-06-10T19:00'))).toBe(false);
+        expect(isTableTaken(booking, tonight, venue, at('2026-06-11T02:59'), party)).toBe(true);
+        expect(isTableTaken(booking, tonight, venue, at('2026-06-11T03:00'), party)).toBe(false);
     });
 
     test('is taken when the other booking cannot be read', () => {
@@ -102,5 +113,44 @@ describe('a table that somebody else already has', () => {
         const late = requestedInterval({...seated, startsAt: '2026-06-10T18:00:00Z'}, venue, at('2026-06-10T20:30'))!;
 
         expect(bookingsConflict(late, dinner('2026-06-10T20:15:00Z'))).toBe(true);
+    });
+});
+
+describe('a day-to-day booking whose guests do not come', () => {
+    const seen = (extra: Partial<ServiceReservation>, time: string) => {
+        const {tableId, status} = withoutUnclaimedTable({...service, ...extra}, Date.parse(`2026-06-10T${time}:00Z`));
+
+        return [tableId, status];
+    };
+
+    test('is back on the waiting list without its table after an hour', () => {
+        expect(seen({}, '18:59')).toEqual(['t', 'confirmed']);
+        expect(seen({}, '19:00')).toEqual([null, 'waiting']);
+        expect(seen({status: 'pending'}, '19:00')).toEqual([null, 'waiting']);
+    });
+
+    test('is left alone when the guests are there, have left, or belong to an event', () => {
+        expect(seen({status: 'checked_in'}, '23:00')).toEqual(['t', 'checked_in']);
+        expect(seen({status: 'cancelled'}, '23:00')).toEqual(['t', 'cancelled']);
+        expect(withoutUnclaimedTable(booking, Date.parse('2026-06-12T00:00:00Z'))).toBe(booking);
+    });
+});
+
+describe('the gaps between the bookings of a table', () => {
+    const at = (time: string) => Date.parse(`2026-06-10T${time}:00Z`);
+    const lunch = {...service, id: 'lunch', startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T14:00:00Z'};
+    const coffee = {...service, id: 'coffee', startsAt: '2026-06-10T14:00:00Z', endsAt: '2026-06-10T15:00:00Z'};
+    const taken = getTakenTimes([coffee, {...booking, time: '20:30'}, lunch, {...service, id: 'broken', endsAt: '2026-06-10T17:00:00Z'}], venue, at('11:00'), party);
+
+    test('start when the last guests in a row leave, and end when the next ones come', () => {
+        expect(getNextFreeTime(taken, at('11:00'))).toBe(at('11:00'));
+        expect(getFreeUntil(taken, at('11:00'))).toBe(at('12:00'));
+        expect(getNextFreeTime(taken, at('12:30'))).toBe(at('15:00'));
+        expect(getFreeUntil(taken, at('15:00'))).toBe(at('20:30'));
+    });
+
+    test('are over for the day once the guests of the event come', () => {
+        expect(getNextFreeTime(taken, at('21:00'))).toBe(Date.parse('2026-06-11T03:00:00Z'));
+        expect(getFreeUntil(taken, at('21:00'))).toBe(Infinity);
     });
 });

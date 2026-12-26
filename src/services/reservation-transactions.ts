@@ -5,10 +5,11 @@ import {getDocs} from '@/services/timedReads';
 import type {CreateReservationInput, CreateServiceReservationInput, Event, ScheduleReservation, UpdateReservationInput, UpdateServiceReservationInput, Venue} from '@/types/firestore';
 import {formatDocumentDates} from '@/utils/date-utils';
 import {
-    ACTIVE_RESERVATION_STATUSES, bookingInterval, holdsSameTime, isTableTaken, keepsTable, requestedInterval, type TableBookingInterval,
+    ACTIVE_RESERVATION_STATUSES, bookingInterval, holdsSameTime, isTableTaken, keepsTable, requestedInterval, withoutUnclaimedTable,
+    type TableBookingInterval,
 } from '@/services/reservation-availability';
 import {FirestoreServiceError} from '@/services/errors';
-import {getEventWindow} from '@/utils/operations';
+import {getEventWindow, isGuestPresent} from '@/utils/operations';
 
 type Changes = UpdateReservationInput | UpdateServiceReservationInput;
 type CreateData = CreateReservationInput | CreateServiceReservationInput;
@@ -56,6 +57,17 @@ function validateServiceBooking(reservation: ScheduleReservation): void {
     }
 }
 
+/** What to write to a booking whose guests did not come in time, so that the stored one also leaves its table. */
+function changesOfUnclaimed(stored: ScheduleReservation, changes: Changes): Changes {
+    // Guests who come after all ask for the table they had.
+    if (isGuestPresent(changes) && changes.tableId === undefined) return {...changes, tableId: stored.tableId};
+
+    // Back at the same table a pending booking stays pending, which means the same: whoever only assigns tables may not change more.
+    if (changes.tableId === stored.tableId && changes.status === 'confirmed' && stored.status === 'pending') return {...changes, status: 'pending'};
+
+    return {tableId: null, status: 'waiting', ...changes};
+}
+
 /** Gives a table to a booking that has none yet: of this event, or of the restaurant without an `eventId`. */
 export interface AssignScheduledScope {
     organizationId: string;
@@ -69,17 +81,31 @@ export interface AssignScheduledScope {
  */
 export async function writeReservationAtomically(
     request: {create: CreateData} | {id: string; changes: Changes; assignScheduled?: AssignScheduledScope;
-        assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}} | {id: string; remove: true}
+        assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}} | {id: string; free: true} | {id: string; remove: true}
 ): Promise<string> {
     const ref = 'create' in request ? doc(collection(db, 'reservations')) : doc(db, 'reservations', request.id);
 
     return runTransaction(db, async (transaction) => {
-        let operation = request;
-        const snapshot = 'create' in operation ? null : await transaction.get(ref);
+        const snapshot = 'create' in request ? null : await transaction.get(ref);
 
         if (snapshot && !snapshot.exists()) throw new FirestoreServiceError('reservation/not-found', 'Reservation not found');
-        const before = snapshot?.exists()
+        const now = Date.now();
+        const stored = snapshot?.exists()
             ? formatDocumentDates({id: ref.id, ...snapshot.data()}) as ScheduleReservation : null;
+        // Guests who did not come have lost their table, although nobody wrote that down yet.
+        const before = stored && withoutUnclaimedTable(stored, now);
+
+        if ('free' in request && !ACTIVE_RESERVATION_STATUSES.includes(before!.status)) {
+            throw new FirestoreServiceError('reservation/not-available', 'This reservation no longer has a table.');
+        }
+
+        // Free: guests who sat there have left, all others go back to the waiting list. Decided on what is stored now.
+        let operation = !('free' in request) ? request : {id: request.id, changes: isGuestPresent(before!)
+            ? {status: 'completed' as const} : {status: 'waiting' as const, tableId: null}};
+
+        if (before !== stored && 'changes' in operation) {
+            operation = {...operation, changes: changesOfUnclaimed(stored!, operation.changes)};
+        }
 
         // Completing a restaurant booking releases only its own table assignment.
         if ('create' in operation && 'serviceDate' in operation.create && operation.create.status === 'completed') {
@@ -122,10 +148,9 @@ export async function writeReservationAtomically(
         const scope = after ?? before;
 
         if (!scope?.organizationId || !scope.venueId) throw new FirestoreServiceError('reservation/invalid-scope', 'Venue and organization are required');
-        const tableIds = [...new Set([before?.tableId, after?.tableId].filter((id): id is string => !!id))];
+        const tableIds = [...new Set([stored?.tableId, after?.tableId].filter((id): id is string => !!id))];
         const locks = new Map<string, TableLock>();
         const bookingsByTable = new Map<string, ScheduleReservation[]>();
-        const now = Date.now();
         let venue: Venue | null = null;
 
         if (tableIds.length) {

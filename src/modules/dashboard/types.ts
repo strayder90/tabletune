@@ -1,4 +1,4 @@
-import type {CapabilityKey, CrudResourceKey, Event, FloorMap, Table, TableStatus, UserRole} from '@/types/firestore';
+import type {CapabilityKey, CrudResourceKey, Event, FloorMap, GuestProfile, ScheduleReservation, Table, TableStatus, UserRole} from '@/types/firestore';
 import type {useOperationsTab} from '@/hooks/useOperationsTab';
 import type {ReservationMode} from '@/hooks/useReservationMode';
 import type {PermissionActionValue, PermissionExpression} from '@/utils/permission';
@@ -77,6 +77,10 @@ export interface EventFloorPreviewProps {
     floorMap: FloorMap | null;
     tables: Table[];
     statusMap: Record<string, TableStatus>;
+    /** The bookings behind `statusMap`, to find a table by its guest. */
+    bookings: ScheduleReservation[];
+    /** Leave out for people who may not see reservations: they search by table only. */
+    guests?: GuestProfile[];
     onOpenFloor?: (level: 1 | 2) => void;
 }
 
@@ -101,6 +105,9 @@ export interface UseDashboardOverviewResult {
     floorMap: FloorMap | null;
     tables: Table[];
     statusMap: Record<string, TableStatus>;
+    /** Bookings that hold a table on this floor now, of the event and of day to day. */
+    bookings: ScheduleReservation[];
+    guests: GuestProfile[];
     isLoading: boolean;
     isError: boolean;
 }

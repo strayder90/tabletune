@@ -30,15 +30,17 @@ describe('tables shared by the restaurant and the event', () => {
         vi.useRealTimers();
     });
 
-    test('tonight event sees every table that is reserved or occupied in day to day', () => {
+    test('an event sees the day-to-day guests who are still there when it starts, or when one of its guests arrives', () => {
         mocks.schedule.mockReturnValue({data: [
-            dinner('seated', -3), dinner('expected', 1, {status: 'confirmed'}), dinner('never-came', -2.5, {status: 'confirmed'}),
-            dinner('cancelled', 1, {status: 'cancelled'}), dinner('no-table', 1, {tableId: null}),
+            dinner('seated', -3), dinner('lunch', 1, {status: 'confirmed'}), dinner('dinner', 5, {status: 'confirmed'}),
+            dinner('never-came', -1, {status: 'confirmed'}), dinner('cancelled', 5, {status: 'cancelled'}), dinner('no-table', 5, {tableId: null}),
             dinner('tomorrow', 24, {status: 'confirmed', serviceDate: onDay(1)}),
         ]});
-        const {result} = renderHook(() => useDayToDayHolds(party(4)));
+        const ids = (arrival?: number) => renderHook(() => useDayToDayHolds(party(4), arrival)).result.current.map(({id}) => id);
 
-        expect(result.current.map(({id}) => id)).toEqual(['seated', 'expected']);
+        expect(ids()).toEqual(['dinner']);
+        expect(ids(Date.parse(inHours(2)))).toEqual(['lunch', 'dinner']);
+        expect(ids(Date.parse(inHours(-1)))).toEqual(['seated', 'lunch', 'dinner']);
     });
 
     test('a running event leaves seated guests their table, but not those of the day before', () => {
@@ -57,13 +59,11 @@ describe('tables shared by the restaurant and the event', () => {
         expect(renderHook(() => useServiceHolds(bookings)).result.current).toEqual([]);
     });
 
-    test('an event gives up the tables of guests who never came, and shows all of them again as a record afterwards', () => {
-        const bookings = [{id: 'seated', eventId: 'party', tableId: 't1', status: 'checked_in'}, {id: 'never-came', eventId: 'party', tableId: 't2', status: 'confirmed'}] as never[];
-        const running = renderHook(() => useHeldReservations(party(-3), bookings));
-        const over = renderHook(() => useHeldReservations(party(-5), bookings));
+    test('an event keeps the tables of guests who have not come, and shows all of them as a record afterwards', () => {
+        const bookings = [{id: 'seated', eventId: 'party', tableId: 't1', status: 'checked_in'}, {id: 'late', eventId: 'party', tableId: 't2', status: 'confirmed'}] as never[];
 
-        expect(running.result.current.map(({id}) => id)).toEqual(['seated']);
-        expect(over.result.current).toHaveLength(2);
+        expect(renderHook(() => useHeldReservations(party(-3), bookings)).result.current).toHaveLength(2);
+        expect(renderHook(() => useHeldReservations(party(-5), bookings)).result.current).toHaveLength(2);
     });
 
     test('a club without a day-to-day business reads no restaurant bookings', () => {
@@ -75,14 +75,17 @@ describe('tables shared by the restaurant and the event', () => {
         expect(mocks.schedule.mock.lastCall?.[4]).toMatchObject({enabled: false});
     });
 
-    test('the restaurant loses the event tables once a normal stay no longer fits before the event', () => {
+    test('the restaurant loses the event tables from shortly before the event until the venue closes', () => {
         const booking = {id: 'b', eventId: 'party', tableId: 't', status: 'confirmed'};
         mocks.byEvent.mockReturnValue({data: [booking]});
 
         expect(renderHook(() => useEventHolds(party(30))).result.current.planned).toEqual([]);
         expect(mocks.byEvent).toHaveBeenLastCalledWith(null, 'o');
         expect(renderHook(() => useEventHolds(party(2.5))).result.current).toMatchObject({bookings: [], planned: [booking]});
-        expect(renderHook(() => useEventHolds(party(1.5))).result.current).toMatchObject({bookings: [booking], startsAt: Date.parse(inHours(1.5))});
+        expect(renderHook(() => useEventHolds(party(1.5))).result.current).toMatchObject({bookings: [booking]});
+        // The event is over, but the venue is still open.
+        expect(renderHook(() => useEventHolds(party(-5))).result.current.bookings).toEqual([booking]);
+        mocks.venue.mockReturnValue({...venue, serviceHours: openEveryDay('08:00', '11:30')});
         expect(renderHook(() => useEventHolds(party(-5))).result.current.bookings).toEqual([]);
     });
 });

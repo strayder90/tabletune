@@ -58,7 +58,7 @@ function SettingsPageLayout({
                 <>
                     <PageScrollArea>
                         <Grid container sx={{justifyContent: 'center', mt: 2}}>
-                            <Grid size={wide ? {xs: 12, lg: 9} : {xs: 12, sm: 10, md: 8, lg: 6}}>
+                            <Grid size={wide ? 12 : {xs: 12, sm: 10, md: 8, lg: 6}}>
                                 <Stack spacing={2}>{children}</Stack>
                             </Grid>
                         </Grid>

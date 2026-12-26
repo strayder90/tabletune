@@ -4,7 +4,7 @@ import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import ScheduleReservationEditor from '@modules/reservations/schedule/components/ScheduleReservationEditor';
-import type {Event, GuestProfile, Reservation, ServiceReservation} from '@/types/firestore';
+import type {Event, GuestProfile, Reservation, ServiceReservation, VenueServiceHours} from '@/types/firestore';
 
 function render(component: React.ReactElement) {
     return renderComponent(component, {wrapper: ({children}) => <LocalizationProvider dateAdapter={AdapterDayjs}>{children}</LocalizationProvider>});
@@ -28,8 +28,11 @@ vi.mock('@/hooks/guests.hooks', () => ({
     useBookingGuests: () => mocks.bookingGuests,
 }));
 vi.mock('@modules/app/components/FormTimePicker', () => ({
-    default: ({label, value, onChange}: {label: string; value: string; onChange: (value: string) => void}) => (
-        <input aria-label={label} type='time' value={value} onChange={(event) => onChange(event.target.value)} />
+    default: ({label, value, onChange, options}: {label: string; value: string; onChange: (value: string) => void; options: {helperText?: string}}) => (
+        <>
+            <input aria-label={label} type='time' value={value} onChange={(event) => onChange(event.target.value)} />
+            {options.helperText && <p>{label}: {options.helperText}</p>}
+        </>
     ),
 }));
 vi.mock('@mui/x-date-pickers/DatePicker', () => ({
@@ -49,7 +52,14 @@ const existing: ServiceReservation = {
     reservedBy: 'u', createdBy: 'u', createdAt: '', updatedAt: '', serviceDate: '2026-06-10',
     startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z',
 };
+function openDaily(opens: string, closes: string): VenueServiceHours {
+    const day = [{opens, closes}];
+
+    return {monday: day, tuesday: day, wednesday: day, thursday: day, friday: day, saturday: day, sunday: day};
+}
+
 const props = {
+    serviceHours: openDaily('08:00', '04:00'),
     organizationId: 'o', venueId: 'v', userId: 'u', serviceDate: '2026-06-10', timeZone: 'UTC', defaultTime: '12:00',
     tables: [{id: 't', label: 'T1', capacity: 4}],
     guests: [{id: 'g', firstName: 'Alex', lastName: 'Smith', phoneNumber: '+15551234567', email: 'alex@example.com'} as never],
@@ -507,7 +517,7 @@ describe('ScheduleReservationEditor', () => {
         expect(screen.getByRole('option', {name: 'Free'})).toHaveAttribute('aria-disabled', 'true');
     });
 
-    test.each([['Free', 'completed', 'confirmed'], ['Occupied', 'checked_in', 'confirmed'], ['Reserved', 'confirmed', 'checked_in']] as const)(
+    test.each([['Free', 'completed', 'checked_in'], ['Free', 'waiting', 'confirmed'], ['Occupied', 'checked_in', 'confirmed'], ['Reserved', 'confirmed', 'checked_in']] as const)(
         'saves %s using the existing reservation lifecycle', async (label, status, initialStatus) => {
             render(<ScheduleReservationEditor {...props} bookingSource='schedule' reservation={{...existing, tableId: 't', status: initialStatus}} onClose={vi.fn()} />);
             fireEvent.mouseDown(screen.getByRole('combobox', {name: 'Status'}));
@@ -560,8 +570,24 @@ describe('ScheduleReservationEditor', () => {
         })));
     });
 
+    test('suggests the next gap between the bookings of the table, and stays in it when the start moves', () => {
+        const span = (start: string, end: string) => ({start: Date.parse(`2026-06-10T${start}:00Z`), end: Date.parse(`2026-06-10T${end}:00Z`)});
+        vi.setSystemTime(Date.parse('2026-06-10T12:03:00Z'));
+
+        try {
+            // The guests there now sat down at 12:02, so the two minutes before them are no gap.
+            render(<ScheduleReservationEditor {...props} initialTableId='t' takenTimes={[span('12:02', '14:00'), span('15:30', '23:00')]} onClose={vi.fn()} />);
+            expect(screen.getByLabelText('Starts')).toHaveValue('14:00');
+            expect(screen.getByLabelText('Ends')).toHaveValue('15:30');
+            fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '14:30'}});
+            expect(screen.getByLabelText('Ends')).toHaveValue('15:30');
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     test('keeps the automatic end instant through a daylight-saving overlap', async () => {
-        render(<ScheduleReservationEditor {...props} serviceDate='2026-11-01' timeZone='America/New_York' onClose={vi.fn()} />);
+        render(<ScheduleReservationEditor {...props} serviceHours={openDaily('00:00', '23:00')} serviceDate='2026-11-01' timeZone='America/New_York' onClose={vi.fn()} />);
         enterGuest();
         fireEvent.change(screen.getByLabelText('Ends'), {target: {value: '13:00'}});
         fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '00:30'}});
@@ -648,13 +674,67 @@ describe('ScheduleReservationEditor', () => {
 
     test('books a time after midnight on the next day while the venue is still open', async () => {
         mocks.create.mockReset().mockResolvedValue('new');
-        render(<ScheduleReservationEditor {...props} defaultTime='01:00' nextDayBefore='04:00' onClose={vi.fn()} />);
+        render(<ScheduleReservationEditor {...props} defaultTime='01:00' onClose={vi.fn()} />);
         enterGuest();
         fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '02:30'}});
         fireEvent.click(screen.getByRole('button', {name: 'Create'}));
         await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
-            serviceDate: '2026-06-10', startsAt: '2026-06-11T02:30:00.000Z', endsAt: '2026-06-11T04:30:00.000Z',
+            serviceDate: '2026-06-10', startsAt: '2026-06-11T02:30:00.000Z', endsAt: '2026-06-11T04:00:00.000Z',
         })));
+    });
+
+    describe('at closing time', () => {
+        const hours = openDaily('08:00', '23:00');
+        const late = {...existing, startsAt: '2026-06-10T22:00:00Z', endsAt: '2026-06-11T00:00:00Z'};
+        const field = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), {target: {value}});
+
+        test('a stay ends when the venue closes, and is as long as before once it starts early enough', async () => {
+            mocks.create.mockReset().mockResolvedValue('new');
+            render(<ScheduleReservationEditor {...props} serviceHours={hours} defaultTime='22:44' onClose={vi.fn()} />);
+            enterGuest();
+            expect(screen.getByLabelText('Ends')).toHaveValue('23:00');
+            field('Starts', '19:00');
+            expect(screen.getByLabelText('Ends')).toHaveValue('21:00');
+            field('Starts', '22:00');
+            expect(screen.getByLabelText('Ends')).toHaveValue('23:00');
+            fireEvent.click(screen.getByRole('button', {name: 'Create'}));
+            await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
+                startsAt: '2026-06-10T22:00:00.000Z', endsAt: '2026-06-10T23:00:00.000Z',
+            })));
+        });
+
+        test.each([['Starts', '23:00'], ['Starts', '23:30'], ['Ends', '00:44']])('%s at %s is refused with the reason', (label, value) => {
+            render(<ScheduleReservationEditor {...props} serviceHours={hours} defaultTime='20:00' onClose={vi.fn()} />);
+            enterGuest();
+            field(label, value);
+            expect(screen.getByText(`${label}: The venue closes at 23:00.`)).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Create'})).toBeDisabled();
+        });
+
+        test('choosing the closing hour ends at closing time, whatever the minutes were', () => {
+            render(<ScheduleReservationEditor {...props} serviceHours={hours} defaultTime='18:44' onClose={vi.fn()} />);
+            field('Ends', '23:44');
+            expect(screen.getByLabelText('Ends')).toHaveValue('23:00');
+        });
+
+        test('a day that closes earlier cuts the stay', () => {
+            render(<ScheduleReservationEditor {...props} serviceHours={{...hours, dateOverrides: {'2026-06-11': [{opens: '08:00', closes: '21:00'}]}}}
+                defaultTime='20:00' onClose={vi.fn()} />);
+            expect(screen.getByLabelText('Ends')).toHaveValue('22:00');
+            field('Work date', '2026-06-11');
+            expect(screen.getByLabelText('Ends')).toHaveValue('21:00');
+        });
+
+        test('a booking from before the hours changed can be saved until its times are changed', () => {
+            render(<ScheduleReservationEditor {...props} serviceHours={hours} reservation={late} onClose={vi.fn()} />);
+            field('Notes', 'Window');
+            expect(screen.getByRole('button', {name: 'Save'})).toBeEnabled();
+            field('Ends', '00:30');
+            expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
+            field('Starts', '21:30');
+            expect(screen.getByLabelText('Ends')).toHaveValue('23:00');
+            expect(screen.getByRole('button', {name: 'Save'})).toBeEnabled();
+        });
     });
 
     test('deletes nothing when the question is cancelled, and keeps a colleague who left as the assignee', async () => {

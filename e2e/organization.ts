@@ -60,6 +60,10 @@ interface BookingOptions {
     guestsCount?: number;
     /** In hours from now. */
     startsIn?: number;
+    /** Hours the guests stay. Only for the restaurant. */
+    lasts?: number;
+    /** When the booking was written down, in hours from now. */
+    createdIn?: number;
     /** Books for this event instead of for the restaurant. */
     eventId?: string;
     phoneNumber?: string;
@@ -187,7 +191,7 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
             return event.id;
         },
 
-        book: async (guest, {status = 'confirmed', tableId: at = tableId, guestsCount = 2, startsIn = 0, eventId, phoneNumber, takenBy = organizationId} = {}) => {
+        book: async (guest, {status = 'confirmed', tableId: at = tableId, guestsCount = 2, startsIn = 0, lasts = 2, createdIn = 0, eventId, phoneNumber, takenBy = organizationId} = {}) => {
             const guestId = randomUUID();
             const reservation = db.collection('reservations').doc();
             const [firstName, lastName] = guest.split(' ');
@@ -196,11 +200,11 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
             const kind = eventId
                 ? {eventId, date, time}
                 : {bookingType: 'service', bookingSource: 'floor', eventId: null, serviceDate: date, startsAt: Timestamp.fromMillis(startsAt),
-                    endsAt: Timestamp.fromMillis(startsAt + 2 * HOUR)};
+                    endsAt: Timestamp.fromMillis(startsAt + lasts * HOUR)};
 
             await db.doc(`guestProfiles/${guestId}`).set({organizationId, firstName, lastName, email: '', phoneNumber: phoneNumber ?? null, notes: '', tags: [], ...dates()});
             await reservation.set({...kind, organizationId, venueId, status, guestId, tableId: at, guestsCount, deposit: 0, depositCurrency: '', notes: '',
-                tag: null, reservedBy: takenBy, createdBy: takenBy, ...dates()});
+                tag: null, reservedBy: takenBy, createdBy: takenBy, ...dates(), createdAt: Timestamp.fromMillis(Date.now() + createdIn * HOUR)});
 
             return reservation.id;
         },

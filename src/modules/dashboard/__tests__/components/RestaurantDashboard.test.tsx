@@ -7,7 +7,7 @@ import RestaurantDashboard from '@modules/dashboard/components/RestaurantDashboa
 const today = new Date().toISOString().slice(0, 10);
 /** Seated an hour ago for the normal two hours. */
 const startsAt = new Date(Date.now() - 3_600_000).toISOString();
-const mocks = vi.hoisted(() => ({eventHolds: vi.fn(), reservations: vi.fn(), operatingStatus: vi.fn(), floor: vi.fn(), can: vi.fn(), preview: false}));
+const mocks = vi.hoisted(() => ({eventHolds: vi.fn(), reservations: vi.fn(), operatingStatus: vi.fn(), floor: vi.fn(), can: vi.fn(), guests: vi.fn(), preview: false}));
 vi.mock('@/utils/venue-time', async (importOriginal) => ({
     ...await importOriginal<typeof import('@/utils/venue-time')>(),
     getVenueOperatingStatus: mocks.operatingStatus,
@@ -21,6 +21,7 @@ vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => ({data: {active: true, t
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => ({data: mocks.floor()})}));
 vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: () => ({data: [{id: 't'}, {id: 't2'}]})}));
 vi.mock('@/hooks/reservations.hooks', () => ({useScheduleReservations: () => mocks.reservations()}));
+vi.mock('@/hooks/guests.hooks', () => ({useBookingGuests: (...args: unknown[]) => mocks.guests(...args)}));
 vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({isReady: true, can: mocks.can, hasCapability: () => mocks.preview})}));
 vi.mock('@modules/dashboard/components/EventFloorPreview', () => ({
     default: ({onOpenFloor}: {onOpenFloor: () => void}) => <button onClick={onOpenFloor}>Open Floor Map</button>,
@@ -36,6 +37,7 @@ describe('RestaurantDashboard', () => {
         mocks.preview = false;
         mocks.eventHolds.mockReturnValue([]);
         mocks.can.mockReturnValue(true);
+        mocks.guests.mockReturnValue({data: []});
         mocks.floor.mockReturnValue({id: 'f'});
         mocks.operatingStatus.mockReturnValue('unknown');
         mocks.reservations.mockReturnValue({data: [
@@ -84,6 +86,17 @@ describe('RestaurantDashboard', () => {
         </Routes></MemoryRouter>);
         fireEvent.click(screen.getByText('Open Floor Map'));
         expect(screen.getByText('Restaurant floor destination')).toBeInTheDocument();
+    });
+
+    test.each([
+        ['loads the guests of the floor for people who may see reservations', true, 'o'],
+        ['keeps guest names from people who may only see the floor', false, null],
+    ])('%s', (_, allowed, organizationId) => {
+        mocks.preview = true;
+        mocks.can.mockReturnValue(allowed);
+        render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
+
+        expect(mocks.guests).toHaveBeenLastCalledWith(organizationId, expect.any(Array));
     });
 
     test('counts only physically seated tables as occupied', () => {

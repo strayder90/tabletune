@@ -13,6 +13,7 @@ import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
 import type {UseDashboardOverviewResult} from '@modules/dashboard/types';
 import {
+    ACTIVE_RESERVATION_STATUSES,
     buildActivityFeed,
     computeDashboardMetrics,
 } from '@modules/dashboard/utils/dashboardOverview';
@@ -32,9 +33,8 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     const {id: venueId, isLoading: venueLoading, dayToDayBusiness} = useActiveVenue();
     const mode = useReservationMode();
     const operationsTab = useOperationsTab(mode);
-    // This page is about now: after working hours only the event is left to look at, and a later event does not stand in
-    // for a cancelled one.
-    const showsEvent = operationsTab.isDayClosed || (operationsTab.tab === 'event' && !operationsTab.cancelledEvent);
+    // This page is about now: after working hours only the event is left to look at.
+    const showsEvent = operationsTab.isDayClosed || operationsTab.tab === 'event';
     const operations = {...operationsTab, tab: showsEvent ? 'event' as const : 'day' as const};
     // Without an event on screen none of the event queries below run.
     const activeEvent = showsEvent ? operationsTab.event : null;
@@ -69,10 +69,11 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     const reservationsQuery = useReservationsByEvent(activeEvent?.id, activeEvent?.organizationId);
     const tablesQuery = useTablesByFloorMap(venueId, floorMapId);
     const dayToDayHolds = useDayToDayHolds(activeEvent);
-    const statusMap = useTableStatusMap(useHeldReservations(activeEvent, reservationsQuery.data), dayToDayHolds);
+    const heldReservations = useHeldReservations(activeEvent, reservationsQuery.data);
+    const statusMap = useTableStatusMap(heldReservations, dayToDayHolds);
 
-    // Guest names for the activity feed; a new booking in the live list brings its guest along.
-    const guestsQuery = useBookingGuests(activeEvent?.organizationId, reservationsQuery.data);
+    // Guest names for the activity feed and the floor search; a new booking in the live list brings its guest along.
+    const guestsQuery = useBookingGuests(activeEvent?.organizationId, [...(reservationsQuery.data ?? []), ...dayToDayHolds]);
 
     const isLoading = venueLoading || (!mode.isResolved && !mode.error)
         || directFloorMapQuery.isLoading
@@ -107,6 +108,11 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
         [tables, statusMap, reservations, floorMap]
     );
 
+    const bookings = useMemo(
+        () => [...heldReservations.filter(({status}) => ACTIVE_RESERVATION_STATUSES.includes(status)), ...dayToDayHolds],
+        [heldReservations, dayToDayHolds]
+    );
+
     const feedItems = useMemo(
         () => buildActivityFeed(reservations, tables, guestLookup),
         [reservations, tables, guestLookup]
@@ -123,6 +129,8 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
         floorMap,
         tables,
         statusMap,
+        bookings,
+        guests: guestsQuery.data ?? [],
         isLoading,
         isError,
     };

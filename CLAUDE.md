@@ -147,7 +147,8 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 - **Two reservation kinds share one collection:** event bookings (`eventId`, `date`, `time`) and restaurant bookings
   (`bookingType: 'service'`, `serviceDate`, `startsAt`). Handle or exclude both deliberately.
 - One venue can be a restaurant by day and an event by night on **one floor**: both kinds block the same tables.
-  Checked-in guests keep a table until it is freed, others for 2 hours (`getTableRelease()`). A confirmed event
+  Day-to-day guests who do not check in lose their table after 1 hour and read as Waiting (`withoutUnclaimedTable()`); event guests
+  keep theirs from their arrival time until the venue closes (`getTableRelease()`). A confirmed event
   runs by its own times (`utils/operations.ts`), never by a flag; the tabs follow the clock (`useOperationsTab()`).
 - An event uses the live floor: `floorMapSnapshotId` holds the floor map's id. `eventFloorMaps` are immutable copies that
   only older events have; the app makes no new ones.

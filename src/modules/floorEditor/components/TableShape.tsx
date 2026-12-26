@@ -4,7 +4,7 @@ import Konva from 'konva';
 import {Group, Circle, Rect, Text} from 'react-konva';
 
 import type {KonvaDragEvent, TableShapeProps} from '@modules/floorEditor/types';
-import {TABLE_SURFACE, getTableStatusColors, getTableDimensions, getCircleDimensions, getCornerRadius} from '@modules/floorEditor/utils/tableUtils';
+import {HIGHLIGHT_BLINK, TABLE_SURFACE, getTableStatusColors, getTableDimensions, getCircleDimensions, getCornerRadius} from '@modules/floorEditor/utils/tableUtils';
 import {snapDropped} from '@modules/floorEditor/utils/snapUtils';
 
 import {TableHandles, TableSeats} from './EditorTable';
@@ -22,9 +22,6 @@ const SEAT_REACH = 13;
 
 // Fills the highlighted table so it is easy to spot. The last two digits are 50% opacity.
 const OPERATIONAL_HIGHLIGHT_FILL = OPERATIONAL_HIGHLIGHT_COLOR + '80';
-
-// The highlight blinks between fully visible and this. It never disappears completely.
-const BLINK_LOW_OPACITY = 0.3;
 
 /**
  * Renders a single table as a Konva Group, color-coded by reservation status
@@ -93,8 +90,8 @@ function TableShape({
 
         const blink = new Konva.Tween({
             node: ring,
-            opacity: BLINK_LOW_OPACITY,
-            duration: 0.6,
+            opacity: HIGHLIGHT_BLINK.lowOpacity,
+            duration: HIGHLIGHT_BLINK.seconds,
             easing: Konva.Easings.EaseInOut,
             yoyo: true,
             repeat: Infinity,

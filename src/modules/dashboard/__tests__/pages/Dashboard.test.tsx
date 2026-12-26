@@ -9,6 +9,7 @@ import type {DashboardMetricCard, UseDashboardOverviewResult} from '@modules/das
 import {DASHBOARD_TICK_MS} from '@modules/dashboard/utils/dashboardOverview';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {eventTimes} from '@/testing/eventTimes';
+import {formatDateMedium} from '@/utils/date-utils';
 import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
 import Dashboard from '@modules/dashboard/pages/Dashboard';
 
@@ -134,6 +135,8 @@ const emptyOverview: UseDashboardOverviewResult = {
     floorMap: null,
     tables: [],
     statusMap: {},
+    bookings: [],
+    guests: [],
     isLoading: false,
     isError: false,
 };
@@ -404,6 +407,7 @@ describe('Dashboard', () => {
 
         // DOM order: event row precedes the day row (header instance, not the card row)
         const eventRow = screen.getAllByText('Neon Night')[0];
+        expect(eventRow.nextElementSibling).toHaveTextContent(formatDateMedium(activeOverview.activeEvent!.startDate));
         const dayRow = screen.getByText(/Today's operations/);
         expect(eventRow.compareDocumentPosition(dayRow) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
@@ -446,7 +450,7 @@ describe('Dashboard', () => {
 
         test('keeps the day to day open and closes the event tab when tonight is cancelled', () => {
             mockUseDashboardOverview.mockReturnValue({
-                ...emptyOverview, operations: {...operations, cancelledEvent: {...upcoming, name: 'Called Off', status: 'cancelled'}},
+                ...emptyOverview, operations: {...operations, event: null, cancelledEvent: {...upcoming, name: 'Called Off', status: 'cancelled'}},
             });
             renderDashboard();
 
@@ -509,25 +513,22 @@ describe('Dashboard', () => {
         const mobileFeedWrapper = screen.getByTestId('dashboard-feed-header-mobile');
         const desktopFeedWrapper = screen.getByTestId('dashboard-feed-header-desktop');
 
-        // Active grid has exactly 5 DOM children: metrics, mobile feed heading, LIVE STATUS, floor preview, Recent Activity
+        // Active grid has exactly 5 DOM children: metrics, floor preview, mobile feed heading, LIVE STATUS, Recent Activity
         expect(grid.children).toHaveLength(5);
 
-        // Floor preview occupies column 1 only; auto-placement (row-major
-        // sparse) lands it on row 2 under the metrics/LIVE STATUS row at lg+.
-        // The 5th child (fully auto) scans from the cursor and lands at r2c2
-        // automatically. The LIVE STATUS wrapper (3rd DOM child, 2nd rendered,
-        // r1c2) and the Recent Activity wrapper (5th DOM child, 4th rendered,
-        // r2c2) carry NO explicit grid-column rule (an explicit rule would
-        // break the mobile single-column stack). The mobile feed heading (2nd
-        // DOM child) is display:none at lg+ — it generates no box, occupies no
-        // grid cell, and CSS auto-placement skips it.
+        // Below lg the cards stack in DOM order, with the floor above the feed.
+        // At lg+ `order` moves the floor and Recent Activity to the second row,
+        // so LIVE STATUS stands beside the metrics.
         expect(getMediaRuleStyle(floorItem, 'grid-column', 0)).toBe('1');
         expect(getMediaRuleStyle(liveStatusItem, 'grid-column', 0)).toBeNull();
         expect(getMediaRuleStyle(recentActivityItem, 'grid-column', 0)).toBeNull();
         expect(getMediaRuleStyle(mobileFeedWrapper, 'grid-column', 0)).toBeNull();
-        expect(grid.children[1]).toBe(mobileFeedWrapper);
-        expect(grid.children[2]).toBe(liveStatusItem);
-        expect(grid.children[3]).toBe(floorItem);
+        expect(grid.children[1]).toBe(floorItem);
+        expect(grid.children[2]).toBe(mobileFeedWrapper);
+        expect(grid.children[3]).toBe(liveStatusItem);
+        expect(getMediaRuleStyle(floorItem, 'order', 1200)).toBe('1');
+        expect(getMediaRuleStyle(recentActivityItem, 'order', 1200)).toBe('1');
+        expect(getMediaRuleStyle(liveStatusItem, 'order', 1200)).toBeNull();
         expect(grid.lastElementChild).toBe(recentActivityItem);
 
         // Dual responsive instances: the one inside the grid shows below lg, where
@@ -539,8 +540,7 @@ describe('Dashboard', () => {
         expect(getMediaRuleStyle(desktopFeedWrapper, 'min-width', 0)).toBe('0');
         expect(getMediaRuleStyle(mobileFeedWrapper, 'min-width', 0)).toBe('0');
 
-        // Mobile DOM order: metrics → feed heading → LIVE STATUS (the heading
-        // is the 2nd DOM child, between the metrics grid and LIVE STATUS)
+        // The heading stands right above LIVE STATUS
         const mobileFeedTitle = within(mobileFeedWrapper).getByText('Live Operations Feed');
 
         expect(metricsGrid.compareDocumentPosition(mobileFeedTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -551,27 +551,22 @@ describe('Dashboard', () => {
         expect(getMediaRuleStyle(recentActivityItem, 'min-width', 0)).toBe('0');
 
         // Header ("Overview" + desktop "Live Operations Feed") is OUTSIDE the grid;
-        // the mobile feed heading (2nd DOM child) is INSIDE it
+        // the mobile feed heading is INSIDE it
         const overviewHeading = screen.getByRole('heading', {name: 'Overview'});
         const feedTitle = within(screen.getByTestId('dashboard-header-row')).getByText('Live Operations Feed');
         expect(grid.contains(overviewHeading)).toBe(false);
         expect(grid.contains(feedTitle)).toBe(false);
         expect(grid.contains(screen.getByTestId('dashboard-feed-header-mobile'))).toBe(true);
 
-        // End-to-end DOM order below lg: Overview → feed title → metrics → LIVE STATUS → floor → Recent Activity
+        // End-to-end DOM order below lg: Overview → feed title → metrics → floor → LIVE STATUS → Recent Activity
         const liveStatus = screen.getByText('LIVE STATUS');
         const floorPreview = screen.getByText('FLOOR PREVIEW');
         const recentActivityCard = screen.getByText('RECENT ACTIVITY');
         expect(overviewHeading.compareDocumentPosition(feedTitle) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(feedTitle.compareDocumentPosition(metricsGrid) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(metricsGrid.compareDocumentPosition(liveStatus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(liveStatus.compareDocumentPosition(floorPreview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(floorPreview.compareDocumentPosition(recentActivityCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-        // Structural stacking below lg: metrics → LIVE STATUS → floor → Recent Activity
-        expect(metricsGrid.compareDocumentPosition(liveStatusItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(liveStatusItem.compareDocumentPosition(floorItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(floorItem.compareDocumentPosition(recentActivityItem) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(metricsGrid.compareDocumentPosition(floorPreview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(floorPreview.compareDocumentPosition(liveStatus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(liveStatus.compareDocumentPosition(recentActivityCard) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     describe('permission gates', () => {

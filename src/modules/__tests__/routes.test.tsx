@@ -379,16 +379,16 @@ describe('RoutesConfig route tree', () => {
         expect(screen.queryByText('No access')).not.toBeInTheDocument();
     });
 
-    test('the owner opens billing and a manager who manages roles does not', async () => {
+    test('the owner opens pricing and a manager who manages roles does not', async () => {
         mockUsePermissionGate.mockReturnValue(createPermissionGate({userRole: 'venue_owner'}));
-        renderRoutes(['/admin/settings/billing']);
+        renderRoutes(['/admin/settings/pricing']);
         expect(await screen.findByText('Billing Page')).toBeInTheDocument();
         cleanup();
 
         mockUsePermissionGate.mockReturnValue(
             createPermissionGate({userRole: 'manager', hasCapability: (key) => key === 'roles.manage'})
         );
-        renderRoutes(['/admin/settings/billing']);
+        renderRoutes(['/admin/settings/pricing']);
         expect(screen.queryByText('Billing Page')).not.toBeInTheDocument();
         expect(await screen.findByText('No access')).toBeInTheDocument();
     });

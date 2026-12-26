@@ -199,7 +199,7 @@ describe('useDashboardOverview', () => {
         expect(result.current.isError).toBe(false);
         expect(result.current.metrics.map((m) => m.value)).toEqual(['0', '0', '0%', '0']);
         // No active event → guests query receives undefined orgId and self-disables
-        expect(mockUseBookingGuests).toHaveBeenCalledWith(undefined, []);
+        expect(mockUseBookingGuests).toHaveBeenCalledWith(undefined, mockDayToDayHolds);
     });
 
     test('ORs loading across the venue and every query', () => {
@@ -250,7 +250,7 @@ describe('useDashboardOverview', () => {
 
         expect(result.current.activeEvent).toBeNull();
         expect(mockUseReservationsByEvent).toHaveBeenCalledWith(undefined, undefined);
-        expect(mockUseBookingGuests).toHaveBeenCalledWith(undefined, []);
+        expect(mockUseBookingGuests).toHaveBeenCalledWith(undefined, mockDayToDayHolds);
         expect(result.current.isLoading).toBe(false);
     });
 
@@ -297,7 +297,7 @@ describe('useDashboardOverview', () => {
         expect(mockUseReservationsByEvent).toHaveBeenCalledWith('evt-1', 'org-1');
         expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('venue-1', 'map-orig');
         expect(mockUseTableStatusMap).toHaveBeenCalledWith(expect.any(Array), mockDayToDayHolds);
-        expect(mockUseBookingGuests).toHaveBeenCalledWith('org-1', mockUseReservationsByEvent.mock.results.at(-1)?.value.data);
+        expect(mockUseBookingGuests).toHaveBeenCalledWith('org-1', [...mockUseReservationsByEvent.mock.results.at(-1)?.value.data, ...mockDayToDayHolds]);
 
         const metricById = new Map(result.current.metrics.map((m) => [m.id, m.value]));
         expect(metricById.get('metric-reservations')).toBe('2');
@@ -408,7 +408,7 @@ describe('useDashboardOverview', () => {
 
         test('leaves only the event once working hours are over, whatever tab was picked', () => {
             mockUseActiveVenue.mockReturnValue(venue('11:00'));
-            mockUseAppSelector.mockReturnValue({phase: 'venue-1:event', tab: 'day'});
+            mockUseAppSelector.mockReturnValue({phase: 'venue-1:evt-1:event', tab: 'day'});
             const {result} = renderHook(() => useDashboardOverview());
 
             expect(result.current.operations).toMatchObject({tab: 'event', isDayClosed: true});
@@ -418,10 +418,10 @@ describe('useDashboardOverview', () => {
         test('stays on the day to day when tonight is cancelled, even with the next event picked elsewhere', () => {
             mockUseActiveVenue.mockReturnValue(venue('11:00'));
             mockUseEventsByVenue.mockReturnValue(query([{...activeEvent, ...eventTimes(4), status: 'cancelled'}, {...activeEvent, id: 'next', ...eventTimes(48)}]));
-            mockUseAppSelector.mockReturnValue({phase: 'venue-1:day:cancelled', tab: 'event'});
+            mockUseAppSelector.mockReturnValue({phase: `venue-1:${new Date().toISOString().slice(0, 10)}:day:cancelled`, tab: 'event'});
             const {result} = renderHook(() => useDashboardOverview());
 
-            expect(result.current.operations).toMatchObject({tab: 'day', cancelledEvent: {id: 'evt-1'}});
+            expect(result.current.operations).toMatchObject({tab: 'day', event: null, cancelledEvent: {id: 'evt-1'}});
             expect(result.current.activeEvent).toBeNull();
         });
     });

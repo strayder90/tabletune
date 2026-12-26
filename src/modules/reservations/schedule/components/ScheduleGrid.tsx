@@ -1,4 +1,4 @@
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {alpha, Box, Typography} from '@mui/material';
 import AccessTimeOutlined from '@mui/icons-material/AccessTimeOutlined';
 import EventOutlined from '@mui/icons-material/EventOutlined';
@@ -8,11 +8,12 @@ import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined
 
 import type {ScheduleBooking, ScheduleMove, ScheduleTable} from '@modules/reservations/schedule/types';
 import {formatScheduleTime, scheduleBlockPosition} from '@modules/reservations/schedule/utils/scheduleLayout';
+import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
 import {getTableStatusColors} from '@modules/floorEditor/utils/tableUtils';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 
 const MINUTE_MS = 60_000;
-const PIXELS_PER_MINUTE = 1.5;
+const MIN_PIXELS_PER_MINUTE = 1.5;
 const HEADER_HEIGHT = 64;
 const TABLE_COLUMN_WIDTH = 128;
 const TIME_COLUMN_WIDTH = 84;
@@ -59,6 +60,11 @@ function snapMinutes(minutes: number, interval: number): number {
 
 function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, intervalMinutes, matchedIds, onEdit, onMove}: ScheduleGridProps) {
     const scrollArea = useRef<HTMLDivElement>(null);
+    const {ref: measure, height: visibleHeight} = useContainerSize();
+    const setScrollArea = useCallback((element: HTMLDivElement | null) => {
+        scrollArea.current = element;
+        measure(element);
+    }, [measure]);
     const positionedWindow = useRef<string | null>(null);
     const drag = useRef<DragState | null>(null);
     const resize = useRef<ResizeState | null>(null);
@@ -75,7 +81,9 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
         return tableLabelCollator.compare(left, right);
     }), [tables]);
     const duration = Math.max(0, (windowEnd - windowStart) / MINUTE_MS);
-    const height = duration * PIXELS_PER_MINUTE;
+    // A short event or working day is stretched to the bottom of the grid; a long one keeps its size and scrolls.
+    const pixelsPerMinute = duration > 0 ? Math.max(MIN_PIXELS_PER_MINUTE, (visibleHeight - HEADER_HEIGHT) / duration) : MIN_PIXELS_PER_MINUTE;
+    const height = duration * pixelsPerMinute;
     const slots = Array.from({length: Math.ceil(duration / intervalMinutes)}, (_, index) => index * intervalMinutes);
     const currentPosition = scheduleBlockPosition(now, now + 1, windowStart, windowEnd);
     const columns = tables.length ? `${TIME_COLUMN_WIDTH}px repeat(${tables.length}, minmax(${TABLE_COLUMN_WIDTH}px, 1fr))` : `${TIME_COLUMN_WIDTH}px`;
@@ -98,9 +106,9 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
 
         if (positionedWindow.current === key || !scrollArea.current) return;
         scrollArea.current.scrollTop = Math.max(0,
-            HEADER_HEIGHT + (now - windowStart) / MINUTE_MS * PIXELS_PER_MINUTE - scrollArea.current.clientHeight / 3);
+            HEADER_HEIGHT + (now - windowStart) / MINUTE_MS * pixelsPerMinute - scrollArea.current.clientHeight / 3);
         positionedWindow.current = key;
-    }, [now, windowStart, windowEnd]);
+    }, [now, windowStart, windowEnd, pixelsPerMinute]);
 
     function isCoveredByNow(minute: number): boolean {
         const minutesToLabel = currentPosition ? currentPosition.top - minute - 8 : Infinity;
@@ -122,7 +130,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
 
             return;
         }
-        const minutes = (event.clientY - event.currentTarget.getBoundingClientRect().top) / PIXELS_PER_MINUTE;
+        const minutes = (event.clientY - event.currentTarget.getBoundingClientRect().top) / pixelsPerMinute;
         const startsAt = windowStart + snapMinutes(minutes - state.offsetMinutes, intervalMinutes) * MINUTE_MS;
         const endsAt = startsAt + booking.endsAt - booking.startsAt;
         drag.current = null;
@@ -163,7 +171,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
     }
 
     return (
-        <Box ref={scrollArea} role='region' aria-label='Reservation schedule grid' tabIndex={0}
+        <Box ref={setScrollArea} role='region' aria-label='Reservation schedule grid' tabIndex={0}
             onPointerDown={startPan} onPointerMove={movePan} onPointerUp={stopPan}
             onPointerCancel={stopPan} onLostPointerCapture={stopPan}
             sx={{overflow: 'auto', flex: 1, minWidth: 0, border: '1px solid', borderColor: (theme) => alpha(theme.palette.primary.main, 0.35), borderRadius: '16px',
@@ -189,7 +197,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                 <Box data-schedule-pan-surface sx={{position: 'sticky', left: 0, zIndex: 2, height, cursor: 'grab', bgcolor: 'backgroundSurface', borderRight: '1px solid', borderColor: 'glassBorder'}}>
                     {slots.map((minute) => (
                         <Typography key={minute} variant='caption' color='text.secondary' sx={{
-                            position: 'absolute', top: minute * PIXELS_PER_MINUTE + 3, width: '100%', textAlign: 'center', fontSize: 13,
+                            position: 'absolute', top: minute * pixelsPerMinute + 3, width: '100%', textAlign: 'center', fontSize: 13,
                             visibility: isCoveredByNow(minute) ? 'hidden' : 'visible',
                         }}>
                             {formatScheduleTime(windowStart + minute * MINUTE_MS, timeZone)}
@@ -207,7 +215,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                         sx={(theme) => ({
                             position: 'relative', height, cursor: 'grab', borderRight: '1px solid', borderColor: 'glassBorder',
                             backgroundColor: 'backgroundApp',
-                            backgroundImage: `repeating-linear-gradient(to bottom, ${theme.palette.glassBorder} 0, ${theme.palette.glassBorder} 1px, transparent 1px, transparent ${intervalMinutes * PIXELS_PER_MINUTE}px)`,
+                            backgroundImage: `repeating-linear-gradient(to bottom, ${theme.palette.glassBorder} 0, ${theme.palette.glassBorder} 1px, transparent 1px, transparent ${intervalMinutes * pixelsPerMinute}px)`,
                         })}
                     >
                         {bookings.filter((booking) => booking.tableId === table.id).map((booking) => {
@@ -234,15 +242,15 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                                     draggable={booking.editable}
                                     aria-label={[booking.guestName, guestsLabel, formatScheduleTime(booking.startsAt, timeZone), booking.bookedFor].filter(Boolean).join(', ')}
                                     onDragStart={(event: React.DragEvent<HTMLElement>) => {
-                                        const offsetMinutes = (event.clientY - event.currentTarget.getBoundingClientRect().top) / PIXELS_PER_MINUTE;
+                                        const offsetMinutes = (event.clientY - event.currentTarget.getBoundingClientRect().top) / pixelsPerMinute;
                                         drag.current = {booking, offsetMinutes};
                                         event.dataTransfer.effectAllowed = 'move';
                                         event.dataTransfer.setData('text/plain', booking.id);
                                     }}
                                     onDragEnd={() => { drag.current = null; }}
                                     sx={(theme) => ({
-                                        position: 'absolute', top: position.top * PIXELS_PER_MINUTE + 1,
-                                        height: Math.max(1, position.height * PIXELS_PER_MINUTE - 2),
+                                        position: 'absolute', top: position.top * pixelsPerMinute + 1,
+                                        height: Math.max(1, position.height * pixelsPerMinute - 2),
                                         left: 4, right: 4, width: 'calc(100% - 8px)', overflow: 'hidden',
                                         // A button would centre its text in a tall block.
                                         display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', alignItems: 'stretch',
@@ -285,7 +293,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                                                 const state = resize.current;
 
                                                 if (!state) return;
-                                                const delta = snapMinutes((event.clientY - state.pointerY) / PIXELS_PER_MINUTE, intervalMinutes);
+                                                const delta = snapMinutes((event.clientY - state.pointerY) / pixelsPerMinute, intervalMinutes);
                                                 state.end = Math.min(windowEnd, Math.max(state.booking.startsAt + intervalMinutes * MINUTE_MS, state.booking.endsAt + delta * MINUTE_MS));
                                                 setPreview({id: state.booking.id, end: state.end});
                                             }}
@@ -308,7 +316,7 @@ function ScheduleGrid({tables, bookings, windowStart, windowEnd, timeZone, now, 
                     </Box>
                 ))}
                 {currentPosition && (
-                    <Box sx={{position: 'absolute', top: HEADER_HEIGHT + currentPosition.top * PIXELS_PER_MINUTE, left: 0, right: 0, height: 2, bgcolor: 'secondary.main', pointerEvents: 'none', zIndex: 4}}>
+                    <Box sx={{position: 'absolute', top: HEADER_HEIGHT + currentPosition.top * pixelsPerMinute, left: 0, right: 0, height: 2, bgcolor: 'secondary.main', pointerEvents: 'none', zIndex: 4}}>
                         <Box sx={{position: 'sticky', left: 0, width: TIME_COLUMN_WIDTH - 6, height: 26, bgcolor: 'secondary.main', borderRadius: '999px', transform: 'translateY(-12px)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 0.5}}>
                             <AccessTimeOutlined sx={{fontSize: 15}} />
                             <Typography variant='caption' sx={{fontSize: 13, fontWeight: 700}}>{formatScheduleTime(now, timeZone)}</Typography>

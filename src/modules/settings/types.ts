@@ -196,7 +196,7 @@ export interface GeneralPreferencesFormState extends SettingsFormSubmission<Gene
 export type PlanLimit = 'venues' | 'users' | 'floorPlans';
 
 export interface BillingPlan {
-    id: 'basic' | 'pro';
+    id: 'basic' | 'pro' | 'enterprise';
     name: string;
     tagline: string;
     /** In euros. */

@@ -25,6 +25,39 @@ test('a hostess books and checks in a guest with the bar at the bottom of a phon
     await expect.poll(async () => (await restaurant.stored('reservations')).map(({status}) => status)).toEqual(['checked_in']);
 });
 
+test('a hostess finds the table of a guest on the overview', async ({page, restaurant}) => {
+    await page.setViewportSize({width: 344, height: 882});
+    await restaurant.addTable('T2');
+    await restaurant.book('Aleksandra Golubovic');
+    await signInMember(page, await restaurant.addMember({kind: 'hostess'}));
+
+    const icon = page.getByRole('button', {name: 'Search the floor'});
+    const search = page.getByRole('textbox', {name: 'Search for guests or tables'});
+    const found = page.getByTestId(/^highlight-/);
+
+    await icon.click();
+    await expect(search).toBeFocused();
+    await expect(icon).toBeHidden();
+    await search.fill('aleksandra golubovic');
+    await expect(page.getByTestId(`highlight-${restaurant.tableId}`)).toBeVisible();
+    await expect(found).toHaveCount(1);
+    await expect(page.getByText('T1 · Aleksandra Golubovic · Reserved')).toBeVisible();
+    // The icon makes way so that a long name can be read in full, also on a narrow phone.
+    await expect.poll(() => search.evaluate((field) => field.scrollWidth - field.clientWidth)).toBeLessThanOrEqual(0);
+
+    // Another name can be typed at once, without a second tap on the field.
+    await page.getByRole('button', {name: 'Clear search'}).click();
+    await expect(search).toBeFocused();
+    await expect(found).toHaveCount(0);
+    await page.keyboard.type('t2');
+    await expect(found).toHaveCount(1);
+
+    await page.getByRole('img', {name: /^Floor preview/}).click();
+    await expect(search).toBeHidden();
+    await expect(icon).toBeVisible();
+    await expect(found).toHaveCount(0);
+});
+
 test('no page has to be scrolled sideways on the narrowest phone', async ({page, restaurant}) => {
     await restaurant.addEvent({name: 'A very long name of an event with many guests'});
     await restaurant.book('Maximiliana Featherstonehaugh-Cholmondeley');

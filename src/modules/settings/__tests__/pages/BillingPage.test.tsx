@@ -35,8 +35,12 @@ describe('BillingPage', () => {
 
         fireEvent.click(screen.getByRole('button', {name: 'Choose Pro'}));
 
-        expect(screen.getByText('Pro · €149 per month')).toBeInTheDocument();
+        expect(screen.getByText('Pro · €139 per month')).toBeInTheDocument();
         expect(screen.queryByText(/already use more/)).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Choose Enterprise'}));
+        expect(screen.getByText('Enterprise · €199 per month')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Enterprise selected', pressed: true})).toBeInTheDocument();
     });
 
     test('says that nothing is charged while PayPal is not connected, and offers an email', () => {

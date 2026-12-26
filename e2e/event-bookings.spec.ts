@@ -47,12 +47,16 @@ test('guests of the restaurant and of an event cannot be given the same table at
     expect(await restaurant.stored('reservations')).toHaveLength(1);
 });
 
-test('a guest on the wait list of an event is given a table on its floor', async ({page, restaurant}) => {
+test('a guest on the wait list of a later event is given a table on its floor', async ({page, restaurant}) => {
     const eventId = await restaurant.addEvent({name: 'Jazz night', startsIn: 24});
 
     await restaurant.book('Eve Night', {eventId, startsIn: 24, status: 'waiting', tableId: null});
     await signIn(page, restaurant);
-    await page.goto(`/operations/reservations?eventId=${eventId}`);
+    await page.goto('/operations/reservations');
+    // The page starts with the guests of today, and the event is one tap away.
+    await expect(page.getByRole('button', {name: /^Day to day/})).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('No restaurant reservations yet.')).toBeVisible();
+    await page.getByRole('button', {name: 'Event', exact: true}).click();
     await page.getByRole('button', {name: '1 Waiting'}).click();
     await page.getByRole('row', {name: /Eve Night/}).click();
     await page.getByRole('dialog', {name: 'Reservation Details'}).getByRole('button', {name: 'Assign reservation to a table'}).click();
@@ -61,4 +65,36 @@ test('a guest on the wait list of an event is given a table on its floor', async
     await page.getByRole('dialog', {name: 'Assign Table'}).getByRole('button', {name: 'Assign'}).click();
     await page.waitForURL('**/operations/reservations');
     expect(await restaurant.stored('reservations')).toEqual([expect.objectContaining({tableId: restaurant.tableId, status: 'confirmed'})]);
+});
+
+test('the restaurant can use a table until the guests of the event come, and not after that', async ({page, restaurant}) => {
+    const eventId = await restaurant.addEvent({name: 'Jazz night', startsIn: 1, lasts: 2});
+
+    await restaurant.book('Eve Night', {eventId, startsIn: 1.5});
+    await signIn(page, restaurant);
+    await page.goto('/operations/reservations/floor');
+    await openTheTable(page);
+    const table = page.getByRole('dialog', {name: 'Table T1'});
+
+    await expect(table).toContainText('Jazz night');
+    await table.getByRole('button', {name: 'Add reservation'}).click();
+    const form = page.getByRole('dialog', {name: 'New Reservation'});
+
+    await expect(form).toContainText('is booked for Jazz night from');
+    await fillInGuest(form, 'Ada');
+    await form.getByRole('button', {name: 'Create'}).click();
+    await expect(page.getByText('Reservation created.')).toBeVisible();
+
+    // Ada has the table until Eve comes, and Eve has it until the venue closes. Nothing is left to book.
+    await openTheTable(page);
+    await expect(table.getByRole('heading', {level: 3})).toHaveText(['Ada Guest', 'Eve Night']);
+    await expect(table.getByRole('button', {name: 'Add reservation'})).toHaveCount(0);
+    const booked = async (forEvent: boolean) => (await restaurant.stored('reservations')).find((item) => Boolean(item.eventId) === forEvent)!;
+
+    expect(((await booked(false)).endsAt.toMillis() - Date.now()) / 3_600_000).toBeCloseTo(1.5, 1);
+
+    // Freeing the later card sends Eve to the waiting list of her event.
+    await table.getByRole('button', {name: 'Free'}).last().click();
+    await expect(page.getByText('Reservation moved to Waiting.')).toBeVisible();
+    expect(await booked(true)).toMatchObject({status: 'waiting', tableId: null});
 });

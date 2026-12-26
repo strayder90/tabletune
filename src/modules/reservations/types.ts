@@ -73,7 +73,8 @@ export function isServiceReserved(status: string, bookingType?: 'service' | 'eve
 }
 
 export function reservationStatusStyle(status: string, bookingType?: 'service' | 'event') {
-    if (isServiceReserved(status, bookingType)) return RESERVED_STYLE;
+    // The list counts every waiting booking under Waiting, so no other view may call it Reserved.
+    if (status !== 'waiting' && isServiceReserved(status, bookingType)) return RESERVED_STYLE;
 
     return STATUS_STYLE[status] ?? STATUS_STYLE.pending;
 }

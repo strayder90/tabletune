@@ -5,6 +5,9 @@ const TABLE_BODY_FILL = '#424242';
 const TABLE_LABEL_TEXT = '#F9F9F9';
 
 export const TABLE_SURFACE = {top: '#505B6D', bottom: '#343E4D', labelSize: 16};
+/** How a found or chosen table blinks on every floor: between fully visible and this. It never disappears completely. */
+export const HIGHLIGHT_BLINK = {lowOpacity: 0.3, seconds: 0.6};
+
 export const CHAIR_SURFACE = {top: '#DCE1ED', middle: '#AAB4C5', bottom: '#636F85'};
 
 function chairPosition(i: number, count: number, width: number, height: number, round: boolean) {

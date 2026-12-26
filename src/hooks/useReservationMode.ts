@@ -3,7 +3,7 @@ import {useMemo} from 'react';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useNow} from '@/hooks/useNow';
-import {getServicePhase, hasOpenedSince, selectCancelledEvent, selectCurrentEvent, type VenueHours} from '@/utils/operations';
+import {getServicePhase, hasOpenedSince, selectCancelledEvent, selectCurrentEvent, selectTableEvent, type VenueHours} from '@/utils/operations';
 
 /**
  * What the active venue is doing by the clock: its day-to-day service and its current event.
@@ -17,6 +17,7 @@ export function useReservationMode() {
     const hours = useMemo<VenueHours>(() => ({dayToDayBusiness, timeZone, serviceHours}), [dayToDayBusiness, timeZone, serviceHours]);
     const {event: activeEvent, isLive: isEventLive} = useMemo(() => selectCurrentEvent(events.data, hours, now), [events.data, hours, now]);
     const cancelledEvent = useMemo(() => selectCancelledEvent(events.data, hours, now), [events.data, hours, now]);
+    const tableEvent = useMemo(() => selectTableEvent(events.data, hours, now), [events.data, hours, now]);
     const servicePhase = useMemo(() => getServicePhase(hours, now), [hours, now]);
     const hasOpenedSinceEvent = useMemo(() => isEventLive && activeEvent !== null && hasOpenedSince(activeEvent, hours, now), [isEventLive, activeEvent, hours, now]);
     const isResolved = venue.venuesResolved && (!venue.id || events.data !== undefined);
@@ -27,6 +28,8 @@ export function useReservationMode() {
         hours,
         hasDayToDay: dayToDayBusiness === true,
         activeEvent,
+        /** The event whose guests have tables on the floor, until the venue closes. */
+        tableEvent,
         /** Tonight's event if it was cancelled: the day-to-day service then simply goes on. */
         cancelledEvent,
         isEventLive,

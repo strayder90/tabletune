@@ -1,6 +1,6 @@
 import {bookingInterval, keepsTable} from '@/services/reservation-availability';
 import type {Event, GuestProfile, Reservation, ScheduleReservation, ServiceReservation, Venue} from '@/types/firestore';
-import {DEFAULT_STAY_MS, isGuestPresent, type EventWindow, type VenueHours} from '@/utils/operations';
+import {DEFAULT_STAY_MS, getServiceHoldEnd, isGuestPresent, type EventWindow, type VenueHours} from '@/utils/operations';
 import {normalizeSearchText} from '@/utils/search';
 import {addLocalDays, getServiceDayWindow, venueLocalToInstant} from '@/utils/venue-time';
 import type {ScheduleBooking, ScheduleTable} from '@modules/reservations/schedule/types';
@@ -123,7 +123,7 @@ export function getScheduleBookings(
         .filter((booking) => Number.isFinite(booking.startsAt) && booking.endsAt > booking.startsAt);
 }
 
-/** Tables booked for an event, as the day-to-day plan shows them: taken for the whole event. */
+/** Tables booked for an event, as the day-to-day plan shows them: taken from the arrival of the guests until closing time. */
 export function getEventBlocks(
     reservations: Reservation[], events: Event[], guests: GuestProfile[], venue: VenueHours, now: number
 ): ScheduleBooking[] {
@@ -138,12 +138,12 @@ export function getEventBlocks(
     });
 }
 
-/** Tables that day-to-day guests keep during an event. Nobody asks them to leave, so they are taken until the event ends. */
-export function getDayToDayBlocks(reservations: ServiceReservation[], guests: GuestProfile[], event: EventWindow, editable: boolean): ScheduleBooking[] {
+/** Tables that day-to-day guests still have when an event begins. */
+export function getDayToDayBlocks(reservations: ServiceReservation[], guests: GuestProfile[], now: number, editable: boolean): ScheduleBooking[] {
     const names = guestNames(guests);
 
     return reservations.map((reservation) => ({
-        ...otherBooking(reservation, names, {start: Date.parse(reservation.startsAt), end: event.end}, 'Day to day'), editable, arrivalOnly: true,
+        ...otherBooking(reservation, names, {start: Date.parse(reservation.startsAt), end: getServiceHoldEnd(reservation, now)}, 'Day to day'), editable, arrivalOnly: true,
     }));
 }
 

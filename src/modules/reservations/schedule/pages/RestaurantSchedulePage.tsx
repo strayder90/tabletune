@@ -79,7 +79,7 @@ function RestaurantSchedulePage() {
     const mode = useReservationMode();
     const {now} = mode;
     // The start of an event never pulls an open booking away.
-    const operations = useOperationsTab(mode, Boolean(isAdding || addingToEvent || detailId));
+    const operations = useOperationsTab(mode, {hold: Boolean(isAdding || addingToEvent || detailId)});
     // The editor is only for restaurant bookings.
     const activeEvent = operations.tab === 'event' && !isAdding ? operations.event : null;
     const eventFloor = useEventFloorMap(activeEvent?.floorMapSnapshotId);
@@ -170,7 +170,7 @@ function RestaurantSchedulePage() {
     const day = filtered.filter((item) => dateOf(item) === date);
     const eventWindow = activeEvent && date === eventDate ? getEventWindow(activeEvent, mode.hours) : null;
     // The other business uses the same tables, so its bookings show too.
-    const otherBookings = activeEvent ? eventWindow ? getDayToDayBlocks(dayToDayHolds, guests, eventWindow, canMove) : []
+    const otherBookings = activeEvent ? eventWindow ? getDayToDayBlocks(dayToDayHolds, guests, now, canMove) : []
         : getEventBlocks((reservationsQuery.data ?? []).filter((item): item is Reservation => item.bookingType !== 'service' && eventNight(item.eventId) === date),
             events.data ?? [], guests, mode.hours, now);
     const bookings = getScheduleBookings(day, guests, configuredZone && canMove, timeZone, {venue: mode.hours, now})
@@ -484,7 +484,7 @@ function RestaurantSchedulePage() {
                             )}
                             {!activeEvent && isAdding && canCreate && active.id && active.organizationId && user?.uid && windowRange && (
                                 <ScheduleReservationEditor organizationId={active.organizationId} venueId={active.id} userId={user.uid}
-                                    serviceDate={date} timeZone={timeZone} defaultTime={defaultStart?.time ?? '08:00'} nextDayBefore={defaultStart?.nextDayBefore}
+                                    serviceDate={date} timeZone={timeZone} serviceHours={venue?.serviceHours} defaultTime={defaultStart ?? '08:00'}
                                     tables={activeTables} guests={guests} operators={operators} onClose={() => setIsAdding(false)}
                                     onSaved={() => { setIsAdding(false); setMessage({severity: 'success', text: 'Reservation created.'}); }} />
                             )}

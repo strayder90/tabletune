@@ -11,6 +11,7 @@ import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useScheduleReservations} from '@/hooks/reservations.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
+import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {useEventHolds, useServiceHolds} from '@/hooks/useTableHolds';
 import {addLocalDays, getCurrentWorkDate, getVenueOperatingStatus, resolveVenueTimeZone} from '@/utils/venue-time';
@@ -28,8 +29,8 @@ function RestaurantDashboard() {
     const floor = useActiveFloorMap(id, organizationId);
     const tables = useTablesByFloorMap(id, floor.data?.id);
     const {hasCapability, can} = usePermissionGate();
-    const {activeEvent, now} = useReservationMode();
-    const {bookings: eventBookings} = useEventHolds(activeEvent);
+    const {tableEvent, now} = useReservationMode();
+    const {bookings: eventBookings} = useEventHolds(tableEvent);
 
     const {timeZone} = resolveVenueTimeZone(venue.data?.timeZone);
     const date = getCurrentWorkDate(venue.data, now);
@@ -42,6 +43,9 @@ function RestaurantDashboard() {
     const statusMap: Record<string, TableStatus> = useMemo(
         () => deriveTableStatusMap([...keptNow, ...eventBookings], true), [keptNow, eventBookings]
     );
+    const bookings = [...keptNow, ...eventBookings];
+    const canViewReservations = can('reservations', PermissionAction.READ) || can('schedule', PermissionAction.READ);
+    const guests = useBookingGuests(canViewReservations && hasCapability('floorPreview.view') ? organizationId : null, bookings);
     const floorTables = tables.data ?? [];
     const seated = floorTables.filter((table) => statusMap[table.id] === 'occupied').length;
     const operatingStatus = venue.data ? getVenueOperatingStatus({...venue.data, timeZone}, new Date(now)) : 'unknown';
@@ -77,7 +81,8 @@ function RestaurantDashboard() {
             )}
             {hasCapability('floorPreview.view') && floor.data && (
                 <EventFloorPreview floorMap={floor.data} tables={floorTables} statusMap={statusMap}
-                    onOpenFloor={can('reservations', PermissionAction.READ) || can('schedule', PermissionAction.READ) ? (level) => navigate(`/operations/reservations/floor/${floor.data!.id}${level === 2 ? '?level=2' : ''}`) : undefined} />
+                    bookings={bookings} guests={canViewReservations ? guests.data ?? [] : undefined}
+                    onOpenFloor={canViewReservations ? (level) => navigate(`/operations/reservations/floor/${floor.data!.id}${level === 2 ? '?level=2' : ''}`) : undefined} />
             )}
         </Stack>
     );

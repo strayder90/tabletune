@@ -26,7 +26,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
     });
 
     beforeEach(async () => {
-        // Bookings nobody checked in are given up after two hours, so the clock stands before all of them.
+        // Bookings nobody checked in are given up after an hour, so the clock stands before all of them.
         vi.setSystemTime(Date.parse('2026-06-10T10:00:00Z'));
         await env.clearFirestore();
         await env.withSecurityRulesDisabled(async (context) => {
@@ -416,15 +416,26 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
             await expect(writeReservationAtomically({create: {...dinner('2026-06-10T10:00:00Z'), status: 'checked_in'}})).resolves.toBeTruthy();
         });
 
-        test('gives the table of guests who never came to others, and checks them in late only while it is still free', async () => {
+        test('keeps the table of event guests who are late until the event is over', async () => {
             const late = await writeReservationAtomically({create: booking});
-            const later = await writeReservationAtomically({create: {...booking, tableId: 'other'}});
-            vi.setSystemTime(Date.parse('2026-06-10T23:30:00Z'));
+            vi.setSystemTime(Date.parse('2026-06-11T02:30:00Z'));
 
-            await expect(writeReservationAtomically({create: {...booking, status: 'checked_in'}})).resolves.toBeTruthy();
-            await expect(writeReservationAtomically({id: late, changes: {status: 'checked_in'}}))
-                .rejects.toMatchObject({code: 'reservation/table-conflict'});
-            await expect(writeReservationAtomically({id: later, changes: {status: 'checked_in'}})).resolves.toBe(later);
+            await expect(writeReservationAtomically({create: {...booking, status: 'checked_in'}})).rejects.toMatchObject({code: 'reservation/table-conflict'});
+            await expect(writeReservationAtomically({id: late, changes: {status: 'checked_in'}})).resolves.toBe(late);
+        });
+
+        test('takes a table for the event from the arrival of its guests until the venue closes', async () => {
+            const openEveryDay = Object.fromEntries(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+                .map((day) => [day, [{opens: '08:00', closes: '23:59'}]]));
+            await env.withSecurityRulesDisabled(async (context) => {
+                await updateDoc(doc(context.firestore(), 'venues', 'venue'), {dayToDayBusiness: true, serviceHours: openEveryDay});
+                await updateDoc(doc(context.firestore(), 'events', 'party'), {startDate: '2026-06-10T20:00:00', endDate: '2026-06-10T22:00:00'});
+            });
+            await writeReservationAtomically({create: {...booking, time: '20:30'}});
+
+            await expect(writeReservationAtomically({create: dinner('2026-06-10T19:00:00Z')})).rejects.toMatchObject({code: 'reservation/table-conflict'});
+            await expect(writeReservationAtomically({create: dinner('2026-06-10T22:30:00Z')})).rejects.toMatchObject({code: 'reservation/table-conflict'});
+            await expect(writeReservationAtomically({create: {...dinner('2026-06-10T19:00:00Z'), endsAt: '2026-06-10T20:30:00Z'}})).resolves.toBeTruthy();
         });
 
         test('checks in guests whose bookings already overlap, but moves neither onto the other', async () => {
@@ -440,6 +451,71 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
             await expect(writeReservationAtomically({id: lateDinner, changes: {status: 'checked_in'}})).resolves.toBeTruthy();
             await expect(writeReservationAtomically({id: lateDinner, changes: {startsAt: '2026-06-10T20:30:00Z'}}))
                 .rejects.toMatchObject({code: 'reservation/table-conflict'});
+        });
+    });
+
+    describe('day-to-day guests who do not come within an hour', () => {
+        const stored = async (id: string) => (await getDoc(doc(holder.db!, 'reservations', id))).data();
+        const lockedBy = async (table: string) => Object.keys((await getDoc(doc(holder.db!, 'reservationTableLocks', table))).data()?.entries ?? {});
+        let missed: string;
+
+        beforeEach(async () => {
+            missed = await writeReservationAtomically({create: {...input, status: 'pending', endsAt: null}});
+            // The emulator stamps new bookings with the real time of today.
+            await env.withSecurityRulesDisabled((context) => updateDoc(doc(context.firestore(), 'reservations', missed), {
+                createdAt: Timestamp.fromDate(new Date('2026-06-09T10:00:00Z')),
+            }));
+            vi.setSystemTime(Date.parse('2026-06-10T13:00:00Z'));
+        });
+
+        test('lose the table to others, but can be seated at another one', async () => {
+            await writeReservationAtomically({create: {...input, startsAt: '2026-06-10T13:00:00Z', endsAt: null}});
+
+            await expect(writeReservationAtomically({id: missed, changes: {status: 'checked_in'}})).rejects.toMatchObject({code: 'reservation/table-conflict'});
+            await writeReservationAtomically({id: missed, changes: {status: 'checked_in', tableId: 'other'}});
+            expect(await stored(missed)).toMatchObject({status: 'checked_in', tableId: 'other'});
+            expect(await lockedBy('table')).not.toContain(missed);
+        });
+
+        test('get their table back when they come late and it is still free', async () => {
+            await writeReservationAtomically({id: missed, changes: {status: 'checked_in'}});
+            expect(await stored(missed)).toMatchObject({status: 'checked_in', tableId: 'table'});
+        });
+
+        test('are written down as waiting without a table with the next change of any kind', async () => {
+            await writeReservationAtomically({id: missed, changes: {notes: 'Called, comes at nine'}});
+            expect(await stored(missed)).toMatchObject({status: 'waiting', tableId: null, notes: 'Called, comes at nine'});
+            expect(await lockedBy('table')).toEqual([]);
+        });
+
+        test('can be given the same table again by somebody who may only assign tables', async () => {
+            await env.withSecurityRulesDisabled(async (context) => {
+                await setDoc(doc(context.firestore(), 'users', 'host'), {role: 'staff', roleId: 'host-role', organizationId: 'org'});
+                await setDoc(doc(context.firestore(), 'roles', 'host-role'), {organizationId: 'org', permissions: {reservations: 1, schedule: 3}});
+            });
+            holder.db = env.authenticatedContext('host').firestore() as unknown as Firestore;
+
+            await writeReservationAtomically({id: missed, changes: {tableId: 'table', status: 'confirmed', startsAt: '2026-06-10T13:00:00Z'},
+                assignExisting: {organizationId: 'org', venueId: 'venue', originalTableId: null}});
+            expect(await stored(missed)).toMatchObject({tableId: 'table', status: 'pending'});
+        });
+    });
+
+    describe('freeing a table', () => {
+        test('sends guests who never sat down to the waiting list, and lets the next ones have it', async () => {
+            const id = await writeReservationAtomically({create: input});
+
+            await writeReservationAtomically({id, free: true});
+            expect((await getDoc(doc(holder.db!, 'reservations', id))).data()).toMatchObject({status: 'waiting', tableId: null});
+            await expect(writeReservationAtomically({create: input})).resolves.toBeTruthy();
+        });
+
+        test('completes the visit of guests who were there, but only once', async () => {
+            const id = await writeReservationAtomically({create: {...input, status: 'checked_in'}});
+
+            await writeReservationAtomically({id, free: true});
+            expect((await getDoc(doc(holder.db!, 'reservations', id))).data()).toMatchObject({status: 'completed', tableId: null});
+            await expect(writeReservationAtomically({id, free: true})).rejects.toMatchObject({code: 'reservation/not-available'});
         });
     });
 });

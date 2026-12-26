@@ -1,15 +1,17 @@
 import React, {useMemo} from 'react';
-import {Box, Button, Divider, Paper, Stack, Typography} from '@mui/material';
+import {Box, Divider, Paper, Stack, Typography} from '@mui/material';
 import MapOutlined from '@mui/icons-material/MapOutlined';
-import ChevronRight from '@mui/icons-material/ChevronRight';
 
 import type {EventFloorPreviewProps, FloorStatusCounts} from '@modules/dashboard/types';
+import FloorPreviewHeader from '@modules/dashboard/components/FloorPreviewHeader';
 import FloorDrawing from '@modules/floorEditor/components/FloorDrawing';
 import {useContainerSize} from '@modules/floorEditor/hooks/useContainerSize';
 import {MAX_ZOOM} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_STATUS_COLORS} from '@modules/floorEditor/utils/tableUtils';
-import {countFloorStatuses, TABLE_STATUS_LABELS} from '@modules/dashboard/utils/dashboardOverview';
-import type {TableStatus} from '@/types/firestore';
+import {findTablesBySearch} from '@modules/floorEditor/utils/tableSearch';
+import {countFloorStatuses, TABLE_STATUS_LABELS, visibleAcrossLevels} from '@modules/dashboard/utils/dashboardOverview';
+import {describeFoundTables} from '@modules/dashboard/utils/describeFoundTables';
+import type {GuestProfile, TableStatus} from '@/types/firestore';
 import {floorAtLevel, tablesAtLevel, type FloorLevel} from '@/utils/floorLevels';
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 
@@ -17,9 +19,14 @@ import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 // dashboard preview stays compact. Exported for tests (single source of truth).
 export const PREVIEW_MAX_HEIGHT = 600;
 
+/** From this width of the card on, its title, search, floor switch and button fit in one row. */
+const WIDE_HEADER_MIN_WIDTH = 740;
+
+const NO_GUESTS: GuestProfile[] = [];
+
 const LEGEND_STATUSES: TableStatus[] = ['free', 'reserved', 'occupied'];
 
-function EventFloorPreview({floorMap: map, tables: allTables, statusMap, onOpenFloor}: EventFloorPreviewProps): React.JSX.Element {
+function EventFloorPreview({floorMap: map, tables: allTables, statusMap, bookings, guests, onOpenFloor}: EventFloorPreviewProps): React.JSX.Element {
     const [selection, setSelection] = React.useState<{id: string; level: FloorLevel}>();
     const level = map?.secondLevel && selection?.id === map.id ? selection.level : 1;
     const floorMap = map && floorAtLevel(map, level);
@@ -32,6 +39,23 @@ function EventFloorPreview({floorMap: map, tables: allTables, statusMap, onOpenF
         ? Math.min(MAX_ZOOM, containerSize.width / canvasWidth, PREVIEW_MAX_HEIGHT / canvasHeight)
         : 0;
     const counts = countFloorStatuses(tables, statusMap, canvasWidth, canvasHeight);
+
+    const [search, setSearch] = React.useState('');
+    const drawnTables = map ? visibleAcrossLevels(allTables, map.canvasWidth, map.canvasHeight, map.secondLevel) : [];
+    const findTables = (query: string) => findTablesBySearch(drawnTables, bookings, guests ?? NO_GUESTS, query);
+    const foundTables = findTables(search);
+    const isSearching = Boolean(search.trim());
+
+    function showLevel(next: FloorLevel) {
+        if (map) setSelection({id: map.id, level: next});
+    }
+
+    function handleSearch(query: string) {
+        setSearch(query);
+        const found = findTables(query);
+
+        if (map?.secondLevel && found.length && !tablesAtLevel(found, level).length) showLevel(level === 1 ? 2 : 1);
+    }
 
     return (
         <Paper
@@ -46,47 +70,14 @@ function EventFloorPreview({floorMap: map, tables: allTables, statusMap, onOpenF
             }}
         >
             <Stack spacing={1.5}>
-                <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'center', gap: 1}}>
-                    <Typography
-                        variant='subtitle1'
-                        sx={{
-                            color: 'text.primary',
-                            fontWeight: 600,
-                            minWidth: 0,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            whiteSpace: 'nowrap',
-                        }}
-                    >
-                        {'FLOOR PREVIEW'}
-                    </Typography>
-                    {onOpenFloor && <Button
-                        variant='contained'
-                        size='medium'
-                        startIcon={<ChevronRight />}
-                        onClick={() => onOpenFloor(level)}
-                        sx={{
-                            whiteSpace: 'nowrap',
-                            fontWeight: 600,
-                            borderRadius: 1.5,
-                            px: 2.5,
-                            background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                            '&:hover': {
-                                background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                            },
-                            textTransform: 'none' as const,
-                            flexShrink: 0,
-                        }}
-                    >
-                        {'Open Floor Map'}
-                    </Button>}
-                </Stack>
+                <FloorPreviewHeader
+                    isWide={containerSize.width >= WIDE_HEADER_MIN_WIDTH}
+                    search={drawnTables.length ? {value: search, onChange: handleSearch, placeholder: guests ? 'Search for guests or tables' : 'Search for tables'} : undefined}
+                    floorSwitch={map?.secondLevel && <FloorLevelSwitch large level={level} onChange={showLevel}
+                        fullWidth={containerSize.width < WIDE_HEADER_MIN_WIDTH} />}
+                    onOpenFloor={onOpenFloor && (() => onOpenFloor(level))}
+                />
                 <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
-                {map?.secondLevel && <Box sx={{display: 'flex', justifyContent: 'flex-end'}}>
-                    <FloorLevelSwitch level={level} onChange={(next) => setSelection({id: map.id, level: next})} fullWidth/>
-                </Box>}
 
                 {!floorMap || !hasValidDimensions ? (
                     <FloorMapNotice />
@@ -106,15 +97,19 @@ function EventFloorPreview({floorMap: map, tables: allTables, statusMap, onOpenF
                         }}
                     >
                         <FloorDrawing floorMap={floorMap} tables={tables} statusMap={statusMap} scale={scale}
-                            // mb 28px centers the frame in the card: above = header row
-                            // (medium button ~36px) + 12px gap + 1px divider + 12px gap = 61px,
-                            // below = 12px gap + legend ~20px = 32px → 61 − 32 = 29px ≈ spacing(3.5)
-                            // (sub-pixel off, acceptable).
-                            sx={{mx: 'auto', mb: 3.5}}/>
+                            highlightedTableIds={foundTables.map(({id}) => id)}
+                            sx={{mx: 'auto'}}/>
                     </Box>
                 )}
 
-                <LegendRow counts={counts} />
+                <Box sx={{minHeight: 22, textAlign: 'center'}}>
+                    {/* Always there, so that a screen reader hears what the search finds. */}
+                    <Typography role='status' variant='body2' sx={{color: 'text.primary', fontWeight: 600, overflowWrap: 'anywhere'}}>
+                        {isSearching && describeFoundTables(foundTables,
+                            {statusMap, bookings, guests: guests ?? NO_GUESTS, level: map?.secondLevel && level})}
+                    </Typography>
+                    {!isSearching && <LegendRow counts={counts} />}
+                </Box>
             </Stack>
         </Paper>
     );

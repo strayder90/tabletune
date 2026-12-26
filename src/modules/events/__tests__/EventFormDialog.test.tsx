@@ -87,28 +87,44 @@ describe('EventFormDialog', () => {
         mockUseFloorMapsByVenue.mockReturnValue({data: []});
     });
 
-    test('fills the gap in the working hours in create mode: from closing today until the venue opens again', () => {
-        renderDialog();
-
-        expect(getPickerInput('Event Date').value).toBe(dayjs().format('DD/MMM/YYYY'));
-        expect(getPickerInput('Starts').value).toBe('16:00');
-        expect(getPickerInput('Ends').value).toBe('08:00');
-    });
-
-    test('follows the working hours of another date until someone sets the start', () => {
+    test('leaves the start to the user and suggests closing time as the end, also for another date', () => {
         const tomorrow = dayjs().add(1, 'day');
         const weekday = tomorrow.format('dddd').toLowerCase();
         mockServiceHours = {...openEveryDay('08:00', '16:00'), [weekday]: [{opens: '09:00', closes: '21:30'}]};
         renderDialog();
 
-        fireEvent.change(getPickerInput('Event Date'), {target: {value: tomorrow.format('DD/MMM/YYYY')}});
-        expect(getPickerInput('Starts').value).toBe('21:30');
-        expect(getPickerInput('Ends').value).toBe('08:00');
+        expect(getPickerInput('Event Date').value).toBe(dayjs().format('DD/MMM/YYYY'));
+        expect(getPickerInput('Starts').value).toBe('');
+        expect(getPickerInput('Ends').value).toBe('16:00');
+        expect(screen.getByText('Open from 08:00 to 16:00.')).toBeInTheDocument();
 
-        fireEvent.change(getPickerInput('Starts'), {target: {value: '23:15'}});
+        fireEvent.change(getPickerInput('Event Date'), {target: {value: tomorrow.format('DD/MMM/YYYY')}});
+        expect(getPickerInput('Starts').value).toBe('');
+        expect(getPickerInput('Ends').value).toBe('21:30');
+
+        fireEvent.change(getPickerInput('Ends'), {target: {value: '20:00'}});
         fireEvent.change(getPickerInput('Event Date'), {target: {value: dayjs().format('DD/MMM/YYYY')}});
-        expect(getPickerInput('Starts').value).toBe('23:15');
-        expect(getPickerInput('Ends').value).toBe('09:00');
+        expect(getPickerInput('Ends').value).toBe('20:00');
+    });
+
+    test('saves an event only within the working hours', async () => {
+        const onSubmit = vi.fn();
+        mockUseFloorMapsByVenue.mockReturnValue({data: [{id: 'fm-1', name: 'Main Floor', activeMap: true}]});
+        renderDialog({onSubmit});
+        fireEvent.change(screen.getByRole('textbox', {name: /event name/i}), {target: {value: 'Matinee'}});
+        fireEvent.change(getPickerInput('Starts'), {target: {value: '07:00'}});
+        fireEvent.click(screen.getByText('Create'));
+        expect(await screen.findByText('The venue opens at 08:00.')).toBeInTheDocument();
+
+        fireEvent.change(getPickerInput('Starts'), {target: {value: '12:00'}});
+        fireEvent.change(getPickerInput('Ends'), {target: {value: '17:00'}});
+        fireEvent.click(screen.getByText('Create'));
+        expect(await screen.findByText('The venue closes at 16:00.')).toBeInTheDocument();
+        expect(onSubmit).not.toHaveBeenCalled();
+
+        fireEvent.change(getPickerInput('Ends'), {target: {value: '16:00'}});
+        fireEvent.click(screen.getByText('Create'));
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({startTime: '12:00', endTime: '16:00'})));
     });
 
     describe('at a venue that closes after midnight', () => {
@@ -125,12 +141,13 @@ describe('EventFormDialog', () => {
             mockUseFloorMapsByVenue.mockReturnValue({data: [{id: 'fm-1', name: 'Main Floor', activeMap: true}]});
         });
 
-        test('starts a new event at closing time on the next calendar date, and says so', async () => {
+        test('puts a new event after midnight on the next calendar date, and says so', async () => {
             const onSubmit = vi.fn();
+            mockServiceHours = openEveryDay('08:00', '03:00');
             renderDialog({onSubmit});
             const tomorrow = dayjs().add(1, 'day');
 
-            expect(getPickerInput('Starts').value).toBe('01:00');
+            fireEvent.change(getPickerInput('Starts'), {target: {value: '01:00'}});
             expect(screen.getByRole('status')).toHaveTextContent(`After midnight: starts ${tomorrow.format('ddd, MMM D')} at 01:00.`);
 
             rename();
@@ -147,6 +164,16 @@ describe('EventFormDialog', () => {
             rename();
             fireEvent.click(screen.getByText('Save'));
             await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({startDate: day(nextDay)})));
+        });
+
+        test('keeps an older event outside the working hours until its time is changed', async () => {
+            const onSubmit = vi.fn();
+            renderDialog({event: lateEvent, onSubmit});
+
+            fireEvent.change(getPickerInput('Ends'), {target: {value: '07:00'}});
+            fireEvent.click(screen.getByText('Save'));
+            expect(await screen.findByText('The venue closes at 01:00.')).toBeInTheDocument();
+            expect(onSubmit).not.toHaveBeenCalled();
         });
 
         test('keeps the day of an older event that was saved without a real start time', async () => {

@@ -21,12 +21,13 @@ import {useFindOrCreateGuest, useUpdateGuest} from '@/hooks/guests.hooks';
 import {useCreateServiceReservation, useDeleteServiceReservation, useUpdateReservation, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
 import {SLOW_SAVE_NOTICE, useLeavableSave} from '@/hooks/useLeavableSave';
 import {useReservationAccess} from '@/hooks/useReservationAccess';
-import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
-import {DEFAULT_STAY_MS} from '@/utils/operations';
-import {venueLocalToInstant} from '@/utils/venue-time';
-import type {Event, GuestProfile, ReservationStatus, ReservationTag, ScheduleReservation, ServiceReservation, TableStatus} from '@/types/firestore';
+import {ACTIVE_RESERVATION_STATUSES, getFreeUntil, getNextFreeTime, type TimeSpan} from '@/services/reservation-availability';
+import {DEFAULT_STAY_MS, isGuestPresent} from '@/utils/operations';
+import type {Event, GuestProfile, ReservationStatus, ReservationTag, ScheduleReservation, ServiceReservation, TableStatus, Venue} from '@/types/firestore';
 import type {ScheduleTable} from '@modules/reservations/schedule/types';
-import {localInput, resolveInputInstant, sameBookingInstant, validBookingTimes} from '@modules/reservations/schedule/utils/bookingTimes';
+import {
+    describeClosingTime, fitStayAtTable, getClosingTime, localInput, resolveInputInstant, sameBookingInstant, toEndInput, toStartInput, validBookingTimes,
+} from '@modules/reservations/schedule/utils/bookingTimes';
 import type {KnownInstants} from '@modules/reservations/schedule/utils/bookingTimes';
 import {shiftScheduleDate} from '@modules/reservations/schedule/utils/scheduleLayout';
 import GuestContactFields from '@modules/reservations/components/GuestContactFields';
@@ -44,13 +45,15 @@ interface ScheduleReservationEditorProps {
     serviceDate: string;
     timeZone: string;
     defaultTime: string;
-    /** For a service that crosses midnight: a start before this time belongs to the following day. */
-    nextDayBefore?: string;
+    /** Opening hours of the venue: nobody is booked past closing time. */
+    serviceHours: Venue['serviceHours'];
     initialTableId?: string;
     bookingSource?: 'schedule' | 'floor' | 'list';
     canDelete?: boolean;
     /** Something to know about the table before booking it. */
     hint?: string;
+    /** When the table is already taken; a new booking goes in between. */
+    takenTimes?: TimeSpan[];
     /** Event on this floor whose guests can be given the table too, on the work date it belongs to. */
     seatableEvent?: Event | null;
     seatableEventDate?: string;
@@ -61,6 +64,8 @@ interface ScheduleReservationEditorProps {
     onSaved?: (status: ReservationStatus) => void;
     onDeleted?: () => void;
 }
+
+const NOT_TAKEN: TimeSpan[] = [];
 
 const TABLE_RESERVATION_STATUS: Record<TableStatus, ReservationStatus> = {
     free: 'completed',
@@ -77,7 +82,7 @@ function tableStatusForReservation(status: ReservationStatus): TableStatus {
 }
 
 function ScheduleReservationEditor({
-    reservation, organizationId, venueId, userId, serviceDate, timeZone, defaultTime, nextDayBefore, initialTableId, bookingSource = 'schedule', canDelete = false, hint, seatableEvent, seatableEventDate, tables, guests, operators, onClose, onSaved, onDeleted,
+    reservation, organizationId, venueId, userId, serviceDate, timeZone, serviceHours, defaultTime, initialTableId, bookingSource = 'schedule', canDelete = false, hint, takenTimes = NOT_TAKEN, seatableEvent, seatableEventDate, tables, guests, operators, onClose, onSaved, onDeleted,
 }: ScheduleReservationEditorProps) {
     const create = useCreateServiceReservation();
     const update = useUpdateServiceReservation();
@@ -105,9 +110,11 @@ function ScheduleReservationEditor({
     const [initialInstants] = useState(() => {
         if (reservation) return {start: reservation.startsAt, end: reservation.endsAt ?? ''};
 
-        const start = venueLocalToInstant(startDateFor(serviceDate, defaultTime), defaultTime, timeZone);
+        const suggested = Date.parse(resolveInputInstant(toStartInput(serviceDate, defaultTime, closingOn(serviceDate)), timeZone, null));
+        // The suggested time is rounded down, so the gap it falls in can already be over.
+        const start = getNextFreeTime(takenTimes, getFreeUntil(takenTimes, suggested) <= Date.now() ? Date.now() : suggested);
 
-        return {start, end: new Date(Date.parse(start) + DEFAULT_STAY_MS).toISOString()};
+        return {start: new Date(start).toISOString(), end: endOfStay(serviceDate, start, DEFAULT_STAY_MS)};
     });
     const [start, setStart] = useState(() => localInput(initialInstants.start, timeZone));
     const [end, setEnd] = useState(() => initialInstants.end ? localInput(initialInstants.end, timeZone) : '');
@@ -122,9 +129,11 @@ function ScheduleReservationEditor({
     const lastValidDate = useRef(date);
     /** Length of the booking, kept when only the start moves; `null` while it has no end. */
     const stayMs = useRef<number | null>(DEFAULT_STAY_MS);
+    /** The shown end was set here and can be cut short, so it does not tell how long the guests want to stay. */
+    const isSuggestedEnd = useRef(!reservation);
 
     useEffect(() => {
-        if (!start.slice(11)) return;
+        if (!start.slice(11) || isSuggestedEnd.current) return;
 
         if (!end) {
             stayMs.current = null;
@@ -161,6 +170,13 @@ function ScheduleReservationEditor({
     const offerScheduled = canSeatScheduled && ((scheduledOptions.length > 0 && guestsSettled) || useScheduled || scheduledQuery.isError);
     const tableLabel = tables.find((table) => table.id === tableId)?.label;
     const timesValid = useMemo(() => validBookingTimes(date, start, end, timeZone, knownInstants), [date, start, end, timeZone, knownInstants]);
+    const timesChanged = useMemo(() => !sameBookingInstant(start, timeZone, knownInstants.start, initialInstants.start) ||
+        (end || initialInstants.end ? !sameBookingInstant(end, timeZone, knownInstants.end, initialInstants.end) : false),
+    [start, end, timeZone, knownInstants, initialInstants]);
+    // An event has its own hours. A booking from before the hours changed can be saved as long as its times stay.
+    const closes = useMemo(() => eventBooking ? null : getClosingTime({timeZone, serviceHours}, date), [eventBooking, timeZone, serviceHours, date]);
+    const closingProblem = !closes || (reservation && !timesChanged) ? null
+        : start.slice(11) && start >= closes.local ? 'start' : end > closes.local ? 'end' : null;
     const scheduledSelectionValid = Boolean(scheduled?.guestId && (
         (assignmentCommitted && assigned.current === scheduled.id) || scheduledOptions.some((item) => item.id === scheduled.id)
     ));
@@ -172,17 +188,19 @@ function ScheduleReservationEditor({
         firstName.trim() !== initialValues.firstName.trim() || lastName.trim() !== initialValues.lastName.trim() ||
         phoneNumber.trim() !== initialValues.phoneNumber.trim() || email.trim() !== initialValues.email.trim() ||
         date !== initialValues.date || guestsCount !== initialValues.count || status !== initialValues.status || tag !== initialValues.tag ||
-        reservedBy !== initialValues.reservedBy || notes !== initialValues.notes ||
-        !sameBookingInstant(start, timeZone, knownInstants.start, initialInstants.start) ||
-        (end || initialInstants.end ? !sameBookingInstant(end, timeZone, knownInstants.end, initialInstants.end) : false),
-    [reservation, firstName, lastName, phoneNumber, email, date, guestsCount, status, tag, reservedBy, notes, initialValues,
-        start, end, timeZone, knownInstants, initialInstants]);
+        reservedBy !== initialValues.reservedBy || notes !== initialValues.notes || timesChanged,
+    [reservation, firstName, lastName, phoneNumber, email, date, guestsCount, status, tag, reservedBy, notes, initialValues, timesChanged]);
     const canRelease = Boolean(reservation || (useScheduled && scheduled));
-    const canSubmit = guestValid && timesValid && Number.isInteger(guestsCount) && guestsCount > 0 && Boolean(userId) &&
+    const canSubmit = guestValid && timesValid && !closingProblem && Number.isInteger(guestsCount) && guestsCount > 0 && Boolean(userId) &&
         (status !== 'completed' || canRelease) && hasChanges && !pending;
 
-    function startDateFor(day: string, time: string): string {
-        return nextDayBefore && time < nextDayBefore ? shiftScheduleDate(day, 1) : day;
+    function closingOn(day: string) {
+        return getClosingTime({timeZone, serviceHours}, day);
+    }
+
+    /** Guests can stay until the next ones need the table or the venue closes. */
+    function endOfStay(day: string, startsAt: number, length: number): string {
+        return new Date(Math.min(startsAt + length, getFreeUntil(takenTimes, startsAt), closingOn(day)?.at ?? Infinity)).toISOString();
     }
 
     function changeTableStatus(next: TableStatus) {
@@ -220,6 +238,8 @@ function ScheduleReservationEditor({
 
         const guest = next && guestOf(next);
 
+        isSuggestedEnd.current = false;
+
         setFirstName(guest?.firstName ?? '');
         setLastName(guest?.lastName ?? '');
         setPhoneNumber(guest?.phoneNumber ?? '');
@@ -227,15 +247,17 @@ function ScheduleReservationEditor({
 
         if (next) {
             const isService = next.bookingType === 'service';
+            // Guests who sit down after their time stay from now on.
+            const times = isService ? {startsAt: next.startsAt, endsAt: next.endsAt, ...fitStayAtTable(next, takenTimes, Date.now(), closingOn(next.serviceDate))?.changes} : null;
             // Guests of an event after midnight belong to the work date before, like the event itself.
             const bookedDate = isService ? next.serviceDate : next.date.slice(0, 10);
             const day = !isService && date && bookedDate === shiftScheduleDate(date, 1) ? date : bookedDate;
 
             setDate(day);
             lastValidDate.current = day;
-            setStart(isService ? localInput(next.startsAt, timeZone) : `${bookedDate}T${next.time}`);
-            setEnd(isService && next.endsAt ? localInput(next.endsAt, timeZone) : '');
-            setKnownInstants(isService ? {start: next.startsAt, end: next.endsAt ?? null} : {start: null, end: null});
+            setStart(times?.startsAt ? localInput(times.startsAt, timeZone) : `${bookedDate}T${next.bookingType === 'service' ? '' : next.time}`);
+            setEnd(times?.endsAt ? localInput(times.endsAt, timeZone) : '');
+            setKnownInstants({start: times?.startsAt ?? null, end: times?.endsAt ?? null});
             setCount(String(next.guestsCount));
             setStatus(next.status === 'waiting' ? 'confirmed' : next.status);
             setTag(next.tag ?? null);
@@ -268,7 +290,11 @@ function ScheduleReservationEditor({
         if (startDate !== date && startDate !== shiftScheduleDate(date, 1)) {
             throw new Error('The booking must start on the service date or the following day.');
         }
-        const data = {serviceDate: date, startsAt, endsAt, tableId: status === 'completed' ? null : tableId || null, guestsCount, status, notes, reservedBy};
+        const booked = reservation ?? (useScheduled ? scheduled : null);
+        // Free: guests who never sat down still need a table, so they go back to the waiting list.
+        const isStillWaiting = status === 'completed' && booked && ACTIVE_RESERVATION_STATUSES.includes(booked.status) && !isGuestPresent(booked);
+        const data = {serviceDate: date, startsAt, endsAt, tableId: status === 'completed' ? null : tableId || null, guestsCount,
+            status: isStillWaiting ? 'waiting' as const : status, notes, reservedBy};
 
         if (useScheduled && !scheduledSelectionValid) {
             throw new Error('Select an available scheduled reservation.');
@@ -278,8 +304,7 @@ function ScheduleReservationEditor({
         if (!useScheduled && (!contact.firstName || !contact.lastName)) throw new Error('Enter the guest’s first and last name.');
 
         if (contact.email && !z.email().safeParse(contact.email).success) throw new Error('Enter a valid email address.');
-        const existing = reservation ?? (useScheduled ? scheduled : null);
-        let selectedGuest = existing?.guestId;
+        let selectedGuest = booked?.guestId;
 
         if (!selectedGuest) {
             selectedGuest = await findGuest.mutateAsync({organizationId, ...contact});
@@ -287,22 +312,22 @@ function ScheduleReservationEditor({
             if (hasLeft.current) return;
         }
 
-        if (existing) {
-            const assigning = useScheduled && !reservation && assigned.current !== existing.id;
+        if (booked) {
+            const assigning = useScheduled && !reservation && assigned.current !== booked.id;
 
             if (eventBooking) {
                 await updateEventBooking.mutateAsync({
                     reservationId: eventBooking.id,
-                    data: {tableId: data.tableId, status, guestsCount, notes, reservedBy, date: startDate, time: start.slice(11), ...(tag ? {tag} : {})},
+                    data: {tableId: data.tableId, status: data.status, guestsCount, notes, reservedBy, date: startDate, time: start.slice(11), ...(tag ? {tag} : {})},
                     ...(assigning ? {assignScheduled: {organizationId, venueId, eventId: eventBooking.eventId}} : {}),
                 });
             } else {
-                await update.mutateAsync({reservationId: existing.id, data: {...data, tag},
+                await update.mutateAsync({reservationId: booked.id, data: {...data, tag},
                     ...(assigning ? {assignScheduled: {organizationId, venueId}} : {})});
             }
 
             if (assigning) {
-                assigned.current = existing.id;
+                assigned.current = booked.id;
                 setAssignmentCommitted(true);
             }
             const original = [scheduled && guestOf(scheduled), initialGuest].find((guest) => guest?.id === selectedGuest);
@@ -351,8 +376,12 @@ function ScheduleReservationEditor({
             const days = Math.round((Date.parse(next) - Date.parse(lastValidDate.current)) / 86_400_000);
 
             if (Number.isFinite(days)) {
-                setStart((value) => value ? `${shiftScheduleDate(value.slice(0, 10), days)}${value.slice(10)}` : value);
-                setEnd((value) => value ? `${shiftScheduleDate(value.slice(0, 10), days)}${value.slice(10)}` : value);
+                const moved = (value: string) => value && `${shiftScheduleDate(value.slice(0, 10), days)}${value.slice(10)}`;
+                const closing = eventBooking ? undefined : closingOn(next)?.local;
+
+                setStart(moved(start));
+                // The other day can close earlier.
+                setEnd(closing && moved(start) < closing && moved(end) > closing ? closing : moved(end));
 
                 if (days) setKnownInstants({start: null, end: null});
             }
@@ -364,9 +393,10 @@ function ScheduleReservationEditor({
 
     function changeStartTime(time: string) {
         const day = date || lastValidDate.current;
-        const startDate = nextDayBefore ? startDateFor(day, time) : start.slice(0, 10) || day;
+        const nextStart = closes ? toStartInput(day, time, closes) : `${start.slice(0, 10) || day}T${time}`;
 
-        setStart(`${startDate}T${time}`);
+        isSuggestedEnd.current = false;
+        setStart(nextStart);
 
         if (!time) {
             setEnd('');
@@ -376,14 +406,16 @@ function ScheduleReservationEditor({
         }
 
         try {
-            const instant = venueLocalToInstant(startDate, time, timeZone);
+            const instant = resolveInputInstant(nextStart, timeZone, null);
 
             if (stayMs.current === null) {
                 setKnownInstants({start: instant, end: null});
 
                 return;
             }
-            const endInstant = new Date(Date.parse(instant) + stayMs.current).toISOString();
+            const endInstant = endOfStay(day, Date.parse(instant), stayMs.current);
+
+            isSuggestedEnd.current = true;
 
             setEnd(localInput(endInstant, timeZone));
             setKnownInstants({start: instant, end: endInstant});
@@ -394,6 +426,7 @@ function ScheduleReservationEditor({
     }
 
     function changeEndTime(time: string) {
+        isSuggestedEnd.current = false;
         setKnownInstants((known) => ({...known, end: null}));
 
         if (!time || !start) {
@@ -402,10 +435,10 @@ function ScheduleReservationEditor({
             return;
         }
 
-        const startDate = start.slice(0, 10);
-        const endDate = time <= start.slice(11) ? shiftScheduleDate(startDate, 1) : startDate;
+        const next = toEndInput(start, time);
 
-        setEnd(`${endDate}T${time}`);
+        // Choosing the closing hour keeps the minutes that were there before, which can be after closing.
+        setEnd(closes && next > closes.local && next.slice(0, 13) === closes.local.slice(0, 13) ? closes.local : next);
     }
 
     async function confirmDelete() {
@@ -433,6 +466,9 @@ function ScheduleReservationEditor({
             onChange={(event) => setTag((event.target.value as ReservationTag) || null)} />
     );
     const pickerOptions = {disabled: pending, error: false};
+    const timeOptions = (field: 'start' | 'end') => ({
+        ...pickerOptions, ...(closes && closingProblem === field && {error: true, helperText: describeClosingTime(closes)}),
+    });
 
     return (
         <>
@@ -494,12 +530,14 @@ function ScheduleReservationEditor({
                     </Grid>
                     <Grid size={{xs: 6}}>
                         <FormTimePicker label={eventBooking ? 'Time' : 'Starts'} Icon={ScheduleOutlined} value={start.slice(11)} onChange={changeStartTime} closeOnAccept
-                            options={pickerOptions} />
+                            isUnavailable={closes ? (time) => toStartInput(date, time, closes) >= closes.local : undefined}
+                            options={timeOptions('start')} />
                     </Grid>
                     {!eventBooking && (
                         <Grid size={{xs: 6}}>
                             <FormTimePicker label='Ends' Icon={ScheduleOutlined} value={end.slice(11)} onChange={changeEndTime} closeOnAccept
-                                options={{...pickerOptions, required: false}} />
+                                isUnavailable={closes && start.slice(11) ? (time) => toEndInput(start, time) > closes.local : undefined}
+                                options={{...timeOptions('end'), required: false}} />
                         </Grid>
                     )}
                 </Grid>

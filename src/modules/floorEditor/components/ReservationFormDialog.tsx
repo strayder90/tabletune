@@ -315,7 +315,7 @@ function ReservationForm({
         if (reservation.bookingType === 'service') {
             await updateServiceReservation.mutateAsync({
                 reservationId: reservation.id,
-                data: {...data, ...moveServiceBooking(reservation, values.date, values.time, scheduled.timeZone)},
+                data: {...data, ...moveServiceBooking(reservation, values.date, values.time, {...venue, timeZone: scheduled.timeZone})},
                 assignScheduled: {organizationId, venueId},
             });
 

@@ -3,21 +3,45 @@ import {describe, expect, test} from 'vitest';
 import {openEveryDay} from '@/testing/eventTimes';
 import type {Event, Reservation, ServiceReservation} from '@/types/firestore';
 import {
-    describeService, getEventPhase, getEventWindow, getServicePhase, getTableRelease, hasOpenedSince, selectCancelledEvent, selectCurrentEvent,
-    getEventNight, getEventStartDate, suggestEventEndTime, suggestEventStartTime,
+    describeEventHours, describeService, findEventHoursProblem, getBookingArrival, getEventPhase, getEventWindow, getServicePhase, getTableRelease,
+    hasOpenedSince, isEventOnWorkDay, selectCancelledEvent, selectCurrentEvent, selectTableEvent, getEventNight, getEventStartDate, suggestEventEndTime,
 } from '@/utils/operations';
 
 const venue = {dayToDayBusiness: true, timeZone: 'UTC', serviceHours: openEveryDay('08:00', '16:00')};
 const party = {startDate: '2026-06-10T21:00:00', endDate: '2026-06-11T03:00:00'};
 const at = (instant: string) => Date.parse(`${instant}:00Z`);
 
-test('a new event starts when the venue closes that day, or in the evening when nothing closes', () => {
-    expect(suggestEventStartTime('2026-06-10', venue)).toBe('16:00');
-    expect(suggestEventStartTime('2026-06-10', {...venue, timeZone: 'America/New_York'})).toBe('16:00');
-    expect(suggestEventStartTime('2026-06-10', {...venue, serviceHours: openEveryDay('18:00', '02:00')})).toBe('02:00');
-    expect(suggestEventStartTime('2026-06-10', {...venue, serviceHours: openEveryDay('08:00', '07:00')})).toBe('20:00');
-    expect(suggestEventStartTime('2026-06-10', {...venue, serviceHours: {...venue.serviceHours, closed: true}})).toBe('20:00');
-    expect(suggestEventStartTime('2026-06-10', {...venue, dayToDayBusiness: false})).toBe('20:00');
+describe('a new event at a venue with working hours', () => {
+    const closed = {...venue, serviceHours: {...venue.serviceHours, closed: true}};
+    const evening = {...venue, serviceHours: openEveryDay('10:00', '00:00')};
+    const club = {...venue, serviceHours: openEveryDay('18:00', '02:00')};
+
+    test('is suggested to last until the venue closes that day', () => {
+        expect(suggestEventEndTime('2026-06-10', venue)).toBe('16:00');
+        expect(suggestEventEndTime('2026-06-10', {...venue, timeZone: 'America/New_York'})).toBe('16:00');
+        expect(suggestEventEndTime('2026-06-10', club)).toBe('02:00');
+        expect(suggestEventEndTime('2026-06-10', closed)).toBe('');
+        expect(suggestEventEndTime('2026-06-10', {...venue, dayToDayBusiness: false})).toBe('06:00');
+    });
+
+    test.each([
+        ['the evening until closing at midnight', evening, '20:00', '00:00', null],
+        ['the whole opening time', evening, '10:00', '00:00', null],
+        ['after midnight while still open', club, '01:00', '02:00', null],
+        ['a start before opening', evening, '09:59', '23:00', {field: 'startTime', message: 'The venue opens at 10:00.'}],
+        ['an end after closing', evening, '20:00', '00:30', {field: 'endTime', message: 'The venue closes at 00:00.'}],
+        ['a start at closing', club, '02:00', '04:00', {field: 'startTime', message: 'The venue closes at 02:00.'}],
+        ['any time on a closed day', closed, '12:00', '13:00', {field: 'startDate', message: 'The venue is closed on this day.'}],
+        ['any time without working hours', {...evening, dayToDayBusiness: false}, '03:00', '09:00', null],
+    ])('takes place while the venue is open: %s', (_, hours, startTime, endTime, problem) => {
+        expect(findEventHoursProblem({night: '2026-06-10', startTime, endTime}, hours)).toEqual(problem);
+    });
+
+    test('says when that is', () => {
+        expect(describeEventHours('2026-06-10', club)).toBe('Open from 18:00 to 02:00.');
+        expect(describeEventHours('2026-06-10', closed)).toBe('The venue is closed on this day.');
+        expect(describeEventHours('2026-06-10', {...club, dayToDayBusiness: false})).toBeNull();
+    });
 });
 
 describe('an event that starts after midnight', () => {
@@ -46,12 +70,6 @@ describe('an event that starts after midnight', () => {
         expect(getEventNight(startOf('2026-06-10T00:00:00', '2026-06-10T23:59:00'), late)).toBe('2026-06-10');
     });
 
-    test('runs until the venue opens after that night', () => {
-        const sleepsIn = {...late, serviceHours: {...late.serviceHours, thursday: [{opens: '10:00', closes: '23:00'}]}};
-
-        expect(suggestEventEndTime('2026-06-10', '01:00', sleepsIn)).toBe('10:00');
-    });
-
     test('counts as tonight when it is called off', () => {
         const event = {id: 'late', status: 'cancelled', ...startOf('2026-06-11T01:00:00', '2026-06-11T06:00:00')} as Event;
 
@@ -64,10 +82,12 @@ describe('how long a booking keeps its table', () => {
         startsAt: '2026-06-10T12:00:00Z', endsAt: null, status: 'confirmed', ...extra}) as ServiceReservation;
     const guest = (time: string, status: Reservation['status'] = 'confirmed') => ({eventId: 'e', date: '2026-06-10', time, status}) as Reservation;
 
-    test('without a check-in two hours at most, however long it was planned', () => {
-        expect(getTableRelease(lunch({}), venue)).toBe(at('2026-06-10T14:00'));
-        expect(getTableRelease(lunch({endsAt: '2026-06-10T16:00:00Z'}), venue)).toBe(at('2026-06-10T14:00'));
-        expect(getTableRelease(lunch({endsAt: '2026-06-10T13:00:00Z'}), venue)).toBe(at('2026-06-10T13:00'));
+    test('without a check-in one hour from its time, or from when it was written down, but never past its end', () => {
+        expect(getTableRelease(lunch({}), venue)).toBe(at('2026-06-10T13:00'));
+        expect(getTableRelease(lunch({endsAt: '2026-06-10T16:00:00Z'}), venue)).toBe(at('2026-06-10T13:00'));
+        expect(getTableRelease(lunch({endsAt: '2026-06-10T12:30:00Z'}), venue)).toBe(at('2026-06-10T12:30'));
+        expect(getTableRelease(lunch({createdAt: '2026-06-09T09:00:00Z'}), venue)).toBe(at('2026-06-10T13:00'));
+        expect(getTableRelease(lunch({createdAt: '2026-06-10T12:40:00Z'}), venue)).toBe(at('2026-06-10T13:40'));
     });
 
     test('with a check-in until the venue opens the next day', () => {
@@ -76,27 +96,34 @@ describe('how long a booking keeps its table', () => {
         expect(getTableRelease(lunch({status: 'checked_in'}), {...venue, serviceHours: {...venue.serviceHours, thursday: []}})).toBe(at('2026-06-11T06:00'));
     });
 
-    test('at an event until two hours after the arrival time, or to the end with a check-in', () => {
-        expect(getTableRelease(guest('19:00'), venue, party)).toBe(at('2026-06-10T23:00'));
-        expect(getTableRelease(guest('22:30'), venue, party)).toBe(at('2026-06-11T00:30'));
+    test('at an event until the venue closes, whether the guests came or not', () => {
+        const evening = {...venue, serviceHours: openEveryDay('10:00', '00:00')};
+        const early = {startDate: '2026-06-10T20:00:00', endDate: '2026-06-10T22:00:00'};
+
+        expect(getTableRelease(guest('20:30'), evening, early)).toBe(at('2026-06-11T00:00'));
+        expect(getTableRelease(guest('20:30', 'checked_in'), evening, early)).toBe(at('2026-06-11T00:00'));
+        // An event that runs longer than the working hours keeps its tables to its own end.
+        expect(getTableRelease(guest('22:30'), venue, party)).toBe(at('2026-06-11T03:00'));
+    });
+
+    test.each([
+        ['20:30', '2026-06-10T20:30'],
+        ['22:30', '2026-06-10T22:30'],
         // One in the morning belongs to the same night, although it is written down with the date of the event.
-        expect(getTableRelease(guest('00:30'), venue, party)).toBe(at('2026-06-11T02:30'));
-        expect(getTableRelease(guest('21:00', 'checked_in'), venue, party)).toBe(at('2026-06-11T03:00'));
+        ['00:30', '2026-06-11T00:30'],
+        ['12:00', '2026-06-10T21:00'],
+    ])('and at an event from the arrival of its guests at %s', (time, arrival) => {
+        expect(getBookingArrival(guest(time), venue, party)).toBe(at(arrival));
+    });
+
+    test('or from its start when the event was moved to another day after the booking', () => {
+        const moved = {startDate: '2026-07-20T21:00:00', endDate: '2026-07-21T03:00:00'};
+
+        expect(getBookingArrival(guest('22:30'), venue, moved)).toBe(at('2026-07-20T21:00'));
     });
 });
 
 describe('the end of an event', () => {
-    test('is suggested when the venue opens again, in the venue own time', () => {
-        expect(suggestEventEndTime('2026-06-10', '21:00', venue)).toBe('08:00');
-        expect(suggestEventEndTime('2026-06-10', '05:00', venue)).toBe('08:00');
-        expect(suggestEventEndTime('2026-06-10', '21:00', {...venue, timeZone: 'America/New_York'})).toBe('08:00');
-    });
-
-    test('is six in the morning for a venue without a day-to-day business or closed the next day', () => {
-        expect(suggestEventEndTime('2026-06-10', '21:00', {...venue, dayToDayBusiness: false})).toBe('06:00');
-        expect(suggestEventEndTime('2026-06-10', '21:00', {...venue, serviceHours: {...venue.serviceHours, closed: true}})).toBe('06:00');
-    });
-
     test('replaces the 23:59 every older event was saved with, and an end left behind by a move', () => {
         const end = (event: {startDate: string; endDate: string}) => new Date(getEventWindow(event, venue)!.end).toISOString();
 
@@ -188,6 +215,43 @@ describe('the current event', () => {
         expect(calledOff([cancelled], '2026-06-11T04:00')).toBeNull();
         expect(calledOff([cancelled, {...tonight, id: 'other'}], '2026-06-10T12:00')).toBeNull();
         expect(calledOff([tonight], '2026-06-10T12:00')).toBeNull();
+    });
+});
+
+describe('an event of the working day', () => {
+    const club = {...venue, serviceHours: openEveryDay('18:00', '04:00')};
+    const afterMidnight = {startDate: '2026-06-11T00:30:00', endDate: '2026-06-11T03:00:00'};
+
+    test.each([
+        ['later the same day', party, venue, '2026-06-10T12:00', true],
+        ['the day before', party, venue, '2026-06-09T22:00', false],
+        ['in the early hours, while the evening before still goes on', party, club, '2026-06-10T02:00', false],
+        ['in the early hours, once the evening before is over', party, club, '2026-06-10T04:30', true],
+        ['still running the next morning', {...party, endDate: '2026-06-11T10:00:00'}, venue, '2026-06-11T09:00', true],
+        ['over', party, venue, '2026-06-11T12:00', false],
+        ['after midnight, seen from the evening before', afterMidnight, venue, '2026-06-10T20:00', true],
+        ['after midnight, seen just before it starts', afterMidnight, venue, '2026-06-11T00:10', true],
+    ])('%s', (_, event, hours, now, expected) => {
+        expect(isEventOnWorkDay(event, hours, at(now))).toBe(expected);
+    });
+});
+
+describe('the event whose guests have the tables', () => {
+    const evening = {...venue, serviceHours: openEveryDay('10:00', '00:00')};
+    const event = (id: string, startDate: string, endDate: string) => ({id, startDate, endDate, status: 'confirmed'}) as Event;
+    const early = event('early', '2026-06-10T18:00:00', '2026-06-10T20:00:00');
+    const late = event('late', '2026-06-10T22:00:00', '2026-06-11T00:00:00');
+    const tomorrow = event('tomorrow', '2026-06-11T18:00:00', '2026-06-11T20:00:00');
+    const found = (events: Event[], now: string) => selectTableEvent(events, evening, at(now))?.id ?? null;
+
+    test('stays the one that has ended until the venue closes', () => {
+        expect(found([early, tomorrow], '2026-06-10T19:00')).toBe('early');
+        expect(found([early, tomorrow], '2026-06-10T23:59')).toBe('early');
+        expect(found([early, tomorrow], '2026-06-11T00:00')).toBe('tomorrow');
+    });
+
+    test('is the next one of the same evening once the first is over', () => {
+        expect(found([early, late], '2026-06-10T21:00')).toBe('late');
     });
 });
 

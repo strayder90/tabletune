@@ -192,7 +192,7 @@ A full table name finds just that table; the start of one counts only when no gu
   always opaque neutral, status differentiated by stroke color
 - Table status is derived from reservations per event via `deriveTableStatusMap()` and the shared `useTableStatusMap()`
   hook — not from the table doc `status` field. Tables that are reserved or occupied in day to day show the same here
-  (`useDayToDayHolds`), and clicking one opens the details of those guests; see [Which mode applies](restaurant-schedule.md#which-mode-applies).
+  (`useDayToDayHolds`), and clicking one opens the list of all guests of that table; see [Which mode applies](restaurant-schedule.md#which-mode-applies).
 - Table click routing: **reserved AND occupied** tables open `ReservationDetailModal` (the shared READ view); a free
   table opens `ReservationFormDialog` (create) — see Business Rules. Check In is withheld on an occupied table, so
   the two busy statuses open the *same modal with different actions*
@@ -331,7 +331,7 @@ away from the floor view.
    booking form keeps the fields you typed in and takes over the others
 9. **Hidden floor-plan action:** `ReservationDetailModal` renders with `hideFloorPlanAction` — the left "view floor
    plan / assign" icon button is suppressed (the user is already on the floor)
-10. **Freeing a table:** through Edit, see [Releasing a table](restaurant-schedule.md#releasing-a-table)
+10. **Freeing a table:** through Edit, or with Free in the list of a table that also has day-to-day guests, see [Releasing a table](restaurant-schedule.md#releasing-a-table)
 
 ## Edge Cases
 
@@ -359,7 +359,7 @@ away from the floor view.
 | reserved, active reservation                     | UPDATE              | The same modal **with Edit and Check In**                                       |
 | occupied, active reservation                     | READ only           | `ReservationDetailModal` — no Edit, no Check In                                  |
 | occupied, active reservation                     | UPDATE              | The same modal **with Edit, no Check In** (the transition it performs is done)  |
-| reserved **or** occupied by day-to-day guests   | any                 | Their details with "Booked for: Day to day"; UPDATE adds Check In and Edit, which opens the restaurant form |
+| reserved **or** occupied by day-to-day guests   | any                 | `TableReservationsDialog`: a card for them ("Booked for: Day to day") and for the event booking; UPDATE adds Check, Free and Edit, CREATE adds Add reservation while the event has no booking there |
 | free                                             | any write bit       | `/add` — `ReservationFormDialog` in create mode                                  |
 | free, active reservation, no CREATE              | UPDATE              | `/details` — the CREATE-less fallback to the read view                          |
 | free                                             | READ only           | **Nothing.** No dialog, no navigation, selection left exactly as it was          |

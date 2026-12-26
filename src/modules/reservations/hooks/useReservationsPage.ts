@@ -62,7 +62,8 @@ export function useReservationsPage() {
     } = useEventsByVenue(venueId, orgId);
 
     const mode = useReservationMode();
-    const operations = useOperationsTab(mode);
+    // Guests can wait for a later event long before its day, and this page is where they are listed.
+    const operations = useOperationsTab(mode, {plansAhead: true});
     const {setTab: chooseTab} = operations;
     const {hasDayToDay, activeEvent, hours, now} = mode;
 

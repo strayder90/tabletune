@@ -55,7 +55,8 @@ hook; `EventAllTablesPage`, `AssignTablePage`, `ReservationFloorPlanPage`, `Even
 (`useDashboardOverview`) all consume status via that hook (`@/hooks/useTableStatusMap`) rather than importing
 `deriveTableStatusMap` directly. The dashboard's `EventFloorPreview` imports `getTableDimensions`,
 `getCornerRadius`, `DEFAULT_STATUS_COLORS` from `tableUtils` directly and `useContainerSize` for its read-only
-floor preview. New consumers may import these symbols freely; do NOT add new floorEditor exports for cross-module
+floor preview (`ScheduleGrid` measures its panel with it too). The preview's search uses `findTablesBySearch` (`floorEditor/utils/tableSearch`) and `guestDisplayName`
+(`reservations/schedule/utils/scheduleData`), as the floor pages do. New consumers may import these symbols freely; do NOT add new floorEditor exports for cross-module
 use without a shared need.
 
 Second sanctioned exception: **dialog-sharing between the `reservations` and `floorEditor` modules**:
