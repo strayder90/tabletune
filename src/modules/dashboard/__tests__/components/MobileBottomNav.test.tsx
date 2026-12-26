@@ -1,6 +1,6 @@
 import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
 import {createPermissionGate, createRoleGate} from '@/testing/permissionGate';
@@ -29,13 +29,84 @@ describe('MobileBottomNav', () => {
         mockUsePermissionGate.mockReturnValue(createPermissionGate());
     });
 
+    describe('while a page scrolls', () => {
+        function openPage(role?: string) {
+            const {container, rerender} = renderNav('overview');
+            const panel = document.createElement('div');
+
+            if (role) panel.setAttribute('role', role);
+            container.append(panel);
+            const resize = (scrollHeight: number) => Object.defineProperties(panel, {
+                scrollHeight: {value: scrollHeight, configurable: true}, clientHeight: {value: 400, configurable: true},
+            });
+
+            resize(1000);
+
+            return {
+                resize,
+                scrollTo: (...positions: number[]) => positions.forEach((scrollTop) => fireEvent.scroll(panel, {target: {scrollTop}})),
+                isCompact: () => container.querySelector('.MuiBottomNavigation-root')!.getAttribute('data-compact') === 'true',
+                setMenuOpen: (isMenuActive: boolean) => rerender(
+                    <ThemeProvider><MobileBottomNav value='overview' onChange={vi.fn()} isMenuActive={isMenuActive} /></ThemeProvider>
+                ),
+            };
+        }
+
+        test('squeezes on the way down and expands on the way up, but not for an unsteady finger', () => {
+            const {scrollTo, isCompact} = openPage();
+
+            scrollTo(4, 10, 16);
+            expect(isCompact()).toBe(false);
+            scrollTo(24);
+            expect(isCompact()).toBe(true);
+            scrollTo(200, 190);
+            expect(isCompact()).toBe(true);
+            scrollTo(182);
+            expect(isCompact()).toBe(false);
+        });
+
+        test('expands at the top, also when the page became too short to scroll', () => {
+            const {scrollTo, isCompact, resize} = openPage();
+
+            scrollTo(1, 20);
+            expect(isCompact()).toBe(true);
+            scrollTo(0);
+            expect(isCompact()).toBe(false);
+
+            scrollTo(50);
+            expect(isCompact()).toBe(true);
+            resize(300);
+            scrollTo(0);
+            expect(isCompact()).toBe(false);
+        });
+
+        test('expands for an open menu and waits for a new movement after it closes', () => {
+            const {scrollTo, isCompact, setMenuOpen} = openPage();
+
+            scrollTo(1, 300);
+            expect(isCompact()).toBe(true);
+            setMenuOpen(true);
+            expect(isCompact()).toBe(false);
+            setMenuOpen(false);
+            scrollTo(295);
+            expect(isCompact()).toBe(false);
+        });
+
+        test('ignores what scrolls inside a dialog', () => {
+            const {scrollTo, isCompact} = openPage('dialog');
+
+            scrollTo(1, 300);
+            expect(isCompact()).toBe(false);
+        });
+    });
+
     test('renders all four navigation tabs', () => {
         renderNav('overview');
 
-        expect(screen.getByText('Overview')).toBeInTheDocument();
-        expect(screen.getByText('Events')).toBeInTheDocument();
-        expect(screen.getByText('Reservations')).toBeInTheDocument();
-        expect(screen.getByText('Menu')).toBeInTheDocument();
+        expect(screen.getByLabelText('Overview')).toBeInTheDocument();
+        expect(screen.getByLabelText('Events')).toBeInTheDocument();
+        expect(screen.getByLabelText('Reservations')).toBeInTheDocument();
+        expect(screen.getByLabelText('Menu')).toBeInTheDocument();
     });
 
     test('highlights the active tab based on value prop', () => {
@@ -47,7 +118,7 @@ describe('MobileBottomNav', () => {
         );
 
         // MUI BottomNavigationAction uses the Mui-selected CSS class for selection state
-        const overviewTab = screen.getByText('Overview').closest('button');
+        const overviewTab = screen.getByLabelText('Overview');
         expect(overviewTab).toHaveClass('Mui-selected');
 
         // Rerender with events selected
@@ -57,9 +128,9 @@ describe('MobileBottomNav', () => {
             </ThemeProvider>
         );
 
-        const eventsTab = screen.getByText('Events').closest('button');
+        const eventsTab = screen.getByLabelText('Events');
         expect(eventsTab).toHaveClass('Mui-selected');
-        expect(screen.getByText('Overview').closest('button')).not.toHaveClass('Mui-selected');
+        expect(screen.getByLabelText('Overview')).not.toHaveClass('Mui-selected');
 
         // Rerender with reservations selected
         rerender(
@@ -68,9 +139,9 @@ describe('MobileBottomNav', () => {
             </ThemeProvider>
         );
 
-        const reservationsTab = screen.getByText('Reservations').closest('button');
+        const reservationsTab = screen.getByLabelText('Reservations');
         expect(reservationsTab).toHaveClass('Mui-selected');
-        expect(screen.getByText('Events').closest('button')).not.toHaveClass('Mui-selected');
+        expect(screen.getByLabelText('Events')).not.toHaveClass('Mui-selected');
     });
 
     test('renders all four icons', () => {
@@ -95,11 +166,9 @@ describe('MobileBottomNav', () => {
             </ThemeProvider>
         );
 
-        const eventsTab = screen.getByText('Events').closest('button');
+        const eventsTab = screen.getByLabelText('Events');
 
-        if (eventsTab) {
-            eventsTab.click();
-        }
+        eventsTab.click();
 
         expect(onChange).toHaveBeenCalledTimes(1);
 
@@ -114,11 +183,9 @@ describe('MobileBottomNav', () => {
             </ThemeProvider>
         );
 
-        const reservationsTab = screen.getByText('Reservations').closest('button');
+        const reservationsTab = screen.getByLabelText('Reservations');
 
-        if (reservationsTab) {
-            reservationsTab.click();
-        }
+        reservationsTab.click();
 
         expect(onChange).toHaveBeenCalledTimes(1);
 
@@ -133,9 +200,9 @@ describe('MobileBottomNav', () => {
             </ThemeProvider>
         );
 
-        const menuTab = screen.getByText('Menu').closest('button');
+        const menuTab = screen.getByLabelText('Menu');
         expect(menuTab).toHaveClass('Mui-selected');
-        expect(screen.getByText('Overview').closest('button')).not.toHaveClass('Mui-selected');
+        expect(screen.getByLabelText('Overview')).not.toHaveClass('Mui-selected');
     });
 
     test('leaves tabs unselected outside a section and still selects an open menu', () => {
@@ -143,11 +210,11 @@ describe('MobileBottomNav', () => {
         const {rerender} = render(<ThemeProvider><MobileBottomNav value={null} onChange={onChange} /></ThemeProvider>);
 
         expect(document.querySelector('.MuiBottomNavigationAction-root.Mui-selected')).toBeNull();
-        screen.getByText('Reservations').closest('button')!.click();
+        screen.getByLabelText('Reservations').click();
         expect(onChange).toHaveBeenCalledWith('reservations');
 
         rerender(<ThemeProvider><MobileBottomNav value={null} onChange={onChange} isMenuActive /></ThemeProvider>);
-        expect(screen.getByText('Menu').closest('button')).toHaveClass('Mui-selected');
+        expect(screen.getByLabelText('Menu')).toHaveClass('Mui-selected');
     });
 
     test('does not mark Menu tab as selected when isMenuActive is false', () => {
@@ -158,31 +225,8 @@ describe('MobileBottomNav', () => {
             </ThemeProvider>
         );
 
-        const menuTab = screen.getByText('Menu').closest('button');
+        const menuTab = screen.getByLabelText('Menu');
         expect(menuTab).not.toHaveClass('Mui-selected');
-    });
-
-    test('keeps label font-size identical for selected and unselected tabs', () => {
-        const onChange = vi.fn();
-        const {rerender} = render(
-            <ThemeProvider>
-                <MobileBottomNav value='overview' onChange={onChange} />
-            </ThemeProvider>
-        );
-
-        const overviewLabel = screen.getByText('Overview');
-        const unselectedSize = window.getComputedStyle(overviewLabel).fontSize;
-
-        rerender(
-            <ThemeProvider>
-                <MobileBottomNav value='events' onChange={onChange} />
-            </ThemeProvider>
-        );
-
-        const eventsLabel = screen.getByText('Events');
-        const selectedSize = window.getComputedStyle(eventsLabel).fontSize;
-
-        expect(selectedSize).toBe(unselectedSize);
     });
 
     test('keeps the Paper flush at the bottom with no safe-area/external padding', () => {
@@ -197,7 +241,7 @@ describe('MobileBottomNav', () => {
         // emitted CSS rule on the bar's Paper instead of reading a computed pixel value. The
         // 'position:fixed' marker pins the lookup to the Paper's own sx rule (the MUI base
         // classes carry no fixed positioning).
-        const paper = screen.getByText('Overview').closest('.MuiPaper-root');
+        const paper = screen.getByLabelText('Overview').closest('.MuiPaper-root');
         expect(paper).not.toBeNull();
 
         const ruleBody = getRuleBodyContaining(paper!, 'position:fixed');
@@ -210,7 +254,7 @@ describe('MobileBottomNav', () => {
     test('stays exactly as tall as the space pages reserve for it', () => {
         renderNav('overview');
 
-        const paper = screen.getByText('Overview').closest('.MuiPaper-root');
+        const paper = screen.getByLabelText('Overview').closest('.MuiPaper-root');
 
         expect(getRuleBodyContaining(paper!, 'position:fixed')).toContain(`height:${MOBILE_NAV_HEIGHT}px`);
     });
@@ -230,8 +274,8 @@ describe('MobileBottomNav', () => {
             renderNav('events');
 
             // THEN the capability-gated tab is absent
-            expect(screen.queryByText('Overview')).not.toBeInTheDocument();
-            expect(screen.getByText('Events')).toBeInTheDocument();
+            expect(screen.queryByLabelText('Overview')).not.toBeInTheDocument();
+            expect(screen.getByLabelText('Events')).toBeInTheDocument();
         });
 
         test('given a role without events READ, when the bar renders, then the Events tab is hidden', () => {
@@ -242,8 +286,8 @@ describe('MobileBottomNav', () => {
             renderNav('reservations');
 
             // THEN the events destination is not offered
-            expect(screen.queryByText('Events')).not.toBeInTheDocument();
-            expect(screen.getByText('Reservations')).toBeInTheDocument();
+            expect(screen.queryByLabelText('Events')).not.toBeInTheDocument();
+            expect(screen.getByLabelText('Reservations')).toBeInTheDocument();
         });
 
         test('given a role with no CRUD access at all, when the bar renders, then only Overview and Menu remain', () => {
@@ -255,10 +299,10 @@ describe('MobileBottomNav', () => {
             renderNav('overview');
 
             // THEN the ungated Menu tab plus the permitted Overview tab survive
-            expect(screen.getByText('Menu')).toBeInTheDocument();
-            expect(screen.getByText('Overview')).toBeInTheDocument();
-            expect(screen.queryByText('Events')).not.toBeInTheDocument();
-            expect(screen.queryByText('Reservations')).not.toBeInTheDocument();
+            expect(screen.getByLabelText('Menu')).toBeInTheDocument();
+            expect(screen.getByLabelText('Overview')).toBeInTheDocument();
+            expect(screen.queryByLabelText('Events')).not.toBeInTheDocument();
+            expect(screen.queryByLabelText('Reservations')).not.toBeInTheDocument();
         });
 
         test('given the gate is still resolving, when the bar renders, then only the ungated Menu tab is shown', () => {
@@ -269,8 +313,8 @@ describe('MobileBottomNav', () => {
             renderNav('overview');
 
             // THEN Menu is the sole action, and it is only lit while the drawer is open
-            expect(screen.getByText('Menu')).toBeInTheDocument();
-            expect(screen.queryByText('Overview')).not.toBeInTheDocument();
+            expect(screen.getByLabelText('Menu')).toBeInTheDocument();
+            expect(screen.queryByLabelText('Overview')).not.toBeInTheDocument();
             expect(document.querySelector('.Mui-selected')).toBeNull();
         });
 
@@ -284,7 +328,7 @@ describe('MobileBottomNav', () => {
 
             // THEN Events stays unlit, because this is not the Events page
             expect(document.querySelector('.Mui-selected')).toBeNull();
-            expect(screen.queryByText('Overview')).not.toBeInTheDocument();
+            expect(screen.queryByLabelText('Overview')).not.toBeInTheDocument();
         });
 
         test('given the drawer is open, when the value names a hidden section, then Menu is still selected', () => {
@@ -295,7 +339,7 @@ describe('MobileBottomNav', () => {
             renderNav('events', vi.fn(), true);
 
             // THEN the drawer toggle wins over the hidden value
-            expect(screen.getByText('Menu').closest('button')).toHaveClass('Mui-selected');
+            expect(screen.getByLabelText('Menu')).toHaveClass('Mui-selected');
         });
 
         test('given only Menu is visible, when a visible tab is clicked, then onChange reports that section', () => {
@@ -305,7 +349,7 @@ describe('MobileBottomNav', () => {
 
             // WHEN Menu is clicked
             renderNav('menu', onChange);
-            screen.getByText('Menu').closest('button')?.click();
+            screen.getByLabelText('Menu').click();
 
             // THEN the change is reported
             expect(onChange).toHaveBeenCalledWith('menu');

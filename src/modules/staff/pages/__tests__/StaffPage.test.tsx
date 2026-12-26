@@ -1638,7 +1638,7 @@ describe('StaffPage', () => {
 
         // Users has no tab of its own, so nothing may look selected.
         expect(document.querySelector('.MuiBottomNavigationAction-root.Mui-selected')).toBeNull();
-        fireEvent.click(screen.getByText('Events'));
+        fireEvent.click(screen.getByLabelText('Events'));
 
         expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
 
@@ -1664,7 +1664,7 @@ describe('StaffPage', () => {
         setupListView();
         renderComponent();
 
-        fireEvent.click(screen.getByText('Reservations'));
+        fireEvent.click(screen.getByLabelText('Reservations'));
 
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
 
@@ -1690,7 +1690,7 @@ describe('StaffPage', () => {
         setupListView();
         renderComponent();
 
-        fireEvent.click(screen.getByText('Overview'));
+        fireEvent.click(screen.getByLabelText('Overview'));
 
         expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
 
@@ -1716,7 +1716,7 @@ describe('StaffPage', () => {
         setupListView();
         renderComponent();
 
-        fireEvent.click(screen.getByText('Menu'));
+        fireEvent.click(screen.getByLabelText('Menu'));
 
         // Menu toggle calls toggleDrawer (no navigation)
         expect(mockNavigate).not.toHaveBeenCalled();
@@ -2209,7 +2209,7 @@ describe('StaffPage', () => {
                 expect(within(trigger).queryByText('Search, role and venue')).not.toBeInTheDocument();
                 expect(trigger.querySelectorAll('svg')).toHaveLength(2);
                 expect(screen.getAllByRole('button', {name: /add user/i, hidden: true})).toHaveLength(1);
-                expect(screen.getAllByText('Menu')).toHaveLength(1);
+                expect(screen.getAllByLabelText('Menu')).toHaveLength(1);
             });
         });
 

@@ -535,7 +535,7 @@ describe('TablesPage', () => {
         renderComponent();
 
         // Click the Overview button in BottomNavigation
-        const overviewButton = screen.getByText('Overview');
+        const overviewButton = screen.getByLabelText('Overview');
         fireEvent.click(overviewButton);
     });
 
@@ -554,7 +554,7 @@ describe('TablesPage', () => {
         renderComponent();
 
         // Click the Menu button in BottomNavigation
-        const menuButton = screen.getByText('Menu');
+        const menuButton = screen.getByLabelText('Menu');
         fireEvent.click(menuButton);
     });
 
@@ -1134,7 +1134,7 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        const eventsButton = screen.getByText('Events');
+        const eventsButton = screen.getByLabelText('Events');
         fireEvent.click(eventsButton);
     });
 
@@ -1152,7 +1152,7 @@ describe('TablesPage', () => {
 
         renderComponent();
 
-        const reservationsButton = screen.getByText('Reservations');
+        const reservationsButton = screen.getByLabelText('Reservations');
         fireEvent.click(reservationsButton);
     });
 });

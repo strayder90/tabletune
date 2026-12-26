@@ -213,17 +213,6 @@ const mockMap = {
     updatedAt: '20.06.2026',
 };
 
-function getMobileNavButton(label: RegExp): HTMLButtonElement {
-    const labelElement = screen.getByText(label);
-    const button = labelElement.closest('button');
-
-    if (!(button instanceof HTMLButtonElement)) {
-        throw new Error(`Mobile nav button not found for ${String(label)}`);
-    }
-
-    return button;
-}
-
 // ── Helpers ──
 
 function renderTree() {
@@ -537,9 +526,9 @@ describe('EventFloorPage', () => {
 
         render(renderTree());
 
-        expect(screen.getByText('Overview')).toBeInTheDocument();
-        expect(screen.getByText('Events')).toBeInTheDocument();
-        expect(screen.getByText('Menu')).toBeInTheDocument();
+        expect(screen.getByLabelText('Overview')).toBeInTheDocument();
+        expect(screen.getByLabelText('Events')).toBeInTheDocument();
+        expect(screen.getByLabelText('Menu')).toBeInTheDocument();
     });
 
     test('renders MobileBottomNav in canvas state', () => {
@@ -548,15 +537,15 @@ describe('EventFloorPage', () => {
         render(renderTree());
 
         expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
-        expect(screen.getByText('Overview')).toBeInTheDocument();
-        expect(screen.getByText('Events')).toBeInTheDocument();
-        expect(screen.getByText('Menu')).toBeInTheDocument();
+        expect(screen.getByLabelText('Overview')).toBeInTheDocument();
+        expect(screen.getByLabelText('Events')).toBeInTheDocument();
+        expect(screen.getByLabelText('Menu')).toBeInTheDocument();
     });
 
     test('mobile Overview action navigates to dashboard', () => {
         render(renderTree());
 
-        fireEvent.click(getMobileNavButton(/overview/i));
+        fireEvent.click(screen.getByLabelText('Overview'));
 
         expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
     });
@@ -564,7 +553,7 @@ describe('EventFloorPage', () => {
     test('mobile Events action navigates to operations events', () => {
         render(renderTree());
 
-        fireEvent.click(getMobileNavButton(/events/i));
+        fireEvent.click(screen.getByLabelText('Events'));
 
         expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
     });
@@ -572,7 +561,7 @@ describe('EventFloorPage', () => {
     test('mobile Menu action toggles drawer', () => {
         render(renderTree());
 
-        fireEvent.click(getMobileNavButton(/menu/i));
+        fireEvent.click(screen.getByLabelText('Menu'));
 
         expect(mockToggleDrawer).toHaveBeenCalledTimes(1);
     });
@@ -580,7 +569,7 @@ describe('EventFloorPage', () => {
     test('mobile Reservations action navigates to operations reservations', () => {
         render(renderTree());
 
-        fireEvent.click(getMobileNavButton(/reservations/i));
+        fireEvent.click(screen.getByLabelText('Reservations'));
 
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
     });

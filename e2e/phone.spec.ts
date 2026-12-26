@@ -76,22 +76,60 @@ test('no page has to be scrolled sideways on the narrowest phone', async ({page,
     }
 });
 
+type Finger = {x: number; y: number};
+
+/** Puts fingers on the screen, moves them through the given places and lifts them again. */
+async function moveFingers(page: Page, [first, ...rest]: Finger[][]): Promise<void> {
+    const browser = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', fingers: Finger[]) => browser.send('Input.dispatchTouchEvent', {
+        type, touchPoints: fingers.map((finger, id) => ({...finger, id})),
+    });
+
+    await touch('touchStart', first);
+
+    for (const fingers of rest) await touch('touchMove', fingers);
+    // Lifted at once, the page would glide on, and a browser takes the next tap only as a sign to stop.
+    await page.waitForTimeout(150);
+    await touch('touchEnd', []);
+    await browser.detach();
+}
+
 /** Spreads two fingers over the middle of something on the page. */
 async function spreadFingers(page: Page, target: Locator): Promise<void> {
     const box = (await target.boundingBox())!;
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
-    const browser = await page.context().newCDPSession(page);
-    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', distance?: number) => browser.send('Input.dispatchTouchEvent', {
-        type, touchPoints: distance ? [{x: x - distance, y, id: 0}, {x: x + distance, y, id: 1}] : [],
-    });
 
     // Chrome only takes it for a pinch when the fingers end up well apart.
-    await touch('touchStart', 40);
-
-    for (let distance = 50; distance <= 100; distance += 10) await touch('touchMove', distance);
-    await touch('touchEnd');
-    await browser.detach();
+    await moveFingers(page, [40, 50, 60, 70, 80, 90, 100].map((distance) => [{x: x - distance, y}, {x: x + distance, y}]));
 }
+
+/** Moves one finger over the page, up for a negative distance. */
+async function swipe(page: Page, distance: number): Promise<void> {
+    await moveFingers(page, Array.from({length: 11}, (_, step) => [{x: 170, y: 300 + distance * step / 10}]));
+}
+
+test('the bar at the bottom makes room while a finger moves up and still leads to every page', async ({page, restaurant}) => {
+    await page.setViewportSize({width: 344, height: 600});
+    await signInMember(page, await restaurant.addMember({kind: 'hostess'}));
+    const reservations = page.getByRole('button', {name: 'Reservations', exact: true});
+    const buttonWidth = async () => (await reservations.boundingBox())!.width;
+
+    await expect(page.getByRole('button', {name: 'Open Floor Map'})).toBeVisible();
+    const fullWidth = await buttonWidth();
+
+    await swipe(page, -150);
+    await expect.poll(buttonWidth).toBeLessThan(fullWidth - 10);
+    // Still wide enough for a thumb.
+    expect(await buttonWidth()).toBeGreaterThanOrEqual(44);
+    await swipe(page, 60);
+    await expect.poll(buttonWidth).toBe(fullWidth);
+
+    await swipe(page, -150);
+    await expect.poll(buttonWidth).toBeLessThan(fullWidth - 10);
+    await reservations.tap();
+    await expect(page.getByRole('heading', {name: 'Reservations', exact: true})).toBeVisible();
+    await expect.poll(buttonWidth).toBe(fullWidth);
+});
 
 const pageZoom = (page: Page) => page.evaluate(() => window.visualViewport!.scale);
 const floorZoom = (page: Page) => page.evaluate(() => (window as unknown as {Konva: {stages: {scaleX: () => number}[]}}).Konva.stages.at(-1)!.scaleX());

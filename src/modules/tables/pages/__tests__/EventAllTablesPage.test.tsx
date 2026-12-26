@@ -1138,16 +1138,16 @@ describe('EventAllTablesPage', () => {
     test('mobile bottom nav renders on mobile viewport', () => {
         setMatchMedia(true);
         renderComponent();
-        const overviewElements = screen.getAllByText('Overview');
+        const overviewElements = screen.getAllByLabelText('Overview');
         expect(overviewElements.length).toBeGreaterThanOrEqual(1);
-        const menuInNav = screen.getAllByText('Menu');
+        const menuInNav = screen.getAllByLabelText('Menu');
         expect(menuInNav.length).toBeGreaterThanOrEqual(1);
     });
 
     test('mobile bottom nav overview button triggers navigation', () => {
         setMatchMedia(true);
         renderComponent();
-        const overviewButtons = screen.getAllByText('Overview');
+        const overviewButtons = screen.getAllByLabelText('Overview');
         fireEvent.click(overviewButtons[overviewButtons.length - 1]);
         expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
     });
@@ -1155,7 +1155,7 @@ describe('EventAllTablesPage', () => {
     test('mobile bottom nav menu button triggers drawer toggle', () => {
         setMatchMedia(true);
         renderComponent();
-        const menuButtons = screen.getAllByText('Menu');
+        const menuButtons = screen.getAllByLabelText('Menu');
         fireEvent.click(menuButtons[menuButtons.length - 1]);
     });
 
@@ -1166,7 +1166,7 @@ describe('EventAllTablesPage', () => {
         expect(drawerState.textContent).toBe('false');
 
         // Open drawer via Menu tab
-        const menuButtons = screen.getAllByText('Menu');
+        const menuButtons = screen.getAllByLabelText('Menu');
         fireEvent.click(menuButtons[menuButtons.length - 1]);
         expect(drawerState.textContent).toBe('true');
 
@@ -1175,7 +1175,7 @@ describe('EventAllTablesPage', () => {
         expect(menuTab).toHaveClass('Mui-selected');
 
         // Clicking Overview closes the drawer and navigates
-        const overviewButtons = screen.getAllByText('Overview');
+        const overviewButtons = screen.getAllByLabelText('Overview');
         fireEvent.click(overviewButtons[overviewButtons.length - 1]);
         expect(drawerState.textContent).toBe('false');
         expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
@@ -1186,11 +1186,11 @@ describe('EventAllTablesPage', () => {
         renderComponent();
         const drawerState = screen.getByTestId('drawer-state');
 
-        const menuButtons = screen.getAllByText('Menu');
+        const menuButtons = screen.getAllByLabelText('Menu');
         fireEvent.click(menuButtons[menuButtons.length - 1]);
         expect(drawerState.textContent).toBe('true');
 
-        const eventsButtons = screen.getAllByText('Events');
+        const eventsButtons = screen.getAllByLabelText('Events');
         fireEvent.click(eventsButtons[eventsButtons.length - 1]);
         expect(drawerState.textContent).toBe('false');
         expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
@@ -1200,7 +1200,7 @@ describe('EventAllTablesPage', () => {
         setMatchMedia(true);
         renderComponent();
 
-        const reservationButtons = screen.getAllByText('Reservations');
+        const reservationButtons = screen.getAllByLabelText('Reservations');
         fireEvent.click(reservationButtons[reservationButtons.length - 1]);
 
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
@@ -1217,7 +1217,7 @@ describe('EventAllTablesPage', () => {
         renderComponent();
         expect(screen.getByText('Event not found')).toBeInTheDocument();
 
-        const overviewElements = screen.getAllByText('Overview');
+        const overviewElements = screen.getAllByLabelText('Overview');
         expect(overviewElements.length).toBeGreaterThanOrEqual(1);
     });
 

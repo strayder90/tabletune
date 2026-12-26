@@ -1,6 +1,6 @@
 # Feature: Shared Page Shell
 
-> Last verified: 2026-11-22 (full docs↔code audit)
+> Last verified: 2026-12-26 (mobile navigation); 2026-11-22 (full docs↔code audit)
 
 ## Purpose
 
@@ -31,6 +31,16 @@ PageShell
 │   └── Container maxWidth='lg' → page content
 └── MobileBottomNav (sibling, mobile only)
 ```
+
+## Mobile navigation
+
+The bottom bar shows icons only; each button has its name as `aria-label`. Moving a finger up to scroll through a page
+squeezes the bar from 56px to a narrower 48px pill, and moving it down expands it again. All tabs stay usable in both
+sizes, and the space reserved for the bar stays the same.
+
+`useCompactMobileNav` waits for 16px of vertical scrolling in either direction to avoid flicker. Returning to the top,
+also because the content became too short to scroll, or opening the navigation drawer expands the bar at once. Scrolling
+inside a dialog or text area leaves it alone.
 
 ## Shared Details
 
