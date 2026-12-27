@@ -41,6 +41,7 @@ function guardJSX(initialEntries: string[] = ['/dashboard']) {
                     </Route>
                     <Route path='/venues' element={<div>Venues Content</div>} />
                     <Route path='/onboarding' element={<OnboardingProbe />} />
+                    <Route path='/administration' element={<div>Administration Content</div>} />
                 </Routes>
             </MemoryRouter>
         </Provider>
@@ -87,6 +88,15 @@ describe('DashboardGuard', () => {
         expect(screen.getByText('Your account is turned off')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Log Out'})).toBeInTheDocument();
         expect(screen.queryByText('Dashboard Content')).not.toBeInTheDocument();
+    });
+
+    test('sends the admin of TableTune, who has no venue, to the Administration page', () => {
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false}));
+        mockUseUser.mockReturnValue({data: {id: 'admin', role: 'super_admin'}, isSuccess: true});
+
+        renderWithGuard();
+
+        expect(screen.getByText('Administration Content')).toBeInTheDocument();
     });
 
     test('redirects to /onboarding when no venue selected and onboarding incomplete', () => {

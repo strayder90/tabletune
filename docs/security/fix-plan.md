@@ -1,5 +1,8 @@
 # Security Fix Plan — TableTune
 
+> Historical where it describes `users` or organization self-create and `registerUser`: all three are removed. Current
+> behavior: [Permissions](../pages/permissions.md#organizations-and-account-creation).
+
 > **Status**: ✅ **IMPLEMENTED + EMULATOR-VERIFIED 2026-09-20** — P0/P1/P2 fixes are in
 > `.config/firebase/firestore.rules` (test suite `scripts/rules-tests/users-rules.test.mjs` passes 29/29 via
 > `npm run test:rules`). **Remaining**: see "⚠️ Deploy command (required)" below — a rules deploy to the live Firebase

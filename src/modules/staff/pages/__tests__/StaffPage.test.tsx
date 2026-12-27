@@ -59,6 +59,10 @@ vi.mock('@/hooks/permissions.hooks', () => ({
     }),
 }));
 
+vi.mock('@/hooks/organizations.hooks', () => ({
+    useTeamLoginDomain: () => ({loginDomain: 'luminus.org', loginDomainError: false}),
+}));
+
 vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: mockUseUsersByOrganization,
     useCreateUserAccount: mockUseCreateUserAccount,
@@ -939,6 +943,14 @@ describe('StaffPage', () => {
         const payload = mockCreateMutate.mock.calls[0][0] as {data: CreateAppUserInput; password: string};
         expect(payload.data.roleId).toBeUndefined();
     }, 10000);
+
+    test('keeps the link to somebody while the venue is still unknown and nobody could be read', () => {
+        mockUseUsersByOrganization.mockReturnValue({data: undefined, isLoading: false, isError: false});
+        setupEditMode('user-1');
+        renderComponent();
+
+        expect(mockNavigate).not.toHaveBeenCalled();
+    });
 
     test('submits edit form and navigates back on success', async () => {
         mockUpdateMutate.mockImplementation((_input: unknown, {onSuccess}: {onSuccess: () => void}) => {

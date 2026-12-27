@@ -21,17 +21,46 @@ export type VenueServiceHours = Record<ServiceWeekday, ServicePeriod[]> & {
 
 // ── Interfaces ──
 
+export type PlanId = 'basic' | 'pro' | 'enterprise';
+
+/**
+ * A customer. Its id is the login id of its main owner. Whether it may use the app right now, or its trial has ended,
+ * follows from these fields and the clock: ask `getOrganizationAccess()`.
+ */
 export interface Organization {
     id: string;
     name: string;
+    /** Unique short name, the part of the team logins after the @. */
     slug: string;
-    type: VenueType;
-    status: 'trial' | 'active' | 'suspended' | 'cancelled';
+    /** `active` has a plan and no end date. */
+    status: 'trial' | 'active';
     ownerId: string;
+    trialDays: number;
+    /** The first login of the owner. Until then the free days have not begun. */
+    trialStartedAt: string | null;
+    /** Set while TableTune has turned the organization off. */
+    pausedAt: string | null;
+    plan: PlanId | null;
+    /** The plan the owner chose and that waits for an answer. */
+    requestedPlan: PlanId | null;
+    planRequestedAt: string | null;
+    /** When the form on the website was sent. */
+    requestedAt: string | null;
     createdBy: string;
     createdAt: string;
-    trialEndsAt: string | null;
     updatedAt: string;
+}
+
+/** Somebody who asked for an account with the form on the website. */
+export interface RegistrationRequest {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    organization: string;
+    status: 'pending' | 'approved' | 'declined';
+    environment: 'production' | 'staging';
+    createdAt: string;
 }
 
 export interface Venue {
@@ -161,20 +190,15 @@ export interface StructureElement {
 
 // ── Input Types ──
 
-export interface CreateOrganizationInput {
-    name: string;
+/** What is decided when a request is approved. */
+export interface ApproveRequestInput {
+    organizationName: string;
     slug: string;
-    type: VenueType;
-    ownerId: string;
-    createdBy: string;
+    ownerEmail: string;
 }
 
-export interface UpdateOrganizationInput {
-    name?: string;
-    slug?: string;
-    type?: VenueType;
-    status?: 'trial' | 'active' | 'suspended' | 'cancelled';
-}
+export type UpdateOrganizationInput = Partial<Pick<Organization, 'name' | 'status' | 'trialDays' | 'plan' | 'requestedPlan'>>
+    & {pausedAt?: null; planRequestedAt?: null};
 
 export interface CreateVenueInput {
     defaultFloorCount?: 1 | 2;

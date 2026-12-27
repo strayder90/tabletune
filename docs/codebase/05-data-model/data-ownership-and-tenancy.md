@@ -12,7 +12,7 @@ Tenancy is denormalized onto each document rather than derived from a parent cha
 |---|---|---|
 | Organization | `users`, `roles`, `guestProfiles`, `activity_logs` | `isOrgScope(orgId)` |
 | Organization + venue | `venues`, `tables`, `events`, `reservations` | `isVenueInOrg`, `getVenueOrg` |
-| Owner bootstrap | `organizations`, legacy `floorMaps` | `ownerId == uid` |
+| Owner | `organizations`, legacy `floorMaps` | `ownerId == uid` |
 | Global | `permissions` | authenticated read, super-admin writes |
 
 ## Architecture
@@ -23,13 +23,13 @@ Services filter queries by `organizationId` and often `venueId`; hooks pass the 
 
 Ownership conventions:
 
-- `organizations`: owner bootstrap requires `organizationId == uid`; single-owner orgs use the owner uid as the org id.
+- `organizations`: only `super_admin` creates them, under the owner's uid; the owner may only rename, start the trial once, or request a plan.
 - `users`: `organizationId`, `role`, and `roleId` are immutable on self-update; only org admins with the staff UPDATE bit may change them.
 - `roles`: `organizationId` is immutable after creation; seeded defaults use `<orgId>:<kind>` ids.
 - `venues`: create requires owner or the `venues` CREATE bit plus owner/org consistency.
 - `tables`, `events`, `reservations`: writes require the matching CRUD bit plus a venue/org cross-check.
 - `eventFloorMaps` and `activity_logs`: reads are org-scoped; updates are forbidden.
-- `registrationRequests` belongs to no organization. It is the only collection that accepts a write without an account: one complete, pending request per write. Visitors and organizations can never read it. A request creates no account or organization.
+- `registrationRequests` belongs to no organization. It is the only collection that accepts a write without an account: one complete, pending request per write. Visitors and organizations can never read it. A request gives no access; approving it creates the login, organization and owner profile.
 
 ## Source Code References
 

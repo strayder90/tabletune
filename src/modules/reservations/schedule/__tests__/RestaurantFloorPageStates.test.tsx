@@ -36,8 +36,11 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
     default: ({onTableClick}: {onTableClick: (id: string) => void}) => <button onClick={() => onTableClick('table')}>Select table</button>,
 }));
 vi.mock('@modules/reservations/schedule/components/RestaurantBookingDialog', () => ({
-    default: ({reservation, onSaved, onClose}: {reservation?: {id: string}; onSaved: (status: string) => void; onClose: () => void}) =>
-        <div role='dialog' aria-label='Booking form'>{reservation?.id ?? 'new'}<button onClick={() => onSaved('confirmed')}>Save form</button><button onClick={onClose}>Cancel form</button></div>,
+    default: ({reservation, onSaved, onClose, onSavingChange}: {reservation?: {id: string}; onSaved: (status: string) => void; onClose: () => void;
+        onSavingChange?: (isSaving: boolean) => void}) =>
+        <div role='dialog' aria-label='Booking form'>{reservation?.id ?? 'new'}<button onClick={() => onSaved('confirmed')}>Save form</button><button onClick={onClose}>Cancel form</button>
+            <button onClick={() => onSavingChange?.(true)}>Start saving</button><button onClick={() => onSavingChange?.(false)}>Fail saving</button>
+            <button onClick={() => onSaved('completed')}>Finish as free</button></div>,
 }));
 
 const CREATE = '2';
@@ -54,14 +57,23 @@ function Location() {
 }
 
 function open(path = floorPath, state?: unknown) {
-    render(<LocalizationProvider dateAdapter={AdapterDayjs}><MemoryRouter initialEntries={[{pathname: path, search: '?date=2026-01-15', state}]}>
+    const page = () => <LocalizationProvider dateAdapter={AdapterDayjs}><MemoryRouter initialEntries={[{pathname: path, search: '?date=2026-01-15', state}]}>
         <Location/>
         <Routes>
             {['', '/tables/:tableId/add', '/tables/:tableId/details', '/tables/:tableId/reservations/:reservationId/edit'].map((suffix) =>
                 <Route key={suffix} path={'/operations/reservations/floor/:floorId' + suffix} element={<RestaurantFloorPage/>}/>)}
             <Route path='*' element={null}/>
         </Routes>
-    </MemoryRouter></LocalizationProvider>);
+    </MemoryRouter></LocalizationProvider>;
+    const {rerender} = render(page());
+
+    return {
+        /** Live data arrives. */
+        update: (bookings: unknown[]) => {
+            mocks.bookings = {data: bookings};
+            rerender(page());
+        },
+    };
 }
 
 const press = (name: string) => fireEvent.click(screen.getByRole('button', {name}));
@@ -153,6 +165,42 @@ describe('working with a booking', () => {
         expect(location()).toBe(floorPath + '?date=2026-01-15');
         press('Close');
         expect(screen.queryByText('Reservation updated.')).not.toBeInTheDocument();
+    });
+
+    describe('when the booking leaves the table while its form is open', () => {
+        const editPath = floorPath + '/tables/table/reservations/booking/edit';
+        const freed = {...booking, status: 'completed', tableId: null};
+        const warning = /unavailable, or you do not have permission/;
+
+        test.each([
+            ['is freed', [freed]],
+            ['moves to a later day', [{...booking, serviceDate: '2026-01-16'}]],
+            ['is deleted', []],
+        ])('keeps the form until the own save is done, without a warning, when it %s', async (_, after) => {
+            mocks.bookings = {data: [booking]};
+            const live = open(editPath);
+            press('Start saving');
+            live.update(after);
+            expect(screen.getByRole('dialog', {name: 'Booking form'})).toHaveTextContent('booking');
+            expect(screen.queryByText(warning)).not.toBeInTheDocument();
+
+            press('Finish as free');
+            expect(await screen.findByText('Reservation updated.')).toBeInTheDocument();
+            live.update(after);
+            expect(screen.queryByText(warning)).not.toBeInTheDocument();
+            expect(location()).toBe(floorPath + '?date=2026-01-15');
+        });
+
+        test.each([['before anybody saves', []], ['and the own save failed', ['Start saving', 'Fail saving']]])('closes the form and explains it when a colleague freed the table %s', async (_, steps) => {
+            mocks.bookings = {data: [booking]};
+            const live = open(editPath);
+            steps.forEach(press);
+            live.update([freed]);
+
+            expect(await screen.findByText(warning)).toBeInTheDocument();
+            expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+            expect(location()).toBe(floorPath + '?date=2026-01-15');
+        });
     });
 
     test('confirms a new booking, and changes nothing when the form is closed', async () => {

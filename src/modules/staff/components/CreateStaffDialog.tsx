@@ -17,6 +17,7 @@ import StaffVenuesField from '@modules/staff/components/StaffVenuesField';
 import {useStaffForm} from '@modules/staff/hooks/useStaffForm';
 import type {CreateStaffDialogProps, StaffRole} from '@modules/staff/types';
 import {STAFF_ROLE_LABELS} from '@modules/staff/types';
+import {toLoginAddress} from '@modules/staff/utils/staffForm';
 import {getRoleKey} from '@modules/staff/utils/staffRole';
 import {useConfirmation} from '@/hooks/useConfirmation';
 
@@ -29,6 +30,8 @@ function CreateStaffDialog({
     isSubmitting,
     venues,
     venuesError,
+    loginDomain,
+    loginDomainError = false,
     customRoles = [],
     unavailableRoles = [],
     staff,
@@ -37,7 +40,7 @@ function CreateStaffDialog({
     onDelete,
     isDeleting = false,
 }: CreateStaffDialogProps): React.JSX.Element {
-    const {form, errors, isEditMode, shownStaff, canSubmit, setField, toggleVenue, reset, submit} = useStaffForm({open, staff, onSubmit});
+    const {form, errors, isEditMode, shownStaff, canSubmit, setField, toggleVenue, reset, submit} = useStaffForm({open, staff, loginDomain, onSubmit});
     const deleteConfirmation = useConfirmation(open);
     const fullName = shownStaff ? `${shownStaff.firstName} ${shownStaff.lastName}` : '';
 
@@ -49,6 +52,14 @@ function CreateStaffDialog({
         ...customRoles.filter(({id}) => isOffered(id)),
         ...(currentCustomRole && !customRoles.some(({id}) => id === currentCustomRole.id) ? [currentCustomRole] : []),
     ];
+
+    const describeLogin = () => {
+        if (isEditMode) return 'This is the login address. It can\'t be changed here.';
+
+        if (loginDomainError) return 'The ending of the login could not be loaded. Check your connection.';
+
+        return errors.email ?? (loginDomain && `Logs in as ${toLoginAddress(form.email || 'name', loginDomain)}`);
+    };
 
     const handleClose = () => {
         if (!isSubmitting) onClose();
@@ -94,8 +105,16 @@ function CreateStaffDialog({
                     </Grid>
                 </Grid>
 
-                <FormField label='Email' Icon={EmailOutlined} required {...textField('email')}
-                    {...(isEditMode ? {disabled: true, helperText: 'This is the login address. It can\'t be changed here.'} : {})} />
+                <FormField
+                    label='Email'
+                    Icon={EmailOutlined}
+                    required
+                    {...textField('email')}
+                    disabled={isEditMode || isSubmitting}
+                    error={Boolean(errors.email) || (loginDomainError && !isEditMode)}
+                    helperText={describeLogin()}
+                    slotProps={{htmlInput: {autoCapitalize: 'none', spellCheck: false}, formHelperText: {sx: {overflowWrap: 'anywhere'}}}}
+                />
 
                 {!isEditMode && (
                     // Inside a form, browsers would otherwise offer the signed-in user's own password.

@@ -208,6 +208,10 @@ async function main() {
         'venue_owner reads the just-seeded venues doc',
     );
     await deny(
+        testEnv.authenticatedContext('stranger').firestore().doc('permissions/junk').set(permData('junk')),
+        'a login without an account document seeds the catalog ← denied',
+    );
+    await deny(
         anon.firestore().doc('permissions/roles.manage').set(permData('roles.manage', {
             name: 'Manage Roles',
             description: 'Edit roles and their permissions.',

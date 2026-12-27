@@ -55,7 +55,7 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 - **Server side:** the org-admin `users` create / update / delete branches are mask-gated
   (`can('staff', 2|4|8)`) on top of the unchanged org match, the `request.resource.data.role in
   ['venue_owner','manager','hostess','staff']` allow-list, the never-`super_admin` rule, and `roleIdIsOrgOwned`. The
-  self-service branches (self-register / owner-bootstrap / self-update) are deliberately unchanged, and self-update
+  self-update branch is not mask-gated, nobody creates their own document, and self-update
   keeps `roleId` pivot-immutable.
 - The default Hostess mask is `staff: READ`, and Staff is `0` — a read-only operator by default; the role can be
   re-permissioned per organization on `/admin/roles`.
@@ -205,7 +205,7 @@ shell. Page-specific header values:
   the venue list in `components/StaffVenuesField.tsx`
 - **Layout:** each label and icon is above its input; Venues and Active are panels. Venue Owner appears in the Role list
   only when editing an owner. Enter submits the form when the main button is enabled
-- **Fields (create mode):** First Name, Last Name, Email (`@luminus.org` suffix), Password (min 8 chars), Phone Number
+- **Fields (create mode):** First Name, Last Name, Email (only the name; the text below shows the whole login), Password (min 8 chars), Phone Number
   (optional, left of Role in the same two-column Grid row), Role, Venues (stacked multi-select rows), Active toggle
 - **Fields (edit mode):** Same minus Password. Email shows the full login address and can't be changed (rule 6). Phone Number pre-fills from
   `staff.phoneNumber ?? ''`; clearing it writes `null`. Neither a `null` nor a missing legacy value renders the text
@@ -272,8 +272,14 @@ shell. Page-specific header values:
      `/floor-maps` and `/operations/events` (see [Floor Maps](floor-maps.md) and [Events](events.md)); the rule here is
      why `StaffPage` was never affected.
 5. `venue_owner` role excluded from staff creation — system-level, assigned via onboarding
-6. Email auto-composed as `username@luminus.org` (`TEAM_EMAIL_DOMAIN` in `@utils/roleUtils`) for people added here. It is the
-   address they sign in with, and only a server could change that login, so an edit shows it read-only and never writes it
+6. **The login ends with the short name of the organization:** `maria` becomes `maria@retro.org` when `organizations.slug` is
+   `retro` (`useTeamLoginDomain()`). Without an organization record it is `maria@luminus.org`, as for everybody added before.
+   While the ending is unknown, Create stays disabled. Only a server could change a login, so an edit shows it read-only
+   - It is a login name, not a mailbox: team members never get an email. Somebody may really own `retro.org`, so Firebase
+     stores `maria@retro.org.invalid`, an ending nobody can own. `users.email` and every page show it without that ending
+   - `createUserAccount()` refuses a login that somebody in the organization already uses as their real email
+   - All of this lives in `@utils/teamLogin`: `toStoredLogin()`, `toShownLogin()` and `isTeamLogin()`. An address from
+     Firebase Auth (`selectUser`, `auth.currentUser`) goes through `toShownLogin()` before anybody sees it
 7. Users created via onboarding (Step 3, on `/onboarding`) do NOT navigate away — stay on the wizard
 8. Edit/delete available from `/admin/staff` page only
 9. **Org-scoped role resolution follows the same org:** `useRoles(resolvedOrgId)` supplies the default-role doc written
@@ -283,9 +289,9 @@ shell. Page-specific header values:
    notation keeps its trimmed original formatting. No field error, no extra permission, and no staff
    table/card/details display is added.
 11. **Deleting removes the profile, not the login:** only a server or the Firebase console can delete the login itself. Somebody
-   who still signs in with a `@luminus.org` address but has no profile sees "Your account was removed" with a Log Out button on
-   every page (`RemovedAccountGuard`). Without it they would count as a new owner and be asked to set up a venue. An owner
-   whose own login is under that domain needs a profile first. Adding a deleted person again needs a new address, because the
+   who still signs in with a team login (`isTeamLogin()`) but has no profile sees "Your account was removed" with a Log Out button on
+   every page (`RemovedAccountGuard`). Any other login without a
+   profile sees "Your account is not ready yet". Adding a deleted person again needs a new address, because the
    old login still exists; turning somebody off instead can be undone
 
 ## Edge Cases

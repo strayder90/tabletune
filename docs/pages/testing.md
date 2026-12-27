@@ -122,7 +122,3 @@ npm run test:watch     # Watch mode
 npm run test:coverage  # Run with coverage report
 npm run test:migrations # Node tests for phone-number migration scripts
 ```
-
-## Known Gaps
-
-- `authService.registerUser` error mapping is tested only for `auth/email-already-in-use` (the success path is also covered)

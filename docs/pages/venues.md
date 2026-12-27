@@ -53,8 +53,8 @@ header.
   the per-row Edit affordance is omitted when `venues` UPDATE is absent and the dialog's Delete action when DELETE is
   absent. Controls are **hidden, not disabled** — a greyed-out "Add Venue" would still advertise an action the operator
   may never perform.
-- **Server side:** `venues` create is mask-gated on the organization-scoped branch (`can('venues', 2)`) — the
-  owner-bootstrap branch that creates a new org's first venue is deliberately untouched — update requires
+- **Server side:** `venues` create needs a `users` doc and is
+  mask-gated (`can('venues', 2)`), update requires
   `can('venues', 4)` and delete requires `can('venues', 8)`, each on a venue the caller owns **or is assigned to**
   (`users.venueIds`). A team member can never change a venue's owner or organization.
 - **Team members and venues:** no default role may create, update or delete venues; the owner can allow it per role (see
@@ -102,11 +102,7 @@ this page and needs no capability flag.
 ### Dependencies
 
 - `useVenueCrudDialogs` — create/edit/delete venue dialog state machine shared with `/onboarding`; its create-success
-  path dispatches `completeStep(1)` and calls the same idempotent owner bootstrap as the page
-- `useEnsureOwnerDoc` — venue-gated trigger for the shared owner bootstrap (shared with `/onboarding`); locks only on
-  a resolved status and re-arms on a uid switch
-- `useEnsureOwnerUserDoc` — module-local shared guard returning `'present'`, `'create-attempted'`, or `'unresolved'`;
-  an existing profile is a strict no-op, while a missing doc is attempted once through `createUserIfAbsent`
+  path dispatches `completeStep(1)`
 - `Venue` — Firestore type with `id`, `name`, `type`, `address`, `ownerId`, `createdAt`, `updatedAt`
 
 ## UI Sections
@@ -188,17 +184,8 @@ Changing this preference leaves saved maps untouched. To add an upstairs layout,
 7. **Venue creation:** "+ Add Venue" opens `CreateVenueDialog` — saves to Firestore and dispatches `completeStep(1)`
    (dedupe-safe; onboarding is always complete by the time this page renders, since `OnboardingGuard` admits only
    4/4-step users)
-8. **Owner doc bootstrap is idempotent and non-destructive:** `useEnsureOwnerDoc` fires when a signed-in user has ≥1
-   venue and delegates to `useEnsureOwnerUserDoc`, which returns `EnsureOwnerUserDocStatus`:
-   `'present'` for a resolved existing profile (including Account names) = strict no-op — no create, no update, no role
-   seed, no `updatedAt` stamp; `'unresolved'` for a failed/pending read = no write and no decision lock; and
-   `'create-attempted'` when a resolved-absent doc is dispatched once to `createUserIfAbsent`. That transaction
-   re-reads `users/{uid}`, enforces the uid-keyed owner payload `{organizationId: uid, firstName: 'Venue',
-   lastName: 'Owner', email: user.email ?? '', role: 'venue_owner'}` with `uid` applied last, and writes only when the
-   doc is still absent. Only `created === true` seeds default org roles and invalidates `roleKeys.all`; venue creation
-   uses the same guard. `useEnsureOwnerDoc` locks only on `'present'`/`'create-attempted'`, and a uid switch re-arms it.
-   Names overwritten by earlier bootstrap runs are not restored automatically — re-enter them once on
-   [Account](settings-account.md).
+8. **The owner's profile exists before the first login:** TableTune writes it when it approves the request
+   ([Administration](administration.md)); this page never creates one.
 9. **The list is role-aware, never owner-only:** "my venues" has two meanings. An org-assigned team member is bound
    to venues through `venueIds` and never owns one, so the owner-scoped query returns nothing for them; the list is
    therefore resolved from `venueIds` for those roles and from `ownerId` for an owner. A team member reaching an empty
@@ -256,13 +243,10 @@ Login (/)
 | Hooks      | `useVenuesQuery.ts`                 | Role-aware venue fetch (owner-scoped vs `venueIds`) + `setHasVenues` migration                   |
 | Hooks      | `useSelectVenue.ts`                 | Selects venue + navigates to dashboard                                                           |
 | Hooks      | `useVenueCrudDialogs.ts`            | Venue CRUD dialog state machine (shared with `/onboarding`)                                       |
-| Hooks      | `useEnsureOwnerDoc.ts`              | Venue-gated trigger for owner bootstrap (shared with `/onboarding`)                               |
-| Hooks      | `useEnsureOwnerUserDoc.ts`          | Shared status-returning guard over atomic create-if-absent (both pages + venue create)            |
 | Hooks      | `src/hooks/venues.hooks.ts`         | Shared TanStack Query hooks (`useVenuesByOwner`, `useVenuesByIds`)                               |
-| Hooks      | `src/hooks/users.hooks.ts`          | `useUser` + `useCreateUserIfAbsent` (invalidates user caches only when a create happened)         |
+| Hooks      | `src/hooks/users.hooks.ts`          | `useUser`                                                                                         |
 | Services   | `src/services/venues.ts`            | Firestore CRUD for venues collection                                                             |
-| Services   | `src/services/users.ts`             | `createUserIfAbsent` — transactional owner bootstrap, no write for an existing profile            |
-| Types      | `types.ts`                          | Component props, `EnsureOwnerUserDocStatus` / `EnsureOwnerUserDocReturn`, `UseVenueCrudDialogsReturn` |
+| Types      | `types.ts`                          | Component props, `UseVenueCrudDialogsReturn` |
 | Types      | `src/types/firestore.ts`            | `Venue` type definition                                                                          |
 | Redux      | `src/redux/venue/VenueSlice.ts`     | `selectVenue`, `clearVenue`, `setHasVenues`, `completeStep`, `setCompletedSteps`                 |
 | Redux      | `src/redux/venue/venueSelectors.ts` | `selectSelectedVenueId`, `selectHasVenues`, `selectCompletedSteps`, `selectIsOnboardingComplete` |

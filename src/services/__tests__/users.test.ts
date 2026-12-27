@@ -4,7 +4,6 @@ import {
     getUser,
     getUsersByOrganization,
     createUser,
-    createUserIfAbsent,
     createUserAccount,
     updateUser,
     deleteUser,
@@ -341,114 +340,6 @@ describe('users service', () => {
         });
     });
 
-    describe('createUserIfAbsent', () => {
-        const ownerInput = {
-            uid: userId,
-            organizationId: userId,
-            firstName: 'Venue',
-            lastName: 'Owner',
-            email: 'owner@example.com',
-            role: 'venue_owner' as UserRole,
-        };
-
-        function transactionStub(exists: boolean, data?: Record<string, unknown>): MockedTransaction {
-            return {
-                get: vi.fn().mockResolvedValue({exists: () => exists, data: () => data}),
-                set: vi.fn(),
-            };
-        }
-
-        function runWith(transaction: MockedTransaction): void {
-            runTransactionMock.mockImplementation(
-                async (_db: unknown, update: (tx: MockedTransaction) => Promise<boolean>) => update(transaction)
-            );
-        }
-
-        test('creates the owner doc inside a transaction with uid === document id', async () => {
-            const timestampToken = Symbol('server-timestamp');
-            const transaction = transactionStub(false);
-            runWith(transaction);
-
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
-
-            const created = await createUserIfAbsent(userId, ownerInput);
-
-            expect(runTransactionMock).toHaveBeenCalledWith(firebaseInstanceMocks.dbMock, expect.any(Function));
-            expect(transaction.get).toHaveBeenCalledWith(docRef);
-            expect(transaction.set).toHaveBeenCalledWith(docRef, {
-                ...ownerInput,
-                phoneNumber: null,
-                uid: userId,
-                venueIds: [],
-                isActive: true,
-                createdBy: null,
-                createdAt: timestampToken,
-                updatedAt: timestampToken,
-            });
-            expect(created).toBe(true);
-        });
-
-        test('does not write when the profile already exists', async () => {
-            const transaction = transactionStub(true, {
-                uid: userId,
-                firstName: 'Alex',
-                phoneNumber: '555-0100',
-                role: 'venue_owner',
-            });
-            runWith(transaction);
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
-
-            const created = await createUserIfAbsent(userId, {
-                ...ownerInput,
-                firstName: 'Overwrite',
-            });
-
-            expect(created).toBe(false);
-            expect(transaction.set).not.toHaveBeenCalled();
-        });
-
-        test('two stale-cache callers result in one write and keep the first profile intact', async () => {
-            let stored: {exists: boolean; data?: Record<string, unknown>} = {exists: false};
-            const transaction: MockedTransaction = {
-                get: vi.fn().mockImplementation(async () => ({
-                    exists: () => stored.exists,
-                    data: () => stored.data,
-                })),
-                set: vi.fn().mockImplementation((_ref: unknown, payload: Record<string, unknown>) => {
-                    stored = {exists: true, data: payload};
-                }),
-            };
-            runWith(transaction);
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
-
-            const first = await createUserIfAbsent(userId, ownerInput);
-            const second = await createUserIfAbsent(userId, {
-                ...ownerInput,
-                firstName: 'Overwrite',
-                email: 'different@example.com',
-            });
-
-            expect([first, second]).toEqual([true, false]);
-            expect(transaction.set).toHaveBeenCalledTimes(1);
-            expect(stored.data).toEqual(expect.objectContaining({uid: userId, firstName: 'Venue'}));
-            expect(stored.data).not.toHaveProperty('email', 'different@example.com');
-        });
-
-        test('maps transaction failures to FirestoreServiceError', async () => {
-            runTransactionMock.mockRejectedValue({
-                code: 'firestore/aborted',
-                message: 'Transaction aborted.',
-            });
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
-
-            await expect(createUserIfAbsent(userId, ownerInput)).rejects.toThrow(FirestoreServiceError);
-            await expect(createUserIfAbsent(userId, ownerInput)).rejects.toMatchObject({
-                code: 'firestore/aborted',
-            });
-        });
-    });
-
     describe('createUserAccount', () => {
         const authInput = {
             organizationId: orgId,
@@ -484,6 +375,26 @@ describe('users service', () => {
 
         afterEach(() => {
             vi.unstubAllGlobals();
+        });
+
+        test('gives Firebase an address that nobody can own, and keeps the readable one in the profile', async () => {
+            fetchMock.mockResolvedValue(okResponse({localId: 'auth-uid-1', idToken: 'token'}));
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
+            firestoreModuleMocks.setDocMock.mockResolvedValue(undefined);
+
+            await createUserAccount({...authInput, email: 'maria@retro.org'}, 'password123');
+
+            const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+
+            expect(JSON.parse(init.body as string)).toMatchObject({email: 'maria@retro.org.invalid'});
+            expect(firestoreModuleMocks.setDocMock.mock.calls[0]?.[1]).toMatchObject({email: 'maria@retro.org'});
+        });
+
+        test('refuses a login that somebody in the organization already uses as their real email', async () => {
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [{id: 'owner-1', data: () => ({email: 'Maria@retro.org'})}]});
+
+            await expect(createUserAccount({...authInput, email: 'maria@retro.org'}, 'password123')).rejects.toMatchObject({code: 'auth/email-already-in-use'});
+            expect(fetchMock).not.toHaveBeenCalled();
         });
 
         test('creates an Auth account and a user document at the Auth UID', async () => {

@@ -20,6 +20,12 @@ describe('getErrorMessage', () => {
             expect(getErrorMessage(error)).toBe('The service is temporarily unavailable. Please try again later.');
         });
 
+        // The services put the id of the document in front, which says nothing to the person who reads it.
+        test.each(['unavailable', 'deadline-exceeded'])('says what to do when the database does not answer (%s)', (code) => {
+            const error = new FirestoreServiceError(code, 'Failed to update organization owner-1: The database did not answer in time.');
+            expect(getErrorMessage(error)).toBe('The database did not answer. Check your connection and try again.');
+        });
+
         test('returns not-found message', () => {
             const error = new FirestoreServiceError('firestore/not-found', 'Not found.');
             expect(getErrorMessage(error)).toBe('The requested resource was not found. It may have been deleted.');

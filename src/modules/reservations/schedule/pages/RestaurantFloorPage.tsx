@@ -90,6 +90,8 @@ function RestaurantFloorPage() {
     const [dismissedAssignmentPrompt, setDismissedAssignmentPrompt] = useState<string | null>(null);
     // An event booking opens in the form of its event, over the details it was opened from.
     const [eventForm, setEventForm] = useState<{reservation: Reservation; openedAt: string} | null>(null);
+    // Saving can take a booking off its table, and live data shows that before the form is done with it.
+    const [savedBooking, setSavedBooking] = useState<{reservation: ServiceReservation; openedAt: string} | null>(null);
     const [checkInTarget, setCheckInTarget] = useState<{id: string; guestName: string; tableLabel: string} | null>(null);
     useEffect(() => {
         if (!notice) return;
@@ -158,7 +160,8 @@ function RestaurantFloorPage() {
     const failed = venue.isError || floor.isError || tables.isError || bookings.isError;
     const loading = venue.isLoading || floor.isLoading || (Boolean(floor.data) && tables.isLoading) || bookings.isLoading;
     const selectedTable = tables.data?.find((table) => table.id === tableId);
-    const editing = knownBookings.find((item) => item.id === reservationId && item.tableId === tableId);
+    const editing = knownBookings.find((item) => item.id === reservationId && item.tableId === tableId)
+        ?? (savedBooking?.openedAt === location.key ? savedBooking.reservation : undefined);
     const validFloor = !floor.data || (floor.data.venueId === active.id && floor.data.organizationId === active.organizationId);
     const editedEventBooking = eventForm && canUpdate && action === 'details' && eventForm.openedAt === location.key ? eventForm.reservation : null;
     const taken = tableId ? takenTimes(tableId) : [];
@@ -473,7 +476,8 @@ function RestaurantFloorPage() {
                     canDelete={canDelete}
                     hint={action === 'add' ? tableHint : undefined} takenTimes={action === 'add' ? taken : undefined}
                     seatableEvent={eventFloorId === floor.data?.id ? activeEvent : null}
-                    floorId={floor.data?.id} tableId={selectedTable.id} serviceDate={date} onClose={closeTable} onSaved={finishBooking} />
+                    floorId={floor.data?.id} tableId={selectedTable.id} serviceDate={date} onClose={closeTable} onSaved={finishBooking}
+                    onSavingChange={(isSaving) => setSavedBooking(isSaving && editing ? {reservation: editing, openedAt: location.key} : null)} />
             )}
             {existing && <AssignTableConfirmation table={selectedAssignTable}
                 guestName={guestDisplayName(guests.data?.find((guest) => guest.id === existingBooking?.guestId))}

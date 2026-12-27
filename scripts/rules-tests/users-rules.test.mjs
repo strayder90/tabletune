@@ -4,9 +4,9 @@
  * Verifies the P0/P1/P2 security fixes in `.config/firebase/firestore.rules`
  * against the local Firestore emulator (rules simulator):
  *
- *   P0 — self-create pivot whitelist (role / organizationId / venueIds blocked,
- *        owner-bootstrap exception kept) AND the self-update "add role from
- *        absent" escalation vector closed (strict pivot immutability).
+ *   P0 — nobody creates their own document (TableTune makes the owner when it
+ *        approves a request) AND the self-update "add role from absent"
+ *        escalation vector closed (strict pivot immutability).
  *   P1 — org-mate create role-enum whitelist (never super_admin).
  *   P2 — pivot parity on org-mate update (org immutable, never super_admin),
  *        plus venueIds regression checks for the staff-management flows.
@@ -45,7 +45,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const RULES_PATH = path.join(__dirname, '..', '..', '.config', 'firebase', 'firestore.rules');
 
 // Actor identities
-const REGISTER_UID = 'user-attacker'; // fresh self-register, no users doc yet
+const REGISTER_UID = 'user-attacker'; // a login that anybody can make, no users doc
 const ALICE_UID = 'user-alice'; // register-style doc WITHOUT a role (P0 update vector)
 const OWNER_UID = 'user-owner'; // venue_owner of org-OWNER (org id == uid: owner-bootstrap org)
 const ORG_A = 'org-a';
@@ -165,11 +165,11 @@ async function main() {
     });
 
     // ────────────────────────────────────────────────────────────────────────
-    console.log('\nP0 — users self-create pivot whitelist');
+    console.log('\nP0 — nobody creates their own account document');
     // ────────────────────────────────────────────────────────────────────────
     const register = testEnv.authenticatedContext(REGISTER_UID);
 
-    await allow(
+    await deny(
         register.firestore().doc(`users/${REGISTER_UID}`).set({
             uid: REGISTER_UID,
             email: 'attacker@example.com',
@@ -208,7 +208,7 @@ async function main() {
         }),
         'self-create with venueIds assigned',
     );
-    await allow(
+    await deny(
         testEnv.authenticatedContext('attacker-clean').firestore().doc('users/attacker-clean').set({
             uid: 'attacker-clean',
             email: 'a@b.c',
@@ -219,17 +219,17 @@ async function main() {
         'self-create identity fields + empty venueIds []',
     );
 
-    console.log('\nP0 — owner-bootstrap exception (kept on purpose)');
-    await allow(
-        testEnv.authenticatedContext(OWNER_UID).firestore().doc(`users/${OWNER_UID}`).set({
-            uid: OWNER_UID,
+    console.log('\nP0 — nobody makes themselves an owner');
+    await deny(
+        register.firestore().doc(`users/${REGISTER_UID}`).set({
+            uid: REGISTER_UID,
             email: 'owner@x.com',
             role: 'venue_owner',
-            organizationId: OWNER_UID,
+            organizationId: REGISTER_UID,
             venueIds: [],
             isActive: true,
         }),
-        'owner-bootstrap: role venue_owner + organizationId == uid',
+        'role venue_owner of an organization of their own, without an approval',
     );
     await deny(
         testEnv.authenticatedContext(OWNER_UID).firestore().doc(`users/${OWNER_UID}`).set({
@@ -451,30 +451,17 @@ async function main() {
     await deny(removed.doc('users/user-removed').set(removedDoc), 'a deleted person cannot bring their account back');
 
     // ────────────────────────────────────────────────────────────────────────
-    console.log('\nOrganizations and first venues');
+    console.log('\nFirst venues');
     // ────────────────────────────────────────────────────────────────────────
     await deny(
         mate.doc('venues/venue-mate').set({ownerId: MATE_UID, organizationId: MATE_UID, name: 'Own business'}),
         'a team member cannot open an organization of their own',
     );
-    await allow(
+    await deny(
         testEnv.authenticatedContext('user-brand-new').firestore().doc('venues/venue-new').set(
             {ownerId: 'user-brand-new', organizationId: 'user-brand-new', name: 'First'}),
-        'a new owner without an account document creates the first venue',
+        'a login without an account document creates a venue',
     );
-    for (const [who, uid] of [['a deleted person', 'user-removed'], ['a team member', MATE_UID], ['a stranger', 'user-brand-new']]) {
-        await deny(
-            testEnv.authenticatedContext(uid).firestore().doc(`organizations/${ORG_A}`).set({ownerId: uid, name: 'Planted'}),
-            `${who} cannot create the missing record of somebody else's organization`,
-        );
-    }
-    await deny(
-        owner.firestore().doc(`organizations/${OWNER_UID}`).set({ownerId: MATE_UID, name: 'Org'}),
-        'an owner cannot create their organization in the name of somebody else',
-    );
-    await allow(owner.firestore().doc(`organizations/${OWNER_UID}`).set({ownerId: OWNER_UID, name: 'Org'}), 'an owner creates their own organization');
-    await allow(owner.firestore().doc(`organizations/${OWNER_UID}`).update({name: 'New name'}), 'the owner renames the organization');
-    await deny(owner.firestore().doc(`organizations/${OWNER_UID}`).update({ownerId: MATE_UID}), 'the owner cannot hand the organization to somebody else');
 
     console.log(`\n✓ rules test run finished (exitCode=${process.exitCode ?? '0'})`);
 }

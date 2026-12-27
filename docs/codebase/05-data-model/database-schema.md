@@ -25,7 +25,7 @@ The actively referenced collections and their key fields are:
 
 | Collection | Key fields | Tenant scope |
 |---|---|---|
-| `organizations/{id}` | `name`, `slug`, `type`, `status`, `ownerId`, `createdBy`, `trialEndsAt` | org root; single-owner orgs use `organizationId == ownerUid` |
+| `organizations/{id}` | `name`, `slug`, `status` (`trial`, `active`), `ownerId`, `trialDays`, `trialStartedAt`, `pausedAt`, `plan`, `requestedPlan`, `planRequestedAt`, `requestedAt`, `createdBy` | org root; `organizationId == ownerUid` |
 | `users/{uid}` | `organizationId`, `role`, `roleId`, `venueIds`, `isActive`, `preferences`, canonical `phoneNumber: string \| null` (no legacy `phone`) | org; `roleId` points to a same-org role |
 | `venues/{id}` | `organizationId`, `ownerId`, `name`, `type`, `active`, optional `timeZone`, `serviceHours`, `defaultFloorCount` | org, owner |
 | `roles/{id}` | `organizationId`, `kind`, `permissions`, `capabilities` | org; seeded IDs `<orgId>:<kind>` |

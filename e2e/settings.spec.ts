@@ -57,13 +57,15 @@ test('preferences are still there after a reload', async ({page, restaurant}) =>
     await expect(page.getByRole('combobox', {name: 'Currency'})).toHaveText(/^USD/);
 });
 
-test('legacy billing links open pricing and warn when the chosen plan is too small', async ({page, restaurant}) => {
+test('legacy billing links open pricing on the own plan, and it warns when the chosen plan is too small', async ({page, restaurant}) => {
     await restaurant.addVenue('Second bistro');
     await signIn(page, restaurant);
     await page.goto('/admin/settings/billing');
     await expect(page).toHaveURL(/\/admin\/settings\/pricing$/);
     const payment = page.getByRole('region', {name: 'Payment'});
 
+    await expect(payment).toContainText('Your plan');
+    await page.getByRole('button', {name: 'Choose Basic'}).click();
     await expect(payment.getByRole('alert')).toContainText('You already use more than Basic includes: 2 venues (1 included).');
     await page.getByRole('button', {name: 'Choose Pro'}).click();
     await expect(payment).toContainText('Pro · €139 per month');

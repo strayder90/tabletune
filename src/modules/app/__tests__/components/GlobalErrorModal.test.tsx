@@ -51,9 +51,12 @@ describe('GlobalErrorModal', () => {
         mocks.getUser.mockResolvedValue({id: 'me', isActive: true});
     });
 
-    test('does not cover the page that tells somebody their account is turned off, nor stay for the next person', async () => {
+    test.each([
+        ['is turned off', {id: 'me', isActive: false}],
+        ['was deleted or never approved', null],
+    ])('does not cover the page that tells somebody their account %s, nor stay for the next person', async (_reason, profile) => {
         const client = createClient();
-        client.setQueryData(userKeys.detail('me'), {id: 'me', isActive: false});
+        client.setQueryData(userKeys.detail('me'), profile);
         renderModal(client);
 
         await failQuery(client, ['venues', 'mine'], 'permission-denied');

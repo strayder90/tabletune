@@ -9,7 +9,7 @@ import {useUser} from '@/hooks/users.hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
-import {isAccountOff, isStaffRole} from '@utils/roleUtils';
+import {isAccountOff, isStaffRole, isSuperAdmin} from '@utils/roleUtils';
 
 interface VenueAccessGateProps {
     /** What an owner sees once onboarding is complete. */
@@ -20,7 +20,7 @@ interface VenueAccessGateProps {
  * The part `DashboardGuard` and `OnboardingGuard` share: who the visitor is, and whether an owner finished onboarding.
  *
  * Team members (manager, hostess, staff) skip the owner checks. Their venues come from `venueIds` on their profile, and
- * onboarding is only for first-time owners.
+ * onboarding is only for first-time owners. The admin of TableTune has no venue and goes to the Administration page.
  */
 function VenueAccessGate({children}: VenueAccessGateProps) {
     const location = useLocation();
@@ -43,6 +43,10 @@ function VenueAccessGate({children}: VenueAccessGateProps) {
 
     if (isAccountOff(profile)) {
         return <AccountOffScreen />;
+    }
+
+    if (isSuperAdmin(profile?.role)) {
+        return <Navigate to='/administration' replace />;
     }
 
     if (isStaffRole(profile?.role)) {

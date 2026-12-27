@@ -136,6 +136,8 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ### Overview Section
 
+- **End of the free trial:** in its last 7 days the owner sees a warning above the title, with a **See plans** button to
+  Pricing (`TrialEndingNotice`). Once a plan is requested it only says so
 - **Title:** "Overview" (`h5`, bold)
 - **Event row (active event only):** `EventOutlined` icon (18px, `text.disabled`) + active event name (`subtitle1`,
   semibold `text.primary`) — rendered only when `hasActiveEvent` is true (`activeEvent?.name`, optional chain)

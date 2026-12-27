@@ -440,6 +440,24 @@ describe('ScheduleReservationEditor', () => {
         expect(mocks.create).not.toHaveBeenCalled();
     });
 
+    test('tells the page that the reservation is being saved, and takes it back only when it was not saved', async () => {
+        const onSavingChange = vi.fn();
+        const close = vi.fn();
+        mocks.update.mockRejectedValueOnce(new Error('Offline')).mockResolvedValue(undefined);
+        mocks.updateGuest.mockRejectedValueOnce(new Error('Offline')).mockResolvedValue(undefined);
+        render(<ScheduleReservationEditor {...props} reservation={{...existing, tableId: 't'}} onClose={close} onSavingChange={onSavingChange} />);
+        fireEvent.change(screen.getByLabelText(/Last Name/), {target: {value: 'Jones'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+        expect(await screen.findByText('Offline')).toBeInTheDocument();
+        expect(onSavingChange.mock.calls).toEqual([[true], [false]]);
+
+        // The reservation is stored now; the form stays for another try with the guest details.
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+        expect(await screen.findByText(/Reservation saved, but guest details/)).toBeInTheDocument();
+        expect(onSavingChange).toHaveBeenLastCalledWith(true);
+        expect(close).not.toHaveBeenCalled();
+    });
+
     test('prefills edits and preserves a hidden assigned table', async () => {
         const close = vi.fn();
 

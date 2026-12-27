@@ -25,7 +25,8 @@ catch-all redirect for unknown routes.
 
 ## User
 
-Staff and administrators. No registration flow is exposed in the UI (registration exists in the service layer but has no page component).
+Staff and administrators. There is no sign-up: TableTune creates owner accounts ([Administration](administration.md)), and owners and managers
+create team accounts.
 
 ## Data Flow
 
@@ -47,7 +48,8 @@ Staff and administrators. No registration flow is exposed in the UI (registratio
   navigates (no blank/logo-only frame)
 
 ### Dependencies
-- `authService.loginUser()` — wraps `signInWithEmailAndPassword`
+- `authService.loginUser()` — wraps `signInWithEmailAndPassword`. An address like `maria@retro.org` can be a team login or the
+  real email of an owner, so it tries the team login first (see [Staff](staff.md), rule 6) and then the address as typed
 - `loginSchema` — Zod 4 validation
 - `useLoginForm` — React Hook Form with `onBlur` validation mode
 - `useLoginActions` — orchestrates dispatch + error handling + navigation

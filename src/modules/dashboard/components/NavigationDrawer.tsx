@@ -14,6 +14,7 @@ import {
     Stack,
     Typography,
 } from '@mui/material';
+import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import BookOnlineIcon from '@mui/icons-material/BookOnline';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
@@ -24,6 +25,7 @@ import EventIcon from '@mui/icons-material/Event';
 import ExpandLessRounded from '@mui/icons-material/ExpandLessRounded';
 import ExpandMoreRounded from '@mui/icons-material/ExpandMoreRounded';
 import HomeIcon from '@mui/icons-material/Home';
+import InboxOutlined from '@mui/icons-material/InboxOutlined';
 import LayersIcon from '@mui/icons-material/Layers';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import PeopleIcon from '@mui/icons-material/People';
@@ -33,6 +35,7 @@ import SupportAgentOutlined from '@mui/icons-material/SupportAgentOutlined';
 import TableRestaurantIcon from '@mui/icons-material/TableRestaurant';
 
 import LanguageSelect from '@modules/dashboard/components/LanguageSelect';
+import TrialStatus from '@modules/dashboard/components/TrialStatus';
 import {DrawerFooterBox, DrawerHeaderBox, DrawerSection, DrawerSectionHeader} from '@modules/dashboard/styles/NavigationDrawer.styles';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -44,6 +47,7 @@ import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
 import {formButtonSx} from '@utils/mui/formButtonSx';
+import {isSuperAdmin} from '@utils/roleUtils';
 
 const NAV_SECTIONS: NavSection[] = [
     {
@@ -93,6 +97,18 @@ const NAV_SECTIONS: NavSection[] = [
     },
 ];
 
+/** The admin of TableTune has no venue, so none of the pages above. */
+const ADMIN_SECTIONS: NavSection[] = [
+    {
+        id: 'administration',
+        title: 'Administration',
+        items: [
+            {label: 'Requests', path: '/administration/requests'},
+            {label: 'Customers', path: '/administration/customers'},
+        ],
+    },
+];
+
 const SUPPORT_PATH = '/support';
 
 function getIconForNavItem(item: NavItem): React.JSX.Element {
@@ -115,6 +131,10 @@ function getIconForNavItem(item: NavItem): React.JSX.Element {
             return <PeopleIcon />;
         case '/admin/roles':
             return <SecurityIcon />;
+        case '/administration/requests':
+            return <InboxOutlined />;
+        case '/administration/customers':
+            return <ApartmentRounded />;
         case '/admin/settings':
             return <SettingsIcon />;
         default:
@@ -137,11 +157,11 @@ function isActiveNavPath(path: string, pathname: string): boolean {
     return pathname === path || pathname.startsWith(path + '/');
 }
 
-/** Only the current page's section starts open; pages outside the menu fall back to Dashboard. */
-function initialSection(pathname: string): string {
-    const current = NAV_SECTIONS.find(({items}) => items.some((item) => isActiveNavPath(item.path, pathname)));
+/** Only the current page's section starts open; pages outside the menu fall back to the first one, Dashboard. */
+function initialSection(sections: NavSection[], pathname: string): string {
+    const current = sections.find(({items}) => items.some((item) => isActiveNavPath(item.path, pathname)));
 
-    return current?.id ?? 'dashboard';
+    return (current ?? sections[0]).id;
 }
 
 function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Element {
@@ -154,20 +174,22 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const [shownFor, setShownFor] = useState<string | null>(null);
     const permissions = usePermissionGate();
     const {canOpenSchedule} = useReservationMode();
+    const isAdmin = permissions.isBypass && isSuperAdmin(permissions.userRole);
+    const sections = isAdmin ? ADMIN_SECTIONS : NAV_SECTIONS;
     const isSupportOpen = isActiveNavPath(SUPPORT_PATH, location.pathname);
 
     // Permission-filtered navigation. A section whose items are ALL filtered
     // out is dropped entirely — an orphaned section title with nothing under
     // it reads as a rendering bug.
     const visibleSections = useMemo(
-        () => NAV_SECTIONS
+        () => sections
             .map((section) => ({
                 ...section,
                 items: section.items.filter((item) =>
                     (item.path !== '/operations/schedule' || canOpenSchedule) && isNavItemVisible(item, permissions)),
             }))
             .filter((section) => section.items.length > 0),
-        [permissions, canOpenSchedule]
+        [sections, permissions, canOpenSchedule]
     );
 
     const displayName = (user?.name?.trim() || user?.email?.split('@')[0] || 'Operator')
@@ -180,7 +202,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
         setShownFor(openedOn);
 
         if (openedOn !== null) {
-            setOpenSections([initialSection(openedOn)]);
+            setOpenSections([initialSection(sections, openedOn)]);
         }
     }
 
@@ -310,7 +332,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                     </Collapse>
                 </DrawerSection>
             ))}
-                <DrawerSection>
+                {!isAdmin && <DrawerSection>
                     <DrawerSectionHeader
                         aria-current={isSupportOpen ? 'page' : undefined}
                         onClick={() => handleNavClick(SUPPORT_PATH)}
@@ -320,10 +342,11 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                         Contact Support
                         <ChevronRightRounded sx={{ml: 'auto', color: 'text.secondary'}} />
                     </DrawerSectionHeader>
-                </DrawerSection>
+                </DrawerSection>}
             </Box>
 
             <DrawerFooterBox>
+                <TrialStatus />
                 <Stack direction='row' sx={{alignItems: 'center', justifyContent: 'space-between', gap: 1.5}}>
                 <LanguageSelect key={user?.uid} userId={user?.uid} />
                 <Button variant='contained' size='small' startIcon={<LogoutRounded />}

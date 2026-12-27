@@ -41,7 +41,7 @@ This directory is its own git repo. The parent `table-tune-docker/` is a separat
 | `scripts/` | Migrations, emulator seed, `rules-tests/`, docs drift checker, `ci/` (quality report) |
 | `e2e/` | Playwright browser tests |
 
-Modules: `analytics`, `app`, `authorization` (login and all guards), `dashboard` (also navigation), `events`,
+Modules: `administration`, `analytics`, `app`, `authorization` (login and all guards), `dashboard` (also navigation), `events`,
 `floorEditor` (Konva canvas), `floors` (floor-map list), `permissions` (roles), `reservations` (event-based, plus
 `schedule/` for day-to-day restaurant service), `settings`, `staff`, `tables`, `venues` (also onboarding).
 
@@ -105,7 +105,7 @@ login/logout: component → hook → thunk → authorization/services/authServic
   sanctioned cases: navigation from `dashboard`, `Can` from `authorization`, floor rendering from `floorEditor`, and
   some shared dialogs. Reuse those, but check `.ai/rules/module-rules.md` and record any new one there.
 - `src/utils` must not import from `@modules` or `@redux`.
-- **Reservations, tables, floor maps and events are live.** Their hooks use `useLiveQuery` (`hooks/liveQuery.ts`) with a `get*` and
+- **Reservations, tables, floor maps, events and the own organization are live.** Their hooks use `useLiveQuery` (`hooks/liveQuery.ts`) with a `get*` and
   a matching `watch*` service function. Never poll and never call `onSnapshot` outside `services/liveReads.ts`. Guests, users,
   roles, venues and analytics are read once. A form open on live data must keep what the user has typed.
 
@@ -136,8 +136,10 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
   Don't hand-roll role comparisons. Gates **fail closed**; unauthorized controls are **hidden**, not disabled.
 - The UI is not the security boundary, `firestore.rules` is. A new collection or write path needs rules, a test in
   `scripts/rules-tests/`, and any composite index. The app must never offer an action the rules refuse.
-- Keep the guard order in `routes.tsx`: `AuthorizationGuard` → `OnboardingGuard`/`DashboardGuard` → `PermissionGuard`.
-  Guards check `authInitialized` before `isAuthenticated`. State that decides a redirect must be persisted.
+- Keep the guard order in `routes.tsx`: `AuthorizationGuard` → `OrganizationLockGuard` → `OnboardingGuard`/`DashboardGuard` →
+  `PermissionGuard`. Guards check `authInitialized` before `isAuthenticated`. State that decides a redirect must be persisted.
+- An organization is locked after its free trial and while paused (`useOrganizationLock()`, `isOrgOpen()` in the rules). Every
+  new write rule for a team needs `can()` or `isOrgOpen()`, and a line in `organization-lock-rules.test.mjs`.
 
 ### Domain rules that are easy to break
 

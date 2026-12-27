@@ -62,6 +62,8 @@ interface ScheduleReservationEditorProps {
     operators: {id: string; label: string}[];
     onClose: () => void;
     onSaved?: (status: ReservationStatus) => void;
+    /** Tells when the reservation is being changed or deleted, and when that failed. Live data can show the change before the save is done. */
+    onSavingChange?: (isSaving: boolean) => void;
     onDeleted?: () => void;
 }
 
@@ -82,7 +84,7 @@ function tableStatusForReservation(status: ReservationStatus): TableStatus {
 }
 
 function ScheduleReservationEditor({
-    reservation, organizationId, venueId, userId, serviceDate, timeZone, serviceHours, defaultTime, initialTableId, bookingSource = 'schedule', canDelete = false, hint, takenTimes = NOT_TAKEN, seatableEvent, seatableEventDate, tables, guests, operators, onClose, onSaved, onDeleted,
+    reservation, organizationId, venueId, userId, serviceDate, timeZone, serviceHours, defaultTime, initialTableId, bookingSource = 'schedule', canDelete = false, hint, takenTimes = NOT_TAKEN, seatableEvent, seatableEventDate, tables, guests, operators, onClose, onSaved, onSavingChange, onDeleted,
 }: ScheduleReservationEditorProps) {
     const create = useCreateServiceReservation();
     const update = useUpdateServiceReservation();
@@ -322,8 +324,8 @@ function ScheduleReservationEditor({
                     ...(assigning ? {assignScheduled: {organizationId, venueId, eventId: eventBooking.eventId}} : {}),
                 });
             } else {
-                await update.mutateAsync({reservationId: booked.id, data: {...data, tag},
-                    ...(assigning ? {assignScheduled: {organizationId, venueId}} : {})});
+                await whileSaving(() => update.mutateAsync({reservationId: booked.id, data: {...data, tag},
+                    ...(assigning ? {assignScheduled: {organizationId, venueId}} : {})}));
             }
 
             if (assigning) {
@@ -353,6 +355,18 @@ function ScheduleReservationEditor({
 
         if (onSaved) onSaved(status);
         else onClose();
+    }
+
+    async function whileSaving(write: () => Promise<unknown>) {
+        onSavingChange?.(true);
+
+        try {
+            await write();
+        } catch (cause) {
+            onSavingChange?.(false);
+
+            throw cause;
+        }
     }
 
     async function handleSubmit(event: SubmitEvent) {
@@ -446,7 +460,7 @@ function ScheduleReservationEditor({
         setDeleteError('');
 
         try {
-            await remove.mutateAsync(reservation.id);
+            await whileSaving(() => remove.mutateAsync(reservation.id));
             setDeleteOpen(false);
             onClose();
             onDeleted?.();

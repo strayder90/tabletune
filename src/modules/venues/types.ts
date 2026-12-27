@@ -1,5 +1,5 @@
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
-import type {CreateAppUserInput, Venue} from '@/types/firestore';
+import type {Venue} from '@/types/firestore';
 
 export interface VenuesTableProps {
     venues: Venue[];
@@ -49,26 +49,6 @@ export interface VenuesHeaderProps {
     onCreateClick: () => void;
     venueCount: number;
 }
-
-/**
- * Owner-bootstrap payload: the uid is the users/{uid} document id AND part of
- * the written document (the `users` self-create rules require `uid == userId`).
- * Only the focused `createUserIfAbsent` helper consumes this payload — other
- * `createUser` callers are unchanged.
- */
-export type OwnerBootstrapUserInput = CreateAppUserInput & {uid: string};
-
-/**
- * Outcome of one owner-bootstrap decision:
- * - `present`: profile exists; nothing was written.
- * - `create-attempted`: a create-if-absent write was dispatched (it may still
- *   resolve as "already existed" or fail — no success is claimed here).
- * - `unresolved`: the profile read did not settle; nothing was written.
- */
-export type EnsureOwnerUserDocStatus = 'present' | 'create-attempted' | 'unresolved';
-
-/** Synchronous decision status — write outcomes stay with the mutation. */
-export type EnsureOwnerUserDocReturn = () => EnsureOwnerUserDocStatus;
 
 // Hook returns
 export interface UseVenuesQueryReturn {

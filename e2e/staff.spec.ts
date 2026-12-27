@@ -25,7 +25,9 @@ test('somebody the owner adds can log in and work with the role they were given'
     const form = newUserForm(page);
 
     await expect(form.getByRole('button', {name: 'Create'})).toBeDisabled();
-    await fillInNora(form, {email: `nora-${randomUUID()}`, password: 'short', role: 'Hostess'});
+    // Short names are free in every organization, because the address ends with its own name.
+    await fillInNora(form, {email: 'nora', password: 'short', role: 'Hostess'});
+    await expect(form.getByText(`Logs in as nora@${restaurant.slug}.org`)).toBeVisible();
     await form.getByRole('button', {name: 'Create'}).click();
     await expect(form.getByText('Password must be at least 8 characters')).toBeVisible();
     await form.getByRole('textbox', {name: 'Password'}).fill(PASSWORD);
@@ -35,7 +37,7 @@ test('somebody the owner adds can log in and work with the role they were given'
 
     const nora = (await restaurant.stored('users')).find(({firstName}) => firstName === 'Nora')!;
 
-    expect(nora).toMatchObject({organizationId: restaurant.organizationId, venueIds: [restaurant.venueId], role: 'hostess'});
+    expect(nora).toMatchObject({email: `nora@${restaurant.slug}.org`, organizationId: restaurant.organizationId, venueIds: [restaurant.venueId], role: 'hostess'});
     await signInMember(theirs, {id: nora.id, email: nora.email, password: PASSWORD});
     await expect(theirs.getByText('Test restaurant')).toBeVisible();
     await theirs.goto('/analytics');
@@ -62,6 +64,11 @@ test('an email address that is already taken is refused, and what was typed stay
     await expect(refusal).toBeHidden();
     await expect(form.getByRole('textbox', {name: 'First Name'})).toHaveValue('Nora');
     expect((await restaurant.stored('users')).filter(({firstName}) => firstName === 'Nora')).toHaveLength(1);
+});
+
+test('a colleague whose login was made before organizations had a name of their own still gets in', async ({page, restaurant}) => {
+    await signInMember(page, await restaurant.addMember({kind: 'hostess', hasOldLogin: true}));
+    await expect(page.getByText('Test restaurant')).toBeVisible();
 });
 
 test('turning somebody off locks them out, and turning them on lets them back in', async ({page, secondDevice: theirs, restaurant}) => {

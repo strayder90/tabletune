@@ -18,10 +18,6 @@ const usersHooksMocks = vi.hoisted(() => ({
     useUsersByOrganization: vi.fn(),
 }));
 
-const ownerBootstrapMocks = vi.hoisted(() => ({
-    useEnsureOwnerUserDoc: vi.fn(),
-}));
-
 const venuesHooksMocks = vi.hoisted(() => ({
     useCreateVenue: vi.fn(),
     useCreateAssignedVenue: vi.fn(),
@@ -33,10 +29,6 @@ vi.mock('@/hooks/users.hooks', () => ({
     useCreateUser: usersHooksMocks.useCreateUser,
     useUser: usersHooksMocks.useUser,
     useUsersByOrganization: usersHooksMocks.useUsersByOrganization,
-}));
-
-vi.mock('@modules/venues/hooks/useEnsureOwnerUserDoc', () => ({
-    useEnsureOwnerUserDoc: ownerBootstrapMocks.useEnsureOwnerUserDoc,
 }));
 
 vi.mock('@/hooks/venues.hooks', () => ({
@@ -82,8 +74,6 @@ interface MutateOptions {
 }
 
 describe('useVenueCrudDialogs', () => {
-    let ensureOwnerUserDoc: ReturnType<typeof vi.fn>;
-
     beforeEach(() => {
         store.dispatch(logout());
         store.dispatch(setCompletedSteps([]));
@@ -94,10 +84,6 @@ describe('useVenueCrudDialogs', () => {
         usersHooksMocks.useUser.mockReset().mockReturnValue({data: undefined});
         usersHooksMocks.useUsersByOrganization.mockReset().mockReturnValue({data: undefined});
         venuesHooksMocks.useCreateAssignedVenue.mockReset().mockReturnValue({mutate: vi.fn(), isPending: false});
-
-        ensureOwnerUserDoc = vi.fn(() => 'present');
-        ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReset();
-        ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReturnValue(ensureOwnerUserDoc);
 
         venuesHooksMocks.useCreateVenue.mockReset();
         venuesHooksMocks.useCreateVenue.mockReturnValue({mutate: vi.fn(), isPending: false});
@@ -227,7 +213,7 @@ describe('useVenueCrudDialogs', () => {
         expect(result.current.dialogOpen).toBe(true);
     });
 
-    test('create success completes step 1, closes the dialog and delegates owner bootstrap', () => {
+    test('create success completes step 1, and closes the dialog', () => {
         const createMutate = vi.fn();
         venuesHooksMocks.useCreateVenue.mockReturnValue({mutate: createMutate, isPending: false});
 
@@ -259,7 +245,6 @@ describe('useVenueCrudDialogs', () => {
 
         // Step not complete until the mutation succeeds
         expect(selectCompletedSteps(store.getState())).not.toContain(1);
-        expect(ensureOwnerUserDoc).not.toHaveBeenCalled();
 
         act(() => {
             (createMutate.mock.calls[0][1] as MutateOptions).onSuccess?.();
@@ -267,91 +252,6 @@ describe('useVenueCrudDialogs', () => {
 
         expect(selectCompletedSteps(store.getState())).toContain(1);
         expect(result.current.dialogOpen).toBe(false);
-
-        // The shared hook owns the profile read and the non-destructive write
-        expect(ensureOwnerUserDoc).toHaveBeenCalledTimes(1);
-        expect(['present', 'create-attempted', 'unresolved']).toContain(ensureOwnerUserDoc.mock.results[0]?.value);
-        expect(ownerBootstrapMocks.useEnsureOwnerUserDoc).toHaveBeenCalledWith(mockUser);
-        expect(usersHooksMocks.useCreateUser).not.toHaveBeenCalled();
-    });
-
-    test('create success with a create-attempted status still closes the dialog without a direct user write', () => {
-        const attemptedBootstrap = vi.fn(() => 'create-attempted');
-        ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReturnValue(attemptedBootstrap);
-        const createMutate = vi.fn();
-        venuesHooksMocks.useCreateVenue.mockReturnValue({mutate: createMutate, isPending: false});
-
-        store.dispatch(login(mockUser));
-
-        const {result} = renderCrudDialogs();
-
-        act(() => {
-            result.current.openCreateDialog();
-        });
-        act(() => {
-            result.current.handleSubmitVenue(formValues);
-        });
-        act(() => {
-            (createMutate.mock.calls[0][1] as MutateOptions).onSuccess?.();
-        });
-
-        expect(attemptedBootstrap).toHaveBeenCalledTimes(1);
-        expect(result.current.dialogOpen).toBe(false);
-        expect(usersHooksMocks.useCreateUser).not.toHaveBeenCalled();
-    });
-
-    test('create success delegates the same signed-in user when the auth email is missing', () => {
-        const userWithoutEmail = {uid: 'user-1', email: null, name: null};
-        const createMutate = vi.fn();
-        venuesHooksMocks.useCreateVenue.mockReturnValue({mutate: createMutate, isPending: false});
-
-        store.dispatch(login(userWithoutEmail));
-
-        const {result} = renderCrudDialogs();
-
-        act(() => {
-            result.current.openCreateDialog();
-        });
-
-        act(() => {
-            result.current.handleSubmitVenue(formValues);
-        });
-
-        act(() => {
-            (createMutate.mock.calls[0][1] as MutateOptions).onSuccess?.();
-        });
-
-        expect(ownerBootstrapMocks.useEnsureOwnerUserDoc).toHaveBeenCalledWith(userWithoutEmail);
-        expect(ensureOwnerUserDoc).toHaveBeenCalledTimes(1);
-        expect(usersHooksMocks.useCreateUser).not.toHaveBeenCalled();
-    });
-
-    test('create success still completes step 1 when the shared bootstrap reports an unresolved read', () => {
-        const unresolvedBootstrap = vi.fn(() => 'unresolved');
-        ownerBootstrapMocks.useEnsureOwnerUserDoc.mockReturnValue(unresolvedBootstrap);
-        const createMutate = vi.fn();
-        venuesHooksMocks.useCreateVenue.mockReturnValue({mutate: createMutate, isPending: false});
-
-        store.dispatch(login(mockUser));
-
-        const {result} = renderCrudDialogs();
-
-        act(() => {
-            result.current.openCreateDialog();
-        });
-
-        act(() => {
-            result.current.handleSubmitVenue(formValues);
-        });
-
-        act(() => {
-            (createMutate.mock.calls[0][1] as MutateOptions).onSuccess?.();
-        });
-
-        expect(selectCompletedSteps(store.getState())).toContain(1);
-        expect(result.current.dialogOpen).toBe(false);
-        expect(unresolvedBootstrap).toHaveBeenCalledTimes(1);
-        expect(usersHooksMocks.useCreateUser).not.toHaveBeenCalled();
     });
 
     test('create failure surfaces the mutation message through submitError and keeps the dialog open', () => {

@@ -11,6 +11,7 @@ import {PermissionAction} from '@/utils/permission';
 import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
+const mockUseTrialDaysLeft = vi.hoisted(() => vi.fn<() => number | null>(() => null));
 const mockUseDashboardActions = vi.hoisted(() => vi.fn());
 const mockUsePermissionGate = vi.hoisted(() => vi.fn());
 const mockUseReservationMode = vi.hoisted(() => vi.fn());
@@ -29,6 +30,8 @@ vi.mock('@modules/dashboard/hooks/useDashboardActions', () => ({
 }));
 
 vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: mockUseReservationMode}));
+
+vi.mock('@/hooks/organizations.hooks', () => ({useTrialDaysLeft: mockUseTrialDaysLeft}));
 
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: mockUsePermissionGate,
@@ -71,11 +74,45 @@ describe('NavigationDrawer', () => {
         mockUseReservationMode.mockReturnValue({canOpenSchedule: true});
     });
 
+    test.each([
+        [24, 'Free trial: 24 days left'],
+        [1, 'Free trial: 1 day left'],
+        [0, 'Free trial: ended'],
+    ])('tells the owner about the free trial with %i days to go', (days, text) => {
+        mockUseTrialDaysLeft.mockReturnValueOnce(days);
+        renderDrawer(true, vi.fn(), false);
+
+        expect(screen.getByRole('alert')).toHaveTextContent(text);
+    });
+
+    test('says nothing about a free trial when there is none', () => {
+        renderDrawer();
+
+        expect(screen.queryByText(/Free trial/)).not.toBeInTheDocument();
+    });
+
     test('hides the schedule when neither an active event nor day-to-day operations are available', () => {
         mockUseReservationMode.mockReturnValue({canOpenSchedule: false});
         renderDrawer();
         expect(screen.queryByText('Restaurant Schedule')).not.toBeInTheDocument();
         expect(screen.getByText('Reservations')).toBeInTheDocument();
+    });
+
+    test('the admin of TableTune sees only the Administration page', () => {
+        mockUsePermissionGate.mockReturnValue(createPermissionGate({isBypass: true, userRole: 'super_admin'}));
+        renderDrawer();
+
+        expect(screen.getByText('Requests')).toBeInTheDocument();
+        expect(screen.getByText('Customers')).toBeInTheDocument();
+        for (const name of ['Venues', 'Reservations', 'Settings', 'Contact Support']) expect(screen.queryByText(name)).not.toBeInTheDocument();
+    });
+
+    test('an owner does not see the Administration page of TableTune', () => {
+        mockUsePermissionGate.mockReturnValue(createPermissionGate({isBypass: true, userRole: 'venue_owner'}));
+        renderDrawer();
+
+        expect(screen.getByText('Venues')).toBeInTheDocument();
+        expect(screen.queryByText('Customers')).not.toBeInTheDocument();
     });
 
     test('renders when open', () => {

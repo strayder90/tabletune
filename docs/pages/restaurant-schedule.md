@@ -302,6 +302,9 @@ Table actions use `/tables/:tableId/add` and `/tables/:tableId/details` beneath 
 `RestaurantBookingDialog` shows an inline loading indicator while required data and authentication resolve,
 then opens the editor. A failure displays an actionable error dialog.
 Editing uses `/tables/:tableId/reservations/:reservationId/edit`. The service date is retained in the URL.
+A link to a table or reservation that is gone, or that the user may not change, returns to the floor with a warning. The form's
+own save can also take the reservation off the table (Free, another day, Delete), and live data shows that before the save is
+done. The page therefore keeps the reservation from `onSavingChange` until the form closes; a failed save gives it up again.
 
 The schedule assignment picker includes unassigned active-event bookings as well as unplaced service bookings. Event selections navigate to the existing event assignment page. Assigned event records that cannot be placed remain in the notice.
 

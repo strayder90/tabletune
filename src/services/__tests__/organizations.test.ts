@@ -2,11 +2,19 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {
     getOrganization,
-    createOrganization,
+    activatePlan,
+    declinePlan,
+    extendTrial,
+    pauseOrganization,
+    requestPlan,
+    resumeOrganization,
+    startTrial,
     updateOrganization,
     deleteOrganization,
 } from '@/services/organizations';
-import {FirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, READ_TIMEOUT_CODE} from '@/services/errors';
+import {READ_TIMEOUT_MS} from '@/services/timedReads';
+import type {Organization} from '@/types/firestore';
 import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
 
 const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
@@ -115,43 +123,6 @@ describe('organizations service', () => {
         });
     });
 
-    describe('createOrganization', () => {
-        test('creates organization with server timestamps', async () => {
-            const timestampToken = Symbol('server-timestamp');
-            const inputData = {
-                name: 'New Org',
-                slug: 'trial',
-                type: 'bar' as const,
-                ownerId: 'user-1',
-                createdBy: 'User'
-            };
-
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
-            firestoreModuleMocks.setDocMock.mockResolvedValue(undefined);
-
-            await createOrganization(orgId, inputData);
-
-            expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(docRef, {
-                ...inputData,
-                createdAt: timestampToken,
-                updatedAt: timestampToken,
-            });
-        });
-
-        test('throws FirestoreServiceError on SDK error', async () => {
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.setDocMock.mockRejectedValue({
-                code: 'firestore/aborted',
-                message: 'Transaction aborted.',
-            });
-
-            await expect(
-                createOrganization(orgId, {name: 'Test', slug: 'trial', type: 'bar', ownerId: 'user-1', createdBy: 'User'})
-            ).rejects.toThrow(FirestoreServiceError);
-        });
-    });
-
     describe('updateOrganization', () => {
         test('updates organization with partial data and server timestamp', async () => {
             const timestampToken = Symbol('server-timestamp');
@@ -176,6 +147,83 @@ describe('organizations service', () => {
             });
 
             await expect(updateOrganization(orgId, {name: 'Test'})).rejects.toThrow(FirestoreServiceError);
+        });
+    });
+
+    // The rules refuse any other field, and any other time than now.
+    test('startTrial writes the start and nothing else', async () => {
+        firestoreModuleMocks.docMock.mockReturnValue(docRef);
+        firestoreModuleMocks.serverTimestampMock.mockReturnValue('now');
+        firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+        await startTrial(orgId);
+
+        expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {trialStartedAt: 'now', updatedAt: 'now'});
+    });
+
+    // Without a connection Firestore never settles a write: the first login would wait on an empty page, and the admin in a window.
+    test.each([
+        ['startTrial', () => startTrial(orgId)],
+        ['activatePlan', () => activatePlan(orgId, 'pro')],
+        ['pauseOrganization', () => pauseOrganization(orgId)],
+    ])('%s gives up when the connection stays silent', async (_name, change) => {
+        vi.useFakeTimers();
+        firestoreModuleMocks.docMock.mockReturnValue(docRef);
+        firestoreModuleMocks.updateDocMock.mockReturnValue(new Promise(() => undefined));
+        const failure = change().catch((error: unknown) => error);
+
+        await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
+        vi.useRealTimers();
+
+        // A race, so that a write without a limit fails here at once.
+        expect(await Promise.race([failure, Promise.resolve('still waiting')])).toMatchObject({code: READ_TIMEOUT_CODE});
+    });
+
+    // The rules refuse any other field, so a request can never turn a plan on.
+    test('requestPlan writes the wish and nothing else', async () => {
+        firestoreModuleMocks.docMock.mockReturnValue(docRef);
+        firestoreModuleMocks.serverTimestampMock.mockReturnValue('now');
+        firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+        await requestPlan(orgId, 'pro');
+
+        expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {requestedPlan: 'pro', planRequestedAt: 'now', updatedAt: 'now'});
+    });
+
+    describe('changes by the admin', () => {
+        const written = () => firestoreModuleMocks.updateDocMock.mock.calls[0]![1];
+
+        beforeEach(() => {
+            firestoreModuleMocks.docMock.mockReturnValue(docRef);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue('now');
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+        });
+
+        test('activating a plan answers the request and ends a pause', async () => {
+            await activatePlan(orgId, 'pro');
+
+            expect(written()).toEqual({status: 'active', plan: 'pro', requestedPlan: null, planRequestedAt: null, pausedAt: null, updatedAt: 'now'});
+        });
+
+        test('declining takes back only the request, so the trial or plan goes on', async () => {
+            await declinePlan(orgId);
+
+            expect(written()).toEqual({requestedPlan: null, planRequestedAt: null, updatedAt: 'now'});
+        });
+
+        test('a pause keeps the plan, so that turning on again brings it back', async () => {
+            await pauseOrganization(orgId);
+            expect(written()).toEqual({pausedAt: 'now', updatedAt: 'now'});
+
+            firestoreModuleMocks.updateDocMock.mockClear();
+            await resumeOrganization(orgId);
+            expect(written()).toEqual({pausedAt: null, updatedAt: 'now'});
+        });
+
+        test('a trial that has not begun gets longer by exactly the extra days', async () => {
+            await extendTrial({id: orgId, trialDays: 30, trialStartedAt: null} as Organization, 14);
+
+            expect(written()).toEqual({trialDays: 44, updatedAt: 'now'});
         });
     });
 

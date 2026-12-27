@@ -1,32 +1,25 @@
 import {describe, expect, test} from 'vitest';
 
 import {BILLING_PLANS} from '@modules/settings/constants/billingPlans';
-import {daysLeft, describeSubscription, exceededLimits} from '@modules/settings/utils/billing';
+import {describeSubscription, exceededLimits} from '@modules/settings/utils/billing';
 import type {Organization} from '@/types/firestore';
 
 const NOW = new Date();
 const inDays = (days: number) => new Date(NOW.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
-const organization = (changes: Partial<Organization>) => ({status: 'trial', trialEndsAt: null, ...changes}) as Organization;
+const organization = (changes: Partial<Organization>) => ({status: 'trial', trialStartedAt: null, trialDays: 30, pausedAt: null, plan: null, ...changes}) as Organization;
 const [basic] = BILLING_PLANS;
 
 describe('describeSubscription', () => {
     test.each([
-        ['no organization document', null, 'Not subscribed'],
-        ['a running trial', organization({trialEndsAt: inDays(3)}), 'Trial'],
-        ['a trial past its end', organization({trialEndsAt: inDays(-1)}), 'Ended'],
-        ['a trial without an end', organization({}), 'Trial'],
-        ['an active organization', organization({status: 'active'}), 'Active'],
-        ['a suspended organization', organization({status: 'suspended'}), 'Paused'],
-        ['a cancelled organization', organization({status: 'cancelled'}), 'Cancelled'],
-    ])('%s', (_name, value, status) => {
-        expect(describeSubscription(value, NOW).status).toBe(status);
-    });
-});
-
-describe('daysLeft', () => {
-    test('counts a started day as a whole one and never goes below zero', () => {
-        expect(daysLeft(inDays(2.2), NOW)).toBe(3);
-        expect(daysLeft(inDays(-2), NOW)).toBe(0);
+        ['no organization document', null, 'No plan yet', 'Not subscribed'],
+        ['a trial that waits for the first login', organization({}), 'Free trial', 'Trial'],
+        ['a running trial', organization({trialStartedAt: inDays(-3)}), 'Free trial', 'Trial'],
+        ['a trial past its end', organization({trialStartedAt: inDays(-31)}), 'Free trial', 'Ended'],
+        ['a chosen plan', organization({status: 'active', plan: 'pro'}), 'Pro', 'Active'],
+        ['full access from before there were plans', organization({status: 'active'}), 'Full access', 'Active'],
+        ['a paused organization', organization({status: 'active', plan: 'basic', pausedAt: inDays(-1)}), 'Basic', 'Paused'],
+    ])('%s', (_name, value, plan, status) => {
+        expect(describeSubscription(value, NOW)).toMatchObject({plan, status});
     });
 });
 

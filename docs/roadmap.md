@@ -109,13 +109,10 @@ phase list above is not rewritten to pretend it was planned there.
 Product details and limitations: [Analytics & Reports](pages/analytics-reports.md). Capability defaults:
 [Permissions](pages/permissions.md#default-role-definitions-authoritative-catalog).
 
-## 🔴 Critical Gap — No Signup Flow
+## Accounts
 
-There is still **no self-service signup flow**: `registerUser()` exists in
-`src/modules/authorization/services/authService.ts`, but no `/signup` route, registration form, or onboarding UI calls
-it. Every user must currently be created by staff in-app (`/admin/staff`) or manually in Firebase Console + Firestore.
-
-This gap is not tracked in a numbered phase — it remains the top product gap before further role/venue onboarding work.
+There is no self-service signup, by design: TableTune approves requests from the website
+([Administration](pages/administration.md)). The free trial starts at the owner's first login, the app locks after it, and owners request a plan that TableTune activates. Online payment is not built.
 
 ---
 

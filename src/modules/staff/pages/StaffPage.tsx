@@ -27,6 +27,7 @@ import ErrorState from '@modules/app/components/ErrorState';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
+import {useTeamLoginDomain} from '@/hooks/organizations.hooks';
 import {useUsersByOrganization, useCreateUserAccount, useUpdateUser, useDeleteUser} from '@/hooks/users.hooks';
 import {useRoles} from '@/hooks/roles.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
@@ -72,10 +73,11 @@ function StaffPage(): React.JSX.Element {
         refetchVenues,
     } = useActiveVenue();
     const {
-        data: users = [],
+        data: users,
         isLoading: usersLoading,
         isError: usersError,
     } = useUsersByOrganization(activeOrganizationId);
+    const {loginDomain, loginDomainError} = useTeamLoginDomain(activeOrganizationId);
     const createUser = useCreateUserAccount();
     const updateUser = useUpdateUser();
     const deleteUser = useDeleteUser();
@@ -225,12 +227,15 @@ function StaffPage(): React.JSX.Element {
 
     const [errorDialog, setErrorDialog] = useState<{message: string} | null>(null);
 
-    // Redirect away if staffId doesn't match any user
+    // Redirect away if staffId doesn't match any user. Before the venue is known nothing loads yet, so `usersLoading` is
+    // false then too: only an answer tells that somebody doesn't exist.
+    const isUsersReadDone = users !== undefined || usersError;
+
     useEffect(() => {
-        if (isEditMode && !usersLoading && !editingStaff) {
+        if (isEditMode && isUsersReadDone && !editingStaff) {
             navigate('/admin/staff', {replace: true});
         }
-    }, [isEditMode, usersLoading, editingStaff, navigate]);
+    }, [isEditMode, isUsersReadDone, editingStaff, navigate]);
 
     // Redirect away from an add/edit URL the viewer has no bit for
     useEffect(() => {
@@ -591,6 +596,8 @@ function StaffPage(): React.JSX.Element {
                 isSubmitting={isSubmitting}
                 venues={activeVenues}
                 venuesError={venuesError}
+                loginDomain={loginDomain}
+                loginDomainError={loginDomainError}
                 customRoles={customRoles}
                 unavailableRoles={unavailableRoles}
                 staff={editingStaff}

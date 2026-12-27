@@ -1,5 +1,5 @@
 import React from 'react';
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent, act, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 
@@ -14,6 +14,8 @@ import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate'
 import Dashboard from '@modules/dashboard/pages/Dashboard';
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
+const mockUseTrialDaysLeft = vi.hoisted(() => vi.fn<() => number | null>(() => null));
+const mockUseOwnedOrganization = vi.hoisted(() => vi.fn());
 const mockUseDashboardActions = vi.hoisted(() => vi.fn());
 const mockUseDashboardOverview = vi.hoisted(() => vi.fn());
 const mockUseReservationsByEvent = vi.hoisted(() => vi.fn());
@@ -65,6 +67,8 @@ vi.mock('@/hooks/useActiveVenue', () => ({
 vi.mock('@/hooks/reservations.hooks', () => ({
     useReservationsByEvent: mockUseReservationsByEvent,
 }));
+
+vi.mock('@/hooks/organizations.hooks', () => ({useTrialDaysLeft: mockUseTrialDaysLeft, useOwnedOrganization: mockUseOwnedOrganization}));
 
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: mockUsePermissionGate,
@@ -273,6 +277,40 @@ describe('Dashboard', () => {
         // card renders for the pre-existing layout assertions. Suites asserting
         // the capability gate override this.
         mockUsePermissionGate.mockReturnValue(createPermissionGate());
+    });
+
+    describe('the end of the free trial', () => {
+        afterEach(() => {
+            mockUseTrialDaysLeft.mockReturnValue(null);
+        });
+
+        test.each([
+            [7, 'Your free trial ends in 7 days'],
+            [1, 'Your free trial ends in 1 day'],
+            [0, 'Your free trial has ended'],
+        ])('warns with %i days to go, and leads to the plans', (days, title) => {
+            mockUseTrialDaysLeft.mockReturnValue(days);
+            renderDashboard();
+
+            expect(screen.getByText(title)).toBeInTheDocument();
+            expect(screen.getByRole('link', {name: 'See plans'})).toHaveAttribute('href', '/admin/settings/pricing');
+        });
+
+        test('stops asking once the owner has requested a plan', () => {
+            mockUseTrialDaysLeft.mockReturnValue(2);
+            mockUseOwnedOrganization.mockReturnValueOnce({requestedPlan: 'pro'});
+            renderDashboard();
+
+            expect(screen.getByText(/We have your request for a plan/)).toBeInTheDocument();
+            expect(screen.queryByRole('link', {name: 'See plans'})).not.toBeInTheDocument();
+        });
+
+        test.each([8, null])('does not disturb with %s days to go', (days) => {
+            mockUseTrialDaysLeft.mockReturnValue(days);
+            renderDashboard();
+
+            expect(screen.queryByText(/Your free trial/)).not.toBeInTheDocument();
+        });
     });
 
     test('renders overview section', () => {

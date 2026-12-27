@@ -5,7 +5,7 @@
 ## Firestore Security — P0 / P1 (from `docs/security/security-audit.md`)
 
 - **(✅ RESOLVED 2026-09-20 — P0) `users` self-create (register) pivot is unconstrained → privilege escalation +
-  cross-tenant RW/D**: FIXED in `.config/firebase/firestore.rules`. Self-create now accepts only (a) a plain identity
+  cross-tenant RW/D**: FIXED in `.config/firebase/firestore.rules` (self-create has since been removed altogether). The fix let self-create accept only (a) a plain identity
   doc with NO `role`/`organizationId`/`venueIds` keys (register writes `{uid,email,createdAt}`), or (b) the
   owner-bootstrap exception (`organizationId == auth.uid && role == 'venue_owner'`, `venueIds` empty-only). A second
   P0 vector was found + fixed in the same pass: self-update was "add-only" (could ADD `role:'super_admin'` to a
@@ -85,7 +85,7 @@ change larger than the MVP scope. Cause + suggested fix only; no workaround is i
   *resolved-and-empty* (profile loaded, `venueIds` empty), independently of whether the query ran.
 
 - **(RESOLVED 2026-12-25) M12 — any signed-in person could create a venue in an organization of their own.** The first-venue
-  branch now needs an account without a role or an owner's (`isOwnerOrNewAccount` in the rules).
+  branch now needs an account without a role or an owner's (`isOwnerOrNewAccount` in the rules). Since then a venue needs a `users` doc and that helper is gone.
 
 ## Tables / Reservations Interaction
 

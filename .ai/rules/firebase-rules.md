@@ -7,7 +7,7 @@
 ## Service Layer Placement (split)
 
 - **Firestore services live in `src/services/`**, one file per collection. Consumed via `src/hooks/*.hooks.ts` (raw `useQuery`/`useMutation`).
-- **The ONLY module-scoped service is the auth service**: `src/modules/authorization/services/authService.ts` (Redux-thunk pattern — registerUser, loginUser, logoutUser, getCurrentUser, subscribeToAuthState).
+- **The ONLY module-scoped service is the auth service**: `src/modules/authorization/services/authService.ts` (Redux-thunk pattern — loginUser, logoutUser, getCurrentUser, subscribeToAuthState).
 
 ## Service Layer Pattern
 
@@ -62,12 +62,8 @@ The hook IS the boundary. Components never touch Firebase SDK directly.
   `src/services/*` exactly — **no snake_case mismatch** (the earlier "snake_case backup" claim referred to
   `.config/firebase/firestore.rules.backup.2`, an old unused file, NOT the wired ruleset).
 - **✅ RESOLVED 2026-09-20 — P0 `users` create self-pivot is unconstrained (privilege escalation)**:
-  FIXED in `.config/firebase/firestore.rules` (`match /users/{userId}` create clause). Self-create now accepts only:
-  (a) a plain identity doc with **no** `role`/`organizationId`/`venueIds` keys (register flow writes
-  `{uid,email,createdAt}`), or (b) the owner-bootstrap exception (`organizationId == auth.uid && role == 'venue_owner'`,
-  `venueIds` limited to empty). A second P0 vector was found + fixed in the same pass: the old self-update "add-only"
-  guard allowed ADDING pivot fields to a doc that lacked them (e.g. a fresh register doc with no `role` could
-  self-update into `super_admin`); self-update is now strictly pivot-IMMUTABLE (role/org/venueIds can be neither added,
+  FIXED in `.config/firebase/firestore.rules` (`match /users/{userId}` create clause). Nobody creates their own `users` doc: `super_admin` writes owners and org admins write
+  team members. Self-update is strictly pivot-IMMUTABLE (role/org/venueIds can be neither added,
   changed, nor removed), and `roleId` joined that immutability list for the roles refactor. Verified with the Firestore
   rules emulator: the `users` + `roles` rules suites pass (`npm run test:rules`). Full plan + evidence:
   `docs/security/fix-plan.md`.
@@ -94,4 +90,5 @@ The hook IS the boundary. Components never touch Firebase SDK directly.
 - **Role-based route guards DO exist (Phase 2 RBAC).** `PermissionGuard` (`src/modules/authorization/components/PermissionGuard.tsx`) wraps a route with a CRUD `resource` + `action` or a `capability` flag, resolving through `usePermissionGate()`. Baseline route protection is `AuthorizationGuard` (auth state) + `OnboardingGuard` + `DashboardGuard`; role/permission gating is layered on top of those, and `/onboarding` stays ungated so no account can be locked out of setup.
 - Capability flags and the `roles.manage` gate are **in-app only**: the rules still authorize `roles/*` writes by the caller's `users.role`. See `docs/security/roles-refactor.md` §6.
 - **Write-side resource permissions are enforced in the rules (Phase 2):** `getUserRoleId()` / `roleMask(resourceName)` / `can(resourceName, action)` gate six write families (`users`/staff, `venues`, `tables`, `events`, `floorMaps` org branch, `reservations`) as an ADDITIONAL `&&` on the existing tenant predicates. Reads (`get`/`list`) stay org-scoped and are not bit-gated. `guestProfiles/*`, `eventFloorMaps/*`, `roles/*`, `permissions/*`, `organizations/*`, `activity_logs/*` still use the coarse `roleIn([...])` allow-list. Emulator suite: `scripts/rules-tests/resource-permissions-rules.test.mjs`.
+- **Every write of a team also needs an organization that is not locked** (free trial over, or paused): `can()` includes `isOrgOpen()`, a rule without `can()` calls it itself. `scripts/rules-tests/organization-lock-rules.test.mjs` tries every collection.
 - **The security boundary is Firestore Rules, never the frontend.** Org isolation is enforced server-side; the client selectors mirror the same pivot doc. The P0 fix is rules-only (no client changes required).

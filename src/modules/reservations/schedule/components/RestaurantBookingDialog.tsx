@@ -24,6 +24,7 @@ interface RestaurantBookingDialogProps {
     serviceDate?: string;
     onClose: () => void;
     onSaved?: (status: ReservationStatus) => void;
+    onSavingChange?: (isSaving: boolean) => void;
     canDelete?: boolean;
     /** Something to know about the table before booking it. */
     hint?: string;
@@ -34,7 +35,7 @@ interface RestaurantBookingDialogProps {
 }
 
 /** Shared entry point for restaurant bookings from the floor and reservation list. */
-function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, onClose, onSaved, canDelete, hint, takenTimes, seatableEvent}: RestaurantBookingDialogProps) {
+function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, onClose, onSaved, onSavingChange, canDelete, hint, takenTimes, seatableEvent}: RestaurantBookingDialogProps) {
     const active = useActiveVenue();
     const venue = useVenue(active.id);
     const floor = useActiveFloorMap(active.id, active.organizationId);
@@ -100,7 +101,7 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
             seatableEvent={seatableEvent} seatableEventDate={seatableEvent ? getEventNight(seatableEvent, {...venue.data, timeZone: zone}) : undefined}
             organizationId={active.organizationId} venueId={active.id} userId={user.uid}
             serviceDate={date} timeZone={zone} serviceHours={venue.data.serviceHours} defaultTime={defaultStart ?? '12:00'}
-            tables={availableTables} guests={guests.data ?? []} operators={operators} onClose={onClose} onSaved={onSaved} />
+            tables={availableTables} guests={guests.data ?? []} operators={operators} onClose={onClose} onSaved={onSaved} onSavingChange={onSavingChange} />
     );
 }
 

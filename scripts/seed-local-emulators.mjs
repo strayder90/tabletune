@@ -19,7 +19,9 @@ const app = initializeApp({projectId});
 const auth = getAuth(app);
 const db = getFirestore(app);
 const now = Timestamp.now();
+const daysAgo = days => Timestamp.fromMillis(now.toMillis() - days * 24 * 60 * 60 * 1000);
 const ownerId = 'demo-owner';
+const adminId = 'demo-admin';
 const organizationId = ownerId;
 const venueId = 'demo-venue';
 const floorMapId = 'demo-floor';
@@ -28,15 +30,33 @@ const hours = Object.fromEntries(['monday', 'tuesday', 'wednesday', 'thursday', 
     .map(day => [day, [{opens: '08:00', closes: '23:00'}]]));
 
 try {
-    try {
-        await auth.getUser(ownerId);
-    } catch (error) {
-        if (error.code !== 'auth/user-not-found') throw error;
-        await auth.createUser({uid: ownerId, email: 'owner@tabletune.test', password: 'DemoTableTune!123', emailVerified: true});
+    for (const [uid, email] of [[ownerId, 'owner@tabletune.test'], [adminId, 'admin@tabletune.test']]) {
+        try {
+            await auth.getUser(uid);
+        } catch (error) {
+            if (error.code !== 'auth/user-not-found') throw error;
+            await auth.createUser({uid, email, password: 'DemoTableTune!123', emailVerified: true});
+        }
     }
 
+    const access = {status: 'trial', trialDays: 30, trialStartedAt: null, pausedAt: null, plan: null, requestedPlan: null, planRequestedAt: null, requestedAt: null};
+    // Customers for the Administration page. Only `demo-owner` has a login.
+    const customers = [
+        ['demo-trial', 'Skyline Rooftop', 'Sara', {trialStartedAt: daysAgo(6)}],
+        ['demo-asks', 'Retro Club', 'Mila', {trialStartedAt: daysAgo(27), requestedPlan: 'pro', planRequestedAt: daysAgo(0)}],
+        ['demo-ended', 'Harbour Bar', 'Tom', {trialStartedAt: daysAgo(35)}],
+        ['demo-paused', 'Blue Garden', 'Nina', {status: 'active', plan: 'basic', trialStartedAt: daysAgo(90), pausedAt: daysAgo(2)}],
+        ['demo-waiting', 'Casa Verde', 'Luca', {}],
+    ];
     const documents = [
-        ['organizations', organizationId, {name: 'Demo Restaurant Group', slug: 'demo-restaurant', type: 'restaurant', status: 'active', ownerId, createdBy: ownerId, createdAt: now, updatedAt: now, trialEndsAt: null}],
+        ['users', adminId, {uid: adminId, firstName: 'Demo', lastName: 'Admin', email: 'admin@tabletune.test', role: 'super_admin', isActive: true, createdAt: now, updatedAt: now}],
+        ...customers.flatMap(([id, name, firstName, changes]) => [
+            ['organizations', id, {name, slug: name.toLowerCase().replaceAll(' ', '-'), ownerId: id, ...access, ...changes, createdBy: adminId, createdAt: daysAgo(40), updatedAt: now}],
+            ['users', id, {uid: id, organizationId: id, firstName, lastName: 'Example', email: `${firstName.toLowerCase()}@example.test`, phoneNumber: null, role: 'venue_owner', venueIds: [], isActive: true, createdBy: null, updatedBy: null, createdAt: daysAgo(40), updatedAt: now}],
+        ]),
+        ...[['demo-request-1', 'Bella Vista', 'Elena', 'Rossi'], ['demo-request-2', 'Old Town Kitchen', 'Marco', 'Silva']].map(([id, organization, firstName, lastName], index) =>
+            ['registrationRequests', id, {organization, firstName, lastName, email: `${firstName.toLowerCase()}@example.test`, status: 'pending', environment: 'staging', createdAt: daysAgo(index + 1)}]),
+        ['organizations', organizationId, {name: 'Demo Restaurant Group', slug: 'demo-restaurant', ownerId, ...access, status: 'active', plan: 'pro', createdBy: adminId, createdAt: now, updatedAt: now}],
         ['users', ownerId, {uid: ownerId, organizationId, firstName: 'Demo', lastName: 'Owner', email: 'owner@tabletune.test', phoneNumber: null, role: 'venue_owner', venueIds: [venueId], isActive: true, createdBy: null, updatedBy: null, createdAt: now, updatedAt: now}],
         ['venues', venueId, {organizationId, name: 'Demo Restaurant', type: 'restaurant', address: '1 Demo Street', ownerId, active: true, dayToDayBusiness: true, timeZone: 'UTC', serviceHours: hours, createdAt: now, updatedAt: now}],
         ['floorMaps', floorMapId, {organizationId, venueId, name: 'Dining Room', activeMap: true, canvasWidth: 1000, canvasHeight: 700, gridStep: 20, backgroundColor: '#ffffff', createdBy: ownerId, createdAt: now, updatedAt: now}],
@@ -49,7 +69,7 @@ try {
         const ref = db.collection(collection).doc(id);
         if (!(await ref.get()).exists) await ref.create(data);
     }
-    console.log('Demo data ready. Sign in as owner@tabletune.test with DemoTableTune!123');
+    console.log('Demo data ready. Sign in as owner@tabletune.test or admin@tabletune.test with DemoTableTune!123');
 } finally {
     await db.terminate();
     await deleteApp(app);

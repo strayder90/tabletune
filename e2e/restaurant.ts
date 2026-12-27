@@ -1,12 +1,12 @@
 import {test as base, expect, type BrowserContext, type Locator, type Page} from '@playwright/test';
 
-import {openRestaurant, VENUE, type Account, type Restaurant} from './organization';
+import {openAdmin, openRestaurant, VENUE, type Account, type Admin, type Restaurant} from './organization';
 
 /** Fonts from the internet can hold up a page for minutes, and nothing here may ever reach a live service. */
 const stayOnThisMachine = (context: BrowserContext) =>
     context.route(/^https?:\/\/(?!([^/]+\.)?localhost[:/]|127\.0\.0\.1[:/])/, (route) => route.abort());
 
-export const test = base.extend<{restaurant: Restaurant; competitor: Restaurant; newcomer: Restaurant; secondDevice: Page}>({
+export const test = base.extend<{restaurant: Restaurant; competitor: Restaurant; newcomer: Restaurant; admin: Admin; secondDevice: Page}>({
     context: async ({context}, provide) => {
         await stayOnThisMachine(context);
         await provide(context);
@@ -26,13 +26,21 @@ export const test = base.extend<{restaurant: Restaurant; competitor: Restaurant;
         await provide(competitor);
         await competitor.close();
     },
-    /** An owner who has just signed up and has nothing yet. */
+    /** An owner who has just been approved and has nothing yet. */
     // eslint-disable-next-line no-empty-pattern -- See above.
     newcomer: async ({}, provide) => {
         const newcomer = await openRestaurant({isNew: true});
 
         await provide(newcomer);
         await newcomer.close();
+    },
+    /** The one who runs TableTune. Other tests run at the same time, so look for your own organizations by name. */
+    // eslint-disable-next-line no-empty-pattern -- See above.
+    admin: async ({}, provide) => {
+        const admin = await openAdmin();
+
+        await provide(admin);
+        await admin.close();
     },
     /** For somebody else who works at the same time. */
     secondDevice: async ({browser}, provide) => {

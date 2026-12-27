@@ -47,6 +47,7 @@ target is itself gated, so a redirect would loop. A denied route renders an inli
   and `MobileBottomNav`. Dashboard routes nest as `AuthorizationGuard → DashboardGuard → PermissionGuard`.
 - The `DashboardLayout` **index** route redirects to `/operations/events` and lives *inside* the `events` READ
   `PermissionGuard`, so a user without that bit lands on "No access" instead of bouncing.
+- `/administration*` uses `AdministrationGuard` (`super_admin` only) and sits outside `DashboardGuard`.
 - `/onboarding` is deliberately ungated — gating the entry ladder would deadlock a partially onboarded owner.
 - `/floor-maps*` sits **outside** `DashboardGuard` (a first-time owner still needs to build a floor map).
 - `/admin/settings{,/account,/security,/general}` are ungated siblings inside `DashboardGuard → DashboardLayout`

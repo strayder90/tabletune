@@ -1,0 +1,221 @@
+import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {MemoryRouter, Route, Routes} from 'react-router-dom';
+import {beforeEach, describe, expect, test, vi} from 'vitest';
+
+import {daysAgo, makeOrganization, makeOwner, makeRequest} from '@modules/administration/__tests__/fixtures';
+import AdministrationPage from '@modules/administration/pages/AdministrationPage';
+import {ThemeProvider} from '@utils/mui';
+
+const mocks = vi.hoisted(() => {
+    const mutation = () => ({mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null as Error | null});
+
+    return {requests: vi.fn(), organizations: vi.fn(), owners: vi.fn(), refetch: vi.fn(), approve: mutation(), decline: mutation(), change: mutation()};
+});
+
+vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'admin-1'})}));
+vi.mock('@modules/dashboard/hooks/useDrawer', () => ({useDrawer: () => ({toggleDrawer: vi.fn()})}));
+vi.mock('@/hooks/administration.hooks', () => ({
+    usePendingRequests: mocks.requests, useOrganizations: mocks.organizations, useOwners: mocks.owners,
+    useApproveRequest: () => mocks.approve, useDeclineRequest: () => mocks.decline, useChangeCustomer: () => mocks.change,
+}));
+
+const loaded = (data: unknown) => ({data, isError: false, refetch: mocks.refetch});
+const trial = makeOrganization('Retro', {requestedPlan: 'pro', planRequestedAt: daysAgo(0)});
+const active = makeOrganization('Skyline', {status: 'active', plan: 'basic'});
+
+function open(path = '/administration/requests') {
+    render(
+        <ThemeProvider>
+            <MemoryRouter initialEntries={[path]}>
+                <Routes>
+                    <Route path='/administration/requests' element={<AdministrationPage tab='requests' />} />
+                    <Route path='/administration/requests/:requestId/approve' element={<AdministrationPage tab='requests' />} />
+                    <Route path='/administration/customers' element={<AdministrationPage tab='customers' />} />
+                    <Route path='/administration/customers/:customerId/details' element={<AdministrationPage tab='customers' />} />
+                </Routes>
+            </MemoryRouter>
+        </ThemeProvider>
+    );
+}
+
+const finish = <Result,>(mutate: ReturnType<typeof vi.fn>, result?: Result) =>
+    mutate.mockImplementation((_variables: unknown, options: {onSuccess: (value?: Result) => void}) => options.onSuccess(result));
+
+describe('AdministrationPage', () => {
+    beforeEach(() => {
+        vi.resetAllMocks();
+        mocks.requests.mockReturnValue(loaded([makeRequest('r1', 'Bella Vista')]));
+        mocks.organizations.mockReturnValue(loaded([trial, active]));
+        mocks.owners.mockReturnValue(loaded([makeOwner('Retro', 'Mila'), makeOwner('Skyline', 'Sara')]));
+        mocks.approve.error = null;
+        mocks.change.error = null;
+    });
+
+    test('counts everything that waits for an answer', () => {
+        open();
+        expect(screen.getByLabelText('2 open')).toBeInTheDocument();
+    });
+
+    test('approves a request with a free ending for the team logins', async () => {
+        finish(mocks.approve.mutate, {emailSent: true});
+        mocks.organizations.mockReturnValue(loaded([trial, makeOrganization('bella-vista')]));
+        open();
+        fireEvent.click(screen.getByRole('button', {name: 'Approve Bella Vista'}));
+
+        const dialog = within(await screen.findByRole('dialog', {name: /Approve Bella Vista/}));
+
+        expect(dialog.getByText('Team members log in like maria@bella-vista-2.org')).toBeInTheDocument();
+        fireEvent.click(dialog.getByRole('button', {name: 'Approve'}));
+
+        await waitFor(() => expect(mocks.approve.mutate).toHaveBeenCalledWith({
+            request: expect.objectContaining({id: 'r1'}),
+            input: {organizationName: 'Bella Vista', slug: 'bella-vista-2', ownerEmail: 'elena@example.com'},
+            adminId: 'admin-1',
+        }, expect.anything()));
+        expect(await screen.findByText(/Bella Vista is approved. Elena gets an email/)).toBeInTheDocument();
+    });
+
+    test('says when the customer was made but the email was not sent', async () => {
+        finish(mocks.approve.mutate, {emailSent: false});
+        open('/administration/requests/r1/approve');
+        fireEvent.click(screen.getByRole('button', {name: 'Approve'}));
+
+        expect(await screen.findByText(/the email was not sent/)).toBeInTheDocument();
+    });
+
+    test.each([['retro', /already uses this ending/], ['Bella Vista!', /small letters, numbers and dashes/]])(
+        'does not approve with "%s" as the ending', async (ending, message) => {
+            open('/administration/requests/r1/approve');
+            fireEvent.change(screen.getByLabelText(/Ending of team logins/), {target: {value: ending}});
+            fireEvent.click(screen.getByRole('button', {name: 'Approve'}));
+
+            expect(await screen.findByText(message)).toBeInTheDocument();
+            expect(mocks.approve.mutate).not.toHaveBeenCalled();
+        }
+    );
+
+    test('keeps the window open with the reason when approving fails', () => {
+        mocks.approve.error = new Error('An account with this email already exists.');
+        open('/administration/requests/r1/approve');
+
+        expect(within(screen.getByRole('dialog')).getByText('An account with this email already exists.')).toBeInTheDocument();
+    });
+
+    test('asks before it declines a request', () => {
+        open();
+        fireEvent.click(screen.getByRole('button', {name: 'Decline Bella Vista'}));
+        expect(mocks.decline.mutate).not.toHaveBeenCalled();
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Decline'}));
+
+        expect(mocks.decline.mutate).toHaveBeenCalledWith('r1', expect.anything());
+    });
+
+    test('activates the plan that was asked for, and says so', async () => {
+        finish(mocks.change.mutate);
+        open();
+        fireEvent.click(screen.getByRole('button', {name: 'Activate Retro'}));
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Activate plan'}));
+
+        expect(mocks.change.mutate).toHaveBeenCalledWith({organization: trial, change: {kind: 'activate', plan: 'pro'}}, expect.anything());
+        expect(await screen.findByText('Retro now has the Pro plan. The whole team has full access.')).toBeInTheDocument();
+    });
+
+    test('asks before it declines a plan', () => {
+        open();
+        fireEvent.click(screen.getByRole('button', {name: 'Decline Retro'}));
+        const dialog = within(screen.getByRole('dialog', {name: 'Decline the plan of Retro?'}));
+
+        expect(dialog.getByText(/^Pro is not activated/)).toBeInTheDocument();
+        expect(mocks.change.mutate).not.toHaveBeenCalled();
+        fireEvent.click(dialog.getByRole('button', {name: 'Decline'}));
+
+        expect(mocks.change.mutate).toHaveBeenCalledWith({organization: trial, change: {kind: 'declinePlan'}}, expect.anything());
+    });
+
+    test.each([
+        ['Pause', 'Pause Skyline?', active, 'pause', 'Skyline is paused for the whole team.'],
+        ['Turn on', 'Turn on Skyline?', {...active, pausedAt: daysAgo(1)}, 'resume', 'Skyline is turned on again.'],
+    ])('asks before "%s", changes that customer and says that it worked', async (button, title, organization, kind, message) => {
+        finish(mocks.change.mutate);
+        mocks.organizations.mockReturnValue(loaded([trial, organization]));
+        open('/administration/customers/Skyline/details');
+        fireEvent.click(screen.getByRole('button', {name: button}));
+        const dialog = within(screen.getByRole('dialog', {name: title}));
+
+        expect(mocks.change.mutate).not.toHaveBeenCalled();
+        fireEvent.click(dialog.getByRole('button', {name: button}));
+
+        expect(mocks.change.mutate).toHaveBeenCalledWith({organization, change: {kind}}, expect.anything());
+        expect(await screen.findByText(message)).toBeInTheDocument();
+    });
+
+    test('takes the last message away when the next change begins', async () => {
+        finish(mocks.change.mutate);
+        open('/administration/customers/Skyline/details');
+        fireEvent.click(screen.getByRole('button', {name: 'Pause'}));
+        fireEvent.click(within(screen.getByRole('dialog', {name: 'Pause Skyline?'})).getByRole('button', {name: 'Pause'}));
+        await screen.findByText('Skyline is paused for the whole team.');
+
+        fireEvent.click(await screen.findByRole('button', {name: 'Activate plan'}));
+        await waitFor(() => expect(screen.queryByText('Skyline is paused for the whole team.')).not.toBeInTheDocument());
+    });
+
+    test('keeps the window open with the reason when a change fails, and does not say that it worked', () => {
+        mocks.change.error = new Error('The database did not answer in time.');
+        open('/administration/customers/Skyline/details');
+        fireEvent.click(screen.getByRole('button', {name: 'Pause'}));
+        const dialog = within(screen.getByRole('dialog', {name: 'Pause Skyline?'}));
+
+        fireEvent.click(dialog.getByRole('button', {name: 'Pause'}));
+        expect(dialog.getByText('The database did not answer in time.')).toBeInTheDocument();
+        expect(screen.queryByText(/is paused/)).not.toBeInTheDocument();
+    });
+
+    test('sends the password email again to an owner who never logged in, and says so', async () => {
+        finish(mocks.change.mutate);
+        mocks.organizations.mockReturnValue(loaded([makeOrganization('Retro', {trialStartedAt: null})]));
+        open('/administration/customers');
+        fireEvent.click(screen.getByRole('button', {name: 'Actions for Retro'}));
+        fireEvent.click(screen.getByRole('menuitem', {name: /password email/i}));
+        fireEvent.click(within(await screen.findByRole('dialog', {name: 'Send the password email again?'})).getByRole('button', {name: 'Send email'}));
+
+        expect(mocks.change.mutate.mock.calls[0]![0]).toMatchObject({change: {kind: 'sendPasswordEmail', email: 'mila@example.com'}});
+        expect(await screen.findByText('The email to mila@example.com is on its way.')).toBeInTheDocument();
+    });
+
+    test('shows customers by status and finds them by their owner', () => {
+        open('/administration/customers');
+        fireEvent.click(screen.getByRole('button', {name: /With a plan/}));
+        expect(screen.getByText('Skyline')).toBeInTheDocument();
+        expect(screen.queryByText('Retro')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: /With a plan/}));
+        fireEvent.change(screen.getByPlaceholderText('Search for organizations or owners'), {target: {value: 'mila'}});
+        expect(screen.getByText('Retro')).toBeInTheDocument();
+        expect(screen.queryByText('Skyline')).not.toBeInTheDocument();
+    });
+
+    test('extends a trial by a sensible number of days only', async () => {
+        open('/administration/customers/Retro/details');
+        fireEvent.click(screen.getByRole('button', {name: 'Extend trial'}));
+
+        const dialog = within(screen.getByRole('dialog', {name: /Extend the trial of Retro/}));
+
+        fireEvent.change(dialog.getByLabelText(/Extra days/), {target: {value: '0'}});
+        fireEvent.click(dialog.getByRole('button', {name: 'Extend trial'}));
+        expect(await dialog.findByText('Enter a number from 1 to 365')).toBeInTheDocument();
+        expect(mocks.change.mutate).not.toHaveBeenCalled();
+
+        fireEvent.change(dialog.getByLabelText(/Extra days/), {target: {value: '7'}});
+        fireEvent.click(dialog.getByRole('button', {name: 'Extend trial'}));
+        await waitFor(() => expect(mocks.change.mutate).toHaveBeenCalledWith({organization: trial, change: {kind: 'extend', days: 7}}, expect.anything()));
+    });
+
+    test('offers a retry when the customers cannot be read', () => {
+        mocks.organizations.mockReturnValue({data: undefined, isError: true, refetch: mocks.refetch});
+        open();
+        fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+
+        expect(mocks.refetch).toHaveBeenCalled();
+    });
+});

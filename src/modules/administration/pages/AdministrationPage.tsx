@@ -1,0 +1,228 @@
+import {useMemo, useState} from 'react';
+import {useNavigate, useParams} from 'react-router-dom';
+import {Box, useMediaQuery, useTheme} from '@mui/material';
+import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
+import InboxOutlined from '@mui/icons-material/InboxOutlined';
+
+import ApproveRequestDialog from '@modules/administration/components/ApproveRequestDialog';
+import CustomerActionDialog from '@modules/administration/components/CustomerActionDialog';
+import CustomerDetailsDialog from '@modules/administration/components/CustomerDetailsDialog';
+import CustomersPanel from '@modules/administration/components/CustomersPanel';
+import NoticeSnackbar from '@modules/administration/components/NoticeSnackbar';
+import RequestsPanel from '@modules/administration/components/RequestsPanel';
+import type {ApproveRequestFormValues} from '@modules/administration/forms/approveRequestSchema';
+import type {AdministrationTab, Customer, CustomerAction, Notice} from '@modules/administration/types';
+import {describeChange} from '@modules/administration/utils/customerActions';
+import {getPlanRequests, toCustomers} from '@modules/administration/utils/customers';
+import ConfirmDialog from '@modules/app/components/ConfirmDialog';
+import ErrorState from '@modules/app/components/ErrorState';
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import PageHeader from '@modules/app/components/PageHeader';
+import PageScrollArea from '@modules/app/components/PageScrollArea';
+import PageShell from '@modules/app/components/PageShell';
+import PillTabs from '@modules/app/components/PillTabs';
+import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
+import {getErrorMessage} from '@modules/app/utils/errorMessages';
+import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import {selectUser} from '@redux/authentication/authenticationSelectors';
+import {useAppSelector} from '@redux/hooks';
+import {
+    useApproveRequest,
+    useChangeCustomer,
+    useDeclineRequest,
+    useOrganizations,
+    useOwners,
+    usePendingRequests,
+} from '@/hooks/administration.hooks';
+import type {CustomerChange} from '@/hooks/administration.hooks';
+import {useLastShown} from '@/hooks/useLastShown';
+import type {RegistrationRequest} from '@/types/firestore';
+
+function CountBadge({count}: {count: number}) {
+    return (
+        <Box
+            component='span'
+            aria-label={`${count} open`}
+            sx={{
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, minWidth: 22, height: 22, px: 0.75,
+                borderRadius: '11px', bgcolor: 'error.main', color: 'common.white', fontSize: '0.75rem', fontWeight: 700,
+            }}
+        >
+            {count}
+        </Box>
+    );
+}
+
+/** Where the admin of TableTune lets organizations in and decides how long they can use the app. */
+function AdministrationPage({tab}: {tab: AdministrationTab}) {
+    const navigate = useNavigate();
+    const {requestId, customerId} = useParams<{requestId: string; customerId: string}>();
+    const theme = useTheme();
+    const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
+    const {toggleDrawer} = useDrawer();
+    const adminId = useAppSelector(selectUser)?.uid;
+    const closeRouteDialog = useCloseRouteDialog(`/administration/${tab}`);
+
+    const requestsQuery = usePendingRequests();
+    const organizationsQuery = useOrganizations();
+    const ownersQuery = useOwners();
+    const queries = [requestsQuery, organizationsQuery, ownersQuery];
+
+    const approve = useApproveRequest();
+    const decline = useDeclineRequest();
+    const change = useChangeCustomer();
+
+    const [notice, setNotice] = useState<Notice>();
+    const [declining, setDeclining] = useState<RegistrationRequest>();
+    const [asked, setAsked] = useState<{customer: Customer; action: CustomerAction}>();
+
+    const requests = useMemo(
+        () => (requestsQuery.data ?? []).toSorted((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '')), [requestsQuery.data]
+    );
+    const customers = useMemo(() => toCustomers(organizationsQuery.data ?? [], ownersQuery.data ?? []), [organizationsQuery.data, ownersQuery.data]);
+    const takenSlugs = useMemo(() => customers.map(({organization}) => organization.slug), [customers]);
+    const planRequests = getPlanRequests(customers);
+    const openCount = requests.length + planRequests.length;
+
+    const approving = requests.find(({id}) => id === requestId);
+    const viewed = customers.find(({organization}) => organization.id === customerId);
+    // An approved request leaves the list before its email is sent, and a dialog keeps its text while it closes.
+    const lastApproving = useLastShown(approving);
+    const lastViewed = useLastShown(viewed);
+    const lastDeclining = useLastShown(declining);
+    const lastAsked = useLastShown(asked);
+
+    const handleApprove = (input: ApproveRequestFormValues) => {
+        if (!lastApproving || !adminId) return;
+
+        approve.mutate({request: lastApproving, input, adminId}, {
+            onSuccess: ({emailSent}) => {
+                closeRouteDialog();
+                setNotice(emailSent
+                    ? {severity: 'success', text: `${input.organizationName} is approved. ${lastApproving.firstName} gets an email to set a password.`}
+                    : {severity: 'warning', text: `${input.organizationName} is approved, but the email was not sent. Send it again from the menu under Customers.`});
+            },
+        });
+    };
+
+    const handleDecline = () => {
+        if (!declining) return;
+
+        decline.mutate(declining.id, {
+            onSuccess: () => {
+                setDeclining(undefined);
+                setNotice({severity: 'success', text: `The request of ${declining.organization} is declined.`});
+            },
+        });
+    };
+
+    const handleChange = (customerChange: CustomerChange) => {
+        if (!asked) return;
+
+        change.mutate({organization: asked.customer.organization, change: customerChange}, {
+            onSuccess: () => {
+                setAsked(undefined);
+                setNotice({severity: 'success', text: describeChange(asked.customer.organization.name, customerChange)});
+            },
+        });
+    };
+
+    const handleAction = (customer: Customer, action: CustomerAction) => {
+        change.reset();
+        // What went well before must not stand next to what may go wrong now.
+        setNotice(undefined);
+        setAsked({customer, action});
+    };
+
+    const tabs = [
+        {value: 'requests', label: 'Requests', Icon: InboxOutlined, badge: openCount > 0 && <CountBadge count={openCount} />},
+        {value: 'customers', label: 'Customers', Icon: ApartmentRounded},
+    ] as const;
+
+    return (
+        <PageShell>
+            <PageHeader
+                title='Administration'
+                menuOnPhone
+                onToggleDrawer={toggleDrawer}
+                tools={(
+                    <Box sx={{pb: 1.5}}>
+                        <PillTabs<AdministrationTab> label='Requests or customers' tabs={tabs} value={tab} onChange={(value) => navigate(`/administration/${value}`)} />
+                    </Box>
+                )}
+            />
+            {queries.some(({data, isError}) => !data && isError) ? (
+                <ErrorState onRetry={() => { for (const {refetch} of queries) void refetch(); }} />
+            ) : queries.some(({data}) => !data) ? <LoadingSpinner /> : (
+                <PageScrollArea withNavReserve={false} containerSx={{pt: 1, pb: 3}}>
+                    {tab === 'requests' ? (
+                        <RequestsPanel
+                            isPhone={isPhone}
+                            requests={requests}
+                            planRequests={planRequests}
+                            onApprove={({id}) => {
+                                approve.reset();
+                                setNotice(undefined);
+                                navigate(`/administration/requests/${id}/approve`);
+                            }}
+                            onDecline={(request) => {
+                                decline.reset();
+                                setNotice(undefined);
+                                setDeclining(request);
+                            }}
+                            onAction={handleAction}
+                        />
+                    ) : (
+                        <CustomersPanel
+                            isPhone={isPhone}
+                            customers={customers}
+                            onOpen={({organization}) => navigate(`/administration/customers/${organization.id}/details`)}
+                            onAction={handleAction}
+                        />
+                    )}
+                </PageScrollArea>
+            )}
+            <NoticeSnackbar notice={notice} onClose={() => setNotice(undefined)} />
+            {lastApproving && (
+                <ApproveRequestDialog
+                    key={lastApproving.id}
+                    open={Boolean(approving) || (Boolean(requestId) && approve.isPending)}
+                    request={lastApproving}
+                    takenSlugs={takenSlugs}
+                    busy={approve.isPending}
+                    error={approve.error && getErrorMessage(approve.error)}
+                    onClose={closeRouteDialog}
+                    onApprove={handleApprove}
+                />
+            )}
+            {lastDeclining && (
+                <ConfirmDialog
+                    open={Boolean(declining)}
+                    title={`Decline ${lastDeclining.organization}?`}
+                    confirmLabel='Decline'
+                    busy={decline.isPending}
+                    error={decline.error && getErrorMessage(decline.error)}
+                    onClose={() => setDeclining(undefined)}
+                    onConfirm={handleDecline}
+                >
+                    {`${lastDeclining.firstName} gets no account and no message. The request leaves this list.`}
+                </ConfirmDialog>
+            )}
+            {lastViewed && <CustomerDetailsDialog open={Boolean(viewed)} customer={lastViewed} onClose={closeRouteDialog} onAction={handleAction} />}
+            {lastAsked && (
+                <CustomerActionDialog
+                    key={`${lastAsked.customer.organization.id} ${lastAsked.action}`}
+                    open={Boolean(asked)}
+                    customer={lastAsked.customer}
+                    action={lastAsked.action}
+                    busy={change.isPending}
+                    error={change.error && getErrorMessage(change.error)}
+                    onClose={() => setAsked(undefined)}
+                    onConfirm={handleChange}
+                />
+            )}
+        </PageShell>
+    );
+}
+
+export default AdministrationPage;

@@ -14,6 +14,7 @@ export const floorMapKeys = {
 
 export const userKeys = {
     all: ['users'] as const,
+    owners: ['users', 'owners'] as const,
     byOrganization: (orgId: string) => [...userKeys.all, 'organization', orgId] as const,
     detail: (userId: string) => [...userKeys.all, userId] as const,
 };
@@ -78,5 +79,10 @@ export const permissionKeys = {
 
 export const organizationKeys = {
     all: ['organizations'] as const,
+    list: ['organizations', 'list'] as const,
     detail: (organizationId: string) => [...organizationKeys.all, organizationId] as const,
+};
+
+export const registrationRequestKeys = {
+    pending: ['registrationRequests', 'pending'] as const,
 };

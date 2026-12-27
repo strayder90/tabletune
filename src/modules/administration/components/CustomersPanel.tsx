@@ -1,0 +1,148 @@
+import {useState} from 'react';
+import {Box, ButtonBase, Stack, Typography} from '@mui/material';
+import {alpha} from '@mui/material/styles';
+import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
+import BlockRounded from '@mui/icons-material/BlockRounded';
+import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
+import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+import HourglassBottomRounded from '@mui/icons-material/HourglassBottomRounded';
+import PauseCircleOutlined from '@mui/icons-material/PauseCircleOutlined';
+import PersonOutlined from '@mui/icons-material/PersonOutlined';
+import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
+
+import CustomerMenu from '@modules/administration/components/CustomerMenu';
+import {useAccessColors} from '@modules/administration/hooks/useAccessColors';
+import type {AskForAction, Customer} from '@modules/administration/types';
+import {ACCESS_LABELS, filterCustomers} from '@modules/administration/utils/customers';
+import CardFrame from '@modules/app/components/CardFrame';
+import CardMeta from '@modules/app/components/CardMeta';
+import DataTable from '@modules/app/components/DataTable';
+import EmptyListMessage from '@modules/app/components/EmptyListMessage';
+import ListPagination from '@modules/app/components/ListPagination';
+import MetricCard from '@modules/app/components/MetricCard';
+import SearchInput from '@modules/app/components/SearchInput';
+import StatusPill from '@modules/app/components/StatusPill';
+import {formatDateMedium} from '@/utils/date-utils';
+import type {OrganizationAccess} from '@/utils/organizationAccess';
+
+const ACCESS_CARDS = [
+    {access: 'trial', label: 'Free trial', description: 'Trying the app', icon: HourglassBottomRounded},
+    {access: 'active', label: 'Active', description: 'With a plan', icon: CheckCircleOutlined},
+    {access: 'ended', label: 'Ended', description: 'Trial is over', icon: BlockRounded},
+    {access: 'paused', label: 'Paused', description: 'Turned off by you', icon: PauseCircleOutlined},
+] as const;
+
+const PAGE_SIZE = 10;
+
+interface CustomersPanelProps {
+    isPhone: boolean;
+    customers: readonly Customer[];
+    onOpen: (customer: Customer) => void;
+    onAction: AskForAction;
+}
+
+function CustomerCard({customer, onOpen, onAction}: {customer: Customer} & Pick<CustomersPanelProps, 'onOpen' | 'onAction'>) {
+    const {organization, ownerName, access, accessLabel, planLabel} = customer;
+    const color = useAccessColors()[access];
+
+    return (
+        <CardFrame accentColor={color} onClick={() => onOpen(customer)}>
+            <Stack direction='row' spacing={1} sx={{alignItems: 'center'}}>
+                <Typography noWrap sx={{fontWeight: 700, fontSize: '1.1rem', flex: 1}}>{organization.name}</Typography>
+                <StatusPill label={ACCESS_LABELS[access]} color={color} />
+                <CustomerMenu customer={customer} onAction={onAction} />
+            </Stack>
+            <Stack spacing={0.75}>
+                <CardMeta Icon={PersonOutlined}>{ownerName}</CardMeta>
+                <CardMeta Icon={HourglassBottomRounded}>{accessLabel}</CardMeta>
+                {(organization.requestedPlan ?? organization.plan) && <CardMeta Icon={WorkspacePremiumOutlined}>{planLabel}</CardMeta>}
+            </Stack>
+        </CardFrame>
+    );
+}
+
+/** All organizations, and how long each of them can use the app. */
+function CustomersPanel({isPhone, customers, onOpen, onAction}: CustomersPanelProps) {
+    const colors = useAccessColors();
+    const [search, setSearch] = useState('');
+    const [access, setAccess] = useState<OrganizationAccess | null>(null);
+    const [page, setPage] = useState(1);
+    const found = filterCustomers(customers, search, access);
+    const shownPage = Math.min(page, Math.max(1, Math.ceil(found.length / PAGE_SIZE)));
+    const shown = found.slice((shownPage - 1) * PAGE_SIZE, shownPage * PAGE_SIZE);
+
+    return (
+        <Stack spacing={2}>
+            <Box sx={{display: 'grid', gridTemplateColumns: {xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))'}, gap: 1.5}}>
+                {ACCESS_CARDS.map(({access: value, ...card}) => (
+                    <ButtonBase
+                        key={value}
+                        aria-pressed={access === value}
+                        onClick={() => {
+                            setAccess(access === value ? null : value);
+                            setPage(1);
+                        }}
+                        sx={{
+                            display: 'block', textAlign: 'left', borderRadius: 2.5,
+                            outline: access === value ? `2px solid ${colors[value]}` : 'none',
+                            '&.Mui-focusVisible': {outline: '2px solid', outlineColor: 'primary.light'},
+                        }}
+                    >
+                        <MetricCard
+                            {...card}
+                            value={customers.filter((customer) => customer.access === value).length}
+                            accent={colors[value]}
+                            tintBg={alpha(colors[value], 0.12)}
+                        />
+                    </ButtonBase>
+                ))}
+            </Box>
+            <SearchInput
+                fullWidth
+                value={search}
+                onChange={(value) => {
+                    setSearch(value);
+                    setPage(1);
+                }}
+                placeholder='Search for organizations or owners'
+            />
+            {found.length === 0 ? (
+                <Box sx={{py: 6}}>
+                    <EmptyListMessage
+                        icon={<ApartmentRounded sx={{fontSize: 48, color: 'textMuted'}} />}
+                        title={customers.length === 0 ? 'No customers yet' : 'No customers found'}
+                        description={customers.length === 0 ? 'An organization appears here after you approve its request.' : 'Try another search or status.'}
+                    />
+                </Box>
+            ) : isPhone ? (
+                <Stack spacing={1.5}>
+                    {shown.map((customer) => <CustomerCard key={customer.organization.id} customer={customer} onOpen={onOpen} onAction={onAction} />)}
+                </Stack>
+            ) : (
+                <DataTable
+                    rows={shown}
+                    getRowKey={({organization}) => organization.id}
+                    onRowClick={onOpen}
+                    getRowColor={(customer) => colors[customer.access]}
+                    columns={[
+                        {label: 'Organization', render: ({organization}) => organization.name},
+                        {label: 'Owner', Icon: PersonOutlined, render: ({ownerName}) => ownerName},
+                        {label: 'Status', render: (customer) => <StatusPill label={ACCESS_LABELS[customer.access]} color={colors[customer.access]} />},
+                        {label: 'Access', render: ({accessLabel}) => accessLabel},
+                        {label: 'Plan', Icon: WorkspacePremiumOutlined, from: 'md', render: ({organization, planLabel}) =>
+                            (organization.requestedPlan ?? organization.plan) && planLabel},
+                        {label: 'Customer since', Icon: CalendarMonthOutlined, from: 'lg', render: ({organization}) => formatDateMedium(organization.createdAt)},
+                        {label: 'Actions', render: (customer) => <CustomerMenu customer={customer} onAction={onAction} />},
+                    ]}
+                />
+            )}
+            <ListPagination
+                total={found.length}
+                noun='customer'
+                paging={{page: shownPage, pageSize: PAGE_SIZE, label: 'Pages of customers', onChange: setPage}}
+            />
+        </Stack>
+    );
+}
+
+export default CustomersPanel;

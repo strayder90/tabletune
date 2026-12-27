@@ -113,7 +113,8 @@ A `venue_owner` who already completed onboarding can click a "Add Venue" button 
 
 **Scope note**: The landing page, subscription management (trial/pricing/monthly billing), and payment integration are out of scope for this decision. They will be planned separately.
 
-**Status**: ✅ Resolved
+**Status**: Superseded. Owners do not sign themselves up: TableTune approves a registration request and creates the
+login, organization and owner profile. See `docs/pages/administration.md`.
 
 ## ADR-008: Events as a Firestore Collection
 
@@ -368,6 +369,7 @@ createEventWithSnapshot() no longer batch-updates table documents.
 - The first answer still comes from a plain read, which has a time limit, a Retry and a way around a missing index.
 - A listener stays open for a minute after the last page that needs it, so going back and forth reads nothing again.
 - A refused listener falls back to the plain read and tries again every 30 seconds.
+- The own organization is live too, so that a plan or a pause reaches the whole team at once (since 2026-12-27).
 - Guests, users, roles, venues and analytics are not live: they rarely change during service.
 
 **Consequences**:

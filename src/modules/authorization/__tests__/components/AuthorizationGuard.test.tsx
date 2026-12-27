@@ -1,65 +1,61 @@
-import React from 'react';
-import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen} from '@testing-library/react';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter, Route, Routes, useLocation} from 'react-router-dom';
+import {describe, expect, test, vi} from 'vitest';
 
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
 
-const mockUseAppSelector = vi.hoisted(() => vi.fn());
+const auth = vi.hoisted(() => ({authInitialized: true, isAuthenticated: true}));
 
 vi.mock('@redux/hooks', () => ({
-    useAppSelector: mockUseAppSelector,
+    useAppSelector: (selector: (state: unknown) => unknown) => selector({authentication: {...auth, user: {uid: 'u'}}}),
 }));
+vi.mock('@/hooks/users.hooks', () => ({useUser: () => ({data: {id: 'u'}, isLoading: false})}));
 
-vi.mock('@redux/authentication/authenticationSelectors', () => ({
-    selectAuthInitialized: vi.fn(),
-    selectIsAuthenticated: vi.fn(),
-    selectUser: vi.fn(),
-}));
+function LoginPage({name}: {name: string}) {
+    const {state} = useLocation();
 
-vi.mock('@/hooks/users.hooks', () => ({useUser: () => ({data: undefined, isLoading: false})}));
+    return <div>{`${name}, then back to ${state?.from.pathname}`}</div>;
+}
 
-vi.mock('react-router-dom', async (importOriginal) => ({
-    ...(await importOriginal()),
-    Outlet: function MockOutlet() {
-        return <div data-testid='outlet' />;
-    },
-}));
-
-function renderGuard(redirectTo?: string): void {
+function open(state: typeof auth, redirectTo?: string) {
+    Object.assign(auth, state);
     render(
         <MemoryRouter initialEntries={['/dashboard']}>
-            <AuthorizationGuard redirectTo={redirectTo} />
+            <Routes>
+                <Route path='/' element={<LoginPage name='Login' />} />
+                <Route path='/custom-login' element={<LoginPage name='Custom login' />} />
+                <Route element={<AuthorizationGuard redirectTo={redirectTo} />}>
+                    <Route path='/dashboard' element={<div>The app</div>} />
+                </Route>
+            </Routes>
         </MemoryRouter>
     );
 }
 
 describe('AuthorizationGuard', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
+    test('shows neither the app nor the login until it is known whether somebody is logged in', () => {
+        open({authInitialized: false, isAuthenticated: false});
+
+        expect(screen.queryByText('The app')).not.toBeInTheDocument();
+        expect(screen.queryByText(/login/i)).not.toBeInTheDocument();
     });
 
-    test('renders null when auth is not initialized', () => {
-        mockUseAppSelector.mockReturnValueOnce(false).mockReturnValueOnce(false);
-        renderGuard();
-        expect(screen.queryByTestId('outlet')).not.toBeInTheDocument();
+    test('sends somebody who is not logged in to the login, which knows where they wanted to go', () => {
+        open({authInitialized: true, isAuthenticated: false});
+
+        expect(screen.getByText('Login, then back to /dashboard')).toBeInTheDocument();
+        expect(screen.queryByText('The app')).not.toBeInTheDocument();
     });
 
-    test('redirects to default path when not authenticated', () => {
-        mockUseAppSelector.mockReturnValueOnce(false).mockReturnValueOnce(true);
-        renderGuard();
-        expect(screen.queryByTestId('outlet')).not.toBeInTheDocument();
+    test('opens the app for somebody who is logged in', () => {
+        open({authInitialized: true, isAuthenticated: true});
+
+        expect(screen.getByText('The app')).toBeInTheDocument();
     });
 
-    test('renders outlet when authenticated', () => {
-        mockUseAppSelector.mockReturnValueOnce(true).mockReturnValueOnce(true);
-        renderGuard();
-        expect(screen.getByTestId('outlet')).toBeInTheDocument();
-    });
+    test('can send to another login page', () => {
+        open({authInitialized: true, isAuthenticated: false}, '/custom-login');
 
-    test('uses custom redirectTo path', () => {
-        mockUseAppSelector.mockReturnValueOnce(false).mockReturnValueOnce(true);
-        renderGuard('/custom-login');
-        expect(screen.queryByTestId('outlet')).not.toBeInTheDocument();
+        expect(screen.getByText('Custom login, then back to /dashboard')).toBeInTheDocument();
     });
 });

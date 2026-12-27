@@ -7,6 +7,8 @@ import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
 import type {CreateStaffDialogProps, StaffMember} from '@modules/staff/types';
 import {computeEditDirty, validateForm} from '@modules/staff/utils/staffForm';
 
+const INVALID_LOGIN = 'Use letters, numbers, dots and dashes only, such as maria or maria.k';
+
 const defaultProps = {
     open: true,
     onClose: vi.fn(),
@@ -17,6 +19,7 @@ const defaultProps = {
         {id: 'venue-2', name: 'Luminus Downtown'},
         {id: 'venue-3', name: 'Luminus Rooftop'},
     ],
+    loginDomain: 'luminus.org',
 };
 
 const editStaff: StaffMember = {
@@ -425,7 +428,7 @@ describe('CreateStaffDialog', () => {
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
-            expect(screen.getByText('Please enter a valid email username')).toBeInTheDocument();
+            expect(screen.getByText(INVALID_LOGIN)).toBeInTheDocument();
         });
     });
 
@@ -479,14 +482,14 @@ describe('CreateStaffDialog', () => {
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
         await waitFor(() => {
-            expect(screen.getByText('Please enter a valid email username')).toBeInTheDocument();
+            expect(screen.getByText(INVALID_LOGIN)).toBeInTheDocument();
         });
 
         // Fix the email — error should clear
         fireEvent.change(emailInput, {target: {value: 'jane.doe'}});
 
         await waitFor(() => {
-            expect(screen.queryByText('Please enter a valid email username')).not.toBeInTheDocument();
+            expect(screen.queryByText(INVALID_LOGIN)).not.toBeInTheDocument();
         });
     });
 
@@ -561,7 +564,7 @@ describe('CreateStaffDialog', () => {
         fireEvent.change(emailInput, {target: {value: 'invalid email!'}});
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
         await waitFor(() => {
-            expect(screen.getByText('Please enter a valid email username')).toBeInTheDocument();
+            expect(screen.getByText(INVALID_LOGIN)).toBeInTheDocument();
         });
 
         // Touch switch (touched branch executes delete on isActive error — no-op)
@@ -570,7 +573,7 @@ describe('CreateStaffDialog', () => {
         expect(activeSwitch).not.toBeChecked();
 
         // Email error persists — touched branches only clear their own field's error
-        expect(screen.getByText('Please enter a valid email username')).toBeInTheDocument();
+        expect(screen.getByText(INVALID_LOGIN)).toBeInTheDocument();
     });
 
     test('delete flow: Delete button opens confirm and Delete calls onDelete', async () => {
@@ -869,31 +872,47 @@ describe('CreateStaffDialog', () => {
         expect(screen.getByRole('button', {name: /save/i})).toBeDisabled();
     });
 
-    test('email field renders as plain input without @luminus.org adornment', async () => {
+    test('shows the login that will be made, and makes exactly that one', async () => {
         const onSubmit = vi.fn();
-        renderDialog({onSubmit});
+        renderDialog({onSubmit, loginDomain: 'retro.org'});
+        await fillAllFields();
 
-        // Adornment text must not be rendered — plain TextField like Event Name
-        expect(screen.queryByText('@luminus.org')).not.toBeInTheDocument();
+        expect(screen.getByText('Logs in as john.doe@retro.org')).toBeInTheDocument();
 
-        // Typing the local part still submits with the domain appended in handleSubmit
-        fireEvent.change(getFirstNameInput(), {target: {value: 'John'}});
-        fireEvent.change(getLastNameInput(), {target: {value: 'Doe'}});
-        const emailInput = screen.getByLabelText(/^email/i) as HTMLInputElement;
-        fireEvent.change(emailInput, {target: {value: 'john.doe'}});
-        fireEvent.change(getPasswordInput(), {target: {value: 'password123'}});
-        fireEvent.mouseDown(screen.getByLabelText(/^role/i));
-        fireEvent.click(within(await screen.findByRole('listbox', {hidden: true})).getByText('Manager'));
-        toggleVenue('Luminus Vienna');
+        // The whole address, typed with a capital letter as phones do.
+        fireEvent.change(screen.getByLabelText(/^email/i), {target: {value: ' John.Doe@retro.org '}});
+        expect(screen.getByText('Logs in as john.doe@retro.org')).toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', {name: /create/i}));
 
-        await waitFor(() => {
-            expect(onSubmit).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    email: 'john.doe@luminus.org',
-                })
-            );
-        });
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({email: 'john.doe@retro.org'})));
+    });
+
+    test.each(['john@gmail.com', 'john doe', 'john.', 'јован'])('does not make a login that could never log in: "%s"', async (typed) => {
+        const onSubmit = vi.fn();
+        renderDialog({onSubmit, loginDomain: 'retro.org'});
+        await fillAllFields();
+        fireEvent.change(screen.getByLabelText(/^email/i), {target: {value: typed}});
+        fireEvent.click(screen.getByRole('button', {name: /create/i}));
+
+        expect(await screen.findByText(INVALID_LOGIN)).toBeInTheDocument();
+        expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    test('makes no login while the ending is unknown, and says why when it cannot be loaded', async () => {
+        renderDialog({loginDomain: undefined, loginDomainError: true});
+        await fillAllFields();
+
+        expect(screen.getByRole('button', {name: /create/i})).toBeDisabled();
+        expect(screen.getByText(/ending of the login could not be loaded/)).toBeInTheDocument();
+    });
+
+    test('saves other changes of a colleague without knowing the ending, and keeps their login', async () => {
+        const onSubmit = vi.fn();
+        renderDialog({onSubmit, staff: editStaff, loginDomain: undefined});
+        fireEvent.change(getLastNameInput(), {target: {value: 'Huber'}});
+        fireEvent.click(screen.getByRole('button', {name: /save/i}));
+
+        await waitFor(() => expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({lastName: 'Huber', email: 'maria@luminus.org'})));
     });
 
     test('keeps edit mode during close transition (no "Create New User" flash)', () => {
@@ -1210,7 +1229,8 @@ describe('CreateStaffDialog', () => {
                     venueIds: [],
                     isActive: true,
                 },
-                false
+                false,
+                'luminus.org'
             );
 
             expect(errors).toEqual({
@@ -1226,7 +1246,8 @@ describe('CreateStaffDialog', () => {
         test('flags a single cleared required field in edit mode', () => {
             const errors = validateForm(
                 {...completeForm, lastName: ''},
-                true
+                true,
+                'luminus.org'
             );
 
             expect(errors.lastName).toBe('Last name is required');
@@ -1235,15 +1256,16 @@ describe('CreateStaffDialog', () => {
         test('skips all password checks in edit mode', () => {
             const errors = validateForm(
                 {...completeForm, password: ''},
-                true
+                true,
+                'luminus.org'
             );
 
             expect(errors.password).toBeUndefined();
         });
 
         test('never produces a phone error for blank or invalid phone input', () => {
-            expect(validateForm({...completeForm, phoneNumber: ''}, false).phoneNumber).toBeUndefined();
-            expect(validateForm({...completeForm, phoneNumber: 'call me'}, false).phoneNumber).toBeUndefined();
+            expect(validateForm({...completeForm, phoneNumber: ''}, false, 'luminus.org').phoneNumber).toBeUndefined();
+            expect(validateForm({...completeForm, phoneNumber: 'call me'}, false, 'luminus.org').phoneNumber).toBeUndefined();
         });
     });
 

@@ -116,7 +116,6 @@ persisted id is missing or stale, and clears it when the actor has no venues; a 
 ### Service layer (`src/modules/authorization/services/authService.ts`)
 - `loginUser()` — wraps `signInWithEmailAndPassword`
 - `logoutUser()` — wraps `signOut`
-- `registerUser()` — wraps `createUserWithEmailAndPassword` + creates Firestore doc (no route/UI caller today)
 - `subscribeToAuthState()` — wraps `onAuthStateChanged`
 - `reauthenticateUser(currentPassword)` — wraps `reauthenticateWithCredential` + `EmailAuthProvider` (satisfies Firebase's recent-login requirement before a password change)
 - `updateUserPassword(newPassword)` — wraps `updatePassword`
@@ -167,10 +166,12 @@ Three states:
 
 ### RemovedAccountGuard (`src/modules/authorization/components/RemovedAccountGuard.tsx`)
 
-`AuthorizationGuard` renders it for everybody who is signed in, so it covers `/onboarding` too. A team login
-(`isTeamLogin`: an address under `@luminus.org`) without a profile was deleted on the Staff page and sees
-`AccountOffScreen`. Everybody else without a profile is a new owner and goes on to onboarding. If a team login's profile
-can't be read, the guard itself shows the error with Retry: the page behind it would read the profile again and start over.
+`AuthorizationGuard` renders it for everybody who is signed in, so it covers `/onboarding` too. A login without a
+profile sees `AccountOffScreen`: "Your account was removed" for a team login (`isTeamLogin`), otherwise "Your account
+is not ready yet". If the profile can't be read, the guard itself shows the error with Retry.
+
+`AdministrationGuard` admits only `super_admin` to `/administration` and redirects others to `/dashboard`.
+`VenueAccessGate` sends `super_admin` from the dashboard and onboarding groups to `/administration`.
 
 ### OnboardingGuard (`src/modules/authorization/components/OnboardingGuard.tsx`)
 

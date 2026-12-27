@@ -1,9 +1,8 @@
+import {z} from 'zod';
+
 import type {CreateStaffInput, StaffMember} from '@modules/staff/types';
 import {normalizePhoneNumber} from '@modules/staff/utils/phoneNumber';
 import {getRoleKey, toRoleAssignment} from '@modules/staff/utils/staffRole';
-import {TEAM_EMAIL_DOMAIN} from '@utils/roleUtils';
-
-const USERNAME = /^[a-zA-Z0-9._%+-]+$/;
 
 export interface StaffFormState {
     firstName: string;
@@ -15,6 +14,14 @@ export interface StaffFormState {
     role: string;
     venueIds: string[];
     isActive: boolean;
+}
+
+/** The whole address for what was typed: usually only the name, but somebody may type the ending too. */
+export function toLoginAddress(typed: string, loginDomain: string): string {
+    const text = typed.trim().toLowerCase();
+    const ending = `@${loginDomain}`;
+
+    return `${text.endsWith(ending) ? text.slice(0, -ending.length) : text}${ending}`;
 }
 
 export type StaffFormErrors = Partial<Record<keyof StaffFormState, string>>;
@@ -70,7 +77,7 @@ export function computeEditDirty(
     });
 }
 
-export function validateForm(state: StaffFormState, isEditMode: boolean): StaffFormErrors {
+export function validateForm(state: StaffFormState, isEditMode: boolean, loginDomain: string): StaffFormErrors {
     const errors: StaffFormErrors = {};
 
     if (!state.firstName.trim()) {
@@ -84,8 +91,9 @@ export function validateForm(state: StaffFormState, isEditMode: boolean): StaffF
     if (!isEditMode) {
         if (!state.email.trim()) {
             errors.email = 'Email is required';
-        } else if (!USERNAME.test(state.email.trim())) {
-            errors.email = 'Please enter a valid email username';
+        } else if (!z.email().safeParse(toLoginAddress(state.email, loginDomain)).success) {
+            // The login page checks an address the same way, so what passes here can also log in.
+            errors.email = 'Use letters, numbers, dots and dashes only, such as maria or maria.k';
         }
 
         if (!state.password) {
@@ -119,12 +127,12 @@ export function toStaffFormState(staff: StaffMember): StaffFormState {
     };
 }
 
-/** Builds the payload from a form that passed `validateForm`. */
-export function toCreateStaffInput(form: StaffFormState): CreateStaffInput {
+/** Builds the payload from a form that passed `validateForm`. An edit keeps the address it has. */
+export function toCreateStaffInput(form: StaffFormState, isEditMode: boolean, loginDomain: string): CreateStaffInput {
     return {
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
-        email: form.email.includes('@') ? form.email : `${form.email.trim()}${TEAM_EMAIL_DOMAIN}`,
+        email: isEditMode ? form.email : toLoginAddress(form.email, loginDomain),
         password: form.password,
         phoneNumber: normalizePhoneNumber(form.phoneNumber),
         ...toRoleAssignment(form.role),

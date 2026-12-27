@@ -70,6 +70,10 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 
 ## Current Modules
 
+### `administration`
+- Page: `AdministrationPage` (`/administration/requests`, `/administration/customers` and their dialog routes), `super_admin` only
+- See `docs/pages/administration.md`
+
 ### `app/` (shared infrastructure)
 - Components: `AppUpdateNotification`, `ErrorState`, `ErrorDialog`, `LoadingSpinner`, `PageShell`, `PageHeader`, `PageScrollArea`
 - Constants: `APP_NAME` (only entry in `src/modules/app/constants/`)
@@ -156,7 +160,7 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 - Pages: `VenuesPage` (`/venues`, table-only selection hub), `VenuesOnboardingPage` (`/onboarding`, 4-step wizard)
 - Components: `VenuesHeader`, `VenuesTable`, `VenueCard`, `VenuesErrorState`, `CreateVenueDialog`, `VenuesOnboarding`, `VenuesOnboardingStep` (loading uses shared `LoadingSpinner` from app module)
 - Forms: `createVenueSchema`
-- Hooks: `useVenuesQuery`, `useSelectVenue`, `useVenueCrudDialogs` (venue CRUD dialog machine shared by both pages), `useEnsureOwnerDoc` (owner user-doc bootstrap, both pages)
+- Hooks: `useVenuesQuery`, `useSelectVenue`, `useVenueCrudDialogs` (venue CRUD dialog machine shared by both pages)
 - Tests: present
 - Note: no `services/`, `layout/`, or `utils/`; onboarding state lives in Redux (`completedSteps`) — see `docs/pages/onboarding.md`
 - Protection: `/venues` is wrapped in the pathless `OnboardingGuard` group (`routes.tsx`) — direct URL access with incomplete onboarding bounces to `/onboarding`. The tip-panel **Go to Venues** button unlocks only when steps 1 AND 2 are done; clicking it force-completes `[1, 2, 3, 4]` (persisted skip) so the guard admits the user
@@ -186,7 +190,9 @@ Shared Firebase abstraction layer — NOT duplicated inside modules:
 | `floorMaps.ts`      | Floor map CRUD                          |
 | `floors.ts`         | Floor CRUD                              |
 | `guests.ts`         | Guest CRUD                              |
-| `organizations.ts`  | Organization CRUD                       |
+| `identityToolkit.ts` | Auth accounts and password email (REST) |
+| `organizations.ts`  | Organization reads and access changes   |
+| `registrationRequests.ts` | Approve and decline requests      |
 | `reservations.ts`   | Reservation CRUD                        |
 | `tables.ts`         | Table CRUD                              |
 | `users.ts`          | User CRUD                               |

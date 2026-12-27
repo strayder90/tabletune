@@ -13,6 +13,7 @@ import {gradientPanelSx, panelArcSx, panelIconTileSx, panelSideLinesSx, tintedTe
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {formButtonSx, formSubmitButtonSx} from '@utils/mui/formButtonSx';
+import {toShownLogin} from '@utils/teamLogin';
 
 const HELPFUL_DETAILS = [
     {Icon: ArticleOutlined, title: 'Where it happened', text: 'The page you were on, and whether you used a phone, tablet or computer.'},
@@ -21,7 +22,7 @@ const HELPFUL_DETAILS = [
 ];
 
 function SupportPage(): React.JSX.Element {
-    const accountEmail = useAppSelector(selectUser)?.email;
+    const accountEmail = toShownLogin(useAppSelector(selectUser)?.email ?? '');
 
     return (
         <SettingsPageLayout title='Contact Support' helper='We are here to help.' backTo='/dashboard'>

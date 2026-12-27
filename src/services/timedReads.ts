@@ -9,9 +9,10 @@ export const READ_TIMEOUT_MS = 20_000;
 
 /**
  * Firestore waits for an answer without a limit once its connection is open. When that connection silently dies, the read
- * never settles, and every page that shares it through the query cache would load forever.
+ * never settles, and every page that shares it through the query cache would load forever. The same goes for a write that a
+ * page waits for.
  */
-async function withTimeLimit<T>(read: Promise<T>): Promise<T> {
+export async function withTimeLimit<T>(answer: Promise<T>): Promise<T> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const limit = new Promise<never>((_, reject) => {
         timer = setTimeout(
@@ -21,7 +22,7 @@ async function withTimeLimit<T>(read: Promise<T>): Promise<T> {
     });
 
     try {
-        return await Promise.race([read, limit]);
+        return await Promise.race([answer, limit]);
     } finally {
         clearTimeout(timer);
     }

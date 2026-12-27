@@ -8,15 +8,13 @@ import {
     logoutUser,
     mapFirebaseUserToAuthUser,
     reauthenticateUser,
-    registerUser,
     subscribeToAuthState,
     updateUserPassword,
 } from '@modules/authorization/services/authService';
-import type {MockedAuthModule, MockedFirestoreModule, MockedFirebaseInstance} from '@modules/authorization/__tests__/types';
+import type {MockedAuthModule, MockedFirebaseInstance} from '@modules/authorization/__tests__/types';
 
 const authModuleMocks: MockedAuthModule = vi.hoisted(
     (): MockedAuthModule => ({
-        createUserWithEmailAndPasswordMock: vi.fn(),
         signInWithEmailAndPasswordMock: vi.fn(),
     signOutMock: vi.fn(),
     onAuthStateChangedMock: vi.fn(),
@@ -26,23 +24,13 @@ const authModuleMocks: MockedAuthModule = vi.hoisted(
 })
 );
 
-const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
-    (): MockedFirestoreModule => ({
-        docMock: vi.fn(),
-        setDocMock: vi.fn(),
-        serverTimestampMock: vi.fn(),
-    })
-);
-
 const firebaseInstanceMocks: MockedFirebaseInstance = vi.hoisted(
     (): MockedFirebaseInstance => ({
         authMock: {currentUser: null},
-        dbMock: {kind: 'db'},
     })
 );
 
 vi.mock('firebase/auth', () => ({
-    createUserWithEmailAndPassword: authModuleMocks.createUserWithEmailAndPasswordMock,
     signInWithEmailAndPassword: authModuleMocks.signInWithEmailAndPasswordMock,
     signOut: authModuleMocks.signOutMock,
     onAuthStateChanged: authModuleMocks.onAuthStateChangedMock,
@@ -51,65 +39,14 @@ vi.mock('firebase/auth', () => ({
     EmailAuthProvider: {credential: authModuleMocks.emailAuthProviderCredentialMock},
 }));
 
-vi.mock('firebase/firestore', () => ({
-    doc: firestoreModuleMocks.docMock,
-    setDoc: firestoreModuleMocks.setDocMock,
-    serverTimestamp: firestoreModuleMocks.serverTimestampMock,
-}));
-
 vi.mock('@/firebase/firebase', () => ({
     auth: firebaseInstanceMocks.authMock,
-    db: firebaseInstanceMocks.dbMock,
 }));
 
 describe('authService', () => {
     beforeEach(() => {
-        vi.clearAllMocks();
+        vi.resetAllMocks();
         firebaseInstanceMocks.authMock.currentUser = null;
-    });
-
-    test('registerUser creates auth user and firestore user document', async () => {
-        const fakeUser: User = {uid: 'uid-1', email: 'test@example.com'} as User;
-        const fakeCredential: UserCredential = {user: fakeUser} as UserCredential;
-
-        const timestampToken: symbol = Symbol('server-timestamp');
-        const docRef: {kind: string} = {kind: 'doc-ref'};
-
-        authModuleMocks.createUserWithEmailAndPasswordMock.mockResolvedValue(fakeCredential);
-        firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
-        firestoreModuleMocks.docMock.mockReturnValue(docRef);
-        firestoreModuleMocks.setDocMock.mockResolvedValue(undefined);
-
-        const result: User = await registerUser('test@example.com', 'Password123!');
-
-        expect(result).toBe(fakeUser);
-        expect(authModuleMocks.createUserWithEmailAndPasswordMock).toHaveBeenCalledWith(
-            firebaseInstanceMocks.authMock,
-            'test@example.com',
-            'Password123!'
-        );
-        expect(firestoreModuleMocks.docMock).toHaveBeenCalledWith(firebaseInstanceMocks.dbMock, 'users', 'uid-1');
-        expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(docRef, {
-            uid: 'uid-1',
-            email: 'test@example.com',
-            phoneNumber: null,
-            createdAt: timestampToken,
-        });
-    });
-
-    test('registerUser maps firebase errors to human-readable errors', async () => {
-        authModuleMocks.createUserWithEmailAndPasswordMock.mockRejectedValue({
-            code: 'auth/email-already-in-use',
-            message: 'firebase internal message',
-        });
-
-        await expect(registerUser('used@example.com', 'Password123!')).rejects.toEqual(
-            expect.objectContaining<Partial<AuthorizationServiceError>>({
-                name: 'AuthorizationServiceError',
-                code: 'auth/email-already-in-use',
-                message: 'This email is already registered. Please use another email or sign in.',
-            })
-        );
     });
 
     test('loginUser returns user credential on success', async () => {
@@ -136,6 +73,74 @@ describe('authService', () => {
                 message: 'Incorrect password. Please try again.',
             })
         );
+    });
+
+    describe('an address that can be a team login or the real email of an owner', () => {
+        const signIn = authModuleMocks.signInWithEmailAndPasswordMock;
+        /** Which of the two accounts exist, with their passwords. */
+        const given = (accounts: Record<string, string>) => signIn.mockImplementation(async (_auth: unknown, email: string, password: string) => {
+            if (!(email in accounts)) throw {code: 'auth/user-not-found'};
+
+            if (accounts[email] !== password) throw {code: 'auth/wrong-password'};
+
+            return {user: {email}};
+        });
+        const TEAM = 'maria@retro.org.invalid';
+        const REAL = 'maria@retro.org';
+
+        test.each([
+            ['the team member', {[TEAM]: 'password-1'}, TEAM],
+            ['the owner', {[REAL]: 'password-1'}, REAL],
+            ['the owner, although a team member has the same address', {[TEAM]: 'password-2', [REAL]: 'password-1'}, REAL],
+            ['the team member, although an owner has the same address', {[TEAM]: 'password-1', [REAL]: 'password-2'}, TEAM],
+        ])('logs in %s', async (_who, accounts, email) => {
+            given(accounts);
+
+            await expect(loginUser(REAL, 'password-1')).resolves.toMatchObject({user: {email}});
+        });
+
+        test('says that the password is wrong, not that the account is missing', async () => {
+            given({[TEAM]: 'password-1'});
+
+            await expect(loginUser(REAL, 'nonsense')).rejects.toMatchObject({code: 'auth/wrong-password'});
+        });
+
+        test.each(['auth/too-many-requests', 'auth/user-disabled'])('lets the owner in although the team login answers %s', async (code) => {
+            signIn.mockImplementation(async (_auth: unknown, email: string) => {
+                if (email === TEAM) throw {code};
+
+                return {user: {email}};
+            });
+
+            await expect(loginUser(REAL, 'password-1')).resolves.toMatchObject({user: {email: REAL}});
+        });
+
+        test('tells a team member who tried too often why, not that the account is missing', async () => {
+            signIn.mockImplementation(async (_auth: unknown, email: string) => {
+                throw {code: email === TEAM ? 'auth/too-many-requests' : 'auth/user-not-found'};
+            });
+
+            await expect(loginUser(REAL, 'password-1')).rejects.toMatchObject({code: 'auth/too-many-requests'});
+        });
+
+        test('tells an owner that the password is wrong, although there is no such team login', async () => {
+            given({[REAL]: 'password-1'});
+
+            await expect(loginUser(REAL, 'nonsense')).rejects.toMatchObject({code: 'auth/wrong-password'});
+        });
+
+        test('says that there is no account when neither exists', async () => {
+            given({});
+
+            await expect(loginUser(REAL, 'password-1')).rejects.toMatchObject({code: 'auth/user-not-found'});
+        });
+
+        test('does not try a second time without a connection', async () => {
+            signIn.mockRejectedValue({code: 'auth/network-request-failed'});
+
+            await expect(loginUser(REAL, 'password-1')).rejects.toMatchObject({code: 'auth/network-request-failed'});
+            expect(signIn).toHaveBeenCalledTimes(1);
+        });
     });
 
     test('logoutUser signs out active user', async () => {

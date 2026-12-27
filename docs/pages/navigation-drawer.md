@@ -44,11 +44,15 @@ across mobile and desktop.
 ├──────────────────────────────┤
 │  Contact Support           › │  ← opens a page, no accordion
 ├──────────────────────────────┤
+│  Free trial: 24 days left    │  ← only the owner, only in a trial
 │  [EN]            [Log Out]   │  ← fixed footer
 └──────────────────────────────┘
 ```
 
 ## Sections
+
+`super_admin` sees one section instead, Administration with **Requests** and **Customers**, and no Contact Support. See
+[Administration](administration.md). The sections below are for everyone else.
 
 ### 1. Dashboard
 
@@ -130,6 +134,8 @@ after it opens.
   for the signed-in user on this device and defaults to English. Translations are pending, so selecting a language
   does not change the app's displayed text yet.
 - **Logout**: The fixed footer contains the language button and the gradient Log Out button.
+- **Free trial**: Above both, the owner sees "Free trial: 24 days left" (`TrialStatus`), as a warning in the last 7 days.
+  Nobody else sees it, and it is gone once a plan is active.
 - **Responsive width**: On mobile the drawer uses up to 90% of the viewport, capped at 360px. On larger screens it is 350px wide.
 - **Scrollable nav**: On small screens, the navigation section scrolls independently while header and footer remain
   fixed (wrapped in `<Box sx={{flex: 1, overflowY: 'auto'}}>`)
