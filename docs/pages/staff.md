@@ -55,7 +55,7 @@ collection with their roles, assigned venues, and active/disabled status. Full C
 - **Server side:** the org-admin `users` create / update / delete branches are mask-gated
   (`can('staff', 2|4|8)`) on top of the unchanged org match, the `request.resource.data.role in
   ['venue_owner','manager','hostess','staff']` allow-list, the never-`super_admin` rule, and `roleIdIsOrgOwned`. The
-  self-service branches (self-register / owner-bootstrap / self-update) are deliberately unchanged, and self-update
+  self-update branch is not mask-gated, nobody creates their own document, and self-update
   keeps `roleId` pivot-immutable.
 - The default Hostess mask is `staff: READ`, and Staff is `0` — a read-only operator by default; the role can be
   re-permissioned per organization on `/admin/roles`.
@@ -284,8 +284,8 @@ shell. Page-specific header values:
    table/card/details display is added.
 11. **Deleting removes the profile, not the login:** only a server or the Firebase console can delete the login itself. Somebody
    who still signs in with a `@luminus.org` address but has no profile sees "Your account was removed" with a Log Out button on
-   every page (`RemovedAccountGuard`). Without it they would count as a new owner and be asked to set up a venue. An owner
-   whose own login is under that domain needs a profile first. Adding a deleted person again needs a new address, because the
+   every page (`RemovedAccountGuard`). Any other login without a
+   profile sees "Your account is not ready yet". Adding a deleted person again needs a new address, because the
    old login still exists; turning somebody off instead can be undone
 
 ## Edge Cases

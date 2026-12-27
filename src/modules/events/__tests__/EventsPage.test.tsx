@@ -715,6 +715,18 @@ describe('EventsPage', () => {
 
     // ── URL-derived dialog state tests ──
 
+    test('keeps the link to an event while the venue is still unknown and no event could be read', () => {
+        mockEvents.mockReturnValue({data: undefined, isLoading: false, isError: false, error: null});
+        mockUseParams.mockReturnValue({eventId: 'event-1'});
+        mockUseLocation.mockReturnValue({pathname: '/operations/events/event-1/edit', search: '', hash: '', state: null, key: 'test'});
+        mockNavigate.mockClear();
+
+        renderEventsPage();
+
+        expect(mockNavigate).not.toHaveBeenCalled();
+        mockUseParams.mockReturnValue({});
+    });
+
     test('redirects to /operations/events when eventId does not match any event', async () => {
         mockEvents.mockReturnValue({
             data: [],

@@ -13,7 +13,6 @@ import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import {formValuesToCreate} from '@modules/events/utils/eventMapper';
 import {useVenueCrudDialogs} from '@modules/venues/hooks/useVenueCrudDialogs';
-import {useEnsureOwnerDoc} from '@modules/venues/hooks/useEnsureOwnerDoc';
 import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
 import {sortVenuesByName} from '@modules/venues/utils/sortVenuesByName';
 import {useRoles} from '@/hooks/roles.hooks';
@@ -25,7 +24,7 @@ import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {selectIsOnboardingComplete} from '@redux/venue/venueSelectors';
 import {completeStep, setCompletedSteps} from '@redux/venue/VenueSlice';
-import {isAccountOff, isStaffRole} from '@utils/roleUtils';
+import {isAccountOff, isStaffRole, isSuperAdmin} from '@utils/roleUtils';
 import type {CreateFloorMapFormValues} from '@modules/floors/types';
 import type {CreateStaffInput} from '@modules/staff/types';
 import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
@@ -47,7 +46,6 @@ function VenuesOnboardingPage() {
     const createUser = useCreateUserAccount();
     // Org-scoped role docs — resolve the seeded default role (Manager /
     // Hostess / Staff) so onboarding-created staff get the `roleId` assignment.
-    // A new owner has no profile until the first venue exists, and without one the rules refuse roles and floors.
     const {data: orgRoles} = useRoles(profile ? user?.uid : undefined);
 
     const venueDialogs = useVenueCrudDialogs();
@@ -64,8 +62,6 @@ function VenuesOnboardingPage() {
         handleSubmitVenue,
         handleDeleteVenue,
     } = venueDialogs;
-
-    useEnsureOwnerDoc(sortedVenues);
 
     const [staffDialogOpen, setStaffDialogOpen] = useState(false);
     const [staffErrorDialog, setStaffErrorDialog] = useState<{message: string} | null>(null);
@@ -285,7 +281,7 @@ function VenuesOnboardingPage() {
     }, [refetch]);
 
     // Setting up a business is for its owner; others get here only by typing the address.
-    if (isStaffRole(profile?.role) || isAccountOff(profile)) {
+    if (isStaffRole(profile?.role) || isSuperAdmin(profile?.role) || isAccountOff(profile)) {
         return <Navigate to='/dashboard' replace />;
     }
 

@@ -15,7 +15,6 @@ import VenuesErrorState from '@modules/venues/components/VenuesErrorState';
 import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
 import {useSelectVenue} from '@modules/venues/hooks/useSelectVenue';
 import {useVenueCrudDialogs} from '@modules/venues/hooks/useVenueCrudDialogs';
-import {useEnsureOwnerDoc} from '@modules/venues/hooks/useEnsureOwnerDoc';
 import {sortVenuesByName} from '@modules/venues/utils/sortVenuesByName';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {canDeleteVenue, PermissionAction} from '@/utils/permission';
@@ -94,8 +93,6 @@ function VenuesPage() {
 
         wasBusyRef.current = isBusy;
     }, [isSubmittingVenue, isDeletingVenue, submitError, closeRouteDialog]);
-
-    useEnsureOwnerDoc(sortedVenues);
 
     // --- URL-driven callbacks ---
     const handleOpenCreate = useCallback(() => {

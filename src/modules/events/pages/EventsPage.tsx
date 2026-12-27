@@ -137,12 +137,15 @@ function EventsPage(): React.JSX.Element {
         return eventsQuery.data?.find((e) => e.id === eventId) ?? null;
     }, [isEditMode, eventId, isLoadingEvents, eventsQuery.data]);
 
-    // Guard: redirect to list if eventId doesn't match any event
+    // Guard: redirect to list if eventId doesn't match any event. Before the venue is known nothing loads yet, so
+    // `isLoading` is false then too: only an answer tells that an event doesn't exist.
+    const isEventsReadDone = eventsQuery.data !== undefined || eventsQuery.isError;
+
     useEffect(() => {
-        if (isEditMode && !isLoadingEvents && urlEditingEvent === null) {
+        if (isEditMode && isEventsReadDone && urlEditingEvent === null) {
             navigate('/operations/events', {replace: true});
         }
-    }, [isEditMode, isLoadingEvents, urlEditingEvent, navigate]);
+    }, [isEditMode, isEventsReadDone, urlEditingEvent, navigate]);
 
     const dialogOpen = isAddMode || isEditMode || isFormOpen;
     const editingEvent = isEditMode ? urlEditingEvent : isAddMode ? null : localEditingEvent;

@@ -2,7 +2,7 @@ import type {BaseSyntheticEvent, ComponentType, ReactNode} from 'react';
 import type {Control, FieldErrors, FieldValues, UseFormHandleSubmit, UseFormRegister} from 'react-hook-form';
 import type {SvgIconProps} from '@mui/material';
 
-import type {AppUser, CrudResourceKey, Organization} from '@/types/firestore';
+import type {AppUser, CrudResourceKey, Organization, PlanId} from '@/types/firestore';
 import type {PermissionActionValue, PermissionExpression} from '@/utils/permission';
 import type {AccountFormValues} from '@modules/settings/forms/accountSchema';
 import type {ChangePasswordFormValues} from '@modules/settings/forms/changePasswordSchema';
@@ -196,7 +196,7 @@ export interface GeneralPreferencesFormState extends SettingsFormSubmission<Gene
 export type PlanLimit = 'venues' | 'users' | 'floorPlans';
 
 export interface BillingPlan {
-    id: 'basic' | 'pro' | 'enterprise';
+    id: PlanId;
     name: string;
     tagline: string;
     /** In euros. */

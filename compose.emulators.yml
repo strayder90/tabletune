@@ -27,6 +27,9 @@ services:
     image: tabletune-local-emulators
     pull_policy: never
     command: ['node', 'scripts/seed-local-emulators.mjs']
+    volumes:
+      # The image can be older than the script when the stack is started without --build.
+      - ./scripts:/usr/src/app/scripts:ro
     environment:
       GCLOUD_PROJECT: demo-tabletune
       FIRESTORE_EMULATOR_HOST: emulators:8080

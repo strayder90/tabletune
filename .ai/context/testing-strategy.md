@@ -5,7 +5,7 @@
 ## Current Coverage
 
 - **Current total** — **156 test files / 2,364 tests on disk** (vitest; reconciled 2026-08-19). 159 files under `__tests__/` dirs — 3 non-test helpers (`testUtils.ts`, `types.ts` stubs).
-- **Auth service** — `authService.test.ts` covers registerUser, loginUser, logoutUser, getCurrentUser
+- **Auth service** — `authService.test.ts` covers loginUser, logoutUser, getCurrentUser
 - **Service layer** — all 12 service files in `src/services/` tested (errors, venues, tables, organizations, floorMaps, floors, events, guests, reservations, users, activityLogs, eventFloorMaps)
 - **TanStack Query hooks** — 9 of 11 hook files tested with QueryClientProvider test wrapper (venues, events, tables, reservations, floorMaps, floors, eventFloorMaps, guests, activityLogs). **Untested:** `users.hooks.ts` + `queryKeys.ts` (known gap). `useActiveVenue` and `useTableStatusMap` covered.
 - **Floor editor** — 22 test files covering all components, hooks, and pages (TableShape, TableLayer, FloorCanvas, LibrarySidebar, GridLayer, StatusBar, FloorEditorTopBar, PropertiesPanel, FloorEditorShell, ReservationFormDialog; useCanvasZoom, useSelection, useContainerSize, useResolveFloorMapId, useAutoCreateFloorMap; gridUtils, snapUtils, tableUtils, canvasGestures; EventFloorPage, FloorEditorPage, VenueFloorEditorPage)

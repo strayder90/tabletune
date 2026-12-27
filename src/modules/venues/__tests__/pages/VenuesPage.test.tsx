@@ -64,13 +64,6 @@ vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: () => ({data: undefined}),
 }));
 
-// Both owner-bootstrap call sites delegate to the shared module-local hook
-const mockEnsureOwnerUserDoc = vi.hoisted(() => vi.fn(() => 'present' as const));
-const mockUseEnsureOwnerUserDoc = vi.hoisted(() => vi.fn(() => mockEnsureOwnerUserDoc));
-
-vi.mock('@modules/venues/hooks/useEnsureOwnerUserDoc', () => ({
-    useEnsureOwnerUserDoc: mockUseEnsureOwnerUserDoc,
-}));
 
 // The page header hides its create control and the table/card drop their edit
 // actions without the venues CREATE/UPDATE bits.
@@ -153,10 +146,6 @@ describe('VenuesPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockCreateVenueDialog.mockImplementation(() => null);
-        mockEnsureOwnerUserDoc.mockReset();
-        mockEnsureOwnerUserDoc.mockReturnValue('present' as const);
-        mockUseEnsureOwnerUserDoc.mockReset();
-        mockUseEnsureOwnerUserDoc.mockReturnValue(mockEnsureOwnerUserDoc);
         // Default: a role with every venues bit, so existing assertions about
         // the create/edit/delete affordances keep their meaning.
         mockPermissionGate.mockReturnValue(createPermissionGate());
@@ -243,13 +232,6 @@ describe('VenuesPage', () => {
         expect(screen.getAllByText('Restaurant B').length).toBeGreaterThan(0);
         // ISO createdAt flows through the shared formatter (self-computed, timezone-safe)
         expect(screen.getAllByText(formatDateTime('2026-06-18T10:00:00Z')).length).toBeGreaterThan(0);
-    });
-
-    test('delegates owner bootstrap to the shared hook when venues are loaded', () => {
-        renderWithVenues([makeVenue('v1', 'Club A')]);
-
-        expect(mockUseEnsureOwnerUserDoc).toHaveBeenCalledWith(mockUser);
-        expect(mockEnsureOwnerUserDoc).toHaveBeenCalledTimes(1);
     });
 
     test('renders table on desktop', () => {

@@ -25,7 +25,8 @@ catch-all redirect for unknown routes.
 
 ## User
 
-Staff and administrators. No registration flow is exposed in the UI (registration exists in the service layer but has no page component).
+Staff and administrators. There is no sign-up: TableTune creates owner accounts ([Administration](administration.md)), and owners and managers
+create team accounts.
 
 ## Data Flow
 

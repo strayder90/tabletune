@@ -31,7 +31,7 @@ Per-collection detail:
 
 | Collection | Identifiers / scope | Notes |
 |---|---|---|
-| `organizations` | `organizationId == ownerUid` for single-owner orgs | Owner bootstrap creates the doc |
+| `organizations` | Owner's uid | Created on approval; may be missing for older organizations |
 | `users` | Auth `uid` as doc id | `roleId` resolves to a same-org role; `role` is a coarse pivot |
 | `venues` | Venue id, filtered by `organizationId` and `ownerId` | `active` flag marks the current venue |
 | `roles` | Seeded IDs `<orgId>:<kind>` for `manager`, `hostess`, `staff` | Custom roles also org-owned |
@@ -43,7 +43,7 @@ Per-collection detail:
 | `guestProfiles` | Guest id, nullable `phoneNumber` dedup within org | Query key root is `guest_profiles`, a naming trap |
 | `reservations` | Reservation id, filtered by event and venue | Table assignment mirrored on the doc |
 | `activity_logs` | Log id, filtered by venue or organization | Append-only; `update: false` in rules |
-| `registrationRequests` | Random UUID | Written by the `tabletune-website` repository, not by this app; read only by super admins |
+| `registrationRequests` | Random UUID | Created by the `tabletune-website` repository; read and answered here by super admins |
 
 `operations_feed` is referenced only by indexes in `.config/firebase/firestore.indexes.json` and is Planned.
 
@@ -62,7 +62,7 @@ Document references are mapped in [Entity Relationships](../05-data-model/entity
 ## Important Considerations
 
 - No `collectionGroup()` queries were found; every query starts from a top-level `collection(db, ...)`.
-- Five service functions have zero non-service callers: `logActivity`, `getFloorMapsByOwner`, `createOrganization`, `updateOrganization`, and `deleteOrganization`.
+- `logActivity`, `getFloorMapsByOwner` and `deleteOrganization` have no non-service caller.
 - Seeded role documents use `<orgId>:<kind>` ids; writers should not assume numeric or auto ids for roles.
 - The `guestKeys.all = ['guest_profiles']` value does not match the `guestProfiles` collection name; this is a cache-key drift trap, not a data-path bug.
 

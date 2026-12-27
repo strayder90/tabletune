@@ -158,7 +158,7 @@ src/
 │   │   └── types.ts
 │   ├── venues/                 # Venue selection hub + onboarding wizard
 │   │   ├── components/         # Table, Card, Empty/Error/Loading states, Header, Onboarding wizard + step card, dialogs
-│   │   ├── hooks/              # useVenuesQuery, useSelectVenue, useVenueCrudDialogs, useEnsureOwnerDoc, useEnsureOwnerUserDoc
+│   │   ├── hooks/              # useVenuesQuery, useSelectVenue, useVenueCrudDialogs
 │   │   ├── pages/              # VenuesPage (/venues), VenuesOnboardingPage (/onboarding)
 │   │   └── types.ts
 │   ├── dashboard/              # Dashboard
@@ -279,6 +279,8 @@ src/
 | `/admin/settings/general` | Settings — General | Yes | AuthorizationGuard → DashboardGuard (self-service, ungated) |
 | `/admin/settings/pricing` | Settings — Pricing | Yes | … + `roles.manage` capability **and** `venue_owner` allow-list (owner only) |
 | `/support` | Contact Support | Yes | AuthorizationGuard → DashboardGuard (ungated) |
+| `/administration/requests`, `…/:requestId/approve` | Administration | Yes | AuthorizationGuard → AdministrationGuard (`super_admin`) |
+| `/administration/customers`, `…/:customerId/details` | Administration | Yes | AuthorizationGuard → AdministrationGuard (`super_admin`) |
 | `/admin/venue` | Redirect to `/admin/settings` | Yes | AuthorizationGuard → DashboardGuard |
 | `*` | Redirect to `/` | — | — |
 
@@ -319,6 +321,7 @@ npm run typecheck:prod # tsc --noEmit
 | Page                 | Route                    | Doc                                                                                         |
 |----------------------|--------------------------|---------------------------------------------------------------------------------------------|
 | AuthorizationPage    | `/`                      | [Login](pages/AuthorizationPage.md)                                                         |
+| Administration       | `/administration`        | [Administration](pages/administration.md)                                                   |
 | Venues               | `/venues`                | [Venues](pages/venues.md)                                                                   |
 | Venues Onboarding    | `/onboarding`            | [Onboarding](pages/onboarding.md)                                                           |
 | Floor Maps           | `/floor-maps`            | [Floor Maps](pages/floor-maps.md)                                                           |

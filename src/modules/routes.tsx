@@ -5,6 +5,7 @@ import {Navigate} from 'react-router-dom';
 import AuthorizationLayout from '@modules/authorization/layout/AuthorizationLayout';
 import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
 import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
+import AdministrationGuard from '@modules/authorization/components/AdministrationGuard';
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
 import DashboardGuard from '@modules/authorization/components/DashboardGuard';
 import OnboardingGuard from '@modules/authorization/components/OnboardingGuard';
@@ -16,6 +17,7 @@ import {PermissionAction} from '@/utils/permission';
 
 // Each page is loaded when it is first opened, so signing in doesn't wait for the whole app.
 const AccountSettingsPage = lazy(() => import('@modules/settings/pages/AccountSettingsPage'));
+const AdministrationPage = lazy(() => import('@modules/administration/pages/AdministrationPage'));
 const AnalyticsPage = lazy(() => import('@modules/analytics/pages/AnalyticsPage'));
 const AssignTablePage = lazy(() => import('@modules/reservations/pages/AssignTablePage'));
 const BillingPage = lazy(() => import('@modules/settings/pages/BillingPage'));
@@ -114,6 +116,22 @@ export const RoutesConfig: RouteObject[] = [
                                     },
                                 ],
                             },
+                        ],
+                    },
+                ],
+            },
+            {
+                // Outside DashboardGuard: the admin of TableTune has no venue.
+                element: <AdministrationGuard />,
+                children: [
+                    {
+                        element: <DashboardLayout />,
+                        children: [
+                            {path: 'administration', element: <Navigate to='/administration/requests' replace />},
+                            {path: 'administration/requests', element: <AdministrationPage tab='requests' />},
+                            {path: 'administration/requests/:requestId/approve', element: <AdministrationPage tab='requests' />},
+                            {path: 'administration/customers', element: <AdministrationPage tab='customers' />},
+                            {path: 'administration/customers/:customerId/details', element: <AdministrationPage tab='customers' />},
                         ],
                     },
                 ],

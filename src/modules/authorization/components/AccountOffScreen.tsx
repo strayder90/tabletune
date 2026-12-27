@@ -6,12 +6,27 @@ import ErrorState from '@modules/app/components/ErrorState';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 
 interface AccountOffScreenProps {
-    /** The account was deleted, so nobody can turn it on again. */
-    isRemoved?: boolean;
+    /** `removed` was deleted, so nobody can turn it on again. `notApproved` never belonged to an organization. */
+    reason?: keyof typeof TEXTS;
 }
 
-/** What somebody sees whose account was switched off or deleted. Without it every page would only say "no access". */
-function AccountOffScreen({isRemoved = false}: AccountOffScreenProps) {
+const TEXTS = {
+    turnedOff: {
+        title: 'Your account is turned off',
+        description: 'Ask the owner or a manager of your venue to turn it on again.',
+    },
+    removed: {
+        title: 'Your account was removed',
+        description: 'You no longer have access to this venue. If this is a mistake, its owner can add you again with a new email address.',
+    },
+    notApproved: {
+        title: 'Your account is not ready yet',
+        description: 'No organization belongs to this login. Send us your request on our website, and we will email you when you can start.',
+    },
+};
+
+/** What somebody sees whose account was switched off, deleted or never approved. Without it every page would only say "no access". */
+function AccountOffScreen({reason = 'turnedOff'}: AccountOffScreenProps) {
     const {handleLogout, logoutError} = useDashboardActions();
 
     return (
@@ -19,10 +34,7 @@ function AccountOffScreen({isRemoved = false}: AccountOffScreenProps) {
             {logoutError && <AppBanner severity='error'>{logoutError}</AppBanner>}
             <ErrorState
                 icon={<BlockOutlined sx={{fontSize: {xs: 36, md: 44}}} />}
-                title={isRemoved ? 'Your account was removed' : 'Your account is turned off'}
-                description={isRemoved
-                    ? 'You no longer have access to this venue. If this is a mistake, its owner can add you again with a new email address.'
-                    : 'Ask the owner or a manager of your venue to turn it on again.'}
+                {...TEXTS[reason]}
                 primaryAction={{label: 'Log Out', onClick: () => { void handleLogout(); }}}
             />
         </Box>

@@ -32,14 +32,15 @@ The owner compares three monthly plans, chooses how to pay and reviews current u
 3. **Current billing** (`CurrentBilling`): plan and status, end date, next payment, payment method, invoices, customer
    since, and the current use compared with the chosen plan.
 
-The status comes from the organization document (`describeSubscription` in `utils/billing.ts`):
+The status comes from the organization document (`describeSubscription` in `utils/billing.ts`, using
+`getOrganizationAccess()`). The plan name is the chosen plan, else "Free trial" or "Full access":
 
-| Organization | Shown as |
+| Access | Shown as |
 |---|---|
-| `trial` | Free trial, with its end date and the days left; "Ended" once that date has passed |
-| `active` | Full access · Active |
-| `suspended` | Full access · Paused |
-| `cancelled` | No plan · Cancelled |
+| Trial | Trial, with the end date and days left once the trial has started |
+| Ended | Ended |
+| Active | Active |
+| Paused | Paused |
 | No document | No plan yet · Not subscribed |
 
 The use counts the owner's venues, the users of the organization and the floor plans of all its venues

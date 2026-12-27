@@ -41,7 +41,7 @@ This directory is its own git repo. The parent `table-tune-docker/` is a separat
 | `scripts/` | Migrations, emulator seed, `rules-tests/`, docs drift checker, `ci/` (quality report) |
 | `e2e/` | Playwright browser tests |
 
-Modules: `analytics`, `app`, `authorization` (login and all guards), `dashboard` (also navigation), `events`,
+Modules: `administration`, `analytics`, `app`, `authorization` (login and all guards), `dashboard` (also navigation), `events`,
 `floorEditor` (Konva canvas), `floors` (floor-map list), `permissions` (roles), `reservations` (event-based, plus
 `schedule/` for day-to-day restaurant service), `settings`, `staff`, `tables`, `venues` (also onboarding).
 

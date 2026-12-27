@@ -60,6 +60,8 @@
 │   │   │   └── utils/
 │   │   │       └── helpers.ts              # Module-local helpers
 │   │   │
+│   │   ├── administration/     # super_admin: registration requests and customers
+│   │   │
 │   │   ├── dashboard/          # Dashboard + operations shell module
 │   │   │   ├── types.ts
 │   │   │   ├── __tests__/      # Mirrors components/hooks/layout/pages/utils
@@ -168,7 +170,9 @@
 │   │   ├── floorMaps.ts       # Floor maps Firestore ops
 │   │   ├── floors.ts          # Floors Firestore ops
 │   │   ├── guests.ts          # Guests Firestore ops
+│   │   ├── identityToolkit.ts # Auth accounts through REST
 │   │   ├── organizations.ts   # Organizations Firestore ops
+│   │   ├── registrationRequests.ts # Approve / decline requests
 │   │   ├── reservations.ts    # Reservations Firestore ops
 │   │   ├── tables.ts          # Tables Firestore ops
 │   │   ├── users.ts           # Users Firestore ops
@@ -178,6 +182,7 @@
 │   ├── hooks/                  # Shared TanStack Query hooks
 │   │   ├── queryKeys.ts       # Hierarchical query key factory
 │   │   ├── activityLogs.hooks.ts  # Activity log hooks
+│   │   ├── administration.hooks.ts # Requests and customers
 │   │   ├── eventFloorMaps.hooks.ts # Event floor map hooks
 │   │   ├── events.hooks.ts    # Events hooks
 │   │   ├── floorMaps.hooks.ts # Floor map hooks

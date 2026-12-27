@@ -98,9 +98,7 @@ Firestore (roles, permissions)
   `permissions: string[]` (or missing `capabilities`) is upgraded **in place** to the canonical bitmask/capability
   maps. Default-role ids are deterministic — `defaultRoleDocId(orgId, kind)` = `` `${orgId}:${kind}` `` — with
   `organizationId: orgId` and a `kind` marker (`'manager' | 'hostess' | 'staff'`) used for badges/stats only (no
-  authorization weight). The same seeding also runs from the onboarding flow via `useEnsureOwnerDoc` (which seeds the
-  org defaults after creating the owner identity doc), so a fresh organization always converges on its own
-  Manager / Hostess / Staff copies. The retired `venues.switch` capability is pruned from role/capability docs by
+  authorization weight). The retired `venues.switch` capability is pruned from role/capability docs by
   `scripts/migrate-role-bitmasks.mjs` (see its `--apply` mode); until migration/backfill, a legacy doc may still carry
   the inert key harmlessly.
 - **Mutations** — `useCreateRole`, `useUpdateRole` and `useDeleteRole` (each invalidates `roleKeys.all` on
@@ -417,14 +415,21 @@ field — it remains the coarse authorization pivot on `users.role`.
 
 ---
 
+## Organizations and account creation
+
+- Nobody creates their own `users` doc, an organization, or a venue without a `users` doc.
+- Only `super_admin` creates organizations and reads `registrationRequests`. `super_admin` uses only
+  [Administration](administration.md).
+- An owner may only rename their organization, start its trial once (`trialStartedAt == request.time`), or request a
+  plan.
+
 ## Seed Behavior
 
 - Triggered by `useRoleSeed` (admin roles only: `venue_owner`/`manager`/`super_admin` — `SEEDABLE_ROLES`; uid-keyed
   one-shot, retry on next mount on failure) on the first authenticated render — mounted both app-wide
-  (`RoleSeedBootstrap`) and on this page — and by the onboarding flow: `useEnsureOwnerDoc` seeds the org's default
-  roles after the owner identity doc is created. A fresh org always has its Manager/Hostess/Staff before
-  `/admin/roles` is reachable.
+  (`RoleSeedBootstrap`) and on this page.
 - Order: `ensurePermissions` **before** `ensureOrgDefaultRoles` (roles reference permission ids).
+- The rules let only a `venue_owner`, a `manager` with an organization, or a `super_admin` add catalog docs.
 - `ensurePermissions` iterates the 12-doc catalog: `getDoc` → if exists, **skip** (never overwrite, no `merge`) →
   else `setDoc`. Deprecated legacy catalog docs are NOT deleted from the app at seed time (in-app deletes are
   super_admin-only in the rules — the migration script owns that cleanup).

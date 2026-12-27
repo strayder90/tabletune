@@ -4,7 +4,7 @@ import {getApps, initializeApp} from 'firebase-admin/app';
 import {getAuth} from 'firebase-admin/auth';
 import {getFirestore, Timestamp, type DocumentData, type Query} from 'firebase-admin/firestore';
 
-import type {CrudPermissionMap, CapabilityMap, EventStatus, ReservationStatus, RoleKind} from '@/types/firestore';
+import type {CrudPermissionMap, CapabilityMap, EventStatus, PlanId, ReservationStatus, RoleKind} from '@/types/firestore';
 import {DEFAULT_ROLE_KIND_LABELS, DEFAULT_ROLE_KINDS, DEFAULT_ROLE_MASK_BY_KIND, defaultRoleDocId} from '@modules/permissions/constants/roleCatalog';
 
 const PROJECT = 'demo-tabletune';
@@ -99,7 +99,7 @@ function zoneAtNoon(): {timeZone: string; offset: number} {
     return {offset, timeZone: offset === 0 ? 'UTC' : `Etc/GMT${offset > 0 ? '-' : '+'}${Math.abs(offset)}`};
 }
 
-/** `isNew` leaves only the login, as after signing up: the owner still has to set up everything. */
+/** `isNew` leaves what an approval makes: the owner still has to log in for the first time and set up everything. */
 export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> {
     const id = randomUUID();
     const organizationId = `owner-${id}`;
@@ -130,20 +130,22 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
     await auth.createUser({uid: organizationId, email, password: PASSWORD, emailVerified: true});
     const {venueId, floorId, tableId} = isNew ? {venueId: '', floorId: '', tableId: ''} : await addVenue(VENUE);
 
+    const batch = db.batch();
+
+    batch.set(db.doc(`organizations/${organizationId}`), {name: 'Test group', slug: id, status: isNew ? 'trial' : 'active', ownerId: organizationId, trialDays: 30,
+        trialStartedAt: null, pausedAt: null, plan: isNew ? null : 'pro', requestedPlan: null, planRequestedAt: null, requestedAt: null,
+        createdBy: organizationId, ...dates()});
+    batch.set(db.doc(`users/${organizationId}`), {uid: organizationId, organizationId, firstName: 'Olga', lastName: 'Owner', email, phoneNumber: null,
+        role: 'venue_owner', venueIds: isNew ? [] : [venueId], isActive: true, createdBy: null, updatedBy: null, ...dates()});
+
+    // The app makes the default roles itself at the first login.
     if (!isNew) {
-        const batch = db.batch();
-
-        batch.set(db.doc(`organizations/${organizationId}`), {name: 'Test group', slug: id, type: 'restaurant', status: 'active', ownerId: organizationId,
-            createdBy: organizationId, trialEndsAt: null, ...dates()});
-        batch.set(db.doc(`users/${organizationId}`), {uid: organizationId, organizationId, firstName: 'Olga', lastName: 'Owner', email, phoneNumber: null,
-            role: 'venue_owner', venueIds: [venueId], isActive: true, createdBy: null, updatedBy: null, ...dates()});
-
         for (const kind of DEFAULT_ROLE_KINDS) {
             batch.set(db.doc(`roles/${defaultRoleDocId(organizationId, kind)}`), {organizationId, kind, name: DEFAULT_ROLE_KIND_LABELS[kind], description: '',
                 ...DEFAULT_ROLE_MASK_BY_KIND[kind], createdBy: null, updatedBy: null, ...dates()});
         }
-        await batch.commit();
     }
+    await batch.commit();
 
     const scoped = (collection: string): Query => db.collection(collection).where('organizationId', '==', organizationId);
     const venueIds = async () => (await scoped('venues').get()).docs.map((doc) => doc.id);
@@ -220,6 +222,97 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
             void writer.delete(db.doc(`organizations/${organizationId}`));
             await writer.close();
             await auth.deleteUsers([...new Set([...accounts, ...members])]);
+        },
+    };
+}
+
+/** The one who runs TableTune, and what reaches them from the outside. */
+export interface Admin extends Account {
+    /** Sends the form on the website. */
+    requestAccount: (organization: string) => Promise<{email: string}>;
+    /** Opens the link in the email that Firebase sent, and chooses a password there. */
+    choosePassword: (email: string) => Promise<string>;
+    /** A login that anybody could make, without TableTune knowing about it. */
+    addStranger: () => Promise<Account>;
+    /** The organization with this name, read past the app and its security rules. */
+    organization: (name: string) => Promise<DocumentData | undefined>;
+    /** Writes what the app of an owner writes on choosing a plan. */
+    choosePlan: (organizationId: string, plan: PlanId) => Promise<void>;
+    close: () => Promise<void>;
+}
+
+export async function openAdmin(): Promise<Admin> {
+    const id = `admin-${randomUUID()}`;
+    const email = `${id}@tabletune.test`;
+    const accounts = [id];
+    const requests: string[] = [];
+    const authUrl = `http://${process.env['FIREBASE_AUTH_EMULATOR_HOST']}`;
+    const addAccount = async (uid: string): Promise<Account> => {
+        await auth.createUser({uid, email: `${uid}@tabletune.test`, password: PASSWORD, emailVerified: true});
+
+        return {id: uid, email: `${uid}@tabletune.test`, password: PASSWORD};
+    };
+
+    await addAccount(id);
+    // No organization: this account is made by hand in Firebase.
+    await db.doc(`users/${id}`).set({uid: id, firstName: 'Ada', lastName: 'Admin', email, role: 'super_admin', isActive: true});
+
+    return {
+        id, email, password: PASSWORD,
+
+        requestAccount: async (organization) => {
+            const requestId = randomUUID();
+            const owner = `${requestId}@tabletune.test`;
+
+            requests.push(requestId);
+            await db.doc(`registrationRequests/${requestId}`).set({firstName: 'Elena', lastName: 'Rossi', email: owner, organization, status: 'pending',
+                environment: 'staging', createdAt: Timestamp.now()});
+
+            return {email: owner};
+        },
+
+        choosePassword: async (address) => {
+            const {oobCodes} = await (await fetch(`${authUrl}/emulator/v1/projects/${PROJECT}/oobCodes`)).json() as
+                {oobCodes: {email: string; oobCode: string; requestType: string}[]};
+            const code = oobCodes.findLast((sent) => sent.email === address && sent.requestType === 'PASSWORD_RESET')?.oobCode;
+            const answer = await fetch(`${authUrl}/identitytoolkit.googleapis.com/v1/accounts:resetPassword?key=demo`, {
+                method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({oobCode: code, newPassword: PASSWORD}),
+            });
+
+            if (!answer.ok) throw new Error(`No password email reached ${address}.`);
+
+            return PASSWORD;
+        },
+
+        addStranger: async () => {
+            const stranger = await addAccount(`stranger-${randomUUID()}`);
+
+            accounts.push(stranger.id);
+
+            return stranger;
+        },
+
+        organization: async (name) => {
+            const [found] = (await db.collection('organizations').where('name', '==', name).get()).docs;
+
+            return found && {id: found.id, ...found.data()};
+        },
+
+        choosePlan: async (organizationId, plan) => {
+            await db.doc(`organizations/${organizationId}`).update({requestedPlan: plan, planRequestedAt: Timestamp.now()});
+        },
+
+        close: async () => {
+            const customers = (await db.collection('organizations').where('createdBy', '==', id).get()).docs;
+            const theirs = await Promise.all(customers.flatMap((customer) => ['users', 'roles', 'venues'].map(async (collection) =>
+                (await db.collection(collection).where('organizationId', '==', customer.id).get()).docs)));
+            const writer = db.bulkWriter();
+
+            for (const doc of [...customers, ...theirs.flat()]) void writer.delete(doc.ref);
+            for (const requestId of requests) void writer.delete(db.doc(`registrationRequests/${requestId}`));
+            void writer.delete(db.doc(`users/${id}`));
+            await writer.close();
+            await auth.deleteUsers([...accounts, ...customers.map((customer) => customer.id)]);
         },
     };
 }

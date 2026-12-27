@@ -1,5 +1,4 @@
 import {
-    createUserWithEmailAndPassword,
     EmailAuthProvider,
     onAuthStateChanged,
     reauthenticateWithCredential,
@@ -7,11 +6,10 @@ import {
     signOut,
     updatePassword,
 } from 'firebase/auth';
-import {doc, setDoc, serverTimestamp} from 'firebase/firestore';
 import type {User, UserCredential} from 'firebase/auth';
 import type {FirestoreError} from 'firebase/firestore';
 
-import {auth, db} from '@/firebase/firebase';
+import {auth} from '@/firebase/firebase';
 import type {User as AuthUser} from '@redux/authentication/types';
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
@@ -43,27 +41,6 @@ export class AuthorizationServiceError extends Error {
         super(message);
         this.name = 'AuthorizationServiceError';
         this.code = code;
-    }
-}
-
-/**
- * Registers a user with email and password, then persists a user profile document in Firestore.
- */
-export async function registerUser(email: string, password: string): Promise<User> {
-    try {
-        const credentials: UserCredential = await createUserWithEmailAndPassword(auth, email, password);
-        const user: User = credentials.user;
-
-        await setDoc(doc(db, 'users', user.uid), {
-            uid: user.uid,
-            email: user.email,
-            phoneNumber: null,
-            createdAt: serverTimestamp(),
-        });
-
-        return user;
-    } catch (error: unknown) {
-        throw mapToAuthorizationServiceError(error);
     }
 }
 

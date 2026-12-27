@@ -1,5 +1,8 @@
 # TableTune Security Audit
 
+> Historical where it describes `users` or organization self-create and `registerUser`: all three are removed. Current
+> behavior: [Permissions](../pages/permissions.md#organizations-and-account-creation).
+
 > **Status**: ✅ **AUDIT + REMEDIATION COMPLETE** — original read-only audit below; P0/P1 fixes implemented and
 > emulator-verified on 2026-09-20 (see [§12 Remediation](#12-remediation--2026-09-20--fixed--emulator-verified)). Only
 > remaining manual action: **deploy the rules** (`firebase deploy --only firestore:rules`).

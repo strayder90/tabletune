@@ -10,7 +10,6 @@ import {
     useUser,
     useUsersByOrganization,
     useCreateUser,
-    useCreateUserIfAbsent,
     useCreateUserAccount,
     useUpdateUser,
     useDeleteUser,
@@ -200,86 +199,6 @@ describe('useCreateUser', () => {
 
         expect(queryClient.getQueryState(['users', 'organization', 'org-1'])?.isInvalidated).toBe(true);
         expect(queryClient.getQueryState(['users'])?.isInvalidated).toBe(true);
-    });
-});
-
-describe('useCreateUserIfAbsent', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-    });
-
-    test('calls the transaction service and resolves whether it wrote the profile', async () => {
-        vi.mocked(userService.createUserIfAbsent).mockResolvedValue(true);
-
-        const {result} = renderHook(() => useCreateUserIfAbsent(), {wrapper: createWrapper()});
-
-        let created: boolean | undefined;
-        await act(async () => {
-            created = await result.current.mutateAsync({userId: 'user-9', data: createInput});
-        });
-
-        expect(userService.createUserIfAbsent).toHaveBeenCalledWith('user-9', createInput);
-        expect(created).toBe(true);
-    });
-
-    test('invalidates the detail, organization and all-users queries only after a create', async () => {
-        vi.mocked(userService.createUserIfAbsent).mockResolvedValue(true);
-        vi.mocked(userService.getUser).mockResolvedValue(mockUser);
-        vi.mocked(userService.getUsersByOrganization).mockResolvedValue(mockUsers);
-
-        const {queryClient, Wrapper} = createTestContext();
-        await queryClient.fetchQuery({queryKey: ['users', 'user-9'], queryFn: () => userService.getUser('user-9')});
-        await queryClient.fetchQuery({
-            queryKey: ['users', 'organization', 'org-1'],
-            queryFn: () => userService.getUsersByOrganization('org-1'),
-        });
-        await queryClient.fetchQuery({queryKey: ['users'], queryFn: () => userService.getUsersByOrganization('org-1')});
-
-        const {result} = renderHook(() => useCreateUserIfAbsent(), {wrapper: Wrapper});
-        await act(async () => {
-            await result.current.mutateAsync({userId: 'user-9', data: createInput});
-        });
-
-        expect(queryClient.getQueryState(['users', 'user-9'])?.isInvalidated).toBe(true);
-        expect(queryClient.getQueryState(['users', 'organization', 'org-1'])?.isInvalidated).toBe(true);
-        expect(queryClient.getQueryState(['users'])?.isInvalidated).toBe(true);
-    });
-
-    test('does not invalidate caches when the profile already existed', async () => {
-        vi.mocked(userService.createUserIfAbsent).mockResolvedValue(false);
-        vi.mocked(userService.getUser).mockResolvedValue(mockUser);
-        vi.mocked(userService.getUsersByOrganization).mockResolvedValue(mockUsers);
-
-        const {queryClient, Wrapper} = createTestContext();
-        await queryClient.fetchQuery({queryKey: ['users', 'user-9'], queryFn: () => userService.getUser('user-9')});
-        await queryClient.fetchQuery({queryKey: ['users'], queryFn: () => userService.getUsersByOrganization('org-1')});
-
-        const {result} = renderHook(() => useCreateUserIfAbsent(), {wrapper: Wrapper});
-        await act(async () => {
-            const created = await result.current.mutateAsync({userId: 'user-9', data: createInput});
-            expect(created).toBe(false);
-        });
-
-        expect(queryClient.getQueryState(['users', 'user-9'])?.isInvalidated).toBeFalsy();
-        expect(queryClient.getQueryState(['users'])?.isInvalidated).toBeFalsy();
-    });
-
-    test('propagates service errors', async () => {
-        const testError = new FirestoreServiceError('firestore/aborted', 'Transaction aborted');
-        vi.mocked(userService.createUserIfAbsent).mockRejectedValue(testError);
-
-        const {result} = renderHook(() => useCreateUserIfAbsent(), {wrapper: createWrapper()});
-
-        await act(async () => {
-            try {
-                await result.current.mutateAsync({userId: 'user-9', data: createInput});
-            } catch {
-                // Expected
-            }
-        });
-
-        await waitFor(() => expect(result.current.isError).toBe(true));
-        expect(result.current.error?.code).toBe('firestore/aborted');
     });
 });
 

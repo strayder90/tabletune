@@ -50,12 +50,8 @@ floor_maps, events, guest_profiles, reservations, users, activity_logs).
 **Where the org id comes from:** `useActiveVenue().organizationId` — the organization of the currently active venue,
 which is always the venue **OWNER's** uid, for an owner *and* for an org-assigned team member (manager / hostess /
 staff, resolved from their user doc `venueIds`). For a team member the signed-in uid is a *member* of the org, never the
-org id; a read scoped by it is a cross-tenant query the rules deny. Owner bootstrap is the narrow exception:
-`useEnsureOwnerUserDoc` returns `'present'` for an existing `users/{uid}` (strict no-op), `'unresolved'` for a read
-that did not settle (no write, no lock), or `'create-attempted'` after dispatching the atomic `createUserIfAbsent`
-transaction. Only `created === true` seeds default org roles under `uid` and invalidates `roleKeys.all`, so a newly
-created owner doc carries `organizationId: uid`; rules, indexes, and migrations are unchanged — see
-[Venues](../pages/venues.md#business-rules). Org-scoped list hooks therefore take both `venueId` and `organizationId`
+org id; a read scoped by it is a cross-tenant query the rules deny. An owner's `users` doc is written when TableTune approves
+their request, with `organizationId` equal to their uid. Org-scoped list hooks therefore take both `venueId` and `organizationId`
 and are `enabled: !!venueId && !!organizationId`, so they wait for the org instead of guessing it. See
 [Floor Maps](../pages/floor-maps.md) and [Events](../pages/events.md) for the page-level states this produces, and
 [Reservations](../pages/reservations.md) for the same rule on the reservations page.
@@ -88,34 +84,31 @@ Auth handles passwords only. See also Part 4.1 — superseded.
 
 ### 2.1 — Organization as Top-Level Tenant
 
-An `organizations/` collection serves as the top-level tenant. Every `venue_owner` creates their organization during a
-manual onboarding wizard after signup (see ADR-007). The wizard guides the user through:
-
-1. Creating an organization (name, type)
-2. Creating the first venue (name, type, address)
-3. (Future) Configuring venue sections and initial setup
-
-After onboarding, a `venue_owner` can click "Add Venue" from within the app to create additional venues under their
-organization (1–4 venues per owner).
+`organizations/{ownerUid}` is the tenant record. TableTune writes it when it approves a registration request (see
+[Administration](../pages/administration.md)). Organizations from before that may have no record; they keep working.
 
 ```typescript
 // organizations/{orgId}
 {
-    id: string;            // Document ID
-    name: string;          // Organization name
-    type: 'nightclub' | 'restaurant' | 'catering' | 'bar' | 'lounge' | 'other';
-    ownerId: string;       // References users/{userId} of the venue_owner
+    id: string;
+    name: string;
+    slug: string;                        // unique, checked in the app on approval
+    status: 'trial' | 'active';          // 'ended' and 'paused' are derived: getOrganizationAccess()
+    ownerId: string;
+    trialDays: number;                   // 30; extending adds days
+    trialStartedAt: Timestamp | null;    // owner may set it once, to request.time; the app does not write it yet
+    pausedAt: Timestamp | null;
+    plan: 'basic' | 'pro' | 'enterprise' | null;
+    requestedPlan: 'basic' | 'pro' | 'enterprise' | null;
+    planRequestedAt: Timestamp | null;
+    requestedAt: Timestamp | null;       // when the website form was sent
+    createdBy: string;
     createdAt: Timestamp;
     updatedAt: Timestamp;
 }
 ```
 
-**Notes:**
-
-- The current dummy `DashboardContent.clubName` ('Club Exclusive') becomes a venue name, not an org name
-- A future landing page with subscription management (trial + monthly payments via Stripe/Paddle) is planned but not yet
-  scoped
-- `ownerId` links the org to the `venue_owner` who created it
+Access is not enforced yet.
 
 ---
 
@@ -460,7 +453,7 @@ for event data is not yet built)."
 ### Phase 2 — Tables (current next phase)
 
 ```
-1. Create organizations collection + seed user's org (manual onboarding)
+1. Create organizations collection + seed user's org
 2. Create venues collection + seed user's venue
 3. Create tables collection + seed tables
 4. Create floor_maps collection + seed default map per venue
@@ -649,7 +642,7 @@ limitations.
 
 | Collection         | Phase   | Schema Section | Notes                                                        |
 |--------------------|---------|----------------|--------------------------------------------------------------|
-| `organizations/`   | Phase 2 | §2.1           | Top-level tenant, manual onboarding                          |
+| `organizations/`   | Phase 2 | §2.1           | Top-level tenant, made on approval                           |
 | `venues/`          | Phase 2 | §2.1           | Scoped under org, 1–4 per owner                              |
 | `tables/`          | Phase 2 | §2.3           | Reservation-driven status lifecycle                          |
 | `floor_maps/`      | Phase 2 | §2.4           | Saved layout per venue; multiple maps, one active            |
@@ -746,9 +739,9 @@ implementation of each phase.
 ### `organizations/`
 
 ```
-Read:  ownerId == request.auth.uid || user.role == 'super_admin'
-Create: request.auth.uid == resource.data.ownerId (onboarding wizard)
-Update: ownerId == request.auth.uid || user.role == 'super_admin'
+Read:   super_admin || the organization's own members
+Create: super_admin
+Update: super_admin || the owner, only to rename, start the trial once, or request a plan
 Delete: super_admin only
 ```
 
@@ -756,7 +749,7 @@ Delete: super_admin only
 
 ```
 Read:  user.organizationId == resource.data.organizationId
-Create: venue_owner (during onboarding or "Add Venue") || super_admin
+Create: venue_owner, or a role with the venues CREATE bit, in their own organization || super_admin
 Update: venue_owner who owns the venue || super_admin
 Delete: super_admin only
 ```
@@ -880,7 +873,7 @@ All design decisions for the data model are recorded as ADRs in `.ai/context/dec
 
 | ADR     | Topic                        | Summary                                       |
 |---------|------------------------------|-----------------------------------------------|
-| ADR-007 | Organization creation flow   | Manual onboarding wizard after signup         |
+| ADR-007 | Organization creation flow   | TableTune approves a registration request     |
 | ADR-008 | Events as a collection       | Events are a real Firestore collection        |
 | ADR-009 | Table status source of truth | Derived from reservations per event           |
 | ADR-010 | Activity feed vs audit log   | Separate `activity_logs` + `operations_feed`  |

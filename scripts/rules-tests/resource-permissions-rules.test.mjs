@@ -787,7 +787,7 @@ async function main() {
     );
 
     // ────────────────────────────────────────────────────────────────────────
-    console.log('\n5 — venues: owner checks remain; mask and bootstrap exception');
+    console.log('\n5 — venues: owner checks remain; mask, and no first venue without an approval');
     // ────────────────────────────────────────────────────────────────────────
     const venuesRead = testEnv.authenticatedContext(VENUES_READ_UID);
     const owner = testEnv.authenticatedContext(OWNER_UID);
@@ -825,13 +825,13 @@ async function main() {
         owner.firestore().doc('venues/resource-owner-venue-target').delete(),
         'venue_owner with no role doc deletes in own org',
     );
-    await allow(
+    await deny(
         bootstrapOwner.firestore().doc('venues/resource-bootstrap-venue').set({
             ownerId: BOOTSTRAP_OWNER_UID,
             organizationId: BOOTSTRAP_OWNER_UID,
             name: 'bootstrap venue',
         }),
-        'owner-bootstrap create still succeeds before any user/role doc exists',
+        'a login without a user doc cannot create a venue of its own',
     );
 
     // ────────────────────────────────────────────────────────────────────────
@@ -900,21 +900,21 @@ async function main() {
         staffDelete.firestore().doc('users/resource-user-delete-15').delete(),
         'staff:15 allows staff-user delete',
     );
-    await allow(
+    await deny(
         register.firestore().doc(`users/${REGISTER_UID}`).set({
             uid: REGISTER_UID,
             email: 'register@example.com',
         }),
-        'plain self-register remains allowed without pivot fields',
+        'nobody creates their own user doc, not even without a role',
     );
-    await allow(
+    await deny(
         userBootstrapOwner.firestore().doc(`users/${BOOTSTRAP_OWNER_UID}`).set({
             uid: BOOTSTRAP_OWNER_UID,
             role: 'venue_owner',
             organizationId: BOOTSTRAP_OWNER_UID,
             venueIds: [],
         }),
-        'self owner-bootstrap user create remains allowed without a role doc',
+        'nobody makes themselves the owner of a new organization',
     );
     await allow(
         selfUpdater.firestore().doc(`users/${TABLES_READ_UID}`).update({firstName: 'Self'}),

@@ -21,8 +21,10 @@ function GlobalErrorModal(): React.JSX.Element | null {
     const navigate = useNavigate();
     const {error, dismiss} = usePermissionDeniedNotification();
     const uid = useAppSelector(selectUser)?.uid;
-    // Everything is refused to somebody whose account is turned off. Their page says so, and this would cover it.
-    const isOff = isAccountOff(useUser(error ? uid : undefined).data);
+    const {data: profile} = useUser(error ? uid : undefined);
+    // Everything is refused to somebody whose account is turned off, deleted or not approved. Their page says so, and this
+    // would cover it.
+    const isOff = profile === null || isAccountOff(profile);
 
     useEffect(() => {
         if (isOff) dismiss();

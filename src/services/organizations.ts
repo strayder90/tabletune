@@ -1,16 +1,15 @@
-import {doc, setDoc, updateDoc, deleteDoc, serverTimestamp} from 'firebase/firestore';
+import {collection, deleteDoc, doc, serverTimestamp, updateDoc} from 'firebase/firestore';
 import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {readFormattedDocument} from '@/services/formattedReads';
+import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
-import type {
-    Organization,
-    CreateOrganizationInput,
-    UpdateOrganizationInput,
-} from '@/types/firestore';
+import {watchFormattedDocuments} from '@/services/liveReads';
+import {extendedTrialDays} from '@/utils/organizationAccess';
+import type {Organization, PlanId, UpdateOrganizationInput} from '@/types/firestore';
 
 const COLLECTION_NAME = 'organizations' as const;
+const LIST_FAILED = 'Failed to get the organizations';
 
 function orgDocRef(orgId: string): DocumentReference {
     return doc(db, COLLECTION_NAME, orgId);
@@ -25,22 +24,12 @@ export async function getOrganization(orgId: string): Promise<Organization | nul
     return readFormattedDocument<Organization>(() => orgDocRef(orgId), `Failed to get organization ${orgId}`);
 }
 
-/**
- * Creates a new organization document with the given ID and input data.
- *
- * The `createdAt` and `updatedAt` fields are set to the Firestore server timestamp.
- */
-export async function createOrganization(orgId: string, data: CreateOrganizationInput): Promise<void> {
-    try {
-        await setDoc(orgDocRef(orgId), {
-            ...data,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-        });
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to create organization ${orgId}`);
-    }
+/** Every customer. Only for the admin of TableTune; the rules refuse anybody else. */
+export async function getOrganizations(): Promise<Organization[]> {
+    return readFormattedDocuments<Organization>(() => collection(db, COLLECTION_NAME), LIST_FAILED);
 }
+
+export const watchOrganizations = watchFormattedDocuments<Organization>(() => collection(db, COLLECTION_NAME), LIST_FAILED);
 
 /**
  * Updates an existing organization document with partial data.
@@ -57,6 +46,32 @@ export async function updateOrganization(orgId: string, data: UpdateOrganization
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to update organization ${orgId}`);
     }
+}
+
+/** Gives full access without an end date. Answers a waiting request, and turns a paused organization on again. */
+export async function activatePlan(orgId: string, plan: PlanId): Promise<void> {
+    await updateOrganization(orgId, {status: 'active', plan, requestedPlan: null, planRequestedAt: null, pausedAt: null});
+}
+
+export async function declinePlan(orgId: string): Promise<void> {
+    await updateOrganization(orgId, {requestedPlan: null, planRequestedAt: null});
+}
+
+export async function extendTrial(organization: Organization, extraDays: number): Promise<void> {
+    await updateOrganization(organization.id, {trialDays: extendedTrialDays(organization, extraDays)});
+}
+
+/** Turns the whole team off. The plan or trial stays as it is, for when the organization is turned on again. */
+export async function pauseOrganization(orgId: string): Promise<void> {
+    try {
+        await updateDoc(orgDocRef(orgId), {pausedAt: serverTimestamp(), updatedAt: serverTimestamp()});
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to pause organization ${orgId}`);
+    }
+}
+
+export async function resumeOrganization(orgId: string): Promise<void> {
+    await updateOrganization(orgId, {pausedAt: null});
 }
 
 /**

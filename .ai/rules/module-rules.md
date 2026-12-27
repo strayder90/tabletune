@@ -110,6 +110,10 @@ Fifth sanctioned exception: **dialog-sharing between the `staff` and `venues` mo
   cycle; the mutation itself comes from the shared hook `@/hooks/users.hooks` (`useCreateUserAccount`), so only the
   presentational dialog and its input type cross the boundary.
 
+**Plan data from `settings` in `administration`:** `administration` imports `BILLING_PLANS` from
+`@modules/settings/constants/billingPlans`, so plan names and prices have one home. It also uses
+`@modules/dashboard/hooks/useDrawer` (navigation). `settings` never imports `administration`.
+
 Sixth sanctioned exception: **venue-existence gating between the `authorization` and `venues` modules**:
 
 - `@modules/authorization/hooks/useOnboardingGate` imports the public `useVenuesQuery` hook from

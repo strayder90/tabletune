@@ -30,7 +30,6 @@ Firebase SDK is **never** imported directly in components or pages. All Firebase
 
 | Function                          | Purpose                               |
 |-----------------------------------|---------------------------------------|
-| `registerUser(email, password)`   | Creates auth user + Firestore profile |
 | `loginUser(email, password)`      | Signs in with email/password          |
 | `logoutUser()`                    | Signs out current user                |
 | `getCurrentUser()`                | Returns current FirebaseUser or null  |
@@ -98,7 +97,7 @@ Components ←→ Redux ←→ Thunks ←→ authService ←→ Firebase SDK
 ## Firestore
 
 Currently used for:
-- User profile creation on registration (`setDoc` to `users/{uid}`)
+- All app data, through `src/services/`
 
 ### Firestore + TanStack Query Pattern
 

@@ -105,14 +105,7 @@ vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: () => ({data: undefined}),
 }));
 
-// Both owner-bootstrap call sites delegate to the shared module-local hook
 const mockUseUser = vi.hoisted(() => vi.fn((): {data?: Record<string, unknown>} => ({data: undefined})));
-const mockEnsureOwnerUserDoc = vi.hoisted(() => vi.fn(() => 'present' as const));
-const mockUseEnsureOwnerUserDoc = vi.hoisted(() => vi.fn(() => mockEnsureOwnerUserDoc));
-
-vi.mock('@modules/venues/hooks/useEnsureOwnerUserDoc', () => ({
-    useEnsureOwnerUserDoc: mockUseEnsureOwnerUserDoc,
-}));
 
 const mockUseCreateFloorMap = vi.hoisted(() => vi.fn(() => ({
     mutate: vi.fn(),
@@ -314,10 +307,6 @@ function resetPageTestState(): void {
     mockUseCreateUserAccount.mockReset();
     mockUseCreateUserAccount.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
     mockUseUser.mockReturnValue({data: {role: 'venue_owner'}});
-    mockEnsureOwnerUserDoc.mockReset();
-    mockEnsureOwnerUserDoc.mockReturnValue('present' as const);
-    mockUseEnsureOwnerUserDoc.mockReset();
-    mockUseEnsureOwnerUserDoc.mockReturnValue(mockEnsureOwnerUserDoc);
     vi.mocked(useNavigate).mockReturnValue(mockNavigate);
     mockNavigate.mockClear();
     // Reset venue state between tests
@@ -393,13 +382,6 @@ describe('VenuesOnboardingPage', () => {
         fireEvent.click(screen.getByRole('button', {name: /^Retry$/i}));
 
         expect(refetch).toHaveBeenCalledTimes(1);
-    });
-
-    test('delegates owner bootstrap to the shared hook when venues are present', () => {
-        renderOnboardingWithFirstStepDone([makeVenue('v1', 'Club A')]);
-
-        expect(mockUseEnsureOwnerUserDoc).toHaveBeenCalledWith(mockUser);
-        expect(mockEnsureOwnerUserDoc).toHaveBeenCalledTimes(1);
     });
 
     // ── Completion watcher ──

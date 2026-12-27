@@ -33,7 +33,7 @@ The authoritative data model reference is `docs/architecture/firestore-data-mode
 
 | Collection    | Key Fields                                                                                                                                                                                                          |
 |---------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| organizations | `id`, `name`, `type` (VenueType), `ownerId`, `createdAt`, `updatedAt`                                                                                                                                               |
+| organizations | See [the data model](../architecture/firestore-data-model.md#21--organization-as-top-level-tenant) |
 | venues        | `id`, `organizationId`, `name`, `type` (VenueType), `address`, `ownerId`, `createdAt`, `updatedAt`                                                                                                                  |
 | tables        | `id`, `venueId`, `floorMapId` (nullable), `label`, `capacity`, `shape` (TableShape), `status` (TableStatus), `currentReservationId` (nullable), `positionX/Y`, `width/height`, `rotation`, `createdAt`, `updatedAt` |
 | floorMaps    | `id`, `venueId`, `organizationId`, `name`, `activeMap`, `canvasWidth`, `canvasHeight`, `gridStep`, `createdAt`, `updatedAt`                                                                                         |
@@ -54,9 +54,10 @@ All service functions are in `src/services/` and share:
 | Function                       | Returns                | Notes                            |
 |--------------------------------|------------------------|----------------------------------|
 | `getOrganization(id)`          | `Organization \| null` | Doc ID lookup                    |
-| `createOrganization(id, data)` | `void`                 | Manual ID via `setDoc`           |
 | `updateOrganization(id, data)` | `void`                 | Partial update, auto `updatedAt` |
 | `deleteOrganization(id)`       | `void`                 |                                  |
+| `getOrganizations()` / `watchOrganizations` | `Organization[]` | `super_admin` only     |
+| `activatePlan`, `declinePlan`, `extendTrial`, `pauseOrganization`, `resumeOrganization` | `void` | Used by Administration |
 
 ### `venues.ts`
 
@@ -116,8 +117,7 @@ Defined in `src/types/firestore.ts`:
 
 | Input Type                | For Collection | Key Fields                                                                                           |
 |---------------------------|----------------|------------------------------------------------------------------------------------------------------|
-| `CreateOrganizationInput` | organizations  | `name`, `type`, `ownerId`                                                                            |
-| `UpdateOrganizationInput` | organizations  | `name?`, `type?`                                                                                     |
+| `UpdateOrganizationInput` | organizations  | `name?`, `status?`, `trialDays?`, `plan?`, `requestedPlan?`, clearing `pausedAt` / `planRequestedAt` |
 | `CreateVenueInput`        | venues         | `organizationId`, `name`, `type`, `address`, `ownerId`                                               |
 | `UpdateVenueInput`        | venues         | `name?`, `type?`, `address?`                                                                         |
 | `CreateTableInput`        | tables         | `venueId`, `label`, `capacity`, `shape`, optional position/geometry                                  |

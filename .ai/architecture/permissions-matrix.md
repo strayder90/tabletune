@@ -44,8 +44,8 @@
   (organization-document branch only), `reservations`**. Every pre-existing tenant/owner predicate is preserved and
   ANDed on top, so a wide mask can never widen access across organizations. `super_admin` and `venue_owner` bypass.
   Legacy branches are deliberately unchanged: `floorMaps` `ownerId`-only documents, `users`
-  self-register / owner-bootstrap / self-update, `guestProfiles/*`, `roles/*`, `permissions/*`,
-  `organizations/*`, `activity_logs/*` — the last four remain gated on the coarse `users.role` allow-list, a
+  self-update, `guestProfiles/*`, `roles/*`, `permissions/*`,
+  `activity_logs/*` — these remain gated on the coarse `users.role` allow-list, a
   documented scope decision, not an oversight. `eventFloorMaps` create needs `events` CREATE, like the event it is saved
   with. **Deleting with contents (2026-12-25):** only the owner may delete `eventFloorMaps`, `reservationTableLocks`, and
   reservations without updating their table lock (`ownsOrganization`); team members keep the stricter rules.
@@ -61,7 +61,10 @@
   `''`, which matches no organization: only the own user document stays readable. Nobody changes their own `isActive`, and
   the owner an organization is named after is exempt. In the app `isAccountOff()` closes the gate and `VenueAccessGate`
   shows `AccountOffScreen`. Updates of `tables`, `events`, `floorMaps` and `guestProfiles` can't change `organizationId` or
-  `venueId` (`staysInPlace`), an organization keeps its `ownerId`, and only owners create a first venue.
+  `venueId` (`staysInPlace`), and a venue can't be created without a `users` doc.
+- **Accounts and organizations.** Nobody creates their own `users` doc or an organization; only `super_admin` creates
+  organizations. An owner may only rename, start the trial once, or request a plan. `super_admin` uses only
+  `/administration` (`AdministrationGuard`). Suite: `scripts/rules-tests/organizations-rules.test.mjs`.
 - **Phase 2 — in-app role-based UI gating is implemented (SHIPPED).** `usePermissionGate()`
   (`src/hooks/permissions.hooks.ts`) resolves the chain `selectUser(uid) → useUser(uid) → useRole(profile.roleId)` and
   exposes `{isReady, isBypass, can, hasCapability}`; the role document is server state cached under `['roles',

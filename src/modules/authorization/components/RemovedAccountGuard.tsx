@@ -9,20 +9,19 @@ import {useAppSelector} from '@redux/hooks';
 import {isTeamLogin} from '@utils/roleUtils';
 
 /**
- * Stops somebody whose account was deleted on the Staff page. Deleting removes the profile, but only a server could remove
- * the login too. Without this they would be taken for a new owner, who has no profile either, and be asked to set up a venue.
+ * Stops a login without a profile. A team member has none after being deleted on the Staff page, because only a server could
+ * remove the login too. Anybody else never got one: TableTune writes the profile of an owner when it approves the request.
  */
 function RemovedAccountGuard() {
     const user = useAppSelector(selectUser);
-    const isTeamMember = isTeamLogin(user?.email);
-    const {data: profile, isError, refetch} = useUser(isTeamMember ? user?.uid : undefined);
+    const {data: profile, isError, refetch} = useUser(user?.uid);
 
-    if (!isTeamMember || profile) {
+    if (profile) {
         return <Outlet />;
     }
 
     if (profile === null) {
-        return <AccountOffScreen isRemoved />;
+        return <AccountOffScreen reason={isTeamLogin(user?.email) ? 'removed' : 'notApproved'} />;
     }
 
     // Not the page itself: it reads the profile again as it opens, which would lead back here without end.

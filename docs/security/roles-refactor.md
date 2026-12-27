@@ -1,7 +1,8 @@
 # Roles & Permissions — Refactor & Deploy Runbook
 
 > **Update 2026-12-24:** owners can add custom roles again, and delete those that nobody has. Statements below that
-> custom roles can't be created, or that only `super_admin` deletes roles, describe the refactor and no longer apply; see
+> custom roles can't be created, that only `super_admin` deletes roles, or that owners create their own account or
+> organization, describe the refactor and no longer apply; see
 > [Roles & Permissions](../pages/permissions.md). `--purge-custom` now deletes roles that owners use.
 
 > **Status (2026-09-28)**: org-scoped roles + bitmask CRUD permissions refactor is complete in code — model,

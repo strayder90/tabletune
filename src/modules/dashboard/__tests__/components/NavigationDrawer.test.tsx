@@ -78,6 +78,23 @@ describe('NavigationDrawer', () => {
         expect(screen.getByText('Reservations')).toBeInTheDocument();
     });
 
+    test('the admin of TableTune sees only the Administration page', () => {
+        mockUsePermissionGate.mockReturnValue(createPermissionGate({isBypass: true, userRole: 'super_admin'}));
+        renderDrawer();
+
+        expect(screen.getByText('Requests')).toBeInTheDocument();
+        expect(screen.getByText('Customers')).toBeInTheDocument();
+        for (const name of ['Venues', 'Reservations', 'Settings', 'Contact Support']) expect(screen.queryByText(name)).not.toBeInTheDocument();
+    });
+
+    test('an owner does not see the Administration page of TableTune', () => {
+        mockUsePermissionGate.mockReturnValue(createPermissionGate({isBypass: true, userRole: 'venue_owner'}));
+        renderDrawer();
+
+        expect(screen.getByText('Venues')).toBeInTheDocument();
+        expect(screen.queryByText('Customers')).not.toBeInTheDocument();
+    });
+
     test('renders when open', () => {
         renderDrawer(true, vi.fn());
 

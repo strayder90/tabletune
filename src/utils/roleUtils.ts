@@ -18,6 +18,11 @@ export function isAccountOff(user: Pick<AppUser, 'id' | 'organizationId' | 'isAc
     return user?.isActive === false && !isMainOwner(user);
 }
 
+/** The one who runs TableTune. Such an account belongs to no organization and has only the Administration page. */
+export function isSuperAdmin(role: UserRole | undefined | null): boolean {
+    return role === 'super_admin';
+}
+
 /**
  * True for org-assigned team roles (manager / hostess / staff).
  *

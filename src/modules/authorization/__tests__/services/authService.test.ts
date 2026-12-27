@@ -8,15 +8,13 @@ import {
     logoutUser,
     mapFirebaseUserToAuthUser,
     reauthenticateUser,
-    registerUser,
     subscribeToAuthState,
     updateUserPassword,
 } from '@modules/authorization/services/authService';
-import type {MockedAuthModule, MockedFirestoreModule, MockedFirebaseInstance} from '@modules/authorization/__tests__/types';
+import type {MockedAuthModule, MockedFirebaseInstance} from '@modules/authorization/__tests__/types';
 
 const authModuleMocks: MockedAuthModule = vi.hoisted(
     (): MockedAuthModule => ({
-        createUserWithEmailAndPasswordMock: vi.fn(),
         signInWithEmailAndPasswordMock: vi.fn(),
     signOutMock: vi.fn(),
     onAuthStateChangedMock: vi.fn(),
@@ -26,23 +24,13 @@ const authModuleMocks: MockedAuthModule = vi.hoisted(
 })
 );
 
-const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(
-    (): MockedFirestoreModule => ({
-        docMock: vi.fn(),
-        setDocMock: vi.fn(),
-        serverTimestampMock: vi.fn(),
-    })
-);
-
 const firebaseInstanceMocks: MockedFirebaseInstance = vi.hoisted(
     (): MockedFirebaseInstance => ({
         authMock: {currentUser: null},
-        dbMock: {kind: 'db'},
     })
 );
 
 vi.mock('firebase/auth', () => ({
-    createUserWithEmailAndPassword: authModuleMocks.createUserWithEmailAndPasswordMock,
     signInWithEmailAndPassword: authModuleMocks.signInWithEmailAndPasswordMock,
     signOut: authModuleMocks.signOutMock,
     onAuthStateChanged: authModuleMocks.onAuthStateChangedMock,
@@ -51,65 +39,14 @@ vi.mock('firebase/auth', () => ({
     EmailAuthProvider: {credential: authModuleMocks.emailAuthProviderCredentialMock},
 }));
 
-vi.mock('firebase/firestore', () => ({
-    doc: firestoreModuleMocks.docMock,
-    setDoc: firestoreModuleMocks.setDocMock,
-    serverTimestamp: firestoreModuleMocks.serverTimestampMock,
-}));
-
 vi.mock('@/firebase/firebase', () => ({
     auth: firebaseInstanceMocks.authMock,
-    db: firebaseInstanceMocks.dbMock,
 }));
 
 describe('authService', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         firebaseInstanceMocks.authMock.currentUser = null;
-    });
-
-    test('registerUser creates auth user and firestore user document', async () => {
-        const fakeUser: User = {uid: 'uid-1', email: 'test@example.com'} as User;
-        const fakeCredential: UserCredential = {user: fakeUser} as UserCredential;
-
-        const timestampToken: symbol = Symbol('server-timestamp');
-        const docRef: {kind: string} = {kind: 'doc-ref'};
-
-        authModuleMocks.createUserWithEmailAndPasswordMock.mockResolvedValue(fakeCredential);
-        firestoreModuleMocks.serverTimestampMock.mockReturnValue(timestampToken);
-        firestoreModuleMocks.docMock.mockReturnValue(docRef);
-        firestoreModuleMocks.setDocMock.mockResolvedValue(undefined);
-
-        const result: User = await registerUser('test@example.com', 'Password123!');
-
-        expect(result).toBe(fakeUser);
-        expect(authModuleMocks.createUserWithEmailAndPasswordMock).toHaveBeenCalledWith(
-            firebaseInstanceMocks.authMock,
-            'test@example.com',
-            'Password123!'
-        );
-        expect(firestoreModuleMocks.docMock).toHaveBeenCalledWith(firebaseInstanceMocks.dbMock, 'users', 'uid-1');
-        expect(firestoreModuleMocks.setDocMock).toHaveBeenCalledWith(docRef, {
-            uid: 'uid-1',
-            email: 'test@example.com',
-            phoneNumber: null,
-            createdAt: timestampToken,
-        });
-    });
-
-    test('registerUser maps firebase errors to human-readable errors', async () => {
-        authModuleMocks.createUserWithEmailAndPasswordMock.mockRejectedValue({
-            code: 'auth/email-already-in-use',
-            message: 'firebase internal message',
-        });
-
-        await expect(registerUser('used@example.com', 'Password123!')).rejects.toEqual(
-            expect.objectContaining<Partial<AuthorizationServiceError>>({
-                name: 'AuthorizationServiceError',
-                code: 'auth/email-already-in-use',
-                message: 'This email is already registered. Please use another email or sign in.',
-            })
-        );
     });
 
     test('loginUser returns user credential on success', async () => {

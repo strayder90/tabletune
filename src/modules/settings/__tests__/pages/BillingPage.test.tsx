@@ -52,8 +52,8 @@ describe('BillingPage', () => {
     });
 
     test('shows when the trial ends', () => {
-        const trialEndsAt = new Date(Date.now() + 4.5 * 24 * 60 * 60 * 1000).toISOString();
-        mocks.useOrganization.mockReturnValue({data: {status: 'trial', trialEndsAt, createdAt: trialEndsAt}, isLoading: false, isError: false});
+        const trialStartedAt = new Date(Date.now() - 25.5 * 24 * 60 * 60 * 1000).toISOString();
+        mocks.useOrganization.mockReturnValue({data: {status: 'trial', trialStartedAt, trialDays: 30, createdAt: trialStartedAt}, isLoading: false, isError: false});
         renderPage();
 
         expect(screen.getByText(/5 days left/)).toBeInTheDocument();

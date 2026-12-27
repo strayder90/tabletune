@@ -47,7 +47,8 @@ service cloud.firestore {
     }
 
     function isSuperAdmin() {
-      return isAuthenticated() && getUserRole() == 'super_admin';
+      return isAuthenticated() && getUserRole() == 'super_admin'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isActive', true);
     }
 
     function roleIn(roles) {
@@ -71,10 +72,14 @@ service cloud.firestore {
       return account.get('isActive', true) || orgId == request.auth.uid ? orgId : '';
     }
 
-    // For what belongs to a person instead of an organization. A new owner has
-    // no user document yet.
+    // For what belongs to a person instead of an organization. A login without
+    // a user document gets nothing: anybody can make one.
     function isOwnAccountOn() {
-      return !exists(/databases/$(database)/documents/users/$(request.auth.uid)) || getUserOrgId() != '';
+      return getUserOrgId() != '';
+    }
+
+    function isShortText(value, maximum) {
+      return value is string && value.size() <= maximum && value.trim().size() > 0;
     }
 
     // Nobody moves a record to another organization or venue: it would leave
@@ -303,39 +308,12 @@ service cloud.firestore {
           || resource.data.organizationId == getUserOrgId()
         ));
 
-      // ── Create — P0/P1 FIXED (was: self-create could mint any role/org) ──
-      // Self-create is the register flow (users/{uid} = {uid, email, createdAt})
-      // OR the owner-bootstrap (single-owner org, orgId == auth.uid). The pivot
-      // fields role/organizationId/venueIds can NEVER be minted freely:
-      //  • plain registration docs carry NO pivot fields at all;
-      //  • the ONLY exceptions are the owner-bootstrap fields —
-      //    organizationId == auth.uid (the org the owner just created, id == uid)
-      //    AND role == 'venue_owner' (never super_admin), venueIds limited to [];
-      //  • org-mates are created by org admins with a real organizationId and a
-      //    role-enum value (never super_admin).
+      // ── Create ────────────────────────────────────────────────────────────
+      // Nobody creates their own document: a login alone, which anybody can
+      // make, belongs to no organization. TableTune (super_admin) writes the
+      // owner when it approves a request, and org admins add their org-mates
+      // with a role-enum value (never super_admin).
       allow create: if isSuperAdmin()
-        || (
-          isAuthenticated()
-          && userId == request.auth.uid
-          && request.resource.data.uid == userId
-          // venueIds can never be self-assigned at create (empty default ok)
-          && (
-            !request.resource.data.keys().hasAny(['venueIds'])
-            || request.resource.data.venueIds.size() == 0
-          )
-          && (
-            // plain registration identity doc — no pivot fields at all
-            (
-              !request.resource.data.keys().hasAny(['role', 'organizationId'])
-            )
-            // owner-bootstrap exception — owner doc for the single-owner org
-            // (orgId == auth.uid); role fixed to venue_owner, never super_admin
-            || (
-              request.resource.data.organizationId == request.auth.uid
-              && request.resource.data.role == 'venue_owner'
-            )
-          )
-        )
         || (
           // Org-admin staff management is now mask-gated on the `staff`
           // resource. The role-enum whitelist, the org match, the
@@ -418,22 +396,43 @@ service cloud.firestore {
     }
 
     // ── organizations ──────────────────────────────────────────────────────
+    function changedFields() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function isRenaming(changed, after) {
+      return changed.hasOnly(['name', 'updatedAt']) && changed.hasAny(['name']) && isShortText(after.name, 100);
+    }
+
+    // Once, and only now: a later start would be a longer trial.
+    function startsTrial(changed, before, after) {
+      return changed.hasOnly(['trialStartedAt', 'updatedAt'])
+        && before.status == 'trial'
+        && before.get('trialStartedAt', null) == null
+        && after.trialStartedAt == request.time;
+    }
+
+    function asksForPlan(changed, after) {
+      return changed.hasOnly(['requestedPlan', 'planRequestedAt', 'updatedAt'])
+        && after.requestedPlan in ['basic', 'pro', 'enterprise']
+        && after.planRequestedAt == request.time;
+    }
+
     match /organizations/{orgId} {
       allow read: if isSuperAdmin() || isOrgScope(orgId);
-      // Only your own: many organizations have no record yet, and whoever
-      // created it first would lock its real owner out of name and billing.
-      allow create: if isSuperAdmin()
-        || (
-          isAuthenticated()
-          && orgId == request.auth.uid
-          && request.resource.data.ownerId == request.auth.uid
-        );
+      // Made by TableTune when it approves a request. An owner decides nothing
+      // about access: no longer trial, no plan, no end to a pause.
+      allow create: if isSuperAdmin();
       allow update: if isSuperAdmin()
         || (
           isAuthenticated()
           && resource.data.ownerId == request.auth.uid
-          && request.resource.data.ownerId == resource.data.ownerId
           && isOrgScope(orgId)
+          && (
+            isRenaming(changedFields(), request.resource.data)
+            || startsTrial(changedFields(), resource.data, request.resource.data)
+            || asksForPlan(changedFields(), request.resource.data)
+          )
         );
       allow delete: if isSuperAdmin(); // super_admin only — admin cleanup via console
     }
@@ -443,14 +442,6 @@ service cloud.firestore {
       let ownerDoc = get(/databases/$(database)/documents/users/$(ownerId)).data;
       return ownerDoc.get('role', null) == 'venue_owner'
         && ownerDoc.get('organizationId', null) == getUserOrgId();
-    }
-
-    // Onboarding is for owners: a team member can't open an organization of
-    // their own next to the one they work for.
-    function isOwnerOrNewAccount() {
-      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        || (getUserOrgId() != ''
-          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'venue_owner') == 'venue_owner');
     }
 
     function isManagedVenue(venueId) {
@@ -472,26 +463,10 @@ service cloud.firestore {
           (resource.data.ownerId == request.auth.uid && isOwnAccountOn())
           || resource.data.organizationId == getUserOrgId()
         ));
-      // Create — ownerId must be the caller, the org must be either the
-      // caller's bootstrap org (organizationId == uid) or their own org.
-      //
-      // The owner-bootstrap exception is its OWN OR branch on purpose: the
-      // owner of a brand-new single-owner org has no users document yet, so
-      // can() (which reads users/<uid>.role) would hit a missing document,
-      // raise an evaluation error and deny the very first venue of every new
-      // organization. That branch is therefore left exactly as Phase 1 had it
-      // and the mask is only added to the org-scoped branch.
-      //
-      // Otherwise ownerId must be a venue_owner of the caller's organization: the
-      // owner adding another venue, or a team member with the CREATE bit adding
-      // one FOR the owner.
+      // Create — in the caller's own organization, and ownerId must be one of its
+      // venue_owners: the owner adding a venue, or a team member with the CREATE
+      // bit adding one FOR the owner.
       allow create: if isSuperAdmin()
-        || (
-          isAuthenticated()
-          && request.resource.data.ownerId == request.auth.uid
-          && request.resource.data.organizationId == request.auth.uid
-          && isOwnerOrNewAccount()
-        )
         || (
           isAuthenticated()
           && getUserOrgId() != null
@@ -929,10 +904,11 @@ service cloud.firestore {
     // ── permissions — global reference catalog ──────────────────────────────
     // Readable by every authenticated user (no PII). Create is the idempotent
     // seed path (`ensurePermissions` skips existing docs) — guarded by
-    // !exists so existing catalog entries can never be overwritten.
+    // !exists so existing catalog entries can never be overwritten, and limited
+    // to those who seed it: anybody can make a login, and every venue reads this.
     match /permissions/{permissionId} {
       allow read: if isAuthenticated();
-      allow create: if isAuthenticated()
+      allow create: if (isSuperAdmin() || (roleIn(['venue_owner', 'manager']) && getUserOrgId() != ''))
         && !exists(/databases/$(database)/documents/permissions/$(permissionId));
       allow update: if isSuperAdmin(); // global catalog — admin-only mutation
       allow delete: if isSuperAdmin(); // global catalog — admin-only mutation
@@ -971,13 +947,9 @@ service cloud.firestore {
     // ── registrationRequests — sign-up form of the public website ───────────
     // The only collection that somebody without an account can write to. A
     // visitor may add one complete, pending request and never see, change or
-    // remove any. A request gives no access: no account or organization follows
-    // from it. The limits match `registrationLimits` in the tabletune-website
+    // remove any. A request gives no access by itself: TableTune makes the account
+    // and the organization when it approves one. The limits match `registrationLimits` in the tabletune-website
     // repository (src/services/registration.ts).
-    function isShortText(value, maximum) {
-      return value is string && value.size() <= maximum && value.trim().size() > 0;
-    }
-
     match /registrationRequests/{requestId} {
       allow read, update, delete: if isSuperAdmin();
       allow create: if requestId.matches('^[0-9a-f-]{36}$')

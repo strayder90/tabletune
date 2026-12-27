@@ -6,7 +6,6 @@ import {completeStep} from '@redux/venue/VenueSlice';
 import {useCreateAssignedVenue, useCreateVenue, useUpdateVenue, useDeleteVenue} from '@/hooks/venues.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {isStaffRole} from '@utils/roleUtils';
-import {useEnsureOwnerUserDoc} from '@modules/venues/hooks/useEnsureOwnerUserDoc';
 import type {UseVenueCrudDialogsReturn} from '@modules/venues/types';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
 import type {CreateVenueInput, UpdateVenueInput, Venue, VenueType} from '@/types/firestore';
@@ -43,10 +42,6 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
     const {data: orgUsers} = useUsersByOrganization(memberOrgId);
     const owners = (orgUsers ?? []).filter(({role}) => role === 'venue_owner');
     const orgOwnerId = (owners.find(({id}) => id === memberOrgId) ?? owners[0])?.id;
-
-    // Owner user doc is bootstrapped through the shared, non-destructive guard
-    // (silent — no error surfaced to user).
-    const ensureOwnerUserDoc = useEnsureOwnerUserDoc(user);
 
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingVenue, setEditingVenue] = useState<Venue | undefined>(undefined);
@@ -107,15 +102,11 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
                 onSuccess: () => {
                     dispatch(completeStep(1));
                     handleCloseDialog();
-
-                    // Same guard as the page bootstrap: existing profiles are
-                    // never overwritten, unresolved reads defer the write.
-                    ensureOwnerUserDoc();
                 },
                 onError,
             });
         },
-        [user, memberOrgId, orgOwnerId, createVenue, createAssignedVenue, ensureOwnerUserDoc, handleCloseDialog, dispatch]
+        [user, memberOrgId, orgOwnerId, createVenue, createAssignedVenue, handleCloseDialog, dispatch]
     );
 
     const handleUpdateVenue = useCallback(

@@ -72,7 +72,7 @@ function StaffPage(): React.JSX.Element {
         refetchVenues,
     } = useActiveVenue();
     const {
-        data: users = [],
+        data: users,
         isLoading: usersLoading,
         isError: usersError,
     } = useUsersByOrganization(activeOrganizationId);
@@ -225,12 +225,15 @@ function StaffPage(): React.JSX.Element {
 
     const [errorDialog, setErrorDialog] = useState<{message: string} | null>(null);
 
-    // Redirect away if staffId doesn't match any user
+    // Redirect away if staffId doesn't match any user. Before the venue is known nothing loads yet, so `usersLoading` is
+    // false then too: only an answer tells that somebody doesn't exist.
+    const isUsersReadDone = users !== undefined || usersError;
+
     useEffect(() => {
-        if (isEditMode && !usersLoading && !editingStaff) {
+        if (isEditMode && isUsersReadDone && !editingStaff) {
             navigate('/admin/staff', {replace: true});
         }
-    }, [isEditMode, usersLoading, editingStaff, navigate]);
+    }, [isEditMode, isUsersReadDone, editingStaff, navigate]);
 
     // Redirect away from an add/edit URL the viewer has no bit for
     useEffect(() => {

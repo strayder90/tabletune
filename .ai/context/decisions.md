@@ -113,7 +113,8 @@ A `venue_owner` who already completed onboarding can click a "Add Venue" button 
 
 **Scope note**: The landing page, subscription management (trial/pricing/monthly billing), and payment integration are out of scope for this decision. They will be planned separately.
 
-**Status**: ✅ Resolved
+**Status**: Superseded. Owners do not sign themselves up: TableTune approves a registration request and creates the
+login, organization and owner profile. See `docs/pages/administration.md`.
 
 ## ADR-008: Events as a Firestore Collection
 
