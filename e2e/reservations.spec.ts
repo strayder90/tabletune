@@ -79,6 +79,7 @@ test('a table that its guests have left can be given to the next ones', async ({
     await form.getByRole('button', {name: 'Save'}).click();
     await expect(page.getByText('Reservation updated.')).toBeVisible();
     expect(await restaurant.stored('reservations')).toEqual([expect.objectContaining({status: 'completed', tableId: null})]);
+    await expect(page.getByText(/unavailable, or you do not have permission/)).toHaveCount(0);
     await openTheTable(page);
     await expect(page.getByRole('dialog', {name: 'New Reservation'})).toBeVisible();
 });
