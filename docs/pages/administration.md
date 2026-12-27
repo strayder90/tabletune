@@ -39,13 +39,17 @@ One entry per organization record, with search and status filters. An organizati
 
 | State | Meaning (`getOrganizationAccess()`) |
 |---|---|
-| Trial | 30 free days; they begin when `trialStartedAt` is set |
+| Trial | 30 free days; they begin when the owner opens the app for the first time |
 | Ended | The trial end has passed |
 | Active | Has a plan, no end date |
 | Paused | `pausedAt` is set; wins over the others |
 
-**Access is not enforced:** ended and paused organizations can still use the app. The app does not write
-`trialStartedAt` yet.
+**The start:** `useStartTrial()` in `RemovedAccountGuard` writes `trialStartedAt` once, only for the main owner
+(`isMainOwner()`), and not while the organization is paused or on a plan. If it fails, the next visit tries again.
+**The owner sees** the days left in the [sidebar](navigation-drawer.md), and in the last 7 days
+(`TRIAL_WARNING_DAYS`) also a warning on the [Overview](dashboard.md). The team sees neither.
+
+**Access is not enforced:** ended and paused organizations can still use the app.
 
 Actions: **Activate plan**, **Extend trial** (adds days; an ended trial continues from today), **Pause** / **Turn on**,
 **Decline plan**, and **Send password email again** (only before the trial has started).

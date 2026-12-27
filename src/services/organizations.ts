@@ -48,6 +48,15 @@ export async function updateOrganization(orgId: string, data: UpdateOrganization
     }
 }
 
+/** The free days begin now. The rules allow this only to the main owner, and only once. */
+export async function startTrial(orgId: string): Promise<void> {
+    try {
+        await updateDoc(orgDocRef(orgId), {trialStartedAt: serverTimestamp(), updatedAt: serverTimestamp()});
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to start the trial of organization ${orgId}`);
+    }
+}
+
 /** Gives full access without an end date. Answers a waiting request, and turns a paused organization on again. */
 export async function activatePlan(orgId: string, plan: PlanId): Promise<void> {
     await updateOrganization(orgId, {status: 'active', plan, requestedPlan: null, planRequestedAt: null, pausedAt: null});

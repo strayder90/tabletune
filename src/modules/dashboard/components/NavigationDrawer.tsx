@@ -35,6 +35,7 @@ import SupportAgentOutlined from '@mui/icons-material/SupportAgentOutlined';
 import TableRestaurantIcon from '@mui/icons-material/TableRestaurant';
 
 import LanguageSelect from '@modules/dashboard/components/LanguageSelect';
+import TrialStatus from '@modules/dashboard/components/TrialStatus';
 import {DrawerFooterBox, DrawerHeaderBox, DrawerSection, DrawerSectionHeader} from '@modules/dashboard/styles/NavigationDrawer.styles';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -345,6 +346,7 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
             </Box>
 
             <DrawerFooterBox>
+                <TrialStatus />
                 <Stack direction='row' sx={{alignItems: 'center', justifyContent: 'space-between', gap: 1.5}}>
                 <LanguageSelect key={user?.uid} userId={user?.uid} />
                 <Button variant='contained' size='small' startIcon={<LogoutRounded />}

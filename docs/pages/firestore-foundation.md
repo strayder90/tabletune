@@ -57,6 +57,7 @@ All service functions are in `src/services/` and share:
 | `updateOrganization(id, data)` | `void`                 | Partial update, auto `updatedAt` |
 | `deleteOrganization(id)`       | `void`                 |                                  |
 | `getOrganizations()` / `watchOrganizations` | `Organization[]` | `super_admin` only     |
+| `startTrial(id)`               | `void`                 | Main owner only, once; called by `useStartTrial()` |
 | `activatePlan`, `declinePlan`, `extendTrial`, `pauseOrganization`, `resumeOrganization` | `void` | Used by Administration |
 
 ### `venues.ts`

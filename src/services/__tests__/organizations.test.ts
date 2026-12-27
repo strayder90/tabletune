@@ -6,6 +6,7 @@ import {
     extendTrial,
     pauseOrganization,
     resumeOrganization,
+    startTrial,
     updateOrganization,
     deleteOrganization,
 } from '@/services/organizations';
@@ -144,6 +145,17 @@ describe('organizations service', () => {
 
             await expect(updateOrganization(orgId, {name: 'Test'})).rejects.toThrow(FirestoreServiceError);
         });
+    });
+
+    // The rules refuse any other field, and any other time than now.
+    test('startTrial writes the start and nothing else', async () => {
+        firestoreModuleMocks.docMock.mockReturnValue(docRef);
+        firestoreModuleMocks.serverTimestampMock.mockReturnValue('now');
+        firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+        await startTrial(orgId);
+
+        expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {trialStartedAt: 'now', updatedAt: 'now'});
     });
 
     describe('changes by the admin', () => {

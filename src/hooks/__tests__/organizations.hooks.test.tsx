@@ -2,17 +2,23 @@ import {renderHook, waitFor} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {createTestContext, createWrapper} from '@/hooks/__tests__/testUtils';
-import {useOrganization, useTeamLoginDomain} from '@/hooks/organizations.hooks';
+import {useOrganization, useStartTrial, useTeamLoginDomain, useTrialDaysLeft} from '@/hooks/organizations.hooks';
 import {FirestoreServiceError} from '@/services/errors';
-import type {Organization} from '@/types/firestore';
+import type {AppUser, Organization} from '@/types/firestore';
 
 const organizationServiceMocks = vi.hoisted(() => ({
     getOrganizationMock: vi.fn(),
+    startTrialMock: vi.fn(),
+    getUserMock: vi.fn(),
 }));
 
 vi.mock('@/services/organizations', () => ({
     getOrganization: organizationServiceMocks.getOrganizationMock,
+    startTrial: organizationServiceMocks.startTrialMock,
 }));
+
+vi.mock('@/services/users', () => ({getUser: organizationServiceMocks.getUserMock}));
+vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'owner-1'})}));
 
 const mockOrganization: Organization = {
     id: 'org-1',
@@ -126,5 +132,104 @@ describe('useTeamLoginDomain', () => {
         const {result} = renderHook(() => useTeamLoginDomain('org-1'), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current).toEqual({loginDomain: undefined, loginDomainError: true}));
+    });
+});
+
+const owner = {id: 'owner-1', role: 'venue_owner', organizationId: 'owner-1'} as AppUser;
+const waiting: Organization = {...mockOrganization, id: 'owner-1', status: 'trial', trialStartedAt: null};
+
+describe('useStartTrial', () => {
+    beforeEach(() => {
+        vi.resetAllMocks();
+    });
+
+    test('begins the free days at the first visit of the owner, and shows them at once', async () => {
+        const started = {...waiting, trialStartedAt: new Date().toISOString()};
+
+        organizationServiceMocks.getOrganizationMock.mockResolvedValueOnce(waiting).mockResolvedValue(started);
+        organizationServiceMocks.startTrialMock.mockResolvedValue(undefined);
+        const {result} = renderHook(() => {
+            useStartTrial(owner);
+
+            return useOrganization('owner-1').data;
+        }, {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current).toEqual(started));
+        expect(organizationServiceMocks.startTrialMock).toHaveBeenCalledTimes(1);
+        expect(organizationServiceMocks.startTrialMock.mock.calls[0]![0]).toBe('owner-1');
+    });
+
+    test('tries only once per visit when the start is refused', async () => {
+        organizationServiceMocks.getOrganizationMock.mockResolvedValue(waiting);
+        organizationServiceMocks.startTrialMock.mockRejectedValue(new FirestoreServiceError('firestore/permission-denied', 'No'));
+        renderHook(() => useStartTrial(owner), {wrapper: createWrapper()});
+
+        // The second read is the one after the refusal.
+        await waitFor(() => expect(organizationServiceMocks.getOrganizationMock).toHaveBeenCalledTimes(2));
+        await new Promise((resolve) => { setTimeout(resolve, 50); });
+        expect(organizationServiceMocks.startTrialMock).toHaveBeenCalledTimes(1);
+    });
+
+    test.each([
+        ['the free days have begun', {...waiting, trialStartedAt: '2026-01-01T00:00:00.000Z'}],
+        ['a plan is active', {...waiting, status: 'active' as const}],
+        ['the organization is paused', {...waiting, pausedAt: '2026-01-01T00:00:00.000Z'}],
+        ['there is no record', null],
+    ])('starts nothing when %s', async (_why, organization) => {
+        organizationServiceMocks.getOrganizationMock.mockResolvedValue(organization);
+        const {result} = renderHook(() => {
+            useStartTrial(owner);
+
+            return useOrganization('owner-1');
+        }, {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(organizationServiceMocks.startTrialMock).not.toHaveBeenCalled();
+    });
+
+    // The rules would refuse them, and the free days belong to the first login of the owner.
+    test.each([
+        ['a team member', {...owner, id: 'mia', role: 'manager'} as AppUser],
+        ['a second owner', {...owner, id: 'co-owner'} as AppUser],
+        ['the admin of TableTune', {...owner, role: 'super_admin'} as AppUser],
+    ])('does not start for %s', async (_who, profile) => {
+        organizationServiceMocks.getOrganizationMock.mockResolvedValue(waiting);
+        const {result} = renderHook(() => {
+            useStartTrial(profile);
+
+            return useOrganization('owner-1');
+        }, {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(organizationServiceMocks.startTrialMock).not.toHaveBeenCalled();
+    });
+});
+
+describe('useTrialDaysLeft', () => {
+    const running = {...waiting, trialStartedAt: new Date().toISOString()};
+
+    beforeEach(() => {
+        vi.resetAllMocks();
+        organizationServiceMocks.getOrganizationMock.mockResolvedValue(running);
+    });
+
+    test('tells the owner how many free days are left', async () => {
+        organizationServiceMocks.getUserMock.mockResolvedValue(owner);
+        const {result} = renderHook(() => useTrialDaysLeft(), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current).toBe(30));
+    });
+
+    // Only the main owner can ask for a plan.
+    test.each([
+        ['a team member', {...owner, id: 'mia', role: 'manager'}],
+        ['a second owner', {...owner, id: 'co-owner'}],
+    ])('tells %s nothing', async (_who, profile) => {
+        organizationServiceMocks.getUserMock.mockResolvedValue(profile);
+        const {result} = renderHook(() => useTrialDaysLeft(), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(organizationServiceMocks.getUserMock).toHaveBeenCalled());
+        await new Promise((resolve) => { setTimeout(resolve, 50); });
+        expect(result.current).toBeNull();
     });
 });

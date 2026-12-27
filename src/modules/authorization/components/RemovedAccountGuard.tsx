@@ -3,6 +3,7 @@ import {Outlet} from 'react-router-dom';
 import ErrorState from '@modules/app/components/ErrorState';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import AccountOffScreen from '@modules/authorization/components/AccountOffScreen';
+import {useStartTrial} from '@/hooks/organizations.hooks';
 import {useUser} from '@/hooks/users.hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
@@ -15,6 +16,9 @@ import {isTeamLogin} from '@utils/teamLogin';
 function RemovedAccountGuard() {
     const user = useAppSelector(selectUser);
     const {data: profile, isError, refetch} = useUser(user?.uid);
+
+    // Every page of a signed-in person opens through here, so this is where a first login is noticed.
+    useStartTrial(profile);
 
     if (profile) {
         return <Outlet />;

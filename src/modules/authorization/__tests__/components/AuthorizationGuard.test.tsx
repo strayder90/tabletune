@@ -17,6 +17,7 @@ vi.mock('@redux/authentication/authenticationSelectors', () => ({
     selectUser: vi.fn(),
 }));
 
+vi.mock('@/hooks/organizations.hooks', () => ({useStartTrial: vi.fn()}));
 vi.mock('@/hooks/users.hooks', () => ({useUser: () => ({data: {id: 'u'}, isLoading: false})}));
 
 vi.mock('react-router-dom', async (importOriginal) => ({

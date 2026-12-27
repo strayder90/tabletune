@@ -11,6 +11,7 @@ import {PermissionAction} from '@/utils/permission';
 import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
 
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
+const mockUseTrialDaysLeft = vi.hoisted(() => vi.fn<() => number | null>(() => null));
 const mockUseDashboardActions = vi.hoisted(() => vi.fn());
 const mockUsePermissionGate = vi.hoisted(() => vi.fn());
 const mockUseReservationMode = vi.hoisted(() => vi.fn());
@@ -29,6 +30,8 @@ vi.mock('@modules/dashboard/hooks/useDashboardActions', () => ({
 }));
 
 vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: mockUseReservationMode}));
+
+vi.mock('@/hooks/organizations.hooks', () => ({useTrialDaysLeft: mockUseTrialDaysLeft}));
 
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: mockUsePermissionGate,
@@ -69,6 +72,23 @@ describe('NavigationDrawer', () => {
         // menu keep their meaning. Suites that assert hiding override this.
         mockUsePermissionGate.mockReturnValue(createPermissionGate());
         mockUseReservationMode.mockReturnValue({canOpenSchedule: true});
+    });
+
+    test.each([
+        [24, 'Free trial: 24 days left'],
+        [1, 'Free trial: 1 day left'],
+        [0, 'Free trial: ended'],
+    ])('tells the owner about the free trial with %i days to go', (days, text) => {
+        mockUseTrialDaysLeft.mockReturnValueOnce(days);
+        renderDrawer(true, vi.fn(), false);
+
+        expect(screen.getByRole('alert')).toHaveTextContent(text);
+    });
+
+    test('says nothing about a free trial when there is none', () => {
+        renderDrawer();
+
+        expect(screen.queryByText(/Free trial/)).not.toBeInTheDocument();
     });
 
     test('hides the schedule when neither an active event nor day-to-day operations are available', () => {

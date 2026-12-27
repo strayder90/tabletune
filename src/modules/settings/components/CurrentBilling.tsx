@@ -14,7 +14,7 @@ import {tintedTextSx} from '@modules/settings/styles/GradientPanel.styles';
 import type {CurrentBillingProps} from '@modules/settings/types';
 import {describeSubscription, PLAN_LIMITS} from '@modules/settings/utils/billing';
 import {formatDateMedium} from '@/utils/date-utils';
-import {daysLeft, getTrialEnd} from '@/utils/organizationAccess';
+import {countDays, getTrialDaysLeft, getTrialEnd} from '@/utils/organizationAccess';
 
 const rowIconSx = {fontSize: 24, color: 'primary.main'};
 
@@ -24,8 +24,8 @@ function CurrentBilling({organization, plan, usage}: CurrentBillingProps): React
     const subscription = describeSubscription(organization);
     const tone = palette[subscription.tone].main;
     const trialEnd = organization?.status === 'trial' ? getTrialEnd(organization) : null;
-    const trialDays = trialEnd ? daysLeft(trialEnd) : 0;
-    const trialNote = trialDays > 0 ? ` (${trialDays} ${trialDays === 1 ? 'day' : 'days'} left)` : '';
+    const trialDays = (organization && getTrialDaysLeft(organization)) ?? 0;
+    const trialNote = trialDays > 0 ? ` (${countDays(trialDays)} left)` : '';
 
     // The two columns of the wide layout; on small screens one follows the other.
     const details = [

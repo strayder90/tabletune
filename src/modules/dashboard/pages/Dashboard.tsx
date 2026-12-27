@@ -19,6 +19,7 @@ import LiveOperationsFeedHeader from '@modules/dashboard/components/LiveOperatio
 import LiveStatusCard from '@modules/dashboard/components/LiveStatusCard';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import RecentActivityCard from '@modules/dashboard/components/RecentActivityCard';
+import TrialEndingNotice from '@modules/dashboard/components/TrialEndingNotice';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
@@ -130,6 +131,7 @@ function Dashboard(): React.JSX.Element {
 
                 {/* Overview section — always visible (events/reservations have dedicated pages) */}
                 <Stack spacing={2.5}>
+                    <TrialEndingNotice />
                     {showsHeaderRow ? (
                         <Box data-testid='dashboard-header-row' sx={DASHBOARD_COLUMNS_SX}>
                             {/* Only an event has a second column here, for the feed heading. */}

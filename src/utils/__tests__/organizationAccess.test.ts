@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'vitest';
 
-import {daysLeft, extendedTrialDays, getOrganizationAccess, getTrialEnd} from '@/utils/organizationAccess';
+import {daysLeft, extendedTrialDays, getOrganizationAccess, getTrialDaysLeft, getTrialEnd} from '@/utils/organizationAccess';
 
 const NOW = new Date();
 const inDays = (days: number) => new Date(NOW.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
@@ -23,6 +23,30 @@ describe('daysLeft', () => {
         expect(daysLeft(inDays(2.2), NOW)).toBe(3);
         expect(daysLeft(inDays(-2), NOW)).toBe(0);
     });
+});
+
+describe('getTrialDaysLeft', () => {
+    test.each([
+        ['has not begun', trial, null],
+        ['began just now', {...trial, trialStartedAt: NOW.toISOString()}, 30],
+        // Firebase sets the start, so on a device with a slow clock it lies ahead.
+        ['began on a clock that is ahead', {...trial, trialStartedAt: inDays(0.01)}, 30],
+        ['is on its last day', {...trial, trialStartedAt: inDays(-29.9)}, 1],
+        ['is over', {...trial, trialStartedAt: inDays(-31)}, 0],
+        ['was replaced by a plan', {...trial, status: 'active' as const, trialStartedAt: inDays(-5)}, null],
+        ['was paused', {...trial, trialStartedAt: inDays(-5), pausedAt: inDays(-1)}, null],
+    ])('for a trial that %s', (_name, organization, days) => {
+        expect(getTrialDaysLeft(organization, NOW)).toBe(days);
+    });
+});
+
+// Only a record that was written by hand can miss it. It must not take down the page of the owner, or the list of the admin.
+test('a trial without a length has the usual one', () => {
+    const {trialDays: _length, ...unknown} = {...trial, trialStartedAt: inDays(-10)};
+    const organization = unknown as typeof trial;
+
+    expect(getTrialDaysLeft(organization, NOW)).toBe(20);
+    expect(extendedTrialDays(organization, 7, NOW)).toBe(37);
 });
 
 describe('extendedTrialDays', () => {

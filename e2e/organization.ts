@@ -87,6 +87,10 @@ export interface Restaurant extends Account {
     today: string;
     /** What the database holds, read past the app and its security rules. */
     stored: (collection: OrganizationCollection | 'tables') => Promise<DocumentData[]>;
+    /** The record of the organization: its trial, plan and pause. */
+    organization: () => Promise<DocumentData | undefined>;
+    /** Puts the organization on a free trial with this many days to go. */
+    onTrial: (daysLeft: number) => Promise<void>;
     addMember: (options?: MemberOptions) => Promise<Account & {roleId: string}>;
     addVenue: (name: string, options?: {dayToDayBusiness?: boolean}) => Promise<{venueId: string; floorId: string; tableId: string}>;
     addTable: (label: string, options?: {capacity?: number; positionX?: number; positionY?: number}) => Promise<string>;
@@ -160,6 +164,14 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
         id: organizationId, email, password: PASSWORD, organizationId, slug: id, venueId, floorId, tableId, today, addVenue,
 
         stored: async (collection) => (collection === 'tables' ? await tables() : (await scoped(collection).get()).docs).map((doc) => ({id: doc.id, ...doc.data()})),
+
+        organization: async () => (await db.doc(`organizations/${organizationId}`).get()).data(),
+
+        // Half a day less, so that the number stays the same while the test runs.
+        onTrial: async (daysLeft) => {
+            await db.doc(`organizations/${organizationId}`).update({status: 'trial', plan: null, trialDays: 30,
+                trialStartedAt: Timestamp.fromMillis(Date.now() - (30.5 - daysLeft) * 24 * HOUR)});
+        },
 
         addMember: async ({firstName = 'Mia', lastName = 'Member', kind = 'staff', custom, venueIds: assigned = [venueId], isActive = true, hasOldLogin = false} = {}) => {
             const memberId = `member-${randomUUID()}`;

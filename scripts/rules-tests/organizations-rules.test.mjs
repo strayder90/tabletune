@@ -88,6 +88,7 @@ try {
 
     console.log('\nThe trial begins once, and only now');
     await deny(updateDoc(own, {trialStartedAt: Timestamp.fromMillis(Date.now() + 1000 * 60 * 60 * 24 * 365)}), 'a start in the future');
+    await deny(updateDoc(own, {trialStartedAt: Timestamp.fromMillis(Date.now() - 1000 * 60 * 60)}), 'a start in the past');
     await deny(updateDoc(own, {trialStartedAt: serverTimestamp(), trialDays: 365}), 'a start with a longer trial');
     await deny(updateDoc(doc(member, 'organizations', OWNER), {trialStartedAt: serverTimestamp()}), 'a team member starts it');
     await deny(updateDoc(doc(as('co-owner'), 'organizations', OWNER), {trialStartedAt: serverTimestamp()}), 'a second owner starts it');

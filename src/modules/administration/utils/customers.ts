@@ -1,7 +1,7 @@
 import {BILLING_PLANS} from '@modules/settings/constants/billingPlans';
 import type {Customer, CustomerAction} from '@modules/administration/types';
 import type {AppUser, Organization, PlanId} from '@/types/firestore';
-import {daysLeft, getOrganizationAccess, getTrialEnd} from '@/utils/organizationAccess';
+import {countDays, getOrganizationAccess, getTrialDaysLeft, getTrialEnd} from '@/utils/organizationAccess';
 import type {OrganizationAccess} from '@/utils/organizationAccess';
 
 const NOTHING = '—';
@@ -16,8 +16,6 @@ export function formatPlanPrice(id: PlanId): string {
     return `€${getPlan(id).monthlyPrice} / month`;
 }
 
-const countDays = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`;
-
 function describeAccess(organization: Organization, access: OrganizationAccess, now: Date): string {
     if (access === 'paused') return 'Paused by you';
 
@@ -27,7 +25,7 @@ function describeAccess(organization: Organization, access: OrganizationAccess, 
 
     if (!end) return 'Starts with the first login';
 
-    if (access === 'trial') return `${countDays(daysLeft(end, now))} left`;
+    if (access === 'trial') return `${countDays(getTrialDaysLeft(organization, now) ?? 0)} left`;
 
     const daysAgo = Math.floor((now.getTime() - new Date(end).getTime()) / (24 * 60 * 60 * 1000));
 
