@@ -10,6 +10,7 @@ interface ActionDialogProps {
     title: string;
     titleIcon?: ReactNode;
     confirmIcon?: ReactNode;
+    confirmVariant?: 'contained' | 'outlined';
     confirmLabel: string;
     busy: boolean;
     error: string | null;
@@ -19,7 +20,9 @@ interface ActionDialogProps {
 }
 
 /** Small window with a few fields or an explanation, and one main button. */
-function ActionDialog({open, title, titleIcon, confirmLabel, confirmIcon, busy, error, onClose, onConfirm, children}: ActionDialogProps) {
+function ActionDialog({
+    open, title, titleIcon, confirmLabel, confirmIcon, confirmVariant = 'contained', busy, error, onClose, onConfirm, children,
+}: ActionDialogProps) {
     return (
         <ConfirmDialogShell open={open} rounded title={title} titleIcon={titleIcon} submitting={busy} onClose={onClose}>
             <form
@@ -42,8 +45,8 @@ function ActionDialog({open, title, titleIcon, confirmLabel, confirmIcon, busy, 
                     <Button variant='outlined' disabled={busy} onClick={onClose} sx={{...formButtonSx, px: 2, color: 'text.primary', borderColor: 'borderLight'}}>
                         Cancel
                     </Button>
-                    <Button type='submit' variant='contained' disabled={busy} endIcon={confirmIcon}
-                        sx={{...formButtonSx, px: 2, ...(confirmIcon && formSubmitButtonSx)}}>
+                    <Button type='submit' variant={confirmVariant} disabled={busy} endIcon={confirmIcon}
+                        sx={{...formButtonSx, px: 2, ...(confirmVariant === 'contained' && confirmIcon && formSubmitButtonSx)}}>
                         {confirmLabel}
                     </Button>
                 </DialogActions>

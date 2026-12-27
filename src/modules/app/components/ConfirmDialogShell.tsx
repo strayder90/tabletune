@@ -29,10 +29,7 @@ function ConfirmDialogShell({open, title, titleIcon, submitting, onClose, childr
             sx={{
                 '& .MuiDialog-paper': {
                     ...(rounded && {borderRadius: '16px'}),
-                    ...(titleIcon && {
-                        m: 2, width: 'calc(100% - 32px)', maxWidth: 520,
-                        backgroundColor: 'background.default', backgroundImage: 'none', border: 1, borderColor: 'divider',
-                    }),
+                    ...(titleIcon && {m: 2, width: 'calc(100% - 32px)', maxWidth: 520, border: 1, borderColor: 'divider'}),
                 },
             }}
         >
