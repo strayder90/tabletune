@@ -98,7 +98,7 @@ stored, only a picked zone.
 - The arrow points right, and down while the list is open. `useListBelow` opens the list **below** the field and sizes it
   to end above the mobile bottom bar (drawn over menus) or the on-screen keyboard; the list scrolls inside. A field with
   little room below it moves up first. The list opens when the press **ends**: moving the field during a press would let
-  the release pick an option. Other forms keep the `FormField` default, which opens upwards.
+  the release pick an option. By default, `FormField` select menus open upwards.
 - The stored-only caption is `body2` text behind an info icon, in the normal reading order, 12px below the form inside the
   same wrapper; it is not a field or a divider row.
 - The success/error alert is followed by one action bar (`mt: 1.5`, `pt: 1.5`, `gap: 1`) without the divider that Account

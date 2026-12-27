@@ -3,11 +3,13 @@ import {Button, DialogActions, DialogContent, Stack} from '@mui/material';
 
 import ConfirmDialogShell from '@modules/app/components/ConfirmDialogShell';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
-import {formButtonSx} from '@utils/mui/formButtonSx';
+import {formButtonSx, formSubmitButtonSx} from '@utils/mui/formButtonSx';
 
 interface ActionDialogProps {
     open: boolean;
     title: string;
+    titleIcon?: ReactNode;
+    confirmIcon?: ReactNode;
     confirmLabel: string;
     busy: boolean;
     error: string | null;
@@ -17,9 +19,9 @@ interface ActionDialogProps {
 }
 
 /** Small window with a few fields or an explanation, and one main button. */
-function ActionDialog({open, title, confirmLabel, busy, error, onClose, onConfirm, children}: ActionDialogProps) {
+function ActionDialog({open, title, titleIcon, confirmLabel, confirmIcon, busy, error, onClose, onConfirm, children}: ActionDialogProps) {
     return (
-        <ConfirmDialogShell open={open} rounded title={title} submitting={busy} onClose={onClose}>
+        <ConfirmDialogShell open={open} rounded title={title} titleIcon={titleIcon} submitting={busy} onClose={onClose}>
             <form
                 noValidate
                 onSubmit={(event) => {
@@ -34,11 +36,16 @@ function ActionDialog({open, title, confirmLabel, busy, error, onClose, onConfir
                         {children}
                     </Stack>
                 </DialogContent>
-                <DialogActions sx={{px: 3, pb: 2.5, gap: 1}}>
+                <DialogActions sx={{px: 3, pb: 2.5, gap: 1, ...(confirmIcon && {
+                    pt: 2, flexWrap: 'wrap', '& .MuiButton-root': {m: 0, px: {xs: 1.5, sm: 3}}, gap: {xs: 1, sm: 2},
+                })}}>
                     <Button variant='outlined' disabled={busy} onClick={onClose} sx={{...formButtonSx, px: 2, color: 'text.primary', borderColor: 'borderLight'}}>
                         Cancel
                     </Button>
-                    <Button type='submit' variant='contained' disabled={busy} sx={{...formButtonSx, px: 2}}>{confirmLabel}</Button>
+                    <Button type='submit' variant='contained' disabled={busy} endIcon={confirmIcon}
+                        sx={{...formButtonSx, px: 2, ...(confirmIcon && formSubmitButtonSx)}}>
+                        {confirmLabel}
+                    </Button>
                 </DialogActions>
             </form>
         </ConfirmDialogShell>

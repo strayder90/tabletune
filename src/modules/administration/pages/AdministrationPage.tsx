@@ -75,6 +75,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     const [notice, setNotice] = useState<Notice>();
     const [declining, setDeclining] = useState<RegistrationRequest>();
     const [asked, setAsked] = useState<{customer: Customer; action: CustomerAction}>();
+    const [actionKey, setActionKey] = useState(0);
 
     const requests = useMemo(
         () => (requestsQuery.data ?? []).toSorted((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '')), [requestsQuery.data]
@@ -131,6 +132,8 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
         change.reset();
         // What went well before must not stand next to what may go wrong now.
         setNotice(undefined);
+        // useLastShown keeps the dialog mounted during exit. Start each new request with a fresh draft.
+        setActionKey(key => key + 1);
         setAsked({customer, action});
     };
 
@@ -211,7 +214,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
             {lastViewed && <CustomerDetailsDialog open={Boolean(viewed)} customer={lastViewed} onClose={closeRouteDialog} onAction={handleAction} />}
             {lastAsked && (
                 <CustomerActionDialog
-                    key={`${lastAsked.customer.organization.id} ${lastAsked.action}`}
+                    key={actionKey}
                     open={Boolean(asked)}
                     customer={lastAsked.customer}
                     action={lastAsked.action}
