@@ -93,7 +93,7 @@ Component/Page → project hook (useMutation) → typed service → Firestore SD
 ## Route System
 
 The canonical route and guard table is [Documentation Index → Routes](../index.md#routes). The guard order is
-`AuthorizationGuard` → `OnboardingGuard` / `DashboardGuard` → `PermissionGuard`; `PermissionGuard` deliberately renders
+`AuthorizationGuard` → `OrganizationLockGuard` → `OnboardingGuard` / `DashboardGuard` → `PermissionGuard`; `PermissionGuard` deliberately renders
 an inline "No access" state instead of redirecting. The route source of truth is `src/modules/routes.tsx`.
 
 ## Key Files

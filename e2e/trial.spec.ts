@@ -33,3 +33,98 @@ test('in the last week the owner is warned and led to the plans, and the team he
     await openMenu(theirs);
     await expect(theirs.getByText(/free trial/i)).toHaveCount(0);
 });
+
+test('after the trial the owner requests a plan, and the team works again as soon as it is turned on', async ({page, secondDevice: theirs, restaurant, admin}) => {
+    await restaurant.onTrial(-3);
+    const hostess = await restaurant.addMember({kind: 'hostess'});
+
+    await theirs.goto('/');
+    await submitLogin(theirs, hostess.email, hostess.password);
+    await expect(theirs.getByRole('heading', {name: 'The free trial has ended'})).toBeVisible();
+    await expect(theirs.getByText('Ask the owner of your venue')).toBeVisible();
+
+    await page.goto('/');
+    await submitLogin(page, restaurant.email, restaurant.password);
+    await expect(page.getByRole('heading', {name: 'Your free trial has ended'})).toBeVisible();
+    await page.goto('/operations/reservations');
+    await expect(page.getByRole('heading', {name: 'Your free trial has ended'})).toBeVisible();
+
+    await page.getByRole('button', {name: 'Choose Pro'}).click();
+    await page.getByRole('dialog', {name: 'Request Pro?'}).getByRole('button', {name: 'Send request'}).click();
+    await expect(page.getByText('We have your request for Pro')).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Pro requested'})).toBeDisabled();
+    expect(await restaurant.organization()).toMatchObject({status: 'trial', plan: null, requestedPlan: 'pro'});
+
+    await page.getByRole('link', {name: 'Account'}).click();
+    await expect(page.getByRole('heading', {name: 'Account', exact: true})).toBeVisible();
+    await page.goBack();
+    await page.getByRole('button', {name: 'Log Out'}).click();
+
+    await submitLogin(page, admin.email, admin.password);
+    await page.getByRole('button', {name: `Activate ${restaurant.groupName}`}).click();
+    await page.getByRole('dialog').getByRole('button', {name: 'Activate plan'}).click();
+
+    // Nobody reloads anything at the venue.
+    await expect(theirs.getByRole('heading', {name: 'Overview'})).toBeVisible();
+    await expect.poll(() => restaurant.organization()).toMatchObject({status: 'active', plan: 'pro', requestedPlan: null});
+});
+
+test('a pause stops a team in the middle of its work, and turning on again brings it back', async ({page, secondDevice: theirs, restaurant, admin}) => {
+    await signInMember(theirs, await restaurant.addMember({kind: 'hostess'}));
+    await expect(theirs.getByRole('heading', {name: 'Overview'})).toBeVisible();
+
+    await page.goto('/');
+    await submitLogin(page, admin.email, admin.password);
+    await page.waitForURL('**/administration/requests');
+    await page.getByRole('button', {name: 'Customers'}).click();
+    await page.getByPlaceholder('Search for organizations or owners').fill(restaurant.groupName);
+    await page.getByRole('row', {name: new RegExp(restaurant.groupName)}).click();
+    const details = page.getByRole('dialog', {name: restaurant.groupName});
+
+    await details.getByRole('button', {name: 'Pause'}).click();
+    await page.getByRole('dialog', {name: `Pause ${restaurant.groupName}?`}).getByRole('button', {name: 'Pause'}).click();
+    await expect(page.getByText(`${restaurant.groupName} is paused for the whole team.`)).toBeInViewport();
+    await expect(theirs.getByRole('heading', {name: 'TableTune is paused'})).toBeVisible();
+
+    await details.getByRole('button', {name: 'Turn on'}).click();
+    await page.getByRole('dialog', {name: `Turn on ${restaurant.groupName}?`}).getByRole('button', {name: 'Turn on'}).click();
+    await expect(theirs.getByRole('heading', {name: 'Overview'})).toBeVisible();
+});
+
+test('an owner who logs in long after the approval still gets the whole trial and the roles for the team', async ({page, newcomer}) => {
+    await newcomer.approvedDaysAgo(40);
+    await page.goto('/');
+    await submitLogin(page, newcomer.email, newcomer.password);
+    await page.waitForURL('**/onboarding');
+    await expect.poll(async () => (await newcomer.organization())?.trialStartedAt).not.toBeNull();
+    // The rules refuse them until the trial has begun.
+    await expect.poll(async () => (await newcomer.stored('roles')).length).toBe(3);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('the admin declines a plan and gives more days instead, and the owner is back in the app without a reload', async ({page, secondDevice: theirs, restaurant, admin}) => {
+    await restaurant.onTrial(-3);
+    await theirs.goto('/');
+    await submitLogin(theirs, restaurant.email, restaurant.password);
+    await theirs.getByRole('button', {name: 'Choose Pro'}).click();
+    await theirs.getByRole('dialog', {name: 'Request Pro?'}).getByRole('button', {name: 'Send request'}).click();
+    await expect(theirs.getByRole('button', {name: 'Pro requested'})).toBeVisible();
+
+    await page.goto('/');
+    await submitLogin(page, admin.email, admin.password);
+    await page.getByRole('button', {name: `Decline ${restaurant.groupName}`}).click();
+    await page.getByRole('dialog', {name: `Decline the plan of ${restaurant.groupName}?`}).getByRole('button', {name: 'Decline'}).click();
+    await expect(theirs.getByRole('button', {name: 'Choose Pro'})).toBeEnabled();
+    await expect(theirs.getByRole('heading', {name: 'Your free trial has ended'})).toBeVisible();
+
+    await page.getByRole('button', {name: 'Customers'}).click();
+    await page.getByPlaceholder('Search for organizations or owners').fill(restaurant.groupName);
+    await page.getByRole('row', {name: new RegExp(restaurant.groupName)}).click();
+    await page.getByRole('dialog', {name: restaurant.groupName}).getByRole('button', {name: 'Extend trial'}).click();
+    const extend = page.getByRole('dialog', {name: `Extend the trial of ${restaurant.groupName}?`});
+
+    await extend.getByLabel('Extra days').fill('5');
+    await extend.getByRole('button', {name: 'Extend trial'}).click();
+    // The day on which the trial had ended is given back too.
+    await expect(theirs.getByText('Your free trial ends in 6 days')).toBeVisible();
+});

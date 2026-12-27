@@ -72,6 +72,8 @@ try {
     await deny(setDoc(doc(owner, 'organizations/second'), organization(OWNER)), 'an owner makes a second organization');
 
     console.log('\nThe approved owner starts, and so do owners without a record');
+    await deny(setDoc(doc(as(NEW_OWNER), 'venues/too-early'), {ownerId: NEW_OWNER, organizationId: NEW_OWNER, name: 'First'}), 'an approved owner works before the trial has begun');
+    await allow(updateDoc(doc(as(NEW_OWNER), 'organizations', NEW_OWNER), {trialStartedAt: serverTimestamp(), updatedAt: serverTimestamp()}), 'an approved owner starts the trial');
     for (const [uid, label] of [[NEW_OWNER, 'an approved owner'], [LEGACY, 'an owner without a record']]) {
         await allow(setDoc(doc(as(uid), 'venues', `venue-of-${uid}`), {ownerId: uid, organizationId: uid, name: 'First'}), `${label} creates a venue`);
     }

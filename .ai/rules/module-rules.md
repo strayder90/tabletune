@@ -114,6 +114,9 @@ Fifth sanctioned exception: **dialog-sharing between the `staff` and `venues` mo
 `@modules/settings/constants/billingPlans`, so plan names and prices have one home. It also uses
 `@modules/dashboard/hooks/useDrawer` (navigation). `settings` never imports `administration`.
 
+**Locked page from `settings`:** `routes.tsx` passes `OrganizationLockedPage` to `OrganizationLockGuard`, so `authorization` does
+not import `settings`.
+
 Sixth sanctioned exception: **venue-existence gating between the `authorization` and `venues` modules**:
 
 - `@modules/authorization/hooks/useOnboardingGate` imports the public `useVenuesQuery` hook from

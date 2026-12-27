@@ -369,6 +369,7 @@ createEventWithSnapshot() no longer batch-updates table documents.
 - The first answer still comes from a plain read, which has a time limit, a Retry and a way around a missing index.
 - A listener stays open for a minute after the last page that needs it, so going back and forth reads nothing again.
 - A refused listener falls back to the plain read and tries again every 30 seconds.
+- The own organization is live too, so that a plan or a pause reaches the whole team at once (since 2026-12-27).
 - Guests, users, roles, venues and analytics are not live: they rarely change during service.
 
 **Consequences**:

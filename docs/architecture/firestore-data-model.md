@@ -96,11 +96,11 @@ Auth handles passwords only. See also Part 4.1 — superseded.
     status: 'trial' | 'active';          // 'ended' and 'paused' are derived: getOrganizationAccess()
     ownerId: string;
     trialDays: number;                   // 30; extending adds days
-    trialStartedAt: Timestamp | null;    // owner may set it once, to request.time; the app does not write it yet
+    trialStartedAt: Timestamp | null;    // written once, at the first login of the owner
     pausedAt: Timestamp | null;
     plan: 'basic' | 'pro' | 'enterprise' | null;
     requestedPlan: 'basic' | 'pro' | 'enterprise' | null;
-    planRequestedAt: Timestamp | null;
+    planRequestedAt: Timestamp | null;   // both written by the owner, cleared by activating or declining
     requestedAt: Timestamp | null;       // when the website form was sent
     createdBy: string;
     createdAt: Timestamp;
@@ -108,7 +108,8 @@ Auth handles passwords only. See also Part 4.1 — superseded.
 }
 ```
 
-Access is not enforced yet.
+After the trial and during a pause every write of the organization is refused:
+[Lock](../pages/administration.md#lock).
 
 ---
 
@@ -735,6 +736,8 @@ implementation of each phase.
 3. **Server-side enforcement** — Security rules are the authoritative enforcement layer. Frontend UI hiding/showing
    actions is a UX convenience, not a security measure.
 4. **Append-only enforcement** — `activity_logs/` explicitly denies updates and deletes.
+
+Every write below also needs an organization that is not locked (`isOrgOpen()`).
 
 ### `organizations/`
 

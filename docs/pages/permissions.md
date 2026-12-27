@@ -422,11 +422,15 @@ field — it remains the coarse authorization pivot on `users.role`.
   [Administration](administration.md).
 - An owner may only rename their organization, start its trial once (`trialStartedAt == request.time`), or request a
   plan.
+- After the free trial and during a pause the rules refuse every write of the team (`isOrgOpen()`), whatever the role. See
+  [Lock](administration.md#lock).
+- `can()` includes that check. The reservation rules look the role up once (`rolePermissions()`) and check the lock
+  separately, to stay within 1000 evaluated expressions.
 
 ## Seed Behavior
 
 - Triggered by `useRoleSeed` (admin roles only: `venue_owner`/`manager`/`super_admin` — `SEEDABLE_ROLES`; uid-keyed
-  one-shot, retry on next mount on failure) on the first authenticated render — mounted both app-wide
+  one-shot, retry on next mount on failure; waits while the organization is locked) on the first authenticated render — mounted both app-wide
   (`RoleSeedBootstrap`) and on this page.
 - Order: `ensurePermissions` **before** `ensureOrgDefaultRoles` (roles reference permission ids).
 - The rules let only a `venue_owner`, a `manager` with an organization, or a `super_admin` add catalog docs.

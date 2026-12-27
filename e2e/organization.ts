@@ -78,6 +78,8 @@ interface BookingOptions {
 export interface Restaurant extends Account {
     /** The organization and its owner share one id, as in the app. */
     organizationId: string;
+    /** The name of the organization, as the admin of TableTune sees it. */
+    groupName: string;
     /** The short name in the logins of its team: maria@slug.org. */
     slug: string;
     venueId: string;
@@ -89,8 +91,10 @@ export interface Restaurant extends Account {
     stored: (collection: OrganizationCollection | 'tables') => Promise<DocumentData[]>;
     /** The record of the organization: its trial, plan and pause. */
     organization: () => Promise<DocumentData | undefined>;
-    /** Puts the organization on a free trial with this many days to go. */
+    /** Puts the organization on a free trial with this many days to go. Below zero it is over. */
     onTrial: (daysLeft: number) => Promise<void>;
+    /** Moves the approval into the past, for an owner who logs in late. */
+    approvedDaysAgo: (days: number) => Promise<void>;
     addMember: (options?: MemberOptions) => Promise<Account & {roleId: string}>;
     addVenue: (name: string, options?: {dayToDayBusiness?: boolean}) => Promise<{venueId: string; floorId: string; tableId: string}>;
     addTable: (label: string, options?: {capacity?: number; positionX?: number; positionY?: number}) => Promise<string>;
@@ -120,6 +124,8 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
     const today = wallClock(0).slice(0, 10);
     const serviceHours = Object.fromEntries(DAYS.map((day) => [day, [{opens: '08:00', closes: '23:00'}]]));
     const accounts = [organizationId];
+    /** Its own name, so that the admin finds it among the others. */
+    const groupName = `Test group ${id.slice(0, 8)}`;
 
     const addVenue: Restaurant['addVenue'] = async (name, {dayToDayBusiness = true} = {}) => {
         const [venueId, floorId, tableId] = ['venue', 'floor', 'table'].map((kind) => `${kind}-${randomUUID()}`) as [string, string, string];
@@ -141,7 +147,7 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
 
     const batch = db.batch();
 
-    batch.set(db.doc(`organizations/${organizationId}`), {name: 'Test group', slug: id, status: isNew ? 'trial' : 'active', ownerId: organizationId, trialDays: 30,
+    batch.set(db.doc(`organizations/${organizationId}`), {name: groupName, slug: id, status: isNew ? 'trial' : 'active', ownerId: organizationId, trialDays: 30,
         trialStartedAt: null, pausedAt: null, plan: isNew ? null : 'pro', requestedPlan: null, planRequestedAt: null, requestedAt: null,
         createdBy: organizationId, ...dates()});
     batch.set(db.doc(`users/${organizationId}`), {uid: organizationId, organizationId, firstName: 'Olga', lastName: 'Owner', email, phoneNumber: null,
@@ -161,7 +167,7 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
     const tables = async () => (await Promise.all((await venueIds()).map(async (venue) => (await db.collection('tables').where('venueId', '==', venue).get()).docs))).flat();
 
     return {
-        id: organizationId, email, password: PASSWORD, organizationId, slug: id, venueId, floorId, tableId, today, addVenue,
+        id: organizationId, email, password: PASSWORD, organizationId, groupName, slug: id, venueId, floorId, tableId, today, addVenue,
 
         stored: async (collection) => (collection === 'tables' ? await tables() : (await scoped(collection).get()).docs).map((doc) => ({id: doc.id, ...doc.data()})),
 
@@ -171,6 +177,10 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
         onTrial: async (daysLeft) => {
             await db.doc(`organizations/${organizationId}`).update({status: 'trial', plan: null, trialDays: 30,
                 trialStartedAt: Timestamp.fromMillis(Date.now() - (30.5 - daysLeft) * 24 * HOUR)});
+        },
+
+        approvedDaysAgo: async (days) => {
+            await db.doc(`organizations/${organizationId}`).update({createdAt: Timestamp.fromMillis(Date.now() - days * 24 * HOUR)});
         },
 
         addMember: async ({firstName = 'Mia', lastName = 'Member', kind = 'staff', custom, venueIds: assigned = [venueId], isActive = true, hasOldLogin = false} = {}) => {

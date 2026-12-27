@@ -2,7 +2,7 @@
 import {readFile} from 'node:fs/promises';
 import {afterAll, beforeAll, beforeEach, describe, expect, test, vi} from 'vitest';
 import {initializeTestEnvironment, assertFails, type RulesTestEnvironment} from '@firebase/rules-unit-testing';
-import {deleteDoc, doc, getDoc, setDoc, Timestamp, updateDoc, type Firestore} from 'firebase/firestore';
+import {deleteDoc, doc, getDoc, serverTimestamp, setDoc, Timestamp, updateDoc, type Firestore} from 'firebase/firestore';
 
 import {writeReservationAtomically} from '@/services/reservation-transactions';
 import {getServiceReservations, getScheduleReservations} from '@/services/reservations';
@@ -32,6 +32,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
         await env.withSecurityRulesDisabled(async (context) => {
             const db = context.firestore();
             await setDoc(doc(db, 'users', 'owner'), {role: 'venue_owner', organizationId: 'org'});
+            await setDoc(doc(db, 'organizations', 'org'), {status: 'trial', trialDays: 30, trialStartedAt: serverTimestamp(), createdAt: serverTimestamp(), pausedAt: null});
             await setDoc(doc(db, 'venues', 'venue'), {organizationId: 'org', timeZone: 'UTC', active: true});
             await setDoc(doc(db, 'tables', 'table'), {venueId: 'venue', capacity: 4});
             await setDoc(doc(db, 'tables', 'other'), {venueId: 'venue', capacity: 4});

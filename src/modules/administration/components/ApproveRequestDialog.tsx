@@ -5,7 +5,7 @@ import AlternateEmailRounded from '@mui/icons-material/AlternateEmailRounded';
 import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
 
-import ActionDialog from '@modules/administration/components/ActionDialog';
+import ActionDialog from '@modules/app/components/ActionDialog';
 import {createApproveRequestSchema} from '@modules/administration/forms/approveRequestSchema';
 import type {ApproveRequestFormValues} from '@modules/administration/forms/approveRequestSchema';
 import AppBanner from '@modules/app/components/AppBanner';

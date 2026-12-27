@@ -12,9 +12,11 @@ const mockEnsurePermissions = vi.hoisted(() => vi.fn());
 const mockEnsureOrgDefaultRoles = vi.hoisted(() => vi.fn());
 const mockGetErrorMessage = vi.hoisted(() => vi.fn());
 const mockUseUser = vi.hoisted(() => vi.fn());
+const mockUseOrganizationLock = vi.hoisted(() => vi.fn());
 
 vi.mock('@redux/hooks', () => ({
-    useAppSelector: (selector: unknown) => mockUseAppSelector(selector),
+    // Below, every selector answers with its own name.
+    useAppSelector: (selector: () => string) => mockUseAppSelector(selector()),
 }));
 
 vi.mock('@redux/authentication/authenticationSelectors', () => ({
@@ -35,6 +37,8 @@ vi.mock('@/services/roles', () => ({
 vi.mock('@/hooks/users.hooks', () => ({
     useUser: (...args: unknown[]) => mockUseUser(...args),
 }));
+
+vi.mock('@/hooks/useOrganizationLock', () => ({useOrganizationLock: mockUseOrganizationLock}));
 
 vi.mock('@/modules/app/utils/errorMessages', () => ({
     getErrorMessage: (error: unknown) => mockGetErrorMessage(error),
@@ -65,6 +69,9 @@ function mockProfile(profile: Partial<AppUser> | null | undefined): void {
     mockUseUser.mockReturnValue({data: profile});
 }
 
+/** A seed begins a moment after the hook has rendered: looking earlier would find nothing in any case. */
+const settle = () => act(() => new Promise<void>((resolve) => { setTimeout(resolve, 20); }));
+
 describe('useRoleSeed', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -76,6 +83,7 @@ describe('useRoleSeed', () => {
             return null;
         });
         mockUseUser.mockReturnValue({data: undefined});
+        mockUseOrganizationLock.mockReturnValue(null);
     });
 
     test('seeds permissions before organization default roles with the PROFILE org id', async () => {
@@ -129,7 +137,7 @@ describe('useRoleSeed', () => {
 
         const {result} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
 
-        await act(async () => {});
+        await settle();
 
         expect(mockEnsurePermissions).not.toHaveBeenCalled();
         expect(mockEnsureOrgDefaultRoles).not.toHaveBeenCalled();
@@ -138,11 +146,12 @@ describe('useRoleSeed', () => {
         expect(result.current.seedError).toBeNull();
     });
 
-    test('does not seed when the profile doc is absent (null) but falls back to the uid org', () => {
+    test('does not seed when the profile doc is absent (null) but falls back to the uid org', async () => {
         mockAuthenticatedState({uid: 'user-1'});
         mockProfile(null);
 
         const {result} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
+        await settle();
 
         expect(mockEnsurePermissions).not.toHaveBeenCalled();
         expect(mockEnsureOrgDefaultRoles).not.toHaveBeenCalled();
@@ -161,18 +170,34 @@ describe('useRoleSeed', () => {
         expect(mockEnsurePermissions).not.toHaveBeenCalled();
     });
 
-    test('waits (orgId null, no seed) while the profile query is pending', () => {
+    test('waits (orgId null, no seed) while the profile query is pending', async () => {
         mockAuthenticatedState({uid: 'user-1'});
         mockProfile(undefined);
 
         const {result} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
+        await settle();
 
         expect(result.current.orgId).toBeNull();
         expect(mockEnsurePermissions).not.toHaveBeenCalled();
         expect(mockEnsureOrgDefaultRoles).not.toHaveBeenCalled();
     });
 
-    test('does not seed before auth is initialized', () => {
+    // The rules refuse it then. An owner who comes late would be left without the roles for the team.
+    test('waits while the organization is locked, and seeds once it is open', async () => {
+        mockAuthenticatedState({uid: 'user-1'});
+        mockProfile({organizationId: 'org-1', role: 'venue_owner'});
+        mockUseOrganizationLock.mockReturnValue('ended');
+        const {rerender} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
+
+        await settle();
+        expect(mockEnsurePermissions).not.toHaveBeenCalled();
+        mockUseOrganizationLock.mockReturnValue(null);
+        rerender();
+
+        await waitFor(() => expect(mockEnsureOrgDefaultRoles).toHaveBeenCalledWith('org-1', 'user-1'));
+    });
+
+    test('does not seed before auth is initialized', async () => {
         mockUseAppSelector.mockImplementation((selector: string) => {
             if (selector === 'auth-initialized') return false;
             if (selector === 'is-authenticated') return true;
@@ -181,12 +206,13 @@ describe('useRoleSeed', () => {
         mockProfile({organizationId: 'org-1', role: 'venue_owner'});
 
         renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
+        await settle();
 
         expect(mockEnsurePermissions).not.toHaveBeenCalled();
         expect(mockEnsureOrgDefaultRoles).not.toHaveBeenCalled();
     });
 
-    test('does not seed when the user is not authenticated', () => {
+    test('does not seed when the user is not authenticated', async () => {
         mockUseAppSelector.mockImplementation((selector: string) => {
             if (selector === 'auth-initialized') return true;
             if (selector === 'is-authenticated') return false;
@@ -195,14 +221,16 @@ describe('useRoleSeed', () => {
         mockProfile({organizationId: 'org-1', role: 'venue_owner'});
 
         renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
+        await settle();
 
         expect(mockEnsurePermissions).not.toHaveBeenCalled();
     });
 
-    test('does not seed when there is no user', () => {
+    test('does not seed when there is no user', async () => {
         mockProfile({organizationId: 'org-1', role: 'venue_owner'});
 
         renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
+        await settle();
 
         expect(mockEnsurePermissions).not.toHaveBeenCalled();
     });

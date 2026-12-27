@@ -1,18 +1,23 @@
-import {fireEvent, render, screen} from '@testing-library/react';
+import {fireEvent, render, screen, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {ThemeProvider} from '@utils/mui';
 import BillingPage from '@modules/settings/pages/BillingPage';
+import type {Organization} from '@/types/firestore';
 
-const mocks = vi.hoisted(() => ({useOrganization: vi.fn(), refetch: vi.fn()}));
+const mocks = vi.hoisted(() => ({useOrganization: vi.fn(), useOwnedOrganization: vi.fn(), requestPlan: vi.fn(), refetch: vi.fn()}));
 
 vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'owner-1'})}));
 vi.mock('@/hooks/users.hooks', () => ({
     useUser: () => ({data: {organizationId: 'org-1'}, isLoading: false, isError: false, refetch: vi.fn()}),
     useUsersByOrganization: () => ({data: [{id: 'a'}, {id: 'b'}, {id: 'c'}]}),
 }));
-vi.mock('@/hooks/organizations.hooks', () => ({useOrganization: mocks.useOrganization}));
+vi.mock('@/hooks/organizations.hooks', () => ({
+    useOrganization: mocks.useOrganization,
+    useOwnedOrganization: mocks.useOwnedOrganization,
+    useRequestPlan: () => ({mutate: mocks.requestPlan, isPending: false, error: null, reset: vi.fn()}),
+}));
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => ({venues: [{id: 'v1', organizationId: 'org-1'}, {id: 'v2', organizationId: 'org-1'}], venuesResolved: true}),
 }));
@@ -23,8 +28,19 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({default: () => 
 
 const renderPage = () => render(<ThemeProvider><MemoryRouter><BillingPage /></MemoryRouter></ThemeProvider>);
 
+/** Puts the organization of the main owner, or of a second one, in this state. */
+function given(changes: Partial<Organization>, {isMainOwner = true} = {}) {
+    const organization = {id: 'org-1', status: 'trial', trialDays: 30, trialStartedAt: new Date().toISOString(), createdAt: new Date().toISOString(),
+        pausedAt: null, plan: null, requestedPlan: null, planRequestedAt: null, ...changes};
+
+    mocks.useOrganization.mockReturnValue({data: organization, isLoading: false, isError: false, refetch: mocks.refetch});
+    mocks.useOwnedOrganization.mockReturnValue(isMainOwner ? organization : undefined);
+}
+
 describe('BillingPage', () => {
     beforeEach(() => {
+        vi.clearAllMocks();
+        mocks.useOwnedOrganization.mockReturnValue(undefined);
         mocks.useOrganization.mockReturnValue({data: null, isLoading: false, isError: false, refetch: mocks.refetch});
     });
 
@@ -43,11 +59,52 @@ describe('BillingPage', () => {
         expect(screen.getByRole('button', {name: 'Enterprise selected', pressed: true})).toBeInTheDocument();
     });
 
-    test('says that nothing is charged while PayPal is not connected, and offers an email', () => {
+    test('sends the request for the chosen plan only after the owner has confirmed it', () => {
+        given({});
         renderPage();
-        fireEvent.click(screen.getByRole('button', {name: 'Subscribe with PayPal'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Choose Pro'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Request Pro'}));
+        const dialog = screen.getByRole('dialog');
 
-        expect(screen.getByText(/nothing was charged/)).toBeInTheDocument();
+        expect(within(dialog).getByText('Pro · €139 per month')).toBeInTheDocument();
+        expect(within(dialog).getByText(/Nothing is charged now/)).toBeInTheDocument();
+        expect(mocks.requestPlan).not.toHaveBeenCalled();
+
+        fireEvent.click(within(dialog).getByRole('button', {name: 'Send request'}));
+        expect(mocks.requestPlan).toHaveBeenCalledWith({organizationId: 'org-1', plan: 'pro'}, expect.anything());
+    });
+
+    test('shows a request that waits, and lets the owner change it', () => {
+        given({requestedPlan: 'pro', planRequestedAt: new Date().toISOString()});
+        renderPage();
+
+        expect(screen.getByText('We have your request for Pro')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Request Pro'})).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Choose Basic'}));
+        expect(screen.getByRole('button', {name: 'Request Basic'})).toBeInTheDocument();
+    });
+
+    test('does not offer the plan that is already on', () => {
+        given({status: 'active', plan: 'enterprise'});
+        renderPage();
+
+        expect(screen.getByText('Your plan')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Request Enterprise'})).not.toBeInTheDocument();
+    });
+
+    // The rules accept a request only from the main owner.
+    test('tells a second owner who can request a plan', () => {
+        given({}, {isMainOwner: false});
+        renderPage();
+
+        expect(screen.getByText(/Only the owner who registered/)).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /^Request/})).not.toBeInTheDocument();
+    });
+
+    test('offers an email to an organization without a record', () => {
+        renderPage();
+
         expect(screen.getByRole('link', {name: 'Write to us'})).toHaveAttribute('href', expect.stringContaining('mailto:'));
     });
 

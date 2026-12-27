@@ -48,6 +48,7 @@ describe('AdministrationPage', () => {
         mocks.organizations.mockReturnValue(loaded([trial, active]));
         mocks.owners.mockReturnValue(loaded([makeOwner('Retro', 'Mila'), makeOwner('Skyline', 'Sara')]));
         mocks.approve.error = null;
+        mocks.change.error = null;
     });
 
     test('counts everything that waits for an answer', () => {
@@ -109,12 +110,77 @@ describe('AdministrationPage', () => {
         expect(mocks.decline.mutate).toHaveBeenCalledWith('r1', expect.anything());
     });
 
-    test('activates the plan that was asked for', async () => {
+    test('activates the plan that was asked for, and says so', async () => {
+        finish(mocks.change.mutate);
         open();
         fireEvent.click(screen.getByRole('button', {name: 'Activate Retro'}));
         fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Activate plan'}));
 
         expect(mocks.change.mutate).toHaveBeenCalledWith({organization: trial, change: {kind: 'activate', plan: 'pro'}}, expect.anything());
+        expect(await screen.findByText('Retro now has the Pro plan. The whole team has full access.')).toBeInTheDocument();
+    });
+
+    test('asks before it declines a plan', () => {
+        open();
+        fireEvent.click(screen.getByRole('button', {name: 'Decline Retro'}));
+        const dialog = within(screen.getByRole('dialog', {name: 'Decline the plan of Retro?'}));
+
+        expect(dialog.getByText(/^Pro is not activated/)).toBeInTheDocument();
+        expect(mocks.change.mutate).not.toHaveBeenCalled();
+        fireEvent.click(dialog.getByRole('button', {name: 'Decline'}));
+
+        expect(mocks.change.mutate).toHaveBeenCalledWith({organization: trial, change: {kind: 'declinePlan'}}, expect.anything());
+    });
+
+    test.each([
+        ['Pause', 'Pause Skyline?', active, 'pause', 'Skyline is paused for the whole team.'],
+        ['Turn on', 'Turn on Skyline?', {...active, pausedAt: daysAgo(1)}, 'resume', 'Skyline is turned on again.'],
+    ])('asks before "%s", changes that customer and says that it worked', async (button, title, organization, kind, message) => {
+        finish(mocks.change.mutate);
+        mocks.organizations.mockReturnValue(loaded([trial, organization]));
+        open('/administration/customers/Skyline/details');
+        fireEvent.click(screen.getByRole('button', {name: button}));
+        const dialog = within(screen.getByRole('dialog', {name: title}));
+
+        expect(mocks.change.mutate).not.toHaveBeenCalled();
+        fireEvent.click(dialog.getByRole('button', {name: button}));
+
+        expect(mocks.change.mutate).toHaveBeenCalledWith({organization, change: {kind}}, expect.anything());
+        expect(await screen.findByText(message)).toBeInTheDocument();
+    });
+
+    test('takes the last message away when the next change begins', async () => {
+        finish(mocks.change.mutate);
+        open('/administration/customers/Skyline/details');
+        fireEvent.click(screen.getByRole('button', {name: 'Pause'}));
+        fireEvent.click(within(screen.getByRole('dialog', {name: 'Pause Skyline?'})).getByRole('button', {name: 'Pause'}));
+        await screen.findByText('Skyline is paused for the whole team.');
+
+        fireEvent.click(await screen.findByRole('button', {name: 'Activate plan'}));
+        await waitFor(() => expect(screen.queryByText('Skyline is paused for the whole team.')).not.toBeInTheDocument());
+    });
+
+    test('keeps the window open with the reason when a change fails, and does not say that it worked', () => {
+        mocks.change.error = new Error('The database did not answer in time.');
+        open('/administration/customers/Skyline/details');
+        fireEvent.click(screen.getByRole('button', {name: 'Pause'}));
+        const dialog = within(screen.getByRole('dialog', {name: 'Pause Skyline?'}));
+
+        fireEvent.click(dialog.getByRole('button', {name: 'Pause'}));
+        expect(dialog.getByText('The database did not answer in time.')).toBeInTheDocument();
+        expect(screen.queryByText(/is paused/)).not.toBeInTheDocument();
+    });
+
+    test('sends the password email again to an owner who never logged in, and says so', async () => {
+        finish(mocks.change.mutate);
+        mocks.organizations.mockReturnValue(loaded([makeOrganization('Retro', {trialStartedAt: null})]));
+        open('/administration/customers');
+        fireEvent.click(screen.getByRole('button', {name: 'Actions for Retro'}));
+        fireEvent.click(screen.getByRole('menuitem', {name: /password email/i}));
+        fireEvent.click(within(await screen.findByRole('dialog', {name: 'Send the password email again?'})).getByRole('button', {name: 'Send email'}));
+
+        expect(mocks.change.mutate.mock.calls[0]![0]).toMatchObject({change: {kind: 'sendPasswordEmail', email: 'mila@example.com'}});
+        expect(await screen.findByText('The email to mila@example.com is on its way.')).toBeInTheDocument();
     });
 
     test('shows customers by status and finds them by their owner', () => {

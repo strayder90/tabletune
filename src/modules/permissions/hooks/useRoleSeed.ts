@@ -8,6 +8,7 @@ import {
     selectUser,
 } from '@redux/authentication/authenticationSelectors';
 import {roleKeys, permissionKeys} from '@/hooks/queryKeys';
+import {useOrganizationLock} from '@/hooks/useOrganizationLock';
 import {useUser} from '@/hooks/users.hooks';
 import {FirestoreServiceError} from '@/services/errors';
 import * as rolesService from '@/services/roles';
@@ -63,6 +64,8 @@ export function useRoleSeed(): UseRoleSeedResult {
     const [seedError, setSeedError] = useState<string | null>(null);
 
     const {data: profile} = useUser(user?.uid);
+    // The rules refuse every new role while the organization is locked, also before a late first login has started the trial.
+    const isLocked = useOrganizationLock() !== null;
 
     // Organization identity resolution:
     //   profile === undefined → query pending → wait (null, never uid fallback)
@@ -89,7 +92,7 @@ export function useRoleSeed(): UseRoleSeedResult {
     seedMutationRef.current = seedMutation;
 
     useEffect(() => {
-        if (!authInitialized || !isAuthenticated || !user?.uid || !orgId) {
+        if (!authInitialized || !isAuthenticated || !user?.uid || !orgId || isLocked) {
             return;
         }
 
@@ -119,7 +122,7 @@ export function useRoleSeed(): UseRoleSeedResult {
                 setSeedError(getErrorMessage(error));
             },
         });
-    }, [authInitialized, isAuthenticated, user, profile, orgId]);
+    }, [authInitialized, isAuthenticated, user, profile, orgId, isLocked]);
 
     return {
         isSeeding: seedMutation.isPending,

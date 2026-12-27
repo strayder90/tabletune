@@ -1,4 +1,4 @@
-import {isFirestoreServiceError, isPermissionDeniedError} from '@/services/errors';
+import {isConnectionError, isFirestoreServiceError, isPermissionDeniedError} from '@/services/errors';
 
 /**
  * Maps an unknown error to a user-friendly error message string.
@@ -11,6 +11,10 @@ export function getErrorMessage(error: unknown): string {
         // variant ('firestore/permission-denied') mean a rules denial.
         if (isPermissionDeniedError(error)) {
             return 'You do not have permission to perform this action.';
+        }
+
+        if (isConnectionError(error)) {
+            return 'The database did not answer. Check your connection and try again.';
         }
 
         switch (error.code) {

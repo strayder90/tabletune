@@ -5,7 +5,7 @@ import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/erro
 import {readFirstFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {deleteAuthAccount, sendPasswordEmail, signUpWithIdentityToolkit} from '@/services/identityToolkit';
 import {watchFormattedDocuments} from '@/services/liveReads';
-import {getDoc} from '@/services/timedReads';
+import {getDoc, withTimeLimit} from '@/services/timedReads';
 import {TRIAL_DAYS} from '@/utils/organizationAccess';
 import type {ApproveRequestInput, Organization, RegistrationRequest} from '@/types/firestore';
 
@@ -137,7 +137,7 @@ export async function approveRequest(request: RegistrationRequest, input: Approv
 
 export async function declineRequest(requestId: string): Promise<void> {
     try {
-        await updateDoc(doc(db, COLLECTION_NAME, requestId), {status: 'declined'});
+        await withTimeLimit(updateDoc(doc(db, COLLECTION_NAME, requestId), {status: 'declined'}));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, 'Failed to decline the request');
     }

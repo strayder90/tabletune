@@ -7,6 +7,11 @@ export type AdministrationTab = 'requests' | 'customers';
 /** What the admin can do with a customer. */
 export type CustomerAction = CustomerChange['kind'];
 
+export interface Notice {
+    severity: 'success' | 'warning';
+    text: string;
+}
+
 export interface Customer {
     organization: Organization;
     owner: AppUser | undefined;

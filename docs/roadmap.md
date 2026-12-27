@@ -112,7 +112,7 @@ Product details and limitations: [Analytics & Reports](pages/analytics-reports.m
 ## Accounts
 
 There is no self-service signup, by design: TableTune approves requests from the website
-([Administration](pages/administration.md)). The free trial starts at the owner's first login; its enforcement and plan requests by owners are not built.
+([Administration](pages/administration.md)). The free trial starts at the owner's first login, the app locks after it, and owners request a plan that TableTune activates. Online payment is not built.
 
 ---
 

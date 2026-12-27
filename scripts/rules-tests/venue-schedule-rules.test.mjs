@@ -326,6 +326,8 @@ async function main() {
     });
 
     await seed(async (fs) => {
+        // On a running trial, which costs a rule the most to check.
+        await fs.doc(`organizations/${ORG}`).set({status: 'trial', trialDays: 30, trialStartedAt: new Date(), createdAt: new Date(), pausedAt: null, ownerId: OWNER});
         await fs.doc(`users/${OWNER}`).set({uid: OWNER, role: 'venue_owner', organizationId: ORG, venueIds: []});
         await fs.doc(`venues/${VENUE}`).set({name: 'Assigned', ownerId: OWNER, organizationId: ORG});
         await fs.doc(`venues/${OTHER_VENUE}`).set({name: 'Unassigned', ownerId: OWNER, organizationId: ORG});

@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'vitest';
 
-import {daysLeft, extendedTrialDays, getOrganizationAccess, getTrialDaysLeft, getTrialEnd} from '@/utils/organizationAccess';
+import {daysLeft, extendedTrialDays, getOrganizationAccess, getOrganizationLock, getTrialDaysLeft, getTrialEnd} from '@/utils/organizationAccess';
 
 const NOW = new Date();
 const inDays = (days: number) => new Date(NOW.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
@@ -60,5 +60,59 @@ describe('extendedTrialDays', () => {
 
         expect(daysLeft(getTrialEnd({...ended, trialDays})!, NOW)).toBeGreaterThanOrEqual(7);
         expect(daysLeft(getTrialEnd({...ended, trialDays})!, NOW)).toBeLessThanOrEqual(8);
+    });
+});
+
+describe('getOrganizationLock', () => {
+    // Ends on 10 June 2026 at 20:00 in Greenwich, 22:00 in Belgrade.
+    const trial = {status: 'trial' as const, trialDays: 30, trialStartedAt: '2026-05-11T20:00:00.000Z', createdAt: '2026-05-01T08:00:00.000Z', pausedAt: null};
+    const lockAt = (now: string, changes = {}, timeZone = 'Europe/Belgrade') => getOrganizationLock({...trial, ...changes}, timeZone, new Date(now));
+
+    test('lets a night of work finish: locks at 06:00 at the venue, not at the end of the trial', () => {
+        expect(lockAt('2026-06-10T19:59:00Z')).toBeNull();
+        expect(lockAt('2026-06-10T23:30:00Z')).toBeNull();
+        expect(lockAt('2026-06-11T03:59:00Z')).toBeNull();
+        expect(lockAt('2026-06-11T04:00:00Z')).toBe('ended');
+    });
+
+    test('follows the clock of the venue, not of the device', () => {
+        expect(lockAt('2026-06-11T04:00:00Z', {}, 'America/New_York')).toBeNull();
+        expect(lockAt('2026-06-11T10:00:00Z', {}, 'America/New_York')).toBe('ended');
+    });
+
+    test('a trial that ends at night locks the same morning', () => {
+        const atNight = {trialStartedAt: '2026-05-12T01:00:00.000Z'};
+
+        expect(lockAt('2026-06-11T03:59:00Z', atNight)).toBeNull();
+        expect(lockAt('2026-06-11T04:00:00Z', atNight)).toBe('ended');
+    });
+
+    test('a pause counts at once, also for a customer with a plan', () => {
+        expect(lockAt('2026-05-12T12:00:00Z', {pausedAt: '2026-05-12T11:59:00.000Z'})).toBe('paused');
+        expect(lockAt('2026-05-12T12:00:00Z', {status: 'active', pausedAt: '2026-05-12T11:59:00.000Z'})).toBe('paused');
+    });
+
+    test('a plan has no end', () => {
+        expect(lockAt('2030-01-01T12:00:00Z', {status: 'active'})).toBeNull();
+    });
+
+    test('stays closed until the owner has started the trial, also right after the approval', () => {
+        expect(lockAt('2026-05-01T08:01:00Z', {trialStartedAt: null})).toBe('ended');
+    });
+
+    test('never locks a record from before the trial', () => {
+        expect(lockAt('2030-01-01T12:00:00Z', {status: undefined, trialStartedAt: undefined, pausedAt: undefined})).toBeNull();
+    });
+
+    // `isInUse()` in firestore.rules refuses writes from 26 hours after the last day. An app that is still open then would
+    // offer what the rules refuse. The dates cross both clock changes.
+    test.each(['Europe/Belgrade', 'America/New_York', 'Asia/Tokyo', 'Pacific/Auckland', 'Pacific/Honolulu', 'Asia/Kolkata'])('is never later than the rules: %s', (timeZone) => {
+        const HOUR = 60 * 60 * 1000;
+
+        for (let start = Date.UTC(2026, 0, 1); start < Date.UTC(2027, 0, 1); start += 53 * HOUR) {
+            const changes = {trialStartedAt: new Date(start).toISOString()};
+
+            expect(lockAt(new Date(start + (30 * 24 + 26) * HOUR).toISOString(), changes, timeZone)).toBe('ended');
+        }
     });
 });

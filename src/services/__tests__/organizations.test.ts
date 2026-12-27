@@ -3,14 +3,17 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {
     getOrganization,
     activatePlan,
+    declinePlan,
     extendTrial,
     pauseOrganization,
+    requestPlan,
     resumeOrganization,
     startTrial,
     updateOrganization,
     deleteOrganization,
 } from '@/services/organizations';
-import {FirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, READ_TIMEOUT_CODE} from '@/services/errors';
+import {READ_TIMEOUT_MS} from '@/services/timedReads';
 import type {Organization} from '@/types/firestore';
 import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
 
@@ -158,6 +161,35 @@ describe('organizations service', () => {
         expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {trialStartedAt: 'now', updatedAt: 'now'});
     });
 
+    // Without a connection Firestore never settles a write: the first login would wait on an empty page, and the admin in a window.
+    test.each([
+        ['startTrial', () => startTrial(orgId)],
+        ['activatePlan', () => activatePlan(orgId, 'pro')],
+        ['pauseOrganization', () => pauseOrganization(orgId)],
+    ])('%s gives up when the connection stays silent', async (_name, change) => {
+        vi.useFakeTimers();
+        firestoreModuleMocks.docMock.mockReturnValue(docRef);
+        firestoreModuleMocks.updateDocMock.mockReturnValue(new Promise(() => undefined));
+        const failure = change().catch((error: unknown) => error);
+
+        await vi.advanceTimersByTimeAsync(READ_TIMEOUT_MS);
+        vi.useRealTimers();
+
+        // A race, so that a write without a limit fails here at once.
+        expect(await Promise.race([failure, Promise.resolve('still waiting')])).toMatchObject({code: READ_TIMEOUT_CODE});
+    });
+
+    // The rules refuse any other field, so a request can never turn a plan on.
+    test('requestPlan writes the wish and nothing else', async () => {
+        firestoreModuleMocks.docMock.mockReturnValue(docRef);
+        firestoreModuleMocks.serverTimestampMock.mockReturnValue('now');
+        firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+        await requestPlan(orgId, 'pro');
+
+        expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {requestedPlan: 'pro', planRequestedAt: 'now', updatedAt: 'now'});
+    });
+
     describe('changes by the admin', () => {
         const written = () => firestoreModuleMocks.updateDocMock.mock.calls[0]![1];
 
@@ -171,6 +203,12 @@ describe('organizations service', () => {
             await activatePlan(orgId, 'pro');
 
             expect(written()).toEqual({status: 'active', plan: 'pro', requestedPlan: null, planRequestedAt: null, pausedAt: null, updatedAt: 'now'});
+        });
+
+        test('declining takes back only the request, so the trial or plan goes on', async () => {
+            await declinePlan(orgId);
+
+            expect(written()).toEqual({requestedPlan: null, planRequestedAt: null, updatedAt: 'now'});
         });
 
         test('a pause keeps the plan, so that turning on again brings it back', async () => {

@@ -45,6 +45,7 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 /                                   ← AuthorizationLayout (public)
   / (index)                         ← AuthorizationPage (login/register)
                                     ← AuthorizationGuard (protected, redirectTo='/')
+                                    ← OrganizationLockGuard (after the free trial or during a pause, in place of every page below)
                                       ← OnboardingGuard (pathless group — completed onboarding required)
   /venues                           ← VenuesPage
   /venues/add                       ← VenuesPage (create-venue dialog open)
@@ -179,7 +180,7 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 ## Nested Route Structure (logical)
 
 ```
-<AuthorizationGuard redirectTo='/'>
+<AuthorizationGuard redirectTo='/'>   (then <OrganizationLockGuard>, which wraps everything below)
   ├── <OnboardingGuard>                          ← pathless group; requires completed onboarding
   │   ├── /venues                                → VenuesPage
   │   ├── /venues/add                            → VenuesPage (create-venue dialog open)

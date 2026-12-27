@@ -8,11 +8,12 @@ import ApproveRequestDialog from '@modules/administration/components/ApproveRequ
 import CustomerActionDialog from '@modules/administration/components/CustomerActionDialog';
 import CustomerDetailsDialog from '@modules/administration/components/CustomerDetailsDialog';
 import CustomersPanel from '@modules/administration/components/CustomersPanel';
+import NoticeSnackbar from '@modules/administration/components/NoticeSnackbar';
 import RequestsPanel from '@modules/administration/components/RequestsPanel';
 import type {ApproveRequestFormValues} from '@modules/administration/forms/approveRequestSchema';
-import type {AdministrationTab, Customer, CustomerAction} from '@modules/administration/types';
+import type {AdministrationTab, Customer, CustomerAction, Notice} from '@modules/administration/types';
+import {describeChange} from '@modules/administration/utils/customerActions';
 import {getPlanRequests, toCustomers} from '@modules/administration/utils/customers';
-import AppBanner from '@modules/app/components/AppBanner';
 import ConfirmDialog from '@modules/app/components/ConfirmDialog';
 import ErrorState from '@modules/app/components/ErrorState';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
@@ -36,11 +37,6 @@ import {
 import type {CustomerChange} from '@/hooks/administration.hooks';
 import {useLastShown} from '@/hooks/useLastShown';
 import type {RegistrationRequest} from '@/types/firestore';
-
-interface Notice {
-    severity: 'success' | 'warning';
-    text: string;
-}
 
 function CountBadge({count}: {count: number}) {
     return (
@@ -76,7 +72,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     const decline = useDeclineRequest();
     const change = useChangeCustomer();
 
-    const [notice, setNotice] = useState<Notice | null>(null);
+    const [notice, setNotice] = useState<Notice>();
     const [declining, setDeclining] = useState<RegistrationRequest>();
     const [asked, setAsked] = useState<{customer: Customer; action: CustomerAction}>();
 
@@ -112,7 +108,12 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     const handleDecline = () => {
         if (!declining) return;
 
-        decline.mutate(declining.id, {onSuccess: () => setDeclining(undefined)});
+        decline.mutate(declining.id, {
+            onSuccess: () => {
+                setDeclining(undefined);
+                setNotice({severity: 'success', text: `The request of ${declining.organization} is declined.`});
+            },
+        });
     };
 
     const handleChange = (customerChange: CustomerChange) => {
@@ -121,14 +122,15 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
         change.mutate({organization: asked.customer.organization, change: customerChange}, {
             onSuccess: () => {
                 setAsked(undefined);
-
-                if (customerChange.kind === 'sendPasswordEmail') setNotice({severity: 'success', text: `The email to ${customerChange.email} is on its way.`});
+                setNotice({severity: 'success', text: describeChange(asked.customer.organization.name, customerChange)});
             },
         });
     };
 
     const handleAction = (customer: Customer, action: CustomerAction) => {
         change.reset();
+        // What went well before must not stand next to what may go wrong now.
+        setNotice(undefined);
         setAsked({customer, action});
     };
 
@@ -153,7 +155,6 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                 <ErrorState onRetry={() => { for (const {refetch} of queries) void refetch(); }} />
             ) : queries.some(({data}) => !data) ? <LoadingSpinner /> : (
                 <PageScrollArea withNavReserve={false} containerSx={{pt: 1, pb: 3}}>
-                    {notice && <AppBanner severity={notice.severity} onClose={() => setNotice(null)} sx={{mb: 2}}>{notice.text}</AppBanner>}
                     {tab === 'requests' ? (
                         <RequestsPanel
                             isPhone={isPhone}
@@ -161,10 +162,12 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                             planRequests={planRequests}
                             onApprove={({id}) => {
                                 approve.reset();
+                                setNotice(undefined);
                                 navigate(`/administration/requests/${id}/approve`);
                             }}
                             onDecline={(request) => {
                                 decline.reset();
+                                setNotice(undefined);
                                 setDeclining(request);
                             }}
                             onAction={handleAction}
@@ -179,6 +182,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                     )}
                 </PageScrollArea>
             )}
+            <NoticeSnackbar notice={notice} onClose={() => setNotice(undefined)} />
             {lastApproving && (
                 <ApproveRequestDialog
                     key={lastApproving.id}

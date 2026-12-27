@@ -1,10 +1,11 @@
 import {useEffect, useRef} from 'react';
-import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
-import type {UseQueryResult} from '@tanstack/react-query';
+import {useMutation, useQueryClient} from '@tanstack/react-query';
+import type {UseMutationResult, UseQueryResult} from '@tanstack/react-query';
 
-import {getOrganization, startTrial} from '@/services/organizations';
+import {getOrganization, requestPlan, startTrial, watchOrganization} from '@/services/organizations';
 import type {FirestoreServiceError} from '@/services/errors';
-import type {AppUser, Organization} from '@/types/firestore';
+import type {Organization, PlanId} from '@/types/firestore';
+import {useLiveQuery} from '@/hooks/liveQuery';
 import {organizationKeys} from '@/hooks/queryKeys';
 import {useUser} from '@/hooks/users.hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -14,7 +15,7 @@ import {isMainOwner} from '@/utils/roleUtils';
 import {getTeamLoginDomain} from '@/utils/teamLogin';
 
 /**
- * Fetches the organization document for the given id.
+ * Follows the organization document for the given id, so that a plan or a pause reaches the whole team at once.
  *
  * Returns `null` when the document does not exist — callers render the
  * fallback (never an error) for a missing organization document. Disabled when
@@ -24,9 +25,10 @@ import {getTeamLoginDomain} from '@/utils/teamLogin';
 export function useOrganization(
     organizationId: string | undefined | null
 ): UseQueryResult<Organization | null, FirestoreServiceError> {
-    return useQuery<Organization | null, FirestoreServiceError>({
+    return useLiveQuery<Organization | null>({
         queryKey: organizationKeys.detail(organizationId!),
-        queryFn: () => getOrganization(organizationId!),
+        read: () => getOrganization(organizationId!),
+        watch: (onValue, onError) => watchOrganization(organizationId!)(onValue, onError),
         enabled: Boolean(organizationId),
     });
 }
@@ -41,16 +43,25 @@ export function useTeamLoginDomain(organizationId: string | undefined | null): {
     };
 }
 
-/** Only the main owner starts the trial and asks for a plan, so nobody else hears about it. */
-function ownedOrganizationId(profile: AppUser | null | undefined): string | undefined {
-    return profile?.role === 'venue_owner' && isMainOwner(profile) ? profile.organizationId : undefined;
+/**
+ * The organization of the main owner, who alone starts the trial and asks for a plan. `undefined` for everybody else, and
+ * while it is not known.
+ */
+export function useOwnedOrganization(): Organization | null | undefined {
+    const user = useAppSelector(selectUser);
+    const {data: profile} = useUser(user?.uid);
+
+    return useOrganization(profile?.role === 'venue_owner' && isMainOwner(profile) ? profile.organizationId : undefined).data;
 }
 
-/** Begins the free days when the main owner opens the app for the first time. If that fails, the next visit tries again. */
-export function useStartTrial(profile: AppUser | null | undefined): void {
-    const {data: organization} = useOrganization(ownedOrganizationId(profile));
+/**
+ * Begins the free days when the main owner opens the app for the first time. If that fails, `retry` or the next visit tries
+ * again.
+ */
+export function useStartTrial(): {hasFailed: boolean; retry: () => void} {
+    const organization = useOwnedOrganization();
     const queryClient = useQueryClient();
-    const {mutate} = useMutation({
+    const {mutate, isError} = useMutation({
         mutationFn: startTrial,
         // Also after a refusal: another tab may have been faster.
         onSettled: (_data, _error, id) => queryClient.invalidateQueries({queryKey: organizationKeys.detail(id)}),
@@ -64,13 +75,27 @@ export function useStartTrial(profile: AppUser | null | undefined): void {
         triedFor.current = waitingId;
         mutate(waitingId);
     }, [waitingId, mutate]);
+
+    return {hasFailed: isError, retry: () => { if (waitingId) mutate(waitingId); }};
 }
 
 /** The free days left, for the main owner only. `null` for everybody else and when no trial is running. */
 export function useTrialDaysLeft(): number | null {
-    const user = useAppSelector(selectUser);
-    const {data: profile} = useUser(user?.uid);
-    const {data: organization} = useOrganization(ownedOrganizationId(profile));
+    const organization = useOwnedOrganization();
 
     return organization ? getTrialDaysLeft(organization) : null;
+}
+
+interface RequestPlanVariables {
+    organizationId: string;
+    plan: PlanId;
+}
+
+export function useRequestPlan(): UseMutationResult<void, FirestoreServiceError, RequestPlanVariables> {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: ({organizationId, plan}) => requestPlan(organizationId, plan),
+        onSuccess: (_data, {organizationId}) => queryClient.invalidateQueries({queryKey: organizationKeys.detail(organizationId)}),
+    });
 }

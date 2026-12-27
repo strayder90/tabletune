@@ -11,7 +11,7 @@ import type {PlanCardProps} from '@modules/settings/types';
 import {PLAN_LIMITS} from '@modules/settings/utils/billing';
 import {formButtonSx} from '@utils/mui/formButtonSx';
 
-function PlanCard({plan, selected, onSelect}: PlanCardProps): React.JSX.Element {
+function PlanCard({plan, selected, isRequested = false, onSelect}: PlanCardProps): React.JSX.Element {
     const accent = resolveAccent(plan.accentToken, useTheme());
 
     return (
@@ -58,7 +58,8 @@ function PlanCard({plan, selected, onSelect}: PlanCardProps): React.JSX.Element 
                     fullWidth
                     variant='outlined'
                     aria-pressed={selected}
-                    startIcon={selected ? <CheckRounded /> : undefined}
+                    disabled={isRequested}
+                    startIcon={selected || isRequested ? <CheckRounded /> : undefined}
                     onClick={onSelect}
                     sx={{
                         ...formButtonSx, color: 'text.primary', borderColor: alpha(accent, 0.6),
@@ -66,7 +67,7 @@ function PlanCard({plan, selected, onSelect}: PlanCardProps): React.JSX.Element 
                         '&:hover': {borderColor: accent, bgcolor: alpha(accent, 0.24)},
                     }}
                 >
-                    {selected ? `${plan.name} selected` : `Choose ${plan.name}`}
+                    {isRequested ? `${plan.name} requested` : selected ? `${plan.name} selected` : `Choose ${plan.name}`}
                 </Button>
             </CardFrame>
         </Box>

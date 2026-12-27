@@ -4,7 +4,7 @@ import {MenuItem, Typography} from '@mui/material';
 import EventRepeatOutlined from '@mui/icons-material/EventRepeatOutlined';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 
-import ActionDialog from '@modules/administration/components/ActionDialog';
+import ActionDialog from '@modules/app/components/ActionDialog';
 import {extendTrialSchema} from '@modules/administration/forms/extendTrialSchema';
 import type {ExtendTrialFormValues} from '@modules/administration/forms/extendTrialSchema';
 import type {Customer, CustomerAction} from '@modules/administration/types';

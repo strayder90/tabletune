@@ -1,0 +1,38 @@
+import type {ReactNode} from 'react';
+import {matchPath, Outlet, useLocation} from 'react-router-dom';
+
+import ErrorState from '@modules/app/components/ErrorState';
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import AccountOffScreen from '@modules/authorization/components/AccountOffScreen';
+import {useOwnedOrganization, useStartTrial} from '@/hooks/organizations.hooks';
+import {useOrganizationLock} from '@/hooks/useOrganizationLock';
+
+interface OrganizationLockGuardProps {
+    /** What the main owner sees in place of the app. Comes from `routes.tsx`, because it belongs to another module. */
+    ownerPage: ReactNode;
+}
+
+/** What the main owner can still open. Nothing here writes what the rules refuse. */
+const OWNER_PATHS = ['/admin/settings/pricing', '/admin/settings/billing', '/admin/settings/account', '/support'];
+
+/** Stops a whole organization after its free trial and during a pause. It opens again by itself, without a new login. */
+function OrganizationLockGuard({ownerPage}: OrganizationLockGuardProps) {
+    const {pathname} = useLocation();
+    const lock = useOrganizationLock();
+    const ownedOrganization = useOwnedOrganization();
+    // Every page of a signed-in person opens through here, so this is where a first login is noticed.
+    const {hasFailed, retry} = useStartTrial();
+
+    if (lock === 'loading') return <LoadingSpinner />;
+
+    if (!lock) return <Outlet />;
+
+    if (!ownedOrganization) return <AccountOffScreen reason={lock} />;
+
+    // Here for the first time: the free days begin now, and the rules let nothing be saved before that.
+    if (lock === 'ended' && !ownedOrganization.trialStartedAt) return hasFailed ? <ErrorState onRetry={retry} /> : <LoadingSpinner />;
+
+    return OWNER_PATHS.some((path) => matchPath(path, pathname)) ? <Outlet /> : ownerPage;
+}
+
+export default OrganizationLockGuard;

@@ -6,35 +6,30 @@ import PaymentSection from '@modules/settings/components/PaymentSection';
 import PlanCard from '@modules/settings/components/PlanCard';
 import SettingsPageLayout from '@modules/settings/components/SettingsPageLayout';
 import {BILLING_PLANS} from '@modules/settings/constants/billingPlans';
-import type {PlanUsage} from '@modules/settings/types';
+import {usePlanUsage} from '@modules/settings/hooks/usePlanUsage';
+import type {BillingPlan} from '@modules/settings/types';
+import {findPlan} from '@modules/settings/utils/billing';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
-import {useFloorMapCount} from '@/hooks/floorMaps.hooks';
-import {useOrganization} from '@/hooks/organizations.hooks';
-import {useActiveVenue} from '@/hooks/useActiveVenue';
-import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
+import {useOrganization, useOwnedOrganization} from '@/hooks/organizations.hooks';
+import {useUser} from '@/hooks/users.hooks';
 
 function BillingPage(): React.JSX.Element {
     const authUser = useAppSelector(selectUser);
     const profile = useUser(authUser?.uid);
     const organizationId = profile.data?.organizationId;
     const organization = useOrganization(organizationId);
-    const {data: users} = useUsersByOrganization(organizationId);
-    const {venues, venuesResolved} = useActiveVenue();
-    const floorPlans = useFloorMapCount(venuesResolved ? venues : undefined);
-    const [plan, setPlan] = useState(BILLING_PLANS[0]);
-
-    const usage: PlanUsage = {
-        venues: venuesResolved ? venues.length : undefined,
-        users: users?.length,
-        floorPlans,
-    };
+    const ownedOrganization = useOwnedOrganization();
+    const usage = usePlanUsage(organizationId);
+    const [chosen, setChosen] = useState<BillingPlan>();
+    // Until somebody clicks, the page shows what they asked for or have.
+    const plan = chosen ?? findPlan(organization.data?.requestedPlan ?? organization.data?.plan ?? null) ?? BILLING_PLANS[0];
 
     return (
         <SettingsPageLayout
             wide
             title='Pricing'
-            helper='Compare plans, choose a payment method and review your usage.'
+            helper='Compare plans, request the one you want and review your usage.'
             isLoading={profile.isLoading || organization.isLoading}
             hasError={profile.isError || !profile.data || organization.isError}
             onRetry={() => {
@@ -46,12 +41,11 @@ function BillingPage(): React.JSX.Element {
             <Grid container spacing={2}>
                 {BILLING_PLANS.map((option) => (
                     <Grid key={option.id} size={{xs: 12, md: 4}}>
-                        <PlanCard plan={option} selected={option.id === plan.id} onSelect={() => setPlan(option)} />
+                        <PlanCard plan={option} selected={option.id === plan.id} onSelect={() => setChosen(option)} />
                     </Grid>
                 ))}
             </Grid>
-            {/* The key drops the notice about the plan chosen before. */}
-            <PaymentSection key={plan.id} plan={plan} usage={usage} />
+            <PaymentSection plan={plan} usage={usage} organization={organization.data ?? null} isMainOwner={Boolean(ownedOrganization)} />
             <CurrentBilling organization={organization.data ?? null} plan={plan} usage={usage} />
         </SettingsPageLayout>
     );

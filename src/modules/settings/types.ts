@@ -212,13 +212,19 @@ export type PlanUsage = Record<PlanLimit, number | undefined>;
 
 export interface PlanCardProps {
     plan: BillingPlan;
-    selected: boolean;
+    /** Only where a plan is compared before it is requested. */
+    selected?: boolean;
+    /** Waits for an answer, so it can't be chosen again. */
+    isRequested?: boolean;
     onSelect: () => void;
 }
 
 export interface PaymentSectionProps {
     plan: BillingPlan;
     usage: PlanUsage;
+    organization: Organization | null;
+    /** Only the main owner can request a plan. */
+    isMainOwner: boolean;
 }
 
 export interface CurrentBillingProps {

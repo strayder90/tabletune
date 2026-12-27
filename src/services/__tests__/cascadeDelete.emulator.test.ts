@@ -58,6 +58,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('deleting an event or a ve
             const ofVenue = {organizationId: 'org', venueId: 'venue'};
 
             await setDoc(doc(db, 'users', 'owner'), {role: 'venue_owner', organizationId: 'org'});
+            await setDoc(doc(db, 'organizations', 'org'), {status: 'trial', trialDays: 30, trialStartedAt: new Date(), createdAt: new Date(), pausedAt: null});
             await setDoc(doc(db, 'users', 'manager'), {role: 'manager', roleId: 'role', organizationId: 'org', venueIds: ['venue']});
             await setDoc(doc(db, 'venues', 'venue'), venue);
             await setDoc(doc(db, 'venues', 'other-venue'), venue);

@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'vitest';
 
 import {daysAgo, makeOrganization, makeOwner} from '@modules/administration/__tests__/fixtures';
-import {filterCustomers, getCustomerActions, toCustomers} from '@modules/administration/utils/customers';
+import {filterCustomers, getCustomerActions, getPlanRequests, toCustomers} from '@modules/administration/utils/customers';
 import type {Organization} from '@/types/firestore';
 
 const customer = (changes: Partial<Organization>, owners = [makeOwner('Retro', 'Mila')]) => toCustomers([makeOrganization('Retro', changes)], owners)[0]!;
@@ -46,4 +46,11 @@ describe('getCustomerActions', () => {
     ])('%s', (_name, changes, actions) => {
         expect(getCustomerActions(customer(changes))).toEqual(actions);
     });
+});
+
+test('whoever asked for a plan first is answered first', () => {
+    const asked = (id: string, days: number) => makeOrganization(id, {requestedPlan: 'pro', planRequestedAt: daysAgo(days)});
+    const customers = toCustomers([asked('second', 2), makeOrganization('nothing'), asked('first', 5), asked('third', 1)], []);
+
+    expect(getPlanRequests(customers).map(({organization}) => organization.id)).toEqual(['first', 'second', 'third']);
 });

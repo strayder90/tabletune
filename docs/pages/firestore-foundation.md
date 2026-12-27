@@ -58,6 +58,7 @@ All service functions are in `src/services/` and share:
 | `deleteOrganization(id)`       | `void`                 |                                  |
 | `getOrganizations()` / `watchOrganizations` | `Organization[]` | `super_admin` only     |
 | `startTrial(id)`               | `void`                 | Main owner only, once; called by `useStartTrial()` |
+| `watchOrganization(orgId)`, `requestPlan(orgId, plan)` | `Watch`, `void` | The live record behind `useOrganization`; the owner's request |
 | `activatePlan`, `declinePlan`, `extendTrial`, `pauseOrganization`, `resumeOrganization` | `void` | Used by Administration |
 
 ### `venues.ts`

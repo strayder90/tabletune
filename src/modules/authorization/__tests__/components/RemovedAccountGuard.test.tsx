@@ -6,10 +6,9 @@ import {createWrapper} from '@/hooks/__tests__/testUtils';
 import {useUser} from '@/hooks/users.hooks';
 import RemovedAccountGuard from '@modules/authorization/components/RemovedAccountGuard';
 
-const mocks = vi.hoisted(() => ({getUser: vi.fn(), getOrganization: vi.fn(), user: {uid: 'u', email: ''}}));
+const mocks = vi.hoisted(() => ({getUser: vi.fn(), user: {uid: 'u', email: ''}}));
 
 vi.mock('@/services/users', () => ({getUser: mocks.getUser}));
-vi.mock('@/services/organizations', () => ({getOrganization: mocks.getOrganization, startTrial: vi.fn()}));
 vi.mock('@redux/hooks', () => ({useAppSelector: () => mocks.user}));
 vi.mock('@modules/dashboard/hooks/useDashboardActions', () => ({useDashboardActions: () => ({handleLogout: vi.fn(), logoutError: null})}));
 
@@ -72,15 +71,6 @@ describe('RemovedAccountGuard', () => {
         open('owner@example.com');
 
         expect(await screen.findByText('Set up a venue')).toBeInTheDocument();
-    });
-
-    test('does not keep an owner out because the organization cannot be read', async () => {
-        mocks.getUser.mockResolvedValue({id: 'u', organizationId: 'u', role: 'venue_owner'});
-        mocks.getOrganization.mockRejectedValue(new Error('offline'));
-        open('owner@example.com');
-
-        expect(await screen.findByText('Set up a venue')).toBeInTheDocument();
-        expect(mocks.getOrganization).toHaveBeenCalled();
     });
 
     test('lets a team member with a profile through', async () => {
