@@ -91,6 +91,37 @@ test('a pause stops a team in the middle of its work, and turning on again bring
     await expect(theirs.getByRole('heading', {name: 'Overview'})).toBeVisible();
 });
 
+test('a paused owner can reach account and pricing but reservations stay locked when the admin cancels Turn on', async ({page, secondDevice: owner, restaurant, admin}) => {
+    await signIn(owner, restaurant);
+    await owner.setViewportSize({width: 360, height: 780});
+    await page.goto('/');
+    await submitLogin(page, admin.email, admin.password);
+    await page.getByRole('button', {name: 'Customers'}).click();
+    await page.getByPlaceholder('Search for organizations or owners').fill(restaurant.groupName);
+    await page.getByRole('row', {name: new RegExp(restaurant.groupName)}).click();
+    const details = page.getByRole('dialog', {name: restaurant.groupName});
+    await details.getByRole('button', {name: 'Pause'}).click();
+    await page.getByRole('dialog', {name: `Pause ${restaurant.groupName}?`}).getByRole('button', {name: 'Pause'}).click();
+
+    const paused = owner.getByRole('heading', {name: 'Your organization is paused'});
+    await expect(paused).toBeVisible();
+    await expect(owner.getByRole('link', {name: 'Write to us'})).toHaveAttribute('href', /^mailto:/);
+    await owner.getByRole('link', {name: 'Account'}).click();
+    await expect(owner.getByRole('heading', {name: 'Account', exact: true})).toBeVisible();
+    await owner.goto('/admin/settings/pricing');
+    await expect(owner.getByRole('heading', {name: 'Pricing', exact: true})).toBeVisible();
+    await details.getByRole('button', {name: 'Turn on'}).click();
+    const resume = page.getByRole('dialog', {name: `Turn on ${restaurant.groupName}?`});
+    await resume.getByRole('button', {name: 'Cancel'}).click();
+    await expect(resume).toBeHidden();
+    await expect(details.getByText('Paused by you')).toBeVisible();
+    await owner.goto('/operations/reservations');
+    await expect(paused).toBeVisible();
+    await expect(owner.getByRole('button', {name: /^Choose/})).toHaveCount(0);
+    await owner.getByRole('button', {name: 'Log Out'}).click();
+    await expect(owner.getByRole('button', {name: 'Log In'})).toBeVisible();
+});
+
 test('an owner who logs in long after the approval still gets the whole trial and the roles for the team', async ({page, newcomer}) => {
     await newcomer.approvedDaysAgo(40);
     await page.goto('/');
@@ -123,7 +154,13 @@ test('the admin declines a plan and gives more days instead, and the owner is ba
     await page.getByRole('dialog', {name: restaurant.groupName}).getByRole('button', {name: 'Extend trial'}).click();
     const extend = page.getByRole('dialog', {name: `Extend the trial of ${restaurant.groupName}?`});
 
-    await extend.getByLabel('Extra days').fill('5');
+    const days = extend.getByLabel('Extra days');
+    await days.fill('366');
+    await extend.getByRole('button', {name: 'Extend trial'}).click();
+    await expect(days).toHaveAccessibleDescription('Enter a number from 1 to 365');
+    await expect(theirs.getByRole('heading', {name: 'Your free trial has ended'})).toBeVisible();
+    await days.fill('5');
+    await expect(days).toHaveAccessibleDescription(/^New end: /);
     await extend.getByRole('button', {name: 'Extend trial'}).click();
     // The day on which the trial had ended is given back too.
     await expect(theirs.getByText('Your free trial ends in 6 days')).toBeVisible();

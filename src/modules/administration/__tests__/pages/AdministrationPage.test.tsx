@@ -120,6 +120,22 @@ describe('AdministrationPage', () => {
         expect(await screen.findByText('Retro now has the Pro plan. The whole team has full access.')).toBeInTheDocument();
     });
 
+    test('canceling an edited plan restores the requested plan the next time it opens', async () => {
+        open();
+        const activate = screen.getByRole('button', {name: 'Activate Retro'});
+
+        fireEvent.click(activate);
+        fireEvent.mouseDown(screen.getByRole('combobox', {name: /Plan/}));
+        fireEvent.click(screen.getByRole('option', {name: /Enterprise/}));
+        expect(await screen.findByRole('combobox')).toHaveTextContent('Enterprise');
+        fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(mocks.change.mutate).not.toHaveBeenCalled();
+
+        fireEvent.click(activate);
+        expect(screen.getByRole('combobox')).toHaveTextContent('Pro');
+    });
+
     test('asks before it declines a plan', () => {
         open();
         fireEvent.click(screen.getByRole('button', {name: 'Decline Retro'}));
@@ -193,6 +209,26 @@ describe('AdministrationPage', () => {
         fireEvent.change(screen.getByPlaceholderText('Search for organizations or owners'), {target: {value: 'mila'}});
         expect(screen.getByText('Retro')).toBeInTheDocument();
         expect(screen.queryByText('Skyline')).not.toBeInTheDocument();
+    });
+
+    test('closing an invalid extension clears the draft and its error before reopening', async () => {
+        open('/administration/customers/Retro/details');
+        const extend = screen.getByRole('button', {name: 'Extend trial'});
+
+        fireEvent.click(extend);
+        const dialog = within(screen.getByRole('dialog', {name: /Extend the trial of Retro/}));
+        const days = dialog.getByLabelText<HTMLInputElement>(/Extra days/);
+        const initial = days.value;
+
+        fireEvent.change(days, {target: {value: '366'}});
+        fireEvent.click(dialog.getByRole('button', {name: 'Extend trial'}));
+        expect(await dialog.findByText('Enter a number from 1 to 365')).toBeInTheDocument();
+        fireEvent.click(dialog.getByRole('button', {name: 'Close dialog'}));
+        await waitFor(() => expect(screen.queryByRole('dialog', {name: /Extend the trial/})).not.toBeInTheDocument());
+        fireEvent.click(extend);
+        expect(screen.getByLabelText(/Extra days/)).toHaveValue(initial);
+        expect(screen.getByLabelText(/Extra days/)).toBeValid();
+        expect(mocks.change.mutate).not.toHaveBeenCalled();
     });
 
     test('extends a trial by a sensible number of days only', async () => {

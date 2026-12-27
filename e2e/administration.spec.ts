@@ -38,6 +38,30 @@ test('an approved organization gets a login, and its owner starts with setting u
     await secondDevice.waitForURL('**/onboarding');
 });
 
+test('on a phone, cancel keeps a signup pending and declining removes only that request', async ({page, admin}) => {
+    await page.setViewportSize({width: 360, height: 780});
+    const name = uniqueName('Garden');
+    const other = uniqueName('Terrace');
+    await admin.requestAccount(name);
+    await admin.requestAccount(other);
+    await page.goto('/');
+    await submitLogin(page, admin.email, admin.password);
+
+    const decline = page.getByRole('button', {name: `Decline ${name}`});
+    const dialog = page.getByRole('dialog', {name: `Decline ${name}?`});
+    await decline.click();
+    await dialog.getByRole('button', {name: 'Cancel'}).click();
+    await expect(dialog).toBeHidden();
+    const approve = page.getByRole('button', {name: `Approve ${name}`});
+    await expect(approve).toBeEnabled();
+    await decline.click();
+    await dialog.getByRole('button', {name: 'Decline'}).click();
+    await expect(page.getByText(`The request of ${name} is declined.`)).toBeVisible();
+    await page.reload();
+    await expect(page.getByRole('button', {name: `Approve ${other}`})).toBeVisible();
+    await expect(approve).toHaveCount(0);
+});
+
 test('a login that nobody approved gets nowhere', async ({page, admin}) => {
     const stranger = await admin.addStranger();
 
@@ -63,8 +87,25 @@ test('the admin activates a chosen plan, pauses the organization and turns it on
     const {id} = (await admin.organization(name))!;
 
     await admin.choosePlan(id, 'pro');
-    await page.getByRole('button', {name: `Activate ${name}`}).click();
-    await page.getByRole('dialog').getByRole('button', {name: 'Activate plan'}).click();
+    const activate = page.getByRole('button', {name: `Activate ${name}`});
+    await activate.click();
+    const activation = page.getByRole('dialog', {name: `Activate ${name}`});
+    const plan = activation.getByRole('combobox', {name: /Plan/});
+    await expect(plan).toContainText('Pro');
+    const fieldBottom = await plan.evaluate(field => field.getBoundingClientRect().bottom);
+    await plan.press('Enter');
+    const menu = page.getByRole('listbox');
+    await expect(menu.getByRole('option', {name: /Pro/, selected: true})).toBeVisible();
+    await expect.poll(() => menu.evaluate(list => list.getBoundingClientRect().top)).toBeGreaterThanOrEqual(fieldBottom);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await expect(plan).toContainText('Enterprise');
+    await activation.getByRole('button', {name: 'Cancel'}).click();
+    await expect(activation).toBeHidden();
+    expect(await admin.organization(name)).toMatchObject({status: 'trial', requestedPlan: 'pro'});
+    await activate.click();
+    await expect(plan).toContainText('Pro');
+    await activation.getByRole('button', {name: 'Activate plan'}).click();
     await expect(page.getByRole('button', {name: `Activate ${name}`})).toBeHidden();
 
     await page.getByRole('button', {name: 'Customers'}).click();

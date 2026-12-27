@@ -2,6 +2,10 @@ import {useState} from 'react';
 import {useForm, useWatch} from 'react-hook-form';
 import {MenuItem, Typography} from '@mui/material';
 import EventRepeatOutlined from '@mui/icons-material/EventRepeatOutlined';
+import ChevronRight from '@mui/icons-material/ChevronRight';
+import ExpandMore from '@mui/icons-material/ExpandMore';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
+import PowerSettingsNew from '@mui/icons-material/PowerSettingsNew';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 
 import ActionDialog from '@modules/app/components/ActionDialog';
@@ -16,9 +20,20 @@ import type {CustomerChange} from '@/hooks/administration.hooks';
 import type {PlanId} from '@/types/firestore';
 import {formatDateMedium} from '@/utils/date-utils';
 import {extendedTrialDays, getTrialEnd} from '@/utils/organizationAccess';
+import {scrollableMenuPaper} from '@utils/mui/thinScrollbar';
 import {zodResolver} from '@utils/zodResolver';
 
 const DEFAULT_EXTRA_DAYS = '14';
+const titleIconSx = {color: 'primary.light', fontSize: 30};
+
+function ActionNote({children}: {children: string}) {
+    return (
+        <Typography variant='body2' sx={{display: 'flex', gap: 1.5, color: 'text.secondary'}}>
+            <InfoOutlined sx={{color: 'text.disabled', fontSize: 22}} />
+            {children}
+        </Typography>
+    );
+}
 
 interface CustomerActionDialogProps {
     open: boolean;
@@ -45,7 +60,9 @@ function ExtendDialog({customer: {organization}, onConfirm, ...dialog}: SingleAc
         <ActionDialog
             {...dialog}
             title={`Extend the trial of ${organization.name}?`}
+            titleIcon={<EventRepeatOutlined sx={titleIconSx} />}
             confirmLabel='Extend trial'
+            confirmIcon={<ChevronRight />}
             onConfirm={handleSubmit(({days}) => onConfirm({kind: 'extend', days: Number(days)}))}
         >
             <FormField
@@ -55,8 +72,15 @@ function ExtendDialog({customer: {organization}, onConfirm, ...dialog}: SingleAc
                 disabled={dialog.busy}
                 {...register('days')}
                 error={Boolean(errors.days)}
-                helperText={errors.days?.message ?? result}
-                slotProps={{htmlInput: {inputMode: 'numeric'}}}
+                helperText={errors.days?.message ?? (result && <><InfoOutlined fontSize='small' />{result}</>)}
+                slotProps={{
+                    htmlInput: {inputMode: 'numeric'},
+                    formHelperText: {
+                        'aria-live': 'polite',
+                        sx: {display: 'flex', alignItems: 'center', gap: 1, mx: 0, mt: 1.5, typography: 'body2',
+                            '&:not(.Mui-error)': {color: 'text.secondary'}, '& svg': {color: 'primary.light'}},
+                    },
+                }}
             />
         </ActionDialog>
     );
@@ -68,13 +92,25 @@ function ActivateDialog({customer: {organization}, onConfirm, ...dialog}: Single
     return (
         <ActionDialog
             {...dialog}
-            title={`Activate ${organization.name}?`}
+            title={`Activate ${organization.name}`}
+            titleIcon={<WorkspacePremiumOutlined sx={titleIconSx} />}
             confirmLabel='Activate plan'
+            confirmIcon={<ChevronRight />}
             onConfirm={() => onConfirm({kind: 'activate', plan})}
         >
             <FormField
                 select
                 label='Plan'
+                slotProps={{
+                    select: {
+                        IconComponent: ExpandMore,
+                        MenuProps: {
+                            anchorOrigin: {vertical: 'bottom', horizontal: 'left'},
+                            transformOrigin: {vertical: 'top', horizontal: 'left'},
+                            slotProps: {paper: {sx: {...scrollableMenuPaper, mt: 0.5}}},
+                        },
+                    },
+                }}
                 Icon={WorkspacePremiumOutlined}
                 disabled={dialog.busy}
                 value={plan}
@@ -82,9 +118,7 @@ function ActivateDialog({customer: {organization}, onConfirm, ...dialog}: Single
             >
                 {BILLING_PLANS.map(({id, name}) => <MenuItem key={id} value={id}>{`${name}, ${formatPlanPrice(id)}`}</MenuItem>)}
             </FormField>
-            <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                The whole team gets full access, without an end date, until you pause it.
-            </Typography>
+            <ActionNote>The whole team gets full access, without an end date, until you pause it.</ActionNote>
         </ActionDialog>
     );
 }
@@ -111,8 +145,15 @@ function CustomerActionDialog({action, ...props}: CustomerActionDialogProps) {
             );
         case 'resume':
             return (
-                <ActionDialog {...dialog} title={`Turn on ${name}?`} confirmLabel='Turn on' onConfirm={() => onConfirm({kind: 'resume'})}>
-                    <Typography variant='body2' sx={{color: 'text.secondary'}}>The team continues with the plan or trial it had before.</Typography>
+                <ActionDialog
+                    {...dialog}
+                    title={`Turn on ${name}?`}
+                    titleIcon={<PowerSettingsNew sx={titleIconSx} />}
+                    confirmLabel='Turn on'
+                    confirmIcon={<ChevronRight />}
+                    onConfirm={() => onConfirm({kind: 'resume'})}
+                >
+                    <ActionNote>The team continues with the plan or trial it had before.</ActionNote>
                 </ActionDialog>
             );
         case 'sendPasswordEmail':
