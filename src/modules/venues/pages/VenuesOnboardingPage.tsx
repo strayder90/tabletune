@@ -19,6 +19,7 @@ import {useRoles} from '@/hooks/roles.hooks';
 import {findDefaultRoleByKind} from '@/services/roles';
 import {useCreateFloorMap, useFloorMapsByVenue, useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
 import {useCreateEvent} from '@/hooks/events.hooks';
+import {useTeamLoginDomain} from '@/hooks/organizations.hooks';
 import {useCreateUserAccount, useUser} from '@/hooks/users.hooks';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -47,6 +48,7 @@ function VenuesOnboardingPage() {
     // Org-scoped role docs — resolve the seeded default role (Manager /
     // Hostess / Staff) so onboarding-created staff get the `roleId` assignment.
     const {data: orgRoles} = useRoles(profile ? user?.uid : undefined);
+    const {loginDomain, loginDomainError} = useTeamLoginDomain(profile ? user?.uid : undefined);
 
     const venueDialogs = useVenueCrudDialogs();
     const {
@@ -333,6 +335,8 @@ function VenuesOnboardingPage() {
                 onSubmit={handleCreateStaff}
                 isSubmitting={createUser.isPending}
                 venues={sortedVenues?.map(v => ({id: v.id, name: v.name}))}
+                loginDomain={loginDomain}
+                loginDomainError={loginDomainError}
             />
             <CreateFloorMapDialog
                 open={floorDialogOpen}

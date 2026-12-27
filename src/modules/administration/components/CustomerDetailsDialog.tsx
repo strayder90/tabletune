@@ -20,7 +20,7 @@ import GradientAvatar from '@modules/app/components/GradientAvatar';
 import StatusPill from '@modules/app/components/StatusPill';
 import {formatDateMedium} from '@/utils/date-utils';
 import {getTrialEnd} from '@/utils/organizationAccess';
-import {TEAM_LOGIN_ENDING} from '@/utils/teamLogin';
+import {getTeamLoginDomain} from '@/utils/teamLogin';
 import {formButtonSx} from '@utils/mui/formButtonSx';
 
 interface CustomerDetailsDialogProps {
@@ -75,7 +75,7 @@ function CustomerDetailsDialog({open, customer, onClose, onAction}: CustomerDeta
                 <DetailRow label='Email' Icon={EmailOutlined}>{owner?.email ?? '—'}</DetailRow>
             </DetailSection>
             <DetailSection divided title='Organization' Icon={ApartmentRounded}>
-                <DetailRow label='Team logins' Icon={AlternateEmailRounded}>{`name@${organization.slug}${TEAM_LOGIN_ENDING}`}</DetailRow>
+                <DetailRow label='Team logins' Icon={AlternateEmailRounded}>{`name@${getTeamLoginDomain(organization.slug)}`}</DetailRow>
                 <DetailRow label='Request sent' Icon={ScheduleRounded}>{formatDateMedium(organization.requestedAt)}</DetailRow>
                 <DetailRow label='Approved' Icon={CheckCircleOutlined}>{formatDateMedium(organization.createdAt)}</DetailRow>
             </DetailSection>

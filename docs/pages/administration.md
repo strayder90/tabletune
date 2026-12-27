@@ -30,7 +30,8 @@ in Firebase under Authentication, then approve again. The page loads at most 100
 
 **Decline** marks the request `declined`; no account or message follows.
 
-The slug is stored for team logins. The Staff page still makes logins ending in `@luminus.org`.
+The slug becomes the ending of the team's logins: with `retro`, the Staff page makes `maria@retro.org`
+(see [Staff](staff.md), rule 6).
 
 ## Customers
 

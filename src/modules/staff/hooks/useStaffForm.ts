@@ -17,7 +17,7 @@ interface UseStaffFormResult {
     isEditMode: boolean;
     /** The edited member. Kept while the dialog closes, so its title does not change during the animation. */
     shownStaff: StaffMember | undefined;
-    /** Create: every required field is filled in. Edit: something changed. */
+    /** Create: every required field is filled in and the ending of the login is known. Edit: something changed. */
     canSubmit: boolean;
     setField: <K extends keyof StaffFormState>(_field: K, _value: StaffFormState[K]) => void;
     toggleVenue: (_venueId: string) => void;
@@ -26,7 +26,9 @@ interface UseStaffFormResult {
 }
 
 /** State of the add/edit user dialog: filling it on open, change tracking, validation and the payload. */
-export function useStaffForm({open, staff, onSubmit}: Pick<CreateStaffDialogProps, 'open' | 'staff' | 'onSubmit'>): UseStaffFormResult {
+export function useStaffForm({
+    open, staff, loginDomain, onSubmit,
+}: Pick<CreateStaffDialogProps, 'open' | 'staff' | 'loginDomain' | 'onSubmit'>): UseStaffFormResult {
     const [editStaff, setEditStaff] = useState<StaffMember | undefined>(undefined);
     const [form, setForm] = useState<StaffFormState>(INITIAL_STAFF_FORM);
     const [dirtySnapshot, setDirtySnapshot] = useState<StaffFormState | null>(null);
@@ -67,7 +69,7 @@ export function useStaffForm({open, staff, onSubmit}: Pick<CreateStaffDialogProp
         errors,
         isEditMode,
         shownStaff,
-        canSubmit: isEditMode ? computeEditDirty(dirtySnapshot, form, isEditMode) : isCreateFormComplete(form),
+        canSubmit: isEditMode ? computeEditDirty(dirtySnapshot, form, isEditMode) : Boolean(loginDomain) && isCreateFormComplete(form),
         setField: (field, value) => {
             setForm((prev) => ({...prev, [field]: value}));
             clearError(field);
@@ -86,12 +88,13 @@ export function useStaffForm({open, staff, onSubmit}: Pick<CreateStaffDialogProp
             setErrors({});
         },
         submit: () => {
-            const validationErrors = validateForm(form, isEditMode);
+            // An edit never touches the address, so it does not need the ending.
+            const validationErrors = validateForm(form, isEditMode, loginDomain ?? '');
             setErrors(validationErrors);
 
             if (Object.keys(validationErrors).length > 0) return;
 
-            onSubmit(toCreateStaffInput(form));
+            onSubmit(toCreateStaffInput(form, isEditMode, loginDomain ?? ''));
         },
     };
 }

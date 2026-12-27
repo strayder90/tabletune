@@ -6,7 +6,7 @@ import AccountOffScreen from '@modules/authorization/components/AccountOffScreen
 import {useUser} from '@/hooks/users.hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
-import {isTeamLogin} from '@utils/roleUtils';
+import {isTeamLogin} from '@utils/teamLogin';
 
 /**
  * Stops a login without a profile. A team member has none after being deleted on the Staff page, because only a server could

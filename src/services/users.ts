@@ -4,7 +4,8 @@ import type {DocumentReference} from 'firebase/firestore';
 import {db} from '@/firebase/firebase';
 import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
-import {deleteAuthAccount, signUpWithIdentityToolkit} from '@/services/identityToolkit';
+import {deleteAuthAccount, emailInUseError, signUpWithIdentityToolkit} from '@/services/identityToolkit';
+import {toStoredLogin} from '@/utils/teamLogin';
 import type {AppUser, CreateAppUserInput, UpdateAppUserInput} from '@/types/firestore';
 
 const COLLECTION_NAME = 'users' as const;
@@ -79,7 +80,16 @@ export async function createUser(userId: string, data: CreateAppUserInput): Prom
  * Returns the new Auth UID (which equals the user document ID).
  */
 export async function createUserAccount(data: CreateAppUserInput, password: string): Promise<string> {
-    const {localId, idToken} = await signUpWithIdentityToolkit(data.email, password);
+    const login = toStoredLogin(data.email);
+
+    // Firebase sees two different addresses here, but an owner who really is maria@retro.org could no longer log in for sure.
+    if (login !== data.email) {
+        const colleagues = await getUsersByOrganization(data.organizationId);
+
+        if (colleagues.some(({email}) => email?.toLowerCase() === data.email.toLowerCase())) throw emailInUseError();
+    }
+
+    const {localId, idToken} = await signUpWithIdentityToolkit(login, password);
 
     try {
         await createUser(localId, data);

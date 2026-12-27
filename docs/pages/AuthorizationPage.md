@@ -48,7 +48,8 @@ create team accounts.
   navigates (no blank/logo-only frame)
 
 ### Dependencies
-- `authService.loginUser()` — wraps `signInWithEmailAndPassword`
+- `authService.loginUser()` — wraps `signInWithEmailAndPassword`. An address like `maria@retro.org` can be a team login or the
+  real email of an owner, so it tries the team login first (see [Staff](staff.md), rule 6) and then the address as typed
 - `loginSchema` — Zod 4 validation
 - `useLoginForm` — React Hook Form with `onBlur` validation mode
 - `useLoginActions` — orchestrates dispatch + error handling + navigation

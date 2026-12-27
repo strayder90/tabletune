@@ -99,6 +99,10 @@ const mockUseCreateUserAccount = vi.hoisted(() => vi.fn(() => ({
     isPending: false,
 })));
 
+vi.mock('@/hooks/organizations.hooks', () => ({
+    useTeamLoginDomain: () => ({loginDomain: 'luminus.org', loginDomainError: false}),
+}));
+
 vi.mock('@/hooks/users.hooks', () => ({
     useCreateUserAccount: mockUseCreateUserAccount,
     useUser: mockUseUser,

@@ -19,6 +19,13 @@ interface IdentityToolkitSignUpResponse {
     idToken: string;
 }
 
+export function emailInUseError(): FirestoreServiceError {
+    return new FirestoreServiceError(
+        'auth/email-already-in-use',
+        'An account with this email already exists. Sign in instead or use a different email.'
+    );
+}
+
 /**
  * Maps an Identity Toolkit REST error to a user-facing `FirestoreServiceError`.
  *
@@ -34,10 +41,7 @@ function mapIdentityToolkitError(error: unknown, context: string): FirestoreServ
 
     switch (message) {
         case 'EMAIL_EXISTS':
-            return new FirestoreServiceError(
-                'auth/email-already-in-use',
-                'An account with this email already exists. Sign in instead or use a different email.'
-            );
+            return emailInUseError();
         case 'INVALID_EMAIL':
             return new FirestoreServiceError(
                 'auth/invalid-email',

@@ -61,6 +61,9 @@ export interface CreateStaffDialogProps {
     isSubmitting: boolean;
     venues?: Array<{id: string; name: string}>;
     venuesError?: boolean;
+    /** What comes after the @ in a new login. Undefined until it is known. */
+    loginDomain: string | undefined;
+    loginDomainError?: boolean;
     customRoles?: CustomRole[];
     /** Roles (see `getRoleKey`) that the signed-in person may not give to anybody. */
     unavailableRoles?: readonly string[];

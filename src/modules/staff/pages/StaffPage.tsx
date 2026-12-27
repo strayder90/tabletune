@@ -27,6 +27,7 @@ import ErrorState from '@modules/app/components/ErrorState';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
+import {useTeamLoginDomain} from '@/hooks/organizations.hooks';
 import {useUsersByOrganization, useCreateUserAccount, useUpdateUser, useDeleteUser} from '@/hooks/users.hooks';
 import {useRoles} from '@/hooks/roles.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
@@ -76,6 +77,7 @@ function StaffPage(): React.JSX.Element {
         isLoading: usersLoading,
         isError: usersError,
     } = useUsersByOrganization(activeOrganizationId);
+    const {loginDomain, loginDomainError} = useTeamLoginDomain(activeOrganizationId);
     const createUser = useCreateUserAccount();
     const updateUser = useUpdateUser();
     const deleteUser = useDeleteUser();
@@ -594,6 +596,8 @@ function StaffPage(): React.JSX.Element {
                 isSubmitting={isSubmitting}
                 venues={activeVenues}
                 venuesError={venuesError}
+                loginDomain={loginDomain}
+                loginDomainError={loginDomainError}
                 customRoles={customRoles}
                 unavailableRoles={unavailableRoles}
                 staff={editingStaff}

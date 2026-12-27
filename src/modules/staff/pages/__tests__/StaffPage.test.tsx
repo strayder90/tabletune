@@ -59,6 +59,10 @@ vi.mock('@/hooks/permissions.hooks', () => ({
     }),
 }));
 
+vi.mock('@/hooks/organizations.hooks', () => ({
+    useTeamLoginDomain: () => ({loginDomain: 'luminus.org', loginDomainError: false}),
+}));
+
 vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: mockUseUsersByOrganization,
     useCreateUserAccount: mockUseCreateUserAccount,

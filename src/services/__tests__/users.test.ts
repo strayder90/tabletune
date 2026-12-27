@@ -377,6 +377,26 @@ describe('users service', () => {
             vi.unstubAllGlobals();
         });
 
+        test('gives Firebase an address that nobody can own, and keeps the readable one in the profile', async () => {
+            fetchMock.mockResolvedValue(okResponse({localId: 'auth-uid-1', idToken: 'token'}));
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
+            firestoreModuleMocks.setDocMock.mockResolvedValue(undefined);
+
+            await createUserAccount({...authInput, email: 'maria@retro.org'}, 'password123');
+
+            const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+
+            expect(JSON.parse(init.body as string)).toMatchObject({email: 'maria@retro.org.invalid'});
+            expect(firestoreModuleMocks.setDocMock.mock.calls[0]?.[1]).toMatchObject({email: 'maria@retro.org'});
+        });
+
+        test('refuses a login that somebody in the organization already uses as their real email', async () => {
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [{id: 'owner-1', data: () => ({email: 'Maria@retro.org'})}]});
+
+            await expect(createUserAccount({...authInput, email: 'maria@retro.org'}, 'password123')).rejects.toMatchObject({code: 'auth/email-already-in-use'});
+            expect(fetchMock).not.toHaveBeenCalled();
+        });
+
         test('creates an Auth account and a user document at the Auth UID', async () => {
             const timestampToken = Symbol('server-timestamp');
             fetchMock.mockResolvedValue(okResponse({localId: 'auth-uid-1', idToken: 'token-1'}));

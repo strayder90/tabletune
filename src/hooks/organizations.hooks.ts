@@ -5,6 +5,7 @@ import {getOrganization} from '@/services/organizations';
 import type {FirestoreServiceError} from '@/services/errors';
 import type {Organization} from '@/types/firestore';
 import {organizationKeys} from '@/hooks/queryKeys';
+import {getTeamLoginDomain} from '@/utils/teamLogin';
 
 /**
  * Fetches the organization document for the given id.
@@ -22,4 +23,14 @@ export function useOrganization(
         queryFn: () => getOrganization(organizationId!),
         enabled: Boolean(organizationId),
     });
+}
+
+/** What comes after the @ in the logins of this organization. `loginDomain` stays undefined until it is known. */
+export function useTeamLoginDomain(organizationId: string | undefined | null): {loginDomain: string | undefined; loginDomainError: boolean} {
+    const {data: organization, isError} = useOrganization(organizationId);
+
+    return {
+        loginDomain: organization === undefined ? undefined : getTeamLoginDomain(organization?.slug),
+        loginDomainError: isError && organization === undefined,
+    };
 }

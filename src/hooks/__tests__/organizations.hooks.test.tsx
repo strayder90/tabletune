@@ -2,7 +2,7 @@ import {renderHook, waitFor} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {createTestContext, createWrapper} from '@/hooks/__tests__/testUtils';
-import {useOrganization} from '@/hooks/organizations.hooks';
+import {useOrganization, useTeamLoginDomain} from '@/hooks/organizations.hooks';
 import {FirestoreServiceError} from '@/services/errors';
 import type {Organization} from '@/types/firestore';
 
@@ -105,5 +105,26 @@ describe('useOrganization', () => {
         await waitFor(() => {
             expect(queryClient.getQueryState(['organizations', 'org-1'])?.status).toBe('success');
         });
+    });
+});
+
+describe('useTeamLoginDomain', () => {
+    test.each([
+        ['the short name of the organization', {...mockOrganization, slug: 'retro'}, 'retro.org'],
+        ['the shared ending when the organization has no record yet', null, 'luminus.org'],
+    ])('gives %s', async (_what, organization, loginDomain) => {
+        organizationServiceMocks.getOrganizationMock.mockResolvedValue(organization);
+        const {result} = renderHook(() => useTeamLoginDomain('org-1'), {wrapper: createWrapper()});
+
+        // Until the answer is there, nobody may get a login with a guessed ending.
+        expect(result.current).toEqual({loginDomain: undefined, loginDomainError: false});
+        await waitFor(() => expect(result.current).toEqual({loginDomain, loginDomainError: false}));
+    });
+
+    test('does not fall back to the shared ending when the organization cannot be read', async () => {
+        organizationServiceMocks.getOrganizationMock.mockRejectedValue(new FirestoreServiceError('firestore/unavailable', 'Offline'));
+        const {result} = renderHook(() => useTeamLoginDomain('org-1'), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current).toEqual({loginDomain: undefined, loginDomainError: true}));
     });
 });

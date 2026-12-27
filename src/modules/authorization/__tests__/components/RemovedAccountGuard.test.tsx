@@ -49,6 +49,13 @@ describe('RemovedAccountGuard', () => {
         expect(screen.queryByText('Set up a venue')).not.toBeInTheDocument();
     });
 
+    test('tells a deleted colleague with a login of their own organization the same', async () => {
+        mocks.getUser.mockResolvedValue(null);
+        open('nora@retro.org.invalid');
+
+        expect(await screen.findByText('Your account was removed')).toBeInTheDocument();
+    });
+
     // Anybody can make a login, but only an approved owner has a profile.
     test('does not let a login that was never approved set up a venue', async () => {
         mocks.getUser.mockResolvedValue(null);

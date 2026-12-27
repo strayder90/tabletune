@@ -6,6 +6,7 @@ import {getFirestore, Timestamp, type DocumentData, type Query} from 'firebase-a
 
 import type {CrudPermissionMap, CapabilityMap, EventStatus, PlanId, ReservationStatus, RoleKind} from '@/types/firestore';
 import {DEFAULT_ROLE_KIND_LABELS, DEFAULT_ROLE_KINDS, DEFAULT_ROLE_MASK_BY_KIND, defaultRoleDocId} from '@modules/permissions/constants/roleCatalog';
+import {toStoredLogin} from '@/utils/teamLogin';
 
 const PROJECT = 'demo-tabletune';
 const PASSWORD = 'Only-for-the-emulator-1';
@@ -42,6 +43,8 @@ interface MemberOptions {
     custom?: {permissions?: CrudPermissionMap; capabilities?: CapabilityMap};
     venueIds?: string[];
     isActive?: boolean;
+    /** Made before organizations had a short name, so it ends in @luminus.org. */
+    hasOldLogin?: boolean;
 }
 
 interface EventOptions {
@@ -75,6 +78,8 @@ interface BookingOptions {
 export interface Restaurant extends Account {
     /** The organization and its owner share one id, as in the app. */
     organizationId: string;
+    /** The short name in the logins of its team: maria@slug.org. */
+    slug: string;
     venueId: string;
     floorId: string;
     tableId: string;
@@ -152,17 +157,16 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
     const tables = async () => (await Promise.all((await venueIds()).map(async (venue) => (await db.collection('tables').where('venueId', '==', venue).get()).docs))).flat();
 
     return {
-        id: organizationId, email, password: PASSWORD, organizationId, venueId, floorId, tableId, today, addVenue,
+        id: organizationId, email, password: PASSWORD, organizationId, slug: id, venueId, floorId, tableId, today, addVenue,
 
         stored: async (collection) => (collection === 'tables' ? await tables() : (await scoped(collection).get()).docs).map((doc) => ({id: doc.id, ...doc.data()})),
 
-        addMember: async ({firstName = 'Mia', lastName = 'Member', kind = 'staff', custom, venueIds: assigned = [venueId], isActive = true} = {}) => {
+        addMember: async ({firstName = 'Mia', lastName = 'Member', kind = 'staff', custom, venueIds: assigned = [venueId], isActive = true, hasOldLogin = false} = {}) => {
             const memberId = `member-${randomUUID()}`;
-            // The app gives everybody added on the Staff page an address under this domain.
-            const member = {id: memberId, email: `${memberId}@luminus.org`, password: PASSWORD};
+            const member = {id: memberId, email: `${memberId}@${hasOldLogin ? 'luminus' : id}.org`, password: PASSWORD};
             const roleId = custom ? `role-${memberId}` : defaultRoleDocId(organizationId, kind);
 
-            await auth.createUser({uid: memberId, email: member.email, password: PASSWORD, emailVerified: true});
+            await auth.createUser({uid: memberId, email: toStoredLogin(member.email), password: PASSWORD, emailVerified: true});
             accounts.push(memberId);
 
             if (custom) {
