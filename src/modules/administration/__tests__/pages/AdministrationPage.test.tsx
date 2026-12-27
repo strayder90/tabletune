@@ -193,7 +193,11 @@ describe('AdministrationPage', () => {
         open('/administration/customers');
         fireEvent.click(screen.getByRole('button', {name: 'Actions for Retro'}));
         fireEvent.click(screen.getByRole('menuitem', {name: /password email/i}));
-        fireEvent.click(within(await screen.findByRole('dialog', {name: 'Send the password email again?'})).getByRole('button', {name: 'Send email'}));
+        const dialog = within(await screen.findByRole('dialog', {name: 'Send the password email again?'}));
+
+        expect(dialog.getByText(/mila@example\.com/)).toBeInTheDocument();
+        expect(mocks.change.mutate).not.toHaveBeenCalled();
+        fireEvent.click(dialog.getByRole('button', {name: 'Send email'}));
 
         expect(mocks.change.mutate.mock.calls[0]![0]).toMatchObject({change: {kind: 'sendPasswordEmail', email: 'mila@example.com'}});
         expect(await screen.findByText('The email to mila@example.com is on its way.')).toBeInTheDocument();

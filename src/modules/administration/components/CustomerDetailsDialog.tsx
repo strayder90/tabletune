@@ -31,7 +31,7 @@ interface CustomerDetailsDialogProps {
 }
 
 function buttonLook(action: CustomerAction) {
-    if (action === 'activate') return {variant: 'contained'} as const;
+    if (action === 'activate') return {variant: 'outlined'} as const;
 
     return action === 'pause'
         ? {variant: 'outlined', color: 'warning', sx: {mr: 'auto'}} as const

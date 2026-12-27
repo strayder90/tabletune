@@ -3,6 +3,7 @@ import {useForm, useWatch} from 'react-hook-form';
 import {MenuItem, Typography} from '@mui/material';
 import EventRepeatOutlined from '@mui/icons-material/EventRepeatOutlined';
 import ChevronRight from '@mui/icons-material/ChevronRight';
+import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import PowerSettingsNew from '@mui/icons-material/PowerSettingsNew';
@@ -28,7 +29,7 @@ const titleIconSx = {color: 'primary.light', fontSize: 30};
 
 function ActionNote({children}: {children: string}) {
     return (
-        <Typography variant='body2' sx={{display: 'flex', gap: 1.5, color: 'text.secondary'}}>
+        <Typography variant='body2' sx={{display: 'flex', gap: 1.5, color: 'text.secondary', overflowWrap: 'anywhere'}}>
             <InfoOutlined sx={{color: 'text.disabled', fontSize: 22}} />
             {children}
         </Typography>
@@ -62,6 +63,7 @@ function ExtendDialog({customer: {organization}, onConfirm, ...dialog}: SingleAc
             title={`Extend the trial of ${organization.name}?`}
             titleIcon={<EventRepeatOutlined sx={titleIconSx} />}
             confirmLabel='Extend trial'
+            confirmVariant='outlined'
             confirmIcon={<ChevronRight />}
             onConfirm={handleSubmit(({days}) => onConfirm({kind: 'extend', days: Number(days)}))}
         >
@@ -95,6 +97,7 @@ function ActivateDialog({customer: {organization}, onConfirm, ...dialog}: Single
             title={`Activate ${organization.name}`}
             titleIcon={<WorkspacePremiumOutlined sx={titleIconSx} />}
             confirmLabel='Activate plan'
+            confirmVariant='outlined'
             confirmIcon={<ChevronRight />}
             onConfirm={() => onConfirm({kind: 'activate', plan})}
         >
@@ -161,12 +164,15 @@ function CustomerActionDialog({action, ...props}: CustomerActionDialogProps) {
                 <ActionDialog
                     {...dialog}
                     title='Send the password email again?'
+                    titleIcon={<EmailOutlined sx={titleIconSx} />}
                     confirmLabel='Send email'
+                    confirmVariant='outlined'
+                    confirmIcon={<ChevronRight />}
                     onConfirm={() => { if (owner) onConfirm({kind: 'sendPasswordEmail', email: owner.email}); }}
                 >
-                    <Typography variant='body2' sx={{color: 'text.secondary'}}>
+                    <ActionNote>
                         {`${owner?.email} gets a new link to set a password. The link in an earlier email may have expired.`}
-                    </Typography>
+                    </ActionNote>
                 </ActionDialog>
             );
     }
