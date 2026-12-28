@@ -138,6 +138,8 @@ export const RoutesConfig: RouteObject[] = [
                                     {path: 'administration/requests/:requestId/approve', element: <AdministrationPage tab='requests' />},
                                     {path: 'administration/customers', element: <AdministrationPage tab='customers' />},
                                     {path: 'administration/customers/:customerId/details', element: <AdministrationPage tab='customers' />},
+                                    {path: 'administration/support', element: <AdministrationPage tab='support' />},
+                                    {path: 'administration/support/:messageId/details', element: <AdministrationPage tab='support' />},
                                 ],
                             },
                         ],
@@ -422,6 +424,7 @@ export const RoutesConfig: RouteObject[] = [
                                         path: 'support',
                                         element: <SupportPage />,
                                     },
+                                    {path: 'support/message', element: <SupportPage />},
                                     {
                                         // Legacy placeholder URL — preserve bookmarks with a replace-redirect so
                                         // the back button never bounces between the two.

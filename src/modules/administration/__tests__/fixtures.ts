@@ -1,4 +1,4 @@
-import type {AppUser, Organization, RegistrationRequest} from '@/types/firestore';
+import type {AppUser, Organization, RegistrationRequest, SupportMessage} from '@/types/firestore';
 
 export const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 
@@ -19,6 +19,14 @@ export function makeOwner(id: string, firstName: string): AppUser {
 export function makeRequest(id: string, organization: string, changes: Partial<RegistrationRequest> = {}): RegistrationRequest {
     return {
         id, organization, firstName: 'Elena', lastName: 'Rossi', email: 'elena@example.com', status: 'pending', environment: 'production',
+        createdAt: daysAgo(1), ...changes,
+    };
+}
+
+export function makeSupportMessage(id: string, changes: Partial<SupportMessage> = {}): SupportMessage {
+    return {
+        id, topic: 'problem', text: id, contact: 'mia.private@example.com', senderId: 'mia', senderName: 'Mia Member', account: 'mia@retro.org.invalid',
+        role: 'hostess', organizationId: null, venueName: 'Retro Bar', page: '/dashboard', device: 'iPhone · Safari', appVersion: null, status: 'new',
         createdAt: daysAgo(1), ...changes,
     };
 }

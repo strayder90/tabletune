@@ -11,6 +11,8 @@ interface PillTab<Value extends string> {
     value: Value;
     label: string;
     Icon: SvgIconComponent;
+    /** A palette token, for a tab whose colour means something. */
+    iconColor?: string;
     disabled?: boolean;
     /** Under the label. */
     detail?: ReactNode;
@@ -21,41 +23,45 @@ interface PillTab<Value extends string> {
 interface PillTabsProps<Value extends string> {
     /** Names the group for screen readers. */
     label: string;
-    tabs: readonly [PillTab<Value>, PillTab<Value>];
+    tabs: readonly PillTab<Value>[];
     value: Value;
-    /** Percentage of the width for the first tab where there is no room for two halves; the icons go there too. */
+    /** For two tabs: percentage of the width for the first one where there is no room for two halves; the icons go there too. */
     tightFirstShare?: number;
     onChange: (value: Value) => void;
 }
 
-/** Two halves of a page, as one rounded switch. */
+/** The parts of a page, as one rounded switch. */
 function PillTabs<Value extends string>({label: groupLabel, tabs, value: current, tightFirstShare = 50, onChange}: PillTabsProps<Value>) {
     const {palette} = useTheme();
-    const isFirst = current === tabs[0].value;
+    const index = Math.max(0, tabs.findIndex(({value}) => value === current));
+    const isPair = tabs.length === 2;
+    const tightHighlight = index === 0
+        ? {width: `${tightFirstShare}%`}
+        : {width: `${100 - tightFirstShare}%`, transform: `translateX(${tightFirstShare}cqw)`};
 
     return (
-        <Box role='group' aria-label={groupLabel} sx={{containerType: 'inline-size', width: '100%', maxWidth: {sm: 440}}}>
+        <Box role='group' aria-label={groupLabel} sx={{containerType: 'inline-size', width: '100%', maxWidth: {sm: 220 * tabs.length}}}>
             <Box
                 sx={{
-                    position: 'relative', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', borderRadius: RADIUS,
+                    position: 'relative', display: 'grid', gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))`, borderRadius: RADIUS,
                     bgcolor: 'glassBackground', boxShadow: `inset 0 0 0 1px ${palette.glassBorder}`,
-                    [TIGHT]: {gridTemplateColumns: `${tightFirstShare}% minmax(0, 1fr)`},
+                    ...(isPair && {[TIGHT]: {gridTemplateColumns: `${tightFirstShare}% minmax(0, 1fr)`}}),
                 }}
             >
-                {/* One highlight for both halves, so it slides across instead of jumping. */}
+                {/* One highlight for all tabs, so it slides across instead of jumping. */}
                 <Box
                     aria-hidden
                     sx={{
-                        position: 'absolute', top: 0, bottom: 0, left: 0, width: '50%', borderRadius: RADIUS,
-                        // Moved by transform, which stays smooth while the page is busy loading the other half.
-                        transform: isFirst ? 'none' : 'translateX(50cqw)', transition: 'transform 280ms cubic-bezier(0.4, 0, 0.2, 1)',
+                        position: 'absolute', top: 0, bottom: 0, left: 0, width: `${100 / tabs.length}%`, borderRadius: RADIUS,
+                        // Moved by transform, which stays smooth while the page is busy loading the next part.
+                        transform: `translateX(${index * 100 / tabs.length}cqw)`, transition: 'transform 280ms cubic-bezier(0.4, 0, 0.2, 1)',
                         border: 1, borderColor: alpha(palette.primary.main, 0.6),
                         background: `linear-gradient(110deg, ${alpha(palette.primary.main, 0.38)}, ${alpha(palette.secondary.main, 0.3)})`,
-                        [TIGHT]: isFirst ? {width: `${tightFirstShare}%`} : {width: `${100 - tightFirstShare}%`, transform: `translateX(${tightFirstShare}cqw)`},
+                        ...(isPair && {[TIGHT]: tightHighlight}),
                         '@media (prefers-reduced-motion: reduce)': {transition: 'none'},
                     }}
                 />
-                {tabs.map(({value, label, detail, badge, Icon, disabled}) => {
+                {tabs.map(({value, label, detail, badge, Icon, iconColor = 'primary.main', disabled}) => {
                     const selected = current === value;
 
                     return (
@@ -65,14 +71,16 @@ function PillTabs<Value extends string>({label: groupLabel, tabs, value: current
                             disabled={disabled}
                             onClick={() => { if (!selected) onChange(value); }}
                             sx={{
-                                gap: {xs: 1, sm: 1.75}, minWidth: 0, minHeight: 58, px: 1, py: 0.75, borderRadius: RADIUS,
+                                gap: {xs: isPair ? 1 : 0.5, sm: 1.75}, minWidth: 0, minHeight: 58, px: isPair ? 1 : 0.5, py: 0.75, borderRadius: RADIUS,
                                 color: 'text.primary', textAlign: 'left', textTransform: 'none',
                             }}
                         >
                             <Icon
                                 sx={{
-                                    fontSize: {xs: 20, sm: 24}, flexShrink: 0, color: disabled ? 'inherit' : selected ? 'common.white' : 'primary.main',
+                                    fontSize: {xs: 20, sm: 24}, flexShrink: 0, color: disabled ? 'inherit' : selected ? 'common.white' : iconColor,
                                     transition: 'color 280ms', [TIGHT]: {display: 'none'},
+                                    // A phone has no room for three icons beside a count.
+                                    ...(!isPair && {display: {xs: 'none', sm: 'block'}}),
                                 }}
                             />
                             <Box sx={{minWidth: 0}}>

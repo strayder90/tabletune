@@ -39,6 +39,7 @@ The actively referenced collections and their key fields are:
 | `reservationTableLocks/{tableId}` | `organizationId`, `venueId`, `revision`, `lastReservationId`, `entries` | org, venue, table |
 | `activity_logs/{id}` | `organizationId`, `venueId` (nullable), `userId`, `entityType`, `action`, `diff` | org or venue; append-only |
 | `registrationRequests/{id}` | `firstName`, `lastName`, `email`, `organization`, `status` (`pending`), `environment` (`production` or `staging`), `createdAt` | none; anyone may create, super admin handles |
+| `supportMessages/{id}` | `topic` (`problem`, `question`, `idea`), `text`, `contact`, `senderId`, `senderName`, `account`, `role`, `organizationId`, `venueName`, `page`, `device`, `appVersion`, `status` (`new`, `done`), `createdAt` | none; everyone with an active account may create, super admin handles |
 
 `operations_feed` has no type or service and is Planned; only two indexes exist for it.
 

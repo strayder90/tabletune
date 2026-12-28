@@ -420,6 +420,8 @@ field — it remains the coarse authorization pivot on `users.role`.
 - Nobody creates their own `users` doc, an organization, or a venue without a `users` doc.
 - Only `super_admin` creates organizations and reads `registrationRequests`. `super_admin` uses only
   [Administration](administration.md).
+- Everyone whose account is on may create a `supportMessages` document in their own name, also after the free trial and
+  during a pause. Only `super_admin` reads, changes or deletes them.
 - An owner may only rename their organization, start its trial once (`trialStartedAt == request.time`), or request a
   plan.
 - After the free trial and during a pause the rules refuse every write of the team (`isOrgOpen()`), whatever the role. See

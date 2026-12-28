@@ -174,6 +174,7 @@
 │   │   ├── organizations.ts   # Organizations Firestore ops
 │   │   ├── registrationRequests.ts # Approve / decline requests
 │   │   ├── reservations.ts    # Reservations Firestore ops
+│   │   ├── supportMessages.ts # Support form and the admin's inbox
 │   │   ├── tables.ts          # Tables Firestore ops
 │   │   ├── users.ts           # Users Firestore ops
 │   │   ├── venues.ts          # Venues Firestore ops

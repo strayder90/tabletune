@@ -1,7 +1,7 @@
 import {Snackbar} from '@mui/material';
 
-import type {Notice} from '@modules/administration/types';
 import AppBanner from '@modules/app/components/AppBanner';
+import type {Notice} from '@modules/app/types';
 import {useLastShown} from '@/hooks/useLastShown';
 
 interface NoticeSnackbarProps {
@@ -9,7 +9,7 @@ interface NoticeSnackbarProps {
     onClose: () => void;
 }
 
-/** Says how a change went. It floats above the page, because the details of the customer can still be open. */
+/** Says how a change went. It floats above the page, because a dialog can still be open. */
 function NoticeSnackbar({notice, onClose}: NoticeSnackbarProps) {
     const lastNotice = useLastShown(notice);
 

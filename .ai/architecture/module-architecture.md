@@ -71,7 +71,7 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 ## Current Modules
 
 ### `administration`
-- Page: `AdministrationPage` (`/administration/requests`, `/administration/customers` and their dialog routes), `super_admin` only
+- Page: `AdministrationPage` (`/administration/requests`, `/administration/customers`, `/administration/support` and their dialog routes), `super_admin` only
 - See `docs/pages/administration.md`
 
 ### `app/` (shared infrastructure)
@@ -194,6 +194,7 @@ Shared Firebase abstraction layer — NOT duplicated inside modules:
 | `organizations.ts`  | Organization reads and access changes   |
 | `registrationRequests.ts` | Approve and decline requests      |
 | `reservations.ts`   | Reservation CRUD                        |
+| `supportMessages.ts` | Support form and the admin's inbox     |
 | `tables.ts`         | Table CRUD                              |
 | `users.ts`          | User CRUD                               |
 | `venues.ts`         | Venue CRUD                              |

@@ -3,25 +3,29 @@ import {useNavigate, useParams} from 'react-router-dom';
 import {Box, useMediaQuery, useTheme} from '@mui/material';
 import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
 import InboxOutlined from '@mui/icons-material/InboxOutlined';
+import SupportAgentOutlined from '@mui/icons-material/SupportAgentOutlined';
 
 import ApproveRequestDialog from '@modules/administration/components/ApproveRequestDialog';
+import CountBadge from '@modules/administration/components/CountBadge';
 import CustomerActionDialog from '@modules/administration/components/CustomerActionDialog';
 import CustomerDetailsDialog from '@modules/administration/components/CustomerDetailsDialog';
 import CustomersPanel from '@modules/administration/components/CustomersPanel';
-import NoticeSnackbar from '@modules/administration/components/NoticeSnackbar';
 import RequestsPanel from '@modules/administration/components/RequestsPanel';
+import SupportPanel from '@modules/administration/components/SupportPanel';
 import type {ApproveRequestFormValues} from '@modules/administration/forms/approveRequestSchema';
-import type {AdministrationTab, Customer, CustomerAction, Notice} from '@modules/administration/types';
+import type {AdministrationTab, Customer, CustomerAction} from '@modules/administration/types';
 import {describeChange} from '@modules/administration/utils/customerActions';
 import {getPlanRequests, toCustomers} from '@modules/administration/utils/customers';
 import ConfirmDialog from '@modules/app/components/ConfirmDialog';
 import ErrorState from '@modules/app/components/ErrorState';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import NoticeSnackbar from '@modules/app/components/NoticeSnackbar';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
 import PillTabs from '@modules/app/components/PillTabs';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
+import type {Notice} from '@modules/app/types';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -35,23 +39,9 @@ import {
     usePendingRequests,
 } from '@/hooks/administration.hooks';
 import type {CustomerChange} from '@/hooks/administration.hooks';
+import {useNewSupportCounts} from '@/hooks/support.hooks';
 import {useLastShown} from '@/hooks/useLastShown';
 import type {RegistrationRequest} from '@/types/firestore';
-
-function CountBadge({count}: {count: number}) {
-    return (
-        <Box
-            component='span'
-            aria-label={`${count} open`}
-            sx={{
-                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0, minWidth: 22, height: 22, px: 0.75,
-                borderRadius: '11px', bgcolor: 'error.main', color: 'common.white', fontSize: '0.75rem', fontWeight: 700,
-            }}
-        >
-            {count}
-        </Box>
-    );
-}
 
 /** Where the admin of TableTune lets organizations in and decides how long they can use the app. */
 function AdministrationPage({tab}: {tab: AdministrationTab}) {
@@ -67,6 +57,8 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     const organizationsQuery = useOrganizations();
     const ownersQuery = useOwners();
     const queries = [requestsQuery, organizationsQuery, ownersQuery];
+    const {data: newMessages} = useNewSupportCounts();
+    const newMessageCount = newMessages ? newMessages.problem + newMessages.question + newMessages.idea : 0;
 
     const approve = useApproveRequest();
     const decline = useDeclineRequest();
@@ -138,8 +130,9 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     };
 
     const tabs = [
-        {value: 'requests', label: 'Requests', Icon: InboxOutlined, badge: openCount > 0 && <CountBadge count={openCount} />},
+        {value: 'requests', label: 'Requests', Icon: InboxOutlined, badge: <CountBadge count={openCount} />},
         {value: 'customers', label: 'Customers', Icon: ApartmentRounded},
+        {value: 'support', label: 'Support', Icon: SupportAgentOutlined, badge: <CountBadge count={newMessageCount} />},
     ] as const;
 
     return (
@@ -150,7 +143,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                 onToggleDrawer={toggleDrawer}
                 tools={(
                     <Box sx={{pb: 1.5}}>
-                        <PillTabs<AdministrationTab> label='Requests or customers' tabs={tabs} value={tab} onChange={(value) => navigate(`/administration/${value}`)} />
+                        <PillTabs<AdministrationTab> label='Requests, customers or support' tabs={tabs} value={tab} onChange={(value) => navigate(`/administration/${value}`)} />
                     </Box>
                 )}
             />
@@ -175,6 +168,8 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                             }}
                             onAction={handleAction}
                         />
+                    ) : tab === 'support' ? (
+                        <SupportPanel isPhone={isPhone} organizations={organizationsQuery.data ?? []} onNotice={setNotice} />
                     ) : (
                         <CustomersPanel
                             isPhone={isPhone}

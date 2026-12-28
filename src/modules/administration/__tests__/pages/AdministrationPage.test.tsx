@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => {
 
 vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'admin-1'})}));
 vi.mock('@modules/dashboard/hooks/useDrawer', () => ({useDrawer: () => ({toggleDrawer: vi.fn()})}));
+vi.mock('@/hooks/support.hooks', () => ({useNewSupportCounts: () => ({data: undefined})}));
 vi.mock('@/hooks/administration.hooks', () => ({
     usePendingRequests: mocks.requests, useOrganizations: mocks.organizations, useOwners: mocks.owners,
     useApproveRequest: () => mocks.approve, useDeclineRequest: () => mocks.decline, useChangeCustomer: () => mocks.change,

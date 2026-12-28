@@ -18,6 +18,8 @@ export interface PermissionDeniedNotification {
  * which page triggered the denied read (e.g. opening another organization's
  * raw-ID URL).
  *
+ * A query with `meta: {showsRefusalItself: true}` is left out, because a part of a page must not block the rest of it.
+ *
  * Only *new* error transitions emit cache events — a cached failure from a
  * previous session never surfaces by itself; the query must fail again.
  * Repeated failures of the same query (e.g. retries) are deduplicated while
@@ -33,7 +35,7 @@ export function usePermissionDeniedNotification(): PermissionDeniedNotification 
 
     useEffect(() => {
         const unsubscribe = queryClient.getQueryCache().subscribe((event) => {
-            if (event.type !== 'updated' || event.query.state.status !== 'error') {
+            if (event.type !== 'updated' || event.query.state.status !== 'error' || event.query.meta?.showsRefusalItself) {
                 return;
             }
 

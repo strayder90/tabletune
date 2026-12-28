@@ -1,3 +1,9 @@
+/** Shown by `NoticeSnackbar`. */
+export interface Notice {
+    severity: 'success' | 'warning';
+    text: string;
+}
+
 /** Result of the useAppUpdate hook */
 export interface UseAppUpdateResult {
     /** Whether a new version is available and waiting */

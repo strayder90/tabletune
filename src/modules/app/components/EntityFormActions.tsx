@@ -1,8 +1,9 @@
 import {Box, Button, DialogActions} from '@mui/material';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
+import type {SvgIconComponent} from '@mui/icons-material';
 
-import {formButtonSx, formSubmitButtonSx} from '@utils/mui/formButtonSx';
+import {formButtonSx, formSubmitButtonSx, wordsOnlyWhenTightSx} from '@utils/mui/formButtonSx';
 
 interface EntityFormActionsProps {
     editing: boolean;
@@ -15,6 +16,8 @@ interface EntityFormActionsProps {
     disabled?: boolean;
     /** Nothing can be changed, so only the cancel button is shown. */
     readOnly?: boolean;
+    /** For a form that does something else than create or save. */
+    submit?: {label: string; busyLabel: string; Icon: SvgIconComponent};
     onClose: () => void;
     onReset?: () => void;
     onDelete?: () => void;
@@ -22,9 +25,10 @@ interface EntityFormActionsProps {
 
 /** Button row of a form dialog. The main button submits the surrounding form. */
 function EntityFormActions({
-    editing, submitting, deleting = false, saveDisabled, canLeave = false, disabled = false, readOnly = false, onClose, onReset, onDelete,
+    editing, submitting, deleting = false, saveDisabled, canLeave = false, disabled = false, readOnly = false, submit, onClose, onReset, onDelete,
 }: EntityFormActionsProps) {
     const blocked = submitting || disabled;
+    const {label, busyLabel, Icon} = submit ?? {label: editing ? 'Save' : 'Create', busyLabel: 'Saving...', Icon: CheckRounded};
 
     return (
         <DialogActions sx={{
@@ -35,7 +39,7 @@ function EntityFormActions({
         }}>
             <Box sx={{
                 display: 'flex', gap: 1, width: {xs: '100%', sm: 'auto'},
-                '& .MuiButton-root': {...formButtonSx, minWidth: {sm: 130}},
+                '& .MuiButton-root': {...formButtonSx, minWidth: {sm: submit ? 160 : 130}},
                 '& .MuiButton-outlined': {borderColor: 'borderLight'},
                 '& .MuiButton-outlined.MuiButton-colorPrimary': {color: 'text.primary'},
                 '& .MuiButton-contained': formSubmitButtonSx,
@@ -50,8 +54,8 @@ function EntityFormActions({
                     <Button onClick={onReset} variant='outlined' color='warning' size='small' fullWidth disabled={blocked}>Reset</Button>
                 )}
                 {!readOnly && (
-                    <Button type='submit' variant='contained' size='small' fullWidth disabled={saveDisabled} startIcon={<CheckRounded />}>
-                        {submitting ? 'Saving...' : editing ? 'Save' : 'Create'}
+                    <Button type='submit' variant='contained' size='small' fullWidth disabled={saveDisabled} startIcon={<Icon />} sx={submit && wordsOnlyWhenTightSx}>
+                        {submitting ? busyLabel : label}
                     </Button>
                 )}
             </Box>

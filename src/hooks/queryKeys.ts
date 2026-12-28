@@ -1,3 +1,5 @@
+import type {SupportTopic} from '@/types/firestore';
+
 export const tableKeys = {
     all: ['tables'] as const,
     byVenue: (venueId: string) => [...tableKeys.all, 'venue', venueId] as const,
@@ -17,6 +19,15 @@ export const userKeys = {
     owners: ['users', 'owners'] as const,
     byOrganization: (orgId: string) => [...userKeys.all, 'organization', orgId] as const,
     detail: (userId: string) => [...userKeys.all, userId] as const,
+};
+
+export const supportMessageKeys = {
+    all: ['supportMessages'] as const,
+    list: (topic: SupportTopic, count: number) => [...supportMessageKeys.all, 'list', topic, count] as const,
+    detail: (messageId: string) => [...supportMessageKeys.all, 'detail', messageId] as const,
+    latest: ['supportMessages', 'latest'] as const,
+    /** Counted again for every new message. */
+    counts: (latestId: string | null) => [...supportMessageKeys.all, 'counts', latestId] as const,
 };
 
 export const eventKeys = {

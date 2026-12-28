@@ -11,7 +11,7 @@ docker compose -f compose.emulators.yml up --build -d
 Open [the local app](http://localhost:5174). Sign in with `owner@tabletune.test` and `DemoTableTune!123`. The demo venue includes a dining room, tables, and an unassigned scheduled reservation. Open Restaurant floor to assign the reservation or create a booking.
 
 `admin@tabletune.test` (same password) is the `super_admin` for [Administration](administration.md), seeded with five demo
-customers and two requests. Only the demo owner and the admin have logins.
+customers, two requests and three support messages. Only the demo owner and the admin have logins.
 
 The stack binds ports 5174, 8080 and 9099 to the local machine. Stop it with
 
