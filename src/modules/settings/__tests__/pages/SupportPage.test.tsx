@@ -1,5 +1,6 @@
 import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
+import type {InitialEntry} from 'react-router-dom';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import SupportPage from '@modules/settings/pages/SupportPage';
@@ -17,10 +18,15 @@ vi.mock('@/hooks/support.hooks', () => ({useSendSupportMessage: () => mocks.send
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({name: 'Retro Bar'})}));
 vi.mock('@/hooks/users.hooks', () => ({useUser: () => ({data: {role: 'hostess'}})}));
 
-function open() {
+const open = () => {
+    renderAt('/support');
+    fireEvent.click(screen.getByRole('link', {name: 'Send a message'}));
+};
+
+function renderAt(entry: InitialEntry) {
     render(
         <ThemeProvider>
-            <MemoryRouter initialEntries={['/support']}>
+            <MemoryRouter initialEntries={[entry]}>
                 <Routes>
                     <Route path='/support' element={<SupportPage />} />
                     <Route path='/support/message' element={<SupportPage />} />
@@ -28,7 +34,6 @@ function open() {
             </MemoryRouter>
         </ThemeProvider>
     );
-    fireEvent.click(screen.getByRole('link', {name: 'Send a message'}));
 }
 
 const form = () => within(screen.getByRole('dialog', {name: /Send a message/}));
@@ -58,6 +63,13 @@ describe('SupportPage', () => {
 
         fireEvent.click(screen.getByRole('link', {name: 'Send a message'}));
         expect(form().getByRole('textbox', {name: 'What happened?'})).toHaveValue('');
+    });
+
+    test('begins with the plan that somebody chose on the Pricing page', () => {
+        renderAt({pathname: '/support/message', state: {plan: 'pro', period: 'annual'}});
+
+        expect(form().getByRole('radio', {name: 'Question'})).toBeChecked();
+        expect(form().getByRole('textbox', {name: 'What would you like to know?'})).toHaveValue('We would like the Pro plan (€1,499 per year).');
     });
 
     test('sends nothing before there is a message and a way to answer it', async () => {

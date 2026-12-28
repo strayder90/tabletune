@@ -1,4 +1,4 @@
-import type {AppUser, Organization, RegistrationRequest, SupportMessage} from '@/types/firestore';
+import type {AppUser, Organization, Payment, RegistrationRequest, SupportMessage} from '@/types/firestore';
 
 export const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 
@@ -21,6 +21,10 @@ export function makeRequest(id: string, organization: string, changes: Partial<R
         id, organization, firstName: 'Elena', lastName: 'Rossi', email: 'elena@example.com', status: 'pending', environment: 'production',
         createdAt: daysAgo(1), ...changes,
     };
+}
+
+export function makePayment(id: string, changes: Partial<Payment> = {}): Payment {
+    return {id, plan: 'basic', amount: 49, months: 1, paidAt: daysAgo(3), paidUntil: daysAgo(-27), note: null, ...changes};
 }
 
 export function makeSupportMessage(id: string, changes: Partial<SupportMessage> = {}): SupportMessage {

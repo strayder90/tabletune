@@ -1,6 +1,7 @@
 import {useState} from 'react';
 import {Box, Button, Stack, Typography, useTheme} from '@mui/material';
 import {alpha} from '@mui/material/styles';
+import {Link} from 'react-router-dom';
 import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWalletOutlined';
 import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
 
@@ -11,28 +12,30 @@ import PlanLimitWarning from '@modules/settings/components/PlanLimitWarning';
 import PlanRequestedBanner from '@modules/settings/components/PlanRequestedBanner';
 import RequestPlanDialog from '@modules/settings/components/RequestPlanDialog';
 import SettingsPanel from '@modules/settings/components/SettingsPanel';
-import {supportMailto} from '@modules/settings/constants/support';
 import {tintedTextSx} from '@modules/settings/styles/GradientPanel.styles';
 import type {PaymentSectionProps} from '@modules/settings/types';
+import {describePrice, formatEuros, getAnnualSaving, getBillingPeriod} from '@modules/settings/utils/billing';
 import {formButtonSx, formSubmitButtonSx} from '@utils/mui/formButtonSx';
 
 const mainButtonSx = {...formButtonSx, ...formSubmitButtonSx, minHeight: 50, borderRadius: '16px', px: 3.5, flexShrink: 0};
 
 /** The step after comparing: the request for the chosen plan. PayPal is not connected yet, so nothing is paid here. */
-function PaymentSection({plan, usage, organization, isMainOwner}: PaymentSectionProps): React.JSX.Element {
+function PaymentSection({plan, period, usage, organization, isMainOwner}: PaymentSectionProps): React.JSX.Element {
     const {palette} = useTheme();
     const [isDialogOpen, setDialogOpen] = useState(false);
-    const isCurrent = organization?.status === 'active' && organization.plan === plan.id;
-    const isRequested = organization?.requestedPlan === plan.id;
+    const isStoredPeriod = getBillingPeriod(organization) === period;
+    const isRequested = organization?.requestedPlan === plan.id && isStoredPeriod;
+    // While a request waits, the stored period is the one of the request.
+    const isCurrent = organization?.status === 'active' && organization.plan === plan.id && (isStoredPeriod || Boolean(organization.requestedPlan));
 
     function renderAction() {
-        if (isCurrent) return <StatusPill uppercase={false} label='Your plan' color={palette.success.main} />;
-
         if (isRequested) return <StatusPill uppercase={false} label='Requested' color={palette.primary.main} />;
+
+        if (isCurrent) return <StatusPill uppercase={false} label='Your plan' color={palette.success.main} />;
 
         // Without a record, as before the free trial, there is nowhere to write the request.
         if (!organization) {
-            return <Button variant='contained' href={supportMailto(`Subscribe to TableTune ${plan.name}`)} sx={mainButtonSx}>Write to us</Button>;
+            return <Button variant='contained' component={Link} to='/support/message' state={{plan: plan.id, period}} sx={mainButtonSx}>Write to us</Button>;
         }
 
         return isMainOwner ? <Button variant='contained' onClick={() => setDialogOpen(true)} sx={mainButtonSx}>Request {plan.name}</Button> : null;
@@ -69,8 +72,10 @@ function PaymentSection({plan, usage, organization, isMainOwner}: PaymentSection
                     <Stack direction='row' spacing={2} sx={{alignItems: 'center'}}>
                         <AccountBalanceWalletOutlined aria-hidden sx={{fontSize: 28, color: 'primary.main'}} />
                         <Box>
-                            <Typography sx={{fontWeight: 700}}>{plan.name} · €{plan.monthlyPrice} per month</Typography>
-                            <Typography variant='body2' sx={tintedTextSx}>Billed every month. Cancel at any time.</Typography>
+                            <Typography sx={{fontWeight: 700}}>{plan.name} · {describePrice(plan, period)}</Typography>
+                            <Typography variant='body2' sx={tintedTextSx}>
+                                {period === 'annual' ? `Billed once a year. You save ${formatEuros(getAnnualSaving(plan))}.` : 'Billed every month. Cancel at any time.'}
+                            </Typography>
                         </Box>
                     </Stack>
                     {renderAction()}
@@ -78,7 +83,7 @@ function PaymentSection({plan, usage, organization, isMainOwner}: PaymentSection
             </Stack>
 
             {organization && (
-                <RequestPlanDialog open={isDialogOpen} organizationId={organization.id} plan={plan} usage={usage} onClose={() => setDialogOpen(false)} />
+                <RequestPlanDialog open={isDialogOpen} organization={organization} plan={plan} period={period} usage={usage} onClose={() => setDialogOpen(false)} />
             )}
         </SettingsPanel>
     );

@@ -9,15 +9,18 @@ import SupportAgentOutlined from '@mui/icons-material/SupportAgentOutlined';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
+import BillingPeriodSwitch from '@modules/settings/components/BillingPeriodSwitch';
 import PlanCard from '@modules/settings/components/PlanCard';
 import PlanRequestedBanner from '@modules/settings/components/PlanRequestedBanner';
 import RequestPlanDialog from '@modules/settings/components/RequestPlanDialog';
 import {BILLING_PLANS} from '@modules/settings/constants/billingPlans';
 import {supportMailto} from '@modules/settings/constants/support';
 import {usePlanUsage} from '@modules/settings/hooks/usePlanUsage';
+import {getBillingPeriod} from '@modules/settings/utils/billing';
 import {useOwnedOrganization} from '@/hooks/organizations.hooks';
 import {useAppSelector} from '@redux/hooks';
 import {selectSelectedVenueId} from '@redux/venue/venueSelectors';
+import type {BillingPeriod} from '@/types/firestore';
 import {formButtonSx} from '@utils/mui/formButtonSx';
 
 const linkSx = {...formButtonSx, px: 2.5, color: 'text.primary', borderColor: 'borderLight'};
@@ -70,6 +73,8 @@ function OrganizationLockedPage(): React.JSX.Element | null {
     const [isDialogOpen, setDialogOpen] = useState(false);
     // Kept while the window closes, or its title would change on the way out.
     const [plan, setPlan] = useState(BILLING_PLANS[0]);
+    const [chosenPeriod, setChosenPeriod] = useState<BillingPeriod>();
+    const period = chosenPeriod ?? getBillingPeriod(organization);
 
     if (!organization) return null;
 
@@ -118,12 +123,14 @@ function OrganizationLockedPage(): React.JSX.Element | null {
             {!isPaused && (
                 <>
                     <PlanRequestedBanner organization={organization} />
+                    <Box sx={{display: 'flex', justifyContent: 'center'}}><BillingPeriodSwitch value={period} onChange={setChosenPeriod} /></Box>
                     <Grid container spacing={2}>
                         {BILLING_PLANS.map((option) => (
                             <Grid key={option.id} size={{xs: 12, md: 4}}>
                                 <PlanCard
                                     plan={option}
-                                    isRequested={option.id === organization.requestedPlan}
+                                    period={period}
+                                    isRequested={option.id === organization.requestedPlan && period === getBillingPeriod(organization)}
                                     onSelect={() => {
                                         setPlan(option);
                                         setDialogOpen(true);
@@ -132,7 +139,7 @@ function OrganizationLockedPage(): React.JSX.Element | null {
                             </Grid>
                         ))}
                     </Grid>
-                    <RequestPlanDialog open={isDialogOpen} organizationId={organization.id} plan={plan} usage={usage} onClose={() => setDialogOpen(false)} />
+                    <RequestPlanDialog open={isDialogOpen} organization={organization} plan={plan} period={period} usage={usage} onClose={() => setDialogOpen(false)} />
                 </>
             )}
 

@@ -20,16 +20,21 @@ const SEND_PERIOD_MS = 5 * 60_000;
 const MAX_NAME_LENGTH = 100;
 const MAX_PAGE_LENGTH = 300;
 
-/** New ones first, because "new" comes after "done" in the alphabet, and then the newest. */
-const messagesOf = (topic: SupportTopic, count: number) => () =>
-    query(collection(db, COLLECTION_NAME), where('topic', '==', topic), orderBy('status', 'desc'), orderBy('createdAt', 'desc'), limit(count));
+const TOPICS: SupportTopic[] = ['problem', 'question', 'idea'];
+
+/**
+ * New ones first, because "new" comes after "done" in the alphabet, and then the newest. All topics are named one by one, so
+ * that the same index serves them.
+ */
+const messagesOf = (topic: SupportTopic | null, count: number) => () =>
+    query(collection(db, COLLECTION_NAME), where('topic', 'in', topic ? [topic] : TOPICS), orderBy('status', 'desc'), orderBy('createdAt', 'desc'), limit(count));
 
 /** There can be thousands, so only as many as the page shows are read. */
-export async function getSupportMessages(topic: SupportTopic, count: number): Promise<SupportMessage[]> {
+export async function getSupportMessages(topic: SupportTopic | null, count: number): Promise<SupportMessage[]> {
     return readFormattedDocuments<SupportMessage>(messagesOf(topic, count), LIST_FAILED);
 }
 
-export function watchSupportMessages(topic: SupportTopic, count: number): Watch<SupportMessage[]> {
+export function watchSupportMessages(topic: SupportTopic | null, count: number): Watch<SupportMessage[]> {
     return watchFormattedDocuments<SupportMessage>(messagesOf(topic, count), LIST_FAILED);
 }
 

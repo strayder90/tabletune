@@ -1,5 +1,5 @@
-import {fireEvent, render, screen, within} from '@testing-library/react';
-import {MemoryRouter} from 'react-router-dom';
+import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {MemoryRouter, Route, Routes, useLocation} from 'react-router-dom';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {ThemeProvider} from '@utils/mui';
@@ -30,7 +30,7 @@ const renderPage = () => render(<ThemeProvider><MemoryRouter><BillingPage /></Me
 
 /** Puts the organization of the main owner, or of a second one, in this state. */
 function given(changes: Partial<Organization>, {isMainOwner = true} = {}) {
-    const organization = {id: 'org-1', status: 'trial', trialDays: 30, trialStartedAt: new Date().toISOString(), createdAt: new Date().toISOString(),
+    const organization = {id: 'org-1', name: 'Retro Group', status: 'trial', trialDays: 30, trialStartedAt: new Date().toISOString(), createdAt: new Date().toISOString(),
         pausedAt: null, plan: null, requestedPlan: null, planRequestedAt: null, ...changes};
 
     mocks.useOrganization.mockReturnValue({data: organization, isLoading: false, isError: false, refetch: mocks.refetch});
@@ -59,19 +59,26 @@ describe('BillingPage', () => {
         expect(screen.getByRole('button', {name: 'Enterprise selected', pressed: true})).toBeInTheDocument();
     });
 
-    test('sends the request for the chosen plan only after the owner has confirmed it', () => {
+    test('sends the request for the chosen plan and period with an address for the answer', async () => {
         given({});
         renderPage();
         fireEvent.click(screen.getByRole('button', {name: 'Choose Pro'}));
+        fireEvent.click(screen.getByRole('button', {name: /^Annual/}));
         fireEvent.click(screen.getByRole('button', {name: 'Request Pro'}));
         const dialog = screen.getByRole('dialog');
 
-        expect(within(dialog).getByText('Pro · €139 per month')).toBeInTheDocument();
-        expect(within(dialog).getByText(/Nothing is charged now/)).toBeInTheDocument();
+        expect(within(dialog).getByText('€1,499 per year')).toBeInTheDocument();
+        expect(within(dialog).getByText('2 venues · 3 users · 1 floor plan')).toBeInTheDocument();
+        fireEvent.click(within(dialog).getByRole('button', {name: 'Send request'}));
+        expect(await within(dialog).findByText('Enter an email address')).toBeInTheDocument();
         expect(mocks.requestPlan).not.toHaveBeenCalled();
 
+        fireEvent.change(within(dialog).getByRole('textbox', {name: /payment details/}), {target: {value: 'olga@example.com'}});
+        fireEvent.change(within(dialog).getByRole('textbox', {name: 'Anything we should know?'}), {target: {value: ' Once a year? '}});
         fireEvent.click(within(dialog).getByRole('button', {name: 'Send request'}));
-        expect(mocks.requestPlan).toHaveBeenCalledWith({organizationId: 'org-1', plan: 'pro'}, expect.anything());
+        await waitFor(() => expect(mocks.requestPlan).toHaveBeenCalledWith(
+            {organizationId: 'org-1', request: {plan: 'pro', period: 'annual', contact: 'olga@example.com', message: 'Once a year?'}}, expect.anything()
+        ));
     });
 
     test('shows a request that waits, and lets the owner change it', () => {
@@ -93,6 +100,29 @@ describe('BillingPage', () => {
         expect(screen.queryByRole('button', {name: 'Request Enterprise'})).not.toBeInTheDocument();
     });
 
+    test('lets a customer who pays monthly ask for the same plan by the year', () => {
+        given({status: 'active', plan: 'pro'});
+        renderPage();
+        expect(screen.queryByRole('button', {name: 'Request Pro'})).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: /^Annual/}));
+        expect(screen.getByRole('button', {name: 'Request Pro'})).toBeInTheDocument();
+    });
+
+    // The stored period is the one of the request then, so it would be a wrong price for the plan they have.
+    test('shows no price for the current plan while a request with another period waits', () => {
+        given({status: 'active', plan: 'basic', billingPeriod: 'annual'});
+        const {unmount} = renderPage();
+
+        expect(screen.getByText('€529 per year')).toBeInTheDocument();
+        unmount();
+
+        given({status: 'active', plan: 'basic', billingPeriod: 'annual', requestedPlan: 'pro', planRequestedAt: new Date().toISOString()});
+        renderPage();
+        expect(screen.queryByText('€529 per year')).not.toBeInTheDocument();
+        expect(screen.getByText(/^€1,499 per year\. Sent on/)).toBeInTheDocument();
+    });
+
     // The rules accept a request only from the main owner.
     test('tells a second owner who can request a plan', () => {
         given({}, {isMainOwner: false});
@@ -102,10 +132,23 @@ describe('BillingPage', () => {
         expect(screen.queryByRole('button', {name: /^Request/})).not.toBeInTheDocument();
     });
 
-    test('offers an email to an organization without a record', () => {
-        renderPage();
+    test('leads an organization without a record to the support form, with the chosen plan', () => {
+        const Form = () => `Form for ${useLocation().state.plan}, ${useLocation().state.period}`;
 
-        expect(screen.getByRole('link', {name: 'Write to us'})).toHaveAttribute('href', expect.stringContaining('mailto:'));
+        render(
+            <ThemeProvider>
+                <MemoryRouter>
+                    <Routes>
+                        <Route path='/' element={<BillingPage />} />
+                        <Route path='/support/message' element={<Form />} />
+                    </Routes>
+                </MemoryRouter>
+            </ThemeProvider>
+        );
+        fireEvent.click(screen.getByRole('button', {name: 'Choose Pro'}));
+        fireEvent.click(screen.getByRole('link', {name: 'Write to us'}));
+
+        expect(screen.getByText('Form for pro, monthly')).toBeInTheDocument();
     });
 
     test('shows when the trial ends', () => {

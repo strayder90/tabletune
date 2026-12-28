@@ -3,6 +3,7 @@ import BarChartRounded from '@mui/icons-material/BarChartRounded';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
 import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
+import EuroRounded from '@mui/icons-material/EuroRounded';
 import InsightsOutlined from '@mui/icons-material/InsightsOutlined';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import SyncRounded from '@mui/icons-material/SyncRounded';
@@ -12,7 +13,7 @@ import SettingsPanel from '@modules/settings/components/SettingsPanel';
 import {LIMIT_ICONS, LIMIT_LABELS} from '@modules/settings/constants/billingPlans';
 import {tintedTextSx} from '@modules/settings/styles/GradientPanel.styles';
 import type {CurrentBillingProps} from '@modules/settings/types';
-import {describeSubscription, PLAN_LIMITS} from '@modules/settings/utils/billing';
+import {describePrice, describeSubscription, findPlan, getBillingPeriod, PLAN_LIMITS} from '@modules/settings/utils/billing';
 import {formatDateMedium} from '@/utils/date-utils';
 import {countDays, getTrialDaysLeft, getTrialEnd} from '@/utils/organizationAccess';
 
@@ -23,6 +24,8 @@ function CurrentBilling({organization, plan, usage}: CurrentBillingProps): React
     const {palette} = useTheme();
     const subscription = describeSubscription(organization);
     const tone = palette[subscription.tone].main;
+    // While a request waits, the stored period belongs to the requested plan.
+    const pricedPlan = organization?.requestedPlan ? undefined : findPlan(organization?.plan ?? null);
     const trialEnd = organization?.status === 'trial' ? getTrialEnd(organization) : null;
     const trialDays = (organization && getTrialDaysLeft(organization)) ?? 0;
     const trialNote = trialDays > 0 ? ` (${countDays(trialDays)} left)` : '';
@@ -35,6 +38,7 @@ function CurrentBilling({organization, plan, usage}: CurrentBillingProps): React
             {Icon: SyncRounded, label: 'Payment method', value: 'None saved'},
         ],
         [
+            ...(pricedPlan ? [{Icon: EuroRounded, label: 'Price', value: describePrice(pricedPlan, getBillingPeriod(organization))}] : []),
             {Icon: DescriptionOutlined, label: 'Invoices', value: 'No invoices yet'},
             ...(organization ? [{Icon: PersonOutlined, label: 'Customer since', value: formatDateMedium(organization.createdAt)}] : []),
         ],

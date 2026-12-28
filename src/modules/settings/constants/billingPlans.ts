@@ -3,6 +3,7 @@ import LayersOutlined from '@mui/icons-material/LayersOutlined';
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 
 import type {BillingPlan} from '@modules/settings/types';
+import type {BillingPeriod} from '@/types/firestore';
 
 const proLimits = {venues: 3, users: 50, floorPlans: 6};
 const enterpriseLimits = {venues: 5, users: 80, floorPlans: 10};
@@ -19,6 +20,7 @@ export const BILLING_PLANS: readonly BillingPlan[] = [
         name: 'Basic',
         tagline: 'Everything one venue needs to run service.',
         monthlyPrice: 49,
+        annualPrice: 529,
         accentToken: 'blue',
         limits: {venues: 1, users: 15, floorPlans: 2},
         features: [
@@ -35,6 +37,7 @@ export const BILLING_PLANS: readonly BillingPlan[] = [
         name: 'Pro',
         tagline: 'For managers who need reports and control over staff access.',
         monthlyPrice: 139,
+        annualPrice: 1499,
         accentToken: 'purple',
         recommended: true,
         limits: proLimits,
@@ -52,6 +55,7 @@ export const BILLING_PLANS: readonly BillingPlan[] = [
         name: 'Enterprise',
         tagline: 'For groups opening new venues and expanding their teams.',
         monthlyPrice: 199,
+        annualPrice: 2149,
         accentToken: 'green',
         limits: enterpriseLimits,
         features: [
@@ -62,6 +66,11 @@ export const BILLING_PLANS: readonly BillingPlan[] = [
         ],
     },
 ];
+
+export const PERIOD_LABELS: Record<BillingPeriod, string> = {monthly: 'Monthly', annual: 'Annual'};
+
+/** What every annual price above saves at least, compared with 12 months. */
+export const ANNUAL_DISCOUNT = '10%';
 
 export const LIMIT_LABELS = {venues: 'Venues', users: 'Users', floorPlans: 'Floor plans'} as const;
 

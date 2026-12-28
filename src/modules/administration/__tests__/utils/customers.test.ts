@@ -1,10 +1,10 @@
 import {describe, expect, test} from 'vitest';
 
-import {daysAgo, makeOrganization, makeOwner} from '@modules/administration/__tests__/fixtures';
+import {daysAgo, makeOrganization, makeOwner, makePayment} from '@modules/administration/__tests__/fixtures';
 import {filterCustomers, getCustomerActions, getPlanRequests, toCustomers} from '@modules/administration/utils/customers';
 import type {Organization} from '@/types/firestore';
 
-const customer = (changes: Partial<Organization>, owners = [makeOwner('Retro', 'Mila')]) => toCustomers([makeOrganization('Retro', changes)], owners)[0]!;
+const customer = (changes: Partial<Organization>, owners = [makeOwner('Retro', 'Mila')]) => toCustomers([makeOrganization('Retro', changes)], owners, [])[0]!;
 
 describe('toCustomers', () => {
     test.each([
@@ -32,25 +32,35 @@ describe('toCustomers', () => {
 test('an owner with a broken profile does not break the search for everybody', () => {
     const customers = toCustomers([makeOrganization('Retro'), makeOrganization('Skyline')], [
         {...makeOwner('Retro', 'Mila'), email: 5 as unknown as string}, makeOwner('Skyline', 'Sara'),
-    ]);
+    ], []);
 
     expect(filterCustomers(customers, 'sara@', null).map(({organization}) => organization.id)).toEqual(['Skyline']);
 });
 
 describe('getCustomerActions', () => {
     test.each([
-        ['an owner who never logged in', {trialStartedAt: null}, ['sendPasswordEmail', 'pause', 'extend', 'activate']],
-        ['a trial', {}, ['pause', 'extend', 'activate']],
-        ['a customer with a plan', {status: 'active' as const, plan: 'pro' as const}, ['pause', 'activate']],
-        ['a paused customer', {pausedAt: daysAgo(1)}, ['resume', 'activate']],
+        ['an owner who never logged in', {trialStartedAt: null}, ['delete', 'sendPasswordEmail', 'pause', 'extend', 'activate']],
+        ['a trial', {}, ['delete', 'pause', 'extend', 'activate']],
+        ['a customer with a plan', {status: 'active' as const, plan: 'pro' as const}, ['delete', 'pause', 'activate', 'recordPayment']],
+        ['a paused customer', {pausedAt: daysAgo(1)}, ['delete', 'resume', 'activate']],
     ])('%s', (_name, changes, actions) => {
         expect(getCustomerActions(customer(changes))).toEqual(actions);
+    });
+
+    test.each([
+        ['paid', daysAgo(-5), false],
+        ['overdue', daysAgo(5), true],
+    ])('a customer who is %s: mark as paid', (_status, paidUntil, offered) => {
+        const payments = [{id: 'Retro', organizationName: 'Retro', entries: [makePayment('one', {paidUntil})]}];
+        const [paying] = toCustomers([makeOrganization('Retro', {status: 'active', plan: 'pro'})], [], payments);
+
+        expect(getCustomerActions(paying!).includes('recordPayment')).toBe(offered);
     });
 });
 
 test('whoever asked for a plan first is answered first', () => {
     const asked = (id: string, days: number) => makeOrganization(id, {requestedPlan: 'pro', planRequestedAt: daysAgo(days)});
-    const customers = toCustomers([asked('second', 2), makeOrganization('nothing'), asked('first', 5), asked('third', 1)], []);
+    const customers = toCustomers([asked('second', 2), makeOrganization('nothing'), asked('first', 5), asked('third', 1)], [], []);
 
     expect(getPlanRequests(customers).map(({organization}) => organization.id)).toEqual(['first', 'second', 'third']);
 });

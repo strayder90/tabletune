@@ -55,10 +55,11 @@ All service functions are in `src/services/` and share:
 |--------------------------------|------------------------|----------------------------------|
 | `getOrganization(id)`          | `Organization \| null` | Doc ID lookup                    |
 | `updateOrganization(id, data)` | `void`                 | Partial update, auto `updatedAt` |
-| `deleteOrganization(id)`       | `void`                 |                                  |
+| `deleteOrganization(id)`       | `void`                 | `super_admin` only; pauses, then deletes [everything](administration.md#delete-a-customer) |
+| `countOrganizationUsage(id)`   | `OrganizationUsage`    | Venues, users and floor plans    |
 | `getOrganizations()` / `watchOrganizations` | `Organization[]` | `super_admin` only     |
 | `startTrial(id)`               | `void`                 | Main owner only, once; called by `useStartTrial()` |
-| `watchOrganization(orgId)`, `requestPlan(orgId, plan)` | `Watch`, `void` | The live record behind `useOrganization`; the owner's request |
+| `watchOrganization(orgId)`, `requestPlan(orgId, request)` | `Watch`, `void` | The live record behind `useOrganization`; the owner's request |
 | `activatePlan`, `declinePlan`, `extendTrial`, `pauseOrganization`, `resumeOrganization` | `void` | Used by Administration |
 
 ### `venues.ts`
@@ -119,7 +120,7 @@ Defined in `src/types/firestore.ts`:
 
 | Input Type                | For Collection | Key Fields                                                                                           |
 |---------------------------|----------------|------------------------------------------------------------------------------------------------------|
-| `UpdateOrganizationInput` | organizations  | `name?`, `status?`, `trialDays?`, `plan?`, `requestedPlan?`, clearing `pausedAt` / `planRequestedAt` |
+| `UpdateOrganizationInput` | organizations  | `name?`, `status?`, `trialDays?`, `plan?`, `billingPeriod?`, `requestedPlan?`, clearing `pausedAt` / `planRequestedAt` |
 | `CreateVenueInput`        | venues         | `organizationId`, `name`, `type`, `address`, `ownerId`                                               |
 | `UpdateVenueInput`        | venues         | `name?`, `type?`, `address?`                                                                         |
 | `CreateTableInput`        | tables         | `venueId`, `label`, `capacity`, `shape`, optional position/geometry                                  |

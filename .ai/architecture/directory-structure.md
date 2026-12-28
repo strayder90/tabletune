@@ -172,6 +172,7 @@
 │   │   ├── guests.ts          # Guests Firestore ops
 │   │   ├── identityToolkit.ts # Auth accounts through REST
 │   │   ├── organizations.ts   # Organizations Firestore ops
+│   │   ├── payments.ts        # What customers paid, admin only
 │   │   ├── registrationRequests.ts # Approve / decline requests
 │   │   ├── reservations.ts    # Reservations Firestore ops
 │   │   ├── supportMessages.ts # Support form and the admin's inbox

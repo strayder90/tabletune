@@ -10,10 +10,11 @@ import CountBadge from '@modules/administration/components/CountBadge';
 import CustomerActionDialog from '@modules/administration/components/CustomerActionDialog';
 import CustomerDetailsDialog from '@modules/administration/components/CustomerDetailsDialog';
 import CustomersPanel from '@modules/administration/components/CustomersPanel';
+import PlanRequestDetails from '@modules/administration/components/PlanRequestDetails';
 import RequestsPanel from '@modules/administration/components/RequestsPanel';
 import SupportPanel from '@modules/administration/components/SupportPanel';
 import type {ApproveRequestFormValues} from '@modules/administration/forms/approveRequestSchema';
-import type {AdministrationTab, Customer, CustomerAction} from '@modules/administration/types';
+import type {AdministrationTab, AskForAction, Customer, CustomerAction} from '@modules/administration/types';
 import {describeChange} from '@modules/administration/utils/customerActions';
 import {getPlanRequests, toCustomers} from '@modules/administration/utils/customers';
 import ConfirmDialog from '@modules/app/components/ConfirmDialog';
@@ -36,17 +37,18 @@ import {
     useDeclineRequest,
     useOrganizations,
     useOwners,
+    usePayments,
     usePendingRequests,
 } from '@/hooks/administration.hooks';
 import type {CustomerChange} from '@/hooks/administration.hooks';
 import {useNewSupportCounts} from '@/hooks/support.hooks';
 import {useLastShown} from '@/hooks/useLastShown';
-import type {RegistrationRequest} from '@/types/firestore';
+import type {Payment, RegistrationRequest} from '@/types/firestore';
 
 /** Where the admin of TableTune lets organizations in and decides how long they can use the app. */
 function AdministrationPage({tab}: {tab: AdministrationTab}) {
     const navigate = useNavigate();
-    const {requestId, customerId} = useParams<{requestId: string; customerId: string}>();
+    const {requestId, customerId, organizationId} = useParams<{requestId: string; customerId: string; organizationId: string}>();
     const theme = useTheme();
     const isPhone = useMediaQuery(theme.breakpoints.down('sm'));
     const {toggleDrawer} = useDrawer();
@@ -57,6 +59,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     const organizationsQuery = useOrganizations();
     const ownersQuery = useOwners();
     const queries = [requestsQuery, organizationsQuery, ownersQuery];
+    const {data: payments, isError: paymentsFailed} = usePayments();
     const {data: newMessages} = useNewSupportCounts();
     const newMessageCount = newMessages ? newMessages.problem + newMessages.question + newMessages.idea : 0;
 
@@ -66,22 +69,26 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
 
     const [notice, setNotice] = useState<Notice>();
     const [declining, setDeclining] = useState<RegistrationRequest>();
-    const [asked, setAsked] = useState<{customer: Customer; action: CustomerAction}>();
+    const [asked, setAsked] = useState<{customer: Customer; action: CustomerAction; payment?: Payment}>();
     const [actionKey, setActionKey] = useState(0);
 
     const requests = useMemo(
         () => (requestsQuery.data ?? []).toSorted((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '')), [requestsQuery.data]
     );
-    const customers = useMemo(() => toCustomers(organizationsQuery.data ?? [], ownersQuery.data ?? []), [organizationsQuery.data, ownersQuery.data]);
+    const customers = useMemo(
+        () => toCustomers(organizationsQuery.data ?? [], ownersQuery.data ?? [], payments), [organizationsQuery.data, ownersQuery.data, payments]
+    );
     const takenSlugs = useMemo(() => customers.map(({organization}) => organization.slug), [customers]);
     const planRequests = getPlanRequests(customers);
     const openCount = requests.length + planRequests.length;
 
     const approving = requests.find(({id}) => id === requestId);
     const viewed = customers.find(({organization}) => organization.id === customerId);
+    const viewedPlan = planRequests.find(({organization}) => organization.id === organizationId);
     // An approved request leaves the list before its email is sent, and a dialog keeps its text while it closes.
     const lastApproving = useLastShown(approving);
     const lastViewed = useLastShown(viewed);
+    const lastViewedPlan = useLastShown(viewedPlan);
     const lastDeclining = useLastShown(declining);
     const lastAsked = useLastShown(asked);
 
@@ -115,18 +122,22 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
         change.mutate({organization: asked.customer.organization, change: customerChange}, {
             onSuccess: () => {
                 setAsked(undefined);
+
+                // The request is answered, so its address must not open the next one.
+                if (organizationId) closeRouteDialog();
+
                 setNotice({severity: 'success', text: describeChange(asked.customer.organization.name, customerChange)});
             },
         });
     };
 
-    const handleAction = (customer: Customer, action: CustomerAction) => {
+    const handleAction: AskForAction = (customer, action, payment) => {
         change.reset();
         // What went well before must not stand next to what may go wrong now.
         setNotice(undefined);
         // useLastShown keeps the dialog mounted during exit. Start each new request with a fresh draft.
         setActionKey(key => key + 1);
-        setAsked({customer, action});
+        setAsked({customer, action, payment});
     };
 
     const tabs = [
@@ -166,6 +177,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                                 setNotice(undefined);
                                 setDeclining(request);
                             }}
+                            onOpenPlan={({organization}) => navigate(`/administration/requests/${organization.id}/plan`)}
                             onAction={handleAction}
                         />
                     ) : tab === 'support' ? (
@@ -174,6 +186,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                         <CustomersPanel
                             isPhone={isPhone}
                             customers={customers}
+                            paymentsFailed={paymentsFailed && !payments}
                             onOpen={({organization}) => navigate(`/administration/customers/${organization.id}/details`)}
                             onAction={handleAction}
                         />
@@ -207,12 +220,16 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                 </ConfirmDialog>
             )}
             {lastViewed && <CustomerDetailsDialog open={Boolean(viewed)} customer={lastViewed} onClose={closeRouteDialog} onAction={handleAction} />}
+            {lastViewedPlan && (
+                <PlanRequestDetails open={Boolean(viewedPlan)} customer={lastViewedPlan} onClose={closeRouteDialog} onAction={handleAction} />
+            )}
             {lastAsked && (
                 <CustomerActionDialog
                     key={actionKey}
                     open={Boolean(asked)}
                     customer={lastAsked.customer}
                     action={lastAsked.action}
+                    payment={lastAsked.payment}
                     busy={change.isPending}
                     error={change.error && getErrorMessage(change.error)}
                     onClose={() => setAsked(undefined)}

@@ -57,6 +57,9 @@ vi.mock('firebase/firestore', () => ({
     writeBatch: firestoreModuleMocks.writeBatchMock,
 }));
 
+const {deleteContents} = vi.hoisted(() => ({deleteContents: vi.fn()}));
+
+vi.mock('@/services/cascadeDelete', () => ({deleteOrganizationWithContents: deleteContents}));
 vi.mock('@/firebase/firebase', () => ({
     db: firebaseInstanceMocks.dbMock,
 }));
@@ -164,7 +167,7 @@ describe('organizations service', () => {
     // Without a connection Firestore never settles a write: the first login would wait on an empty page, and the admin in a window.
     test.each([
         ['startTrial', () => startTrial(orgId)],
-        ['activatePlan', () => activatePlan(orgId, 'pro')],
+        ['activatePlan', () => activatePlan(orgId, 'pro', 'monthly')],
         ['pauseOrganization', () => pauseOrganization(orgId)],
     ])('%s gives up when the connection stays silent', async (_name, change) => {
         vi.useFakeTimers();
@@ -185,9 +188,11 @@ describe('organizations service', () => {
         firestoreModuleMocks.serverTimestampMock.mockReturnValue('now');
         firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
 
-        await requestPlan(orgId, 'pro');
+        await requestPlan(orgId, {plan: 'pro', period: 'annual', contact: 'olga@example.com', message: null});
 
-        expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {requestedPlan: 'pro', planRequestedAt: 'now', updatedAt: 'now'});
+        expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {
+            requestedPlan: 'pro', billingPeriod: 'annual', planRequestedAt: 'now', planContact: 'olga@example.com', planMessage: null, updatedAt: 'now',
+        });
     });
 
     describe('changes by the admin', () => {
@@ -200,15 +205,15 @@ describe('organizations service', () => {
         });
 
         test('activating a plan answers the request and ends a pause', async () => {
-            await activatePlan(orgId, 'pro');
+            await activatePlan(orgId, 'pro', 'annual');
 
-            expect(written()).toEqual({status: 'active', plan: 'pro', requestedPlan: null, planRequestedAt: null, pausedAt: null, updatedAt: 'now'});
+            expect(written()).toEqual({status: 'active', plan: 'pro', billingPeriod: 'annual', requestedPlan: null, planRequestedAt: null, pausedAt: null, updatedAt: 'now'});
         });
 
         test('declining takes back only the request, so the trial or plan goes on', async () => {
-            await declinePlan(orgId);
+            await declinePlan(orgId, 'monthly');
 
-            expect(written()).toEqual({requestedPlan: null, planRequestedAt: null, updatedAt: 'now'});
+            expect(written()).toEqual({billingPeriod: 'monthly', requestedPlan: null, planRequestedAt: null, updatedAt: 'now'});
         });
 
         test('a pause keeps the plan, so that turning on again brings it back', async () => {
@@ -227,24 +232,26 @@ describe('organizations service', () => {
         });
     });
 
+    // What is deleted, and what stays, is in cascadeDelete.emulator.test.ts.
     describe('deleteOrganization', () => {
-        test('deletes organization document', async () => {
+        beforeEach(() => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.deleteDocMock.mockResolvedValue(undefined);
-
-            await deleteOrganization(orgId);
-
-            expect(firestoreModuleMocks.deleteDocMock).toHaveBeenCalledWith(docRef);
+            firestoreModuleMocks.serverTimestampMock.mockReturnValue('now');
         });
 
-        test('throws FirestoreServiceError on SDK error', async () => {
-            firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.deleteDocMock.mockRejectedValue({
-                code: 'firestore/permission-denied',
-                message: 'No permission.',
-            });
+        test('stops the team before it deletes anything, so that nothing new is left behind', async () => {
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+            await deleteOrganization(orgId);
+
+            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {pausedAt: 'now', updatedAt: 'now'});
+            expect(firestoreModuleMocks.updateDocMock.mock.invocationCallOrder[0]).toBeLessThan(deleteContents.mock.invocationCallOrder[0]!);
+        });
+
+        test('deletes nothing when the team could not be stopped', async () => {
+            firestoreModuleMocks.updateDocMock.mockRejectedValue({code: 'firestore/permission-denied', message: 'No permission.'});
 
             await expect(deleteOrganization(orgId)).rejects.toThrow(FirestoreServiceError);
+            expect(deleteContents).not.toHaveBeenCalled();
         });
     });
 });

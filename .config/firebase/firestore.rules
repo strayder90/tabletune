@@ -113,6 +113,10 @@ service cloud.firestore {
       return value == null || isShortText(value, maximum);
     }
 
+    function isEmail(value) {
+      return isShortText(value, 254) && value.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$');
+    }
+
     // Nobody moves a record to another organization or venue: it would leave
     // the lists of its owner and appear in those of somebody else.
     function staysInPlace() {
@@ -455,9 +459,13 @@ service cloud.firestore {
     }
 
     function asksForPlan(changed, after) {
-      return changed.hasOnly(['requestedPlan', 'planRequestedAt', 'updatedAt'])
+      return changed.hasOnly(['requestedPlan', 'billingPeriod', 'planRequestedAt', 'planContact', 'planMessage', 'updatedAt'])
         && after.requestedPlan in ['basic', 'pro', 'enterprise']
-        && after.planRequestedAt == request.time;
+        && after.planRequestedAt == request.time
+        // The rest is missing in a request from an app that was not reloaded since these fields exist.
+        && (after.get('billingPeriod', null) == null || after.billingPeriod in ['monthly', 'annual'])
+        && (after.get('planContact', null) == null || isEmail(after.planContact))
+        && isMissingOrShortText(after.get('planMessage', null), 2000);
     }
 
     match /organizations/{orgId} {
@@ -476,7 +484,14 @@ service cloud.firestore {
             || asksForPlan(changedFields(), request.resource.data)
           )
         );
-      allow delete: if isSuperAdmin(); // super_admin only — admin cleanup via console
+      allow delete: if isSuperAdmin();
+    }
+
+    // ── payments — what each customer paid, written down by TableTune ───────
+    // One document per organization. Not a field of the organization, because
+    // its whole team can read that.
+    match /payments/{orgId} {
+      allow read, write: if isSuperAdmin();
     }
 
     // ── venues ─────────────────────────────────────────────────────────────
@@ -842,7 +857,7 @@ service cloud.firestore {
       // Together with its table. A table that was never booked has no lock. The
       // next booking makes a missing one again from the bookings of the table.
       allow delete: if isAuthenticated()
-        && (resource == null || ownsOrganization(resource.data.organizationId));
+        && (resource == null || isSuperAdmin() || ownsOrganization(resource.data.organizationId));
     }
 
     match /reservations/{reservationId} {
@@ -875,14 +890,14 @@ service cloud.firestore {
         && reservationLockUpdated(request.resource.data.get('tableId', null), reservationId);
       // ORG-SCOPED delete (stricter than the drafted contract; same rationale
       // as events delete). The owner deletes hundreds at once with an event or a
-      // venue, too many to update the lock of each table. What stays in a lock
-      // counts for nothing without its booking (reservation-transactions.ts).
-      allow delete: if ownsOrganization(resource.data.organizationId) || (isSuperAdmin()
-        || (
+      // venue, and TableTune with a whole customer: too many to update the lock of
+      // each table. What stays in a lock counts for nothing without its booking
+      // (reservation-transactions.ts).
+      allow delete: if isSuperAdmin() || ownsOrganization(resource.data.organizationId) || (
           isOrgOpen()
           && canChangeReservations(8)
           && resource.data.organizationId == getUserOrgId()
-        ))
+        )
         && reservationLockUpdated(resource.data.get('tableId', null), reservationId);
     }
 
@@ -1036,8 +1051,7 @@ service cloud.firestore {
         && isShortText(request.resource.data.firstName, 50)
         && isShortText(request.resource.data.lastName, 50)
         && isShortText(request.resource.data.organization, 100)
-        && isShortText(request.resource.data.email, 254)
-        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
+        && isEmail(request.resource.data.email)
         && request.resource.data.status == 'pending'
         && request.resource.data.environment in ['production', 'staging']
         && request.resource.data.createdAt == request.time;
@@ -1072,8 +1086,7 @@ service cloud.firestore {
         && request.resource.data.organizationId == getUserOrgId()
         && request.resource.data.topic in ['problem', 'question', 'idea']
         && isShortText(request.resource.data.text, 2000)
-        && isShortText(request.resource.data.contact, 254)
-        && request.resource.data.contact.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
+        && isEmail(request.resource.data.contact)
         && isShortText(request.resource.data.senderName, 100)
         && isShortText(request.resource.data.device, 100)
         && isMissingOrShortText(request.resource.data.venueName, 100)

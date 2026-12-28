@@ -21,7 +21,7 @@ vi.mock('@/hooks/administration.hooks', () => {
     const mutation = () => ({mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null});
 
     return {
-        usePendingRequests: () => ({data: []}), useOrganizations: () => ({data: [makeOrganization('Retro')]}), useOwners: () => ({data: []}),
+        usePendingRequests: () => ({data: []}), useOrganizations: () => ({data: [makeOrganization('Retro')]}), usePayments: () => ({data: [], isError: false}), useOwners: () => ({data: []}),
         useApproveRequest: mutation, useDeclineRequest: mutation, useChangeCustomer: mutation,
     };
 });
@@ -59,41 +59,84 @@ describe('Support tab', () => {
         ]});
     });
 
-    test('separates the messages by topic, and shows on each tab how many are new', () => {
+    test('shows all messages, and with a click on a card only those of its topic', () => {
+        const all = (['problem', 'idea'] as const).map((topic) => makeSupportMessage(topic, {topic, text: `Text of a ${topic}`}));
+
         mocks.counts.mockReturnValue({data: {problem: 1, question: 0, idea: 120}});
-        mocks.messages.mockImplementation((topic: SupportTopic) => ({
-            data: topic === 'question' ? [] : [makeSupportMessage(topic, {topic, text: `Text of a ${topic}`})],
-        }));
+        mocks.messages.mockImplementation((topic: SupportTopic | null) => ({data: all.filter((message) => !topic || message.topic === topic)}));
         open();
         const topics = within(screen.getByRole('group', {name: 'Topics'}));
+        const idea = topics.getByRole('button', {name: /^Idea/});
 
         expect(within(screen.getByRole('button', {name: /^Support/})).getByLabelText('121 open')).toHaveTextContent('99+');
-        expect(within(topics.getByRole('button', {name: /^Problem/})).getByLabelText('1 open')).toBeInTheDocument();
-        expect(within(topics.getByRole('button', {name: /^Idea/})).getByLabelText('120 open')).toBeInTheDocument();
-        expect(within(topics.getByRole('button', {name: /^Question/})).queryByLabelText(/open/)).not.toBeInTheDocument();
+        expect(idea).toHaveTextContent('120');
         expect(screen.getByText('Text of a problem')).toBeInTheDocument();
-
-        fireEvent.click(topics.getByRole('button', {name: /^Idea/}));
         expect(screen.getByText('Text of a idea')).toBeInTheDocument();
+
+        fireEvent.click(idea);
+        expect(idea).toHaveAttribute('aria-pressed', 'true');
         expect(screen.queryByText('Text of a problem')).not.toBeInTheDocument();
 
         fireEvent.click(topics.getByRole('button', {name: /^Question/}));
         expect(screen.getByText('No messages yet')).toBeInTheDocument();
+
+        fireEvent.click(topics.getByRole('button', {name: /^Question/}));
+        expect(screen.getByText('Text of a problem')).toBeInTheDocument();
     });
 
-    test('reads the messages in steps, and starts from the first step again under another topic', () => {
-        mocks.messages.mockImplementation((_topic: SupportTopic, count: number) => ({
-            data: Array.from({length: Math.min(count, 30)}, (_, index) => makeSupportMessage(`Message ${index + 1}`)),
-        }));
-        open();
-        expect(screen.getAllByRole('button', {name: /^Message/})).toHaveLength(20);
+    describe('with more messages than fit on the page', () => {
+        const search = (value: string) => fireEvent.change(screen.getByPlaceholderText('Search for messages or people'), {target: {value}});
+        const shown = () => screen.queryAllByRole('button', {name: /^Message/});
 
-        fireEvent.click(screen.getByRole('button', {name: 'Load more'}));
-        expect(screen.getAllByRole('button', {name: /^Message/})).toHaveLength(30);
-        expect(screen.queryByRole('button', {name: 'Load more'})).not.toBeInTheDocument();
+        beforeEach(() => {
+            mocks.messages.mockImplementation((_topic: SupportTopic | null, count: number) => ({
+                data: Array.from({length: Math.min(count, 30)}, (_, index) => makeSupportMessage(`Message ${index + 1}`)),
+            }));
+        });
 
-        fireEvent.click(screen.getByRole('button', {name: /^Idea/}));
-        expect(screen.getAllByRole('button', {name: /^Message/})).toHaveLength(20);
+        test('reads them in steps, and starts from the first step again under another topic', () => {
+            open();
+            expect(shown()).toHaveLength(20);
+
+            fireEvent.click(screen.getByRole('button', {name: 'Load more'}));
+            expect(shown()).toHaveLength(30);
+            expect(screen.queryByRole('button', {name: 'Load more'})).not.toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole('button', {name: /^Idea/}));
+            expect(shown()).toHaveLength(20);
+        });
+
+        test('a search also finds one that is not on the page yet', () => {
+            open();
+            expect(screen.queryByText('Message 29')).not.toBeInTheDocument();
+            search('message 29');
+            expect(shown()).toHaveLength(1);
+            expect(screen.getByText('Message 29')).toBeInTheDocument();
+
+            search('nothing like this');
+            expect(screen.getByText('No messages found')).toBeInTheDocument();
+            search('');
+            expect(shown()).toHaveLength(20);
+        });
+
+        test('says nothing about the result of a search while the messages are still read', () => {
+            mocks.messages.mockImplementation((_topic: SupportTopic | null, count: number) => ({
+                data: [makeSupportMessage('Message 1')], isPlaceholderData: count > 21,
+            }));
+            open();
+            search('further down');
+            expect(screen.queryByText('No messages found')).not.toBeInTheDocument();
+        });
+
+        test('says where a search ends when there are more messages than it looks through', () => {
+            mocks.messages.mockImplementation((_topic: SupportTopic | null, count: number) => ({
+                data: Array.from({length: count}, (_, index) => makeSupportMessage(`Message ${index + 1}`)),
+            }));
+            open();
+            expect(screen.queryByText(/looks through/)).not.toBeInTheDocument();
+            search('message 7');
+            expect(screen.getByText(/looks through 500 messages/)).toBeInTheDocument();
+        });
     });
 
     test('opens a message from its address, also when it is not in the list', () => {

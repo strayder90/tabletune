@@ -51,6 +51,16 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('the support messages of m
         expect(messages.map(({id}) => id).slice(39)).toEqual(['question-0', 'question-399', 'question-398']);
     });
 
+    test('mixes all topics in the same order: open ones first, then the newest', async () => {
+        const messages = await getSupportMessages(null, 125);
+        const open = messages.filter(({status}) => status === 'new');
+
+        expect(messages).toHaveLength(125);
+        expect(new Set(messages.map(({topic}) => topic)).size).toBe(3);
+        expect(messages.slice(0, 120)).toEqual(open);
+        expect(open.map(({createdAt}) => createdAt)).toEqual(open.map(({createdAt}) => createdAt).toSorted().toReversed());
+    });
+
     test('counts the open ones of each topic, and follows an answer', async () => {
         await expect(countNewSupportMessages()).resolves.toEqual({problem: 40, question: 40, idea: 40});
         await setSupportMessageStatus('idea-0', 'done');

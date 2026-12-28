@@ -2,35 +2,39 @@ import {fireEvent, render, screen, waitFor, within} from '@testing-library/react
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
-import {daysAgo, makeOrganization, makeOwner, makeRequest} from '@modules/administration/__tests__/fixtures';
+import {daysAgo, makeOrganization, makeOwner, makePayment, makeRequest} from '@modules/administration/__tests__/fixtures';
 import AdministrationPage from '@modules/administration/pages/AdministrationPage';
 import {ThemeProvider} from '@utils/mui';
 
 const mocks = vi.hoisted(() => {
     const mutation = () => ({mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null as Error | null});
 
-    return {requests: vi.fn(), organizations: vi.fn(), owners: vi.fn(), refetch: vi.fn(), approve: mutation(), decline: mutation(), change: mutation()};
+    return {requests: vi.fn(), organizations: vi.fn(), owners: vi.fn(), payments: vi.fn(), refetch: vi.fn(), approve: mutation(), decline: mutation(), change: mutation()};
 });
 
 vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'admin-1'})}));
 vi.mock('@modules/dashboard/hooks/useDrawer', () => ({useDrawer: () => ({toggleDrawer: vi.fn()})}));
 vi.mock('@/hooks/support.hooks', () => ({useNewSupportCounts: () => ({data: undefined})}));
 vi.mock('@/hooks/administration.hooks', () => ({
-    usePendingRequests: mocks.requests, useOrganizations: mocks.organizations, useOwners: mocks.owners,
+    usePendingRequests: mocks.requests, useOrganizations: mocks.organizations, useOwners: mocks.owners, usePayments: mocks.payments,
+    useOrganizationUsage: () => ({data: {venues: 1, users: 18, floorPlans: 3}}),
     useApproveRequest: () => mocks.approve, useDeclineRequest: () => mocks.decline, useChangeCustomer: () => mocks.change,
 }));
 
 const loaded = (data: unknown) => ({data, isError: false, refetch: mocks.refetch});
-const trial = makeOrganization('Retro', {requestedPlan: 'pro', planRequestedAt: daysAgo(0)});
+const trial = makeOrganization('Retro', {
+    requestedPlan: 'pro', billingPeriod: 'annual', planRequestedAt: daysAgo(0), planContact: 'olga.private@example.com', planMessage: 'Can we pay once a year?',
+});
 const active = makeOrganization('Skyline', {status: 'active', plan: 'basic'});
 
 function open(path = '/administration/requests') {
-    render(
+    return render(
         <ThemeProvider>
             <MemoryRouter initialEntries={[path]}>
                 <Routes>
                     <Route path='/administration/requests' element={<AdministrationPage tab='requests' />} />
                     <Route path='/administration/requests/:requestId/approve' element={<AdministrationPage tab='requests' />} />
+                    <Route path='/administration/requests/:organizationId/plan' element={<AdministrationPage tab='requests' />} />
                     <Route path='/administration/customers' element={<AdministrationPage tab='customers' />} />
                     <Route path='/administration/customers/:customerId/details' element={<AdministrationPage tab='customers' />} />
                 </Routes>
@@ -48,6 +52,7 @@ describe('AdministrationPage', () => {
         mocks.requests.mockReturnValue(loaded([makeRequest('r1', 'Bella Vista')]));
         mocks.organizations.mockReturnValue(loaded([trial, active]));
         mocks.owners.mockReturnValue(loaded([makeOwner('Retro', 'Mila'), makeOwner('Skyline', 'Sara')]));
+        mocks.payments.mockReturnValue(loaded([]));
         mocks.approve.error = null;
         mocks.change.error = null;
     });
@@ -117,7 +122,7 @@ describe('AdministrationPage', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Activate Retro'}));
         fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Activate plan'}));
 
-        expect(mocks.change.mutate).toHaveBeenCalledWith({organization: trial, change: {kind: 'activate', plan: 'pro'}}, expect.anything());
+        expect(mocks.change.mutate).toHaveBeenCalledWith({organization: trial, change: {kind: 'activate', plan: 'pro', period: 'annual'}}, expect.anything());
         expect(await screen.findByText('Retro now has the Pro plan. The whole team has full access.')).toBeInTheDocument();
     });
 
@@ -128,13 +133,13 @@ describe('AdministrationPage', () => {
         fireEvent.click(activate);
         fireEvent.mouseDown(screen.getByRole('combobox', {name: /Plan/}));
         fireEvent.click(screen.getByRole('option', {name: /Enterprise/}));
-        expect(await screen.findByRole('combobox')).toHaveTextContent('Enterprise');
+        expect(await screen.findByRole('combobox', {name: /Plan/})).toHaveTextContent('Enterprise, €2,149 / year');
         fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         expect(mocks.change.mutate).not.toHaveBeenCalled();
 
         fireEvent.click(activate);
-        expect(screen.getByRole('combobox')).toHaveTextContent('Pro');
+        expect(screen.getByRole('combobox', {name: /Plan/})).toHaveTextContent('Pro, €1,499 / year');
     });
 
     test('asks before it declines a plan', () => {
@@ -146,7 +151,27 @@ describe('AdministrationPage', () => {
         expect(mocks.change.mutate).not.toHaveBeenCalled();
         fireEvent.click(dialog.getByRole('button', {name: 'Decline'}));
 
-        expect(mocks.change.mutate).toHaveBeenCalledWith({organization: trial, change: {kind: 'declinePlan'}}, expect.anything());
+        expect(mocks.change.mutate).toHaveBeenCalledWith({organization: trial, change: {kind: 'declinePlan', period: null}}, expect.anything());
+    });
+
+    // The request had replaced the period of the plan they have and paid for.
+    test('gives a customer the paid period back when it declines their other plan', () => {
+        const waiting = makeOrganization('Retro', {status: 'active', plan: 'basic', requestedPlan: 'pro', billingPeriod: 'monthly', planRequestedAt: daysAgo(0)});
+
+        mocks.organizations.mockReturnValue(loaded([waiting]));
+        // Without the payments it would store a guess.
+        mocks.payments.mockReturnValue({data: undefined, isError: true, refetch: mocks.refetch});
+        const {unmount} = open();
+        fireEvent.click(screen.getByRole('button', {name: 'Decline Retro'}));
+        expect(within(screen.getByRole('dialog')).getByRole('button', {name: 'Decline'})).toBeDisabled();
+        unmount();
+
+        mocks.payments.mockReturnValue(loaded([{id: 'Retro', entries: [makePayment('year', {months: 12})]}]));
+        open();
+        fireEvent.click(screen.getByRole('button', {name: 'Decline Retro'}));
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Decline'}));
+
+        expect(mocks.change.mutate).toHaveBeenCalledWith({organization: waiting, change: {kind: 'declinePlan', period: 'annual'}}, expect.anything());
     });
 
     test.each([
@@ -250,6 +275,121 @@ describe('AdministrationPage', () => {
         fireEvent.change(dialog.getByLabelText(/Extra days/), {target: {value: '7'}});
         fireEvent.click(dialog.getByRole('button', {name: 'Extend trial'}));
         await waitFor(() => expect(mocks.change.mutate).toHaveBeenCalledWith({organization: trial, change: {kind: 'extend', days: 7}}, expect.anything()));
+    });
+
+    test('shows what the owner asks for and how to reach them, and answers from there', async () => {
+        finish(mocks.change.mutate);
+        open();
+        fireEvent.click(screen.getByText('Retro'));
+        const details = within(await screen.findByRole('dialog', {name: /Retro/}));
+
+        expect(details.getByText('Can we pay once a year?')).toBeInTheDocument();
+        expect(details.getByText('1 venue · 18 users · 3 floor plans')).toBeInTheDocument();
+        expect(details.getByRole('link', {name: 'Answer'})).toHaveAttribute('href', expect.stringMatching(/^mailto:olga\.private@example\.com\?/));
+
+        fireEvent.click(details.getByRole('button', {name: 'Activate'}));
+        fireEvent.click(within(screen.getByRole('dialog', {name: 'Activate Retro'})).getByRole('button', {name: 'Activate plan'}));
+        expect(mocks.change.mutate).toHaveBeenCalledWith({organization: trial, change: {kind: 'activate', plan: 'pro', period: 'annual'}}, expect.anything());
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
+    describe('payments', () => {
+        const openWindow = async () => {
+            open('/administration/customers/Skyline/details');
+            fireEvent.click(screen.getByRole('button', {name: 'Mark as paid'}));
+
+            return within(await screen.findByRole('dialog', {name: 'Payment from Skyline'}));
+        };
+        const sent = () => mocks.change.mutate.mock.calls[0]![0].change;
+
+        test('writes down the price of the plan for the chosen time, and says so', async () => {
+            finish(mocks.change.mutate);
+            const dialog = await openWindow();
+
+            expect(dialog.getByRole('textbox', {name: 'Amount'})).toHaveValue('49');
+            fireEvent.mouseDown(dialog.getByRole('combobox', {name: /Paid for/}));
+            fireEvent.click(screen.getByRole('option', {name: '12 months'}));
+            expect(dialog.getByRole('textbox', {name: 'Amount'})).toHaveValue('529');
+            fireEvent.click(dialog.getByRole('button', {name: 'Mark as paid'}));
+
+            expect(await screen.findByText('The payment of Skyline is saved: €529 · 12 months.')).toBeInTheDocument();
+            expect(sent()).toMatchObject({kind: 'recordPayment', payment: {plan: 'basic', amount: 529, months: 12, note: null}});
+        });
+
+        test('begins with a year for a customer on annual billing', async () => {
+            mocks.organizations.mockReturnValue(loaded([{...active, billingPeriod: 'annual'}]));
+            const dialog = await openWindow();
+
+            expect(dialog.getByRole('combobox', {name: /Paid for/})).toHaveTextContent('12 months');
+            expect(dialog.getByRole('textbox', {name: 'Amount'})).toHaveValue('529');
+        });
+
+        test('keeps an amount that was typed by hand when the time changes', async () => {
+            const dialog = await openWindow();
+
+            fireEvent.change(dialog.getByRole('textbox', {name: 'Amount'}), {target: {value: '499,50'}});
+            fireEvent.mouseDown(dialog.getByRole('combobox', {name: /Paid for/}));
+            fireEvent.click(screen.getByRole('option', {name: '12 months'}));
+            fireEvent.click(dialog.getByRole('button', {name: 'Mark as paid'}));
+
+            await waitFor(() => expect(mocks.change.mutate).toHaveBeenCalled());
+            expect(sent()).toMatchObject({payment: {amount: 499.5, months: 12}});
+        });
+
+        test('takes no payment without an amount or from the future', async () => {
+            const dialog = await openWindow();
+
+            fireEvent.change(dialog.getByRole('textbox', {name: 'Amount'}), {target: {value: '0'}});
+            fireEvent.change(dialog.getByLabelText(/Paid on/), {target: {value: `${daysAgo(-2).slice(0, 10)}T12:00`}});
+            fireEvent.click(dialog.getByRole('button', {name: 'Mark as paid'}));
+
+            expect(await dialog.findByText(/Enter an amount/)).toBeInTheDocument();
+            expect(dialog.getByText('This is in the future')).toBeInTheDocument();
+            expect(mocks.change.mutate).not.toHaveBeenCalled();
+        });
+
+        test('takes back a payment only after a question', async () => {
+            const payment = makePayment('wrong', {note: 'Invoice 12'});
+
+            mocks.payments.mockReturnValue(loaded([{id: 'Skyline', organizationName: 'Skyline', entries: [payment]}]));
+            open('/administration/customers/Skyline/details');
+            expect(screen.getByText('Invoice 12')).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: /^Remove the payment/}));
+            const dialog = within(await screen.findByRole('dialog', {name: 'Remove this payment?'}));
+
+            expect(mocks.change.mutate).not.toHaveBeenCalled();
+            fireEvent.click(dialog.getByRole('button', {name: 'Remove'}));
+            expect(sent()).toEqual({kind: 'removePayment', payment});
+        });
+
+        test('says that they are missing, and the customers still work', () => {
+            mocks.payments.mockReturnValue({data: undefined, isError: true});
+            open('/administration/customers');
+
+            expect(screen.getByText(/payments could not be loaded/)).toBeInTheDocument();
+            expect(screen.getByText('Skyline')).toBeInTheDocument();
+            expect(screen.queryByText('Pending')).not.toBeInTheDocument();
+        });
+    });
+
+    test('deletes a customer only after their name was typed', async () => {
+        finish(mocks.change.mutate);
+        open('/administration/customers');
+        fireEvent.click(screen.getByRole('button', {name: 'Actions for Skyline'}));
+        fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+        const dialog = within(await screen.findByRole('dialog', {name: 'Delete Skyline?'}));
+        const confirm = dialog.getByRole('button', {name: 'Delete'});
+        const name = dialog.getByRole('textbox', {name: /to confirm/});
+
+        fireEvent.change(name, {target: {value: 'Sky'}});
+        expect(confirm).toBeDisabled();
+        fireEvent.submit(name);
+        expect(mocks.change.mutate).not.toHaveBeenCalled();
+
+        fireEvent.change(name, {target: {value: 'Skyline'}});
+        fireEvent.click(confirm);
+        expect(mocks.change.mutate).toHaveBeenCalledWith({organization: active, change: {kind: 'delete'}}, expect.anything());
+        expect(await screen.findByText(/^Skyline is deleted/)).toBeInTheDocument();
     });
 
     test('offers a retry when the customers cannot be read', () => {

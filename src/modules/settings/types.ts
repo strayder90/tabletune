@@ -2,7 +2,7 @@ import type {BaseSyntheticEvent, ComponentType, ReactNode} from 'react';
 import type {Control, FieldErrors, FieldValues, UseFormHandleSubmit, UseFormRegister} from 'react-hook-form';
 import type {SvgIconProps} from '@mui/material';
 
-import type {AppUser, CrudResourceKey, Organization, PlanId} from '@/types/firestore';
+import type {AppUser, BillingPeriod, CrudResourceKey, Organization, PlanId} from '@/types/firestore';
 import type {PermissionActionValue, PermissionExpression} from '@/utils/permission';
 import type {AccountFormValues} from '@modules/settings/forms/accountSchema';
 import type {ChangePasswordFormValues} from '@modules/settings/forms/changePasswordSchema';
@@ -199,8 +199,10 @@ export interface BillingPlan {
     id: PlanId;
     name: string;
     tagline: string;
-    /** In euros. */
+    /** In euros, like the annual one. */
     monthlyPrice: number;
+    /** For 12 months, paid at once. */
+    annualPrice: number;
     accentToken: AccentToken;
     recommended?: boolean;
     limits: Record<PlanLimit, number>;
@@ -212,6 +214,7 @@ export type PlanUsage = Record<PlanLimit, number | undefined>;
 
 export interface PlanCardProps {
     plan: BillingPlan;
+    period: BillingPeriod;
     /** Only where a plan is compared before it is requested. */
     selected?: boolean;
     /** Waits for an answer, so it can't be chosen again. */
@@ -221,6 +224,7 @@ export interface PlanCardProps {
 
 export interface PaymentSectionProps {
     plan: BillingPlan;
+    period: BillingPeriod;
     usage: PlanUsage;
     organization: Organization | null;
     /** Only the main owner can request a plan. */

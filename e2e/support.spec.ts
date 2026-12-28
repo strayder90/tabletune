@@ -28,15 +28,18 @@ test('what a hostess writes on a phone reaches the admin at once, who answers an
     await expect(page.getByText('Your message was sent. We will get back to you.')).toBeVisible();
     await expect(form).toBeHidden();
 
-    // Without a reload, and only under its own topic.
+    // Without a reload, and not under another topic.
     const topics = office.getByRole('group', {name: 'Topics'});
 
-    await expect(topics.getByRole('button', {name: /^Idea/}).getByLabel(/open$/)).toBeVisible();
     const row = office.getByRole('row').filter({hasText: text});
 
+    await expect(row).toContainText('New');
+    await topics.getByRole('button', {name: /^Problem/}).click();
     await expect(row).toHaveCount(0);
     await topics.getByRole('button', {name: /^Idea/}).click();
-    await expect(row).toContainText('New');
+    await expect(row).toBeVisible();
+    await office.getByPlaceholder('Search for messages or people').fill(hostess.id);
+    await expect(office.getByRole('row')).toHaveCount(2);
     await row.click();
     const details = office.getByRole('dialog', {name: 'Mia Member'});
 

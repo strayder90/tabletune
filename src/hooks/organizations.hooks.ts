@@ -4,7 +4,7 @@ import type {UseMutationResult, UseQueryResult} from '@tanstack/react-query';
 
 import {getOrganization, requestPlan, startTrial, watchOrganization} from '@/services/organizations';
 import type {FirestoreServiceError} from '@/services/errors';
-import type {Organization, PlanId} from '@/types/firestore';
+import type {Organization, RequestPlanInput} from '@/types/firestore';
 import {useLiveQuery} from '@/hooks/liveQuery';
 import {organizationKeys} from '@/hooks/queryKeys';
 import {useUser} from '@/hooks/users.hooks';
@@ -88,14 +88,14 @@ export function useTrialDaysLeft(): number | null {
 
 interface RequestPlanVariables {
     organizationId: string;
-    plan: PlanId;
+    request: RequestPlanInput;
 }
 
 export function useRequestPlan(): UseMutationResult<void, FirestoreServiceError, RequestPlanVariables> {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: ({organizationId, plan}) => requestPlan(organizationId, plan),
+        mutationFn: ({organizationId, request}) => requestPlan(organizationId, request),
         onSuccess: (_data, {organizationId}) => queryClient.invalidateQueries({queryKey: organizationKeys.detail(organizationId)}),
     });
 }

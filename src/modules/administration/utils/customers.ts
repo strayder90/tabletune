@@ -1,6 +1,8 @@
 import {BILLING_PLANS} from '@modules/settings/constants/billingPlans';
+import {formatEuros, getPrice} from '@modules/settings/utils/billing';
 import type {Customer, CustomerAction} from '@modules/administration/types';
-import type {AppUser, Organization, PlanId} from '@/types/firestore';
+import {getPaymentStatus} from '@modules/administration/utils/payments';
+import type {AppUser, BillingPeriod, CustomerPayments, Organization, PlanId} from '@/types/firestore';
 import {countDays, getOrganizationAccess, getTrialDaysLeft, getTrialEnd} from '@/utils/organizationAccess';
 import type {OrganizationAccess} from '@/utils/organizationAccess';
 
@@ -12,8 +14,9 @@ export function getPlan(id: PlanId) {
     return BILLING_PLANS.find((plan) => plan.id === id)!;
 }
 
-export function formatPlanPrice(id: PlanId): string {
-    return `€${getPlan(id).monthlyPrice} / month`;
+/** Such as "€139 / month". An organization from before there was a choice has no period, and pays monthly. */
+export function formatPlanPrice(id: PlanId, period: BillingPeriod | null = 'monthly'): string {
+    return `${formatEuros(getPrice(getPlan(id), period ?? 'monthly'))} / ${period === 'annual' ? 'year' : 'month'}`;
 }
 
 function describeAccess(organization: Organization, access: OrganizationAccess, now: Date): string {
@@ -32,21 +35,27 @@ function describeAccess(organization: Organization, access: OrganizationAccess, 
     return daysAgo === 0 ? 'Ended today' : `Ended ${countDays(daysAgo)} ago`;
 }
 
-/** Joins every organization with its owner, the newest customer first. */
-export function toCustomers(organizations: readonly Organization[], owners: readonly AppUser[], now: Date = new Date()): Customer[] {
+/** Joins every organization with its owner and its payments, the newest customer first. */
+export function toCustomers(
+    organizations: readonly Organization[], owners: readonly AppUser[], payments: readonly CustomerPayments[] | undefined, now: Date = new Date()
+): Customer[] {
     // People write their own profile, so its email can be anything. It must not break the page for everybody.
     const ownersById = new Map(owners.map((owner) => [owner.id, typeof owner.email === 'string' ? owner : {...owner, email: ''}]));
+    const paymentsById = new Map(payments?.map(({id, entries}) => [id, entries]));
 
     return organizations.toSorted((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')).map((organization) => {
         const owner = ownersById.get(organization.ownerId);
         const access = getOrganizationAccess(organization, now);
         const {plan, requestedPlan} = organization;
+        const ownPayments = payments && (paymentsById.get(organization.id) ?? []);
 
         return {
             organization, owner, access,
             ownerName: owner ? `${owner.firstName} ${owner.lastName}`.trim() : NOTHING,
             accessLabel: describeAccess(organization, access, now),
             planLabel: requestedPlan ? `${getPlan(requestedPlan).name} requested` : plan ? getPlan(plan).name : NOTHING,
+            payments: ownPayments,
+            paymentStatus: getPaymentStatus({organization, payments: ownPayments}, now),
         };
     });
 }
@@ -65,13 +74,16 @@ export function getPlanRequests(customers: readonly Customer[]): Customer[] {
 }
 
 /** What makes sense for a customer now, with the most likely one last. */
-export function getCustomerActions({access, owner, organization}: Customer): CustomerAction[] {
+export function getCustomerActions({access, owner, organization, paymentStatus}: Customer): CustomerAction[] {
     const hasNeverLoggedIn = organization.status === 'trial' && !organization.trialStartedAt;
 
     return [
+        'delete',
         ...(owner && hasNeverLoggedIn ? ['sendPasswordEmail' as const] : []),
         access === 'paused' ? 'resume' : 'pause',
         ...(access === 'trial' || access === 'ended' ? ['extend' as const] : []),
         'activate',
+        // Not while the paid time goes on, nor while nobody knows whether it does.
+        ...(organization.status === 'active' && paymentStatus && paymentStatus !== 'paid' ? ['recordPayment' as const] : []),
     ];
 }

@@ -6,9 +6,11 @@ import ScheduleRounded from '@mui/icons-material/ScheduleRounded';
 import StorefrontOutlined from '@mui/icons-material/StorefrontOutlined';
 import SupportAgentOutlined from '@mui/icons-material/SupportAgentOutlined';
 
-import CountBadge from '@modules/administration/components/CountBadge';
+import FilterCard from '@modules/administration/components/FilterCard';
 import SupportMessageDetails from '@modules/administration/components/SupportMessageDetails';
+import SupportTopicPill from '@modules/administration/components/SupportTopicPill';
 import {formatSent} from '@modules/administration/utils/formatSent';
+import {filterSupportMessages} from '@modules/administration/utils/supportMessages';
 import CardFrame from '@modules/app/components/CardFrame';
 import CardMeta from '@modules/app/components/CardMeta';
 import ConfirmDeleteDialog from '@modules/app/components/ConfirmDeleteDialog';
@@ -16,8 +18,8 @@ import DataTable from '@modules/app/components/DataTable';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import ErrorState from '@modules/app/components/ErrorState';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
-import PillTabs from '@modules/app/components/PillTabs';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
+import SearchInput from '@modules/app/components/SearchInput';
 import StatusPill from '@modules/app/components/StatusPill';
 import type {Notice} from '@modules/app/types';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
@@ -30,6 +32,8 @@ import type {Organization, SupportMessage, SupportTopic} from '@/types/firestore
 
 /** How many messages are read at once. */
 const STEP = 20;
+/** The database can't search in a text, so a search reads this many and looks through them here. */
+const SEARCHED = 500;
 /** Right after a deployment. The list listens again every half minute. */
 const INDEX_NOT_READY = 'The database is still building the index for this list. That can take a few minutes. The list then opens by itself.';
 const TOPICS = Object.keys(SUPPORT_TOPICS) as SupportTopic[];
@@ -53,14 +57,17 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
     const {messageId} = useParams<{messageId: string}>();
     const closeDetails = useCloseRouteDialog('/administration/support');
     const change = useChangeSupportMessage();
-    const [topic, setTopic] = useState<SupportTopic>('problem');
+    const [topic, setTopic] = useState<SupportTopic | null>(null);
+    const [search, setSearch] = useState('');
     const [shownCount, setShownCount] = useState(STEP);
+    const isSearching = search.trim() !== '';
     // One more than shown tells whether there are more.
-    const {data, error: listError, isPlaceholderData, refetch} = useSupportMessages(topic, shownCount + 1);
+    const {data, error: listError, isPlaceholderData, refetch} = useSupportMessages(topic, isSearching ? SEARCHED : shownCount + 1);
     const {data: newCounts} = useNewSupportCounts();
     const [isDeleting, setDeleting] = useState(false);
 
-    const messages = data?.slice(0, shownCount) ?? [];
+    const found = filterSupportMessages(data ?? [], search, organizations);
+    const messages = found.slice(0, shownCount);
     const listed = messages.find(({id}) => id === messageId);
     const {data: unlisted} = useSupportMessage(listed ? undefined : messageId);
     const viewed = messageId ? listed ?? unlisted ?? undefined : undefined;
@@ -90,28 +97,37 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
     const statusPill = ({status}: SupportMessage) => (
         <StatusPill label={status === 'new' ? 'New' : 'Done'} color={status === 'new' ? palette.primary.main : palette.success.main} />
     );
-    const topicColor = palette[SUPPORT_TOPICS[topic].color].main;
-    const tabs = TOPICS.map((value) => {
-        const {label, Icon, color} = SUPPORT_TOPICS[value];
-
-        return {
-            value, label, Icon, iconColor: `${color}.main`,
-            badge: <CountBadge count={newCounts?.[value] ?? 0} />,
-        };
-    });
+    const topicColor = (value: SupportTopic) => palette[SUPPORT_TOPICS[value].color].main;
 
     return (
         <Stack spacing={2}>
-            <PillTabs<SupportTopic>
-                label='Topics'
-                tabs={tabs}
-                value={topic}
+            <Box role='group' aria-label='Topics' sx={{display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: {xs: 1, sm: 1.5}}}>
+                {TOPICS.map((value) => (
+                    <FilterCard
+                        key={value}
+                        label={SUPPORT_TOPICS[value].label}
+                        value={newCounts?.[value] ?? '—'}
+                        description='To answer'
+                        icon={SUPPORT_TOPICS[value].Icon}
+                        color={topicColor(value)}
+                        selected={topic === value}
+                        onClick={() => {
+                            setTopic(topic === value ? null : value);
+                            setShownCount(STEP);
+                        }}
+                    />
+                ))}
+            </Box>
+            <SearchInput
+                fullWidth
+                value={search}
                 onChange={(value) => {
-                    setTopic(value);
+                    setSearch(value);
                     setShownCount(STEP);
                 }}
+                placeholder='Search for messages or people'
             />
-            {!data ? (
+            {!data || (isSearching && isPlaceholderData && messages.length === 0) ? (
                 listError ? (
                     <ErrorState
                         description={listError.code === 'failed-precondition' ? INDEX_NOT_READY : undefined}
@@ -122,14 +138,16 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
                 <Box sx={{py: 8}}>
                     <EmptyListMessage
                         icon={<SupportAgentOutlined sx={{fontSize: 48, color: 'textMuted'}} />}
-                        title='No messages yet'
-                        description={`What people send as “${SUPPORT_TOPICS[topic].label}” under Contact Support appears here.`}
+                        title={isSearching ? 'No messages found' : 'No messages yet'}
+                        description={isSearching
+                            ? 'Try another search or topic.'
+                            : `What people send ${topic ? `as “${SUPPORT_TOPICS[topic].label}” ` : ''}under Contact Support appears here.`}
                     />
                 </Box>
             ) : isPhone ? (
                 <Stack spacing={1.5}>
                     {messages.map((message) => (
-                        <CardFrame key={message.id} asButton accentColor={topicColor} onClick={() => openDetails(message)}>
+                        <CardFrame key={message.id} asButton accentColor={topicColor(message.topic)} onClick={() => openDetails(message)}>
                             <Stack direction='row' spacing={1} sx={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
                                 <Typography
                                     sx={{fontWeight: 600, overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden'}}
@@ -138,7 +156,8 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
                                 </Typography>
                                 {statusPill(message)}
                             </Stack>
-                            <Stack spacing={0.75}>
+                            <Stack spacing={0.75} sx={{alignItems: 'flex-start'}}>
+                                {!topic && <SupportTopicPill topic={message.topic} />}
                                 <CardMeta Icon={PersonOutlined}>{`${message.senderName} · ${resolveRoleLabel(message.role)}`}</CardMeta>
                                 {message.venueName && <CardMeta Icon={StorefrontOutlined}>{message.venueName}</CardMeta>}
                                 <CardMeta Icon={ScheduleRounded}>{formatSent(message.createdAt)}</CardMeta>
@@ -151,7 +170,7 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
                     rows={messages}
                     getRowKey={({id}) => id}
                     onRowClick={openDetails}
-                    getRowColor={() => topicColor}
+                    getRowColor={(message) => topicColor(message.topic)}
                     columns={[
                         {
                             label: 'Message',
@@ -162,6 +181,7 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
                                 </ButtonBase>
                             ),
                         },
+                        {label: 'Topic', render: (message) => <SupportTopicPill topic={message.topic} />},
                         {label: 'From', Icon: PersonOutlined, render: ({senderName}) => senderName},
                         {label: 'Venue', Icon: StorefrontOutlined, from: 'md', render: ({venueName}) => venueName},
                         {label: 'Sent', Icon: ScheduleRounded, from: 'md', render: ({createdAt}) => formatSent(createdAt)},
@@ -169,7 +189,7 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
                     ]}
                 />
             )}
-            {data && data.length > shownCount && (
+            {found.length > shownCount && (
                 <Button
                     variant='outlined'
                     loading={isPlaceholderData}
@@ -178,6 +198,11 @@ function SupportPanel({isPhone, organizations, onNotice}: SupportPanelProps) {
                 >
                     Load more
                 </Button>
+            )}
+            {isSearching && data?.length === SEARCHED && (
+                <Typography variant='caption' sx={{textAlign: 'center', color: 'text.secondary'}}>
+                    {`The search looks through ${SEARCHED} messages: the open ones first, then the latest.`}
+                </Typography>
             )}
             {lastViewed && (
                 <SupportMessageDetails

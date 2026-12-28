@@ -19,6 +19,7 @@ The table below summarizes collections referenced by the client. Services own co
 | `activity_logs` | Append-only audit trail |
 | `registrationRequests` | Sign-up requests from the public website |
 | `supportMessages` | Messages from the form under Contact Support |
+| `payments` | What each customer paid, noted by the admin |
 
 ## Architecture
 
@@ -46,6 +47,7 @@ Per-collection detail:
 | `activity_logs` | Log id, filtered by venue or organization | Append-only; `update: false` in rules |
 | `registrationRequests` | Random UUID | Created by the `tabletune-website` repository; read and answered here by super admins |
 | `supportMessages` | `{senderId}_{period}`, which allows one message every 5 minutes | Created by every signed-in person; read and answered by super admins |
+| `payments` | Organization id | One document per customer with all payments; super admins only |
 
 `operations_feed` is referenced only by indexes in `.config/firebase/firestore.indexes.json` and is Planned.
 
@@ -64,7 +66,7 @@ Document references are mapped in [Entity Relationships](../05-data-model/entity
 ## Important Considerations
 
 - No `collectionGroup()` queries were found; every query starts from a top-level `collection(db, ...)`.
-- `logActivity`, `getFloorMapsByOwner` and `deleteOrganization` have no non-service caller.
+- `logActivity` and `getFloorMapsByOwner` have no non-service caller.
 - Seeded role documents use `<orgId>:<kind>` ids; writers should not assume numeric or auto ids for roles.
 - The `guestKeys.all = ['guest_profiles']` value does not match the `guestProfiles` collection name; this is a cache-key drift trap, not a data-path bug.
 

@@ -1,11 +1,12 @@
 # Page: Administration
 
-TableTune's own page: approve registration requests, decide how long each customer has access, and read support messages.
+TableTune's own page: approve registration requests, decide how long each customer has access, write down who paid,
+delete customers, and read support messages.
 
 | Property | Value |
 |---|---|
 | **Who** | Role `super_admin` only (`AdministrationGuard`); owners are redirected to `/dashboard` |
-| **Routes** | `/administration` (redirects to requests), `/administration/requests`, `/administration/requests/:requestId/approve`, `/administration/customers`, `/administration/customers/:customerId/details`, `/administration/support`, `/administration/support/:messageId/details` |
+| **Routes** | `/administration` (redirects to requests), `/administration/requests`, `/administration/requests/:requestId/approve`, `/administration/requests/:organizationId/plan`, `/administration/customers`, `/administration/customers/:customerId/details`, `/administration/support`, `/administration/support/:messageId/details` |
 | **Module** | `src/modules/administration/` |
 
 `super_admin` is sent here after login (`VenueAccessGate`) and its navigation drawer lists only Requests, Customers and Support.
@@ -29,6 +30,13 @@ An email that already has a login is refused, because whoever made that login kn
 in Firebase under Authentication, then approve again. The page loads at most 100 open requests.
 
 **Decline** marks the request `declined`; no account or message follows.
+
+**Chosen plans** shows what the owner wrote with their request. A click opens the details (`PlanRequestDetails`): the plan and
+price, what they use now, the message, and the address for the payment details. **Answer** opens an email to that address,
+**Activate** and **Decline** ask once more. The **Activate** window also has the billing
+period, monthly or annual, beginning with the one they asked for. Activating or declining clears `requestedPlan` and
+`planRequestedAt`. Declining sets `billingPeriod` back to the period of the last payment, or monthly without one. The address
+and the message stay in the customer's details. A request sent without an address is answered at the owner's email.
 
 The slug becomes the ending of the team's logins: with `retro`, the Staff page makes `maria@retro.org`
 (see [Staff](staff.md), rule 6).
@@ -74,20 +82,62 @@ A new write rule for a team needs `can()` or `isOrgOpen()`, and a line in
 ## Customer actions
 
 Actions: **Activate plan**, **Extend trial** (adds days; an ended trial continues from today), **Pause** / **Turn on**,
-**Decline plan**, and **Send password email again** (only before the trial has started).
+**Decline plan**, **Send password email again** (only before the trial has started), **Mark as paid** (only with a plan, while Pending or Overdue)
+and **Delete**.
 
 A saved change is confirmed by a banner that floats above the page (`NoticeSnackbar`), because the customer's details can
 still be open. A change that fails keeps its window open and shows the reason there. After 20 seconds without an answer
 from the database it counts as failed (`withTimeLimit`).
 
+## Payments
+
+A notebook for the admin, not a payment system: nothing is charged, and customers never see it. **Mark as paid** stores the
+amount (the monthly or annual price of the plan, until somebody types another one), the exact time, 1 or 12 months, and a note.
+The form begins with the period the customer is on.
+
+| Status (`getPaymentStatus()`) | Meaning |
+|---|---|
+| Paid | The paid time goes on |
+| Pending | On a plan, no payment yet |
+| Overdue | The paid time is over. **Nothing is locked by it**; pause the customer to stop their access |
+| — | No plan and no payment, or the payments could not be read |
+
+- While the paid time goes on, **Mark as paid** is not offered.
+- A payment dated before the end of the paid time continues from that end, so no day is lost. After a gap it begins with the payment
+  (`getNextPaidUntil()`).
+- The details list every payment. A wrong one can be removed, after a question.
+- `payments/{organizationId}` holds all payments of one customer, so the page reads one document each. The same payment sent
+  twice is stored once.
+- If the payments can't be read, a warning says so and the rest of the page works.
+
+## Delete a customer
+
+**Delete** asks for the name of the organization. `deleteOrganization()` pauses the customer first, so that the team can't add
+anything meanwhile, then deletes in this order (`deleteOrganizationWithContents` in `src/services/cascadeDelete.ts`):
+
+1. Venues with their floors, tables, events and reservations
+2. Guests, activity log and roles
+3. The profiles of the team, except a `super_admin`
+4. Support messages, which a paused owner can write until their profile is gone
+5. The organization together with its registration request
+
+The organization goes last: after a lost connection the customer is still listed, paused, and **Delete** can be repeated.
+
+**What stays:** the payments, readable only in Firebase, and the **logins**. An app can't delete the login of somebody else.
+Without a profile such a login leads to "Your account was removed". To use the email again, delete the login in Firebase under
+Authentication.
+
 ## Support
 
-Messages from the form under [Contact Support](support.md), live, in one tab per topic: Problem, Question and Idea. In each, new
-ones come first, then the newest. The number on a tab counts its new messages, and the one on **Support** counts all of them.
+Messages from the form under [Contact Support](support.md), live: new ones first, then the newest. The cards Problem, Question and
+Idea count the new messages of each topic, and a click shows only that topic. The number on **Support** counts all of them.
 
-The page stays small however many messages there are: it reads 20 of the open topic, and 20 more with **Load more**. The
-database counts the new ones (`countNewSupportMessages()`), again whenever somebody writes. The list needs the
-`supportMessages` index in `firestore.indexes.json`, so publish rules and indexes together.
+The page stays small however many messages there are: it reads 20, and 20 more with **Load more**. The database counts the new
+ones (`countNewSupportMessages()`), again whenever somebody writes. The list needs the `supportMessages` index in
+`firestore.indexes.json`, so publish rules and indexes together.
+
+**Search** finds the text, the sender, their login and address, the venue and the organization. The database can't search in a
+text, so the page reads up to 500 messages (`SEARCHED`) while somebody searches, and says so when there are more.
 
 **Answer** opens an email to the address the person left. **Mark as done** and **Open again** change the status, **Delete** asks
 once more. Name, venue and address are what the sender claims; **Account**, **Role** and **Organization** are checked by the
@@ -96,19 +146,22 @@ messages can't be loaded or the rules refuse them.
 
 ## Rules
 
-Only an active `super_admin` (`isActive` is not `false`) reads all organizations, requests and support messages, creates organizations, and changes access. What an owner may
+Only an active `super_admin` (`isActive` is not `false`) reads all organizations, requests, support messages and payments, creates and deletes organizations, and
+changes access. What an owner may
 write is listed in [Permissions](permissions.md#organizations-and-account-creation).
 
 ## Files
 
 - Page, panels and dialogs: `src/modules/administration/`
-- Services: `src/services/registrationRequests.ts`, `organizations.ts`, `identityToolkit.ts`, `supportMessages.ts`
+- Services: `src/services/registrationRequests.ts`, `organizations.ts`, `identityToolkit.ts`, `supportMessages.ts`, `payments.ts`,
+  `cascadeDelete.ts`
 - Hooks: `src/hooks/administration.hooks.ts`, `support.hooks.ts`
 - Utils: `src/utils/organizationAccess.ts`, `teamLogin.ts`
 
 ## Tests
 
 `src/modules/administration/__tests__/`, `src/services/__tests__/registrationRequests.test.ts`,
+`src/services/__tests__/{cascadeDelete,payments}.emulator.test.ts`,
 `src/utils/__tests__/{organizationAccess,teamLogin}.test.ts`, `OrganizationLockGuard.test.tsx`,
 `OrganizationLockedPage.test.tsx`, `scripts/rules-tests/{organizations,organization-lock,support-messages}-rules.test.mjs`
 (`npm run test:rules`), `e2e/administration.spec.ts`, `e2e/trial.spec.ts` and `e2e/support.spec.ts`.

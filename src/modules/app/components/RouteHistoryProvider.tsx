@@ -17,8 +17,8 @@ const DIALOG_PATHS = [
     '/admin/staff/add', '/admin/staff/:staffId/edit', '/admin/staff/:staffId/details',
     '/admin/roles/add', '/admin/roles/:roleId/edit', '/venues/add', '/venues/:venueId/edit',
     '/floor-maps/add', '/floor-maps/:floorMapId/edit',
-    '/administration/requests/:requestId/approve', '/administration/customers/:customerId/details',
-    '/administration/support/:messageId/details', '/support/message',
+    '/administration/requests/:requestId/approve', '/administration/requests/:organizationId/plan',
+    '/administration/customers/:customerId/details', '/administration/support/:messageId/details', '/support/message',
 ];
 
 function isDialog(pathname: string): boolean {

@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Link, useMatch} from 'react-router-dom';
+import {Link, useLocation, useMatch} from 'react-router-dom';
 import {Box, Button, Stack, Typography} from '@mui/material';
 import {alpha} from '@mui/material/styles';
 import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
@@ -15,6 +15,7 @@ import type {Notice} from '@modules/app/types';
 import SettingsPageLayout from '@modules/settings/components/SettingsPageLayout';
 import SupportMessageDialog from '@modules/settings/components/SupportMessageDialog';
 import {SUPPORT_EMAIL} from '@modules/settings/constants/support';
+import {findPlan} from '@modules/settings/utils/billing';
 import {gradientPanelSx, panelArcSx, panelIconTileSx, panelSideLinesSx, tintedTextSx} from '@modules/settings/styles/GradientPanel.styles';
 import {formButtonSx, formSubmitButtonSx} from '@utils/mui/formButtonSx';
 
@@ -30,6 +31,9 @@ function SupportPage(): React.JSX.Element {
     const isWriting = Boolean(useMatch('/support/message'));
     const closeForm = useCloseRouteDialog('/support');
     const page = usePageBefore('/support');
+    // Set by "Write to us" on the Pricing page.
+    const {state} = useLocation();
+    const plan = findPlan(state?.plan ?? null);
     const [notice, setNotice] = useState<Notice>();
 
     return (
@@ -99,6 +103,8 @@ function SupportPage(): React.JSX.Element {
             <SupportMessageDialog
                 open={isWriting}
                 page={page}
+                plan={plan}
+                period={state?.period === 'annual' ? 'annual' : 'monthly'}
                 onClose={closeForm}
                 onSent={() => {
                     closeForm();

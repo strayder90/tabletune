@@ -10,6 +10,7 @@ export interface ConfirmDialogProps {
     confirmLabel: string;
     cancelLabel?: string;
     busy?: boolean;
+    confirmDisabled?: boolean;
     error?: string | null;
     onClose: () => void;
     onConfirm: () => void;
@@ -19,7 +20,7 @@ export interface ConfirmDialogProps {
 
 /** Question with a red confirm button, for steps that lose data. */
 function ConfirmDialog({
-    open, title, confirmLabel, cancelLabel = 'Cancel', busy = false, error, onClose, onConfirm, children,
+    open, title, confirmLabel, cancelLabel = 'Cancel', busy = false, confirmDisabled = false, error, onClose, onConfirm, children,
 }: ConfirmDialogProps) {
     return (
         <ConfirmDialogShell open={open} title={title} submitting={busy} onClose={onClose}>
@@ -30,7 +31,7 @@ function ConfirmDialog({
             </DialogContent>
             <DialogActions sx={{px: 3, pb: 2}}>
                 <Button onClick={onClose} variant='outlined' size='small' disabled={busy}>{cancelLabel}</Button>
-                <Button onClick={onConfirm} variant='outlined' color='error' size='small' disabled={busy}>{confirmLabel}</Button>
+                <Button onClick={onConfirm} variant='outlined' color='error' size='small' disabled={busy || confirmDisabled}>{confirmLabel}</Button>
             </DialogActions>
         </ConfirmDialogShell>
     );

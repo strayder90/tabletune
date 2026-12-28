@@ -1,6 +1,7 @@
 import type {ReactNode} from 'react';
 import {Box, Stack, Typography, useTheme} from '@mui/material';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
+import EuroRounded from '@mui/icons-material/EuroRounded';
 import HourglassBottomRounded from '@mui/icons-material/HourglassBottomRounded';
 import InboxOutlined from '@mui/icons-material/InboxOutlined';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
@@ -24,6 +25,7 @@ interface RequestsPanelProps {
     planRequests: readonly Customer[];
     onApprove: (request: RegistrationRequest) => void;
     onDecline: (request: RegistrationRequest) => void;
+    onOpenPlan: (customer: Customer) => void;
     onAction: AskForAction;
 }
 
@@ -87,10 +89,11 @@ function NewOrganizations({isPhone, requests, onApprove, onDecline}: Pick<Reques
     );
 }
 
-function ChosenPlans({isPhone, planRequests, onAction}: Pick<RequestsPanelProps, 'isPhone' | 'planRequests' | 'onAction'>) {
+function ChosenPlans({isPhone, planRequests, onOpenPlan, onAction}: Pick<RequestsPanelProps, 'isPhone' | 'planRequests' | 'onOpenPlan' | 'onAction'>) {
     const {palette} = useTheme();
     const planPill = ({organization: {requestedPlan}}: Customer) => requestedPlan
         && <StatusPill label={getPlan(requestedPlan).name} color={palette.beige.main} Icon={WorkspacePremiumOutlined} />;
+    const price = ({organization: {requestedPlan, billingPeriod}}: Customer) => requestedPlan && formatPlanPrice(requestedPlan, billingPeriod);
     const answer = (customer: Customer) => (
         <AnswerButtons
             name={customer.organization.name}
@@ -105,12 +108,15 @@ function ChosenPlans({isPhone, planRequests, onAction}: Pick<RequestsPanelProps,
         return (
             <DataTable
                 rows={planRequests}
+                onRowClick={onOpenPlan}
                 getRowKey={({organization}) => organization.id}
                 getRowColor={() => palette.beige.main}
                 columns={[
                     {label: 'Organization', render: ({organization}) => organization.name},
                     {label: 'Plan', render: planPill},
-                    {label: 'Price', from: 'md', render: ({organization: {requestedPlan}}) => requestedPlan && formatPlanPrice(requestedPlan)},
+                    {label: 'Price', from: 'md', render: price},
+                    {label: 'Message', from: 'lg', render: ({organization: {planMessage}}) => planMessage
+                        && <Typography variant='body2' noWrap sx={{maxWidth: 210, display: 'inline-block'}}>{planMessage}</Typography>},
                     {label: 'Access now', Icon: HourglassBottomRounded, render: ({accessLabel}) => accessLabel},
                     {label: 'Sent', Icon: ScheduleRounded, from: 'md', render: ({organization}) => formatSent(organization.planRequestedAt)},
                     {label: 'Answer', render: answer},
@@ -122,12 +128,20 @@ function ChosenPlans({isPhone, planRequests, onAction}: Pick<RequestsPanelProps,
     return (
         <Stack spacing={1.5}>
             {planRequests.map((customer) => (
-                <CardFrame key={customer.organization.id} accentColor={palette.beige.main}>
+                <CardFrame key={customer.organization.id} accentColor={palette.beige.main} onClick={() => onOpenPlan(customer)}>
                     <Stack direction='row' spacing={1} sx={{justifyContent: 'space-between', alignItems: 'center'}}>
                         <CardTitle>{customer.organization.name}</CardTitle>
                         {planPill(customer)}
                     </Stack>
+                    {customer.organization.planMessage && (
+                        <Typography variant='body2' sx={{
+                            display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 3, overflow: 'hidden', overflowWrap: 'anywhere',
+                        }}>
+                            {customer.organization.planMessage}
+                        </Typography>
+                    )}
                     <Stack spacing={0.75}>
+                        <CardMeta Icon={EuroRounded}>{price(customer)}</CardMeta>
                         <CardMeta Icon={HourglassBottomRounded}>{customer.accessLabel}</CardMeta>
                         <CardMeta Icon={ScheduleRounded}>{formatSent(customer.organization.planRequestedAt)}</CardMeta>
                     </Stack>
@@ -139,7 +153,7 @@ function ChosenPlans({isPhone, planRequests, onAction}: Pick<RequestsPanelProps,
 }
 
 /** Everything that waits for an answer from the admin of TableTune. */
-function RequestsPanel({isPhone, requests, planRequests, onApprove, onDecline, onAction}: RequestsPanelProps) {
+function RequestsPanel({isPhone, requests, planRequests, onApprove, onDecline, onOpenPlan, onAction}: RequestsPanelProps) {
     if (requests.length + planRequests.length === 0) {
         return (
             <Box sx={{py: 8}}>
@@ -161,7 +175,7 @@ function RequestsPanel({isPhone, requests, planRequests, onApprove, onDecline, o
             )}
             {planRequests.length > 0 && (
                 <Section title='Chosen plans'>
-                    <ChosenPlans isPhone={isPhone} planRequests={planRequests} onAction={onAction} />
+                    <ChosenPlans isPhone={isPhone} planRequests={planRequests} onOpenPlan={onOpenPlan} onAction={onAction} />
                 </Section>
             )}
         </Stack>

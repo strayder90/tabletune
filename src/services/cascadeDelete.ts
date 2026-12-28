@@ -125,3 +125,34 @@ export async function deleteVenueWithContents(venueRef: DocumentReference, organ
     await forEachPage(ofVenue('floorMaps'), deleteAll);
     await deleteTogether([venueRef]);
 }
+
+/** What carries the id of its organization, besides the venues and the people. */
+const ORGANIZATION_COLLECTIONS = [
+    'reservations', 'eventFloorMaps', 'events', 'floorMaps', 'guestProfiles', 'activity_logs', 'roles',
+] as const;
+
+/**
+ * Deletes a customer with everything the app stores about them, for the admin of TableTune only. The organization goes
+ * last, so an interrupted delete can be repeated. The payments stay, and so do the logins, which only a server can delete.
+ */
+export async function deleteOrganizationWithContents(organizationRef: DocumentReference): Promise<void> {
+    const ofOrganization = (name: string) => query(collection(db, name), where('organizationId', '==', organizationRef.id));
+    const deleteAll = (docs: QueryDocumentSnapshot[]) => deleteTogether(docs.map(({ref}) => ref));
+
+    await forEachPage(ofOrganization('venues'), async (venues) => {
+        for (const {ref} of venues) await deleteVenueWithContents(ref, organizationRef.id);
+    });
+    await Promise.all(ORGANIZATION_COLLECTIONS.map((name) => forEachPage(ofOrganization(name), deleteAll)));
+    // An admin of TableTune who also belongs to this organization must not lose their access.
+    await forEachPage(ofOrganization('users'), (users) => deleteAll(users.filter((user) => user.data().role !== 'super_admin')));
+    // After the people: a paused owner can still write to us for as long as their profile exists.
+    await forEachPage(ofOrganization('supportMessages'), deleteAll);
+
+    // The form from the website still holds the name and email of the owner. Its time was copied when it was approved.
+    const requestedAt = (await getDoc(organizationRef)).data()?.requestedAt;
+    const requests = requestedAt
+        ? (await getDocs(query(collection(db, 'registrationRequests'), where('createdAt', '==', requestedAt)))).docs
+        : [];
+
+    await deleteTogether([...requests.filter((request) => request.data().status === 'approved').map(({ref}) => ref), organizationRef]);
+}

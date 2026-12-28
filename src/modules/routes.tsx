@@ -136,6 +136,7 @@ export const RoutesConfig: RouteObject[] = [
                                     {path: 'administration', element: <Navigate to='/administration/requests' replace />},
                                     {path: 'administration/requests', element: <AdministrationPage tab='requests' />},
                                     {path: 'administration/requests/:requestId/approve', element: <AdministrationPage tab='requests' />},
+                                    {path: 'administration/requests/:organizationId/plan', element: <AdministrationPage tab='requests' />},
                                     {path: 'administration/customers', element: <AdministrationPage tab='customers' />},
                                     {path: 'administration/customers/:customerId/details', element: <AdministrationPage tab='customers' />},
                                     {path: 'administration/support', element: <AdministrationPage tab='support' />},
