@@ -16,27 +16,34 @@ vi.mock('@/hooks/organizations.hooks', () => ({
 vi.mock('@modules/settings/hooks/usePlanUsage', () => ({usePlanUsage: () => ({venues: 2, users: 3, floorPlans: 1})}));
 vi.mock('@modules/dashboard/hooks/useDashboardActions', () => ({useDashboardActions: () => ({handleLogout: vi.fn(), isLoggingOut: false, logoutError: null})}));
 
+const send = () => {
+    fireEvent.change(screen.getByRole('textbox', {name: /payment details/}), {target: {value: 'olga@example.com'}});
+    fireEvent.click(screen.getByRole('button', {name: 'Send request'}));
+};
+
 const renderPage = () => render(<ThemeProvider><MemoryRouter><OrganizationLockedPage /></MemoryRouter></ThemeProvider>);
 
 describe('OrganizationLockedPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mocks.organization = {id: 'org-1', status: 'trial', requestedPlan: null, planRequestedAt: null, pausedAt: null};
+        mocks.organization = {id: 'org-1', name: 'Retro Group', status: 'trial', trialDays: 30, trialStartedAt: null, plan: null, requestedPlan: null, planRequestedAt: null, pausedAt: null};
         mocks.selectedVenueId = 'venue';
         mocks.error = null;
     });
 
-    test('asks once more, with the price and what the plan is too small for, before the request is sent', () => {
+    test('asks once more, with the price and what the plan is too small for, before the request is sent', async () => {
         renderPage();
         fireEvent.click(screen.getByRole('button', {name: 'Choose Basic'}));
         const dialog = screen.getByRole('dialog', {name: /Request Basic/});
 
-        expect(within(dialog).getByText('Basic · €49 per month')).toBeInTheDocument();
+        expect(within(dialog).getByText('€49 per month')).toBeInTheDocument();
         expect(within(dialog).getByText(/2 venues \(1 included\)/)).toBeInTheDocument();
         expect(mocks.requestPlan).not.toHaveBeenCalled();
 
-        fireEvent.click(within(dialog).getByRole('button', {name: 'Send request'}));
-        expect(mocks.requestPlan).toHaveBeenCalledWith({organizationId: 'org-1', plan: 'basic'}, expect.anything());
+        send();
+        await waitFor(() => expect(mocks.requestPlan).toHaveBeenCalledWith(
+            {organizationId: 'org-1', request: {plan: 'basic', period: 'monthly', contact: 'olga@example.com', message: null}}, expect.anything()
+        ));
     });
 
     test('closes the window once the request has arrived, and sends nothing on Cancel', async () => {
@@ -48,7 +55,7 @@ describe('OrganizationLockedPage', () => {
         expect(mocks.requestPlan).not.toHaveBeenCalled();
 
         fireEvent.click(screen.getByRole('button', {name: 'Choose Pro'}));
-        fireEvent.click(screen.getByRole('button', {name: 'Send request'}));
+        send();
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     });
 
@@ -67,6 +74,10 @@ describe('OrganizationLockedPage', () => {
         expect(screen.getByText('We have your request for Pro')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: 'Pro requested'})).toBeDisabled();
         expect(screen.getByRole('button', {name: 'Choose Basic'})).toBeEnabled();
+
+        // Paying by the year is another request.
+        fireEvent.click(screen.getByRole('button', {name: /^Annual/}));
+        expect(screen.getByRole('button', {name: 'Choose Pro'})).toBeEnabled();
     });
 
     test('offers no plan during a pause, which only TableTune can end', () => {

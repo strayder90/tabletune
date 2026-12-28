@@ -25,8 +25,8 @@ export function useSendSupportMessage(): UseMutationResult<void, FirestoreServic
 // The rules are published by hand, so the messages can be refused while the other tabs of the admin work.
 const meta = {showsRefusalItself: true};
 
-/** The first messages of a topic: new ones, and then the newest. Only the admin may read them. */
-export function useSupportMessages(topic: SupportTopic, count: number): UseQueryResult<SupportMessage[], FirestoreServiceError> {
+/** The first messages of a topic, or of all topics: new ones, and then the newest. Only the admin may read them. */
+export function useSupportMessages(topic: SupportTopic | null, count: number): UseQueryResult<SupportMessage[], FirestoreServiceError> {
     return useLiveQuery({
         queryKey: supportMessageKeys.list(topic, count),
         read: () => getSupportMessages(topic, count),

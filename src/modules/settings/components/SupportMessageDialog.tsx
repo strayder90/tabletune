@@ -1,5 +1,4 @@
 import {useForm, useWatch} from 'react-hook-form';
-import {Box} from '@mui/material';
 import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined';
 import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
 import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
@@ -17,17 +16,21 @@ import FormDialog from '@modules/app/components/FormDialog';
 import FormField from '@modules/app/components/FormField';
 import GradientAvatar from '@modules/app/components/GradientAvatar';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
+import CountedHelperText from '@modules/settings/components/CountedHelperText';
 import SupportTopicPicker from '@modules/settings/components/SupportTopicPicker';
 import {resolveRoleLabel} from '@modules/settings/constants/accountLabels';
 import {MAX_SUPPORT_TEXT_LENGTH, SUPPORT_EMAIL, SUPPORT_TOPICS} from '@modules/settings/constants/support';
 import {supportMessageSchema} from '@modules/settings/forms/supportMessageSchema';
 import type {SupportMessageFormValues} from '@modules/settings/forms/supportMessageSchema';
+import type {BillingPlan} from '@modules/settings/types';
+import {describePrice} from '@modules/settings/utils/billing';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {useSendSupportMessage} from '@/hooks/support.hooks';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useUser} from '@/hooks/users.hooks';
 import {SEND_REFUSED_CODE} from '@/services/supportMessages';
+import type {BillingPeriod} from '@/types/firestore';
 import {describeDevice} from '@/utils/device';
 import {toShownLogin} from '@/utils/teamLogin';
 import {zodResolver} from '@utils/zodResolver';
@@ -39,12 +42,17 @@ interface SupportMessageDialogProps {
     open: boolean;
     /** The page that was open before, which is usually the one the message is about. */
     page: string | null;
+    /** The plan the message begins with. Only counts when the form is mounted. */
+    plan?: BillingPlan;
+    period: BillingPeriod;
     onClose: () => void;
     onSent: () => void;
 }
 
+const EMPTY: SupportMessageFormValues = {topic: 'problem', text: '', contact: ''};
+
 /** Keep it mounted while it is closed: a message that was not sent yet is still there on the next opening. */
-function SupportMessageDialog({open, page, onClose, onSent}: SupportMessageDialogProps) {
+function SupportMessageDialog({open, page, plan, period, onClose, onSent}: SupportMessageDialogProps) {
     const login = useAppSelector(selectUser);
     const {data: profile} = useUser(login?.uid);
     const {name: venueName} = useActiveVenue();
@@ -52,7 +60,7 @@ function SupportMessageDialog({open, page, onClose, onSent}: SupportMessageDialo
     const account = login?.email ?? '';
     const {register, handleSubmit, control, reset, formState: {errors}} = useForm<SupportMessageFormValues>({
         resolver: zodResolver(supportMessageSchema),
-        defaultValues: {topic: 'problem', text: '', contact: ''},
+        defaultValues: plan ? {...EMPTY, topic: 'question', text: `We would like the ${plan.name} plan (${describePrice(plan, period)}).`} : EMPTY,
     });
     const [topic, text] = useWatch({control, name: ['topic', 'text']});
     const busy = send.isPending;
@@ -68,7 +76,7 @@ function SupportMessageDialog({open, page, onClose, onSent}: SupportMessageDialo
 
     const submit = (values: SupportMessageFormValues) => send.mutate({...values, venueName: venueName ?? null, page, device, appVersion}, {
         onSuccess: () => {
-            reset();
+            reset(EMPTY);
             onSent();
         },
     });
@@ -108,10 +116,9 @@ function SupportMessageDialog({open, page, onClose, onSent}: SupportMessageDialo
                 {...register('text')}
                 error={Boolean(errors.text)}
                 helperText={(
-                    <Box component='span' sx={{display: 'flex', justifyContent: 'space-between', gap: 2}}>
-                        <span>{errors.text?.message ?? 'Please leave out private guest details.'}</span>
-                        <Box component='span' sx={{whiteSpace: 'nowrap'}}>{text.length} / {MAX_SUPPORT_TEXT_LENGTH}</Box>
-                    </Box>
+                    <CountedHelperText length={text.length} maximum={MAX_SUPPORT_TEXT_LENGTH}>
+                        {errors.text?.message ?? 'Please leave out private guest details.'}
+                    </CountedHelperText>
                 )}
                 slotProps={{htmlInput: {maxLength: MAX_SUPPORT_TEXT_LENGTH}}}
             />

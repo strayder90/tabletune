@@ -15,12 +15,13 @@ interface AnswerButtonsProps {
     onAccept: () => void;
 }
 
+/** A click never reaches the row or card around them. */
 function AnswerButtons({name, acceptLabel, fullWidth = false, onDecline, onAccept}: AnswerButtonsProps) {
     const buttonSx = {...formButtonSx, px: 1.25, ...(fullWidth && {flex: 1})};
     const AcceptIcon = acceptLabel === 'Approve' ? Check : PowerSettingsNew;
 
     return (
-        <Stack direction='row' spacing={1} sx={{display: fullWidth ? 'flex' : 'inline-flex'}}>
+        <Stack direction='row' spacing={1} onClick={(event) => event.stopPropagation()} sx={{display: fullWidth ? 'flex' : 'inline-flex'}}>
             <Button variant='outlined' color='error' startIcon={<Close />} aria-label={`Decline ${name}`} onClick={onDecline} sx={buttonSx}>
                 Decline
             </Button>

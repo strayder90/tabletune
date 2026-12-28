@@ -1,6 +1,6 @@
 import {randomUUID} from 'node:crypto';
 
-import {expect, submitLogin, test} from './restaurant';
+import {expect, signInMember, submitLogin, test} from './restaurant';
 
 /** No other test has an organization with this name. */
 const uniqueName = (name: string) => `${name} ${randomUUID().slice(0, 8)}`;
@@ -121,4 +121,78 @@ test('the admin activates a chosen plan, pauses the organization and turns it on
     await page.getByRole('dialog', {name: `Turn on ${name}?`}).getByRole('button', {name: 'Turn on'}).click();
     await expect(page.getByRole('dialog', {name}).getByText('No end date')).toBeVisible();
     expect(await admin.organization(name)).toMatchObject({status: 'active', plan: 'pro', requestedPlan: null, pausedAt: null});
+});
+
+test('the admin writes down a payment and takes a wrong one back', async ({page, admin, restaurant}) => {
+    await page.goto('/');
+    await submitLogin(page, admin.email, admin.password);
+    await page.waitForURL('**/administration/requests');
+    await page.getByRole('button', {name: 'Customers'}).click();
+    await page.getByPlaceholder('Search for organizations or owners').fill(restaurant.groupName);
+    const row = page.getByRole('row').filter({hasText: restaurant.groupName});
+
+    await expect(row).toContainText('Pending');
+    await row.getByRole('button', {name: `Actions for ${restaurant.groupName}`}).click();
+    await page.getByRole('menuitem', {name: 'Mark as paid'}).click();
+    const payment = page.getByRole('dialog', {name: `Payment from ${restaurant.groupName}`});
+
+    await payment.getByRole('combobox', {name: /Paid for/}).click();
+    await page.getByRole('option', {name: '12 months'}).click();
+    await expect(payment.getByRole('textbox', {name: 'Amount'})).toHaveValue('1499');
+    await payment.getByRole('textbox', {name: 'Note'}).fill('Invoice 12');
+    await payment.getByRole('button', {name: 'Mark as paid'}).click();
+    await expect(page.getByText(`The payment of ${restaurant.groupName} is saved: €1,499 · 12 months.`)).toBeVisible();
+    await expect(row).toContainText(/Paiduntil/);
+    // Nothing to write down until the paid time is over.
+    await row.getByRole('button', {name: `Actions for ${restaurant.groupName}`}).click();
+    await expect(page.getByRole('menuitem', {name: 'Pause'})).toBeVisible();
+    await expect(page.getByRole('menuitem', {name: 'Mark as paid'})).toHaveCount(0);
+
+    // Still there after a reload.
+    await page.goto(`/administration/customers/${restaurant.organizationId}/details`);
+    const details = page.getByRole('dialog', {name: restaurant.groupName});
+
+    await expect(details.getByText('Invoice 12')).toBeVisible();
+    await details.getByRole('button', {name: /^Remove the payment/}).click();
+    await page.getByRole('dialog', {name: 'Remove this payment?'}).getByRole('button', {name: 'Remove'}).click();
+    await expect(details.getByText('Invoice 12')).toBeHidden();
+    await expect(details.getByText('Pending')).toBeVisible();
+});
+
+test('a deleted customer is gone with the whole team, and another customer notices nothing', async ({page, secondDevice: theirs, admin, restaurant, competitor}) => {
+    const hostess = await restaurant.addMember({kind: 'hostess'});
+    const eventId = await restaurant.addEvent();
+
+    await restaurant.book('Ada Guest', {tableId: restaurant.tableId});
+    await restaurant.book('Eve Guest', {eventId});
+    await competitor.book('Carl Guest');
+    await signInMember(theirs, hostess);
+    await expect(theirs.getByRole('heading', {name: 'Overview'})).toBeVisible();
+
+    await page.goto('/');
+    await submitLogin(page, admin.email, admin.password);
+    await page.waitForURL('**/administration/requests');
+    await page.getByRole('button', {name: 'Customers'}).click();
+    await page.getByPlaceholder('Search for organizations or owners').fill(restaurant.groupName);
+    await page.getByRole('button', {name: `Actions for ${restaurant.groupName}`}).click();
+    await page.getByRole('menuitem', {name: 'Delete'}).click();
+    const dialog = page.getByRole('dialog', {name: `Delete ${restaurant.groupName}?`});
+
+    await expect(dialog.getByRole('button', {name: 'Delete', exact: true})).toBeDisabled();
+    await dialog.getByRole('textbox', {name: /to confirm/}).fill(restaurant.groupName);
+    await dialog.getByRole('button', {name: 'Delete', exact: true}).click();
+    await expect(page.getByText(`${restaurant.groupName} is deleted.`)).toBeVisible();
+    await expect(page.getByRole('button', {name: `Actions for ${restaurant.groupName}`})).toHaveCount(0);
+
+    expect(await restaurant.organization()).toBeUndefined();
+    for (const collection of ['venues', 'floorMaps', 'events', 'reservations', 'guestProfiles', 'users', 'roles'] as const) {
+        expect(await restaurant.stored(collection), collection).toEqual([]);
+    }
+    expect(await competitor.organization()).toBeDefined();
+    expect(await competitor.stored('reservations')).toHaveLength(1);
+
+    // The login still exists, but it leads nowhere.
+    await theirs.reload();
+    await expect(theirs.getByRole('button', {name: 'Log Out'})).toBeVisible();
+    await expect(theirs.getByRole('heading', {name: 'Overview'})).toHaveCount(0);
 });

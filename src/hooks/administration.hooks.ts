@@ -1,22 +1,26 @@
 import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
 import type {UseMutationResult, UseQueryResult} from '@tanstack/react-query';
 
-import {organizationKeys, registrationRequestKeys, userKeys} from '@/hooks/queryKeys';
+import {organizationKeys, paymentKeys, registrationRequestKeys, userKeys} from '@/hooks/queryKeys';
 import {useLiveQuery} from '@/hooks/liveQuery';
 import type {FirestoreServiceError} from '@/services/errors';
 import {sendPasswordEmail} from '@/services/identityToolkit';
 import {
     activatePlan,
+    countOrganizationUsage,
     declinePlan,
+    deleteOrganization,
     extendTrial,
     getOrganizations,
     pauseOrganization,
     resumeOrganization,
     watchOrganizations,
 } from '@/services/organizations';
+import type {OrganizationUsage} from '@/services/organizations';
+import {getPayments, recordPayment, removePayment, watchPayments} from '@/services/payments';
 import {approveRequest, declineRequest, getPendingRequests, watchPendingRequests} from '@/services/registrationRequests';
 import {getOwners} from '@/services/users';
-import type {AppUser, ApproveRequestInput, Organization, PlanId, RegistrationRequest} from '@/types/firestore';
+import type {AppUser, ApproveRequestInput, BillingPeriod, CustomerPayments, Organization, Payment, PlanId, RegistrationRequest} from '@/types/firestore';
 
 /** Requests from the website that nobody has answered yet. */
 export function usePendingRequests(): UseQueryResult<RegistrationRequest[], FirestoreServiceError> {
@@ -25,6 +29,17 @@ export function usePendingRequests(): UseQueryResult<RegistrationRequest[], Fire
 
 export function useOrganizations(): UseQueryResult<Organization[], FirestoreServiceError> {
     return useLiveQuery({queryKey: organizationKeys.list, read: getOrganizations, watch: watchOrganizations, enabled: true});
+}
+
+/** The page says itself when it can't read them, so the other tabs go on without the window "Access denied". */
+export function usePayments(): UseQueryResult<CustomerPayments[], FirestoreServiceError> {
+    return useLiveQuery({queryKey: paymentKeys.all, read: getPayments, watch: watchPayments, enabled: true, meta: {showsRefusalItself: true}});
+}
+
+export function useOrganizationUsage(organizationId: string): UseQueryResult<OrganizationUsage, FirestoreServiceError> {
+    return useQuery<OrganizationUsage, FirestoreServiceError>({
+        queryKey: organizationKeys.usage(organizationId), queryFn: () => countOrganizationUsage(organizationId),
+    });
 }
 
 export function useOwners(): UseQueryResult<AppUser[], FirestoreServiceError> {
@@ -60,18 +75,23 @@ export function useDeclineRequest(): UseMutationResult<void, FirestoreServiceErr
 }
 
 export type CustomerChange =
-    | {kind: 'activate'; plan: PlanId}
+    | {kind: 'activate'; plan: PlanId; period: BillingPeriod}
     | {kind: 'extend'; days: number}
-    | {kind: 'declinePlan' | 'pause' | 'resume'}
+    | {kind: 'declinePlan'; period: BillingPeriod | null}
+    | {kind: 'pause' | 'resume' | 'delete'}
+    | {kind: 'recordPayment' | 'removePayment'; payment: Payment}
     | {kind: 'sendPasswordEmail'; email: string};
 
 function changeCustomer(organization: Organization, change: CustomerChange): Promise<void> {
     switch (change.kind) {
-        case 'activate': return activatePlan(organization.id, change.plan);
+        case 'activate': return activatePlan(organization.id, change.plan, change.period);
         case 'extend': return extendTrial(organization, change.days);
-        case 'declinePlan': return declinePlan(organization.id);
+        case 'declinePlan': return declinePlan(organization.id, change.period);
         case 'pause': return pauseOrganization(organization.id);
         case 'resume': return resumeOrganization(organization.id);
+        case 'recordPayment': return recordPayment(organization, change.payment);
+        case 'removePayment': return removePayment(organization.id, change.payment.id);
+        case 'delete': return deleteOrganization(organization.id);
         case 'sendPasswordEmail': return sendPasswordEmail(change.email);
     }
 }
@@ -86,6 +106,10 @@ export function useChangeCustomer(): UseMutationResult<void, FirestoreServiceErr
 
     return useMutation({
         mutationFn: ({organization, change}) => changeCustomer(organization, change),
-        onSuccess: () => queryClient.invalidateQueries({queryKey: organizationKeys.all}),
+        onSuccess: (_data, {change}) => Promise.all([
+            queryClient.invalidateQueries({queryKey: organizationKeys.all}),
+            queryClient.invalidateQueries({queryKey: paymentKeys.all}),
+            ...(change.kind === 'delete' ? [queryClient.invalidateQueries({queryKey: userKeys.owners})] : []),
+        ]),
     });
 }

@@ -49,11 +49,17 @@ test('after the trial the owner requests a plan, and the team works again as soo
     await page.goto('/operations/reservations');
     await expect(page.getByRole('heading', {name: 'Your free trial has ended'})).toBeVisible();
 
+    await page.getByRole('button', {name: /^Annual/}).click();
     await page.getByRole('button', {name: 'Choose Pro'}).click();
-    await page.getByRole('dialog', {name: 'Request Pro?'}).getByRole('button', {name: 'Send request'}).click();
+    const form = page.getByRole('dialog', {name: 'Request Pro'});
+
+    await expect(form.getByText('€1,499 per year')).toBeVisible();
+    await form.getByRole('textbox', {name: 'Where should we send the payment details?'}).fill('olga.private@example.com');
+    await form.getByRole('textbox', {name: 'Anything we should know?'}).fill('We open in March');
+    await form.getByRole('button', {name: 'Send request'}).click();
     await expect(page.getByText('We have your request for Pro')).toBeVisible();
     await expect(page.getByRole('button', {name: 'Pro requested'})).toBeDisabled();
-    expect(await restaurant.organization()).toMatchObject({status: 'trial', plan: null, requestedPlan: 'pro'});
+    expect(await restaurant.organization()).toMatchObject({status: 'trial', plan: null, requestedPlan: 'pro', billingPeriod: 'annual'});
 
     await page.getByRole('link', {name: 'Account'}).click();
     await expect(page.getByRole('heading', {name: 'Account', exact: true})).toBeVisible();
@@ -61,12 +67,20 @@ test('after the trial the owner requests a plan, and the team works again as soo
     await page.getByRole('button', {name: 'Log Out'}).click();
 
     await submitLogin(page, admin.email, admin.password);
-    await page.getByRole('button', {name: `Activate ${restaurant.groupName}`}).click();
-    await page.getByRole('dialog').getByRole('button', {name: 'Activate plan'}).click();
+    await page.getByRole('row').filter({hasText: restaurant.groupName}).click();
+    const details = page.getByRole('dialog', {name: restaurant.groupName}).filter({hasText: 'They use'});
+
+    await expect(details.getByText('€1,499 / year')).toBeVisible();
+    await expect(details.getByText('We open in March')).toBeVisible();
+    await expect(details.getByText('1 venue · 2 users · 1 floor plan')).toBeVisible();
+    await expect(details.getByRole('link', {name: 'Answer'})).toHaveAttribute('href', /^mailto:olga\.private@example\.com\?/);
+    await details.getByRole('button', {name: 'Activate'}).click();
+    await page.getByRole('dialog', {name: `Activate ${restaurant.groupName}`}).getByRole('button', {name: 'Activate plan'}).click();
+    await expect(details).toBeHidden();
 
     // Nobody reloads anything at the venue.
     await expect(theirs.getByRole('heading', {name: 'Overview'})).toBeVisible();
-    await expect.poll(() => restaurant.organization()).toMatchObject({status: 'active', plan: 'pro', requestedPlan: null});
+    await expect.poll(() => restaurant.organization()).toMatchObject({status: 'active', plan: 'pro', billingPeriod: 'annual', requestedPlan: null});
 });
 
 test('a pause stops a team in the middle of its work, and turning on again brings it back', async ({page, secondDevice: theirs, restaurant, admin}) => {
@@ -138,7 +152,10 @@ test('the admin declines a plan and gives more days instead, and the owner is ba
     await theirs.goto('/');
     await submitLogin(theirs, restaurant.email, restaurant.password);
     await theirs.getByRole('button', {name: 'Choose Pro'}).click();
-    await theirs.getByRole('dialog', {name: 'Request Pro?'}).getByRole('button', {name: 'Send request'}).click();
+    const form = theirs.getByRole('dialog', {name: 'Request Pro'});
+
+    await form.getByRole('textbox', {name: 'Where should we send the payment details?'}).fill('olga@example.com');
+    await form.getByRole('button', {name: 'Send request'}).click();
     await expect(theirs.getByRole('button', {name: 'Pro requested'})).toBeVisible();
 
     await page.goto('/');

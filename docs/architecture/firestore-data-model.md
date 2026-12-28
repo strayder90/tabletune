@@ -100,7 +100,10 @@ Auth handles passwords only. See also Part 4.1 — superseded.
     pausedAt: Timestamp | null;
     plan: 'basic' | 'pro' | 'enterprise' | null;
     requestedPlan: 'basic' | 'pro' | 'enterprise' | null;
+    billingPeriod?: 'monthly' | 'annual' | null; // of the requested plan while a request waits, else of `plan`; missing = monthly
     planRequestedAt: Timestamp | null;   // both written by the owner, cleared by activating or declining
+    planContact?: string | null;         // email for the payment details, sent with the last request
+    planMessage?: string | null;         // up to 2000 characters, sent with the last request
     requestedAt: Timestamp | null;       // when the website form was sent
     createdBy: string;
     createdAt: Timestamp;
@@ -110,6 +113,26 @@ Auth handles passwords only. See also Part 4.1 — superseded.
 
 After the trial and during a pause every write of the organization is refused:
 [Lock](../pages/administration.md#lock).
+
+What a customer paid is kept apart, because the team can read its organization. Only `super_admin` reads and writes it, and it
+stays when the customer is deleted:
+
+```typescript
+// payments/{orgId}
+{
+    organizationName: string;
+    entries: {
+        id: string;
+        plan: 'basic' | 'pro' | 'enterprise' | null;
+        amount: number;                  // euros
+        months: number;                  // 1 or 12
+        paidAt: Timestamp;
+        paidUntil: Timestamp;
+        note: string | null;
+    }[];
+    updatedAt: Timestamp;
+}
+```
 
 ---
 

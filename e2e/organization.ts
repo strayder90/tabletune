@@ -246,7 +246,7 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
             const writer = db.bulkWriter();
 
             for (const doc of [...found.flat(), ...venues]) void writer.delete(doc.ref);
-            void writer.delete(db.doc(`organizations/${organizationId}`));
+            for (const collection of ['organizations', 'payments']) void writer.delete(db.doc(`${collection}/${organizationId}`));
             await writer.close();
             await auth.deleteUsers([...new Set([...accounts, ...members])]);
         },

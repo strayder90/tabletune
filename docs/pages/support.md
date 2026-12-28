@@ -8,7 +8,7 @@ A form that sends a message to TableTune. The page also shows the support addres
 |---|---|
 | **URL** | `/support`, and `/support/message` with the form open |
 | **Access** | Everyone who is signed in and can open the dashboard. No permission is needed |
-| **Entry** | **Contact Support** under the sections of the [navigation drawer](navigation-drawer.md) |
+| **Entry** | **Contact Support** under the sections of the [navigation drawer](navigation-drawer.md), or **Write to us** on [Pricing](settings-billing.md) |
 | **Page** | `src/modules/settings/pages/SupportPage.tsx`, form in `components/SupportMessageDialog.tsx` |
 
 ## Form
@@ -16,6 +16,7 @@ A form that sends a message to TableTune. The page also shows the support addres
 - Topic (Problem, Question or Idea), the message (at most 2000 characters) and an email address for the
   answer. The labels and colours are in `SUPPORT_TOPICS` (`constants/support.ts`), which the admin's page uses too.
 - Nothing is filled in for the answer: people choose the address themselves. A team login is no real mailbox anyway.
+- From Pricing it opens as a Question that names the chosen plan and its price. Everything can still be changed.
 - The form shows what is sent along: account, venue, role, the page before, device and app version.
 - An example in the empty text field shows how much detail helps; it changes with the topic.
 - One message every 5 minutes per person. The document id is `{uid}_{period}`, where a period is 5 minutes, and the rules take
@@ -26,7 +27,7 @@ A form that sends a message to TableTune. The page also shows the support addres
 `sendSupportMessage()` stores it in `supportMessages`. TableTune reads it in the **Support** tab of
 [Administration](administration.md#support). Nothing is sent by email yet.
 
-The address is `SUPPORT_EMAIL` in `constants/support.ts`. Pricing uses the same one.
+The address is `SUPPORT_EMAIL` in `constants/support.ts`.
 
 ## Tests
 

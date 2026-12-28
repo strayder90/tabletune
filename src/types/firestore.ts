@@ -23,6 +23,8 @@ export type VenueServiceHours = Record<ServiceWeekday, ServicePeriod[]> & {
 
 export type PlanId = 'basic' | 'pro' | 'enterprise';
 
+export type BillingPeriod = 'monthly' | 'annual';
+
 /**
  * A customer. Its id is the login id of its main owner. Whether it may use the app right now, or its trial has ended,
  * follows from these fields and the clock: ask `getOrganizationAccess()`.
@@ -41,14 +43,47 @@ export interface Organization {
     /** Set while TableTune has turned the organization off. */
     pausedAt: string | null;
     plan: PlanId | null;
+    /** Monthly when missing. While a request waits, it is the period of the requested plan. */
+    billingPeriod?: BillingPeriod | null;
     /** The plan the owner chose and that waits for an answer. */
     requestedPlan: PlanId | null;
     planRequestedAt: string | null;
+    /** Where the owner wants the payment details, and what they wrote. Both stay after the answer, until the next request. */
+    planContact?: string | null;
+    planMessage?: string | null;
     /** When the form on the website was sent. */
     requestedAt: string | null;
     createdBy: string;
     createdAt: string;
     updatedAt: string;
+}
+
+/** What the owner sends along with the plan they ask for. */
+export interface RequestPlanInput {
+    plan: PlanId;
+    period: BillingPeriod;
+    contact: string;
+    message: string | null;
+}
+
+/** Money that reached TableTune, written down by its admin. The app moves no money. */
+export interface Payment {
+    id: string;
+    plan: PlanId | null;
+    /** In euros. */
+    amount: number;
+    /** How many months it covers. */
+    months: number;
+    paidAt: string;
+    paidUntil: string;
+    note: string | null;
+}
+
+/** All payments of a customer. Its id is the id of the organization, and it stays when the organization is deleted. */
+export interface CustomerPayments {
+    id: string;
+    organizationName: string;
+    entries: Payment[];
 }
 
 /** Somebody who asked for an account with the form on the website. */
@@ -224,7 +259,7 @@ export interface ApproveRequestInput {
     ownerEmail: string;
 }
 
-export type UpdateOrganizationInput = Partial<Pick<Organization, 'name' | 'status' | 'trialDays' | 'plan' | 'requestedPlan'>>
+export type UpdateOrganizationInput = Partial<Pick<Organization, 'name' | 'status' | 'trialDays' | 'plan' | 'billingPeriod' | 'requestedPlan'>>
     & {pausedAt?: null; planRequestedAt?: null};
 
 export interface CreateVenueInput {

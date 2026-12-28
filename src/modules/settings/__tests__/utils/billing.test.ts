@@ -23,6 +23,11 @@ describe('describeSubscription', () => {
     });
 });
 
+// The switch promises "Save 10%" for every plan.
+test.each(BILLING_PLANS)('a year of $name costs at least 10% less than 12 months', ({monthlyPrice, annualPrice}) => {
+    expect(annualPrice).toBeLessThanOrEqual(monthlyPrice * 12 * 0.9);
+});
+
 describe('exceededLimits', () => {
     test('names only the limits that are passed, not the ones just reached', () => {
         expect(exceededLimits(basic, {venues: 2, users: 15, floorPlans: 3})).toEqual(['venues', 'floorPlans']);

@@ -8,11 +8,12 @@ import StatusPill from '@modules/app/components/StatusPill';
 import {LIMIT_ICONS, LIMIT_LABELS} from '@modules/settings/constants/billingPlans';
 import {resolveAccent} from '@modules/settings/styles/Settings.styles';
 import type {PlanCardProps} from '@modules/settings/types';
-import {PLAN_LIMITS} from '@modules/settings/utils/billing';
+import {formatEuros, getAnnualSaving, getPrice, PLAN_LIMITS} from '@modules/settings/utils/billing';
 import {formButtonSx} from '@utils/mui/formButtonSx';
 
-function PlanCard({plan, selected, isRequested = false, onSelect}: PlanCardProps): React.JSX.Element {
+function PlanCard({plan, period, selected, isRequested = false, onSelect}: PlanCardProps): React.JSX.Element {
     const accent = resolveAccent(plan.accentToken, useTheme());
+    const isAnnual = period === 'annual';
 
     return (
         <Box
@@ -26,10 +27,15 @@ function PlanCard({plan, selected, isRequested = false, onSelect}: PlanCardProps
                     {plan.recommended && <StatusPill label='Recommended' color={accent} Icon={StarRounded} />}
                 </Stack>
                 <Typography variant='body2' color='text.secondary'>{plan.tagline}</Typography>
-                <Stack direction='row' spacing={1} sx={{alignItems: 'baseline'}}>
-                    <Typography sx={{fontWeight: 800, fontSize: '2.25rem', lineHeight: 1.1}}>€{plan.monthlyPrice}</Typography>
-                    <Typography variant='body2' color='text.secondary'>per month</Typography>
-                </Stack>
+                <Box>
+                    <Stack direction='row' spacing={1} sx={{alignItems: 'baseline'}}>
+                        <Typography sx={{fontWeight: 800, fontSize: '2.25rem', lineHeight: 1.1}}>{formatEuros(getPrice(plan, period))}</Typography>
+                        <Typography variant='body2' color='text.secondary'>{isAnnual ? 'per year' : 'per month'}</Typography>
+                    </Stack>
+                    <Typography variant='body2' sx={{mt: 0.5, color: isAnnual ? 'success.main' : 'text.secondary'}}>
+                        {isAnnual ? `You save ${formatEuros(getAnnualSaving(plan))} a year` : `or ${formatEuros(plan.annualPrice)} per year`}
+                    </Typography>
+                </Box>
 
                 <Stack spacing={1} sx={{p: 1.5, borderRadius: '14px', bgcolor: alpha(accent, 0.08), border: 1, borderColor: alpha(accent, 0.18)}}>
                     {PLAN_LIMITS.map((key) => {

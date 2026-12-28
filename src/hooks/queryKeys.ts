@@ -21,9 +21,13 @@ export const userKeys = {
     detail: (userId: string) => [...userKeys.all, userId] as const,
 };
 
+export const paymentKeys = {
+    all: ['payments'] as const,
+};
+
 export const supportMessageKeys = {
     all: ['supportMessages'] as const,
-    list: (topic: SupportTopic, count: number) => [...supportMessageKeys.all, 'list', topic, count] as const,
+    list: (topic: SupportTopic | null, count: number) => [...supportMessageKeys.all, 'list', topic, count] as const,
     detail: (messageId: string) => [...supportMessageKeys.all, 'detail', messageId] as const,
     latest: ['supportMessages', 'latest'] as const,
     /** Counted again for every new message. */
@@ -92,6 +96,7 @@ export const organizationKeys = {
     all: ['organizations'] as const,
     list: ['organizations', 'list'] as const,
     detail: (organizationId: string) => [...organizationKeys.all, organizationId] as const,
+    usage: (organizationId: string) => [...organizationKeys.all, organizationId, 'usage'] as const,
 };
 
 export const registrationRequestKeys = {

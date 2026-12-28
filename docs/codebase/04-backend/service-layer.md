@@ -9,7 +9,9 @@ Modules under `src/services/` export async functions that read and write named F
 | Service file | Collections touched | Notable exports |
 |---|---|---|
 | `users.ts` | `users`, Identity Toolkit REST | `getUser`, `createUser`, `createUserAccount`, `getOwners` |
-| `venues.ts`, `organizations.ts` | `venues`, `organizations` | `getVenue`, `getVenuesByOwner`, `getOrganization`, `activatePlan` |
+| `venues.ts`, `organizations.ts` | `venues`, `organizations` | `getVenue`, `getVenuesByOwner`, `getOrganization`, `activatePlan`, `deleteOrganization` |
+| `payments.ts` | `payments` | `watchPayments`, `recordPayment`, `removePayment` |
+| `cascadeDelete.ts` | everything in an event, a venue or a customer | `deleteEventWithContents`, `deleteVenueWithContents`, `deleteOrganizationWithContents` |
 | `registrationRequests.ts` | `registrationRequests`, `organizations`, `users` | `approveRequest`, `declineRequest` |
 | `supportMessages.ts` | `supportMessages`, `users` | `sendSupportMessage`, `watchSupportMessages`, `countNewSupportMessages`, `setSupportMessageStatus`, `deleteSupportMessage` |
 | `identityToolkit.ts` | Identity Toolkit REST | `signUpWithIdentityToolkit`, `deleteAuthAccount`, `sendPasswordEmail` |

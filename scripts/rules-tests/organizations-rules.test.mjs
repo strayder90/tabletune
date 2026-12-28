@@ -9,7 +9,7 @@
 import {readFile} from 'node:fs/promises';
 
 import {assertFails, assertSucceeds, initializeTestEnvironment} from '@firebase/rules-unit-testing';
-import {collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch} from 'firebase/firestore';
+import {collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch} from 'firebase/firestore';
 
 const RULES = new URL('../../.config/firebase/firestore.rules', import.meta.url);
 const OWNER = 'org-owner';
@@ -118,10 +118,48 @@ try {
 
     console.log('\nThe owner asks for a plan, the admin gives it');
     await allow(updateDoc(own, {requestedPlan: 'pro', planRequestedAt: serverTimestamp()}), 'the owner asks for Pro');
+    const ask = (changes) => updateDoc(own, {
+        requestedPlan: 'pro', planRequestedAt: serverTimestamp(), planContact: 'olga@example.com', planMessage: 'Can we pay once a year?', ...changes,
+    });
+
+    await allow(ask({}), 'the owner asks with an address and a message');
+    await allow(ask({planMessage: null}), 'the owner asks without a message');
+    await allow(ask({billingPeriod: 'annual'}), 'the owner asks to pay by the year');
+    await deny(ask({billingPeriod: 'never'}), 'the owner asks for a period that does not exist');
+    await deny(updateDoc(own, {billingPeriod: 'monthly'}), 'the owner changes the period without asking for a plan');
+    await deny(updateDoc(doc(member, 'organizations', OWNER), {requestedPlan: 'pro', billingPeriod: 'annual', planRequestedAt: serverTimestamp()}), 'a team member asks to pay by the year');
+    await deny(ask({planContact: 'call me'}), 'the owner leaves something that is no address');
+    await deny(ask({planMessage: 'x'.repeat(2001)}), 'the owner writes more than fits');
+    await deny(ask({planMessage: {hidden: 'field'}}), 'the owner sends something that is no text');
+    await deny(updateDoc(own, {planContact: 'other@example.com'}), 'the owner changes the address without asking for a plan');
     await deny(updateDoc(own, {requestedPlan: 'free forever', planRequestedAt: serverTimestamp()}), 'the owner asks for a plan that does not exist');
     await deny(updateDoc(own, {requestedPlan: 'pro', planRequestedAt: serverTimestamp(), status: 'active'}), 'the owner asks and activates at once');
     await deny(updateDoc(doc(member, 'organizations', OWNER), {requestedPlan: 'pro', planRequestedAt: serverTimestamp()}), 'a team member asks');
     await allow(updateDoc(doc(admin, 'organizations', OWNER), {status: 'active', plan: 'pro', requestedPlan: null, pausedAt: null}), 'the admin activates it');
+
+    console.log('\nOnly the admin knows and writes who paid');
+    const paid = {organizationName: 'Retro', entries: [{id: 'one', amount: 139}]};
+    const paymentsOf = (db) => doc(db, 'payments', OWNER);
+
+    await allow(setDoc(paymentsOf(admin), paid), 'the admin writes down a payment');
+    await allow(getDocs(collection(admin, 'payments')), 'the admin reads all payments');
+    for (const [db, who] of [[owner, 'the owner'], [member, 'a team member'], [former, 'an admin who was switched off']]) {
+        await deny(getDoc(paymentsOf(db)), `${who} reads the payments`);
+        await deny(setDoc(paymentsOf(db), paid), `${who} writes a payment`);
+        await deny(deleteDoc(doc(db, 'organizations', OWNER)), `${who} deletes the organization`);
+    }
+
+    console.log('\nThe admin deletes the bookings of a customer without a look at each table');
+    await env.withSecurityRulesDisabled(async (context) => {
+        await setDoc(doc(context.firestore(), 'reservations/booking'), {organizationId: OWNER, tableId: 'table'});
+        await setDoc(doc(context.firestore(), 'reservationTableLocks/table'), {organizationId: OWNER, entries: {booking: {}}});
+    });
+    for (const path of ['reservations/booking', 'reservationTableLocks/table']) {
+        await deny(deleteDoc(doc(legacy, path)), `another customer deletes ${path}`);
+        await deny(deleteDoc(doc(member, path)), `a team member deletes ${path}`);
+        await deny(deleteDoc(doc(former, path)), `an admin who was switched off deletes ${path}`);
+        await allow(deleteDoc(doc(admin, path)), `the admin deletes ${path}`);
+    }
 } finally {
     await env.cleanup();
 }

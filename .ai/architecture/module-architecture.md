@@ -192,6 +192,7 @@ Shared Firebase abstraction layer — NOT duplicated inside modules:
 | `guests.ts`         | Guest CRUD                              |
 | `identityToolkit.ts` | Auth accounts and password email (REST) |
 | `organizations.ts`  | Organization reads and access changes   |
+| `payments.ts`       | What customers paid, admin only        |
 | `registrationRequests.ts` | Approve and decline requests      |
 | `reservations.ts`   | Reservation CRUD                        |
 | `supportMessages.ts` | Support form and the admin's inbox     |

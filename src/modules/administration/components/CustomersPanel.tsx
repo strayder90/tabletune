@@ -1,9 +1,7 @@
 import {useState} from 'react';
-import {Box, ButtonBase, Stack, Typography} from '@mui/material';
-import {alpha} from '@mui/material/styles';
+import {Box, Stack, Typography} from '@mui/material';
 import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
 import BlockRounded from '@mui/icons-material/BlockRounded';
-import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import HourglassBottomRounded from '@mui/icons-material/HourglassBottomRounded';
 import PauseCircleOutlined from '@mui/icons-material/PauseCircleOutlined';
@@ -11,18 +9,19 @@ import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 
 import CustomerMenu from '@modules/administration/components/CustomerMenu';
+import FilterCard from '@modules/administration/components/FilterCard';
+import PaymentStatusLine from '@modules/administration/components/PaymentStatusLine';
 import {useAccessColors} from '@modules/administration/hooks/useAccessColors';
 import type {AskForAction, Customer} from '@modules/administration/types';
 import {ACCESS_LABELS, filterCustomers} from '@modules/administration/utils/customers';
+import AppBanner from '@modules/app/components/AppBanner';
 import CardFrame from '@modules/app/components/CardFrame';
 import CardMeta from '@modules/app/components/CardMeta';
 import DataTable from '@modules/app/components/DataTable';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import ListPagination from '@modules/app/components/ListPagination';
-import MetricCard from '@modules/app/components/MetricCard';
 import SearchInput from '@modules/app/components/SearchInput';
 import StatusPill from '@modules/app/components/StatusPill';
-import {formatDateMedium} from '@/utils/date-utils';
 import type {OrganizationAccess} from '@/utils/organizationAccess';
 
 const ACCESS_CARDS = [
@@ -37,6 +36,8 @@ const PAGE_SIZE = 10;
 interface CustomersPanelProps {
     isPhone: boolean;
     customers: readonly Customer[];
+    /** The rest of the page works without the payments. */
+    paymentsFailed: boolean;
     onOpen: (customer: Customer) => void;
     onAction: AskForAction;
 }
@@ -56,13 +57,14 @@ function CustomerCard({customer, onOpen, onAction}: {customer: Customer} & Pick<
                 <CardMeta Icon={PersonOutlined}>{ownerName}</CardMeta>
                 <CardMeta Icon={HourglassBottomRounded}>{accessLabel}</CardMeta>
                 {(organization.requestedPlan ?? organization.plan) && <CardMeta Icon={WorkspacePremiumOutlined}>{planLabel}</CardMeta>}
+                <PaymentStatusLine customer={customer} />
             </Stack>
         </CardFrame>
     );
 }
 
 /** All organizations, and how long each of them can use the app. */
-function CustomersPanel({isPhone, customers, onOpen, onAction}: CustomersPanelProps) {
+function CustomersPanel({isPhone, customers, paymentsFailed, onOpen, onAction}: CustomersPanelProps) {
     const colors = useAccessColors();
     const [search, setSearch] = useState('');
     const [access, setAccess] = useState<OrganizationAccess | null>(null);
@@ -75,28 +77,20 @@ function CustomersPanel({isPhone, customers, onOpen, onAction}: CustomersPanelPr
         <Stack spacing={2}>
             <Box sx={{display: 'grid', gridTemplateColumns: {xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))'}, gap: 1.5}}>
                 {ACCESS_CARDS.map(({access: value, ...card}) => (
-                    <ButtonBase
+                    <FilterCard
                         key={value}
-                        aria-pressed={access === value}
+                        {...card}
+                        value={customers.filter((customer) => customer.access === value).length}
+                        color={colors[value]}
+                        selected={access === value}
                         onClick={() => {
                             setAccess(access === value ? null : value);
                             setPage(1);
                         }}
-                        sx={{
-                            display: 'block', textAlign: 'left', borderRadius: 2.5,
-                            outline: access === value ? `2px solid ${colors[value]}` : 'none',
-                            '&.Mui-focusVisible': {outline: '2px solid', outlineColor: 'primary.light'},
-                        }}
-                    >
-                        <MetricCard
-                            {...card}
-                            value={customers.filter((customer) => customer.access === value).length}
-                            accent={colors[value]}
-                            tintBg={alpha(colors[value], 0.12)}
-                        />
-                    </ButtonBase>
+                    />
                 ))}
             </Box>
+            {paymentsFailed && <AppBanner severity='warning'>The payments could not be loaded, so you can&apos;t see or change them now.</AppBanner>}
             <SearchInput
                 fullWidth
                 value={search}
@@ -131,7 +125,7 @@ function CustomersPanel({isPhone, customers, onOpen, onAction}: CustomersPanelPr
                         {label: 'Access', render: ({accessLabel}) => accessLabel},
                         {label: 'Plan', Icon: WorkspacePremiumOutlined, from: 'md', render: ({organization, planLabel}) =>
                             (organization.requestedPlan ?? organization.plan) && planLabel},
-                        {label: 'Customer since', Icon: CalendarMonthOutlined, from: 'lg', render: ({organization}) => formatDateMedium(organization.createdAt)},
+                        {label: 'Payment', from: 'md', render: (customer) => customer.paymentStatus && <PaymentStatusLine customer={customer} />},
                         {label: 'Actions', render: (customer) => <CustomerMenu customer={customer} onAction={onAction} />},
                     ]}
                 />

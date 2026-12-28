@@ -1,18 +1,22 @@
-import {Button, useTheme} from '@mui/material';
+import {Button, Typography, useTheme} from '@mui/material';
 import AlternateEmailRounded from '@mui/icons-material/AlternateEmailRounded';
 import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
+import ContactMailOutlined from '@mui/icons-material/ContactMailOutlined';
+import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
+import EuroRounded from '@mui/icons-material/EuroRounded';
 import HourglassBottomRounded from '@mui/icons-material/HourglassBottomRounded';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import ScheduleRounded from '@mui/icons-material/ScheduleRounded';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 
+import PaymentHistory from '@modules/administration/components/PaymentHistory';
 import {useAccessColors} from '@modules/administration/hooks/useAccessColors';
 import type {AskForAction, Customer, CustomerAction} from '@modules/administration/types';
-import {ACTION_LABELS} from '@modules/administration/utils/customerActions';
-import {ACCESS_LABELS, getCustomerActions, getPlan} from '@modules/administration/utils/customers';
+import {ACTION_ICONS, ACTION_LABELS} from '@modules/administration/utils/customerActions';
+import {ACCESS_LABELS, formatPlanPrice, getCustomerActions, getPlan} from '@modules/administration/utils/customers';
 import DetailRow from '@modules/app/components/DetailRow';
 import DetailSection from '@modules/app/components/DetailSection';
 import DetailsDialog from '@modules/app/components/DetailsDialog';
@@ -30,19 +34,34 @@ interface CustomerDetailsDialogProps {
     onAction: AskForAction;
 }
 
+/** Three buttons with two icons only just fit on a phone, so there everything is tighter, and the words shrink with the screen. */
+const actionButtonSx = {
+    ...formButtonSx,
+    fontSize: 'clamp(0.8rem, 3.95vw, 0.9rem)',
+    minWidth: {xs: 44, sm: 64},
+    px: {xs: 0.75, sm: 1.5},
+    whiteSpace: 'nowrap',
+    '& .MuiButton-startIcon': {ml: {xs: 0, sm: -0.5}, mr: {xs: 0.5, sm: 1}, '& > svg': {fontSize: {xs: 16, sm: 18}}},
+} as const;
+
+/** The button on the left has a short word, and leaves the room for an icon to the others on a phone. */
+const leftButtonSx = {mr: 'auto', '& .MuiButton-startIcon': {display: {xs: 'none', sm: 'inherit'}}} as const;
+
 function buttonLook(action: CustomerAction) {
     if (action === 'activate') return {variant: 'outlined'} as const;
 
+    if (action === 'recordPayment') return {variant: 'outlined', color: 'success'} as const;
+
     return action === 'pause'
-        ? {variant: 'outlined', color: 'warning', sx: {mr: 'auto'}} as const
-        : {variant: 'outlined', sx: {color: 'text.primary', borderColor: 'borderLight', ...(action === 'resume' && {mr: 'auto'})}} as const;
+        ? {variant: 'outlined', color: 'warning', sx: leftButtonSx} as const
+        : {variant: 'outlined', sx: {color: 'text.primary', borderColor: 'borderLight', ...(action === 'resume' && leftButtonSx)}} as const;
 }
 
 function CustomerDetailsDialog({open, customer, onClose, onAction}: CustomerDetailsDialogProps) {
     const {palette} = useTheme();
     const colors = useAccessColors();
     const {organization, owner, ownerName, access, accessLabel} = customer;
-    const {plan, requestedPlan} = organization;
+    const {plan, billingPeriod, requestedPlan, planContact, planMessage} = organization;
     const planPill = (name: string) => <StatusPill label={name} color={palette.beige.main} Icon={WorkspacePremiumOutlined} />;
 
     return (
@@ -52,12 +71,14 @@ function CustomerDetailsDialog({open, customer, onClose, onAction}: CustomerDeta
             detail={accessLabel}
             avatar={<GradientAvatar>{organization.name.slice(0, 2).toUpperCase()}</GradientAvatar>}
             onClose={onClose}
-            // The email has no room here; the menu of the list offers it.
-            actions={getCustomerActions(customer).filter((action) => action !== 'sendPasswordEmail').map((action) => {
+            // Only the menu of the list offers the email, which has no room here, and deleting, which is never a next step.
+            actions={getCustomerActions(customer).filter((action) => action !== 'sendPasswordEmail' && action !== 'delete').map((action) => {
                 const {sx, ...look} = {sx: {}, ...buttonLook(action)};
+                const {Icon} = ACTION_ICONS[action];
 
                 return (
-                    <Button key={action} {...look} onClick={() => onAction(customer, action)} sx={{...formButtonSx, px: 1.5, whiteSpace: 'nowrap', ...sx}}>
+                    <Button key={action} {...look} startIcon={<Icon />} onClick={() => onAction(customer, action)}
+                        sx={{...actionButtonSx, ...sx}}>
                         {ACTION_LABELS[action]}
                     </Button>
                 );
@@ -66,14 +87,23 @@ function CustomerDetailsDialog({open, customer, onClose, onAction}: CustomerDeta
             <DetailSection divided title='Access' Icon={HourglassBottomRounded}>
                 <DetailRow label='Status' Icon={CheckCircleOutlined}><StatusPill label={ACCESS_LABELS[access]} color={colors[access]} /></DetailRow>
                 {plan && <DetailRow label='Plan' Icon={WorkspacePremiumOutlined}>{planPill(getPlan(plan).name)}</DetailRow>}
+                {plan && !requestedPlan && <DetailRow label='Price' Icon={EuroRounded}>{formatPlanPrice(plan, billingPeriod)}</DetailRow>}
                 {requestedPlan && <DetailRow label='Requested plan' Icon={WorkspacePremiumOutlined}>{planPill(getPlan(requestedPlan).name)}</DetailRow>}
+                {requestedPlan && <DetailRow label='Requested price' Icon={EuroRounded}>{formatPlanPrice(requestedPlan, billingPeriod)}</DetailRow>}
                 <DetailRow label='Trial started' Icon={CalendarMonthOutlined}>{formatDateMedium(organization.trialStartedAt)}</DetailRow>
                 <DetailRow label='Trial ends' Icon={CalendarMonthOutlined}>{formatDateMedium(getTrialEnd(organization))}</DetailRow>
             </DetailSection>
+            <PaymentHistory customer={customer} onRemove={(payment) => onAction(customer, 'removePayment', payment)} />
             <DetailSection divided title='Owner' Icon={PersonOutlined}>
                 <DetailRow label='Name' Icon={PersonOutlined}>{ownerName}</DetailRow>
                 <DetailRow label='Email' Icon={EmailOutlined}>{owner?.email ?? '—'}</DetailRow>
+                {planContact && <DetailRow label='Payment details to' Icon={ContactMailOutlined}>{planContact}</DetailRow>}
             </DetailSection>
+            {planMessage && (
+                <DetailSection title='Message with the plan request' Icon={EditNoteOutlined}>
+                    <Typography variant='body2' sx={{py: 0.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>{planMessage}</Typography>
+                </DetailSection>
+            )}
             <DetailSection divided title='Organization' Icon={ApartmentRounded}>
                 <DetailRow label='Team logins' Icon={AlternateEmailRounded}>{`name@${getTeamLoginDomain(organization.slug)}`}</DetailRow>
                 <DetailRow label='Request sent' Icon={ScheduleRounded}>{formatDateMedium(organization.requestedAt)}</DetailRow>

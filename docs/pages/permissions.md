@@ -418,12 +418,13 @@ field — it remains the coarse authorization pivot on `users.role`.
 ## Organizations and account creation
 
 - Nobody creates their own `users` doc, an organization, or a venue without a `users` doc.
-- Only `super_admin` creates organizations and reads `registrationRequests`. `super_admin` uses only
+- Only `super_admin` creates and deletes organizations, reads `registrationRequests`, and reads or writes `payments`.
+  For [deleting a customer](administration.md#delete-a-customer) it may also delete reservations and table locks. `super_admin` uses only
   [Administration](administration.md).
 - Everyone whose account is on may create a `supportMessages` document in their own name, also after the free trial and
   during a pause. Only `super_admin` reads, changes or deletes them.
 - An owner may only rename their organization, start its trial once (`trialStartedAt == request.time`), or request a
-  plan.
+  plan, with a billing period (`monthly` or `annual`), an email address and a message of at most 2000 characters. The whole team can read the organization document.
 - After the free trial and during a pause the rules refuse every write of the team (`isOrgOpen()`), whatever the role. See
   [Lock](administration.md#lock).
 - `can()` includes that check. The reservation rules look the role up once (`rolePermissions()`) and check the lock

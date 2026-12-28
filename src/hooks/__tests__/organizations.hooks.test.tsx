@@ -277,13 +277,14 @@ describe('useRequestPlan', () => {
         listenSilently();
         organizationServiceMocks.getOrganizationMock.mockResolvedValue(waiting);
         organizationServiceMocks.requestPlanMock.mockResolvedValue(undefined);
+        const request = {plan: 'pro' as const, period: 'annual' as const, contact: 'olga@example.com', message: null};
         const {result} = renderHook(() => ({organization: useOrganization('owner-1').data, request: useRequestPlan()}), {wrapper: createWrapper()});
 
         await waitFor(() => expect(result.current.organization).toEqual(waiting));
         organizationServiceMocks.getOrganizationMock.mockResolvedValue({...waiting, requestedPlan: 'pro'});
-        act(() => result.current.request.mutate({organizationId: 'owner-1', plan: 'pro'}));
+        act(() => result.current.request.mutate({organizationId: 'owner-1', request}));
 
         await waitFor(() => expect(result.current.organization?.requestedPlan).toBe('pro'));
-        expect(organizationServiceMocks.requestPlanMock).toHaveBeenCalledWith('owner-1', 'pro');
+        expect(organizationServiceMocks.requestPlanMock).toHaveBeenCalledWith('owner-1', request);
     });
 });

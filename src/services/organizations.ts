@@ -1,14 +1,15 @@
-import {collection, deleteDoc, doc, serverTimestamp, updateDoc} from 'firebase/firestore';
+import {collection, doc, getCountFromServer, query, serverTimestamp, updateDoc, where} from 'firebase/firestore';
 import type {DocumentData, DocumentReference, UpdateData} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {deleteOrganizationWithContents} from '@/services/cascadeDelete';
 import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {watchFormattedDocument, watchFormattedDocuments} from '@/services/liveReads';
 import {withTimeLimit} from '@/services/timedReads';
 import type {Watch} from '@/services/liveReads';
 import {extendedTrialDays} from '@/utils/organizationAccess';
-import type {Organization, PlanId, UpdateOrganizationInput} from '@/types/firestore';
+import type {BillingPeriod, Organization, PlanId, RequestPlanInput, UpdateOrganizationInput} from '@/types/firestore';
 
 const COLLECTION_NAME = 'organizations' as const;
 const LIST_FAILED = 'Failed to get the organizations';
@@ -63,17 +64,24 @@ export async function startTrial(orgId: string): Promise<void> {
 }
 
 /** The owner chose a plan. It changes nothing yet: TableTune turns it on. */
-export async function requestPlan(orgId: string, plan: PlanId): Promise<void> {
-    await save(orgId, {requestedPlan: plan, planRequestedAt: serverTimestamp()}, `Failed to request a plan for organization ${orgId}`);
+export async function requestPlan(orgId: string, {plan, period, contact, message}: RequestPlanInput): Promise<void> {
+    const request = {
+        requestedPlan: plan, billingPeriod: period, planRequestedAt: serverTimestamp(), planContact: contact, planMessage: message,
+    };
+
+    await save(orgId, request, `Failed to request a plan for organization ${orgId}`);
 }
 
 /** Gives full access without an end date. Answers a waiting request, and turns a paused organization on again. */
-export async function activatePlan(orgId: string, plan: PlanId): Promise<void> {
-    await updateOrganization(orgId, {status: 'active', plan, requestedPlan: null, planRequestedAt: null, pausedAt: null});
+export async function activatePlan(orgId: string, plan: PlanId, period: BillingPeriod): Promise<void> {
+    await updateOrganization(orgId, {
+        status: 'active', plan, billingPeriod: period, requestedPlan: null, planRequestedAt: null, pausedAt: null,
+    });
 }
 
-export async function declinePlan(orgId: string): Promise<void> {
-    await updateOrganization(orgId, {requestedPlan: null, planRequestedAt: null});
+/** The period goes back to the one of the plan they have, because the request had replaced it. */
+export async function declinePlan(orgId: string, period: BillingPeriod | null): Promise<void> {
+    await updateOrganization(orgId, {billingPeriod: period, requestedPlan: null, planRequestedAt: null});
 }
 
 export async function extendTrial(organization: Organization, extraDays: number): Promise<void> {
@@ -89,12 +97,33 @@ export async function resumeOrganization(orgId: string): Promise<void> {
     await updateOrganization(orgId, {pausedAt: null});
 }
 
-/**
- * Deletes an organization document by ID.
- */
-export async function deleteOrganization(orgId: string): Promise<void> {
+export interface OrganizationUsage {
+    venues: number;
+    users: number;
+    floorPlans: number;
+}
+
+/** What a customer uses of everything a plan limits, counted by the database. Only for the admin of TableTune. */
+export async function countOrganizationUsage(orgId: string): Promise<OrganizationUsage> {
+    const count = async (name: string) => (
+        await withTimeLimit(getCountFromServer(query(collection(db, name), where('organizationId', '==', orgId))))
+    ).data().count;
+
     try {
-        await deleteDoc(orgDocRef(orgId));
+        const [venues, users, floorPlans] = await Promise.all([count('venues'), count('users'), count('floorMaps')]);
+
+        return {venues, users, floorPlans};
+    } catch (error: unknown) {
+        throw mapToFirestoreServiceError(error, `Failed to count what organization ${orgId} uses`);
+    }
+}
+
+/** Deletes a customer for good, see `deleteOrganizationWithContents`. The pause keeps the team from adding more meanwhile. */
+export async function deleteOrganization(orgId: string): Promise<void> {
+    await pauseOrganization(orgId);
+
+    try {
+        await deleteOrganizationWithContents(orgDocRef(orgId));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to delete organization ${orgId}`);
     }
