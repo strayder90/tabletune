@@ -63,6 +63,33 @@ export interface RegistrationRequest {
     createdAt: string;
 }
 
+export type SupportTopic = 'problem' | 'question' | 'idea';
+
+/** What somebody who uses the app wrote to TableTune with the form under Contact Support. */
+export interface SupportMessage {
+    id: string;
+    topic: SupportTopic;
+    text: string;
+    /** Email or phone number for the answer. The login of a team member is no real mailbox. */
+    contact: string;
+    senderId: string;
+    senderName: string;
+    /** The login as Firebase knows it. Show it with `toShownLogin()`. */
+    account: string;
+    role: UserRole;
+    organizationId: string | null;
+    venueName: string | null;
+    /** The page that was open before Contact Support. */
+    page: string | null;
+    device: string;
+    appVersion: string | null;
+    status: 'new' | 'done';
+    createdAt: string;
+}
+
+/** Who sends it is added by the service, because the rules compare that with the account. */
+export type CreateSupportMessageInput = Pick<SupportMessage, 'topic' | 'text' | 'contact' | 'venueName' | 'page' | 'device' | 'appVersion'>;
+
 export interface Venue {
     defaultFloorCount?: 1 | 2;
     id: string;

@@ -18,6 +18,7 @@ The table below summarizes collections referenced by the client. Services own co
 | `reservationTableLocks` | Per-table booking intervals used in reservation transactions |
 | `activity_logs` | Append-only audit trail |
 | `registrationRequests` | Sign-up requests from the public website |
+| `supportMessages` | Messages from the form under Contact Support |
 
 ## Architecture
 
@@ -44,6 +45,7 @@ Per-collection detail:
 | `reservations` | Reservation id, filtered by event and venue | Table assignment mirrored on the doc |
 | `activity_logs` | Log id, filtered by venue or organization | Append-only; `update: false` in rules |
 | `registrationRequests` | Random UUID | Created by the `tabletune-website` repository; read and answered here by super admins |
+| `supportMessages` | `{senderId}_{period}`, which allows one message every 5 minutes | Created by every signed-in person; read and answered by super admins |
 
 `operations_feed` is referenced only by indexes in `.config/firebase/firestore.indexes.json` and is Planned.
 

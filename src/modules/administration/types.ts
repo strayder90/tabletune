@@ -2,15 +2,10 @@ import type {CustomerChange} from '@/hooks/administration.hooks';
 import type {AppUser, Organization} from '@/types/firestore';
 import type {OrganizationAccess} from '@/utils/organizationAccess';
 
-export type AdministrationTab = 'requests' | 'customers';
+export type AdministrationTab = 'requests' | 'customers' | 'support';
 
 /** What the admin can do with a customer. */
 export type CustomerAction = CustomerChange['kind'];
-
-export interface Notice {
-    severity: 'success' | 'warning';
-    text: string;
-}
 
 export interface Customer {
     organization: Organization;

@@ -111,7 +111,8 @@ Fifth sanctioned exception: **dialog-sharing between the `staff` and `venues` mo
   presentational dialog and its input type cross the boundary.
 
 **Plan data from `settings` in `administration`:** `administration` imports `BILLING_PLANS` from
-`@modules/settings/constants/billingPlans`, so plan names and prices have one home. It also uses
+`@modules/settings/constants/billingPlans`, so plan names and prices have one home, and `SUPPORT_TOPICS` and
+`resolveRoleLabel` from its `constants/` for the Support tab. It also uses
 `@modules/dashboard/hooks/useDrawer` (navigation). `settings` never imports `administration`.
 
 **Locked page from `settings`:** `routes.tsx` passes `OrganizationLockedPage` to `OrganizationLockGuard`, so `authorization` does

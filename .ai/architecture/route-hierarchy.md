@@ -140,6 +140,7 @@ QueryProvider sits between Redux and ThemeProvider because React Query needs Red
 | `/admin/settings/general`                        | `GeneralSettingsPage`            | Auth + Dashboard                        | No          |
 | `/admin/settings/pricing`                        | `BillingPage`                    | Auth + Dashboard + owner only           | No          |
 | `/support`                                       | `SupportPage`                    | Auth + Dashboard                        | No          |
+| `/support/message`                               | `SupportPage` (form open)        | Auth + Dashboard                        | No          |
 | `/admin/venue`                                   | `Navigate to /admin/settings`    | Auth + Dashboard                        | No          |
 | `*`                                              | `Navigate to /`                  | —                                       | No          |
 

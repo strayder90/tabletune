@@ -105,6 +105,7 @@ const ADMIN_SECTIONS: NavSection[] = [
         items: [
             {label: 'Requests', path: '/administration/requests'},
             {label: 'Customers', path: '/administration/customers'},
+            {label: 'Support', path: '/administration/support'},
         ],
     },
 ];
@@ -135,6 +136,8 @@ function getIconForNavItem(item: NavItem): React.JSX.Element {
             return <InboxOutlined />;
         case '/administration/customers':
             return <ApartmentRounded />;
+        case '/administration/support':
+            return <SupportAgentOutlined />;
         case '/admin/settings':
             return <SettingsIcon />;
         default:

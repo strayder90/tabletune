@@ -11,6 +11,7 @@ Modules under `src/services/` export async functions that read and write named F
 | `users.ts` | `users`, Identity Toolkit REST | `getUser`, `createUser`, `createUserAccount`, `getOwners` |
 | `venues.ts`, `organizations.ts` | `venues`, `organizations` | `getVenue`, `getVenuesByOwner`, `getOrganization`, `activatePlan` |
 | `registrationRequests.ts` | `registrationRequests`, `organizations`, `users` | `approveRequest`, `declineRequest` |
+| `supportMessages.ts` | `supportMessages`, `users` | `sendSupportMessage`, `watchSupportMessages`, `countNewSupportMessages`, `setSupportMessageStatus`, `deleteSupportMessage` |
 | `identityToolkit.ts` | Identity Toolkit REST | `signUpWithIdentityToolkit`, `deleteAuthAccount`, `sendPasswordEmail` |
 | `events.ts`, `eventFloorMaps.ts` | `events`, `eventFloorMaps` | `createEvent`, `updateEvent`, `getEventFloorMap` |
 | `floorMaps.ts`, `floors.ts` | `floorMaps`, `events`, `eventFloorMaps` | `getFloorMapUsage`, `setActiveFloorMap`, `addSecondFloor` |

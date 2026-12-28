@@ -18,6 +18,7 @@ const DIALOG_PATHS = [
     '/admin/roles/add', '/admin/roles/:roleId/edit', '/venues/add', '/venues/:venueId/edit',
     '/floor-maps/add', '/floor-maps/:floorMapId/edit',
     '/administration/requests/:requestId/approve', '/administration/customers/:customerId/details',
+    '/administration/support/:messageId/details', '/support/message',
 ];
 
 function isDialog(pathname: string): boolean {
@@ -80,6 +81,15 @@ export function RouteHistoryProvider({children}: {children: React.ReactNode}) {
 
 export function useRouteHistory(): RouteHistory | null {
     return useContext(HistoryContext);
+}
+
+/** The page that was open before this one, however many dialogs were in between. Null after a reload. */
+export function usePageBefore(pathname: string): string | null {
+    const history = useRouteHistory();
+    const index = window.history.state?.idx;
+    const previous = typeof index === 'number' ? history?.previousPage(index, pathname) : undefined;
+
+    return (previous !== undefined && history?.entries.get(previous)?.pathname) || null;
 }
 
 export function useCloseRouteDialog(fallback: string, replaceWhenUnknown: boolean = false) {

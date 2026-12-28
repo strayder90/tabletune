@@ -109,6 +109,10 @@ service cloud.firestore {
       return value is string && value.size() <= maximum && value.trim().size() > 0;
     }
 
+    function isMissingOrShortText(value, maximum) {
+      return value == null || isShortText(value, maximum);
+    }
+
     // Nobody moves a record to another organization or venue: it would leave
     // the lists of its owner and appear in those of somebody else.
     function staysInPlace() {
@@ -1036,6 +1040,46 @@ service cloud.firestore {
         && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
         && request.resource.data.status == 'pending'
         && request.resource.data.environment in ['production', 'staging']
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // ── supportMessages — the form under Contact Support ───────────────────
+    // Everybody whose account is on may write to TableTune, and nobody but the
+    // admin ever sees a message, its sender included. The account, the role and
+    // the organization are checked. The name, the venue and the contact are what
+    // the sender claims, so the admin has to go by the account.
+    //
+    // The id is the sender and a period of 5 minutes, and a message can't be
+    // written twice, so nobody can bury the others under a flood. The half minute
+    // is for a message that was on its way when a period ended. No isOrgOpen() here on purpose: an owner has to reach us after the
+    // free trial and during a pause.
+    match /supportMessages/{messageId} {
+      function supportMessageId(millisAgo) {
+        return request.auth.uid + '_' + string(int((request.time.toMillis() - millisAgo) / 300000));
+      }
+
+      allow read, update, delete: if isSuperAdmin();
+      allow create: if isAuthenticated()
+        && isOwnAccountOn()
+        && messageId in [supportMessageId(0), supportMessageId(30000)]
+        && request.resource.data.keys().hasOnly([
+          'topic', 'text', 'contact', 'senderId', 'senderName', 'account', 'role', 'organizationId',
+          'venueName', 'page', 'device', 'appVersion', 'status', 'createdAt'
+        ])
+        && request.resource.data.senderId == request.auth.uid
+        && request.resource.data.account == request.auth.token.email
+        && request.resource.data.role == getUserRole()
+        && request.resource.data.organizationId == getUserOrgId()
+        && request.resource.data.topic in ['problem', 'question', 'idea']
+        && isShortText(request.resource.data.text, 2000)
+        && isShortText(request.resource.data.contact, 254)
+        && request.resource.data.contact.matches('^[^@\\s]+@[^@\\s]+[.][^@\\s]+$')
+        && isShortText(request.resource.data.senderName, 100)
+        && isShortText(request.resource.data.device, 100)
+        && isMissingOrShortText(request.resource.data.venueName, 100)
+        && isMissingOrShortText(request.resource.data.page, 300)
+        && isMissingOrShortText(request.resource.data.appVersion, 100)
+        && request.resource.data.status == 'new'
         && request.resource.data.createdAt == request.time;
     }
   }

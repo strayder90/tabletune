@@ -1,15 +1,35 @@
 # Page: Contact Support
 
-> Last verified: 2026-12-24
+> Last verified: 2026-12-28
 
-Shows how to reach us: the support address with a copy button, a button that opens an email, and what to put in it.
+A form that sends a message to TableTune. The page also shows the support address, and what helps to find a problem.
 
 | Property | Value |
 |---|---|
-| **URL** | `/support` |
+| **URL** | `/support`, and `/support/message` with the form open |
 | **Access** | Everyone who is signed in and can open the dashboard. No permission is needed |
 | **Entry** | **Contact Support** under the sections of the [navigation drawer](navigation-drawer.md) |
-| **Page** | `src/modules/settings/pages/SupportPage.tsx` |
+| **Page** | `src/modules/settings/pages/SupportPage.tsx`, form in `components/SupportMessageDialog.tsx` |
 
-- The address is `SUPPORT_EMAIL` in `src/modules/settings/constants/support.ts`. Pricing uses the same one.
-- The page sends nothing itself. It opens the person's own email app and asks them to mention their account email.
+## Form
+
+- Topic (Problem, Question or Idea), the message (at most 2000 characters) and an email address for the
+  answer. The labels and colours are in `SUPPORT_TOPICS` (`constants/support.ts`), which the admin's page uses too.
+- Nothing is filled in for the answer: people choose the address themselves. A team login is no real mailbox anyway.
+- The form shows what is sent along: account, venue, role, the page before, device and app version.
+- An example in the empty text field shows how much detail helps; it changes with the topic.
+- One message every 5 minutes per person. The document id is `{uid}_{period}`, where a period is 5 minutes, and the rules take
+  only the current period and never the same id twice.
+- A message that was not sent stays in the form while the page is open, also after Cancel or an error.
+- After the free trial or during a pause, the main owner can still write; the team can't open the page.
+
+`sendSupportMessage()` stores it in `supportMessages`. TableTune reads it in the **Support** tab of
+[Administration](administration.md#support). Nothing is sent by email yet.
+
+The address is `SUPPORT_EMAIL` in `constants/support.ts`. Pricing uses the same one.
+
+## Tests
+
+`src/modules/settings/__tests__/{pages/SupportPage.test.tsx,forms/supportMessageSchema.test.ts}`,
+`src/services/__tests__/supportMessages.{test,emulator.test}.ts`, `src/utils/__tests__/device.test.ts`,
+`scripts/rules-tests/support-messages-rules.test.mjs` and `e2e/support.spec.ts`.

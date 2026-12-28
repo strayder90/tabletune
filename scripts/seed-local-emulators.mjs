@@ -56,6 +56,12 @@ try {
         ]),
         ...[['demo-request-1', 'Bella Vista', 'Elena', 'Rossi'], ['demo-request-2', 'Old Town Kitchen', 'Marco', 'Silva']].map(([id, organization, firstName, lastName], index) =>
             ['registrationRequests', id, {organization, firstName, lastName, email: `${firstName.toLowerCase()}@example.test`, status: 'pending', environment: 'staging', createdAt: daysAgo(index + 1)}]),
+        ...[
+            ['demo-message-1', 'problem', 'The floor plan stays empty on my phone after I open it from the dashboard. On the tablet it works.', 'maria.private@example.test', 'new'],
+            ['demo-message-2', 'question', 'Can I use two floor plans for the same event?', 'demo.team@example.test', 'new'],
+            ['demo-message-3', 'idea', 'A sound when a new reservation comes in would help us.', 'demo@example.test', 'done'],
+        ].map(([id, topic, text, contact, status], index) =>
+            ['supportMessages', id, {topic, text, contact, status, senderId: ownerId, senderName: 'Demo Owner', account: 'owner@tabletune.test', role: 'venue_owner', organizationId, venueName: 'Demo Restaurant', page: '/dashboard', device: 'Android phone · Chrome', appVersion: null, createdAt: daysAgo(index)}]),
         ['organizations', organizationId, {name: 'Demo Restaurant Group', slug: 'demo-restaurant', ownerId, ...access, status: 'active', plan: 'pro', createdBy: adminId, createdAt: now, updatedAt: now}],
         ['users', ownerId, {uid: ownerId, organizationId, firstName: 'Demo', lastName: 'Owner', email: 'owner@tabletune.test', phoneNumber: null, role: 'venue_owner', venueIds: [venueId], isActive: true, createdBy: null, updatedBy: null, createdAt: now, updatedAt: now}],
         ['venues', venueId, {organizationId, name: 'Demo Restaurant', type: 'restaurant', address: '1 Demo Street', ownerId, active: true, dayToDayBusiness: true, timeZone: 'UTC', serviceHours: hours, createdAt: now, updatedAt: now}],

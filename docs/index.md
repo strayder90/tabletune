@@ -279,8 +279,10 @@ src/
 | `/admin/settings/general` | Settings — General | Yes | AuthorizationGuard → DashboardGuard (self-service, ungated) |
 | `/admin/settings/pricing` | Settings — Pricing | Yes | … + `roles.manage` capability **and** `venue_owner` allow-list (owner only) |
 | `/support` | Contact Support | Yes | AuthorizationGuard → DashboardGuard (ungated) |
+| `/support/message` | Contact Support — form | Yes | AuthorizationGuard → DashboardGuard (ungated) |
 | `/administration/requests`, `…/:requestId/approve` | Administration | Yes | AuthorizationGuard → AdministrationGuard (`super_admin`) |
 | `/administration/customers`, `…/:customerId/details` | Administration | Yes | AuthorizationGuard → AdministrationGuard (`super_admin`) |
+| `/administration/support`, `…/:messageId/details` | Administration | Yes | AuthorizationGuard → AdministrationGuard (`super_admin`) |
 | `/admin/venue` | Redirect to `/admin/settings` | Yes | AuthorizationGuard → DashboardGuard |
 | `*` | Redirect to `/` | — | — |
 

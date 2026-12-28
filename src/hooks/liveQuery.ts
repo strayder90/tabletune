@@ -130,11 +130,11 @@ export function useLiveSources<T>(sources: readonly LiveSource<T>[]) {
     return sources.map((source) => ({queryKey: source.queryKey, queryFn: readOrLatest(client, source), enabled: source.enabled}));
 }
 
-type LiveQueryOptions<T> = LiveSource<T> & Pick<UseQueryOptions<T, FirestoreServiceError>, 'select' | 'placeholderData'>;
+type LiveQueryOptions<T> = LiveSource<T> & Pick<UseQueryOptions<T, FirestoreServiceError>, 'select' | 'placeholderData' | 'meta'>;
 
 /** `useQuery` for data that has to follow the changes of others at once. */
-export function useLiveQuery<T>({select, placeholderData, ...source}: LiveQueryOptions<T>): UseQueryResult<T, FirestoreServiceError> {
+export function useLiveQuery<T>({select, placeholderData, meta, ...source}: LiveQueryOptions<T>): UseQueryResult<T, FirestoreServiceError> {
     const [options] = useLiveSources([source]);
 
-    return useQuery<T, FirestoreServiceError>({...options, select, placeholderData});
+    return useQuery<T, FirestoreServiceError>({...options, select, placeholderData, meta});
 }

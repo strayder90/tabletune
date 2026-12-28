@@ -238,7 +238,8 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
         },
 
         close: async () => {
-            const collections = ['events', 'eventFloorMaps', 'floorMaps', 'guestProfiles', 'reservations', 'reservationTableLocks', 'activity_logs', 'users', 'roles'];
+            const collections = ['events', 'eventFloorMaps', 'floorMaps', 'guestProfiles', 'reservations', 'reservationTableLocks', 'activity_logs', 'users', 'roles',
+                'supportMessages'];
             const found = await Promise.all([tables(), ...collections.map(async (collection) => (await scoped(collection).get()).docs)]);
             const members = (await scoped('users').get()).docs.map((doc) => doc.id);
             const venues = (await scoped('venues').get()).docs;

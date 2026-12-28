@@ -30,6 +30,7 @@ Ownership conventions:
 - `tables`, `events`, `reservations`: writes require the matching CRUD bit plus a venue/org cross-check.
 - `eventFloorMaps` and `activity_logs`: reads are org-scoped; updates are forbidden.
 - `registrationRequests` belongs to no organization. It is the only collection that accepts a write without an account: one complete, pending request per write. Visitors and organizations can never read it. A request gives no access; approving it creates the login, organization and owner profile.
+- `supportMessages` belongs to TableTune. `organizationId` only says where the sender works; the organization can't read the messages, not even its own.
 
 ## Source Code References
 

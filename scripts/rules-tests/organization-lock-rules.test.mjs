@@ -133,7 +133,7 @@ const byOwner = {
 };
 
 try {
-    const as = (uid) => env.authenticatedContext(uid).firestore();
+    const as = (uid) => env.authenticatedContext(uid, {email: `${uid}@example.com`}).firestore();
     const [owner, manager, admin] = [OWNER, 'manager', 'admin'].map(as);
     const own = doc(owner, 'organizations', OWNER);
     const touch = () => updateDoc(doc(manager, 'tables/table'), {capacity: 5});
@@ -164,6 +164,10 @@ try {
     await allow(updateDoc(doc(owner, 'users', OWNER), {firstName: 'Olga'}), 'the owner changes the own name');
     await allow(updateDoc(own, {requestedPlan: 'pro', planRequestedAt: serverTimestamp(), updatedAt: serverTimestamp()}), 'the owner asks for a plan');
     await deny(touch(), 'asking alone opens nothing');
+    await allow(setDoc(doc(owner, 'supportMessages', `${OWNER}_${Math.floor(Date.now() / 300_000)}`), {
+        topic: 'question', text: 'How do I go on?', contact: 'olga@example.com', senderId: OWNER, senderName: 'Olga', account: `${OWNER}@example.com`,
+        role: 'venue_owner', organizationId: OWNER, venueName: null, page: null, device: 'Mac', appVersion: null, status: 'new', createdAt: serverTimestamp(),
+    }), 'the owner writes to TableTune');
     await allow(updateDoc(doc(admin, 'tables/table'), {capacity: 8}), 'the admin of TableTune changes a table');
     await allow(updateDoc(doc(admin, 'organizations', OWNER), {status: 'active', plan: 'pro', requestedPlan: null, planRequestedAt: null}), 'the admin turns the plan on');
     await allow(touch(), 'the team works again');
