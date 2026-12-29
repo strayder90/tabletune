@@ -45,7 +45,8 @@ export function useThing(id: string | undefined | null): UseQueryResult<Thing | 
 - Data that colleagues change during service is **live**: `useLiveQuery` from `src/hooks/liveQuery.ts` takes `read` (the `get*`
   function) and `watch` (its `watch*` twin, built on `src/services/liveReads.ts`). Both use the same query builder. Copy
   `useTablesByFloorMap`. Never poll, and never import `onSnapshot` elsewhere: ESLint rejects it.
-- A live value can change while a form is open. Fill the form once per record and keep the fields somebody has touched.
+- A live value can change while a form is open. Fill the form once per record and keep the fields somebody has touched. When you save,
+  compare with what the form was filled from, not with the newest value: a field that was never shown would look emptied.
 
 ## Tenancy
 

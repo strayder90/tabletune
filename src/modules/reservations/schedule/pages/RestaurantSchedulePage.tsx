@@ -24,6 +24,7 @@ import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapsho
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useOperationsTab} from '@/hooks/useOperationsTab';
 import {useReservationMode} from '@/hooks/useReservationMode';
+import {useStableCallback} from '@/hooks/useStableCallback';
 import {useDayToDayHolds} from '@/hooks/useTableHolds';
 import {eventBookingDefaults, getEventNight, getEventWindow} from '@/utils/operations';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
@@ -247,12 +248,12 @@ function RestaurantSchedulePage() {
     }
 
     /** From the list of unassigned reservations: the details for whoever may edit, otherwise straight to the floor. */
-    function openUnassigned(id: string) {
+    const openUnassigned = useStableCallback((id: string) => {
         const reservation = reservations.find((item) => item.id === id);
 
         if (canUpdate) setDetailId(id);
         else if (reservation) assignTable(reservation);
-    }
+    });
 
     function viewAssignedTable() {
         const target = allTables.find((table) => table.id === selectedDetail?.tableId);

@@ -6,7 +6,7 @@ import {useTablesByFloorMap, useUpdateTable} from '@/hooks/tables.hooks';
 import {tableKeys} from '@/hooks/queryKeys';
 import type {TableLayerProps} from '@modules/floorEditor/types';
 import {useDraftTables} from '@modules/floorEditor/hooks/useFloorDraft';
-import {useStableCallback} from '@modules/floorEditor/hooks/useStableCallback';
+import {useStableCallback} from '@/hooks/useStableCallback';
 import type {UpdateTableInput} from '@/types/firestore';
 import type {CanvasKey} from '@modules/floorEditor/utils/canvasTools';
 

@@ -1,6 +1,6 @@
-import {useCallback} from 'react';
 import {useNavigate} from 'react-router-dom';
 
+import {useStableCallback} from '@/hooks/useStableCallback';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import type {MobileSection} from '@modules/dashboard/types';
 
@@ -19,7 +19,7 @@ export function useMobileNavHandler({stayOnCurrent, onToggleDrawer}: MobileNavOp
     const navigate = useNavigate();
     const {toggleDrawer, closeDrawer} = useDrawer();
 
-    return useCallback((section: MobileSection) => {
+    return useStableCallback((section: MobileSection) => {
         if (section === 'menu') {
             (onToggleDrawer ?? toggleDrawer)();
 
@@ -31,5 +31,5 @@ export function useMobileNavHandler({stayOnCurrent, onToggleDrawer}: MobileNavOp
         if (section !== stayOnCurrent) {
             navigate(SECTION_ROUTES[section]);
         }
-    }, [navigate, toggleDrawer, closeDrawer, stayOnCurrent, onToggleDrawer]);
+    });
 }

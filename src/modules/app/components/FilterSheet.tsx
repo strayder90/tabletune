@@ -1,4 +1,4 @@
-import {useId} from 'react';
+import {useId, useState} from 'react';
 import type {ReactNode} from 'react';
 import {Box, IconButton, Stack, SwipeableDrawer, Typography} from '@mui/material';
 import type {SxProps, Theme} from '@mui/material';
@@ -26,6 +26,10 @@ function noop() {}
 function FilterSheet({title, testId, open, onClose, children}: FilterSheetProps) {
     const titleId = useId();
     const slotProps = useFilterSheetSlotProps(testId, titleId);
+    // The closed sheet stays on the page to slide up. Its fields wait until somebody needs them: a date field alone takes a phone longer than a list.
+    const [wasOpened, setWasOpened] = useState(open);
+
+    if (open && !wasOpened) setWasOpened(true);
 
     return (
         <SwipeableDrawer anchor='bottom' disableDiscovery disableSwipeToOpen open={open} onClose={onClose} onOpen={noop} slotProps={slotProps}>
@@ -39,7 +43,7 @@ function FilterSheet({title, testId, open, onClose, children}: FilterSheetProps)
                 </Stack>
             </Box>
             {/* Browsers that cannot read the second bottom space keep the first. */}
-            <Box sx={[bodySx, {pb: MOBILE_NAV_LIFT}] as SxProps<Theme>}>{children}</Box>
+            <Box sx={[bodySx, {pb: MOBILE_NAV_LIFT}] as SxProps<Theme>}>{wasOpened && children}</Box>
         </SwipeableDrawer>
     );
 }

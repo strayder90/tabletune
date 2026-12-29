@@ -3,6 +3,7 @@ import {useMemo} from 'react';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useNow} from '@/hooks/useNow';
+import {useStableCallback} from '@/hooks/useStableCallback';
 import {getServicePhase, hasOpenedSince, selectCancelledEvent, selectCurrentEvent, selectTableEvent, type VenueHours} from '@/utils/operations';
 
 /**
@@ -23,8 +24,14 @@ export function useReservationMode() {
     const isResolved = venue.venuesResolved && (!venue.id || events.data !== undefined);
     const error = venue.venuesError || events.isError;
 
-    return {
-        venueId: venue.id,
+    const retry = useStableCallback(() => {
+        if (venue.venuesError) venue.refetchVenues();
+        else void events.refetch();
+    });
+    const venueId = venue.id;
+
+    return useMemo(() => ({
+        venueId,
         hours,
         hasDayToDay: dayToDayBusiness === true,
         activeEvent,
@@ -40,11 +47,8 @@ export function useReservationMode() {
         isResolved,
         error,
         canOpenSchedule: isResolved && Boolean(activeEvent || dayToDayBusiness),
-        retry: () => {
-            if (venue.venuesError) venue.refetchVenues();
-            else void events.refetch();
-        },
-    };
+        retry,
+    }), [venueId, hours, dayToDayBusiness, activeEvent, tableEvent, cancelledEvent, isEventLive, servicePhase, hasOpenedSinceEvent, now, isResolved, error, retry]);
 }
 
 export type ReservationMode = ReturnType<typeof useReservationMode>;

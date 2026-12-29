@@ -1,4 +1,4 @@
-import {Fragment, useState} from 'react';
+import {Fragment, useMemo, useState} from 'react';
 import {Box, Button, Divider, Stack, Typography} from '@mui/material';
 import EventBusyRounded from '@mui/icons-material/EventBusyRounded';
 import PendingActionsRounded from '@mui/icons-material/PendingActionsRounded';
@@ -9,6 +9,7 @@ import FormSection from '@modules/app/components/FormSection';
 import ScheduleReservationRow from '@modules/reservations/schedule/components/ScheduleReservationRow';
 import type {ScheduleTable} from '@modules/reservations/schedule/types';
 import {formatScheduleTime} from '@modules/reservations/schedule/utils/scheduleLayout';
+import {useGrowingList} from '@/hooks/useGrowingList';
 import {buildScheduleRows, isStillExpected} from '@modules/reservations/schedule/utils/scheduleRows';
 import type {BookingGuest, ScheduleReservation} from '@/types/firestore';
 
@@ -41,7 +42,8 @@ function SchedulePhoneDay({
 }: SchedulePhoneDayProps) {
     // The day whose earlier guests are shown, so another day starts folded again.
     const [expandedDate, setExpandedDate] = useState<string | null>(null);
-    const rows = buildScheduleRows(reservations, guests, tables, timeZone).filter(({reservation}) => !matchedIds || matchedIds.has(reservation.id));
+    const day = useMemo(() => buildScheduleRows(reservations, guests, tables, timeZone), [reservations, guests, tables, timeZone]);
+    const rows = day.filter(({reservation}) => !matchedIds || matchedIds.has(reservation.id));
     // A search shows everything it finds in the list itself.
     const unassigned = matchedIds ? [] : rows.filter(({reservation}) => unassignedIds.has(reservation.id));
     const placed = rows.filter((row) => !unassigned.includes(row));
@@ -49,6 +51,7 @@ function SchedulePhoneDay({
     const showsEarlier = Boolean(matchedIds) || expandedDate === date;
     const shown = showsEarlier ? placed : placed.filter((row) => !earlier.includes(row));
     const firstUpcoming = shown.find(({startsAt}) => startsAt !== undefined && startsAt > now);
+    const drawn = useGrowingList(shown, `${date} ${showsEarlier}`);
     const total = countLabel(reservations.length, 'reservation');
 
     return (
@@ -59,7 +62,7 @@ function SchedulePhoneDay({
                         sx={{m: 0, p: 0, listStyle: 'none', maxHeight: 300, overflowY: 'auto', scrollbarWidth: 'none'}}>
                         {unassigned.map((row) => (
                             <li key={row.reservation.id}>
-                                <ScheduleReservationRow row={row} showTable={false} onClick={onOpenUnassigned && (() => onOpenUnassigned(row.reservation.id))} />
+                                <ScheduleReservationRow row={row} showTable={false} onOpen={onOpenUnassigned} />
                             </li>
                         ))}
                     </Stack>
@@ -83,15 +86,14 @@ function SchedulePhoneDay({
                         {showsEarlier ? 'Hide earlier' : `Show ${earlier.length} seated or earlier`}
                     </Button>
                 )}
-                {shown.map((row) => {
+                {drawn.map((row) => {
                     const {id} = row.reservation;
-                    const open = unassignedIds.has(id) ? onOpenUnassigned : onOpen;
 
                     return <Fragment key={id}>
                         {row === firstUpcoming && <Divider role='presentation' sx={{color: 'primary.light', fontSize: '0.75rem', fontWeight: 700}}>
                             Now {formatScheduleTime(now, timeZone)}
                         </Divider>}
-                        <ScheduleReservationRow row={row} onClick={open && (() => open(id))} />
+                        <ScheduleReservationRow row={row} onOpen={unassignedIds.has(id) ? onOpenUnassigned : onOpen} />
                     </Fragment>;
                 })}
                 {shown.length === 0 && (rows.length === 0 ? (

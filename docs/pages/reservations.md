@@ -135,8 +135,8 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
 - `/operations/reservations/:eventId/floors/:floorId/tables/:tableId/edit` → ReservationFloorPlanPage
 - Auth required (AuthorizationGuard)
 - Inside DashboardLayout
-- List + details share one non-blocking pathless `ReservationVisibilityGuard`; `/edit` and `/assign` keep their own guard
-  inside the UPDATE gate — see [Route guards](#route-guards-shared-visibility-gate-and-list-state)
+- List, details, add and edit share one place in the route tree, so the page stays when one of its windows opens or closes;
+  `/assign` has its own guard inside the UPDATE gate — see [Route guards](#route-guards-shared-visibility-gate-and-list-state)
 
 ### `ReservationFloorPlanPage` floor view
 
@@ -218,14 +218,15 @@ at the table level while that guard is still false.
 
 Two layers gate the reservations routes, in this order:
 
-1. **`PermissionGuard`** — `reservations` READ for the list **and** `…/:reservationId/details`; CREATE for `/add`; UPDATE
-   for `…/:reservationId/edit`, `…/assign/:reservationId` and the floor-plan edit route.
-2. **`ReservationVisibilityGuard`** — a **pathless** element *inside* the READ gate wrapping the list and the details route
-   together, plus a second one inside the UPDATE gate wrapping `/edit` and `/assign/:reservationId`.
+1. **`PermissionGuard`** — `reservations` READ around all of them. Inside it, `ReservationActionGuard` asks for CREATE on `/add` and
+   for UPDATE on `…/:reservationId/edit`. `…/assign/:reservationId` and the floor-plan edit route have an UPDATE gate of their own.
+2. **`ReservationVisibilityGuard`** — a **pathless** element inside those, around the list and its three windows
+   together, plus a second one inside the UPDATE gate for `/assign/:reservationId`.
 
-**The READ guard is shared on purpose.** The list and the details modal resolve to the same element position in the route
-tree, so React keeps the **same `ReservationsPage` instance** when the modal opens and closes. The page's local
-`searchQuery`, `page` and filter-sheet state survive list ↔ details. The selected event is stored in the URL query
+**The guards are shared on purpose.** The list, details, add and edit resolve to the same element position in the route
+tree, so React keeps the **same `ReservationsPage` instance** when a window opens and closes. Giving `/add` or `/edit` a guard of
+its own again would draw the whole page anew, which a phone feels. The page's local
+`searchQuery`, `page` and filter-sheet state survive all of it, also saving. The selected event is stored in the URL query
 as `eventId`. The status card lives in the Redux reservations slice and survives list, edit and details navigation.
 It defaults to Pending on a fresh store. Legacy `tab` query parameters are removed without changing the card. The modal stays URL-derived
 (`useParams` + `location.pathname.endsWith('/details')`), so a deep link to
@@ -251,11 +252,10 @@ the raw `eventId` from the already-cached detail document (read-only — no extr
 
 Scope notes:
 
-- **`/edit` still remounts the page** (`/assign` is a separate page anyway). `/edit` and `/assign/:reservationId` keep
-  their own `ReservationVisibilityGuard` inside the UPDATE `PermissionGuard`, and that extra route layer (pre-existing,
-  predates the visibility guards) replaces the `ReservationsPage` instance on list ↔ edit. This fix removes that guard's
-  full-page spinner and keeps the page-level unknown-id redirect (`replace` to the list); it does **not** make
-  list ↔ edit state-preserving.
+- `/assign/:reservationId` is a separate page with its own `ReservationVisibilityGuard` inside the UPDATE `PermissionGuard`.
+- The page asks `matchPath` which window is open, as the router and the guard do. Comparing the end of the address by hand opened the edit form for
+  `…/details/`, which needs only READ. The rules refused the save, but the form showed the contact details.
+- An unknown id on `/edit` goes back to the list (`replace`); the page decides that, not the guard.
 
 ### Organization resolution is role-aware
 
@@ -353,7 +353,7 @@ shell. Page-specific header values:
 
 ### Mobile filter sheet (<600px)
 
-Tapping **Filters** opens the shared `FilterSheet`, a `SwipeableDrawer` anchored to the bottom (`role="dialog"`, labelled by the visible
+Tapping **Filters** opens the shared `FilterSheet`, whose fields are built the first time it opens, a `SwipeableDrawer` anchored to the bottom (`role="dialog"`, labelled by the visible
 "Reservation Filters" heading, `data-testid="reservations-filters-sheet"`) above the page content. Chrome consists of a
 drag handle, title, and a "Close filters" icon button; the backdrop, Escape, and close button all dismiss it. Only the open state is
 page-local: closing the sheet keeps the current `searchQuery` and `selectedEventId`. The open flag resets whenever the

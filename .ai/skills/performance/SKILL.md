@@ -6,7 +6,7 @@ description: Measuring and improving the speed of Table Tune. Use when something
 # Performance
 
 The limits and what may be claimed are in `.ai/rules/performance-rules.md`. How the numbers come about is in
-`docs/performance/methodology.md`, what is slow now in `docs/performance/phase-2-results.md`, and what to do about it, in order, in
+`docs/performance/methodology.md`, what is slow now in `docs/performance/phase-3-results.md`, and what to do about it, in order, in
 `docs/performance/optimization-roadmap.md`.
 
 ## Improve something
@@ -48,6 +48,12 @@ you report. **Run nothing else meanwhile**: two runs at once slow each other dow
 
 A new baseline is a decision, not a step: only after an agreed phase, from a complete `perf:baseline`, with
 `npm run perf:report -- --save`.
+
+The emulator sends a live list as a whole after every change, 420 KB for one note among 300 bookings. In a profile that shows as `__PRIVATE_onWatchStreamChange`
+and as `comparator` of the Firestore library. Don't try to repair that in the app, and don't call a crowded evening fast or slow because of it.
+
+A list that has to draw more than a screenful uses `useGrowingList`. Its rows are `memo`, and `createRowCache` keeps their data the same object. A long form
+draws its first fields at once and the rest inside `LaterFields`.
 
 ## Add a benchmark
 

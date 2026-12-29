@@ -8,6 +8,7 @@ import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import ExpandingSearch from '@modules/app/components/ExpandingSearch';
 import {detailCloseButtonSx} from '@modules/reservations/styles/reservationDetails.styles';
 import ScheduleReservationRow from '@modules/reservations/schedule/components/ScheduleReservationRow';
+import {useGrowingList} from '@/hooks/useGrowingList';
 import {getGuestSearchMatches} from '@modules/reservations/schedule/utils/scheduleData';
 import {buildScheduleRows} from '@modules/reservations/schedule/utils/scheduleRows';
 import type {ScheduleTable} from '@modules/reservations/schedule/types';
@@ -46,6 +47,7 @@ function ScheduleReservationsDialog({dateLabel, reservations, guests, tables, ti
     const activeStatus = status && statuses.includes(status) ? status : null;
     const matches = getGuestSearchMatches(reservations, guests, search);
     const shown = rows.filter((row) => (!activeStatus || row.status === activeStatus) && (!search.trim() || matches.has(row.reservation.id)));
+    const drawn = useGrowingList(shown, activeStatus ?? '');
     const total = `${rows.length} ${rows.length === 1 ? 'reservation' : 'reservations'}`;
 
     return (
@@ -101,7 +103,7 @@ function ScheduleReservationsDialog({dateLabel, reservations, guests, tables, ti
                             </Stack>
                         )}
                     </Stack>
-                    {shown.map((row) => <ScheduleReservationRow key={row.reservation.id} row={row} onClick={onSelect && (() => onSelect(row.reservation.id))} />)}
+                    {drawn.map((row) => <ScheduleReservationRow key={row.reservation.id} row={row} onOpen={onSelect} />)}
                     {shown.length === 0 && (
                         <Box sx={{py: 4}}>
                             <EmptyListMessage

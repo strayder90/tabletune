@@ -33,8 +33,9 @@ vi.mock('@/hooks/venues.hooks', () => ({
     useVenue: () => ({data: {timeZone: 'UTC'}}),
 }));
 vi.mock('@/hooks/floorMaps.hooks', () => ({
-    useActiveFloorMap: () => ({data: {id: 'floor', venueId: 'venue', organizationId: 'org', canvasWidth: 800, canvasHeight: 600}}),
-    useFloorMap: () => ({data: {id: 'floor', venueId: 'venue', organizationId: 'org', canvasWidth: 800, canvasHeight: 600,
+    // Reading a floor by its id takes a moment, also the one that is active.
+    useFloorMap: (id?: string) => ({isLoading: Boolean(id)}),
+    useActiveFloorMap: () => ({data: {id: 'floor', venueId: 'venue', organizationId: 'org', canvasWidth: 800, canvasHeight: 600,
         secondLevel: mocks.dual ? {canvasWidth: 500, canvasHeight: 400, gridStep: 10, backgroundColor: '#111111'} : undefined}}),
 }));
 vi.mock('@/hooks/tables.hooks', () => ({
@@ -108,6 +109,7 @@ function renderFloor(initialPath: Entry = '/operations/reservations/floor/floor'
     return render(<LocalizationProvider dateAdapter={AdapterDayjs}><MemoryRouter initialEntries={previous ? [previous, initialPath] : [initialPath]}>
         <LocationProbe />
         <Routes>
+            <Route path='/operations/reservations/floor' element={<RestaurantFloorPage />} />
             <Route path='/operations/reservations/floor/:floorId' element={<RestaurantFloorPage />} />
             <Route path='/operations/reservations/floor/:floorId/tables/:tableId/add' element={<RestaurantFloorPage />} />
             <Route path='/operations/reservations/floor/:floorId/tables/:tableId/details' element={<RestaurantFloorPage />} />
@@ -156,6 +158,22 @@ describe('RestaurantFloorPage', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Floor 2'}));
         expect(mocks.layout).toHaveBeenLastCalledWith(['upper']);
         expect(screen.getByRole('link', {name: 'Open schedule'})).toHaveAttribute('href', expect.stringContaining('level=2'));
+    });
+
+    test('keeps the drawing of the active floor on the screen when a table opens and closes', () => {
+        renderFloor('/operations/reservations/floor');
+        fireEvent.click(screen.getByText('Select table'));
+
+        expect(screen.getByText('Booking for table')).toBeInTheDocument();
+        expect(screen.getByText('Select table')).toBeInTheDocument();
+        expect(screen.queryByRole('progressbar', {name: 'Loading restaurant floor'})).not.toBeInTheDocument();
+    });
+
+    test('loads a floor that is not the active one', () => {
+        renderFloor('/operations/reservations/floor/terrace');
+
+        expect(screen.getByRole('progressbar', {name: 'Loading restaurant floor'})).toBeInTheDocument();
+        expect(screen.queryByText('Select table')).not.toBeInTheDocument();
     });
 
     test('keeps header and navigation visible while the floor loads', () => {

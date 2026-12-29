@@ -1,3 +1,4 @@
+import {memo} from 'react';
 import {Box, MenuItem, Stack, Typography} from '@mui/material';
 import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
 import CalendarTodayRounded from '@mui/icons-material/CalendarTodayRounded';
@@ -19,12 +20,12 @@ import type {ReservationDisplayData} from '@modules/reservations/types';
 
 interface ReservationCardProps {
     reservation: ReservationDisplayData;
-    onClick: () => void;
+    onOpen: (id: string) => void;
     onEdit?: (id: string) => void;
     onDelete?: (id: string) => void;
 }
 
-function ReservationCard({reservation, onClick, onEdit, onDelete}: ReservationCardProps): React.JSX.Element {
+function ReservationCard({reservation, onOpen, onEdit, onDelete}: ReservationCardProps): React.JSX.Element {
     const {guestName, partySize, status, tag} = reservation;
     // Same wording as the status cards above the list, which count a restaurant booking as Pending.
     const statusColor = reservationStatusStyle(status).dot;
@@ -32,7 +33,7 @@ function ReservationCard({reservation, onClick, onEdit, onDelete}: ReservationCa
     const hasMenu = Boolean(onEdit || onDelete);
 
     return (
-        <CardFrame accentColor={statusColor} onClick={onClick} testId='reservation-card'>
+        <CardFrame accentColor={statusColor} onClick={() => onOpen(reservation.id)} testId='reservation-card'>
             <Stack direction='row' spacing={1.75} sx={{alignItems: 'center'}}>
                 <Stack
                     spacing={0.25}
@@ -96,4 +97,5 @@ function ReservationCard({reservation, onClick, onEdit, onDelete}: ReservationCa
     );
 }
 
-export default ReservationCard;
+// Live changes and dialogs draw the page again many times an evening, nearly always with the same bookings.
+export default memo(ReservationCard);

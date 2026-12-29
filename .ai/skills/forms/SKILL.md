@@ -49,6 +49,8 @@ export function useExampleForm() {
   are `PasswordField`, dates are `FormDatePicker`, times are `FormTimePicker` with an `Icon`, switches are `FormSwitch`,
   grouped controls go in a `FormSection`. Confirm deleting with `ConfirmDeleteDialog`, other losses such as unsaved
   changes with `ConfirmDialog`, both with `useConfirmation` and rendered next to the form dialog rather than inside it.
+- Date and time fields are slow to build on a phone. In a long form that is opened often, everything below the first fields stands in `LaterFields`,
+  so that the dialog appears first. Its `rows` keep the space free; the two booking forms use it.
 - Text fields: `{...register('name')}` with `error` and `helperText`. Pickers, `Select`, `Switch`, `Autocomplete`:
   `Controller`, or `setValue` with `shouldDirty: true`.
 - Field errors go in `helperText`; server errors go in an `ErrorBanner` (never MUI's `Alert`).

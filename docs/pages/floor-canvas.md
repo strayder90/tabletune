@@ -262,6 +262,8 @@ The editor is meant to stay quick at the limit of 200 tables per floor map.
   second canvas as large as the screen.
 - Furniture, chairs and table shadows are painted once per kind, size and zoom step by `drawSprite` and then reused as a
   picture. Everything that changes the look must be part of its key.
+- Konva repaints the whole floor for every attribute that changes. A tap that moves nothing must change none; dragging is switched
+  through `setStageDraggable`, which does not repaint.
 - Zoom, position and size live in `EditorCanvas`, not in `FloorEditorShell`, so they never render the panels. Values that
   change many times a second (zoom percentage, mouse position) are a `LiveValue`, read only by the component that shows them.
 - Library, toolbar, properties and canvas are memoized. The shell passes them handlers from `useStableHandlers`.

@@ -183,6 +183,18 @@ describe('buildReservationDisplayData', () => {
 
         expect(result.date).toBe('not-a-date');
     });
+
+    test('gives a booking back as the same object until the name of its guest, table or operator changes', () => {
+        const reservation = createMockReservation({reservedBy: 'user-1'});
+        const show = (guest: string, operator: string, table: string) => buildReservationDisplayData(reservation,
+            new Map([['guest-1', {firstName: guest, lastName: 'Jones'}]]), new Map([['user-1', operator]]), new Map([['table-abc123', table]]));
+        const first = show('Ann', 'Sam', 'T1');
+
+        expect(show('Ann', 'Sam', 'T1')).toBe(first);
+        expect(show('Anna', 'Sam', 'T1').guestName).toBe('Anna Jones');
+        expect(show('Anna', 'Kim', 'T1').creatorName).toBe('Kim');
+        expect(show('Anna', 'Kim', 'T2').tableLabel).toBe('T2');
+    });
 });
 
 describe('reservationStatusStyle', () => {

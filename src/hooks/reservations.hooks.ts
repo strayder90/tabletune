@@ -1,3 +1,4 @@
+import {useCallback} from 'react';
 import {keepPreviousData, useQueries, useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
 import type {QueryClient, UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
@@ -53,7 +54,8 @@ export function useServiceReservations(
         watch: reservationService.watchServiceReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate),
         enabled: !!organizationId && !!venueId && !!fromServiceDate && !!throughServiceDate,
         placeholderData: options?.keepPrevious ? keepPreviousData : undefined,
-        select: (bookings) => bookings.map((booking) => withoutUnclaimedTable(booking, now)),
+        // A new function would be run again on every render of the page.
+        select: useCallback((bookings: ServiceReservation[]) => bookings.map((booking) => withoutUnclaimedTable(booking, now)), [now]),
     });
 }
 
@@ -93,18 +95,22 @@ export function useScheduleReservations(
     fromServiceDate: string, throughServiceDate: string, options?: {enabled?: boolean; context?: ScheduleContext}
 ): UseQueryResult<ScheduleReservation[], FirestoreServiceError> {
     const {hidesDrafts} = useEventVisibility();
-    const events = useEventsByVenue(venueId, organizationId);
-    const visibleIds = new Set((events.data ?? []).map((event) => event.id));
+    const {data: visibleEvents, isSuccess: areEventsKnown} = useEventsByVenue(venueId, organizationId);
     const now = useNow();
+    const select = useCallback((bookings: ScheduleReservation[]) => {
+        const visibleIds = new Set((visibleEvents ?? []).map((event) => event.id));
+
+        return (!hidesDrafts ? bookings : bookings.filter(
+            (booking) => booking.bookingType === 'service' || (areEventsKnown && visibleIds.has(booking.eventId))
+        )).map((booking) => withoutUnclaimedTable(booking, now));
+    }, [hidesDrafts, visibleEvents, areEventsKnown, now]);
 
     return useLiveQuery({
         queryKey: [...reservationKeys.schedule(organizationId!, venueId!, fromServiceDate, throughServiceDate),
             options?.context?.kind ?? 'all', options?.context?.kind === 'event' ? options.context.eventId : null],
         ...scheduleSource(organizationId!, venueId!, fromServiceDate, throughServiceDate, options?.context),
         enabled: !!organizationId && !!venueId && !!fromServiceDate && !!throughServiceDate && options?.enabled !== false,
-        select: (bookings) => (!hidesDrafts ? bookings : bookings.filter(
-            (booking) => booking.bookingType === 'service' || (events.isSuccess && visibleIds.has(booking.eventId))
-        )).map((booking) => withoutUnclaimedTable(booking, now)),
+        select,
     });
 }
 

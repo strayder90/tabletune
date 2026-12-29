@@ -1,4 +1,4 @@
-import React, {useMemo} from 'react';
+import React, {memo, useMemo} from 'react';
 import {BottomNavigation, BottomNavigationAction, Paper} from '@mui/material';
 import {alpha} from '@mui/material/styles';
 import type {SxProps, Theme} from '@mui/material/styles';
@@ -129,4 +129,4 @@ function MobileBottomNav({value, onChange, isMenuActive}: MobileBottomNavProps):
     );
 }
 
-export default MobileBottomNav;
+export default memo(MobileBottomNav);

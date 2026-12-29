@@ -34,15 +34,15 @@ export function useScheduledGuests({open, enabled, eventId, organizationId, venu
     const {timeZone} = resolveVenueTimeZone(venue?.timeZone);
     const {data: event} = useEvent(enabled ? eventId : null);
     const seatable = useSeatableReservations({
-        enabled, organizationId, venueId: venue?.id ?? '', timeZone, eventId, event,
+        enabled, choosing: active, organizationId, venueId: venue?.id ?? '', timeZone, eventId, event,
         serviceDate: venue?.dayToDayBusiness ? event ? getEventNight(event, venue) : null : null,
     });
-    const {reservations, guestOf, guestsSettled} = seatable;
+    const {reservations, guestOf} = seatable;
     const toOption = (item: ScheduleReservation) => toScheduledReservationOption(item, guestOf(item), timeZone);
 
     return {
         /** Offered only with somebody to seat. It stays while in use, and when the bookings could not be read. */
-        offered: enabled && ((reservations.length > 0 && guestsSettled) || active || seatable.isError),
+        offered: enabled && (reservations.length > 0 || active || seatable.isError),
         active: enabled && active,
         selected,
         setActive,
@@ -52,7 +52,7 @@ export function useScheduledGuests({open, enabled, eventId, organizationId, venu
         timeZone,
         value: selected ? toOption(selected) : null,
         options: reservations.map(toOption),
-        loading: seatable.isLoading || (reservations.length > 0 && !guestsSettled),
+        loading: seatable.isLoading,
         failed: seatable.isError,
     };
 }

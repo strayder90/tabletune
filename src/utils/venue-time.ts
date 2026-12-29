@@ -80,12 +80,37 @@ export function addLocalDays(date: string, days: number): string {
     return result.toISOString().slice(0, 10);
 }
 
-/** Resolve a wall-clock minute, rejecting nonexistent times and ambiguous times by default. */
+/** Far more than a venue asks for in an evening, so that a tab that stays open for weeks does not collect them forever. */
+const MOST_INSTANTS = 1000;
+const instants = new Map<string, string>();
+
+/**
+ * Resolve a wall-clock minute, rejecting nonexistent times and ambiguous times by default.
+ * The answer never changes and takes long to work out, and a list asks for the same opening hours again for every booking.
+ */
 export function venueLocalToInstant(
     date: string,
     time: string,
     timeZone: string,
     disambiguation: TimeDisambiguation = 'reject'
+): string {
+    const key = `${date} ${time} ${timeZone} ${disambiguation}`;
+    const known = instants.get(key);
+
+    if (known) return known;
+    const instant = findInstant(date, time, timeZone, disambiguation);
+
+    if (instants.size >= MOST_INSTANTS) instants.clear();
+    instants.set(key, instant);
+
+    return instant;
+}
+
+function findInstant(
+    date: string,
+    time: string,
+    timeZone: string,
+    disambiguation: TimeDisambiguation
 ): string {
     const [year, month, day] = dateParts(date);
     const match = /^(\d{2}):(\d{2})$/.exec(time);

@@ -7,8 +7,8 @@ at the same time. The first brief said 5,000 customers and more; the owner of th
 |---|---|
 | 1. Measure: benchmarks, limits, datasets, baseline, backlog | Done on 29 December 2026. [Baseline](baseline.md) |
 | 2. Firestore and data access | Done on 29 December 2026. [Results](phase-2-results.md) |
-| 3. Schedule and reservations | Not started, waits for approval. Plan: [roadmap](optimization-roadmap.md#phases-3-to-7) |
-| 4. Start of the app and size of the download | Not started |
+| 3. Schedule and reservations | Done on 29 December 2026; the schedule of L on a phone missed its goal of 1 s. [Results](phase-3-results.md) |
+| 4. Start of the app and size of the download | Not started. Plan: [roadmap](optimization-roadmap.md#phases-3-to-7) |
 | 5. Dashboard, floor maps and floor editor | Not started |
 | 6. Analytics and reports | Not started |
 | 7. Load test and readiness for production | Not started |
@@ -17,8 +17,8 @@ at the same time. The first brief said 5,000 customers and more; the owner of th
 
 Add a row for every change: what was slow, why, what changed, before and after, and what is still over its limit.
 
-The rows of Phase 2 were measured together, so a page can owe its new time to several of them. What is still over its limit:
-[Phase 2](phase-2-results.md#what-still-misses-its-limit).
+The rows of one phase were measured together, so a page can owe its new time to several of them. What is still over its limit:
+[Phase 3](phase-3-results.md#what-still-misses-its-limit).
 
 | Date | Change | Run before | Run after | Before → after |
 |---|---|---|---|---|
@@ -29,6 +29,11 @@ The rows of Phase 2 were measured together, so a page can owe its new time to se
 | 29 Dec 2026 | A refused booking looks at the table again | same | same | "No permission": 82 of 725 → 0 |
 | 29 Dec 2026 | Only changed documents are prepared again | same | same | Phone on a busy evening: tab 198 → 92 ms |
 | 29 Dec 2026 | One clock per time zone is kept instead of building hundreds | same | same | Booking form on a phone, L: 603 → 349 ms |
+| 29 Dec 2026 | The page behind a window is kept, not built again | `20261229T060156Z` | `20261229T102121Z` | Phone L: open details 130 → 98 ms, close 91 → 58 |
+| 29 Dec 2026 | The lower fields of a booking form follow after it has appeared | same | same | Phone L: booking form 349 → 148 ms |
+| 29 Dec 2026 | The floor plan is not drawn again under a window | same | same | Phone L: open a table 551 → 168 ms |
+| 29 Dec 2026 | The schedule of a phone draws 15 rows first | same | same | Phone: schedule L 1.6 → 1.2 s, XL 3.1 → 1.9 s |
+| 29 Dec 2026 | Only the changed row is drawn again; opening hours once per day | same | same | Phone L: check in 533 → 405 ms, create 555 → 461 |
 
 ## Why browser tests failed now and then
 

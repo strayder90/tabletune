@@ -1,3 +1,4 @@
+import {memo} from 'react';
 import type {JSX} from 'react';
 import {Box, ButtonBase, Grid, Typography} from '@mui/material';
 import BoltOutlined from '@mui/icons-material/BoltOutlined';
@@ -138,4 +139,4 @@ function StatCards({stats, activeTab, onSelect}: StatCardsProps): JSX.Element {
     );
 }
 
-export default StatCards;
+export default memo(StatCards);

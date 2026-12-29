@@ -8,6 +8,8 @@ import {getBookingArrival} from '@/utils/operations';
 
 interface SeatableReservationsParams {
     enabled: boolean;
+    /** Somebody is being chosen. Until then their profiles are not needed, which are a read each. */
+    choosing: boolean;
     organizationId: string;
     venueId: string;
     timeZone: string;
@@ -20,7 +22,7 @@ interface SeatableReservationsParams {
 
 /** Everybody who is booked but has no table yet, for day to day and for the event together, earliest first. */
 export function useSeatableReservations({
-    enabled, organizationId, venueId, timeZone, serviceDate, eventId, event,
+    enabled, choosing, organizationId, venueId, timeZone, serviceDate, eventId, event,
 }: SeatableReservationsParams) {
     const service = useServiceReservations(enabled && serviceDate ? organizationId : null, venueId, serviceDate ?? '', serviceDate ?? '');
     const booked = useReservationsByEvent(enabled ? eventId : null, organizationId);
@@ -38,14 +40,12 @@ export function useSeatableReservations({
             .sort((a, b) => arrival(a) - arrival(b) || a.createdAt.localeCompare(b.createdAt));
     }, [service.data, booked.data, serviceDate, eventId, organizationId, venueId, timeZone, event]);
 
-    const guests = useGuestProfiles(organizationId, reservations);
+    const guests = useGuestProfiles(organizationId, choosing ? reservations : undefined);
 
     return {
         reservations,
         guestOf: (item: ScheduleReservation): GuestProfile | undefined => guests.data?.find((guest) => guest.id === item.guestId),
-        /** Choosing somebody fills in their name, so nobody can be chosen before the names are here. */
-        guestsSettled: guests.isError || (guests.data !== undefined && !guests.isPlaceholderData),
-        isLoading: service.isLoading || booked.isLoading,
+        isLoading: service.isLoading || booked.isLoading || guests.isLoading || (choosing && guests.isPlaceholderData),
         isError: service.isError || booked.isError,
     };
 }

@@ -21,8 +21,10 @@ interface ScheduledReservationFieldProps {
 function ScheduledReservationField({
     checked, value, options, loading, failed = false, disabled = false, onCheckedChange, onSelect,
 }: ScheduledReservationFieldProps) {
+    // Choosing somebody fills in their name, so nobody can be chosen before the names are here.
+    const known = loading ? [] : options;
     // The chosen booking stays in the list, also when a refresh no longer returns it.
-    const shownOptions = value && !options.some((option) => option.id === value.id) ? [...options, value] : options;
+    const shownOptions = value && !known.some((option) => option.id === value.id) ? [...known, value] : known;
     const groups = [...new Set(shownOptions.map((option) => option.group))];
     const isMixed = groups.length > 1;
 

@@ -898,6 +898,13 @@ describe('ReservationsPage — route-based detail modal', () => {
         expect(screen.queryByTestId('mock-form-dialog')).not.toBeInTheDocument();
     });
 
+    // The router takes these for the details, which only need READ.
+    test.each(['details/', 'Details', 'detail%73'])('never opens the edit form for the address …/%s', (ending) => {
+        renderReservationsPage({params: {reservationId: 'res-1'}, pathname: `/operations/reservations/res-1/${ending}`});
+
+        expect(screen.queryByTestId('mock-form-dialog')).not.toBeInTheDocument();
+    });
+
     test('goes back to the list once the check-in worked, and says why when the table is gone', () => {
         renderReservationsPage({
             params: {reservationId: 'res-1'},

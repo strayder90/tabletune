@@ -13,6 +13,7 @@ import OrganizationLockGuard from '@modules/authorization/components/Organizatio
 import PermissionGuard from '@modules/authorization/components/PermissionGuard';
 import ReservationScheduleGuard from '@modules/authorization/components/ReservationScheduleGuard';
 import EventVisibilityGuard from '@modules/authorization/components/EventVisibilityGuard';
+import ReservationActionGuard from '@modules/authorization/components/ReservationActionGuard';
 import ReservationVisibilityGuard from '@modules/authorization/components/ReservationVisibilityGuard';
 import {PermissionAction} from '@/utils/permission';
 
@@ -316,40 +317,27 @@ export const RoutesConfig: RouteObject[] = [
                                     {
                                         element: <PermissionGuard resource='reservations' action={READ}/>,
                                         children: [
-                                            // ONE shared pathless guard around the list and
-                                            // the details modal keeps `ReservationsPage` at
-                                            // the same element position for both routes, so
-                                            // React preserves its instance (and local filter/
-                                            // search/page state) across list↔details. The
-                                            // guard is non-blocking while it resolves.
+                                            // The same guards around all four addresses keep `ReservationsPage` at one
+                                            // element position, so React preserves its instance (and local filter/search/
+                                            // page state) while a dialog opens and closes. The visibility guard is
+                                            // non-blocking while it resolves.
                                             {
-                                                element: <ReservationVisibilityGuard />,
-                                                children: [
-                                                    {path: 'operations/reservations', element: <ReservationsPage />},
-                                                    {path: 'operations/reservations/:reservationId/details', element: <ReservationsPage />},
-                                                ],
-                                            },
-                                            {
-                                                element: <PermissionGuard resource='reservations' action={CREATE}/>,
+                                                element: <ReservationActionGuard />,
                                                 children: [
                                                     {
-                                                        path: 'operations/reservations/add',
-                                                        element: <ReservationsPage />,
+                                                        element: <ReservationVisibilityGuard />,
+                                                        children: [
+                                                            {path: 'operations/reservations', element: <ReservationsPage />},
+                                                            {path: 'operations/reservations/:reservationId/details', element: <ReservationsPage />},
+                                                            {path: 'operations/reservations/add', element: <ReservationsPage />},
+                                                            {path: 'operations/reservations/:reservationId/edit', element: <ReservationsPage />},
+                                                        ],
                                                     },
                                                 ],
                                             },
                                             {
                                                 element: <PermissionGuard resource='reservations' action={UPDATE}/>,
                                                 children: [
-                                                    {
-                                                        element: <ReservationVisibilityGuard />,
-                                                        children: [
-                                                            {
-                                                                path: 'operations/reservations/:reservationId/edit',
-                                                                element: <ReservationsPage />,
-                                                            },
-                                                        ],
-                                                    },
                                                     {
                                                         element: <EventVisibilityGuard />,
                                                         children: [

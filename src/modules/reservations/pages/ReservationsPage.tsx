@@ -8,29 +8,25 @@ import {
     DialogContent,
     DialogTitle, Divider,
     IconButton,
-    Stack,
     Typography,
 } from '@mui/material';
-import AddRounded from '@mui/icons-material/AddRounded';
 import CloseIcon from '@mui/icons-material/Close';
 import SearchOffOutlined from '@mui/icons-material/SearchOffOutlined';
-import {useParams, useLocation} from 'react-router-dom';
+import {matchPath, useLocation, useParams} from 'react-router-dom';
 
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import FilterSheet from '@modules/app/components/FilterSheet';
-import MobileFilterButton from '@modules/app/components/MobileFilterButton';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import PageLoadError from '@modules/app/components/PageLoadError';
 import {dialogSlotProps} from '@constants';
-import ListPagination from '@modules/app/components/ListPagination';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
-import OperationsTabs from '@modules/app/components/OperationsTabs';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
 import ErrorState from '@modules/app/components/ErrorState';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
+import {useStableCallback} from '@/hooks/useStableCallback';
 import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useDeleteReservation, useReservation, useUpdateReservation} from '@/hooks/reservations.hooks';
@@ -47,14 +43,11 @@ import ReservationFormDialog from '@modules/floorEditor/components/ReservationFo
 import EventSelector from '@modules/reservations/components/EventSelector';
 import ReservationSearch from '@modules/reservations/components/ReservationSearch';
 import ReservationWorkDate from '@modules/reservations/components/ReservationWorkDate';
-import StatCards from '@modules/reservations/components/StatCards';
-import ReservationCard from '@modules/reservations/components/ReservationCard';
-import ReservationTable from '@modules/reservations/components/ReservationTable';
+import ReservationsList from '@modules/reservations/components/ReservationsList';
+import ReservationsToolbar from '@modules/reservations/components/ReservationsToolbar';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 import {openEventReservationFloor, openReservationFloorFromDetails} from '@modules/reservations/utils/openEventReservationFloor';
 import RestaurantBookingDialog from '@modules/reservations/schedule/components/RestaurantBookingDialog';
-
-const PAGE_SIZE = 10;
 
 function ReservationsPage(): React.JSX.Element {
     const {
@@ -107,9 +100,11 @@ function ReservationsPage(): React.JSX.Element {
     const {reservationId} = useParams<{reservationId?: string}>();
     const location = useLocation();
     const closeRouteDialog = useCloseRouteDialog(`/operations/reservations${location.search}`);
-    const isAddMode = location.pathname.endsWith('/add');
-    const isDetailsMode = location.pathname.endsWith('/details');
-    const isEditMode = Boolean(reservationId) && !isAddMode && !isDetailsMode;
+    // Asked the way the router and the guard do. Whatever else leads here, such as `/details/`, must never end up as the edit form.
+    const isOpen = (path: string) => matchPath(`/operations/reservations/${path}`, location.pathname) !== null;
+    const isAddMode = isOpen('add');
+    const isDetailsMode = isOpen(':reservationId/details');
+    const isEditMode = isOpen(':reservationId/edit');
     const dialogOpen = isAddMode || isEditMode;
 
     // Derive selected display data for modal
@@ -249,6 +244,8 @@ function ReservationsPage(): React.JSX.Element {
     const openFiltersSheet = useCallback(() => setFiltersSheetOpen(true), []);
     const closeFiltersSheet = useCallback(() => setFiltersSheetOpen(false), []);
 
+    const showFirstPage = useCallback(() => setPage(1), []);
+
     const handleSearchChange = useCallback((value: string) => {
         setSearchQuery(value);
         setPage(1);
@@ -273,11 +270,11 @@ function ReservationsPage(): React.JSX.Element {
         if (!isMobile || !filtersAvailable) setFiltersSheetOpen(false);
     }, [isMobile, filtersAvailable]);
 
-    const handleEditReservation = useCallback((id: string) => {
-        navigate(`/operations/reservations/${id}/edit${bookingSearch}`);
-    }, [navigate, bookingSearch]);
+    // The address changes with every dialog, and the cards must not be drawn again for that.
+    const selectReservation = useStableCallback(openReservationDetails);
+    const editReservation = useStableCallback((id: string) => navigate(`/operations/reservations/${id}/edit${bookingSearch}`));
 
-    const handleOpenAdd = useCallback(() => {
+    const openAdd = useStableCallback(() => {
         const params = new URLSearchParams(location.search);
 
         if (selectedEventId) params.set('eventId', selectedEventId);
@@ -287,13 +284,9 @@ function ReservationsPage(): React.JSX.Element {
         }
         const search = params.toString();
         navigate(`/operations/reservations/add${search ? `?${search}` : ''}`);
-    }, [navigate, location.search, selectedEventId, isGeneralMode]);
+    });
 
     const handleCloseForm = closeRouteDialog;
-
-    const handleDelete = (id: string) => {
-        setDeletingReservationId(id);
-    };
 
     // Guard: redirect if reservationId doesn't exist after loading
     useEffect(() => {
@@ -357,54 +350,6 @@ function ReservationsPage(): React.JSX.Element {
         );
     }
 
-    // One permission-gated action, reused by both viewport tool rows. It is
-    // never duplicated into the filter sheet. Icon + label stay visible at xs
-    // (compact tokens) while the md+ appearance is unchanged.
-    const addReservationButton = canCreateReservation ? (
-        <Button
-            variant='contained'
-            size='medium'
-            onClick={handleOpenAdd}
-            sx={{
-                whiteSpace: 'nowrap',
-                fontWeight: 600,
-                borderRadius: 1.5,
-                px: {xs: 1.25, md: 2.5},
-                minWidth: {xs: 44, md: 'auto'},
-                height: {xs: 44, md: 'auto'},
-                flexShrink: 0,
-                ml: 'auto',
-                fontSize: {xs: '0.75rem', md: '0.875rem'},
-                background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                '&:hover': {
-                    background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                    boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                },
-                textTransform: 'none' as const,
-            }}
-        >
-            <Box
-                component='span'
-                sx={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: {xs: 0.5, md: 1},
-                }}
-            >
-                <AddRounded sx={{fontSize: {xs: '18px', md: '22px'}}} />
-                Add Reservation
-            </Box>
-        </Button>
-    ) : null;
-
-    const totalPages = Math.max(1, Math.ceil(searchedData.length / PAGE_SIZE));
-
-    // Clamp while rendering so a filter that removes the current page shows the
-    // last valid page immediately, with no empty-slice flash and no state effect.
-    const safePage = Math.min(page, totalPages);
-    const pagedReservations = searchedData.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
-
     return (
         <PageShell>
             <PageHeader
@@ -412,80 +357,15 @@ function ReservationsPage(): React.JSX.Element {
                 helper='Manage restaurant and event reservations.'
                 onBack={() => navigate('/dashboard')}
                 onToggleDrawer={toggleDrawer}
-                tools={(
-                    <>
-                        {operations.showTabs && (
-                            <Box sx={{mb: 2}}>
-                                <OperationsTabs mode={mode} operations={operations} onChange={() => setPage(1)} />
-                            </Box>
-                        )}
-                        {isMobile ? (
-                            <Stack
-                                direction='row'
-                                sx={{display: {xs: 'flex', sm: 'none'}, gap: 1.5, width: '100%', minWidth: 0, mb: 2}}
-                            >
-                                <MobileFilterButton
-                                    testId='reservations-filters-open'
-                                    expanded={filtersSheetOpen}
-                                    onClick={openFiltersSheet}
-                                />
-                                {addReservationButton}
-                            </Stack>
-                        ) : (
-                            <>
-                                {/* Search — own row */}
-                                <Box
-                                    sx={{
-                                        display: 'flex',
-                                        flexDirection: {xs: 'column', sm: 'row'},
-                                        gap: 2,
-                                        mb: 2,
-                                        alignItems: {xs: 'stretch', sm: 'center'},
-                                    }}
-                                >
-                                    <ReservationSearch
-                                        value={searchQuery}
-                                        onChange={handleSearchChange}
-                                        sx={{
-                                            width: {xs: '100%', md: '300px'},
-                                        }}
-                                    />
-                                    {isGeneralMode && <ReservationWorkDate date={workDate} onChange={handleWorkDateChange} />}
-
-                                    {/* EventSelector + Add button row on mobile */}
-                                    <Box
-                                        sx={{
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            gap: 1.5,
-                                            width: {xs: '100%', sm: 'auto'},
-                                            justifyContent: {xs: 'flex-end', sm: 'initial'},
-                                            flex: {sm: 1},
-                                        }}
-                                    >
-                                        {showEventFilter && !isGeneralMode && (
-                                            <Box sx={{flex: {xs: 1, sm: 'none'}}}>
-                                                <EventSelector
-                                                    events={selectorEvents}
-                                                    selectedEventId={selectedEventId}
-                                                    onChange={handleEventChange}
-                                                />
-                                            </Box>
-                                        )}
-                                        {addReservationButton}
-                                    </Box>
-                                </Box>
-                            </>
-                        )}
-
-                        {/* Stat Cards */}
-                        <StatCards
-                            stats={stats}
-                            activeTab={activeTab}
-                            onSelect={handleStatusTabChange}
-                        />
-                    </>
-                )}
+                tools={<ReservationsToolbar
+                    mode={mode} operations={operations} onOperationsTab={showFirstPage} isMobile={isMobile}
+                    filtersOpen={filtersSheetOpen} onOpenFilters={openFiltersSheet}
+                    search={searchQuery} onSearch={handleSearchChange}
+                    workDate={isGeneralMode ? workDate : undefined} onWorkDate={handleWorkDateChange}
+                    events={showEventFilter ? selectorEvents : undefined} selectedEventId={selectedEventId} onEvent={handleEventChange}
+                    onAdd={canCreateReservation ? openAdd : undefined}
+                    stats={stats} activeTab={activeTab} onStatus={handleStatusTabChange}
+                />}
             />
 
             {/* Mobile filter bottom sheet — the only filter instance at <sm */}
@@ -529,32 +409,10 @@ function ReservationsPage(): React.JSX.Element {
                 </Box>
             ) : (selectedEventId || isGeneralMode) && searchedData.length > 0 ? (
                 <PageScrollArea>
-                    {isMobile ? (
-                            <Stack spacing={1.5}>
-                                {pagedReservations.map((r) => (
-                                    <ReservationCard
-                                        key={r.id}
-                                        reservation={r}
-                                        onClick={() => openReservationDetails(r.id)}
-                                        onEdit={canUpdateReservation ? handleEditReservation : undefined}
-                                        onDelete={canDeleteReservation ? handleDelete : undefined}
-                                    />
-                                ))}
-                            </Stack>
-                        ) : (
-                            <ReservationTable
-                                reservations={pagedReservations}
-                                onSelect={openReservationDetails}
-                                onEdit={canUpdateReservation ? handleEditReservation : undefined}
-                                onDelete={canDeleteReservation ? handleDelete : undefined}
-                            />
-                        )}
-                    <ListPagination
-                        total={searchedData.length}
-                        noun='reservation'
-                        paging={{page: safePage, pageSize: PAGE_SIZE, label: 'Reservation pagination', onChange: setPage}}
-                    />
-                    </PageScrollArea>
+                    <ReservationsList reservations={searchedData} isMobile={isMobile} page={page} onPage={setPage} onOpen={selectReservation}
+                        onEdit={canUpdateReservation ? editReservation : undefined}
+                        onDelete={canDeleteReservation ? setDeletingReservationId : undefined} />
+                </PageScrollArea>
             ) : null}
 
             {/* Mobile bottom nav */}
