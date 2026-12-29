@@ -16,7 +16,8 @@ export default defineConfig({
             injectRegister: 'auto',
             manifest: {
                 name: 'Table Tune',
-                short_name: 'TT',
+                short_name: 'Table Tune',
+                start_url: '/',
                 description: 'Application to make table reservations smooth experience.',
                 theme_color: '#000000',
                 background_color: '#ffffff',

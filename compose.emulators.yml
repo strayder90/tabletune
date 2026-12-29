@@ -74,6 +74,25 @@ services:
       - ./.config/firebase:/usr/src/app/.config/firebase:ro
       - ./.playwright:/usr/src/app/.playwright
       - emulator_cache:/root/.cache/firebase/emulators
+  # Started only by name: docker compose -f compose.emulators.yml run --rm --build perf
+  # Speed measurements, see docs/performance/overview.md. Emulators and data of its own, like e2e.
+  perf:
+    extends:
+      service: e2e
+    profiles: ['perf']
+    command: ['sh', 'performance/run.sh', 'verify']
+    environment:
+      PERF_CONTAINER: 'true'
+      PERF_COMMIT: ${PERF_COMMIT:-unknown}
+      PERF_SIZES: ${PERF_SIZES:-}
+      PERF_SAMPLES: ${PERF_SAMPLES:-}
+      PERF_ORGS: ${PERF_ORGS:-}
+      PERF_CLIENTS: ${PERF_CLIENTS:-}
+      PERF_PARTS: ${PERF_PARTS:-}
+    volumes:
+      - ./performance:/usr/src/app/performance:ro
+      - ./vitest.config.ts:/usr/src/app/vitest.config.ts:ro
+      - ./.performance:/usr/src/app/.performance
 volumes:
   app_node_modules:
   emulator_data:

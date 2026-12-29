@@ -1,4 +1,5 @@
 import {firebaseConfig} from '@/firebase/config';
+import {WELCOME_URL} from '@/constants/welcome';
 import {useFirebaseEmulators} from '@/firebase/emulator-config';
 import {FirestoreServiceError} from '@/services/errors';
 
@@ -40,6 +41,9 @@ function mapIdentityToolkitError(error: unknown, context: string): FirestoreServ
             : undefined;
 
     switch (message) {
+        case 'UNAUTHORIZED_DOMAIN':
+        case 'INVALID_CONTINUE_URI':
+            return new FirestoreServiceError('auth/invalid-continue-uri', 'The welcome page is not authorized for password emails.');
         case 'EMAIL_EXISTS':
             return emailInUseError();
         case 'INVALID_EMAIL':
@@ -136,5 +140,14 @@ export async function deleteAuthAccount(idToken: string): Promise<void> {
 
 /** Firebase writes the email itself, with a link to choose a new password. */
 export async function sendPasswordEmail(email: string): Promise<void> {
-    await callIdentityToolkit('accounts:sendOobCode', {requestType: 'PASSWORD_RESET', email}, 'Failed to send the password email');
+    const payload = {requestType: 'PASSWORD_RESET', email};
+    const context = 'Failed to send the password email';
+
+    try {
+        await callIdentityToolkit('accounts:sendOobCode', {...payload, continueUrl: WELCOME_URL}, context);
+    } catch (error) {
+        if (!(error instanceof FirestoreServiceError) || error.code !== 'auth/invalid-continue-uri') throw error;
+
+        await callIdentityToolkit('accounts:sendOobCode', payload, context);
+    }
 }

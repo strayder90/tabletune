@@ -21,7 +21,12 @@ test('an approved organization gets a login, and its owner starts with setting u
 
     await expect(dialog.getByText(`Team members log in like maria@${slug}.org`)).toBeVisible();
     await dialog.getByRole('button', {name: 'Approve', exact: true}).click();
-    await expect(page.getByText(`${name} is approved. Elena gets an email to set a password.`)).toBeVisible();
+    const welcome = page.getByRole('dialog', {name: /Send Elena a welcome message/});
+    await expect(welcome.getByLabel('To', {exact: true})).toHaveValue(email);
+    await expect(welcome.getByLabel('Message', {exact: true})).toHaveValue(/https:\/\/tabletuneio-staging.web.app\/welcome/);
+    await expect(welcome.getByText(`${name} is approved. The password email is on its way.`)).toBeVisible();
+    await page.screenshot({path: test.info().outputPath('welcome-message.png')});
+    await welcome.getByRole('button', {name: 'Not now'}).click();
     await expect(page.getByRole('button', {name: `Approve ${name}`})).toBeHidden();
 
     // Making the account for somebody else did not log the admin out.
@@ -82,7 +87,8 @@ test('the admin activates a chosen plan, pauses the organization and turns it on
     await submitLogin(page, admin.email, admin.password);
     await page.getByRole('button', {name: `Approve ${name}`}).click();
     await page.getByRole('dialog').getByRole('button', {name: 'Approve', exact: true}).click();
-    await expect(page.getByText(`${name} is approved.`)).toBeVisible();
+    await expect(page.getByText(`${name} is approved. The password email is on its way.`)).toBeVisible();
+    await page.getByRole('button', {name: 'Not now'}).click();
 
     const {id} = (await admin.organization(name))!;
 

@@ -61,7 +61,7 @@ connected; use them when the local path can't answer.
 ## Skills
 
 `ui`, `forms`, `data-firestore`, `permissions`, `floor-editor`, `testing`, `debugging`, `syncing-docs-to-diff`,
-`replicating-native-mobile-filters`. Source: `.ai/skills/`, linked into `.claude/skills/` so that both OpenCode and Claude
+`replicating-native-mobile-filters`, `performance`. Source: `.ai/skills/`, linked into `.claude/skills/` so that both OpenCode and Claude
 Code find them. Edit only the source. For an open-ended new feature, the global `brainstorming` skill helps before
 planning.
 

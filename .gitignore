@@ -63,4 +63,5 @@ docs/floorEditor/images/
 
 # graphify knowledge graph (generated, machine-specific paths)
 graphify-out/
+.performance/
 src/graphify-out/

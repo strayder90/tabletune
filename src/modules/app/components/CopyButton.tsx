@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {IconButton, Tooltip} from '@mui/material';
+import {Button, IconButton, Tooltip} from '@mui/material';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import ContentCopyRounded from '@mui/icons-material/ContentCopyRounded';
 import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
@@ -17,10 +17,11 @@ interface CopyButtonProps {
     label: string;
     /** Colour of the icon at rest. */
     color?: string;
+    showLabel?: boolean;
 }
 
 /** Small icon beside a value that copies it and shows for a moment whether that worked. */
-function CopyButton({value, label, color: restColor = 'text.secondary'}: CopyButtonProps) {
+function CopyButton({value, label, color: restColor = 'text.secondary', showLabel = false}: CopyButtonProps) {
     const [result, setResult] = useState<keyof typeof RESULTS | null>(null);
 
     useEffect(() => {
@@ -42,6 +43,13 @@ function CopyButton({value, label, color: restColor = 'text.secondary'}: CopyBut
     }
 
     const {title, Icon, color} = result ? RESULTS[result] : {title: label, Icon: ContentCopyRounded, color: restColor};
+
+    if (showLabel) return (
+        <Button type='button' variant='outlined' startIcon={<Icon />} onClick={() => void copy()}
+            aria-live='polite' sx={{minHeight: 44}}>
+            {result ? title : label}
+        </Button>
+    );
 
     return (
         <Tooltip title={title}>

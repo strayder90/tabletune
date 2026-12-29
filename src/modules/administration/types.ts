@@ -5,7 +5,14 @@ import type {OrganizationAccess} from '@/utils/organizationAccess';
 export type AdministrationTab = 'requests' | 'customers' | 'support';
 
 /** What the admin can do with a customer. */
-export type CustomerAction = CustomerChange['kind'];
+export type CustomerAction = CustomerChange['kind'] | 'welcome';
+
+export interface WelcomeRecipient {
+    firstName: string;
+    organization: string;
+    email: string;
+    emailSent?: boolean;
+}
 
 export type PaymentStatus = 'paid' | 'pending' | 'overdue';
 

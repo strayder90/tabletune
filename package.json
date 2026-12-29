@@ -9,6 +9,17 @@
     "#migrate-users-phone-number": "./scripts/migrate-users-phone-number.mjs"
   },
   "scripts": {
+    "perf:baseline": "sh performance/run.sh baseline",
+    "perf:desktop": "sh performance/run.sh desktop",
+    "perf:mobile": "sh performance/run.sh mobile",
+    "perf:firestore": "sh performance/run.sh firestore",
+    "perf:customers": "sh performance/run.sh customers",
+    "perf:bundle": "sh performance/run.sh bundle",
+    "perf:scale": "sh performance/run.sh scale",
+    "perf:load": "sh performance/run.sh load",
+    "perf:repeat": "sh performance/run.sh repeat",
+    "perf:report": "node --experimental-strip-types performance/report.ts",
+    "perf:verify": "sh performance/run.sh verify",
     "prebuild": "node scripts/generate-build-info.mjs",
     "build": "tsc -b && vite build",
     "prestart": "node scripts/generate-build-info.mjs",

@@ -15,6 +15,7 @@ import type {CustomerChange} from '@/hooks/administration.hooks';
 import {countDays} from '@/utils/organizationAccess';
 
 export const ACTION_LABELS: Record<CustomerAction, string> = {
+    welcome: 'Send welcome message',
     activate: 'Activate plan',
     extend: 'Extend trial',
     pause: 'Pause',
@@ -27,6 +28,7 @@ export const ACTION_LABELS: Record<CustomerAction, string> = {
 };
 
 export const ACTION_ICONS: Record<CustomerAction, {Icon: SvgIconComponent; color: string}> = {
+    welcome: {Icon: EmailOutlined, color: 'primary.main'},
     activate: {Icon: WorkspacePremiumOutlined, color: 'beige.main'},
     extend: {Icon: EventRepeatOutlined, color: 'primary.main'},
     pause: {Icon: PauseCircleOutlined, color: 'warning.main'},

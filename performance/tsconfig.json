@@ -1,0 +1,5 @@
+{
+  "extends": "../e2e/tsconfig.json",
+  "compilerOptions": {"types": ["node", "vite/client"], "tsBuildInfoFile": "../node_modules/.cache/perf.tsbuildinfo"},
+  "include": ["./**/*.ts", "../src/types/env.d.ts"]
+}

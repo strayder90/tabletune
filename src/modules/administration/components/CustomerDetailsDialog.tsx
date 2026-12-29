@@ -72,7 +72,7 @@ function CustomerDetailsDialog({open, customer, onClose, onAction}: CustomerDeta
             avatar={<GradientAvatar>{organization.name.slice(0, 2).toUpperCase()}</GradientAvatar>}
             onClose={onClose}
             // Only the menu of the list offers the email, which has no room here, and deleting, which is never a next step.
-            actions={getCustomerActions(customer).filter((action) => action !== 'sendPasswordEmail' && action !== 'delete').map((action) => {
+            actions={getCustomerActions(customer).filter((action) => action !== 'sendPasswordEmail' && action !== 'welcome' && action !== 'delete').map((action) => {
                 const {sx, ...look} = {sx: {}, ...buttonLook(action)};
                 const {Icon} = ACTION_ICONS[action];
 

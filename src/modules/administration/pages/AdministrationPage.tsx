@@ -12,6 +12,8 @@ import CustomerDetailsDialog from '@modules/administration/components/CustomerDe
 import CustomersPanel from '@modules/administration/components/CustomersPanel';
 import PlanRequestDetails from '@modules/administration/components/PlanRequestDetails';
 import RequestsPanel from '@modules/administration/components/RequestsPanel';
+import WelcomeMessageDialog from '@modules/administration/components/WelcomeMessageDialog';
+import type {WelcomeRecipient} from '@modules/administration/types';
 import SupportPanel from '@modules/administration/components/SupportPanel';
 import type {ApproveRequestFormValues} from '@modules/administration/forms/approveRequestSchema';
 import type {AdministrationTab, AskForAction, Customer, CustomerAction} from '@modules/administration/types';
@@ -71,6 +73,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     const [declining, setDeclining] = useState<RegistrationRequest>();
     const [asked, setAsked] = useState<{customer: Customer; action: CustomerAction; payment?: Payment}>();
     const [actionKey, setActionKey] = useState(0);
+    const [welcome, setWelcome] = useState<WelcomeRecipient>();
 
     const requests = useMemo(
         () => (requestsQuery.data ?? []).toSorted((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '')), [requestsQuery.data]
@@ -98,9 +101,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
         approve.mutate({request: lastApproving, input, adminId}, {
             onSuccess: ({emailSent}) => {
                 closeRouteDialog();
-                setNotice(emailSent
-                    ? {severity: 'success', text: `${input.organizationName} is approved. ${lastApproving.firstName} gets an email to set a password.`}
-                    : {severity: 'warning', text: `${input.organizationName} is approved, but the email was not sent. Send it again from the menu under Customers.`});
+                setWelcome({firstName: lastApproving.firstName, organization: input.organizationName, email: input.ownerEmail, emailSent});
             },
         });
     };
@@ -132,6 +133,12 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     };
 
     const handleAction: AskForAction = (customer, action, payment) => {
+        if (action === 'welcome' && customer.owner) {
+            setNotice(undefined);
+            setWelcome({firstName: customer.owner.firstName, organization: customer.organization.name, email: customer.owner.email});
+
+            return;
+        }
         change.reset();
         // What went well before must not stand next to what may go wrong now.
         setNotice(undefined);
@@ -194,6 +201,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                 </PageScrollArea>
             )}
             <NoticeSnackbar notice={notice} onClose={() => setNotice(undefined)} />
+            {welcome && <WelcomeMessageDialog recipient={welcome} onClose={() => setWelcome(undefined)} />}
             {lastApproving && (
                 <ApproveRequestDialog
                     key={lastApproving.id}

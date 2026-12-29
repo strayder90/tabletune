@@ -78,7 +78,9 @@ describe('AdministrationPage', () => {
             input: {organizationName: 'Bella Vista', slug: 'bella-vista-2', ownerEmail: 'elena@example.com'},
             adminId: 'admin-1',
         }, expect.anything()));
-        expect(await screen.findByText(/Bella Vista is approved. Elena gets an email/)).toBeInTheDocument();
+        const welcome = within(await screen.findByRole('dialog', {name: /Send Elena a welcome message/}));
+        expect(welcome.getByLabelText('To')).toHaveValue('elena@example.com');
+        expect(welcome.getByText('Bella Vista is approved. The password email is on its way.')).toBeInTheDocument();
     });
 
     test('says when the customer was made but the email was not sent', async () => {
@@ -227,6 +229,24 @@ describe('AdministrationPage', () => {
 
         expect(mocks.change.mutate.mock.calls[0]![0]).toMatchObject({change: {kind: 'sendPasswordEmail', email: 'mila@example.com'}});
         expect(await screen.findByText('The email to mila@example.com is on its way.')).toBeInTheDocument();
+    });
+
+    test('reopens the welcome draft from the menu without an approval banner or a saved edit', async () => {
+        mocks.organizations.mockReturnValue(loaded([makeOrganization('Retro', {trialStartedAt: null})]));
+        open('/administration/customers');
+        const show = async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Actions for Retro'}));
+            fireEvent.click(screen.getByRole('menuitem', {name: 'Send welcome message'}));
+
+            return within(await screen.findByRole('dialog', {name: /Send Mila a welcome message/}));
+        };
+        const dialog = await show();
+        expect(dialog.getByLabelText('To')).toHaveValue('mila@example.com');
+        expect(dialog.queryByRole('alert')).not.toBeInTheDocument();
+        fireEvent.change(dialog.getByLabelText('Message'), {target: {value: 'Custom draft'}});
+        fireEvent.click(dialog.getByRole('button', {name: 'Not now'}));
+        expect((await show()).getByLabelText('Message')).not.toHaveValue('Custom draft');
+        expect(mocks.change.mutate).not.toHaveBeenCalled();
     });
 
     test('shows customers by status and finds them by their owner', () => {

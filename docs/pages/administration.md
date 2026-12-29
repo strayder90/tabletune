@@ -26,6 +26,13 @@ which owners send from [Pricing](settings-billing.md) or from the locked page.
    `approved`. If it fails, the login is deleted, but only after a read confirms that nothing was saved.
 3. Has Firebase send the set-password email. If only this fails, the customer exists and the email can be sent again.
 
+Approval opens an editable welcome-message draft with the approved email, subject and message. The banner reports
+whether Firebase accepted the password email. **Copy text** copies the draft, and **Open in email** opens the admin's
+email app with an encoded draft. TableTune does not send this message or track whether it was sent.
+The draft links to the public [welcome wizard](welcome.md) on staging and explains that the trial starts at first login.
+**Send welcome message** is also offered in the customer menu whenever **Send password email again** is offered,
+before the trial has started and while the owner exists.
+
 An email that already has a login is refused, because whoever made that login knows its password. Delete the unused login
 in Firebase under Authentication, then approve again. The page loads at most 100 open requests.
 

@@ -63,6 +63,7 @@ npm run docs:drift         # stale constants in docs; works on the host
 npm run test:rules         # Firestore rules; needs Java 21+ (CI uses 25)
 npm run test:migrations    # after changing the phone-number migration scripts
 docker compose -f compose.emulators.yml run --rm --build e2e   # browser tests in e2e/, own emulators, demo data untouched
+npm run perf:desktop       # speed, on the host, own container; run nothing else meanwhile. Others: docs/performance/overview.md
 ```
 
 - The parent compose file runs a second container, `react_app`, on :5173 using the real `.env`; treat its data as live.
@@ -260,7 +261,7 @@ Mechanics:
 ## Skills and agents
 
 - Skills load when a task matches: `ui`, `forms`, `data-firestore`, `permissions`, `floor-editor`, `testing`, `debugging`,
-  `syncing-docs-to-diff`, `replicating-native-mobile-filters`. The source is `.ai/skills/`; `.claude/skills/` only links
+  `syncing-docs-to-diff`, `replicating-native-mobile-filters`, `performance`. The source is `.ai/skills/`; `.claude/skills/` only links
   to it.
 - `security-reviewer` agent: run it on changes to login, guards, roles, `firestore.rules`, tenant filters or migrations.
 - `docs-sync` agent: use it for step 5 when a change affects behaviour described in larger docs. For a small doc fix,
@@ -279,6 +280,7 @@ Mechanics:
 | Canvas and floor editor | `docs/pages/floor-canvas.md` |
 | Past mistakes | search `.ai/memory/lessons/` by keyword; don't read whole files |
 | Known bugs, decisions | `.ai/context/known-issues.md`, `.ai/context/decisions.md` |
+| How fast it is, limits, what to speed up next | `docs/performance/overview.md`, `.ai/rules/performance-rules.md` |
 | Infrastructure, backend, data model, operations | `docs/codebase/README.md` |
 | Anything else | `.ai/README.md` (question → file) |
 | Phases and open work | `docs/roadmap.md`, `TODO.md` |

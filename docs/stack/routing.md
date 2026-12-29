@@ -1,11 +1,9 @@
 # Routing
 
-> Last verified: 2026-11-21 (docs↔code audit — the frozen 2026-10-18 route snapshot was replaced by a canonical-table pointer)
-
 ## Overview
 
 Uses React Router DOM 7 with `useRoutes()` via the `RoutesConfig` array in `src/modules/routes.tsx`. Routes are split
-into a public login group and protected groups; the catch-all redirects unknown paths to `/`.
+into public login and [welcome](../pages/welcome.md) pages and protected groups; the catch-all redirects unknown paths to `/`.
 
 **This guide is intentionally concise.** The verified, canonical route table — every path, page, and guard — is
 [Documentation Index → Routes](../index.md#routes). The source of truth is `src/modules/routes.tsx`; do not duplicate
