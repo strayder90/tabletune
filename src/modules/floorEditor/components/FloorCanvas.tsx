@@ -21,6 +21,8 @@ import {lockPageZoom} from '@utils/pageZoom';
 // ── Gesture constants ──
 const DOUBLE_TAP_THRESHOLD = 300; // ms
 const DOUBLE_TAP_ZOOM_IN_FACTOR = 1.8;
+/** How far a finger may slip and still tap, in screen pixels. Browsers use about the same. */
+const TAP_TOLERANCE = 10;
 
 // Screen pixels, so both feel the same at every zoom level.
 const GUIDE_TOLERANCE = 6;
@@ -94,6 +96,9 @@ function FloorCanvas({
     const gestureRef = useRef({
         isPanning: false,
         isPinching: false,
+        isTap: true,
+        touchStartX: 0,
+        touchStartY: 0,
         lastTouchX: 0,
         lastTouchY: 0,
         initialPinchDistance: 0,
@@ -145,6 +150,11 @@ function FloorCanvas({
 
     // ── Touch event handlers ──
     const handleTouchStart = useCallback((e: TouchEvent) => {
+        // Konva calls every touch a tap that ends on the table where it began. While the floor moves, the table comes along with the finger.
+        gestureRef.current.isTap = e.touches.length === 1;
+        gestureRef.current.touchStartX = e.touches[0].clientX;
+        gestureRef.current.touchStartY = e.touches[0].clientY;
+
         const stage = stageRef.current;
 
         if (!stage) return;
@@ -240,6 +250,8 @@ function FloorCanvas({
     const handleTouchMove = useCallback((e: TouchEvent) => {
         const g = gestureRef.current;
 
+        if (Math.hypot(e.touches[0].clientX - g.touchStartX, e.touches[0].clientY - g.touchStartY) > TAP_TOLERANCE) g.isTap = false;
+
         if (g.isPanning && e.touches.length === 1) {
             e.preventDefault();
             const currentX = e.touches[0].clientX;
@@ -313,6 +325,9 @@ function FloorCanvas({
 
             return;
         }
+
+        // Konva has already reported the tap by now. The next click may come from a mouse.
+        if (e.touches.length === 0) g.isTap = true;
 
         // All fingers up → clamp & commit, re-enable Konva drag
         if (e.touches.length === 0 && (g.isPanning || g.isPinching)) {
@@ -469,7 +484,16 @@ function FloorCanvas({
         finish.current = finishDrawing;
     });
 
+    /** Leaves out what Konva takes for a tap although the fingers zoomed or moved the floor. */
+    function unlessMoving(select?: (id: string) => void) {
+        return select && ((id: string) => {
+            if (gestureRef.current.isTap) select(id);
+        });
+    }
+
     function handleStageClick(event: Konva.KonvaEventObject<Event>) {
+        if (!gestureRef.current.isTap) return;
+
         if (measureMode) {
             const point = stageRef.current?.getRelativePointerPosition();
 
@@ -580,10 +604,10 @@ function FloorCanvas({
     const renderScene = (tables?: Map<string, React.ReactElement>, tableData?: import('@/types/firestore').Table[]) => (
         <StructureLayer elements={structureElements} decor={decorElements} selectedDecorId={panMode ? null : selectedDecorId}
             multiSelectedKeys={multiSelectedKeys} groupedKeys={groupedKeys} onGroupMove={onGroupMove}
-            onDecorSelect={panMode ? undefined : onDecorSelect} onDecorChange={onDecorChange}
+            onDecorSelect={panMode ? undefined : unlessMoving(onDecorSelect)} onDecorChange={onDecorChange}
             tables={tables} tableData={tableData} objectOrder={objectOrder} selectedId={panMode ? null : selectedStructureId}
             editor={!!editor && !!onStructureChange && !previewMode && !panMode && !drawStructureType && !zoneDrawing && !measureMode}
-            onSelect={panMode ? undefined : onStructureSelect} onChange={onStructureChange}
+            onSelect={panMode ? undefined : unlessMoving(onStructureSelect)} onChange={onStructureChange}
             roomWidth={roomWidth} roomHeight={roomHeight} snapStep={snapStep ?? gridStep}/>
     );
 
@@ -651,7 +675,7 @@ function FloorCanvas({
                             highlightSelectedTable={highlightSelectedTable}
                             visibleTableIds={visibleTableIds}
                             tableClickable={tableClickable}
-                            onTableClick={drawStructureType || panMode || measureMode ? undefined : (id) => {if (!justDrew.current) onTableClick?.(id);}}
+                            onTableClick={drawStructureType || panMode || measureMode ? undefined : unlessMoving((id) => {if (!justDrew.current) onTableClick?.(id);})}
                             onTableDragStart={handleTableDragStart}
                             onTableDragEnd={handleTableDragEnd}
                             onFloorMapChange={onFloorMapChange}

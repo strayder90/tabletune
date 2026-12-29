@@ -38,6 +38,7 @@ const DEFAULT_PAN_BOUNDS: PanBoundsConfig = {
 };
 
 const tableLayerHandlerMocks = vi.hoisted(() => ({
+    onTableClick: undefined as ((tableId: string) => void) | undefined,
     onTableDragStart: undefined as ((tableId: string) => void) | undefined,
     onTableDragEnd: undefined as ((tableId: string) => void) | undefined,
 }));
@@ -99,6 +100,7 @@ vi.mock('@modules/floorEditor/components/TableLayer', () => ({
         onTableDragEnd?: (tableId: string) => void;
         panBoundsConfig: PanBoundsConfig;
     }) {
+        tableLayerHandlerMocks.onTableClick = _onTableClick;
         tableLayerHandlerMocks.onTableDragStart = _onTableDragStart;
         tableLayerHandlerMocks.onTableDragEnd = _onTableDragEnd;
 
@@ -1272,6 +1274,37 @@ describe('FloorCanvas', () => {
         container.dispatchEvent(createTouchEvent('touchmove', [createTouch(150, 150), createTouch(350, 150)]));
         expect(transformRef.current.scale).toBe(scale);
         expect(touched.armed).toBe(moving);
+    });
+
+    test.each<[string, boolean, [number, number][][]]>([
+        ['a tap opens it', true, [[[200, 150]]]],
+        ['a finger that slips a little still taps', true, [[[200, 150]], [[206, 154]]]],
+        ['two fingers that hardly move do not', false, [[[200, 150], [300, 150]]]],
+        ['a second finger that lands later does not', false, [[[200, 150]], [[200, 150], [300, 150]]]],
+        ['a finger that moves the floor does not', false, [[[200, 150]], [[240, 150]]]],
+        ['nor one that comes back to where it began', false, [[[200, 150]], [[240, 150]], [[200, 150]]]],
+    ])('a table under a finger: %s', (_, opens, steps) => {
+        const onTableClick = vi.fn();
+
+        render(<FloorCanvas venueId='venue-1' eventId='' floorMapId='floor-map-001' canvasViewportRef={createViewportRef()} gridStep={8} onTableClick={onTableClick}
+            panBoundsConfig={DEFAULT_PAN_BOUNDS} roomWidth={900} roomHeight={1305} stageRef={createStageRef()} canvasContainerRef={vi.fn()}
+            containerWidth={800} containerHeight={600} scale={1} position={{x: 0, y: 0}} {...createZoomHandlers()}/>);
+        const container = screen.getByTestId('floor-canvas-container');
+
+        steps.forEach((fingers, step) => {
+            const isNewFinger = fingers.length > (steps[step - 1]?.length ?? 0);
+
+            container.dispatchEvent(createTouchEvent(isNewFinger ? 'touchstart' : 'touchmove', fingers.map(([x, y]) => createTouch(x, y))));
+        });
+        // Konva reports the tap while the finger lifts, just before the canvas hears of it.
+        act(() => tableLayerHandlerMocks.onTableClick!('table-1'));
+        expect(onTableClick).toHaveBeenCalledTimes(opens ? 1 : 0);
+
+        // Afterwards a mouse works at once.
+        onTableClick.mockClear();
+        container.dispatchEvent(createTouchEvent('touchend', []));
+        act(() => tableLayerHandlerMocks.onTableClick!('table-1'));
+        expect(onTableClick).toHaveBeenCalledExactlyOnceWith('table-1');
     });
 
     test('two-finger pinch zooms out when fingers move closer', () => {
