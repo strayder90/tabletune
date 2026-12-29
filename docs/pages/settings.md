@@ -86,18 +86,16 @@ The hub renders the shared three-part shell (same pattern as `PermissionsPage`) 
 ```
 PageShell (gradientDark background)
 ├── PageHeader (title "Settings", helper, onBack={navigate(-1)}, burger toggle)
-├── PageScrollArea
-│   └── Grid container (spacing {xs: 1.5, md: 2}) → one SettingsCard per visible category,
-│       Grid item size {xs: 12, sm: 6, md: 6} (full-width `size={12}` for `fullWidth` entries)
-│   └── Version line, e.g. "Version v1.2.0" (deployed builds only)
-└── MobileBottomNav (rendered only below the `sm` breakpoint)
+└── PageScrollArea
+    └── Grid container (spacing {xs: 1.5, md: 2}) → one SettingsCard per visible category,
+        Grid item size {xs: 12, sm: 6, md: 6} (full-width `size={12}` for `fullWidth` entries)
+    └── Version line, e.g. "Version v1.2.0" (deployed builds only)
 ```
 
 - **PageHeader** — title "Settings", helper "Manage your TableTune workspace and venue."; `onBack` is wired to
   `navigate(-1)` (plain browser history, not a fixed destination).
 - **PageScrollArea** — owns vertical scrolling.
-- **MobileBottomNav** — "menu" toggles the drawer; the section tabs navigate to `/dashboard`, `/operations/events`,
-  or `/operations/reservations`. Rendered only below the `sm` breakpoint.
+- On phones [the layout draws the bottom bar](navigation-drawer.md#context).
 
 ### Card signature
 
@@ -143,8 +141,6 @@ token vocabulary and are used only by the parked entries. Accents are **UI-only*
   mobile, two per row from tablet up. No custom 360px media query remains.
 - A `fullWidth` card always spans the full row at every size — the slot is retained (currently no shipped card uses it).
 - **No horizontal scroll** at any width.
-- `isMobile = theme.breakpoints.down('sm')` (below 600px) controls only the `MobileBottomNav`; it does not affect the
-  card grid.
 
 ---
 
@@ -208,7 +204,7 @@ The former `VenueSettings` placeholder module (`src/modules/venueSettings/`) and
 - **Navigable cards** are a `CardActionArea` + `Link`, so each card is a single focusable, activatable target with the
   title/description/meta as its accessible name.
 - **Coming-soon cards** (parked entries only) are not focusable and expose no interactive elements.
-- The shell reuses the shared `PageHeader` (labelled burger, back affordance) and `MobileBottomNav` patterns used by
+- The shell reuses the shared `PageHeader` (labelled burger, back affordance) pattern used by
   the other admin pages.
 
 ---
@@ -217,7 +213,7 @@ The former `VenueSettings` placeholder module (`src/modules/venueSettings/`) and
 
 | Type       | File                                                    | Purpose                                                          |
 |------------|---------------------------------------------------------|------------------------------------------------------------------|
-| **Page**   | `src/modules/settings/pages/SettingsPage.tsx`           | Shell, grid, per-card gating, mobile bottom nav                   |
+| **Page**   | `src/modules/settings/pages/SettingsPage.tsx`           | Shell, grid, per-card gating                                      |
 | **Component** | `src/modules/settings/components/SettingsCard.tsx`   | Catalogue card (navigable / coming-soon)                          |
 | **Component** | `src/modules/settings/components/SecurityCard.tsx`   | Static security strip — **kept in repo, not rendered on the hub** |
 | **Constants** | `src/modules/settings/constants/settingsCategories.ts` | Catalogue data (order, copy, icons, gates, destinations); 8 entries commented out |

@@ -14,7 +14,7 @@ the working date. A table link without a level can resolve the floor from its ta
 The **Scheduler** (`/operations/schedule`, same name in the sidebar) uses the shared page shell, header and responsive `lg` container.
 The old `/operations/reservations/schedule` address redirects here.
 On phones the shared bottom bar (no tab highlighted) opens the navigation drawer and is hidden while a reservation
-form is open; from `sm` up the header menu button does. The calendar sits below the header in a bordered panel with its own scrolling area. On the current service day,
+form is open (`useHiddenBottomBar`); from `sm` up the header menu button does. The calendar sits below the header in a bordered panel with its own scrolling area. On the current service day,
 the grid initially scrolls to the current time. The workspace supports service-day bookings without an event.
 It uses the active venue's floor map, timezone and service hours. Day view positions bookings by table and
 arrival time and optional duration, while week and month views summarize dates. What someone can do here depends on the

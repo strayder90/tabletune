@@ -38,6 +38,20 @@ in a run of its own, so the two are not strictly comparable. "After" also loads 
 | Roboto comes with the app | No connection to Google before text looks right, and the font works without a connection too |
 | The offline copy leaves out icons, screenshots and the Cyrillic font | About 0.5 MB less after the first visit |
 
+## Added afterwards: pages change without a loader
+
+Every page used to fetch its code on the first tap. Until it came, the bar at the bottom was gone and a loader was on the screen. Measured on a
+slowed phone with 100 ms of delay, for 16 page changes in the order of a normal tour:
+
+| First visit to a page | Before | Now |
+|---|---|---|
+| The bar at the bottom is gone | 0.3–0.8 s on nearly every page | **never** |
+| A loader is on the screen | 0.3–0.8 s on nearly every page | **never** |
+
+- One bar in `DashboardLayout` instead of one in every page, so it has no reason to disappear.
+- The code of the other pages comes in the background after the start (`preloadOtherPages`). It is not part of the first download above.
+- `LoadingSpinner` waits 250 ms before it appears, and loaders that follow each other look like one.
+
 ## What still misses its limit
 
 | What | Now | Limit | Why, and what next |

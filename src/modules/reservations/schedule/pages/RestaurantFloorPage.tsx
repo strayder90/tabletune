@@ -28,8 +28,6 @@ import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import SuccessBanner from '@modules/app/components/SuccessBanner';
 import ErrorBanner, {TABLE_CONFLICT_MESSAGE} from '@modules/app/components/ErrorBanner';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
-import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import FloorPlanPageShell from '@modules/floorEditor/components/FloorPlanPageShell';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import FloorPlanNotice from '@modules/floorEditor/components/FloorPlanNotice';
@@ -73,8 +71,7 @@ function RestaurantFloorPage() {
     const {can} = usePermissionGate();
     const update = useUpdateServiceReservation();
     const free = useFreeTable();
-    const {toggleDrawer, isDrawerOpen} = useDrawer();
-    const onMobileNav = useMobileNavHandler({onToggleDrawer: toggleDrawer});
+    const {toggleDrawer} = useDrawer();
     const {activeEvent, tableEvent, hours, now} = useReservationMode();
     const eventFloor = useEventFloorMap(activeEvent?.floorMapSnapshotId);
     const eventFloorId = resolveEventFloor({snapshotId: activeEvent?.floorMapSnapshotId, snapshot: eventFloor.data}).floorMapId;
@@ -370,10 +367,10 @@ function RestaurantFloorPage() {
     }
 
     return (
-        <FloorPlanPageShell footer={<MobileBottomNav value={null} isMenuActive={isDrawerOpen} onChange={onMobileNav} />}>
+        <FloorPlanPageShell>
             <FloorPlanPageHeader title='Restaurant floor' description={assignmentMode ? 'Select a table for this reservation.' : 'Select a table to view or add a reservation.'}
                 onBack={() => routeState?.fromRestaurantList ? navigate('/operations/reservations?mode=restaurant')
-                    : existing || routeState?.fromRestaurantSchedule ? returnToSchedule() : onMobileNav('overview')} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0}
+                    : existing || routeState?.fromRestaurantSchedule ? returnToSchedule() : navigate('/dashboard')} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0}
                 actions={<Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap'}}>
                     {/* Under the date on phones, before it on wider screens. */}
                     {floor.data?.secondLevel && <Box sx={{order: {xs: 1, sm: 0}}}><FloorLevelSwitch level={level} onChange={setLevel}/></Box>}

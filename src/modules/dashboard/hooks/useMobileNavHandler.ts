@@ -1,4 +1,4 @@
-import {useNavigate} from 'react-router-dom';
+import {matchPath, useLocation, useNavigate} from 'react-router-dom';
 
 import {useStableCallback} from '@/hooks/useStableCallback';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
@@ -10,26 +10,25 @@ const SECTION_ROUTES = {
     reservations: '/operations/reservations',
 };
 
-interface MobileNavOptions {
-    stayOnCurrent?: Exclude<MobileSection, 'menu'>;
-    onToggleDrawer?: () => void;
-}
+/** The bar stays in reach below the event form, so a tap on the open tab must not throw away what was typed. */
+const EVENT_FORM_PATHS = ['/operations/events/add', '/operations/events/:eventId/edit'];
 
-export function useMobileNavHandler({stayOnCurrent, onToggleDrawer}: MobileNavOptions = {}) {
+/** What a tap on the bar at the bottom of a phone does. */
+export function useMobileNavHandler() {
     const navigate = useNavigate();
+    const {pathname} = useLocation();
     const {toggleDrawer, closeDrawer} = useDrawer();
 
     return useStableCallback((section: MobileSection) => {
         if (section === 'menu') {
-            (onToggleDrawer ?? toggleDrawer)();
+            toggleDrawer();
 
             return;
         }
 
         closeDrawer();
+        const openPaths = [SECTION_ROUTES[section], ...(section === 'events' ? EVENT_FORM_PATHS : [])];
 
-        if (section !== stayOnCurrent) {
-            navigate(SECTION_ROUTES[section]);
-        }
+        if (!openPaths.some((path) => matchPath(path, pathname))) navigate(SECTION_ROUTES[section]);
     });
 }

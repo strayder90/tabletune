@@ -8,7 +8,6 @@ import {
 import PageLoadError from '@modules/app/components/PageLoadError';
 import FloorPlanNotice from '@modules/floorEditor/components/FloorPlanNotice';
 import FloorPlanPageShell from '@modules/floorEditor/components/FloorPlanPageShell';
-import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import CheckInReservationConfirmation from '@modules/reservations/components/CheckInReservationConfirmation';
 import {useEvent} from '@/hooks/events.hooks';
@@ -23,7 +22,6 @@ import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import ReservationMapPanel from '@modules/floorEditor/components/ReservationMapPanel';
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
@@ -32,11 +30,10 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     const navigate = useNavigate();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const {isDrawerOpen, toggleDrawer} = useDrawer();
+    const {toggleDrawer} = useDrawer();
     const {eventId, floorId, tableId} = useParams<{eventId: string; floorId: string; tableId?: string}>();
     const highlightTableId = tableId;
 
-    const handleMobileNavChange = useMobileNavHandler();
 
     // ── Data fetching ──
     const {data: event, isLoading: eventLoading, isError: eventError} = useEvent(eventId);
@@ -159,14 +156,12 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                 description="This event may have been deleted or you don't have access."
                 actionLabel='Back to Reservations'
                 onAction={handleBack}
-                reserveNav={false}
-                footer={isMobile && <MobileBottomNav value='reservations' isMenuActive={isDrawerOpen} onChange={handleMobileNavChange} />}
             />
         );
     }
 
     return (
-        <FloorPlanPageShell footer={isMobile && <MobileBottomNav value='reservations' isMenuActive={isDrawerOpen} onChange={handleMobileNavChange} />}>
+        <FloorPlanPageShell>
                 {/* ── Fixed header ── */}
                 <FloorPlanPageHeader
                     title={event?.name || 'Tables Management'}

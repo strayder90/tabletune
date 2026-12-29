@@ -102,8 +102,6 @@ All venue staff who need to monitor and manage table and event operations for th
 ### Outputs
 
 - **Redux action:** `logoutThunk` via `handleLogout` on logout
-- **Navigation:** `navigate('/operations/events')` from MobileBottomNav Events tab
-- **Navigation:** `navigate('/operations/reservations')` from MobileBottomNav Reservations tab
 - **Navigation:** `navigate('/')` after successful logout
 
 ### Dependencies
@@ -118,8 +116,7 @@ All venue staff who need to monitor and manage table and event operations for th
 - `dashboardEvents.ts` — greeting (`getGreeting`), date (`formatOperationsDate`), weekday (`getTodaysDayName`)
   formatters only (no data functions remain)
 - `useDashboardActions` — logout + logging-out/error state
-- `useDrawer` — drawer toggle (provider mounted in `DashboardLayout`)
-- `MobileBottomNav` — mobile-only navigation to Overview / Events / Reservations / Menu
+- The menu and the bottom bar come from `DashboardLayout`
 
 ## UI Sections
 
@@ -434,6 +431,7 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ### Mobile Bottom Navigation (`MobileBottomNav`)
 
+- Drawn by `DashboardLayout`, not by the page, so it stays in its place [while pages change](navigation-drawer.md#context)
 - Fixed bottom bar (`position: fixed`, `zIndex: 1400`), **mobile only** (`display: {xs: 'block', sm: 'none'}`)
 - A 76px strip (`MOBILE_NAV_HEIGHT`, the space pages reserve) holds a 56px rounded, bordered panel with thin dividers
   between the tabs. The 20px below it and 12px beside it keep it clear of a phone's rounded corners and home indicator
@@ -441,12 +439,12 @@ All venue staff who need to monitor and manage table and event operations for th
   inside the same strip
 - The panel is 80% opaque with a 12px blur; the strip around it is see-through and lets touches pass to the page
 - 4 tabs with an icon and no visible text (selected color `beige.main` with a short `gradientGold` underline); pages without a tab
-  of their own pass `value={null}` and highlight nothing:
-  - **Overview** — stays on `/dashboard` (Dashboard passes `value='overview'`)
+  of their own highlight nothing:
+  - **Overview** — `navigate('/dashboard')`, or nothing when it is already open
   - **Events** — `navigate('/operations/events')`
   - **Reservations** — `navigate('/operations/reservations')`
   - **Menu** — toggles the navigation drawer (`toggleDrawer`); tab shows selected while drawer is open
-- All non-Overview tabs call `closeDrawer()` before navigating
+- Every tab except Menu closes the drawer
 
 ## Business Rules
 

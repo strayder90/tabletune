@@ -169,12 +169,16 @@ after it opens.
 
 The look of the bar is `BottomBar`. `MobileBottomNav` fills it for the team, and `AdministrationPage` for the admin of TableTune.
 
-**2. Bottom bar highlight** — each page passes its own section to `MobileBottomNav`:
+**2. The bottom bar of a phone** — the layout draws it, next to the pages and not inside them. It therefore stays in its place while one page
+makes way for the next, while a page loads and when one fails. **A page never draws it itself.**
 
-- `value` is `'overview' | 'events' | 'reservations'` on pages that belong to that tab, and `null` on every page without
-  a tab (Users, Roles, Settings, Floors, Tables, Analytics, restaurant schedule and floor), so nothing is highlighted there.
+- `getMobileSection(pathname)` finds the tab that lights up. A page without a tab lights up none
+  (Users, Roles, Settings, Floors, Tables, Analytics, restaurant schedule and floor), so nothing is highlighted there.
 - A tab hidden by permissions is never replaced by another highlighted tab. **Menu** is highlighted only while the drawer is open.
-- `useMobileNavHandler` handles taps: it closes the drawer and navigates, or toggles the drawer for Menu.
+- `useMobileNavHandler` handles taps: it closes the drawer and navigates, or toggles the drawer for Menu. A tap on the page that is
+  already open does nothing, and neither does a tap on Events under an open event form, so nothing typed is lost.
+- `useHiddenBottomBar(isHidden)` is for a page that needs the place of the bar for a while, like the booking form of the Scheduler.
+- The administration pages have a bar of their own, so their layout gets `hasOwnBottomBar`.
 
 ### Scroll Behavior
 

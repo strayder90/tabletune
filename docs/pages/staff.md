@@ -99,8 +99,8 @@ shell. Page-specific header values:
   Container. Mobile (<sm) shows only a 44px-tall **Filters** trigger (`staff-filters-open`, tune + chevron icons, no
   helper caption or active dot) beside the permission-gated **Add User** button; the permanent bar is not rendered in
   main content.
-- **Scroll area:** `PageScrollArea` with the standard mobile-nav bottom reserve; the mobile filter `SwipeableDrawer`,
-  exactly one `MobileBottomNav`, and dialogs are siblings.
+- **Scroll area:** `PageScrollArea` with the standard mobile-nav bottom reserve; the mobile filter `SwipeableDrawer`
+  and dialogs are siblings.
 
 ### Filter Bar (`StaffFilters`) — Desktop/Tablet (sm+)
 
@@ -335,4 +335,3 @@ shell. Page-specific header values:
 | Hooks      | `@/hooks/permissions.hooks`                          | `usePermissionGate()` — staff CREATE/UPDATE/DELETE bits |
 | Service    | `src/services/users.ts`                              | Firestore data access                                |
 | Route      | `src/modules/routes.tsx`                             | `/admin/staff` route                                 |
-| Navigation | `MobileBottomNav` from `@modules/dashboard`          | Mobile bottom nav (staff page)                       |

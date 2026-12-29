@@ -20,8 +20,7 @@ vi.mock('@/redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
 }));
 
-// The page shell renders the permission-filtered mobile bottom nav, and every
-// reservation write on this page answers to the `reservations` bits.
+// Every reservation write on this page answers to the `reservations` bits.
 // Deny-list shaped: everything is granted unless a test revokes a specific
 // (resource, action) pair, so the nav-gating tests keep their baseline and the
 // RBAC cases can revoke exactly one bit.
@@ -515,64 +514,6 @@ describe('EventFloorPage', () => {
             expect(screen.getByText('Failed to load floor plan')).toBeInTheDocument();
             expect(MockFloorCanvas).not.toHaveBeenCalled();
         });
-    });
-
-    test('renders MobileBottomNav while loading', () => {
-        mockUseResolveFloorMapId.mockReturnValue({
-            data: null,
-            isLoading: true,
-            isError: false,
-            error: null,
-        });
-
-        render(renderTree());
-
-        expect(screen.getByLabelText('Overview')).toBeInTheDocument();
-        expect(screen.getByLabelText('Events')).toBeInTheDocument();
-        expect(screen.getByLabelText('Menu')).toBeInTheDocument();
-    });
-
-    test('renders MobileBottomNav in canvas state', () => {
-        mockFloorMapReady();
-
-        render(renderTree());
-
-        expect(screen.getByTestId('mock-floor-canvas')).toBeInTheDocument();
-        expect(screen.getByLabelText('Overview')).toBeInTheDocument();
-        expect(screen.getByLabelText('Events')).toBeInTheDocument();
-        expect(screen.getByLabelText('Menu')).toBeInTheDocument();
-    });
-
-    test('mobile Overview action navigates to dashboard', () => {
-        render(renderTree());
-
-        fireEvent.click(screen.getByLabelText('Overview'));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
-    });
-
-    test('mobile Events action navigates to operations events', () => {
-        render(renderTree());
-
-        fireEvent.click(screen.getByLabelText('Events'));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
-    });
-
-    test('mobile Menu action toggles drawer', () => {
-        render(renderTree());
-
-        fireEvent.click(screen.getByLabelText('Menu'));
-
-        expect(mockToggleDrawer).toHaveBeenCalledTimes(1);
-    });
-
-    test('mobile Reservations action navigates to operations reservations', () => {
-        render(renderTree());
-
-        fireEvent.click(screen.getByLabelText('Reservations'));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
     });
 
     test('degrades org/venue/name fallbacks when event and map lack them', () => {

@@ -70,8 +70,7 @@ vi.mock('@/hooks/floorMaps.hooks', () => ({
     useFloorMap: mockUseFloorMap,
 }));
 
-// The page shell renders the permission-filtered mobile bottom nav, and the
-// reservation dialog it opens answers to the `reservations` CREATE/UPDATE bits.
+// The reservation dialog it opens answers to the `reservations` CREATE/UPDATE bits.
 // Deny-list shaped: everything is granted unless a test revokes one specific
 // (resource, action) pair, so the nav-gating tests keep their allow-all baseline
 // and the read-only cases can revoke exactly one bit.
@@ -1136,92 +1135,7 @@ describe('EventAllTablesPage', () => {
     });
 
     // ── Mobile state ──
-    test('mobile bottom nav renders on mobile viewport', () => {
-        setMatchMedia(true);
-        renderComponent();
-        const overviewElements = screen.getAllByLabelText('Overview');
-        expect(overviewElements.length).toBeGreaterThanOrEqual(1);
-        const menuInNav = screen.getAllByLabelText('Menu');
-        expect(menuInNav.length).toBeGreaterThanOrEqual(1);
-    });
-
-    test('mobile bottom nav overview button triggers navigation', () => {
-        setMatchMedia(true);
-        renderComponent();
-        const overviewButtons = screen.getAllByLabelText('Overview');
-        fireEvent.click(overviewButtons[overviewButtons.length - 1]);
-        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
-    });
-
-    test('mobile bottom nav menu button triggers drawer toggle', () => {
-        setMatchMedia(true);
-        renderComponent();
-        const menuButtons = screen.getAllByLabelText('Menu');
-        fireEvent.click(menuButtons[menuButtons.length - 1]);
-    });
-
-    test('clicking a non-menu bottom nav tab closes the open drawer', () => {
-        setMatchMedia(true);
-        renderComponent();
-        const drawerState = screen.getByTestId('drawer-state');
-        expect(drawerState.textContent).toBe('false');
-
-        // Open drawer via Menu tab
-        const menuButtons = screen.getAllByLabelText('Menu');
-        fireEvent.click(menuButtons[menuButtons.length - 1]);
-        expect(drawerState.textContent).toBe('true');
-
-        // Menu tab is marked selected while drawer is open
-        const menuTab = menuButtons[menuButtons.length - 1].closest('button');
-        expect(menuTab).toHaveClass('Mui-selected');
-
-        // Clicking Overview closes the drawer and navigates
-        const overviewButtons = screen.getAllByLabelText('Overview');
-        fireEvent.click(overviewButtons[overviewButtons.length - 1]);
-        expect(drawerState.textContent).toBe('false');
-        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
-    });
-
-    test('clicking Events tab closes the open drawer', () => {
-        setMatchMedia(true);
-        renderComponent();
-        const drawerState = screen.getByTestId('drawer-state');
-
-        const menuButtons = screen.getAllByLabelText('Menu');
-        fireEvent.click(menuButtons[menuButtons.length - 1]);
-        expect(drawerState.textContent).toBe('true');
-
-        const eventsButtons = screen.getAllByLabelText('Events');
-        fireEvent.click(eventsButtons[eventsButtons.length - 1]);
-        expect(drawerState.textContent).toBe('false');
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
-    });
-
-    test('clicking Reservations tab navigates to the reservations overview', () => {
-        setMatchMedia(true);
-        renderComponent();
-
-        const reservationButtons = screen.getAllByLabelText('Reservations');
-        fireEvent.click(reservationButtons[reservationButtons.length - 1]);
-
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
-    });
-
     // ── Event not found on mobile ──
-    test('mobile error state shows bottom nav', () => {
-        setMatchMedia(true);
-
-        mockUseEvent.mockReturnValue({
-            data: null, isLoading: false, isError: true, error: new Error('Broken'), refetch: vi.fn(),
-        });
-
-        renderComponent();
-        expect(screen.getByText('Event not found')).toBeInTheDocument();
-
-        const overviewElements = screen.getAllByLabelText('Overview');
-        expect(overviewElements.length).toBeGreaterThanOrEqual(1);
-    });
-
     test('mobile error state back button navigates correctly', () => {
         setMatchMedia(true);
 

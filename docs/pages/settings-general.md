@@ -61,13 +61,12 @@ own `users/{uid}` document.
 ```
 PageShell (default background)
 ├── PageHeader ("General", "Set your preferences for the app.", back → /admin/settings)
-├── PageScrollArea
-│   └── Grid → centred reading column {xs:12, sm:10, md:8, lg:6}
-│       └── SettingsPanel "Preferences"
-│           └── Stack spacing={1.5}
-│               ├── GeneralPreferencesForm   (timezone list, currency and date format selects, Reset and Save)
-│               └── Typography (stored-only caption with an info icon)
-└── MobileBottomNav (only below the `sm` breakpoint)
+└── PageScrollArea
+    └── Grid → centred reading column {xs:12, sm:10, md:8, lg:6}
+        └── SettingsPanel "Preferences"
+            └── Stack spacing={1.5}
+                ├── GeneralPreferencesForm   (timezone list, currency and date format selects, Reset and Save)
+                └── Typography (stored-only caption with an info icon)
 ```
 
 ### Fields

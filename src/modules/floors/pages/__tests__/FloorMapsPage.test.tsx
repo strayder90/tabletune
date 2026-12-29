@@ -71,6 +71,8 @@ function buildMockUseFloorMapsOverrides(overrides: Record<string, unknown> = {})
 const mockUseFloorMaps = vi.hoisted(() => vi.fn(() => buildMockUseFloorMapsOverrides()));
 const mockPermissionGate = vi.hoisted(() => vi.fn());
 
+vi.mock('@modules/dashboard/hooks/useDrawer', () => ({useDrawer: () => ({toggleDrawer: vi.fn()})}));
+
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: () => mockPermissionGate(),
 }));

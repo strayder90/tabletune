@@ -1,4 +1,4 @@
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect} from 'react';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {
     AlertTitle,
@@ -23,8 +23,7 @@ import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
 import ErrorState from '@modules/app/components/ErrorState';
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
-import NavigationDrawer from '@modules/dashboard/components/NavigationDrawer';
+import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useFloorMaps} from '@modules/floors/hooks/useFloorMaps';
 import FloorMapsTable from '@modules/floors/components/FloorMapsTable';
 import MobileFloorMapCard from '@modules/floors/components/MobileFloorMapCard';
@@ -46,9 +45,7 @@ function FloorMapsPage(): React.JSX.Element {
     const theme = useTheme();
     // Cards until the table has room for all its columns, the actions included.
     const isMobile = useMediaQuery(theme.breakpoints.down(720));
-    const [drawerOpen, setDrawerOpen] = useState(false);
-    const closeDrawer = useCallback(() => setDrawerOpen(false), []);
-    const toggleDrawer = useCallback(() => setDrawerOpen((prev) => !prev), []);
+    const {toggleDrawer} = useDrawer();
 
     // ── URL-derived dialog state ──
     const {floorMapId} = useParams<{floorMapId?: string}>();
@@ -342,25 +339,6 @@ function FloorMapsPage(): React.JSX.Element {
                     {setActiveError}
                 </AppBanner>
             </Snackbar>
-
-            {/* Navigation drawer */}
-            <NavigationDrawer open={drawerOpen} onClose={closeDrawer} />
-
-            {/* Mobile bottom navigation */}
-            {isMobile && (
-                <MobileBottomNav
-                    value={null}
-                    isMenuActive={drawerOpen}
-                    onChange={(section) => {
-                        if (section === 'menu') {
-                            toggleDrawer();
-                        } else {
-                            closeDrawer();
-                            navigate(section === 'overview' ? '/dashboard' : `/operations/${section}`);
-                        }
-                    }}
-                />
-            )}
         </PageShell>
     );
 }

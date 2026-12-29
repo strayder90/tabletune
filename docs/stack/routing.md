@@ -45,11 +45,14 @@ target is itself gated, so a redirect would loop. A denied route renders an inli
   `/` the dashboard for somebody who is signed in, and otherwise the login form and then the dashboard.
   The guards still control mounting. Each mount keeps the same component even if the preload finishes during rendering
   (`utils/preloadable.tsx`).
+- `preloadOtherPages` fetches the menu and the other pages, one at a time and only while the browser is idle. `TabletuneRouter` starts it
+  two seconds after the session is confirmed. A tap then opens the page without a loader. The floor editor and the administration
+  pages are left out, because few people open them. **A new page belongs in that list.**
 - `index.html` holds a loader that looks like `LoadingSpinner`. It is on the screen until React draws for the first time.
 - `DashboardLayout` provides `DrawerContext` and renders `<Outlet />`. It calls `useActiveVenue` on mount so staff
   can resolve their active venue even when a guard shows **No access** and the menu stays closed.
-  The layout loads `NavigationDrawer` on first open
-  and keeps it mounted for the closing animation. Individual pages render `MobileBottomNav`.
+  It mounts `NavigationDrawer` on first open and keeps it for the closing animation, and it draws `MobileBottomNav` for
+  [all of its pages](../pages/navigation-drawer.md#context).
 - The `DashboardLayout` **index** route redirects to `/operations/events` and lives *inside* the `events` READ
   `PermissionGuard`, so a user without that bit lands on "No access" instead of bouncing.
 - `/administration*` uses `AdministrationGuard` (`super_admin` only) and sits outside `DashboardGuard`.
@@ -106,5 +109,5 @@ This keeps routes defined without building features before their phase. When imp
 - Route paths use `kebab-case`
 - Route params use `camelCase` (e.g., `:eventId`)
 - No route passes `redirectTo` to `PermissionGuard` — denied routes render the inline "No access" state with a "Go to dashboard" action
-- Every page is loaded with `lazy()` when it is first opened; guards and layouts are imported normally. `TabletuneRouter`
+- Every page is a file of its own (`preloadable()`); guards and layouts are imported normally. `TabletuneRouter`
   holds the one `Suspense` and the `AppErrorBoundary`, which shows a Reload button when a page crashes

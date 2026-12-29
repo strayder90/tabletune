@@ -86,24 +86,6 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
     default: (...args: unknown[]) => MockFloorCanvas(...args),
 }));
 
-vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
-    default: function MockMobileBottomNav(props: {
-        value: MobileSection;
-        isMenuActive: boolean;
-        onChange: (section: MobileSection) => void;
-    }) {
-        return (
-            <div data-testid='mock-bottom-nav' data-value={props.value} data-menu-active={String(props.isMenuActive)}>
-                {(['overview', 'events', 'reservations', 'menu'] as MobileSection[]).map((section) => (
-                    <button key={section} data-testid={`nav-${section}`} onClick={() => props.onChange(section)}>
-                        {section}
-                    </button>
-                ))}
-            </div>
-        );
-    },
-}));
-
 vi.mock('react-router-dom', () => ({
     useInRouterContext: () => false,
     useNavigate: () => mockNavigate,
@@ -373,15 +355,6 @@ describe('ReservationFloorPlanPage', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Back to Reservations'}));
 
         expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
-    });
-
-    test('error state renders mobile bottom nav on mobile viewports', () => {
-        setMobileViewport(true);
-        mockUseEvent.mockReturnValue({data: null, isLoading: false, isError: true});
-
-        renderPage();
-
-        expect(screen.getByTestId('mock-bottom-nav')).toBeInTheDocument();
     });
 
     // ── Empty state ──
@@ -835,55 +808,6 @@ describe('ReservationFloorPlanPage', () => {
         fireEvent.click(screen.getByTestId('MenuOutlinedIcon'));
 
         expect(screen.getByTestId('drawer-state')).toHaveTextContent('true');
-    });
-
-    test('renders bottom nav on mobile with reservations value', () => {
-        setMobileViewport(true);
-
-        renderPage();
-
-        expect(screen.getByTestId('mock-bottom-nav')).toHaveAttribute('data-value', 'reservations');
-    });
-
-    test('mobile menu nav action toggles drawer', () => {
-        setMobileViewport(true);
-
-        renderPage();
-
-        fireEvent.click(screen.getByTestId('nav-menu'));
-
-        expect(screen.getByTestId('drawer-state')).toHaveTextContent('true');
-        expect(screen.getByTestId('mock-bottom-nav')).toHaveAttribute('data-menu-active', 'true');
-    });
-
-    test('mobile events nav action navigates to operations events', () => {
-        setMobileViewport(true);
-
-        renderPage();
-
-        fireEvent.click(screen.getByTestId('nav-events'));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
-    });
-
-    test('mobile reservations nav action navigates to operations reservations', () => {
-        setMobileViewport(true);
-
-        renderPage();
-
-        fireEvent.click(screen.getByTestId('nav-reservations'));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
-    });
-
-    test('mobile overview nav action navigates to dashboard', () => {
-        setMobileViewport(true);
-
-        renderPage();
-
-        fireEvent.click(screen.getByTestId('nav-overview'));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
     });
 
     // ── Mobile snackbar ──

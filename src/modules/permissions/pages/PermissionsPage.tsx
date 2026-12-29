@@ -6,7 +6,6 @@ import {
     Grid,
     Stack,
     Typography,
-    useMediaQuery,
     useTheme,
 } from '@mui/material';
 import Add from '@mui/icons-material/Add';
@@ -22,9 +21,7 @@ import PageShell from '@modules/app/components/PageShell';
 import {useRoles} from '@/hooks/roles.hooks';
 import {usePermissionGate, usePermissions} from '@/hooks/permissions.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import {useRoleSeed} from '@/modules/permissions/hooks/useRoleSeed';
 import {usePermissionsCrud} from '@/modules/permissions/hooks/usePermissionsCrud';
 import {deriveRoleStats, filterRolesBySearch} from '@/modules/permissions/utils/roleStats';
@@ -48,9 +45,7 @@ function PermissionsPage(): React.JSX.Element {
     const {isBypass: canAddRoles} = usePermissionGate();
     const isAddMode = useLocation().pathname.endsWith('/admin/roles/add');
     const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const {isDrawerOpen, toggleDrawer} = useDrawer();
-    const handleMobileNavChange = useMobileNavHandler();
+    const {toggleDrawer} = useDrawer();
 
     const {seedError, orgId} = useRoleSeed();
     const {
@@ -232,15 +227,6 @@ function PermissionsPage(): React.JSX.Element {
                         </Stack>
                     ))}
                 </PageScrollArea>
-
-            {/* Mobile bottom navigation */}
-            {isMobile && (
-                <MobileBottomNav
-                    value={null}
-                    isMenuActive={isDrawerOpen}
-                    onChange={handleMobileNavChange}
-                />
-            )}
 
             {/* Add / edit role dialog */}
             <RoleFormDialog

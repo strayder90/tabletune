@@ -1,5 +1,5 @@
 import React from 'react';
-import {Grid, Stack, useMediaQuery, useTheme} from '@mui/material';
+import {Grid, Stack} from '@mui/material';
 import {useNavigate} from 'react-router-dom';
 
 import ErrorState from '@modules/app/components/ErrorState';
@@ -7,9 +7,7 @@ import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 
 interface SettingsPageLayoutProps {
     title: string;
@@ -34,10 +32,7 @@ function SettingsPageLayout({
     children,
 }: SettingsPageLayoutProps) {
     const navigate = useNavigate();
-    const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const {isDrawerOpen, toggleDrawer} = useDrawer();
-    const handleMobileNavChange = useMobileNavHandler();
+    const {toggleDrawer} = useDrawer();
     const header = (
         <PageHeader
             title={title}
@@ -55,22 +50,13 @@ function SettingsPageLayout({
                     <ErrorState onRetry={onRetry} />
                 </PageScrollArea>
             ) : (
-                <>
-                    <PageScrollArea>
-                        <Grid container sx={{justifyContent: 'center', mt: 2}}>
-                            <Grid size={wide ? 12 : {xs: 12, sm: 10, md: 8, lg: 6}}>
-                                <Stack spacing={2}>{children}</Stack>
-                            </Grid>
+                <PageScrollArea>
+                    <Grid container sx={{justifyContent: 'center', mt: 2}}>
+                        <Grid size={wide ? 12 : {xs: 12, sm: 10, md: 8, lg: 6}}>
+                            <Stack spacing={2}>{children}</Stack>
                         </Grid>
-                    </PageScrollArea>
-                    {isMobile && (
-                        <MobileBottomNav
-                            value={null}
-                            isMenuActive={isDrawerOpen}
-                            onChange={handleMobileNavChange}
-                        />
-                    )}
-                </>
+                    </Grid>
+                </PageScrollArea>
             )}
         </PageShell>
     );

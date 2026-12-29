@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
-import {preloadEntryPage} from '@modules/routes';
+import {preloadEntryPage, preloadOtherPages} from '@modules/routes';
 
 const loaded = vi.hoisted(() => [] as string[]);
 
@@ -8,7 +8,7 @@ const loaded = vi.hoisted(() => [] as string[]);
 vi.mock('@utils/preloadable', () => ({
     preloadable: (load: () => Promise<unknown>) => ({
         preload: async () => {
-            const name = /(LoginForm|Dashboard|VenuesPage)\b/.exec(load.toString())?.[1] ?? 'unknown';
+            const name = /\/(\w+)(?:\.tsx)?["'`]/.exec(load.toString())?.[1] ?? 'unknown';
 
             if (name === failing.page) throw new Error('No connection');
 
@@ -16,6 +16,8 @@ vi.mock('@utils/preloadable', () => ({
         },
     }),
 }));
+
+vi.mock('@utils/idle', () => ({whenIdle: () => Promise.resolve()}));
 
 const failing = vi.hoisted(() => ({page: ''}));
 
@@ -60,5 +62,27 @@ describe('the code that is fetched before the first page opens', () => {
         failing.page = 'Dashboard';
 
         await expect(preloadEntryPage('/dashboard')).resolves.toBeUndefined();
+    });
+});
+
+describe('the code that is fetched while somebody looks at the first page', () => {
+    beforeEach(() => {
+        loaded.length = 0;
+        failing.page = '';
+    });
+
+    test('the menu and the pages of the bottom bar come first, and every page only once', async () => {
+        await preloadOtherPages();
+
+        expect(loaded.slice(0, 4).toSorted()).toEqual(['Dashboard', 'EventsPage', 'NavigationDrawer', 'ReservationsPage']);
+        expect(new Set(loaded).size).toBe(loaded.length);
+    });
+
+    test('a lost connection ends it quietly', async () => {
+        failing.page = 'EventsPage';
+        await expect(preloadOtherPages()).resolves.toBeUndefined();
+
+        expect(loaded).toContain('ReservationsPage');
+        expect(loaded).not.toContain('AnalyticsPage');
     });
 });

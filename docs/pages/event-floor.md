@@ -97,7 +97,6 @@ Box (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, ov
   │     │           └── Divider (mb: 2)
   │     └── flex:1 → Canvas wrapper (overflow: hidden)
   │           └── FloorCanvas or content
-  └── MobileBottomNav (xs only, hidden on sm+; sibling of the inner container)
 ```
 
 **Page layout structure — fallback / loading / error state:**
@@ -108,7 +107,6 @@ Box (flex column, height: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}, ov
   │     ├── flexShrink:0
   │     │     └── Container → Header (always visible)
   │     └── flex:1 → Content (centered)
-  └── MobileBottomNav (xs only, hidden on sm+; sibling of the inner container)
 ```
 
 ### Fallback Page Details
@@ -282,7 +280,7 @@ away from the floor view.
 
 **Behavior:**
 
-- `EventFloorPage` passes `value='events'`; `useMobileNavHandler` dispatches the navigation
+- `DashboardLayout` draws the bar and lights up Events for this address; `useMobileNavHandler` dispatches the navigation
 - Uses `useDrawer` hook for the Menu tab — opens the navigation drawer
 - Selected tab uses `beige.main` with a `gradientGold` underline
 - Rendered inside a fixed `Paper` with `zIndex={1400}`

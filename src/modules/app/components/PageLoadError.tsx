@@ -1,5 +1,4 @@
 import {Box, Button, Container, Typography} from '@mui/material';
-import type {ReactNode} from 'react';
 
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 
@@ -8,15 +7,13 @@ interface PageLoadErrorProps {
     description: string;
     onAction: () => void;
     actionLabel?: string;
-    reserveNav?: boolean;
-    footer?: ReactNode;
 }
 
-function PageLoadError({title, description, onAction, actionLabel = 'Retry', reserveNav = true, footer}: PageLoadErrorProps) {
+function PageLoadError({title, description, onAction, actionLabel = 'Retry'}: PageLoadErrorProps) {
     return (
         <Box sx={{
             minHeight: '100vh',
-            pb: {xs: reserveNav ? MOBILE_NAV_LIFT : 0, md: 0},
+            pb: {xs: MOBILE_NAV_LIFT, md: 0},
             background: 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)',
         }}>
             <Container maxWidth='lg' sx={{py: {xs: 3, md: 4}}}>
@@ -34,7 +31,6 @@ function PageLoadError({title, description, onAction, actionLabel = 'Retry', res
                     <Button variant='contained' onClick={onAction}>{actionLabel}</Button>
                 </Box>
             </Container>
-            {footer}
         </Box>
     );
 }

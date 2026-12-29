@@ -20,10 +20,8 @@ import {PermissionAction} from '@/utils/permission';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import type {ScheduleReservation, ServiceReservation, Table, TableStatus} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservations';
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {NAV_CONTENT_HEIGHT_SM, NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import ReservationDetailModal from '@modules/reservations/components/ReservationDetailModal';
 import RestaurantBookingDialog from '@modules/reservations/schedule/components/RestaurantBookingDialog';
 import TableReservationsDialog from '@modules/reservations/schedule/components/TableReservationsDialog';
@@ -352,8 +350,7 @@ function EventFloorPage(): React.JSX.Element {
     };
 
     // ── Mobile bottom nav ──
-    const {isDrawerOpen, toggleDrawer} = useDrawer();
-    const handleMobileNavChange = useMobileNavHandler();
+    const {toggleDrawer} = useDrawer();
 
     // ── Loading state — block rendering until ALL queries settle ──
     const isLoading = eventLoading
@@ -564,11 +561,6 @@ function EventFloorPage(): React.JSX.Element {
                     {renderContent()}
                 </Box>
             </Box>
-            <MobileBottomNav
-                value='events'
-                isMenuActive={isDrawerOpen}
-                onChange={handleMobileNavChange}
-            />
         </Box>
     );
 }

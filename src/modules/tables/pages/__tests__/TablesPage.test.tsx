@@ -48,7 +48,6 @@ vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: mockUseActiveVenue,
 }));
 
-// The page shell renders the permission-filtered mobile bottom nav.
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: () => createPermissionGate(),
 }));
@@ -517,45 +516,6 @@ describe('TablesPage', () => {
         const row = screen.getByText('Summer Party').closest('tr');
         expect(row).toBeInTheDocument();
         fireEvent.click(row!);
-    });
-
-    // ── Mobile bottom nav interactions ──
-    test('mobile bottom nav overview button triggers handler', () => {
-        setMatchMedia(true);
-
-        mockUseEventsByVenue.mockReturnValue({
-            data: [],
-            isLoading: false,
-            isFetching: false,
-            isError: false,
-            error: null,
-            refetch: vi.fn(),
-        });
-
-        renderComponent();
-
-        // Click the Overview button in BottomNavigation
-        const overviewButton = screen.getByLabelText('Overview');
-        fireEvent.click(overviewButton);
-    });
-
-    test('mobile bottom nav menu button triggers drawer toggle', () => {
-        setMatchMedia(true);
-
-        mockUseEventsByVenue.mockReturnValue({
-            data: [],
-            isLoading: false,
-            isFetching: false,
-            isError: false,
-            error: null,
-            refetch: vi.fn(),
-        });
-
-        renderComponent();
-
-        // Click the Menu button in BottomNavigation
-        const menuButton = screen.getByLabelText('Menu');
-        fireEvent.click(menuButton);
     });
 
     test('mobile loading state renders CircularProgress', () => {
@@ -1118,41 +1078,5 @@ describe('TablesPage', () => {
 
         expect(screen.queryByText('Summer Party')).not.toBeInTheDocument();
         expect(screen.getByText('VIP Night')).toBeInTheDocument();
-    });
-
-    test('mobile bottom nav events button triggers navigation', () => {
-        setMatchMedia(true);
-
-        mockUseEventsByVenue.mockReturnValue({
-            data: [],
-            isLoading: false,
-            isFetching: false,
-            isError: false,
-            error: null,
-            refetch: vi.fn(),
-        });
-
-        renderComponent();
-
-        const eventsButton = screen.getByLabelText('Events');
-        fireEvent.click(eventsButton);
-    });
-
-    test('mobile bottom nav reservations button triggers navigation', () => {
-        setMatchMedia(true);
-
-        mockUseEventsByVenue.mockReturnValue({
-            data: [],
-            isLoading: false,
-            isFetching: false,
-            isError: false,
-            error: null,
-            refetch: vi.fn(),
-        });
-
-        renderComponent();
-
-        const reservationsButton = screen.getByLabelText('Reservations');
-        fireEvent.click(reservationsButton);
     });
 });

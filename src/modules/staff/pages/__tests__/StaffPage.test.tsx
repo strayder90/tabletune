@@ -39,8 +39,7 @@ vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => mockUseActiveVenue(),
 }));
 
-// The page shell renders the permission-filtered mobile bottom nav, and every
-// staff write answers to the `staff` bits. Deny-list shaped: everything is
+// Every staff write answers to the `staff` bits. Deny-list shaped: everything is
 // granted unless a test revokes a specific (resource, action) pair, so the
 // pre-existing behaviour tests keep their baseline.
 const mockGate = vi.hoisted(() => ({
@@ -1626,116 +1625,6 @@ describe('StaffPage', () => {
         expect(mockCreateMutate).not.toHaveBeenCalled();
     }, 10000);
 
-    // ── Mobile bottom nav ──
-
-    test('mobile bottom nav navigates to overview', async () => {
-        // Override matchMedia so down('sm') query matches (mobile viewport)
-        const origMatchMedia = window.matchMedia;
-        Object.defineProperty(window, 'matchMedia', {
-            writable: true,
-            value: (query: string): MediaQueryList => ({
-                matches: query.includes('max-width') || query === '(min-width:0px)',
-                media: query,
-                onchange: null,
-                addListener: () => {},
-                removeListener: () => {},
-                addEventListener: () => {},
-                removeEventListener: () => {},
-                dispatchEvent: () => false,
-            }),
-        });
-
-        setupListView();
-        renderComponent();
-
-        // Users has no tab of its own, so nothing may look selected.
-        expect(document.querySelector('.MuiBottomNavigationAction-root.Mui-selected')).toBeNull();
-        fireEvent.click(screen.getByLabelText('Events'));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
-
-        Object.defineProperty(window, 'matchMedia', {writable: true, value: origMatchMedia});
-    });
-
-    test('mobile bottom nav navigates to reservations', async () => {
-        const origMatchMedia = window.matchMedia;
-        Object.defineProperty(window, 'matchMedia', {
-            writable: true,
-            value: (query: string): MediaQueryList => ({
-                matches: query.includes('max-width') || query === '(min-width:0px)',
-                media: query,
-                onchange: null,
-                addListener: () => {},
-                removeListener: () => {},
-                addEventListener: () => {},
-                removeEventListener: () => {},
-                dispatchEvent: () => false,
-            }),
-        });
-
-        setupListView();
-        renderComponent();
-
-        fireEvent.click(screen.getByLabelText('Reservations'));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
-
-        Object.defineProperty(window, 'matchMedia', {writable: true, value: origMatchMedia});
-    });
-
-    test('mobile bottom nav overview tab navigates to /dashboard', async () => {
-        const origMatchMedia = window.matchMedia;
-        Object.defineProperty(window, 'matchMedia', {
-            writable: true,
-            value: (query: string): MediaQueryList => ({
-                matches: query.includes('max-width') || query === '(min-width:0px)',
-                media: query,
-                onchange: null,
-                addListener: () => {},
-                removeListener: () => {},
-                addEventListener: () => {},
-                removeEventListener: () => {},
-                dispatchEvent: () => false,
-            }),
-        });
-
-        setupListView();
-        renderComponent();
-
-        fireEvent.click(screen.getByLabelText('Overview'));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
-
-        Object.defineProperty(window, 'matchMedia', {writable: true, value: origMatchMedia});
-    });
-
-    test('mobile bottom nav menu tab toggles drawer', async () => {
-        const origMatchMedia = window.matchMedia;
-        Object.defineProperty(window, 'matchMedia', {
-            writable: true,
-            value: (query: string): MediaQueryList => ({
-                matches: query.includes('max-width') || query === '(min-width:0px)',
-                media: query,
-                onchange: null,
-                addListener: () => {},
-                removeListener: () => {},
-                addEventListener: () => {},
-                removeEventListener: () => {},
-                dispatchEvent: () => false,
-            }),
-        });
-
-        setupListView();
-        renderComponent();
-
-        fireEvent.click(screen.getByLabelText('Menu'));
-
-        // Menu toggle calls toggleDrawer (no navigation)
-        expect(mockNavigate).not.toHaveBeenCalled();
-
-        Object.defineProperty(window, 'matchMedia', {writable: true, value: origMatchMedia});
-    });
-
     /** Fills the create dialog into a submittable state, then submits it. */
     async function submitCreateForm(venueName = 'Luminus Vienna') {
         fireEvent.change(screen.getByRole('textbox', {name: /first name/i}), {target: {value: 'Test'}});
@@ -2219,7 +2108,6 @@ describe('StaffPage', () => {
                 expect(within(trigger).queryByText('Search, role and venue')).not.toBeInTheDocument();
                 expect(trigger.querySelectorAll('svg')).toHaveLength(2);
                 expect(screen.getAllByRole('button', {name: /add user/i, hidden: true})).toHaveLength(1);
-                expect(screen.getAllByLabelText('Menu')).toHaveLength(1);
             });
         });
 

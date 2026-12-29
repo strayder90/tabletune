@@ -17,7 +17,6 @@ import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider'
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import FilterSheet from '@modules/app/components/FilterSheet';
 import MobileFilterButton from '@modules/app/components/MobileFilterButton';
-import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import ListPagination from '@modules/app/components/ListPagination';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
@@ -38,7 +37,6 @@ import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import {isMainOwner} from '@utils/roleUtils';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
 import {getErrorMessage} from '@modules/app/utils/errorMessages';
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import type {CreateStaffInput, CustomRole, StaffMember} from '@modules/staff/types';
 import {getRoleKey, mayAssignRole} from '@modules/staff/utils/staffRole';
@@ -55,8 +53,7 @@ function StaffPage(): React.JSX.Element {
     const navigate = useNavigate();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const handleMobileNavChange = useMobileNavHandler();
-    const {isDrawerOpen, toggleDrawer} = useDrawer();
+    const {toggleDrawer} = useDrawer();
     const user = useAppSelector(selectUser);
     // Role-aware venue + org resolution: `useActiveVenue` reads the OWNER's
     // venues for an owner and the user doc's `venueIds` for an org-assigned team
@@ -577,15 +574,6 @@ function StaffPage(): React.JSX.Element {
                         onAddUser={undefined}
                     />
                 </FilterSheet>
-            )}
-
-            {/* Mobile bottom navigation */}
-            {isMobile && (
-                <MobileBottomNav
-                    value={null}
-                    isMenuActive={isDrawerOpen}
-                    onChange={handleMobileNavChange}
-                />
             )}
 
             {/* Create/Edit Staff Dialog — venue options from Firestore */}

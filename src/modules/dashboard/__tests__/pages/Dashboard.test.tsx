@@ -74,32 +74,6 @@ vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: mockUsePermissionGate,
 }));
 
-// Mock MobileBottomNav to avoid duplicate "Overview" text conflicts
-vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
-    default: function MockMobileBottomNav(props: {
-        value: string;
-        // eslint-disable-next-line no-unused-vars
-        onChange: (section: string) => void;
-    }) {
-        return (
-            <div>
-                <button data-testid='mock-overview-btn' onClick={() => props.onChange('overview')}>
-                    Overview
-                </button>
-                <button data-testid='mock-events-btn' onClick={() => props.onChange('events')}>
-                    Events
-                </button>
-                <button data-testid='mock-reservations-btn' onClick={() => props.onChange('reservations')}>
-                    Reservations
-                </button>
-                <button data-testid='mock-menu-btn' onClick={() => props.onChange('menu')}>
-                    Menu
-                </button>
-            </div>
-        );
-    },
-}));
-
 function DrawerStateObserver(): React.JSX.Element {
     const {isDrawerOpen} = useDrawer();
 
@@ -1070,49 +1044,6 @@ describe('Dashboard', () => {
         renderDashboard();
 
         expect(screen.getByText('Operator')).toBeInTheDocument();
-    });
-
-    test('menu button toggles drawer open and closed', () => {
-        renderDashboard();
-
-        // Drawer starts closed
-        expect(screen.getByTestId('drawer-state')).toHaveTextContent('false');
-
-        // First click → opens drawer
-        fireEvent.click(screen.getByTestId('mock-menu-btn'));
-        expect(screen.getByTestId('drawer-state')).toHaveTextContent('true');
-
-        // Second click → closes drawer
-        fireEvent.click(screen.getByTestId('mock-menu-btn'));
-        expect(screen.getByTestId('drawer-state')).toHaveTextContent('false');
-    });
-
-    test('overview button stays on the dashboard and closes the drawer', () => {
-        renderDashboard();
-
-        fireEvent.click(screen.getByTestId('mock-menu-btn'));
-        expect(screen.getByTestId('drawer-state')).toHaveTextContent('true');
-
-        fireEvent.click(screen.getByTestId('mock-overview-btn'));
-
-        expect(mockNavigate).not.toHaveBeenCalled();
-        expect(screen.getByTestId('drawer-state')).toHaveTextContent('false');
-    });
-
-    test('events button navigates to dedicated events page via MobileBottomNav', () => {
-        renderDashboard();
-
-        fireEvent.click(screen.getByTestId('mock-events-btn'));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
-    });
-
-    test('reservations button navigates to dedicated reservations page via MobileBottomNav', () => {
-        renderDashboard();
-
-        fireEvent.click(screen.getByTestId('mock-reservations-btn'));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
     });
 
     test('refreshes feed relative times on the 30s tick', () => {

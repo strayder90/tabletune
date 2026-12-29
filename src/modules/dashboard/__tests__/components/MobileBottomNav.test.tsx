@@ -1,6 +1,7 @@
 import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {fireEvent, render, screen} from '@testing-library/react';
+import {MemoryRouter} from 'react-router-dom';
 
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
 import {createPermissionGate, createRoleGate} from '@/testing/permissionGate';
@@ -13,11 +14,15 @@ vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: mockUsePermissionGate,
 }));
 
+function AppProviders({children}: {children: React.ReactNode}) {
+    return <MemoryRouter><ThemeProvider>{children}</ThemeProvider></MemoryRouter>;
+}
+
 function renderNav(value: 'overview' | 'events' | 'reservations' | 'menu' | null, onChange = vi.fn(), isMenuActive = false) {
     return render(
-        <ThemeProvider>
+        <AppProviders>
             <MobileBottomNav value={value} onChange={onChange} isMenuActive={isMenuActive} />
-        </ThemeProvider>
+        </AppProviders>
     );
 }
 
@@ -47,7 +52,7 @@ describe('MobileBottomNav', () => {
                 scrollTo: (...positions: number[]) => positions.forEach((scrollTop) => fireEvent.scroll(panel, {target: {scrollTop}})),
                 isCompact: () => container.querySelector('.MuiBottomNavigation-root')!.getAttribute('data-compact') === 'true',
                 setMenuOpen: (isMenuActive: boolean) => rerender(
-                    <ThemeProvider><MobileBottomNav value='overview' onChange={vi.fn()} isMenuActive={isMenuActive} /></ThemeProvider>
+                    <AppProviders><MobileBottomNav value='overview' onChange={vi.fn()} isMenuActive={isMenuActive} /></AppProviders>
                 ),
             };
         }
@@ -112,9 +117,9 @@ describe('MobileBottomNav', () => {
     test('highlights the active tab based on value prop', () => {
         const onChange = vi.fn();
         const {rerender} = render(
-            <ThemeProvider>
+            <AppProviders>
                 <MobileBottomNav value='overview' onChange={onChange} />
-            </ThemeProvider>
+            </AppProviders>
         );
 
         // MUI BottomNavigationAction uses the Mui-selected CSS class for selection state
@@ -123,9 +128,9 @@ describe('MobileBottomNav', () => {
 
         // Rerender with events selected
         rerender(
-            <ThemeProvider>
+            <AppProviders>
                 <MobileBottomNav value='events' onChange={onChange} />
-            </ThemeProvider>
+            </AppProviders>
         );
 
         const eventsTab = screen.getByLabelText('Events');
@@ -134,9 +139,9 @@ describe('MobileBottomNav', () => {
 
         // Rerender with reservations selected
         rerender(
-            <ThemeProvider>
+            <AppProviders>
                 <MobileBottomNav value='reservations' onChange={onChange} />
-            </ThemeProvider>
+            </AppProviders>
         );
 
         const reservationsTab = screen.getByLabelText('Reservations');
@@ -147,9 +152,9 @@ describe('MobileBottomNav', () => {
     test('renders all four icons', () => {
         const onChange = vi.fn();
         render(
-            <ThemeProvider>
+            <AppProviders>
                 <MobileBottomNav value='overview' onChange={onChange} />
-            </ThemeProvider>
+            </AppProviders>
         );
 
         // MUI BottomNavigation renders SVG icons inside each action
@@ -161,9 +166,9 @@ describe('MobileBottomNav', () => {
     test('calls onChange when a different tab is clicked', () => {
         const onChange = vi.fn();
         render(
-            <ThemeProvider>
+            <AppProviders>
                 <MobileBottomNav value='overview' onChange={onChange} />
-            </ThemeProvider>
+            </AppProviders>
         );
 
         const eventsTab = screen.getByLabelText('Events');
@@ -178,9 +183,9 @@ describe('MobileBottomNav', () => {
     test('calls onChange with reservations when reservations tab is clicked', () => {
         const onChange = vi.fn();
         render(
-            <ThemeProvider>
+            <AppProviders>
                 <MobileBottomNav value='overview' onChange={onChange} />
-            </ThemeProvider>
+            </AppProviders>
         );
 
         const reservationsTab = screen.getByLabelText('Reservations');
@@ -195,9 +200,9 @@ describe('MobileBottomNav', () => {
     test('marks Menu tab as selected when isMenuActive is true', () => {
         const onChange = vi.fn();
         render(
-            <ThemeProvider>
+            <AppProviders>
                 <MobileBottomNav value='overview' onChange={onChange} isMenuActive />
-            </ThemeProvider>
+            </AppProviders>
         );
 
         const menuTab = screen.getByLabelText('Menu');
@@ -207,22 +212,22 @@ describe('MobileBottomNav', () => {
 
     test('leaves tabs unselected outside a section and still selects an open menu', () => {
         const onChange = vi.fn();
-        const {rerender} = render(<ThemeProvider><MobileBottomNav value={null} onChange={onChange} /></ThemeProvider>);
+        const {rerender} = render(<AppProviders><MobileBottomNav value={null} onChange={onChange} /></AppProviders>);
 
         expect(document.querySelector('.MuiBottomNavigationAction-root.Mui-selected')).toBeNull();
         screen.getByLabelText('Reservations').click();
         expect(onChange).toHaveBeenCalledWith('reservations');
 
-        rerender(<ThemeProvider><MobileBottomNav value={null} onChange={onChange} isMenuActive /></ThemeProvider>);
+        rerender(<AppProviders><MobileBottomNav value={null} onChange={onChange} isMenuActive /></AppProviders>);
         expect(screen.getByLabelText('Menu')).toHaveClass('Mui-selected');
     });
 
     test('does not mark Menu tab as selected when isMenuActive is false', () => {
         const onChange = vi.fn();
         render(
-            <ThemeProvider>
+            <AppProviders>
                 <MobileBottomNav value='overview' onChange={onChange} />
-            </ThemeProvider>
+            </AppProviders>
         );
 
         const menuTab = screen.getByLabelText('Menu');
@@ -232,9 +237,9 @@ describe('MobileBottomNav', () => {
     test('keeps the Paper flush at the bottom with no safe-area/external padding', () => {
         const onChange = vi.fn();
         render(
-            <ThemeProvider>
+            <AppProviders>
                 <MobileBottomNav value='overview' onChange={onChange} />
-            </ThemeProvider>
+            </AppProviders>
         );
 
         // jsdom cannot resolve env(safe-area-inset-bottom) (computed value is ''), so verify the

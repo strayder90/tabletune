@@ -1,11 +1,13 @@
 import {useEffect, useState} from 'react';
+import {useLocation} from 'react-router-dom';
 
 /** Distance in px before the bar reacts, so that an unsteady finger does not make it flicker. */
 const SCROLL_THRESHOLD = 16;
 
-/** Whether the bottom bar is squeezed: while the user moves down a page, until they move back up or reach the top. */
+/** Whether the bottom bar is squeezed: while the user moves down a page, until they move back up, reach the top or open another page. */
 export function useCompactMobileNav(isMenuOpen: boolean): boolean {
     const [isCompact, setIsCompact] = useState(false);
+    const {pathname} = useLocation();
 
     useEffect(() => {
         if (isMenuOpen) return;
@@ -47,7 +49,7 @@ export function useCompactMobileNav(isMenuOpen: boolean): boolean {
             document.removeEventListener('scroll', onScroll, true);
             setIsCompact(false);
         };
-    }, [isMenuOpen]);
+    }, [isMenuOpen, pathname]);
 
     return isCompact;
 }
