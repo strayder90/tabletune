@@ -22,7 +22,6 @@ import PlaceOutlined from '@mui/icons-material/PlaceOutlined';
 import SearchInput from '@modules/app/components/SearchInput';
 import {getEventStatusStyle, getEventTableDetails} from '@modules/tables/utils/eventStatusStyle';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
-import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import PageLoadError from '@modules/app/components/PageLoadError';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
@@ -30,7 +29,6 @@ import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
 import ErrorState from '@modules/app/components/ErrorState';
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
@@ -42,10 +40,9 @@ import EventsTable from '@modules/tables/components/EventsTable';
 
 function TablesPage(): React.JSX.Element {
     const navigate = useNavigate();
-    const handleMobileNavChange = useMobileNavHandler();
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const {isDrawerOpen, toggleDrawer} = useDrawer();
+    const {toggleDrawer} = useDrawer();
 
     const activeVenue = useActiveVenue();
     const {
@@ -373,15 +370,6 @@ function TablesPage(): React.JSX.Element {
                             />
                         )}
                 </PageScrollArea>
-            )}
-
-            {/* Mobile bottom navigation */}
-            {isMobile && (
-                <MobileBottomNav
-                    value={null}
-                    isMenuActive={isDrawerOpen}
-                    onChange={handleMobileNavChange}
-                />
             )}
         </PageShell>
     );

@@ -25,7 +25,6 @@ import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {raisedActionSx} from '@utils/mui/formButtonSx';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
-import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import {searchFieldStyles} from '@utils/mui/searchFieldStyles';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
@@ -41,7 +40,6 @@ import EventCard from '@modules/events/components/EventCard';
 import LoadMoreButton from '@modules/events/components/LoadMoreButton';
 import EventFormDialog from '@modules/events/components/EventFormDialog';
 import DeleteEventDialog from '@modules/events/components/DeleteEventDialog';
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import Can from '@modules/authorization/components/Can';
 import {PermissionAction} from '@/utils/permission';
@@ -68,14 +66,12 @@ const EVENTS_PER_PAGE = 10;
 function EventsPage(): React.JSX.Element {
     const closeRouteDialog = useCloseRouteDialog('/operations/events');
     const navigate = useNavigate();
-    const handleMobileNavChange = useMobileNavHandler({stayOnCurrent: 'events'});
     const {eventId} = useParams<{eventId?: string}>();
     const location = useLocation();
-    const {isDrawerOpen, toggleDrawer} = useDrawer();
+    const {toggleDrawer} = useDrawer();
     const dispatch = useAppDispatch();
     const activeTab = useAppSelector(selectEventTab);
     const [searchQuery, setSearchQuery] = useState<string>('');
-    const mobileSection = 'events' as const;
     const [visibleCount, setVisibleCount] = useState<number>(EVENTS_PER_PAGE);
     const [floorMapDialogEvent, setFloorMapDialogEvent] = useState<EventDisplayData | null>(null);
 
@@ -521,13 +517,6 @@ function EventsPage(): React.JSX.Element {
                         )}
                     </PageScrollArea>
             )}
-
-            {/* Mobile Bottom Nav */}
-            <MobileBottomNav
-                value={mobileSection}
-                isMenuActive={isDrawerOpen}
-                onChange={handleMobileNavChange}
-                />
 
             {/* ── Event Form Dialog ── */}
             <EventFormDialog

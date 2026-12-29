@@ -13,9 +13,8 @@ import PageScrollArea from '@modules/app/components/PageScrollArea';
 import SearchInput from '@modules/app/components/SearchInput';
 import SuccessBanner from '@modules/app/components/SuccessBanner';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
+import {useHiddenBottomBar} from '@modules/dashboard/hooks/useHiddenBottomBar';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useVenue} from '@/hooks/venues.hooks';
 import {useActiveFloorMap, useFloorMap} from '@/hooks/floorMaps.hooks';
@@ -68,8 +67,7 @@ function RestaurantSchedulePage() {
     const navigate = useNavigate();
     const location = useLocation();
     const routeState = location.state as {restaurantScheduleDate?: string; assignmentSuccess?: boolean} | null;
-    const {isDrawerOpen, toggleDrawer} = useDrawer();
-    const handleMobileNavChange = useMobileNavHandler();
+    const {toggleDrawer} = useDrawer();
     const active = useActiveVenue();
     const venueQuery = useVenue(active.id);
     const venue = venueQuery.data;
@@ -78,6 +76,8 @@ function RestaurantSchedulePage() {
     /** Event that is getting a new booking. */
     const [addingToEvent, setAddingToEvent] = useState<string | null>(null);
     const [detailId, setDetailId] = useState<string | null>(null);
+    // The bar lies above dialogs and would cover the form buttons on short phones.
+    useHiddenBottomBar(isAdding || addingToEvent !== null);
     const mode = useReservationMode();
     const {now} = mode;
     // The start of an event never pulls an open booking away.
@@ -495,10 +495,6 @@ function RestaurantSchedulePage() {
                     )}
                 </Stack>
             </PageScrollArea>
-            {/* The bar sits above dialogs and would cover the form buttons on short phones. */}
-            {!isAdding && !addingToEvent && (
-                <MobileBottomNav value={null} isMenuActive={isDrawerOpen} onChange={handleMobileNavChange} />
-            )}
         </PageShell>
     );
 }

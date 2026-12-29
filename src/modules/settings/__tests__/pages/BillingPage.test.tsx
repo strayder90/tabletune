@@ -22,8 +22,6 @@ vi.mock('@/hooks/useActiveVenue', () => ({
 }));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useFloorMapCount: () => 1}));
 vi.mock('@modules/dashboard/hooks/useDrawer', () => ({useDrawer: () => ({isDrawerOpen: false, toggleDrawer: vi.fn()})}));
-vi.mock('@modules/dashboard/hooks/useMobileNavHandler', () => ({useMobileNavHandler: () => vi.fn()}));
-vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({default: () => null}));
 
 const renderPage = () => render(<ThemeProvider><MemoryRouter><BillingPage /></MemoryRouter></ThemeProvider>);
 

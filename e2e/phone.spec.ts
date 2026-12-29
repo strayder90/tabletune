@@ -76,6 +76,8 @@ test('switching the page shows a loader in the middle of the screen at once, not
     const loader = page.getByRole('progressbar', {name: 'Loading'});
 
     await expect(loader).toBeVisible();
+    // The bar stays in reach, so nobody has to wait for a page they no longer want.
+    await expect(page.getByRole('button', {name: 'Reservations', exact: true})).toBeInViewport();
     await expect(page.getByRole('heading', {name: 'Overview'})).toBeHidden();
     await expect(page.getByRole('button', {name: 'Close menu'})).toBeHidden();
     const {x, y, width, height} = (await loader.boundingBox())!;
@@ -85,6 +87,42 @@ test('switching the page shows a loader in the middle of the screen at once, not
     deliver();
     await expect(page.getByRole('heading', {name: 'Roles & Permissions', exact: true})).toBeVisible();
     await expect(loader).toBeHidden();
+});
+
+test('the bar at the bottom stays while pages change, and their code is there before they are opened', async ({page, restaurant}) => {
+    const pageCode: string[] = [];
+    const lastPage = page.waitForResponse(/AnalyticsPage/, {timeout: 60_000});
+
+    await signInMember(page, await restaurant.addMember({kind: 'manager'}));
+    await expect(page.getByRole('heading', {name: 'Overview'})).toBeVisible();
+    await lastPage;
+    page.on('request', (request) => { if (/\w+Page\b/.test(new URL(request.url()).pathname)) pageCode.push(request.url()); });
+
+    // Looks at every single frame, because a bar that is gone for a moment is what people see as a flicker.
+    await page.evaluate(() => {
+        const watch = window as unknown as {framesWithoutBar: number};
+
+        watch.framesWithoutBar = 0;
+        requestAnimationFrame(function look() {
+            if (!document.querySelector('.MuiBottomNavigation-root')?.checkVisibility()) watch.framesWithoutBar++;
+            requestAnimationFrame(look);
+        });
+    });
+
+    for (const [tab, heading] of [['Events', 'Events'], ['Reservations', 'Reservations'], ['Overview', 'Overview']] as const) {
+        await page.getByRole('button', {name: tab, exact: true}).click();
+        await expect(page.getByRole('heading', {name: heading, exact: true})).toBeVisible();
+    }
+
+    // Floor Maps is a part of the app of its own, so the way there is the hardest one for the bar.
+    await page.getByRole('button', {name: 'Menu', exact: true}).click();
+    await page.getByTestId('floor-maps-nav-link').click();
+    await expect(page.getByRole('heading', {name: 'Floor Maps', exact: true})).toBeVisible();
+    await page.getByRole('button', {name: 'Overview', exact: true}).click();
+    await expect(page.getByRole('heading', {name: 'Overview'})).toBeVisible();
+
+    expect(await page.evaluate(() => (window as unknown as {framesWithoutBar: number}).framesWithoutBar)).toBe(0);
+    expect(pageCode).toEqual([]);
 });
 
 test('no page has to be scrolled sideways on the narrowest phone', async ({page, restaurant}) => {

@@ -12,7 +12,7 @@ and match it.
 
 | Need | Use |
 |---|---|
-| Page frame | `PageShell` + `PageHeader` + `PageScrollArea`, usually `MobileBottomNav` |
+| Page frame | `PageShell` + `PageHeader` + `PageScrollArea`. `DashboardLayout` adds the menu and the bottom bar |
 | Loading, failed page | `LoadingSpinner` (middle of the screen; `inline` for a part of a page), `PageLoadError` (with retry) |
 | Error, success, info message | `ErrorBanner`, `SuccessBanner`, `PageInfoBanner`, or `AppBanner` for a warning, an action or a `Snackbar`; `ErrorDialog`. **Never MUI's `Alert`** (ESLint rejects it) |
 | Empty list | `EmptyListMessage` |
@@ -29,7 +29,6 @@ They live in `src/modules/app/components/`; `dialogSlotProps` is in `src/modules
 <PageShell>
     <PageHeader title='Events' onToggleDrawer={toggleDrawer} tools={tools} />
     <PageScrollArea>{/* loading | error with retry | empty | content */}</PageScrollArea>
-    <MobileBottomNav />
 </PageShell>
 ```
 

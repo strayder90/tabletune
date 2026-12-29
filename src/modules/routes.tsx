@@ -1,9 +1,9 @@
-import {lazy} from 'react';
 import type {RouteObject} from 'react-router-dom';
 import {Navigate} from 'react-router-dom';
 import {getStoredState} from 'redux-persist';
 
 import AuthorizationLayout from '@modules/authorization/layout/AuthorizationLayout';
+import NavigationDrawer from '@modules/dashboard/components/lazyNavigationDrawer';
 import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
 import AdministrationGuard from '@modules/authorization/components/AdministrationGuard';
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
@@ -19,35 +19,36 @@ import {LoginForm} from '@modules/authorization/components/lazyLoginForm';
 import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
 import authenticationPersistConfig from '@redux/authentication/persistedObject';
 import type {AuthenticationState} from '@redux/authentication/types';
+import {whenIdle} from '@utils/idle';
 import {preloadable} from '@utils/preloadable';
 import {PermissionAction} from '@/utils/permission';
 
 // Each page is loaded when it is first opened, so signing in doesn't wait for the whole app.
-const AccountSettingsPage = lazy(() => import('@modules/settings/pages/AccountSettingsPage'));
-const WelcomePage = lazy(() => import('@modules/authorization/pages/WelcomePage'));
-const AdministrationPage = lazy(() => import('@modules/administration/pages/AdministrationPage'));
-const AnalyticsPage = lazy(() => import('@modules/analytics/pages/AnalyticsPage'));
-const AssignTablePage = lazy(() => import('@modules/reservations/pages/AssignTablePage'));
-const BillingPage = lazy(() => import('@modules/settings/pages/BillingPage'));
+const AccountSettingsPage = preloadable(() => import('@modules/settings/pages/AccountSettingsPage'));
+const WelcomePage = preloadable(() => import('@modules/authorization/pages/WelcomePage'));
+const AdministrationPage = preloadable(() => import('@modules/administration/pages/AdministrationPage'));
+const AnalyticsPage = preloadable(() => import('@modules/analytics/pages/AnalyticsPage'));
+const AssignTablePage = preloadable(() => import('@modules/reservations/pages/AssignTablePage'));
+const BillingPage = preloadable(() => import('@modules/settings/pages/BillingPage'));
 const Dashboard = preloadable(() => import('@modules/dashboard/pages/Dashboard'));
-const EventAllTablesPage = lazy(() => import('@modules/tables/pages/EventAllTablesPage'));
-const EventFloorPage = lazy(() => import('@modules/floorEditor/pages/EventFloorPage'));
-const EventsPage = lazy(() => import('@modules/events/pages/EventsPage'));
-const FloorMapsPage = lazy(() => import('@modules/floors/pages/FloorMapsPage'));
-const GeneralSettingsPage = lazy(() => import('@modules/settings/pages/GeneralSettingsPage'));
-const OrganizationLockedPage = lazy(() => import('@modules/settings/pages/OrganizationLockedPage'));
-const PermissionsPage = lazy(() => import('@modules/permissions/pages/PermissionsPage'));
-const ReservationFloorPlanPage = lazy(() => import('@modules/reservations/pages/ReservationFloorPlanPage'));
-const ReservationsPage = lazy(() => import('@modules/reservations/pages/ReservationsPage'));
-const RestaurantFloorPage = lazy(() => import('@modules/reservations/schedule/pages/RestaurantFloorPage'));
-const RestaurantSchedulePage = lazy(() => import('@modules/reservations/schedule/pages/RestaurantSchedulePage'));
-const SecuritySettingsPage = lazy(() => import('@modules/settings/pages/SecuritySettingsPage'));
-const SettingsPage = lazy(() => import('@modules/settings/pages/SettingsPage'));
-const StaffPage = lazy(() => import('@modules/staff/pages/StaffPage'));
-const SupportPage = lazy(() => import('@modules/settings/pages/SupportPage'));
-const TablesPage = lazy(() => import('@modules/tables/pages/TablesPage'));
-const VenueFloorEditorPage = lazy(() => import('@modules/floorEditor/pages/VenueFloorEditorPage'));
-const VenuesOnboardingPage = lazy(() => import('@modules/venues/pages/VenuesOnboardingPage'));
+const EventAllTablesPage = preloadable(() => import('@modules/tables/pages/EventAllTablesPage'));
+const EventFloorPage = preloadable(() => import('@modules/floorEditor/pages/EventFloorPage'));
+const EventsPage = preloadable(() => import('@modules/events/pages/EventsPage'));
+const FloorMapsPage = preloadable(() => import('@modules/floors/pages/FloorMapsPage'));
+const GeneralSettingsPage = preloadable(() => import('@modules/settings/pages/GeneralSettingsPage'));
+const OrganizationLockedPage = preloadable(() => import('@modules/settings/pages/OrganizationLockedPage'));
+const PermissionsPage = preloadable(() => import('@modules/permissions/pages/PermissionsPage'));
+const ReservationFloorPlanPage = preloadable(() => import('@modules/reservations/pages/ReservationFloorPlanPage'));
+const ReservationsPage = preloadable(() => import('@modules/reservations/pages/ReservationsPage'));
+const RestaurantFloorPage = preloadable(() => import('@modules/reservations/schedule/pages/RestaurantFloorPage'));
+const RestaurantSchedulePage = preloadable(() => import('@modules/reservations/schedule/pages/RestaurantSchedulePage'));
+const SecuritySettingsPage = preloadable(() => import('@modules/settings/pages/SecuritySettingsPage'));
+const SettingsPage = preloadable(() => import('@modules/settings/pages/SettingsPage'));
+const StaffPage = preloadable(() => import('@modules/staff/pages/StaffPage'));
+const SupportPage = preloadable(() => import('@modules/settings/pages/SupportPage'));
+const TablesPage = preloadable(() => import('@modules/tables/pages/TablesPage'));
+const VenueFloorEditorPage = preloadable(() => import('@modules/floorEditor/pages/VenueFloorEditorPage'));
+const VenuesOnboardingPage = preloadable(() => import('@modules/venues/pages/VenuesOnboardingPage'));
 const VenuesPage = preloadable(() => import('@modules/venues/pages/VenuesPage'));
 
 async function isSignedIn(): Promise<boolean> {
@@ -68,6 +69,26 @@ export async function preloadEntryPage(path: string): Promise<void> {
         if (path === '/' || path === '/dashboard') await Dashboard.preload();
     } catch {
         // The page asks for its code again when it opens, and shows what went wrong.
+    }
+}
+
+/** In the order in which people need them. Pages that few people open, or only once, load when they do. */
+const OTHER_PAGES = [
+    NavigationDrawer, Dashboard, ReservationsPage, EventsPage, RestaurantSchedulePage, RestaurantFloorPage, TablesPage, FloorMapsPage,
+    EventFloorPage, EventAllTablesPage, AssignTablePage, ReservationFloorPlanPage, SettingsPage, StaffPage, PermissionsPage,
+    AccountSettingsPage, SecuritySettingsPage, GeneralSettingsPage, BillingPage, SupportPage, VenuesPage, AnalyticsPage,
+];
+
+/** Fetches the code of the pages somebody may open next, so that a tap leads to them without a loader. */
+export async function preloadOtherPages(): Promise<void> {
+    try {
+        for (const page of OTHER_PAGES) {
+            // One at a time and only between other work, or a slower phone would stutter.
+            await whenIdle();
+            await page.preload();
+        }
+    } catch {
+        // Without a connection the rest would fail too. A page asks for its code again when it opens.
     }
 }
 
@@ -161,7 +182,7 @@ export const RoutesConfig: RouteObject[] = [
                         element: <AdministrationGuard />,
                         children: [
                             {
-                                element: <DashboardLayout />,
+                                element: <DashboardLayout hasOwnBottomBar />,
                                 children: [
                                     {path: 'administration', element: <Navigate to='/administration/requests' replace />},
                                     {path: 'administration/requests', element: <AdministrationPage tab='requests' />},
@@ -188,25 +209,36 @@ export const RoutesConfig: RouteObject[] = [
                         element: <PermissionGuard resource='floors' action={READ}/>,
                         children: [
                             {
-                                path: 'floor-maps',
-                                element: <FloorMapsPage />,
-                            },
-                            {
-                                element: <PermissionGuard resource='floors' action={CREATE}/>,
+                                element: <DashboardLayout />,
                                 children: [
                                     {
-                                        path: 'floor-maps/add',
+                                        path: 'floor-maps',
                                         element: <FloorMapsPage />,
+                                    },
+                                    {
+                                        element: <PermissionGuard resource='floors' action={CREATE}/>,
+                                        children: [
+                                            {
+                                                path: 'floor-maps/add',
+                                                element: <FloorMapsPage />,
+                                            },
+                                        ],
+                                    },
+                                    {
+                                        element: <PermissionGuard resource='floors' action={UPDATE}/>,
+                                        children: [
+                                            {
+                                                path: 'floor-maps/:floorMapId/edit',
+                                                element: <FloorMapsPage />,
+                                            },
+                                        ],
                                     },
                                 ],
                             },
                             {
+                                // The editor needs the whole screen, so it has neither the menu nor the bar.
                                 element: <PermissionGuard resource='floors' action={UPDATE}/>,
                                 children: [
-                                    {
-                                        path: 'floor-maps/:floorMapId/edit',
-                                        element: <FloorMapsPage />,
-                                    },
                                     {
                                         path: 'floor-maps/floors/:floorMapId/edit',
                                         element: <VenueFloorEditorPage />,

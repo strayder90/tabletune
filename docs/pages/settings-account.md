@@ -64,20 +64,18 @@ absence falls back to the shared em-dash placeholder rather than blocking the ed
 ```
 PageShell (default shell background)
 ├── PageHeader ("Account" / "Manage your personal profile details.", back → /admin/settings)
-├── PageScrollArea
-│   └── Grid container (justifyContent center) → Grid {xs:12, sm:10, md:8, lg:6}
-│       └── Stack spacing={2}
-│           ├── AccountProfileForm          (own SettingsPanel — editable: first/last/phone form fields → phoneNumber on Save)
-│           └── SettingsPanel "Account details"
-│               └── AccountOverviewCard     (read-only rows: Email, Role, Organization, Assigned venues)
-└── MobileBottomNav (only below the `sm` breakpoint)
+└── PageScrollArea
+    └── Grid container (justifyContent center) → Grid {xs:12, sm:10, md:8, lg:6}
+        └── Stack spacing={2}
+            ├── AccountProfileForm          (own SettingsPanel — editable: first/last/phone form fields → phoneNumber on Save)
+            └── SettingsPanel "Account details"
+                └── AccountOverviewCard     (read-only rows: Email, Role, Organization, Assigned venues)
 ```
 
 - **Reading column** — a centred `Grid` item capped at `lg: 6` keeps the form a comfortable line length; no
   `withNavReserve` is set on `PageScrollArea` here (unlike the hub).
 - `AccountProfileForm` renders its own `SettingsPanel` titled "Profile", so it matches the sibling section.
-- **Mobile bottom nav** uses the same section wiring as the other shell pages: `menu` toggles the drawer, `overview` /
-  `events` / `reservations` navigate away.
+- On phones [the layout draws the bottom bar](navigation-drawer.md#context).
 
 ### Visual contract (inline, dialog-matched geometry)
 

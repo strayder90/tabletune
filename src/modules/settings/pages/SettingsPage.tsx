@@ -1,15 +1,13 @@
 import React, {useMemo} from 'react';
 import {useNavigate} from 'react-router-dom';
-import {Grid, Typography, useMediaQuery, useTheme} from '@mui/material';
+import {Grid, Typography, useTheme} from '@mui/material';
 
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
 import ErrorState from '@modules/app/components/ErrorState';
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {SETTINGS_CATEGORIES} from '@modules/settings/constants/settingsCategories';
 import {isSettingsGateSatisfied} from '@modules/settings/utils/settingsGates';
@@ -47,9 +45,7 @@ function SettingsPage(): React.JSX.Element {
     const navigate = useNavigate();
     const theme = useTheme();
     const permissions = usePermissionGate();
-    const {isDrawerOpen, toggleDrawer} = useDrawer();
-    const handleMobileNavChange = useMobileNavHandler();
-    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+    const {toggleDrawer} = useDrawer();
     const appVersion = import.meta.env.VITE_APP_VERSION;
 
     const visibleCategories = useMemo(
@@ -118,16 +114,6 @@ function SettingsPage(): React.JSX.Element {
                     </Typography>
                 )}
             </PageScrollArea>
-
-            {/* Mobile bottom navigation — same section wiring as the other
-                shell pages (menu toggles the drawer, sections navigate). */}
-            {isMobile && (
-                <MobileBottomNav
-                    value={null}
-                    isMenuActive={isDrawerOpen}
-                    onChange={handleMobileNavChange}
-                />
-            )}
         </PageShell>
     );
 }

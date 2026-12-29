@@ -56,19 +56,6 @@ vi.mock('@modules/dashboard/hooks/useDrawer', () => ({
     }),
 }));
 
-vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
-    default: function MockMobileBottomNav({onChange}: {onChange: (value: string) => void}) {
-        return (
-            <div>
-                <button onClick={() => onChange('menu')}>menu-action</button>
-                <button onClick={() => onChange('overview')}>overview-action</button>
-                <button onClick={() => onChange('events')}>events-action</button>
-                <button onClick={() => onChange('reservations')}>reservations-action</button>
-            </div>
-        );
-    },
-}));
-
 const baseUser: AppUser = {
     id: 'user-1',
     organizationId: 'org-1',
@@ -216,45 +203,5 @@ describe('AccountSettingsPage', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Open navigation'}));
 
         expect(mockToggleDrawer).toHaveBeenCalledTimes(1);
-    });
-
-    // ── Mobile bottom nav ──
-
-    test('given a mobile viewport, when the Menu action is used, then the drawer toggles and nothing navigates', () => {
-        setMatchMedia(true);
-        renderPage();
-
-        fireEvent.click(screen.getByRole('button', {name: 'menu-action'}));
-
-        expect(mockToggleDrawer).toHaveBeenCalledTimes(1);
-        expect(mockNavigate).not.toHaveBeenCalled();
-    });
-
-    test('given a mobile viewport, when the Overview action is used, then it navigates to the dashboard', () => {
-        setMatchMedia(true);
-        renderPage();
-
-        fireEvent.click(screen.getByRole('button', {name: 'overview-action'}));
-
-        expect(mockCloseDrawer).toHaveBeenCalledTimes(1);
-        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
-    });
-
-    test('given a mobile viewport, when the Events action is used, then it navigates to events', () => {
-        setMatchMedia(true);
-        renderPage();
-
-        fireEvent.click(screen.getByRole('button', {name: 'events-action'}));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
-    });
-
-    test('given a mobile viewport, when the Reservations action is used, then it navigates to reservations', () => {
-        setMatchMedia(true);
-        renderPage();
-
-        fireEvent.click(screen.getByRole('button', {name: 'reservations-action'}));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
     });
 });

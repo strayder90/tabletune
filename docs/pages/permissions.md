@@ -145,8 +145,7 @@ shell. Page-specific header values:
 - **Header controls:** back arrow (`navigate(-1)`) and desktop-only burger (`toggleDrawer`).
 - **Tools row:** `PermissionsStatCards` below the divider. Role search and **Add Role** live in the scroll area,
   not the header.
-- **Scroll area:** `PageScrollArea` with the standard mobile-nav bottom reserve; `MobileBottomNav` is a sibling on
-  mobile with its "menu" entry wired to `toggleDrawer`.
+- **Scroll area:** `PageScrollArea` with the standard mobile-nav bottom reserve; [the layout draws the bottom bar](navigation-drawer.md#context).
 
 ---
 

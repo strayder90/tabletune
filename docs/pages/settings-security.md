@@ -62,14 +62,13 @@ The address somebody signs in with can't be changed in the app, here or on the S
 ```
 PageShell (default background)
 ├── PageHeader ("Security", "Manage your account security.", back → /admin/settings)
-├── PageScrollArea
-│   └── Grid → centred reading column {xs:12, sm:10, md:8, lg:6}
-│       └── Stack spacing={2}
-│           └── SettingsPanel "Password" → ChangePasswordForm
-└── MobileBottomNav (only below the `sm` breakpoint)
+└── PageScrollArea
+    └── Grid → centred reading column {xs:12, sm:10, md:8, lg:6}
+        └── Stack spacing={2}
+            └── SettingsPanel "Password" → ChangePasswordForm
 ```
 
-The centred `Grid` + `Stack` geometry and the mobile bottom nav are unchanged; only the two removed section cards are
+The centred `Grid` + `Stack` geometry is unchanged; only the two removed section cards are
 gone. The Password card remains the single labelled `section` landmark in the reading column.
 
 ### Visual contract (shared settings geometry)

@@ -5,6 +5,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
+import {HideBottomBarContext} from '@modules/dashboard/hooks/useHiddenBottomBar';
 import {eventTimes, openEveryDay} from '@/testing/eventTimes';
 import {PermissionAction} from '@/utils/permission';
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
@@ -783,23 +784,17 @@ describe('RestaurantSchedulePage', () => {
         expect(screen.getByTestId('drawer-state')).toHaveTextContent('false');
     });
 
-    test('opens the menu and leaves for the reservations list from the bottom bar', () => {
-        render(<ScheduleTestApp />);
-        fireEvent.click(screen.getByLabelText('Menu'));
-        expect(screen.getByTestId('drawer-state')).toHaveTextContent('true');
-        fireEvent.click(screen.getByLabelText('Reservations'));
-        expect(screen.getByTestId('drawer-state')).toHaveTextContent('false');
-        expect(screen.getByTestId('schedule-location').textContent).toBe('/operations/reservations');
-    });
-
     test('hides the bottom bar while the reservation form is open so its buttons stay reachable', () => {
+        const hideBar = vi.fn();
+
         mocks.venue.mockReturnValue({data: {id: 'v', active: true, timeZone: 'UTC'}});
-        render(<ScheduleTestApp />);
+        render(<HideBottomBarContext value={hideBar}><ScheduleTestApp /></HideBottomBarContext>);
+        expect(hideBar).toHaveBeenLastCalledWith(false);
         fireEvent.click(screen.getByText('New'));
         expect(screen.getByText('Editor open')).toBeInTheDocument();
-        expect(screen.queryByLabelText('Menu')).not.toBeInTheDocument();
+        expect(hideBar).toHaveBeenLastCalledWith(true);
         fireEvent.click(screen.getByText('Save editor'));
-        expect(screen.getByLabelText('Menu')).toBeInTheDocument();
+        expect(hideBar).toHaveBeenLastCalledWith(false);
     });
 
     test('opens the previous service date during an overnight service', () => {

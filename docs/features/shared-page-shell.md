@@ -1,11 +1,11 @@
 # Feature: Shared Page Shell
 
-> Last verified: 2026-12-26 (mobile navigation); 2026-11-22 (full docs↔code audit)
+> Last verified: 2026-12-29 (mobile navigation); 2026-11-22 (full docs↔code audit)
 
 ## Purpose
 
 List-style dashboard pages do not build their own outer layout. They compose the shared components in
-`src/modules/app/components`: `PageShell` → `PageHeader` → `PageScrollArea`, with `MobileBottomNav` as a sibling. This
+`src/modules/app/components`: `PageShell` → `PageHeader` → `PageScrollArea`. `DashboardLayout` draws the menu and `MobileBottomNav` around them. This
 keeps height, safe-area, scroll, and header rhythm consistent across pages.
 
 ## Components
@@ -15,7 +15,7 @@ keeps height, safe-area, scroll, and header rhythm consistent across pages.
 | `PageShell`       | `src/modules/app/components/PageShell.tsx`   | Flex column, viewport height with `vh`/`dvh` fallback pair, `overflow: hidden`, radial-gradient background |
 | `PageHeader`      | `src/modules/app/components/PageHeader.tsx`  | Sticky title row, optional helper, divider, optional `tools` row inside `Container maxWidth='lg'` |
 | `PageScrollArea`  | `src/modules/app/components/PageScrollArea.tsx` | Flex-1 scroll region with bottom reserve for the fixed mobile nav                             |
-| `MobileBottomNav` | `src/modules/dashboard/components/MobileBottomNav.tsx` | Bottom navigation, rendered as a sibling on mobile                                     |
+| `MobileBottomNav` | `src/modules/dashboard/components/MobileBottomNav.tsx` | Bottom navigation of a phone, drawn once by `DashboardLayout` for all pages            |
 
 Canonical structure:
 
@@ -27,9 +27,8 @@ PageShell
 │       ├── helper text
 │       ├── Divider
 │       └── tools (optional)
-├── PageScrollArea (flex: 1, overflowY: auto)
-│   └── Container maxWidth='lg' → page content
-└── MobileBottomNav (sibling, mobile only)
+└── PageScrollArea (flex: 1, overflowY: auto)
+    └── Container maxWidth='lg' → page content
 ```
 
 ## Mobile navigation
@@ -39,7 +38,7 @@ squeezes the bar from 56px to a narrower 48px pill, and moving it down expands i
 sizes, and the space reserved for the bar stays the same.
 
 `useCompactMobileNav` waits for 16px of vertical scrolling in either direction to avoid flicker. Returning to the top,
-also because the content became too short to scroll, or opening the navigation drawer expands the bar at once. Scrolling
+also because the content became too short to scroll, opening another page or opening the navigation drawer expands the bar at once. Scrolling
 inside a dialog or text area leaves it alone.
 
 ## Shared Details
@@ -72,11 +71,8 @@ inside a dialog or text area leaves it alone.
 
 `AnalyticsPage`, `EventsPage`, `FloorMapsPage`, `PermissionsPage`, `ReservationsPage`, `StaffPage`, `TablesPage`, and
 `VenuesPage` use the shared shell. `AnalyticsPage` places its filter bar in `PageHeader`'s `tools` slot and shows the
-standard back arrow. It renders exactly one `MobileBottomNav` sibling after `PageScrollArea`, gated by `isMobile`
-(`useMediaQuery(theme.breakpoints.down('sm'))`) with `value='overview'` and `isMenuActive={isDrawerOpen}`; the component
-is also internally `xs:block`/`sm:none`. No new bottom reserve is introduced, so `PageScrollArea` keeps its default
-reserve. Other shell consumers either render the nav without a page-level gate (the component hides it at `sm+`) or,
-like `VenuesPage`, omit it and disable the reserve. Settings sub-pages use `PageShell` with different page-local headers.
+standard back arrow. No page draws the bottom bar itself: it [comes from the layout](../pages/navigation-drawer.md#context), so it stays
+while pages change and load. `PageScrollArea` reserves its space. `VenuesPage` has no bar and passes `withNavReserve={false}`.
 
 ## Related Docs
 

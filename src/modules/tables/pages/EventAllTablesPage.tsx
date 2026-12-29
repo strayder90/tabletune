@@ -4,7 +4,7 @@ import {
     Box, Container,
     Stack,
     ToggleButton, ToggleButtonGroup, Typography,
-    useMediaQuery, useTheme,
+    useTheme,
 } from '@mui/material';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import GridViewOutlined from '@mui/icons-material/GridViewOutlined';
@@ -47,7 +47,6 @@ import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import {eventBookingDefaults, isGuestPresent} from '@/utils/operations';
 import {instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import TableCard from '@modules/tables/components/TableCard';
 
@@ -138,8 +137,7 @@ function StatCard({icon, value, title, subtitle, color, glowColor, isActive, onC
 function EventAllTablesPage(): React.JSX.Element {
     const navigate = useNavigate();
     const theme = useTheme();
-    const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
+    const {toggleDrawer} = useDrawer();
     const {eventId} = useParams<{eventId: string}>();
     // ── Data fetching ──
     const {data: event, isLoading: eventLoading, isError: eventError} = useEvent(eventId);
@@ -535,25 +533,6 @@ function EventAllTablesPage(): React.JSX.Element {
         );
     }
 
-    // ── Mobile bottom nav shared render ──
-    const renderMobileNav = useCallback(() => (
-        <MobileBottomNav
-            value={null}
-            isMenuActive={isDrawerOpen}
-            onChange={(newValue) => {
-                if (newValue === 'menu') {
-                    toggleDrawer();
-                } else {
-                    closeDrawer();
-
-                    if (newValue === 'events') { navigate('/operations/events'); }
-                    else if (newValue === 'reservations') { navigate('/operations/reservations'); }
-                    else { navigate('/dashboard'); }
-                }
-            }}
-        />
-    ), [navigate, toggleDrawer, closeDrawer, isDrawerOpen]);
-
     // ── Render: Error state ──
     if (eventError && !eventLoading) {
         return (
@@ -562,8 +541,6 @@ function EventAllTablesPage(): React.JSX.Element {
                 description="This event may have been deleted or you don't have access."
                 actionLabel='Back to Events'
                 onAction={handleBack}
-                reserveNav={false}
-                footer={isMobile && renderMobileNav()}
             />
         );
     }
@@ -579,7 +556,7 @@ function EventAllTablesPage(): React.JSX.Element {
 
     if (isLoading) {
         return (
-            <FloorPlanPageShell footer={isMobile && renderMobileNav()}>
+            <FloorPlanPageShell>
                 {header}
                 <LoadingSpinner />
             </FloorPlanPageShell>
@@ -587,7 +564,7 @@ function EventAllTablesPage(): React.JSX.Element {
     }
 
     return (
-        <FloorPlanPageShell footer={isMobile && renderMobileNav()}>
+        <FloorPlanPageShell>
                 {/* ── Fixed header section ── */}
                 <Box sx={{flexShrink: 0, overflow: 'visible'}}>
                     {header}

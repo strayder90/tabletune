@@ -27,8 +27,6 @@ vi.mock('@/hooks/reservations.hooks', () => ({useScheduleReservations: () => moc
     useUpdateServiceReservation: () => ({mutateAsync: mocks.update}), useUpdateReservation: () => ({mutateAsync: mocks.update}), useReservationsByEvent: () => ({})}));
 vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({isReady: true, can: (_resource: string, action: number) => !mocks.denied.includes(String(action))})}));
 vi.mock('@modules/dashboard/hooks/useDrawer', () => ({useDrawer: () => ({toggleDrawer: vi.fn(), isDrawerOpen: false})}));
-vi.mock('@modules/dashboard/hooks/useMobileNavHandler', () => ({useMobileNavHandler: () => mocks.nav}));
-vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({default: () => null}));
 vi.mock('@modules/floorEditor/hooks/useFloorMapViewport', () => ({
     useFloorMapViewport: () => ({viewport: {}, containerSize: {ref: vi.fn(), width: 800, height: 600}, fitToScreen: vi.fn()}),
 }));
@@ -265,6 +263,6 @@ describe('going back', () => {
     test('returns to the dashboard when it was opened from the menu', () => {
         open();
         press('Back');
-        expect(mocks.nav).toHaveBeenCalledWith('overview');
+        expect(location()).toBe('/dashboard');
     });
 });

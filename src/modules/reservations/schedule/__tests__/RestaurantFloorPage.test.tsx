@@ -62,12 +62,6 @@ vi.mock('@/hooks/permissions.hooks', () => ({
 vi.mock('@modules/dashboard/hooks/useDrawer', () => ({
     useDrawer: () => ({toggleDrawer: vi.fn(), isDrawerOpen: false}),
 }));
-vi.mock('@modules/dashboard/hooks/useMobileNavHandler', () => ({
-    useMobileNavHandler: () => vi.fn(),
-}));
-vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
-    default: ({value}: {value: string | null}) => <div data-testid='nav-selection'>{value ?? 'none'}</div>,
-}));
 vi.mock('@modules/floorEditor/hooks/useFloorMapViewport', () => ({
     useFloorMapViewport: () => ({viewport: {}, containerSize: {ref: vi.fn(), width: 800, height: 600}, fitToScreen: vi.fn()}),
 }));
@@ -176,13 +170,12 @@ describe('RestaurantFloorPage', () => {
         expect(screen.queryByText('Select table')).not.toBeInTheDocument();
     });
 
-    test('keeps header and navigation visible while the floor loads', () => {
+    test('keeps the header visible while the floor loads', () => {
         mocks.bookingsLoading = true;
         renderFloor();
 
         expect(screen.getByRole('progressbar', {name: 'Loading restaurant floor'})).toBeInTheDocument();
         expect(screen.getByText('Restaurant floor')).toBeInTheDocument();
-        expect(screen.getByTestId('nav-selection')).toBeInTheDocument();
         expect(screen.queryByText('Select table')).not.toBeInTheDocument();
     });
 
@@ -216,7 +209,6 @@ describe('RestaurantFloorPage', () => {
         const today = screen.getByRole('button', {name: 'Today'});
         const schedule = screen.getByRole('link', {name: 'Open schedule'});
         const dateLabel = screen.getByText('Working date');
-        expect(screen.getByTestId('nav-selection')).toHaveTextContent('none');
         expect(screen.getByRole('separator').compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(today.compareDocumentPosition(dateLabel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         expect(dateLabel.compareDocumentPosition(schedule) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

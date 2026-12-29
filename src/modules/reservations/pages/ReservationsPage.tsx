@@ -17,7 +17,6 @@ import {matchPath, useLocation, useParams} from 'react-router-dom';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import FilterSheet from '@modules/app/components/FilterSheet';
-import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import PageLoadError from '@modules/app/components/PageLoadError';
 import {dialogSlotProps} from '@constants';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
@@ -28,7 +27,6 @@ import ErrorState from '@modules/app/components/ErrorState';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useStableCallback} from '@/hooks/useStableCallback';
 import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
-import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useDeleteReservation, useReservation, useUpdateReservation} from '@/hooks/reservations.hooks';
 import {useTablesByVenue} from '@/hooks/tables.hooks';
 import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
@@ -37,7 +35,6 @@ import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {eventBookingDefaults} from '@/utils/operations';
 import {PermissionAction} from '@/utils/permission';
 import type {Reservation, Event, ScheduleReservation} from '@/types/firestore';
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import EventSelector from '@modules/reservations/components/EventSelector';
@@ -80,9 +77,7 @@ function ReservationsPage(): React.JSX.Element {
         errorMessage,
         handleRefetch,
     } = useReservationsPage();
-    const handleMobileNavChange = useMobileNavHandler({onToggleDrawer: toggleDrawer});
 
-    const {isDrawerOpen} = useDrawer();
 
     // Append the active event to the dropdown options when it isn't already
     // present (e.g. it is past-dated and filtered out) so the prefilled value renders.
@@ -414,15 +409,6 @@ function ReservationsPage(): React.JSX.Element {
                         onDelete={canDeleteReservation ? setDeletingReservationId : undefined} />
                 </PageScrollArea>
             ) : null}
-
-            {/* Mobile bottom nav */}
-            {isMobile && (
-                <MobileBottomNav
-                    value='reservations'
-                    isMenuActive={isDrawerOpen}
-                    onChange={handleMobileNavChange}
-                />
-            )}
 
             {/* Detail modal */}
             <ReservationDetailModal

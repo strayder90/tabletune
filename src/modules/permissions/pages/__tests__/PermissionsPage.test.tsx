@@ -42,7 +42,6 @@ vi.mock('@/hooks/roles.hooks', () => ({
 
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissions: (...args: unknown[]) => mockUsePermissions(...args),
-    // The page shell renders the permission-filtered mobile bottom nav.
     usePermissionGate: () => mockPermissionGate(),
 }));
 
@@ -185,14 +184,6 @@ describe('PermissionsPage', () => {
             isLoading: false,
             isError: false,
         });
-    });
-
-    test('highlights no bottom bar tab, because Roles has none of its own', () => {
-        setMatchMedia(true);
-        renderPage();
-
-        expect(screen.getByRole('button', {name: 'Menu', hidden: true})).toBeInTheDocument();
-        expect(document.querySelector('.MuiBottomNavigationAction-root.Mui-selected')).toBeNull();
     });
 
     test('renders the title, stat cards and role cards', () => {
@@ -503,30 +494,6 @@ describe('PermissionsPage', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
 
         expect(screen.getByText('settings-target')).toBeInTheDocument();
-    });
-
-    test.each([
-        ['Menu', 'role-name-org-1:manager'], // menu toggles the drawer, stays on the roles tab
-        ['Overview', 'dashboard-target'],
-        ['Events', 'events-target'],
-        ['Reservations', 'reservations-target'],
-    ])('mobile bottom nav %s routes the app section', (label, expected) => {
-        setMatchMedia(true);
-        renderPage();
-
-        // The nav renders under a Paper with `display: {xs: 'block', sm: 'none'}` —
-        // at happy-dom's default 1024px viewport that resolves to display:none, so the
-        // buttons are excluded from the accessibility tree. `hidden: true` includes
-        // them (same outcome as TablesPage.test's getByText approach, but scoped to
-        // the nav buttons by role + name).
-        fireEvent.click(screen.getByRole('button', {name: new RegExp(`^${label}$`, 'i'), hidden: true}));
-
-        if (label === 'Menu') {
-            // The drawer toggle (mocked) leaves the page on the roles tab.
-            expect(screen.getByTestId(expected)).toBeInTheDocument();
-        } else {
-            expect(screen.getByText(expected)).toBeInTheDocument();
-        }
     });
 
     afterEach(() => {

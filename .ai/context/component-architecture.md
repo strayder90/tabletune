@@ -251,6 +251,7 @@ Use `fullWidth={{xs: true, sm: false}}` to make buttons full-width on mobile onl
 - **Use `<LoadingSpinner />`** (from `@appComponents/LoadingSpinner`) for ALL content/page-level loading states — this is the app-wide standard
   - It stands in the middle of the screen wherever it is rendered, so never wrap it to center it, and never build an own one
   - `inline` keeps it in the flow, for a part of a page such as a search result or the login under the logo. `label` names it
+  - It appears after 250 ms, so a short wait shows none, and loaders that follow each other look like one (`useLoaderEntrance`)
   - `DashboardLayout` shows it while the code of the next page loads. `BrowserRouter` has `useTransitions={false}`, or React
     would keep the old page on the screen until then
 - **Do NOT reintroduce `<Skeleton>` or skeleton table rows.** All skeleton loading patterns were removed in the loading-pattern unification

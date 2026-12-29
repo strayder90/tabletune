@@ -3,7 +3,7 @@ import {Box} from '@mui/material';
 
 import {NAV_CONTENT_HEIGHT_XS} from '@utils/layout/constants';
 
-function FloorPlanPageShell({children, footer}: {children: ReactNode; footer?: ReactNode}) {
+function FloorPlanPageShell({children}: {children: ReactNode}) {
     return (
         <Box sx={{
             display: 'flex', flexDirection: 'column',
@@ -18,7 +18,6 @@ function FloorPlanPageShell({children, footer}: {children: ReactNode; footer?: R
             }}>
                 {children}
             </Box>
-            {footer}
         </Box>
     );
 }

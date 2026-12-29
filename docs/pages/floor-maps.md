@@ -253,9 +253,9 @@ mobile — the hint banner directs users to desktop.
 
 ### Navigation
 
-- `NavigationDrawer` (local drawer state — page renders outside `DashboardLayout`)
-- `MobileBottomNav` on mobile: Overview → `/dashboard`, Events → `/operations/events`, Reservations →
-  `/operations/reservations`, Menu → toggles drawer
+- The page stands in a `DashboardLayout` of its own, outside `DashboardGuard`, because a new owner builds the first floor
+  before there is a venue. The menu and the bottom bar come from [that layout](navigation-drawer.md#context).
+- The floor editor has neither, because it needs the whole screen.
 
 ---
 
@@ -348,5 +348,5 @@ Login (/)
 | Hooks      | `src/hooks/users.hooks.ts` (`useUsersByOrganization`) | User display-name lookup                                                               |
 | Query keys | `src/hooks/queryKeys.ts` (`floorMapKeys`)             | Cache invalidation                                                                      |
 | Redux      | `src/redux/venue` slice                               | `selectedVenueId`, resolved through `useActiveVenue`                                  |
-| Navigation | `NavigationDrawer`, `MobileBottomNav`                          | Drawer + bottom nav for standalone page                          |
+| Navigation | `DashboardLayout`                                              | Drawer + bottom nav                                              |
 | Error      | `ErrorState` from `@modules/app/components`           | Page-level error state                                                                  |

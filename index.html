@@ -11,7 +11,6 @@
     <!-- Shown until the app has loaded. Looks like LoadingSpinner, with the colours of theme.ts. -->
     <style>
         #start {position: fixed; inset: 0; display: grid; place-items: center; background: #12161F}
-        #start.light {background: #F5F7FC}
         #start svg {animation: turn 1.4s linear infinite}
         @keyframes turn {to {transform: rotate(360deg)}}
     </style>
@@ -26,7 +25,7 @@
 <script>
     // The same key as in themeMode.ts. Without access to the storage the app is dark, and so is this.
     try {
-        if (localStorage.getItem('tabletune.theme') === 'light') document.getElementById('start').className = 'light';
+        if (localStorage.getItem('tabletune.theme') === 'light') document.getElementById('start').style.background = '#F5F7FC';
     } catch {}
 </script>
 

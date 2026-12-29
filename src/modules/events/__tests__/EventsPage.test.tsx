@@ -140,29 +140,6 @@ vi.mock('@modules/events/components/DeleteEventDialog', () => ({
     },
 }));
 
-// Mock MobileBottomNav to avoid complex dependencies
-vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
-    default: function MockMobileBottomNav(props: {
-        value: string;
-        // eslint-disable-next-line no-unused-vars
-        onChange: (section: string) => void;
-    }) {
-        return (
-            <div data-testid='mock-bottom-nav'>
-                <button data-testid='mock-overview-btn' onClick={() => props.onChange('overview')}>
-                    Overview
-                </button>
-                <button data-testid='mock-events-btn' onClick={() => props.onChange('events')}>
-                    Events
-                </button>
-                <button data-testid='mock-menu-btn' onClick={() => props.onChange('menu')}>
-                    Menu
-                </button>
-            </div>
-        );
-    },
-}));
-
 // Create a minimal Redux store with auth state
 function createStore(user: User | null = {uid: 'org-1', email: 'test@test.com', name: 'Test'}) {
     return configureStore({
@@ -338,12 +315,6 @@ describe('EventsPage', () => {
         renderEventsPage();
 
         expect(screen.queryByText('Add Event')).not.toBeInTheDocument();
-    });
-
-    test('renders mobile bottom navigation', () => {
-        renderEventsPage();
-
-        expect(screen.getByTestId('mock-bottom-nav')).toBeInTheDocument();
     });
 
     test('empty state shows contextual message on Upcoming tab', () => {
@@ -1041,19 +1012,6 @@ describe('EventsPage', () => {
         expect(screen.queryByTestId('mock-event-form-dialog')).not.toBeInTheDocument();
         expect(screen.getByRole('tab', {name: 'Upcoming'})).toHaveAttribute('aria-selected', 'true');
         expect(mockNavigate).not.toHaveBeenCalled();
-    });
-
-    test('given the mobile bottom navigation, when each section is chosen, then the corresponding handler runs', () => {
-        renderEventsPage();
-        mockNavigate.mockClear();
-
-        fireEvent.click(screen.getByTestId('mock-overview-btn'));
-        fireEvent.click(screen.getByTestId('mock-events-btn'));
-        fireEvent.click(screen.getByTestId('mock-menu-btn'));
-
-        expect(mockNavigate).toHaveBeenCalledTimes(1);
-        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
-        expect(screen.getByTestId('mock-bottom-nav')).toBeInTheDocument();
     });
 
     test('given a venue read failure, when the page renders, then the retryable error state exposes Go Back', () => {

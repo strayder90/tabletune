@@ -163,8 +163,8 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 
 - Support both themes. Use palette tokens from `utils/mui/theme.ts` and avoid hardcoded colours. Style with `sx`, or `styled()`
   in `styles/*.styles.ts` when reused. There is no SASS.
-- Build pages from `PageShell` + `PageHeader` + `PageScrollArea`, usually with `MobileBottomNav`. Reserve space for the
-  bottom nav once, through `PageScrollArea` or `MOBILE_NAV_LIFT`, never both.
+- Build pages from `PageShell` + `PageHeader` + `PageScrollArea`. `DashboardLayout` draws the bottom nav for all of them; a page
+  never does. Reserve space for it once, through `PageScrollArea` or `MOBILE_NAV_LIFT`, never both.
 - Mobile first: tables on larger screens, **cards on mobile**, touch targets ≥ 44px, no horizontal scroll from 320px.
   For the exact switch point (`sm` or `md`), match the neighbouring page.
 - Every data view handles loading, error with retry, empty and success. Page loading is the same header plus

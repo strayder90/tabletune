@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useReducer} from 'react';
-import {Link, useNavigate} from 'react-router-dom';
+import {Link} from 'react-router-dom';
 import {AlertTitle, Box, IconButton, Stack, Tooltip, Typography} from '@mui/material';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
@@ -17,12 +17,10 @@ import RestaurantDashboard from '@modules/dashboard/components/RestaurantDashboa
 import EventFloorPreview from '@modules/dashboard/components/EventFloorPreview';
 import LiveOperationsFeedHeader from '@modules/dashboard/components/LiveOperationsFeedHeader';
 import LiveStatusCard from '@modules/dashboard/components/LiveStatusCard';
-import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import RecentActivityCard from '@modules/dashboard/components/RecentActivityCard';
 import TrialEndingNotice from '@modules/dashboard/components/TrialEndingNotice';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
-import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {formatOperationsDate, getGreeting, getTodaysDayName} from '@modules/dashboard/utils/dashboardEvents';
 import {computeLiveStatusRows, DASHBOARD_TICK_MS} from '@modules/dashboard/utils/dashboardOverview';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -41,10 +39,8 @@ const DASHBOARD_COLUMNS_SX = {
 } as const;
 
 function Dashboard(): React.JSX.Element {
-    const navigate = useNavigate();
     const user = useAppSelector(selectUser);
     const {handleLogout, handleOpenEventFloor, isLoggingOut, logoutError} = useDashboardActions();
-    const {isDrawerOpen, toggleDrawer, closeDrawer} = useDrawer();
     const {can, hasCapability} = usePermissionGate();
     const {
         venueId,
@@ -350,25 +346,6 @@ function Dashboard(): React.JSX.Element {
                         </>
                     )}
                 </Stack>
-
-                {/* Mobile bottom navigation — hidden on tablet+ */}
-                <MobileBottomNav
-                    value='overview'
-                    isMenuActive={isDrawerOpen}
-                    onChange={(newValue) => {
-                        if (newValue === 'menu') {
-                            toggleDrawer();
-                        } else if (newValue === 'events') {
-                            closeDrawer();
-                            navigate('/operations/events');
-                        } else if (newValue === 'reservations') {
-                            closeDrawer();
-                            navigate('/operations/reservations');
-                        } else {
-                            closeDrawer();
-                        }
-                    }}
-                />
             </Stack>
         </DashboardRoot>
     );

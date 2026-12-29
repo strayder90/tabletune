@@ -42,43 +42,6 @@ vi.mock('react-router-dom', async () => {
     };
 });
 
-// Mock MobileBottomNav to avoid complex dependencies
-vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({
-    default: function MockMobileBottomNav(props: {
-        value: string;
-        onChange: (section: string) => void;
-    }) {
-        return (
-            <div data-testid='mock-bottom-nav'>
-                <button
-                    data-testid='mock-overview-btn'
-                    onClick={() => props.onChange('overview')}
-                >
-                    Overview
-                </button>
-                <button
-                    data-testid='mock-menu-btn'
-                    onClick={() => props.onChange('menu')}
-                >
-                    Menu
-                </button>
-                <button
-                    data-testid='mock-events-btn'
-                    onClick={() => props.onChange('events')}
-                >
-                    Events
-                </button>
-                <button
-                    data-testid='mock-reservations-btn'
-                    onClick={() => props.onChange('reservations')}
-                >
-                    Reservations
-                </button>
-            </div>
-        );
-    },
-}));
-
 // Mock ReservationFormDialog to avoid complex dependencies
 vi.mock('@modules/reservations/schedule/components/RestaurantBookingDialog', () => ({
     default: ({reservation, onClose}: {reservation?: {id: string}; onClose: () => void}) => (
@@ -377,17 +340,6 @@ describe('ReservationsPage', () => {
 
         fireEvent.click(retryButton);
         expect(handleRefetch).toHaveBeenCalledTimes(1);
-    });
-
-    test('renders mobile bottom navigation', () => {
-        mockUseReservationsPage.mockReturnValue({
-            ...defaultMockData,
-            isMobile: true,
-        });
-
-        renderReservationsPage();
-
-        expect(screen.getByTestId('mock-bottom-nav')).toBeInTheDocument();
     });
 
     test('renders event selector and stat cards when not loading', () => {
@@ -1306,38 +1258,6 @@ describe('ReservationsPage — interactions', () => {
         fireEvent.click(screen.getByText('Guest One'));
 
         expect(mockNavigate).toHaveBeenCalledWith(`/operations/reservations/${data.id}/details`);
-    });
-
-    test('mobile bottom nav overview navigates to dashboard', () => {
-        renderWithData('res-1', 'Guest One', {isMobile: true});
-
-        fireEvent.click(screen.getByTestId('mock-overview-btn'));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/dashboard');
-    });
-
-    test('mobile bottom nav events navigates to events page', () => {
-        renderWithData('res-1', 'Guest One', {isMobile: true});
-
-        fireEvent.click(screen.getByTestId('mock-events-btn'));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/events');
-    });
-
-    test('mobile bottom nav reservations navigates to reservations page', () => {
-        renderWithData('res-1', 'Guest One', {isMobile: true});
-
-        fireEvent.click(screen.getByTestId('mock-reservations-btn'));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/operations/reservations');
-    });
-
-    test('mobile bottom nav menu toggles drawer', () => {
-        renderWithData('res-1', 'Guest One', {isMobile: true});
-
-        fireEvent.click(screen.getByTestId('mock-menu-btn'));
-
-        expect(mockToggleDrawer).toHaveBeenCalledTimes(1);
     });
 
     test('empty event reservations shows no-reservations empty state', () => {

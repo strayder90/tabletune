@@ -2,7 +2,7 @@ import React from 'react';
 import {beforeAll, beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 import {BrowserRouter, useNavigate} from 'react-router-dom';
-import {ThemeProvider, theme} from '@utils/mui';
+import {ThemeProvider} from '@utils/mui';
 import {LoginForm} from '@modules/authorization/components/lazyLoginForm';
 import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
 import {selectIsAuthenticated, selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
@@ -60,7 +60,7 @@ function createMockForm(overrides?: Partial<{
 
     return {
         register: vi.fn(),
-        handleSubmit: vi.fn((fn: (data: Record<string, unknown>) => void) => {
+        handleSubmit: vi.fn((fn: (data: Record<string, unknown>) => Promise<void>) => {
             return (e?: {preventDefault: () => void}) => {
                 e?.preventDefault?.();
 
@@ -78,15 +78,15 @@ const defaultActions = {
     serverError: null,
 };
 
-function renderPage(): ReturnType<typeof render> {
-    return render(
-        <ThemeProvider>
-            <BrowserRouter>
-                <AuthorizationPage/>
-            </BrowserRouter>
-        </ThemeProvider>
-    );
-}
+const createPage = () => (
+    <ThemeProvider>
+        <BrowserRouter>
+            <AuthorizationPage/>
+        </BrowserRouter>
+    </ThemeProvider>
+);
+
+const renderPage = () => render(createPage());
 
 // useAppSelector receives selector functions — dispatch on identity so each
 // mocked selector module controls its own value. authInitialized defaults to
@@ -361,9 +361,10 @@ describe('AuthorizationPage', () => {
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     });
 
-    // Transition pin: first-run query failure → ErrorState → retry resolves with no
-    // venues → the redirect effect sends the user to /onboarding.
-    test('error to retry success transition: no venues navigates to /onboarding', () => {
+    test.each([
+        ['no venues', false, '/onboarding'],
+        ['venues', true, '/venues'],
+    ])('after a failed read, a retry that finds %s leads on', (_found, hasVenues, path) => {
         mockSelectors({isAuthenticated: true, authInitialized: true});
         mockUseOnboardingGate.mockReturnValue(
             gateDefaults({hasVenues: null, isError: true, error: new Error('query failed')})
@@ -374,39 +375,10 @@ describe('AuthorizationPage', () => {
         expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
         expect(mockNavigate).not.toHaveBeenCalled();
 
-        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false, isError: false}));
-        view.rerender(
-            <ThemeProvider>
-                <BrowserRouter>
-                    <AuthorizationPage/>
-                </BrowserRouter>
-            </ThemeProvider>
-        );
+        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues, isError: false}));
+        view.rerender(createPage());
 
-        expect(mockNavigate).toHaveBeenCalledWith('/onboarding', {replace: true});
-    });
-
-    // Transition pin: retry resolves with venues → navigates to /venues.
-    test('error to retry success transition: has venues navigates to /venues', () => {
-        mockSelectors({isAuthenticated: true, authInitialized: true});
-        mockUseOnboardingGate.mockReturnValue(
-            gateDefaults({hasVenues: null, isError: true, error: new Error('query failed')})
-        );
-
-        const view = renderPage();
-        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
-        expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
-
-        mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true, isError: false}));
-        view.rerender(
-            <ThemeProvider>
-                <BrowserRouter>
-                    <AuthorizationPage/>
-                </BrowserRouter>
-            </ThemeProvider>
-        );
-
-        expect(mockNavigate).toHaveBeenCalledWith('/venues', {replace: true});
+        expect(mockNavigate).toHaveBeenCalledWith(path, {replace: true});
     });
 
     // ── Org-assigned staff (manager / hostess / staff) ──
