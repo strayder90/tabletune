@@ -1,5 +1,7 @@
 # Table Tune — Documentation
 
+The [welcome wizard](pages/welcome.md) guides customers and staff through installation before login.
+
 > **New here? Start with the [Documentation Summary](docs-summary.md) for a concise product/architecture orientation.**
 
 ## What is Tabletune?
@@ -241,6 +243,7 @@ src/
 | Path | Page | Auth | Guard |
 |------|------|------|-------|
 | `/` | Login (`AuthorizationPage`) | No | None |
+| `/welcome` | Installation wizard (`WelcomePage`) | No | None |
 | `/venues` | Venues List | Yes | AuthorizationGuard → OnboardingGuard → PermissionGuard (`venues` READ) |
 | `/venues/add` | Venues List (create dialog) | Yes | … + `venues` CREATE |
 | `/venues/:venueId/edit` | Venues List (edit dialog) | Yes | … + `venues` UPDATE |
@@ -365,6 +368,7 @@ npm run typecheck:prod # tsc --noEmit
 |------------------|-----------------------------------|
 | Testing Strategy | [Testing](pages/testing.md)       |
 | Deployment       | [Deployment](pages/deployment.md) |
+| Performance      | [Performance](performance/overview.md) |
 
 ## Security
 

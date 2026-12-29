@@ -1,5 +1,14 @@
 type Browser = Pick<Navigator, 'userAgent' | 'maxTouchPoints'>;
 
+/** Installation hints only. Browser names inside embedded views are not reliable. */
+export function installationDevice({userAgent, maxTouchPoints}: Browser) {
+    const ios = /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+    const android = /Android/.test(userAgent);
+    const embedded = /FBAN|FBAV|Instagram|Gmail|GSA\/|Outlook|; wv\)|\bwv\b/i.test(userAgent);
+
+    return {ios, mobile: ios || android, embedded, browser: ios ? 'Safari' : android ? 'Chrome' : 'your browser'};
+}
+
 function describeSystem({userAgent, maxTouchPoints}: Browser): string {
     if (/iPhone|iPod/.test(userAgent)) return 'iPhone';
 

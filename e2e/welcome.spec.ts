@@ -1,0 +1,57 @@
+import {test, expect} from './restaurant';
+
+for (const width of [320, 390, 1280]) {
+    test.describe('welcome viewport ' + width, () => {
+    test.use({
+        viewport: {width, height: 900},
+        ...(width < 600 ? {userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'} : {}),
+    });
+    test('public welcome completes without a login at ' + width + 'px', async ({page}) => {
+        await page.goto('/welcome');
+        await expect(page.getByRole('heading', {name: 'Welcome to Table Tune'})).toBeVisible();
+        await expect(page.getByRole('link', {name: 'Need help? Write to us'})).toHaveAttribute('href', /^mailto:/);
+        await page.screenshot({path: test.info().outputPath('welcome-' + width + '.png')});
+        await page.getByRole('button', {name: 'Get started'}).click();
+        await expect(page.getByRole('button', {name: 'I have added it'})).toBeVisible();
+        await expect(page.getByRole('link', {name: 'Need help? Write to us'})).toBeInViewport();
+        await page.screenshot({path: test.info().outputPath('install-' + width + '.png')});
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+        await page.getByRole('button', {name: 'I have added it'}).click();
+        await expect(page.getByRole('heading', {name: 'You are ready'})).toBeVisible();
+        await page.screenshot({path: test.info().outputPath('ready-' + width + '.png')});
+        await page.getByRole('link', {name: 'Log in here instead'}).click();
+        await expect(page.getByRole('textbox', {name: 'Email Address'})).toBeVisible();
+        await expect(page).toHaveURL('/');
+    });
+    });
+}
+
+test.describe('welcome from an email app', () => {
+    test.use({userAgent: 'Mozilla/5.0 Android Gmail', viewport: {width: 390, height: 844}});
+
+    test('copies the page link and keeps the ordinary install steps available', async ({page, context}) => {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+        await page.goto('/welcome');
+        await page.getByRole('button', {name: 'Get started'}).click();
+        await expect(page.getByText(/Open this page in Chrome/)).toBeVisible();
+        await page.getByRole('button', {name: 'Copy page link'}).click();
+        await expect(page.getByRole('button', {name: 'Copied'})).toBeVisible();
+        expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(page.url());
+        await page.getByRole('button', {name: 'I have added it'}).click();
+        await expect(page.getByRole('heading', {name: 'You are ready'})).toBeVisible();
+    });
+});
+
+test('a saved browser installation prompt can complete the welcome flow', async ({page}) => {
+    await page.addInitScript(() => {
+        window.addEventListener('load', () => window.dispatchEvent(Object.assign(new Event('beforeinstallprompt', {cancelable: true}), {
+            prompt: () => Promise.resolve(),
+            userChoice: Promise.resolve({outcome: 'accepted'}),
+        })));
+    });
+    await page.goto('/welcome');
+    await page.getByRole('button', {name: 'Get started'}).click();
+    await expect(page.getByText('Your browser asks once. Confirm with “Install”.')).toBeVisible();
+    await page.getByRole('button', {name: 'Install Table Tune'}).click();
+    await expect(page.getByRole('heading', {name: 'You are ready'})).toBeVisible();
+});

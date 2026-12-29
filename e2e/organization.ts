@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 
 import {getApps, initializeApp} from 'firebase-admin/app';
 import {getAuth} from 'firebase-admin/auth';
-import {getFirestore, Timestamp, type DocumentData, type Query} from 'firebase-admin/firestore';
+import {getFirestore, Timestamp, type DocumentData, type DocumentReference, type Query} from 'firebase-admin/firestore';
 
 import type {CrudPermissionMap, CapabilityMap, EventStatus, PlanId, ReservationStatus, RoleKind} from '@/types/firestore';
 import {DEFAULT_ROLE_KIND_LABELS, DEFAULT_ROLE_KINDS, DEFAULT_ROLE_MASK_BY_KIND, defaultRoleDocId} from '@modules/permissions/constants/roleCatalog';
@@ -25,6 +25,16 @@ for (const name of ['FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST']) {
 const app = getApps()[0] ?? initializeApp({projectId: PROJECT});
 const auth = getAuth(app);
 const db = getFirestore(app);
+
+/** Not with a `bulkWriter()`: that one throws when the clock of the computer is set back, which WSL does all the time. */
+async function deleteAll(refs: DocumentReference[]): Promise<void> {
+    for (let from = 0; from < refs.length; from += 400) {
+        const batch = db.batch();
+
+        for (const ref of refs.slice(from, from + 400)) batch.delete(ref);
+        await batch.commit();
+    }
+}
 
 type OrganizationCollection = 'events' | 'floorMaps' | 'guestProfiles' | 'reservations' | 'roles' | 'users' | 'venues';
 
@@ -243,11 +253,9 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
             const found = await Promise.all([tables(), ...collections.map(async (collection) => (await scoped(collection).get()).docs)]);
             const members = (await scoped('users').get()).docs.map((doc) => doc.id);
             const venues = (await scoped('venues').get()).docs;
-            const writer = db.bulkWriter();
 
-            for (const doc of [...found.flat(), ...venues]) void writer.delete(doc.ref);
-            for (const collection of ['organizations', 'payments']) void writer.delete(db.doc(`${collection}/${organizationId}`));
-            await writer.close();
+            await deleteAll([...[...found.flat(), ...venues].map((doc) => doc.ref),
+                ...['organizations', 'payments'].map((collection) => db.doc(`${collection}/${organizationId}`))]);
             await auth.deleteUsers([...new Set([...accounts, ...members])]);
         },
     };
@@ -333,12 +341,9 @@ export async function openAdmin(): Promise<Admin> {
             const customers = (await db.collection('organizations').where('createdBy', '==', id).get()).docs;
             const theirs = await Promise.all(customers.flatMap((customer) => ['users', 'roles', 'venues'].map(async (collection) =>
                 (await db.collection(collection).where('organizationId', '==', customer.id).get()).docs)));
-            const writer = db.bulkWriter();
 
-            for (const doc of [...customers, ...theirs.flat()]) void writer.delete(doc.ref);
-            for (const requestId of requests) void writer.delete(db.doc(`registrationRequests/${requestId}`));
-            void writer.delete(db.doc(`users/${id}`));
-            await writer.close();
+            await deleteAll([...[...customers, ...theirs.flat()].map((doc) => doc.ref),
+                ...requests.map((requestId) => db.doc(`registrationRequests/${requestId}`)), db.doc(`users/${id}`)]);
             await auth.deleteUsers([...accounts, ...customers.map((customer) => customer.id)]);
         },
     };

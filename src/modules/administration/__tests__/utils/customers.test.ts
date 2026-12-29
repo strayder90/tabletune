@@ -39,7 +39,7 @@ test('an owner with a broken profile does not break the search for everybody', (
 
 describe('getCustomerActions', () => {
     test.each([
-        ['an owner who never logged in', {trialStartedAt: null}, ['delete', 'sendPasswordEmail', 'pause', 'extend', 'activate']],
+        ['an owner who never logged in', {trialStartedAt: null}, ['delete', 'sendPasswordEmail', 'welcome', 'pause', 'extend', 'activate']],
         ['a trial', {}, ['delete', 'pause', 'extend', 'activate']],
         ['a customer with a plan', {status: 'active' as const, plan: 'pro' as const}, ['delete', 'pause', 'activate', 'recordPayment']],
         ['a paused customer', {pausedAt: daysAgo(1)}, ['delete', 'resume', 'activate']],

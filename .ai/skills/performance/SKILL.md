@@ -1,0 +1,63 @@
+---
+name: performance
+description: Measuring and improving the speed of Table Tune. Use when something is slow, before and after an optimization, when adding a page, list, query or listener that grows with the data, or when a speed limit or benchmark changes.
+---
+
+# Performance
+
+The limits and what may be claimed are in `.ai/rules/performance-rules.md`. How the numbers come about is in
+`docs/performance/methodology.md`, what is slow now in `docs/performance/baseline.md`, and what to do about it, in order, in
+`docs/performance/optimization-roadmap.md`.
+
+## Improve something
+
+1. **Find its row** in `docs/performance/baseline.md`. If there is none, add the benchmark first and measure the old code.
+2. **Explain the time** before changing anything. The second table of each report says where it goes:
+
+| The number that stands out | Usual cause |
+|---|---|
+| Documents read, reads | One read per item, a whole collection for one page, no `limit` |
+| Documents from listeners | Everything arrives twice: `useLiveQuery` reads once and subscribes as well |
+| React ms, elements | A long list drawn in full, a context or store that redraws everything |
+| Longest task, blocking ms | Work over all data at once: sorting, grouping, dates, JSON |
+| Downloaded KiB, requests | Code or fonts that this page does not need |
+| None of them | Requests that wait for each other. Look at the order in the trace, not at the size |
+
+3. **Change one thing.** Measure the same command with the same size again.
+4. **Compare** the middle value and the slowest one with the baseline. A change below 20% or 35 ms is noise.
+5. **Prove that it still works:** the affected tests, and the browser tests of the flow.
+6. **Write it down** in `docs/performance/progress.md`: before, after, cause, change, and what is still over its limit.
+
+## Commands
+
+They run in a container with emulators of its own. The demo data and live Firebase are out of reach.
+
+```bash
+npm run perf:desktop      # pages and actions at S and L; perf:mobile is the same on a slowed-down phone
+npm run perf:firestore    # database queries, and Administration with up to 2,000 customers
+npm run perf:load         # two browsers, and many people who book at once
+npm run perf:scale        # a team of 80, and one organization among 2,000 complete ones
+npm run perf:bundle       # size of the download
+npm run perf:verify       # everything, shorter; fails while a limit is missed or something became slower
+npm run perf:baseline     # everything at S, M, L and XL; more than an hour
+npm run perf:report       # shows the last report again
+```
+
+While you work on one thing, make it smaller: `PERF_SIZES=L PERF_SAMPLES=5 npm run perf:desktop`. Use 20 samples for a number
+you report. **Run nothing else meanwhile**: two runs at once slow each other down, and so does a test suite.
+
+A new baseline is a decision, not a step: only after an agreed phase, from a complete `perf:baseline`, with
+`npm run perf:report -- --save`.
+
+## Add a benchmark
+
+- A page or an action: `performance/pages.spec.ts`. A query: `performance/queries.load.ts`. Something that several people do:
+  `performance/contention.load.ts` or `performance/live.spec.ts`.
+- `watch.open(name, url, sights)` measures a page, `watch.act(name, metric, action, sights)` something a person does.
+- `sights` is what has to be **on the screen** at the end. Name data, not the frame: a guest, a drawn table, a number. Never
+  only a heading, and add `settled` so that no spinner is left.
+- An action has to change something: a sight that is already there is reported as an error.
+- Never use `waitFor`, `expect(…).toBeVisible()` or `waitForTimeout` for a time you report. They look at growing intervals,
+  so 306 ms becomes 804 ms.
+- Another browser page needs `stopListeningBeforeLeaving(page)`, or every later write gets slower. The stopwatch does that for its own page.
+- Try it with `PERF_SAMPLES=2` on both desktop and mobile. Phones show cards, and tables on desktop.

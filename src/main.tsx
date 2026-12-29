@@ -14,6 +14,7 @@ import {QueryProvider} from '@utils/react-query/QueryProvider';
 import {persistor, store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
 import {lockPageZoom, zoomsIntoFields} from '@utils/pageZoom';
+import {listenForInstallation} from '@utils/installation';
 
 import App from './App';
 import '@assets/css/reset.css';
@@ -29,6 +30,8 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
         });
     });
 }
+
+listenForInstallation();
 
 if (zoomsIntoFields()) lockPageZoom();
 

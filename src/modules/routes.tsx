@@ -18,6 +18,7 @@ import {PermissionAction} from '@/utils/permission';
 
 // Each page is loaded when it is first opened, so signing in doesn't wait for the whole app.
 const AccountSettingsPage = lazy(() => import('@modules/settings/pages/AccountSettingsPage'));
+const WelcomePage = lazy(() => import('@modules/authorization/pages/WelcomePage'));
 const AdministrationPage = lazy(() => import('@modules/administration/pages/AdministrationPage'));
 const AnalyticsPage = lazy(() => import('@modules/analytics/pages/AnalyticsPage'));
 const AssignTablePage = lazy(() => import('@modules/reservations/pages/AssignTablePage'));
@@ -60,10 +61,12 @@ const {READ, CREATE, UPDATE} = PermissionAction;
  * escape with "Go to dashboard" / the drawer.
  */
 export const RoutesConfig: RouteObject[] = [
+    {path: '/welcome', element: <WelcomePage/>},
     {
         path: '/',
         element: <AuthorizationLayout/>,
         children: [
+
             {
                 index: true,
                 element: <AuthorizationPage/>,

@@ -79,7 +79,7 @@ export function getCustomerActions({access, owner, organization, paymentStatus}:
 
     return [
         'delete',
-        ...(owner && hasNeverLoggedIn ? ['sendPasswordEmail' as const] : []),
+        ...(owner && hasNeverLoggedIn ? ['sendPasswordEmail' as const, 'welcome' as const] : []),
         access === 'paused' ? 'resume' : 'pause',
         ...(access === 'trial' || access === 'ended' ? ['extend' as const] : []),
         'activate',
