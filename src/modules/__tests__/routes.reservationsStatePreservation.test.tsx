@@ -126,7 +126,7 @@ vi.mock('@modules/settings/pages/GeneralSettingsPage', () => ({
 // remount on list↔details is observable) and keeps typed, page-local state.
 vi.mock('@modules/reservations/pages/ReservationsPage', async () => {
     const ReactModule = await vi.importActual<typeof import('react')>('react');
-    const {useEffect, useState} = ReactModule;
+    const {useLayoutEffect, useState} = ReactModule;
     const router = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
     const {useLocation, useNavigate} = router;
 
@@ -136,7 +136,8 @@ vi.mock('@modules/reservations/pages/ReservationsPage', async () => {
             const navigate = useNavigate();
             const [value, setValue] = useState('');
 
-            useEffect(() => {
+            // Counts together with the first drawing. `useEffect` may still wait when `findBy…` has already found the page.
+            useLayoutEffect(() => {
                 mountTracker.count += 1;
             }, []);
 
