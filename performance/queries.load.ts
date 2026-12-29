@@ -1,13 +1,13 @@
 import {expect, test, vi} from 'vitest';
 
 import {getEventsByVenue} from '@/services/events';
-import {getGuestsByIds, getGuestsByOrganization} from '@/services/guests';
+import {getGuestsByIds} from '@/services/guests';
 import {getReservationsByVenue, getScheduleReservations} from '@/services/reservations';
 import {getTablesByFloorMap} from '@/services/tables';
 import {getUsersByOrganization} from '@/services/users';
 
 import {connect} from './clients';
-import {seed, sizes, type Size} from './fixtures';
+import {seed, type Size} from './fixtures';
 import {record} from './record';
 
 vi.mock('@/firebase/firebase', async () => (await import('./clients')).firebaseOfCurrentPerson);
@@ -29,15 +29,12 @@ test('what the pages ask the database, ' + size, async () => {
         'users': () => getUsersByOrganization(org),
         '5 guests by id': () => getGuestsByIds(org, guestIds(5)),
         '30 guests by id': () => getGuestsByIds(org, guestIds(30)),
-        'whole guest book': () => getGuestsByOrganization(org),
     };
 
     try {
         for (const [name, read] of Object.entries(reads)) {
-            const isLarge = name === 'whole guest book' && sizes[size].guests > 5_000;
-
             // The first read also opens the connection.
-            for (let i = 0; i <= (isLarge ? 3 : samples); i++) {
+            for (let i = 0; i <= samples; i++) {
                 const start = performance.now();
 
                 try {

@@ -18,8 +18,10 @@ vi.mock('@/services/venues', () => ({getVenue: mocks.getVenue}));
 vi.mock('@/services/organizations', () => ({
     getOrganization: mocks.getOrganization,
     startTrial: mocks.startTrial,
-    watchOrganization: () => (onValue: (value: Organization) => void) => {
+    // Without a listener at first, so that the plain read answers. What a test reports still arrives.
+    watchOrganization: () => (onValue: (value: Organization) => void, onRefused: () => void) => {
         mocks.report.mockImplementation(onValue);
+        onRefused();
 
         return () => undefined;
     },

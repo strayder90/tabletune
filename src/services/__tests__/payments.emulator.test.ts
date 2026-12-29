@@ -34,10 +34,11 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('the payments of a custome
         await recordPayment(retro, first);
         await recordPayment(retro, second);
         await recordPayment(retro, second);
-        await expect(getPayments()).resolves.toMatchObject([{id: 'retro', organizationName: 'Retro Group', entries: [first, second]}]);
+        await expect(getPayments('retro')).resolves.toMatchObject({id: 'retro', organizationName: 'Retro Group', entries: [first, second]});
+        await expect(getPayments('never-paid')).resolves.toMatchObject({id: 'never-paid', entries: []});
 
         await removePayment('retro', 'first');
-        const [{entries}] = await getPayments();
+        const {entries} = await getPayments('retro');
 
         expect(entries).toEqual([second]);
     });

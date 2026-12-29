@@ -6,18 +6,18 @@ description: Measuring and improving the speed of Table Tune. Use when something
 # Performance
 
 The limits and what may be claimed are in `.ai/rules/performance-rules.md`. How the numbers come about is in
-`docs/performance/methodology.md`, what is slow now in `docs/performance/baseline.md`, and what to do about it, in order, in
+`docs/performance/methodology.md`, what is slow now in `docs/performance/phase-2-results.md`, and what to do about it, in order, in
 `docs/performance/optimization-roadmap.md`.
 
 ## Improve something
 
-1. **Find its row** in `docs/performance/baseline.md`. If there is none, add the benchmark first and measure the old code.
+1. **Find its row** in `performance/baseline.md`, the report of the last finished phase. If there is none, add the benchmark first and measure the old code.
 2. **Explain the time** before changing anything. The second table of each report says where it goes:
 
 | The number that stands out | Usual cause |
 |---|---|
 | Documents read, reads | One read per item, a whole collection for one page, no `limit` |
-| Documents from listeners | Everything arrives twice: `useLiveQuery` reads once and subscribes as well |
+| Documents from listeners | A list that nobody looks at, or a period that is too long. `useLiveQuery` takes the first answer from its listener, so the same documents under "read" mean that listening was refused |
 | React ms, elements | A long list drawn in full, a context or store that redraws everything |
 | Longest task, blocking ms | Work over all data at once: sorting, grouping, dates, JSON |
 | Downloaded KiB, requests | Code or fonts that this page does not need |

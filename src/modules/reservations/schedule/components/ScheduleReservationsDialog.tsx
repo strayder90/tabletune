@@ -11,13 +11,13 @@ import ScheduleReservationRow from '@modules/reservations/schedule/components/Sc
 import {getGuestSearchMatches} from '@modules/reservations/schedule/utils/scheduleData';
 import {buildScheduleRows} from '@modules/reservations/schedule/utils/scheduleRows';
 import type {ScheduleTable} from '@modules/reservations/schedule/types';
-import type {GuestProfile, ScheduleReservation} from '@/types/firestore';
+import type {BookingGuest, ScheduleReservation} from '@/types/firestore';
 
 interface ScheduleReservationsDialogProps {
     dateLabel: string;
     /** Every reservation of the day. */
     reservations: ScheduleReservation[];
-    guests: GuestProfile[];
+    guests: BookingGuest[];
     tables: ScheduleTable[];
     timeZone: string;
     /** Opens a reservation; without it the rows are only for reading. */

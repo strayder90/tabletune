@@ -37,7 +37,7 @@ const mockUseReservationsByEvent = vi.hoisted(() => vi.fn());
 const mockUseServiceReservations = vi.hoisted(() => vi.fn());
 const mockEventStart = vi.hoisted(() => ({value: ''}));
 const mockUpdateServiceReservationMutateAsync = vi.hoisted(() => vi.fn());
-const mockUseBookingGuests = vi.hoisted(() => vi.fn());
+const mockUseGuestProfiles = vi.hoisted(() => vi.fn());
 
 vi.mock('@/redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
@@ -57,7 +57,7 @@ vi.mock('@/hooks/guests.hooks', () => ({
     useFindOrCreateGuest: (...args: unknown[]) => mockUseFindOrCreateGuest(...args),
     useGuest: (...args: unknown[]) => mockUseGuest(...args),
     useUpdateGuest: (...args: unknown[]) => mockUseUpdateGuest(...args),
-    useBookingGuests: (...args: unknown[]) => mockUseBookingGuests(...args),
+    useGuestProfiles: (...args: unknown[]) => mockUseGuestProfiles(...args),
 }));
 
 vi.mock('@/hooks/users.hooks', () => ({
@@ -276,7 +276,7 @@ describe('ReservationFormDialog', () => {
         mockUseReservationsByEvent.mockReturnValue({data: []});
         mockUseServiceReservations.mockReturnValue({data: []});
         mockEventStart.value = '2026-06-01T19:00:00';
-        mockUseBookingGuests.mockReturnValue({data: [guestProfile]});
+        mockUseGuestProfiles.mockReturnValue({data: [guestProfile]});
         mockUseUsersByOrganization.mockReturnValue({data: venueUsers});
         mockUseUser.mockReturnValue({data: null});
         mockUseVenue.mockReturnValue({data: {id: 'venue-001', ownerId: 'owner-001'}});
@@ -593,6 +593,7 @@ describe('ReservationFormDialog', () => {
         });
         expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
             guestId: 'guest-001',
+            editedBookingId: 'res-001',
             data: {firstName: 'Grace'},
         });
 
@@ -728,6 +729,7 @@ describe('ReservationFormDialog', () => {
 
         expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
             guestId: 'guest-001',
+            editedBookingId: 'res-001',
             data: {firstName: 'Grace'},
         });
         expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
@@ -747,9 +749,12 @@ describe('ReservationFormDialog', () => {
 
         expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
             guestId: 'guest-001',
+            editedBookingId: 'res-001',
             data: {lastName: 'Byron', phoneNumber: '+1-555-0199'},
         });
-        expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        expect(mockUpdateReservationMutateAsync).toHaveBeenCalledExactlyOnceWith(
+            expect.objectContaining({data: expect.objectContaining({guestName: {firstName: 'Ada', lastName: 'Byron'}})})
+        );
     });
 
     test('edit mode clearing the phone number writes null to the guest profile', async () => {
@@ -764,6 +769,7 @@ describe('ReservationFormDialog', () => {
 
         expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
             guestId: 'guest-001',
+            editedBookingId: 'res-001',
             data: {phoneNumber: null},
         });
     });
@@ -1445,6 +1451,7 @@ describe('ReservationFormDialog', () => {
         });
         expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
             guestId: 'guest-001',
+            editedBookingId: 'res-001',
             data: {email: 'grace@example.com'},
         });
         expect(mockUpdateReservationMutateAsync).toHaveBeenCalledTimes(1);
@@ -1462,6 +1469,7 @@ describe('ReservationFormDialog', () => {
         });
         expect(mockUpdateGuestMutateAsync).toHaveBeenCalledWith({
             guestId: 'guest-001',
+            editedBookingId: 'res-001',
             data: {email: ''},
         });
     });
@@ -2113,6 +2121,7 @@ describe('ReservationFormDialog', () => {
                 venueId: 'venue-001',
                 eventId: 'event-later',
                 guestId: 'guest-001',
+                guestName: {firstName: 'Ada', lastName: 'Lovelace'},
                 status: 'waiting',
                 guestsCount: 1,
                 notes: '',

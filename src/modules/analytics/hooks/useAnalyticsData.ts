@@ -2,11 +2,12 @@ import {useCallback, useMemo} from 'react';
 
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
-import {useGuestsByOrganization} from '@/hooks/guests.hooks';
+import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useReservationsByVenue} from '@/hooks/reservations.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import type {FirestoreServiceError} from '@/services/errors';
-import {buildAnalyticsViewModel} from '@modules/analytics/utils/analyticsAggregations';
+import {buildAnalyticsViewModel, selectReservations} from '@modules/analytics/utils/analyticsAggregations';
+import {selectTopGuestBookings} from '@modules/analytics/utils/analyticsGuestAggregations';
 import type {
     AnalyticsDateRange,
     AnalyticsEventOption,
@@ -54,7 +55,11 @@ export function useAnalyticsData(
     const reservationsQuery = useReservationsByVenue(venueId, organizationId, range);
     const eventsQuery = useEventsByVenue(venueId, organizationId);
     const usersQuery = useUsersByOrganization(organizationId);
-    const guestsQuery = useGuestsByOrganization(organizationId);
+    const topGuestBookings = useMemo(
+        () => reservationsQuery.data && range ? selectTopGuestBookings(selectReservations(reservationsQuery.data, range, filters.eventId)) : undefined,
+        [reservationsQuery.data, range, filters.eventId]
+    );
+    const guestsQuery = useBookingGuests(organizationId, topGuestBookings);
 
     const isLoading = venue.isLoading || (canLoad && (
         reservationsQuery.isLoading || eventsQuery.isLoading || usersQuery.isLoading || guestsQuery.isLoading

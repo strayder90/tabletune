@@ -24,7 +24,7 @@ vi.mock('@/hooks/tables.hooks', () => ({
         {id: 'other', floorMapId: 'terrace', label: 'T9', capacity: 4}], isError: mocks.failed.includes('tables')}),
 }));
 vi.mock('@/hooks/guests.hooks', () => ({
-    useBookingGuests: () => ({data: [], isLoading: mocks.guestLoading, isError: mocks.guestError}),
+    useGuestProfiles: () => ({data: [], isLoading: mocks.guestLoading, isError: mocks.guestError}),
 }));
 vi.mock('@/hooks/users.hooks', () => ({
     useUsersByOrganization: () => ({data: mocks.staff, isError: !mocks.staff}),

@@ -4,7 +4,9 @@ import {daysAgo, makeOrganization, makeOwner, makePayment} from '@modules/admini
 import {filterCustomers, getCustomerActions, getPlanRequests, toCustomers} from '@modules/administration/utils/customers';
 import type {Organization} from '@/types/firestore';
 
-const customer = (changes: Partial<Organization>, owners = [makeOwner('Retro', 'Mila')]) => toCustomers([makeOrganization('Retro', changes)], owners, [])[0]!;
+const customer = (changes: Partial<Organization>, owners = [makeOwner('Retro', 'Mila')]) => toCustomers(
+    [makeOrganization('Retro', changes)], owners, [{id: 'Retro', organizationName: 'Retro', entries: []}]
+)[0]!;
 
 describe('toCustomers', () => {
     test.each([
@@ -22,6 +24,13 @@ describe('toCustomers', () => {
     test('shows the plan somebody waits for instead of the one they have', () => {
         expect(customer({plan: 'basic', requestedPlan: 'pro'}).planLabel).toBe('Pro requested');
         expect(customer({plan: 'basic'}).planLabel).toBe('Basic');
+    });
+
+    test('says nothing about payments that are not loaded, which is not the same as none', () => {
+        const paying = makeOrganization('Retro', {status: 'active', plan: 'pro'});
+
+        expect(toCustomers([paying], [], [])[0]).toMatchObject({payments: undefined, paymentStatus: null});
+        expect(customer({status: 'active', plan: 'pro'})).toMatchObject({payments: [], paymentStatus: 'pending'});
     });
 
     test('still shows an organization whose owner cannot be found', () => {

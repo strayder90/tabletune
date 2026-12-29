@@ -56,26 +56,6 @@ describe('buildReservationDisplayData', () => {
         expect(result.guestName).toBe('Jane Smith');
     });
 
-    test('derives guestPhone from the canonical phoneNumber field', () => {
-        const reservation = createMockReservation({guestId: 'guest-1'});
-        const guest = createGuestProfile({phoneNumber: '+447700900000'});
-        const guestLookup = new Map<string, GuestProfile>([['guest-1', guest]]);
-
-        const result = buildReservationDisplayData(reservation, guestLookup, new Map());
-
-        expect(result.guestPhone).toBe('+447700900000');
-    });
-
-    test('derives an em dash when the guest phone number is null', () => {
-        const reservation = createMockReservation({guestId: 'guest-1'});
-        const guest = createGuestProfile({phoneNumber: null});
-        const guestLookup = new Map<string, GuestProfile>([['guest-1', guest]]);
-
-        const result = buildReservationDisplayData(reservation, guestLookup, new Map());
-
-        expect(result.guestPhone).toBe('—');
-    });
-
     test('returns "Unknown" when guest not in lookup', () => {
         const reservation = createMockReservation({guestId: 'guest-999'});
         const guestLookup = new Map<string, GuestProfile>();
@@ -171,17 +151,6 @@ describe('buildReservationDisplayData', () => {
         const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
 
         expect(result.tableLabel).toBe('—');
-    });
-
-    test('handles empty guest tags', () => {
-        const reservation = createMockReservation({notes: ''});
-        const guest = createGuestProfile({tags: []});
-        const guestLookup = new Map<string, GuestProfile>([['guest-1', guest]]);
-        const userLookup = new Map<string, string>();
-
-        const result = buildReservationDisplayData(reservation, guestLookup, userLookup);
-
-        expect(result.guestTags).toEqual([]);
     });
 
     test('formats ISO date-only reservation date via shared formatter', () => {

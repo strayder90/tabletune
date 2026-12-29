@@ -3,13 +3,13 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {
     getGuest,
     getGuestsByIds,
-    getGuestsByOrganization,
     getGuestByPhone,
     createGuest,
     findOrCreateGuest,
     updateGuest,
     deleteGuest,
 } from '@/services/guests';
+import {renameGuestOnBookings} from '@/services/reservations';
 import {FirestoreServiceError} from '@/services/errors';
 import type {GuestTag} from '@/types/firestore';
 import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
@@ -54,6 +54,8 @@ vi.mock('firebase/firestore', () => ({
     serverTimestamp: firestoreModuleMocks.serverTimestampMock,
     writeBatch: firestoreModuleMocks.writeBatchMock,
 }));
+
+vi.mock('@/services/reservations', () => ({renameGuestOnBookings: vi.fn()}));
 
 vi.mock('@/firebase/firebase', () => ({
     db: firebaseInstanceMocks.dbMock,
@@ -137,60 +139,6 @@ describe('guests service', () => {
             });
 
             await expect(getGuest(guestId)).rejects.toThrow(FirestoreServiceError);
-        });
-    });
-
-    describe('getGuestsByOrganization', () => {
-        test('returns guests for the organization', async () => {
-            const guests = [
-                {id: 'g1', firstName: 'John', lastName: 'Doe', phoneNumber: '+111', organizationId: orgId},
-                {id: 'g2', firstName: 'Jane', lastName: 'Smith', phoneNumber: '+222', organizationId: orgId},
-            ];
-
-            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
-            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
-            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
-            firestoreModuleMocks.getDocsMock.mockResolvedValue({
-                docs: guests.map((g) => ({
-                    id: g.id,
-                    data: () => ({
-                        firstName: g.firstName,
-                        lastName: g.lastName,
-                        phoneNumber: g.phoneNumber,
-                        organizationId: g.organizationId,
-                    }),
-                })),
-            });
-
-            const result = await getGuestsByOrganization(orgId);
-
-            expect(result).toHaveLength(2);
-            expect(result[0].id).toBe('g1');
-            expect(result[1].id).toBe('g2');
-            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', orgId);
-        });
-
-        test('returns empty array when no guests exist', async () => {
-            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
-            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
-            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
-            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
-
-            const result = await getGuestsByOrganization(orgId);
-
-            expect(result).toEqual([]);
-        });
-
-        test('throws FirestoreServiceError on SDK error', async () => {
-            firestoreModuleMocks.collectionMock.mockReturnValue({kind: 'collection'});
-            firestoreModuleMocks.whereMock.mockReturnValue({kind: 'where-constraint'});
-            firestoreModuleMocks.queryMock.mockReturnValue({kind: 'query'});
-            firestoreModuleMocks.getDocsMock.mockRejectedValue({
-                code: 'firestore/unavailable',
-                message: 'Service unavailable.',
-            });
-
-            await expect(getGuestsByOrganization(orgId)).rejects.toThrow(FirestoreServiceError);
         });
     });
 
@@ -643,6 +591,28 @@ describe('guests service', () => {
                 firstName: 'Updated Name',
                 updatedAt: timestampToken,
             });
+        });
+
+        test('copies a new name to the other bookings, and saves the guest even when that fails', async () => {
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+            firestoreModuleMocks.getDocMock.mockResolvedValue({
+                exists: () => true, id: guestId, data: () => ({organizationId: orgId, firstName: 'Ana', lastName: 'Kos'}),
+            });
+            vi.mocked(renameGuestOnBookings).mockRejectedValue(new Error('offline'));
+
+            await expect(updateGuest(guestId, {firstName: 'Ana'}, 'edited')).resolves.toBeUndefined();
+
+            await vi.waitFor(() => expect(renameGuestOnBookings)
+                .toHaveBeenCalledExactlyOnceWith(guestId, orgId, {firstName: 'Ana', lastName: 'Kos'}, 'edited'));
+        });
+
+        test('leaves the bookings alone when only the phone number changes', async () => {
+            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+            await updateGuest(guestId, {phoneNumber: '123'});
+
+            expect(firestoreModuleMocks.getDocMock).not.toHaveBeenCalled();
+            expect(renameGuestOnBookings).not.toHaveBeenCalled();
         });
 
         test('normalizes a blank phone number update to null', async () => {

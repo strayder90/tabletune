@@ -11,7 +11,11 @@ type Report = (snapshot: unknown) => void;
 
 const TIME = {toDate: () => new Date('2026-06-10T12:00:00Z')};
 const document = (id: string) => ({id, exists: () => true, data: () => ({name: id, updatedAt: TIME}), metadata: {fromCache: false}});
-const listOf = (ids: string[], fromCache = false) => ({docs: ids.map(document), metadata: {fromCache}});
+/** A list in which the documents named in `changed` are new or different, and all of them when nothing is said. */
+const listOf = (ids: string[], fromCache = false, changed = ids, removed: string[] = []) => ({
+    docs: ids.map(document), metadata: {fromCache},
+    docChanges: () => [...changed.map((id) => ({type: 'modified', doc: document(id)})), ...removed.map((id) => ({type: 'removed', doc: document(id)}))],
+});
 
 describe('live reads', () => {
     const onValue = vi.fn();
@@ -35,6 +39,19 @@ describe('live reads', () => {
 
         reportTo(0)(listOf(['T1']));
         expect(onValue).toHaveBeenCalledExactlyOnceWith([{id: 'T1', name: 'T1', updatedAt: '2026-06-10T12:00:00.000Z'}]);
+    });
+
+    test('works through the changed documents only, also those that came while the connection was lost', () => {
+        watchList()(onValue, onError);
+        reportTo(0)(listOf(['T1', 'T2', 'T3']));
+        reportTo(0)(listOf(['T1', 'T2', 'T3', 'T4'], true, ['T4']));
+        reportTo(0)(listOf(['T4', 'T1', 'T2'], false, ['T2'], ['T3']));
+
+        const [[before], [after]] = onValue.mock.calls;
+
+        expect(after.map(({id}: {id: string}) => id)).toEqual(['T4', 'T1', 'T2']);
+        expect(after[1]).toBe(before[0]);
+        expect(after[2]).not.toBe(before[1]);
     });
 
     test('reports a document that was deleted as missing', () => {

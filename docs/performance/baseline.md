@@ -1,10 +1,12 @@
 # Baseline
 
 How fast Table Tune was before any optimization: 28 December 2026, version `f6b5edf` with the welcome message, on local emulators.
+This page stays as it is, so that every phase can be compared with the start. How it is now: [Phase 2](phase-2-results.md).
+
 **236 of 513 measurements missed their limit.** A measurement only passes when every sample of it did.
 
-Every number is in the [whole report](../../performance/baseline.md). `performance/baseline.json` is what later runs are compared with. What the numbers
-do not say is in the [Methodology](methodology.md#what-these-numbers-do-not-say). Times are middle values in milliseconds; **bold** ones are over the limit.
+`performance/baseline.md` and `performance/baseline.json` hold the numbers of the last finished phase. The whole report of this page is their version
+in commit `6ab6719`. What the numbers do not say is in the [Methodology](methodology.md#what-these-numbers-do-not-say). Times are middle values in milliseconds; **bold** ones are over the limit.
 
 S, M, L and XL are restaurants with 30, 150, 300 and 1,000 reservations a day. See [Scalability](scalability.md#the-datasets).
 

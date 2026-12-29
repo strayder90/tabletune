@@ -1,4 +1,4 @@
-import type {GuestProfile, ScheduleReservation, Table, TableStatus} from '@/types/firestore';
+import type {BookingGuest, ScheduleReservation, Table, TableStatus} from '@/types/firestore';
 import type {FloorLevel} from '@/utils/floorLevels';
 import {TABLE_STATUS_LABELS} from '@modules/dashboard/utils/dashboardOverview';
 import {guestDisplayName} from '@modules/reservations/schedule/utils/scheduleData';
@@ -6,7 +6,7 @@ import {guestDisplayName} from '@modules/reservations/schedule/utils/scheduleDat
 interface FloorState {
     statusMap: Record<string, TableStatus>;
     bookings: ScheduleReservation[];
-    guests: GuestProfile[];
+    guests: BookingGuest[];
     /** The floor on screen, or nothing when the map has only one. */
     level?: FloorLevel;
 }

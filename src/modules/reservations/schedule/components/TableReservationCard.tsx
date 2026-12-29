@@ -17,11 +17,12 @@ import {detailCheckInButtonSx, detailCloseButtonSx} from '@modules/reservations/
 import {reservationStatusStyle} from '@modules/reservations/types';
 import {formButtonSx} from '@utils/mui/formButtonSx';
 import {instantToVenueParts} from '@/utils/venue-time';
-import type {GuestProfile, ScheduleReservation} from '@/types/firestore';
+import type {GuestName, ScheduleReservation} from '@/types/firestore';
 
 interface TableReservationCardProps {
     booking: ScheduleReservation;
-    guest?: GuestProfile;
+    guest?: GuestName;
+    phoneNumber?: string | null;
     /** What the guests come for when that is not the business of the page. */
     purpose?: string;
     timeZone: string;
@@ -41,7 +42,7 @@ function bookingTime(booking: ScheduleReservation, timeZone: string): string {
 }
 
 /** One reservation of a table, with the steps staff take while the guests come and go. */
-function TableReservationCard({booking, guest, purpose, timeZone, canUpdate, pending, onEdit, onCheckIn, onFree}: TableReservationCardProps) {
+function TableReservationCard({booking, guest, phoneNumber, purpose, timeZone, canUpdate, pending, onEdit, onCheckIn, onFree}: TableReservationCardProps) {
     const bookingType = booking.bookingType === 'service' ? 'service' : 'event';
 
     return (
@@ -51,7 +52,7 @@ function TableReservationCard({booking, guest, purpose, timeZone, canUpdate, pen
                 {purpose && <DetailRow label='Booked for' Icon={EventOutlined}>{purpose}</DetailRow>}
                 <DetailRow label='Time' Icon={AccessTimeOutlined}>{bookingTime(booking, timeZone)}</DetailRow>
                 <DetailRow label='Party Size' Icon={PeopleOutlined}>{`${booking.guestsCount} Guest${booking.guestsCount !== 1 ? 's' : ''}`}</DetailRow>
-                {guest?.phoneNumber && <DetailRow label='Phone' Icon={PhoneOutlined}>{guest.phoneNumber}</DetailRow>}
+                {phoneNumber && <DetailRow label='Phone' Icon={PhoneOutlined}>{phoneNumber}</DetailRow>}
                 {booking.tag && <DetailRow label='Tag' Icon={LocalOfferOutlined}><ReservationTagChip tag={booking.tag} /></DetailRow>}
                 {booking.notes && <DetailRow label='Notes' Icon={NotesOutlined}>{booking.notes}</DetailRow>}
                 <DetailRow label='Status' Icon={CheckCircleOutlined}><ReservationStatusPill status={booking.status} bookingType={bookingType} /></DetailRow>

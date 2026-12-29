@@ -123,7 +123,7 @@ function RestaurantFloorPage() {
     const bookings = useScheduleReservations(active.organizationId, active.id,
         shiftScheduleDate(date, assignmentMode ? -2 : date === today ? -1 : 0), assignmentMode ? shiftScheduleDate(date, 2) : date,
         {context: {kind: 'service'}});
-    const guests = useBookingGuests(active.organizationId, [...(bookings.data ?? []), ...eventPlan]);
+    const guests = useBookingGuests(active.organizationId, bookings.data, eventPlan);
     const existingBooking = assignmentMode ? (bookings.data ?? []).find((item) => item.id === existing?.reservationId &&
         item.bookingType === 'service' && item.organizationId === active.organizationId && item.venueId === active.id &&
         item.serviceDate === date && (item.tableId ?? null) === existing?.originalTableId && ACTIVE_RESERVATION_STATUSES.includes(item.status)) : undefined;

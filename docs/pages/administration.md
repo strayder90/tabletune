@@ -52,6 +52,10 @@ The slug becomes the ending of the team's logins: with `retro`, the Staff page m
 
 One entry per organization record, with search and status filters. An organization without a record does not appear.
 
+The page reads all organizations and requests, but owners and payments only for the 10 customers on screen and for the one in an open
+window (`useCustomerAccounts()`). A search finds organizations at once; for the names and emails of owners it reads all owners the
+first time (`useOwners()`). If that fails, a warning says that only organizations are found.
+
 | State | Meaning (`getOrganizationAccess()`) |
 |---|---|
 | Trial | 30 free days; they begin when the owner opens the app for the first time |
@@ -113,7 +117,7 @@ The form begins with the period the customer is on.
 - A payment dated before the end of the paid time continues from that end, so no day is lost. After a gap it begins with the payment
   (`getNextPaidUntil()`).
 - The details list every payment. A wrong one can be removed, after a question.
-- `payments/{organizationId}` holds all payments of one customer, so the page reads one document each. The same payment sent
+- `payments/{organizationId}` holds all payments of one customer, so a customer costs one read. The same payment sent
   twice is stored once.
 - If the payments can't be read, a warning says so and the rest of the page works.
 

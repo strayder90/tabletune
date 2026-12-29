@@ -1,7 +1,7 @@
 import {act, renderHook} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
-import {LISTEN_AGAIN_MS, LISTEN_ON_MS, useLiveQuery} from '@/hooks/liveQuery';
+import {LISTEN_AGAIN_MS, LISTEN_ON_MS, LISTENER_SILENT_MS, useLiveQuery} from '@/hooks/liveQuery';
 import {FirestoreServiceError} from '@/services/errors';
 
 import {createTestContext} from './testUtils';
@@ -41,7 +41,7 @@ describe('a live query', () => {
         const list = show();
         const floor = show();
 
-        await settle();
+        await push(['Ada']);
         expect(list.result.current.data).toEqual(['Ada']);
 
         await push(['Ada', 'Bob']);
@@ -52,7 +52,28 @@ describe('a live query', () => {
         // A save on this device asks for fresh data. The listener has it already.
         await act(() => context.queryClient.invalidateQueries({queryKey}));
         expect(list.result.current.data).toEqual(['Ada', 'Bob']);
+        expect(read).not.toHaveBeenCalled();
+    });
+
+    test('reads by itself when the listener says nothing, and takes whichever answers first', async () => {
+        read.mockReturnValue(new Promise(() => undefined));
+        const {result} = show();
+
+        await act(() => vi.advanceTimersByTimeAsync(LISTENER_SILENT_MS - 1));
+        expect(read).not.toHaveBeenCalled();
+        await act(() => vi.advanceTimersByTimeAsync(1));
         expect(read).toHaveBeenCalledTimes(1);
+
+        await push(['Bob']);
+        expect(result.current.data).toEqual(['Bob']);
+        expect(result.current.isFetching).toBe(false);
+    });
+
+    test('shows what the plain read found while the listener stays silent', async () => {
+        const {result} = show();
+
+        await act(() => vi.advanceTimersByTimeAsync(LISTENER_SILENT_MS + 1));
+        expect(result.current.data).toEqual(['Ada']);
     });
 
     test('a slow first read does not replace a change that arrived in the meantime', async () => {
@@ -60,7 +81,7 @@ describe('a live query', () => {
         read.mockReturnValue(new Promise((resolve) => { finish = resolve; }));
         const {result} = show();
 
-        await settle();
+        await act(() => vi.advanceTimersByTimeAsync(LISTENER_SILENT_MS));
         await push(['Ada', 'Bob']);
         await act(async () => finish(['Ada']));
         await settle();

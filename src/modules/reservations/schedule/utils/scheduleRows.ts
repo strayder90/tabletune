@@ -1,4 +1,4 @@
-import type {GuestProfile, ScheduleReservation} from '@/types/firestore';
+import type {BookingGuest, ScheduleReservation} from '@/types/firestore';
 import {NO_SHOW_MS} from '@/utils/operations';
 import {reservationStatusStyle} from '@modules/reservations/types';
 import type {ScheduleTable} from '@modules/reservations/schedule/types';
@@ -19,7 +19,7 @@ export interface ScheduleRow {
 const statusLabel = ({status, bookingType}: ScheduleReservation) => reservationStatusStyle(status, bookingType).label;
 
 /** The day's reservations in the order the guests arrive. */
-export function buildScheduleRows(reservations: ScheduleReservation[], guests: GuestProfile[], tables: ScheduleTable[], timeZone: string): ScheduleRow[] {
+export function buildScheduleRows(reservations: ScheduleReservation[], guests: BookingGuest[], tables: ScheduleTable[], timeZone: string): ScheduleRow[] {
     const arrivals = new Map(getScheduleBookings(reservations, guests, false, timeZone).map((booking) => [booking.id, booking.startsAt]));
     const names = new Map(guests.map((guest) => [guest.id, guestDisplayName(guest)]));
     const labels = new Map(tables.map((table) => [table.id, table.label]));

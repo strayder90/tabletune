@@ -45,7 +45,7 @@ function RestaurantDashboard() {
     );
     const bookings = [...keptNow, ...eventBookings];
     const canViewReservations = can('reservations', PermissionAction.READ) || can('schedule', PermissionAction.READ);
-    const guests = useBookingGuests(canViewReservations && hasCapability('floorPreview.view') ? organizationId : null, bookings);
+    const guests = useBookingGuests(canViewReservations && hasCapability('floorPreview.view') ? organizationId : null, keptNow, eventBookings);
     const floorTables = tables.data ?? [];
     const seated = floorTables.filter((table) => statusMap[table.id] === 'occupied').length;
     const operatingStatus = venue.data ? getVenueOperatingStatus({...venue.data, timeZone}, new Date(now)) : 'unknown';

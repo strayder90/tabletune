@@ -4,7 +4,8 @@ How fast Table Tune is, how we know, and what comes next.
 
 | Question | Read |
 |---|---|
-| What is slow now? | [Baseline](baseline.md) |
+| What is slow now, and what did Phase 2 change? | [Phase 2](phase-2-results.md) |
+| How slow was it at the start? | [Baseline](baseline.md) |
 | What do we do about it, and in which order? | [Optimization roadmap](optimization-roadmap.md) |
 | How far have we come? | [Progress](progress.md) |
 | How fast does it have to be? | [Budgets](budgets.md) |

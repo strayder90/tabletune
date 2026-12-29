@@ -1,4 +1,4 @@
-import type {GuestProfile, ScheduleReservation} from '@/types/firestore';
+import type {BookingGuest, ScheduleReservation} from '@/types/firestore';
 import {getScheduleBookings, isScheduleVisible} from '@modules/reservations/schedule/utils/scheduleData';
 import {formatScheduleTime} from '@modules/reservations/schedule/utils/scheduleLayout';
 
@@ -12,7 +12,7 @@ function isOnWaitList({bookingType, status}: ScheduleReservation): boolean {
 }
 
 /** Figures about the guests of one day. `reservations` must already be limited to that day. */
-export function getGuestOverview(reservations: ScheduleReservation[], guests: GuestProfile[], timeZone: string, now: number) {
+export function getGuestOverview(reservations: ScheduleReservation[], guests: BookingGuest[], timeZone: string, now: number) {
     const visible = reservations.filter(isScheduleVisible);
     const waiting = visible.filter(isOnWaitList);
     const came = visible.filter(({status}) => status === 'checked_in' || status === 'completed');

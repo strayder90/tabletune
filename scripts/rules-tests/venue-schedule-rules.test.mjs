@@ -13,6 +13,7 @@
  *   • The floor copy of a new event needs the same permission as the event.
  *   • Reservations accept the `reservations` OR the `schedule` bit; `schedule`
  *     CREATE also moves bookings, but changes nothing else about them.
+ *   • The name of a guest on a booking is a first and a last name, nothing more.
  *   • A role without a `schedule` key falls back to `reservations`.
  *
  * Run with: npm run test:rules (see users-rules.test.mjs for hosts without Java)
@@ -209,7 +210,7 @@ async function moveService(fs) {
 
     await seed(async (admin) => {
         await admin.doc(`reservations/${id}`).set({organizationId: ORG, venueId: VENUE, bookingType: 'service', serviceDate: '2030-01-01', startsAt, endsAt: null,
-            guestId: 'g', guestsCount: 2, status: 'confirmed', tableId: 'vs-from'});
+            guestId: 'g', guestName: {firstName: 'Ana', lastName: 'Kos'}, guestsCount: 2, status: 'confirmed', tableId: 'vs-from'});
         await admin.doc('reservationTableLocks/vs-from').set(lock(1, true));
         await admin.doc('reservationTableLocks/vs-to').set({...lock(1, false), lastReservationId: 'other'});
     });
@@ -290,6 +291,17 @@ async function scheduler() {
 
     await deny(viewer.doc('reservations/vs-new-viewer').set(waiting), 'view only cannot add');
     await allow(planner.doc('reservations/vs-booking').set(waiting), 'create bit adds');
+
+    const guestName = {firstName: 'Ana', lastName: 'Kos'};
+    await allow(planner.doc('reservations/vs-named').set({...waiting, guestName}), 'a new booking carries the name of the guest');
+
+    for (const [label, wrong] of [['text', 'Ana Kos'], ['half a name', {firstName: 'Ana'}], ['a phone number', {...guestName, phone: '1'}],
+        ['a number', {...guestName, lastName: 7}], ['a novel', {...guestName, lastName: 'x'.repeat(201)}]]) {
+        await deny(planner.doc('reservations/vs-misnamed').set({...waiting, guestName: wrong}), `${label} is no name for a new booking`);
+        await deny(editor.doc('reservations/vs-named').update({guestName: wrong}), `nor for an existing one: ${label}`);
+    }
+    await deny(planner.doc('reservations/vs-named').update({guestName: {...guestName, lastName: 'New'}}), 'create bit cannot rename the guest');
+    await allow(editor.doc('reservations/vs-named').update({guestName: {...guestName, lastName: 'New'}}), 'update bit renames the guest');
 
     await deny(writeBooking(viewer, 'vs-booking', {tableId: 'vs-table', status: 'confirmed'}), 'view only cannot assign a table');
     await deny(writeBooking(planner, 'vs-booking', {tableId: 'vs-table', status: 'checked_in'}), 'create bit cannot check in while assigning');

@@ -152,7 +152,7 @@ function RestaurantSchedulePage() {
         return event ? getEventNight(event, mode.hours) : null;
     };
     const dayToDayHolds = useDayToDayHolds(activeEvent);
-    const guestQuery = useBookingGuests(active.organizationId, [...(reservationsQuery.data ?? []), ...dayToDayHolds]);
+    const guestQuery = useBookingGuests(active.organizationId, reservationsQuery.data, dayToDayHolds);
     const reservations = (reservationsQuery.data ?? []).filter((item) => isScheduleVisible(item) && dates.includes(dateOf(item)) &&
         (activeEvent ? item.bookingType !== 'service' && item.eventId === activeEvent.id : item.bookingType === 'service'));
     const allTables = (activeEvent ? eventSnapshot?.tables : undefined) ?? tableQuery.data ?? [];
@@ -161,6 +161,7 @@ function RestaurantSchedulePage() {
     const tables = tablesAtLevel(allTables, level);
     const activeTables = activeEvent ? [] : allTables;
     const guests = guestQuery.data ?? [];
+    const guestsById = new Map(guests.map((guest) => [guest.id, guest]));
     const filtered = reservations.filter((item) => {
         if (filters.status === 'all') return true;
         const status = item.status === 'checked_in' ? 'occupied' : ACTIVE_RESERVATION_STATUSES.includes(item.status) ? 'reserved' : 'free';
@@ -191,7 +192,7 @@ function RestaurantSchedulePage() {
     const unplaced = reservations.filter((item) => dateOf(item) === date && ACTIVE_RESERVATION_STATUSES.includes(item.status) &&
         (item.bookingType === 'service' ? !item.tableId || !tableIds.has(item.tableId) : isUnassignedEvent(item))).map((item) => ({
             id: item.id,
-            guestName: guestDisplayName(guests.find((guest) => guest.id === item.guestId)),
+            guestName: guestDisplayName(guestsById.get(item.guestId)),
             time: item.bookingType === 'service'
                 ? Number.isFinite(Date.parse(item.startsAt)) ? formatScheduleTime(Date.parse(item.startsAt), timeZone) : 'Time unavailable'
                 : item.time || 'Time unavailable',
@@ -217,7 +218,7 @@ function RestaurantSchedulePage() {
     const selectedDetail = reservations.find((item) => item.id === detailId && dateOf(item) === date) ?? dayToDayHolds.find((item) => item.id === detailId);
     const assignedToActiveFloor = Boolean(selectedDetail?.bookingType === 'service' && selectedDetail.tableId &&
         allTables.some((table) => table.id === selectedDetail.tableId));
-    const detail = selectedDetail ? buildReservationDisplayData(selectedDetail, new Map(guests.map((guest) => [guest.id, guest])),
+    const detail = selectedDetail ? buildReservationDisplayData(selectedDetail, guestsById,
         new Map(operators.map((operator) => [operator.id, operator.label])), new Map(allTables.map((table) => [table.id, table.label])), timeZone) : null;
 
     function assignTable(reservation: ScheduleReservation) {
@@ -444,7 +445,7 @@ function RestaurantSchedulePage() {
                                                 {unplacedEvents.length > 0 && <AppBanner severity='info'>
                                                     Event reservations without a visible table or arrival time
                                                     {unplacedEvents.map((item) => <Button key={item.id} disabled={!canUpdate} onClick={() => setDetailId(item.id)}>
-                                                        {guestDisplayName(guests.find((guest) => guest.id === item.guestId))} · {item.bookingType !== 'service' ? item.time || 'Time unavailable' : 'Time unavailable'}
+                                                        {guestDisplayName(guestsById.get(item.guestId))} · {item.bookingType !== 'service' ? item.time || 'Time unavailable' : 'Time unavailable'}
                                                     </Button>)}
                                                 </AppBanner>}
                                             </>
@@ -485,7 +486,7 @@ function RestaurantSchedulePage() {
                             {!activeEvent && isAdding && canCreate && active.id && active.organizationId && user?.uid && windowRange && (
                                 <ScheduleReservationEditor organizationId={active.organizationId} venueId={active.id} userId={user.uid}
                                     serviceDate={date} timeZone={timeZone} serviceHours={venue?.serviceHours} defaultTime={defaultStart ?? '08:00'}
-                                    tables={activeTables} guests={guests} operators={operators} onClose={() => setIsAdding(false)}
+                                    tables={activeTables} operators={operators} onClose={() => setIsAdding(false)}
                                     onSaved={() => { setIsAdding(false); setMessage({severity: 'success', text: 'Reservation created.'}); }} />
                             )}
                         </>

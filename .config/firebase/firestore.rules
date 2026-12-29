@@ -788,6 +788,16 @@ service cloud.firestore {
             && data.guestsCount is int && data.guestsCount > 0);
     }
 
+    // The name of the guest, copied onto the booking so that lists need no read
+    // per guest. Bookings from before that have none.
+    function validGuestName(data) {
+      let name = data.get('guestName', null);
+      return name == null
+        || (name.keys().hasOnly(['firstName', 'lastName'])
+            && name.firstName is string && name.firstName.size() <= 200
+            && name.lastName is string && name.lastName.size() <= 200);
+    }
+
     // Reservations are changed on the Reservations page and in the Scheduler.
     // Each has its own permission, and either one is enough here: the rules
     // cannot tell which page sent a write. `action` is a numeric literal, see can().
@@ -875,6 +885,7 @@ service cloud.firestore {
              == request.resource.data.organizationId
         ))
         && validServiceReservation(request.resource.data)
+        && validGuestName(request.resource.data)
         && reservationLockUpdated(request.resource.data.get('tableId', null), reservationId);
       allow update: if (isSuperAdmin()
         || (
@@ -886,6 +897,7 @@ service cloud.firestore {
         && request.resource.data.venueId == resource.data.venueId
         && request.resource.data.get('bookingType', 'event') == resource.data.get('bookingType', 'event')
         && validServiceReservation(request.resource.data)
+        && validGuestName(request.resource.data)
         && reservationLockUpdated(resource.data.get('tableId', null), reservationId)
         && reservationLockUpdated(request.resource.data.get('tableId', null), reservationId);
       // ORG-SCOPED delete (stricter than the drafted contract; same rationale

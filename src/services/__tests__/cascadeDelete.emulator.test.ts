@@ -37,7 +37,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('deleting an event, a venu
         return ids;
     };
     const eventBooking = (eventId: string, tableId: string | null) => ({
-        organizationId: 'org', venueId: 'venue', guestId: 'guest', status: 'confirmed' as const, guestsCount: 2,
+        organizationId: 'org', venueId: 'venue', guestId: 'guest', guestName: {firstName: 'John', lastName: 'Doe'}, status: 'confirmed' as const, guestsCount: 2,
         createdBy: 'owner', eventId, date: '2026-06-10', time: '20:00', tableId,
     });
     const removeBookingOnDeletedTable = () => asAdmin(

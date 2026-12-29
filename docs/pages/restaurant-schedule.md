@@ -311,6 +311,8 @@ The schedule assignment picker includes unassigned active-event bookings as well
 ## Double booking
 
 - Assigned-table mutations use `writeReservationAtomically` and per-table `reservationTableLocks` documents.
+- When two people book one table in the same moment, the second one reads the lock again: they get the table if it is free at their
+  time, or "This table is already reserved during that time." After five tries, or when nothing changed at the table, a refusal stays a refusal.
   Transactions serialize concurrent app writes, check one active reservation per table per service date or event and
   capacity, and release locks
   when bookings move, end or are deleted. Existing records seed a lock on first use. Deploy the matching rules,

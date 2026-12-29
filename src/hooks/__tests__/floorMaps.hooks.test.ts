@@ -17,10 +17,17 @@ import {
     useDeleteFloorMap,
 } from '../floorMaps.hooks';
 
+/** Without a listener, so that these tests are about the plain reads. */
+const refusedWatch = vi.hoisted(() => (_onValue: unknown, onRefused: () => void) => {
+    onRefused();
+
+    return () => undefined;
+});
+
 vi.mock('@/services/floorMaps', () => ({
-    watchFloorMap: () => () => () => undefined,
-    watchFloorMapsByVenue: () => () => () => undefined,
-    watchActiveFloorMap: () => () => () => undefined,
+    watchFloorMap: () => refusedWatch,
+    watchFloorMapsByVenue: () => refusedWatch,
+    watchActiveFloorMap: () => refusedWatch,
     getFloorMap: vi.fn(),
     getFloorMapsByVenue: vi.fn(),
     getActiveFloorMap: vi.fn(),

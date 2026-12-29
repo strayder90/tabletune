@@ -8,6 +8,7 @@ import {
     getReservationsByVenue,
     getServiceReservations,
     getReservationsByGuest,
+    renameGuestOnBookings,
     getScheduleReservations,
     createServiceReservation,
     updateServiceReservation,
@@ -109,7 +110,7 @@ describe('reservations service', () => {
         ['reservation/capacity', 'Guest count exceeds table capacity'],
     ])('passes the message of a %s refusal on unchanged for restaurant creates and updates', async (code, message) => {
         const conflict = new FirestoreServiceError(code, message);
-        const input = {organizationId: 'org-1', venueId, guestId, tableId, status: 'confirmed' as const, guestsCount: 2,
+        const input = {organizationId: 'org-1', venueId, guestId, guestName: {firstName: 'John', lastName: 'Doe'}, tableId, status: 'confirmed' as const, guestsCount: 2,
             serviceDate: '2026-06-10', startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z',
             createdBy: 'user-1', reservedBy: 'user-1'};
 
@@ -460,7 +461,7 @@ describe('reservations service', () => {
 
     describe('reservation writes', () => {
         const input = {
-            organizationId: 'org-1', venueId, eventId, guestId, guestsCount: 2, createdBy: 'user-1',
+            organizationId: 'org-1', venueId, eventId, guestId, guestName: {firstName: 'John', lastName: 'Doe'}, guestsCount: 2, createdBy: 'user-1',
         };
 
         test('creates through the atomic writer', async () => {
@@ -479,6 +480,27 @@ describe('reservations service', () => {
             expect(atomicWrite).toHaveBeenNthCalledWith(2, {id: reservationId, changes: {status: 'waiting', tableId: null, notes: 'Window seat'}});
             expect(atomicWrite).toHaveBeenNthCalledWith(3, {id: reservationId, remove: true});
             expect(atomicWrite).toHaveBeenNthCalledWith(4, {id: reservationId, changes: {status: 'cancelled'}});
+        });
+
+        test('writes a new guest name on the coming bookings that still have another one', async () => {
+            const day = (offset: number) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+            const guestName = {firstName: 'New', lastName: 'Name'};
+            const docs = [
+                {id: 'service', bookingType: 'service', serviceDate: day(1), guestName: {firstName: 'Old', lastName: 'Name'}},
+                {id: 'unnamed-event', date: day(0)},
+                {id: 'renamed', date: day(0), guestName},
+                {id: 'edited', date: day(0)},
+                {id: 'over', bookingType: 'service', serviceDate: day(-3)},
+                {id: 'late', bookingType: 'service', serviceDate: day(0), tableId: 'table-1', status: 'confirmed',
+                    startsAt: new Date(Date.now() - 2 * 3_600_000).toISOString(), endsAt: null},
+            ].map(({id, ...data}) => ({id, data: () => data}));
+
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({empty: false, docs});
+            atomicWrite.mockRejectedValueOnce(new Error('denied')).mockResolvedValue('unnamed-event');
+
+            await renameGuestOnBookings(guestId, 'org-1', guestName, 'edited');
+
+            expect(atomicWrite.mock.calls).toEqual([[{id: 'service', changes: {guestName}}], [{id: 'unnamed-event', changes: {guestName}}]]);
         });
 
         test('maps writer failures for each operation', async () => {

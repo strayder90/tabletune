@@ -42,7 +42,7 @@ The header is exactly **"Analytics & Reports"** with the subtitle
 `useAnalyticsData` composes existing reads only: `useActiveVenue()` supplies the role-aware venue list and resolution
 flags, while the page-local Venue filter selects one of those venues as the **scope**. Its `id`/`organizationId` drive
 `useReservationsByVenue(venueId, organizationId, period)` (only bookings created in the period), `useEventsByVenue(venueId, organizationId)`,
-`useUsersByOrganization(organizationId)` and `useGuestsByOrganization(organizationId)`; its `ownerId` is passed to
+`useUsersByOrganization(organizationId)` and `useBookingGuests(organizationId, bookings)` for the bookings of the 15 most frequent guests; its `ownerId` is passed to
 `buildAnalyticsViewModel` so owners with empty `venueIds` are included by UID without any additional query.
 `useAnalyticsFilters` owns the filter state and `buildAnalyticsViewModel` derives the entire view model in memory. The
 page performs no writes. Changing the Venue filter re-scopes **all** analytics data only: it never dispatches a global
@@ -52,7 +52,7 @@ venue (or organization) resets all filters, including the Venue selection.
 
 Queries stay **disabled** until the selected scope's `venueId` and `organizationId` both resolve **and** the date range is valid;
 `tenantUnresolved` distinguishes "no venue assigned" from an empty result set. Retry refetches the venue list plus all
-four payload reads. The guest roster is org-scoped (`organizationId` only); `GuestProfile` has no `venueId`, so venue
+four payload reads. Guest names come from the bookings themselves; `GuestProfile` has no `venueId`, so venue
 scope for the guest charts comes solely from the venue-scoped reservations joined on `guestId`. Reservations and events
 are scoped to the selected venue, and both guest charts consume the same already date/event-filtered reservation
 set used by the rest of the report. Every section, including the guest charts and roster, follows that scope.
@@ -146,14 +146,14 @@ filtered reservations — all statuses (including cancelled), counted by `Reserv
 timezone, never `Reservation.date`. Let **T** be that filtered reservation count; every guest chart uses it as its
 reservation denominator unless noted below.
 
-- **Guest identity:** trimmed `Reservation.guestId` (guarded against missing/non-string legacy values), joined to the
-  org-scoped roster by profile id. Unresolved IDs stay in T but never enter rankings.
+- **Guest identity:** trimmed `Reservation.guestId` (guarded against missing/non-string legacy values). The name
+  comes from `Reservation.guestName`; only for bookings without one is the profile read. Guests without either stay in T but never enter rankings.
 - **Labels:** `"firstName lastName".trim() || email || id`, with `Unknown guest` only as a last-resort constant for a
   profile that has none of those (unreachable for roster entries keyed by id). This is distinct from `Unknown` in the
   Users chart (a reservation owner outside the roster).
-- **Top Guests:** reservation count per resolved guest, ordered count desc → label asc → guest id asc, capped at 8;
-  share = count ÷ T.
-- **Repeat vs One-time:** distinct resolved guests with ≥2 matching reservations (Repeat) vs exactly 1 (One-time),
+- **Top Guests:** reservation count per guest, ordered count desc → label asc → guest id asc, capped at 8; share = count ÷ T.
+  Names are looked up only for the 15 most frequent guests (`selectTopGuestBookings()`), so the whole guest book stays unread.
+- **Repeat vs One-time:** distinct guests, with or without a known name, with ≥2 matching reservations (Repeat) vs exactly 1 (One-time),
   window-relative to the selected filters. Its denominator is the distinct classified guests (`Repeat + One-time`),
   not T, so the two buckets total 100%. Both buckets are emitted in fixed order whenever at least one guest is
   classified, even when one bucket is zero.
@@ -206,7 +206,7 @@ A selected venue that is no longer in the role-aware list (a stale `venueId`) re
   `scope` argument (`AnalyticsVenueScope`), independent of the globally active venue. `useActiveVenue`
   (`src/hooks/useActiveVenue.ts`) supplies the role-aware venue descriptors (`id`, `name`, `organizationId`, `ownerId`)
   plus resolution flags, `useReservationsByVenue`, `useEventsByVenue`, `useUsersByOrganization`, and
-  `useGuestsByOrganization` supply payloads.
+  `useBookingGuests` supply payloads.
 - `src/modules/analytics/utils/analyticsAggregations.ts` (`buildAnalyticsViewModel`) — pure aggregation mapper; its
   5th positional argument is the selected venue's `ownerId` (empty string when unresolved).
 - `src/modules/analytics/utils/analyticsGuestAggregations.ts` (`buildGuestAnalytics`) — guest join and two series.
@@ -267,8 +267,8 @@ minimum. Lint, production typecheck and `npm run docs:drift` are clean.
 - An active owner with `venueIds: []` appears only where `Venue.ownerId` equals their UID; whitespace around the passed
   owner UID is trimmed, inactive owners are excluded, and another org's `venue_owner` is never admitted by role alone.
 - Guest IDs are trimmed and guarded: missing, non-string, or whitespace-only legacy `guestId` values never enter
-  rankings. Duplicate roster ids keep the first profile; empty ids never resolve.
-- An empty roster with active reservations yields no ranking or frequency buckets. No
+  rankings. Duplicate ids keep the first name; empty ids never resolve.
+- Bookings of guests without any known name yield no ranking, but count as repeat or one-time. No
   filtered reservations yields two empty chart states with no division by zero.
 - An org/venue that resolves without an id renders the tenant-unresolved state, not an empty report. Switching venue or
   organization resets the event selection and custom date range to defaults, so a filter chosen for the previous tenant

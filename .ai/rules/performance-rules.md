@@ -35,3 +35,5 @@ The numbers are in `performance/metrics.ts` and explained in `docs/performance/b
 7. **`memo`, `useMemo` and `useCallback` need a measured reason.**
 8. Faster must not mean less safe: tenant filters, rules, double-booking protection and error states stay.
 9. New collections, fields, search services and Cloud Functions need the user's approval first.
+10. **Build an `Intl` formatter once and keep it.** Building one takes far longer than using it. One per calculation was 925 of them for each opening of
+   the booking form, a third of its time on a phone. For venue times use `utils/venue-time.ts`, which keeps one for each time zone.

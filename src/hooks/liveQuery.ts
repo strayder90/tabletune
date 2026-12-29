@@ -7,6 +7,8 @@ import type {Watch} from '@/services/liveReads';
 
 /** Going back and forth between two pages must not load everything again each time. */
 export const LISTEN_ON_MS = 60_000;
+/** How long a page waits for the listener before it also asks with a plain read. */
+export const LISTENER_SILENT_MS = 5_000;
 /** How long after a refusal, such as an index that is still being built, to listen again. */
 export const LISTEN_AGAIN_MS = 30_000;
 
@@ -22,6 +24,8 @@ interface Listener {
     viewers: number;
     /** What the database reported last. Missing until the first answer, and after a refusal. */
     latest?: {value: unknown};
+    /** Settles with the first report. Holds nothing once listening is refused, so that nobody waits for it. */
+    first: Promise<{value: unknown} | undefined>;
     closing?: ReturnType<typeof setTimeout>;
     stop: () => void;
 }
@@ -37,16 +41,20 @@ function getListeners(client: QueryClient): Map<string, Listener> {
 }
 
 function listen<T>(client: QueryClient, {queryKey, watch}: LiveSource<T>): Listener {
-    const listener: Listener = {viewers: 0, stop: () => undefined};
+    let settleFirst!: (latest?: {value: unknown}) => void;
+    const listener: Listener = {viewers: 0, stop: () => undefined, first: new Promise((resolve) => { settleFirst = resolve; })};
     let retry: ReturnType<typeof setTimeout>;
 
     function start() {
         const stop = watch((value) => {
             listener.latest = {value};
+            settleFirst(listener.latest);
             client.setQueryData(queryKey, value);
         }, () => {
             // The plain read now decides what the page shows: it knows a way around a missing index, or reports the error.
             listener.latest = undefined;
+            settleFirst();
+            listener.first = Promise.resolve(undefined);
             void client.invalidateQueries({queryKey, exact: true}, {cancelRefetch: false});
             retry = setTimeout(start, LISTEN_AGAIN_MS);
         });
@@ -97,19 +105,31 @@ export function closeLiveQueries(client: QueryClient): void {
     listeners.clear();
 }
 
-/** Reads once, unless the listener already knows. A slow read never replaces something newer that arrived meanwhile. */
-function readOrLatest<T>(client: QueryClient, {queryKey, read}: LiveSource<T>): () => Promise<T> {
-    const latest = () => getListeners(client).get(hashKey(queryKey))?.latest as {value: T} | undefined;
-
+/**
+ * Takes the answer of the listener, so that a list is not worked through twice. The plain read is for a listener that is
+ * refused or says nothing, and whichever of the two answers first then counts. A slow read never replaces something newer.
+ */
+function latestOrRead<T>(client: QueryClient, {queryKey, read}: LiveSource<T>): () => Promise<T> {
     return async () => {
-        const known = latest();
+        const listener = getListeners(client).get(hashKey(queryKey));
+        const known = () => listener?.latest as {value: T} | undefined;
 
-        if (known) return known.value;
+        if (listener && !known()) await settleWithin(listener.first, LISTENER_SILENT_MS);
 
-        const answer = await read();
+        if (known()) return known()!.value;
 
-        return (latest() ?? {value: answer}).value;
+        const readNow = read();
+        const answer = listener ? await Promise.race([readNow, listener.first.then((report) => report ? report.value as T : readNow)]) : await readNow;
+
+        return (known() ?? {value: answer}).value;
     };
+}
+
+async function settleWithin(promise: Promise<unknown>, milliseconds: number): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    await Promise.race([promise, new Promise((resolve) => { timer = setTimeout(resolve, milliseconds); })]);
+    clearTimeout(timer);
 }
 
 /**
@@ -127,7 +147,7 @@ export function useLiveSources<T>(sources: readonly LiveSource<T>[]) {
         return () => { for (const leave of leaves) leave(); };
     }, [client, enabledKeys]);
 
-    return sources.map((source) => ({queryKey: source.queryKey, queryFn: readOrLatest(client, source), enabled: source.enabled}));
+    return sources.map((source) => ({queryKey: source.queryKey, queryFn: latestOrRead(client, source), enabled: source.enabled}));
 }
 
 type LiveQueryOptions<T> = LiveSource<T> & Pick<UseQueryOptions<T, FirestoreServiceError>, 'select' | 'placeholderData' | 'meta'>;

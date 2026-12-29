@@ -199,7 +199,7 @@ describe('useDashboardOverview', () => {
         expect(result.current.isError).toBe(false);
         expect(result.current.metrics.map((m) => m.value)).toEqual(['0', '0', '0%', '0']);
         // No active event → guests query receives undefined orgId and self-disables
-        expect(mockUseBookingGuests).toHaveBeenCalledWith(undefined, mockDayToDayHolds);
+        expect(mockUseBookingGuests).toHaveBeenCalledWith(undefined, [], mockDayToDayHolds);
     });
 
     test('ORs loading across the venue and every query', () => {
@@ -250,7 +250,7 @@ describe('useDashboardOverview', () => {
 
         expect(result.current.activeEvent).toBeNull();
         expect(mockUseReservationsByEvent).toHaveBeenCalledWith(undefined, undefined);
-        expect(mockUseBookingGuests).toHaveBeenCalledWith(undefined, mockDayToDayHolds);
+        expect(mockUseBookingGuests).toHaveBeenCalledWith(undefined, [], mockDayToDayHolds);
         expect(result.current.isLoading).toBe(false);
     });
 
@@ -297,7 +297,7 @@ describe('useDashboardOverview', () => {
         expect(mockUseReservationsByEvent).toHaveBeenCalledWith('evt-1', 'org-1');
         expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('venue-1', 'map-orig');
         expect(mockUseTableStatusMap).toHaveBeenCalledWith(expect.any(Array), mockDayToDayHolds);
-        expect(mockUseBookingGuests).toHaveBeenCalledWith('org-1', [...mockUseReservationsByEvent.mock.results.at(-1)?.value.data, ...mockDayToDayHolds]);
+        expect(mockUseBookingGuests).toHaveBeenCalledWith('org-1', mockUseReservationsByEvent.mock.results.at(-1)?.value.data, mockDayToDayHolds);
 
         const metricById = new Map(result.current.metrics.map((m) => [m.id, m.value]));
         expect(metricById.get('metric-reservations')).toBe('2');

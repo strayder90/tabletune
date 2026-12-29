@@ -1,5 +1,5 @@
 import React from 'react';
-import {describe, expect, test, vi} from 'vitest';
+import {afterEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 import {BrowserRouter} from 'react-router-dom';
 
@@ -8,15 +8,21 @@ import ReservationDetailModal from '@modules/reservations/components/Reservation
 import type {ReservationDisplayData} from '@modules/reservations/types';
 import type {ReservationStatus} from '@/types/firestore';
 
+const guestQuery = vi.hoisted(() => ({data: {phoneNumber: '+447700900000', email: 'john@example.com'} as object | undefined, isLoading: false}));
+
+vi.mock('@/hooks/guests.hooks', () => ({useGuest: () => guestQuery}));
+
+const contact = guestQuery.data;
+
+afterEach(() => { Object.assign(guestQuery, {data: contact, isLoading: false}); });
+
 const mockReservation: ReservationDisplayData = {
     id: 'res-001',
     eventId: 'event-1',
     tableId: 'table-001',
     time: '20:30',
     guestName: 'John Doe',
-    guestPhone: '+447700900000',
-    guestEmail: 'john@example.com',
-    guestTags: ['VIP'],
+    guestId: 'guest-1',
     tableLabel: 'Table abc123',
     partySize: 4,
     status: 'confirmed',
@@ -93,6 +99,20 @@ describe('ReservationDetailModal', () => {
         const {container} = renderModal(true, null);
 
         expect(container.textContent).toBe('');
+    });
+
+    test('says that phone and email are loading, and that a deleted guest has none', () => {
+        guestQuery.data = undefined;
+        guestQuery.isLoading = true;
+        const {unmount} = renderModal(true, mockReservation);
+
+        expect(screen.getAllByText('Loading…')).toHaveLength(2);
+        unmount();
+        guestQuery.isLoading = false;
+        renderModal(true, mockReservation);
+
+        expect(screen.queryByText('Loading…')).not.toBeInTheDocument();
+        expect(screen.getAllByText('—')).toHaveLength(2);
     });
 
     test('displays guest info section', () => {

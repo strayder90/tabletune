@@ -632,11 +632,18 @@ export interface FloorMapUsageEvent {
     unreadable?: boolean;
 }
 
-export interface GuestProfile {
-    id: string;
-    organizationId: string;
+export interface GuestName {
     firstName: string;
     lastName: string;
+}
+
+/** Who a booking is for, as far as lists and floor plans need to know. */
+export interface BookingGuest extends GuestName {
+    id: string;
+}
+
+export interface GuestProfile extends BookingGuest {
+    organizationId: string;
     phoneNumber: string | null;
     email: string;
     notes: string;
@@ -653,6 +660,8 @@ export interface Reservation {
     /** Absent on legacy event bookings. */
     bookingType?: 'event';
     guestId: string;
+    /** Copied from the profile, so a list needs no read per guest. Missing on bookings from before December 2026. */
+    guestName?: GuestName;
     tableId: string | null;
     status: ReservationStatus;
     guestsCount: number;
@@ -755,6 +764,7 @@ export interface CreateReservationInput {
     venueId: string;
     eventId: string;
     guestId: string;
+    guestName: GuestName;
     tableId?: string | null;
     status?: ReservationStatus;
     guestsCount: number;
@@ -773,6 +783,7 @@ export interface CreateServiceReservationInput {
     organizationId: string;
     venueId: string;
     guestId: string;
+    guestName: GuestName;
     tableId: string | null;
     status: ReservationStatus;
     guestsCount: number;
@@ -788,10 +799,11 @@ export interface CreateServiceReservationInput {
 }
 
 export type UpdateServiceReservationInput = Partial<Pick<ServiceReservation,
-    'tableId' | 'status' | 'guestsCount' | 'serviceDate' | 'startsAt' | 'endsAt' | 'notes' | 'tag' | 'reservedBy'
+    'guestName' | 'tableId' | 'status' | 'guestsCount' | 'serviceDate' | 'startsAt' | 'endsAt' | 'notes' | 'tag' | 'reservedBy'
 >>;
 
 export interface UpdateReservationInput {
+    guestName?: GuestName;
     tableId?: string | null;
     status?: ReservationStatus;
     guestsCount?: number;

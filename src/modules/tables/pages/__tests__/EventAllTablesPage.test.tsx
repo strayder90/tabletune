@@ -171,6 +171,7 @@ vi.mock('@/hooks/reservations.hooks', () => ({
 
 vi.mock('@/hooks/guests.hooks', () => ({
     useBookingGuests: mockUseBookingGuests,
+    useGuest: (id: string) => ({data: mockUseBookingGuests()?.data?.find((guest: {id: string}) => guest.id === id)}),
 }));
 
 // Creator-name lookup for the read-only Reservation Details modal.

@@ -1,4 +1,4 @@
-import type {GuestProfile, ScheduleReservation, Table} from '@/types/firestore';
+import type {BookingGuest, ScheduleReservation, Table} from '@/types/firestore';
 import {normalizeSearchText} from '@/utils/search';
 import {getGuestSearchMatches} from '@modules/reservations/schedule/utils/scheduleData';
 
@@ -6,7 +6,7 @@ import {getGuestSearchMatches} from '@modules/reservations/schedule/utils/schedu
  * Tables whose name or guest matches. A full table name wins, so "T1" does not also find T10, and the start of a table name
  * counts only when no guest matches, so the first letter of a guest does not light up every table.
  */
-export function findTablesBySearch(tables: Table[], bookings: ScheduleReservation[], guests: GuestProfile[], query: string): Table[] {
+export function findTablesBySearch(tables: Table[], bookings: ScheduleReservation[], guests: BookingGuest[], query: string): Table[] {
     const search = normalizeSearchText(query);
 
     if (!search) return [];

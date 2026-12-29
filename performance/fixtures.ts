@@ -38,7 +38,7 @@ export async function writeAll(count: number, toDocument: (index: number) => [Do
 }
 
 /** Guest 12 of every dataset is "Clara Smith12", so a benchmark knows whom to look for. */
-const guestName = (index: number) => [FIRST_NAMES[index % FIRST_NAMES.length]!, 'Smith' + index] as const;
+const guestName = (index: number) => ({firstName: FIRST_NAMES[index % FIRST_NAMES.length]!, lastName: 'Smith' + index});
 
 function decorate(tables: readonly string[], {decor, zones}: {decor: number; zones: number}): DecorElement[] {
     const kinds = DECOR_TYPES.filter((type) => type !== 'zone');
@@ -92,9 +92,7 @@ export async function seed(size: Size, changes: Partial<Scale> = {}): Promise<Da
     await floor.update({...layout, secondLevel: layout, decorElements: decorate(tables, scale)});
     const nextEvent = await seedEvents(r, scale.events);
     await writeAll(scale.guests, (i) => {
-        const [firstName, lastName] = guestName(i);
-
-        return [db.doc(`guestProfiles/${organizationId}-g${i}`), {organizationId, firstName, lastName, phoneNumber: null, email: `guest${i}@example.test`,
+        return [db.doc(`guestProfiles/${organizationId}-g${i}`), {organizationId, ...guestName(i), phoneNumber: null, email: `guest${i}@example.test`,
             tags: i % 10 ? [] : ['VIP'], notes: '', ...dates}];
     });
     const freeTable = tables[upstairs - 1]!;
@@ -148,7 +146,7 @@ async function seedReservations({organizationId, venueId, today}: Restaurant, bo
         }
 
         return [db.doc('reservations/' + id), {
-            organizationId, venueId, serviceDate, guestId: `${organizationId}-g${i % guests}`, guestsCount: 2 + i % 3, tableId: days ? null : tableId, status,
+            organizationId, venueId, serviceDate, guestId: `${organizationId}-g${i % guests}`, guestName: guestName(i % guests), guestsCount: 2 + i % 3, tableId: days ? null : tableId, status,
             bookingType: 'service', bookingSource: 'floor', eventId: null, startsAt: Timestamp.fromMillis(start), endsAt: Timestamp.fromMillis(end),
             reservedBy: organizationId, createdBy: organizationId, deposit: 0, depositCurrency: '', tag: null, notes: '',
             createdAt: Timestamp.fromMillis(start - DAY), updatedAt: Timestamp.fromMillis(start - DAY),
@@ -158,7 +156,7 @@ async function seedReservations({organizationId, venueId, today}: Restaurant, bo
 
     await writeAll(Math.ceil(daily / 3), (i) => [db.doc(`reservations/${organizationId}-e${i}`), {
         organizationId, venueId, eventId, date: eventDay.slice(0, 10), time: eventDay.slice(11, 16), guestId: `${organizationId}-g${i % guests}`,
-        guestsCount: 2 + i % 3, tableId: null, status: 'waiting', reservedBy: organizationId, createdBy: organizationId, deposit: 0, depositCurrency: '',
+        guestName: guestName(i % guests), guestsCount: 2 + i % 3, tableId: null, status: 'waiting', reservedBy: organizationId, createdBy: organizationId, deposit: 0, depositCurrency: '',
         tag: null, notes: '', createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
     }]);
     const entries = [...locks];
@@ -223,7 +221,7 @@ export async function seedTeams(count: number): Promise<number> {
     await each(5, (organizationId, i) => [`guestProfiles/${organizationId}-g${i}`, {organizationId, firstName: 'Guest', lastName: 'Bench' + i, phoneNumber: null,
         email: '', tags: [], notes: ''}]);
     await each(10, (organizationId, i) => [`reservations/${organizationId}-r${i}`, {organizationId, venueId: organizationId + '-venue', serviceDate: today,
-        guestId: `${organizationId}-g${i % 5}`, guestsCount: 2, tableId: null, status: 'waiting', bookingType: 'service', bookingSource: 'floor', eventId: null, startsAt: now,
+        guestId: `${organizationId}-g${i % 5}`, guestName: {firstName: 'Guest', lastName: 'Bench' + i % 5}, guestsCount: 2, tableId: null, status: 'waiting', bookingType: 'service', bookingSource: 'floor', eventId: null, startsAt: now,
         endsAt: null, reservedBy: organizationId, createdBy: organizationId, deposit: 0, depositCurrency: '', tag: null, notes: ''}]);
 
     return people.length + count;

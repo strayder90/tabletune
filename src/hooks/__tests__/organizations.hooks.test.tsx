@@ -42,15 +42,19 @@ const mockOrganization: Organization = {
     updatedAt: '2026-01-02',
 };
 
-/** Until a test reports something, the listener has nothing to say. */
-function listenSilently(): void {
-    organizationServiceMocks.watchOrganizationMock.mockReturnValue(() => undefined);
+/** Until a test reports something there is no listener, so the plain read answers. */
+function refuseToListen(): void {
+    organizationServiceMocks.watchOrganizationMock.mockImplementation((_onValue: unknown, onRefused: () => void) => {
+        onRefused();
+
+        return () => undefined;
+    });
 }
 
 describe('useOrganization', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        listenSilently();
+        refuseToListen();
     });
 
     test('follows the record, so that a plan the admin turns on arrives without a reload', async () => {
@@ -136,7 +140,7 @@ describe('useOrganization', () => {
 });
 
 describe('useTeamLoginDomain', () => {
-    beforeEach(listenSilently);
+    beforeEach(refuseToListen);
 
     test.each([
         ['the short name of the organization', {...mockOrganization, slug: 'retro'}, 'retro.org'],
@@ -164,7 +168,7 @@ const waiting: Organization = {...mockOrganization, id: 'owner-1', status: 'tria
 describe('useStartTrial', () => {
     beforeEach(() => {
         vi.resetAllMocks();
-        listenSilently();
+        refuseToListen();
         organizationServiceMocks.getUserMock.mockResolvedValue(owner);
     });
 
@@ -247,7 +251,7 @@ describe('useTrialDaysLeft', () => {
 
     beforeEach(() => {
         vi.resetAllMocks();
-        listenSilently();
+        refuseToListen();
         organizationServiceMocks.getOrganizationMock.mockResolvedValue(running);
     });
 
@@ -274,7 +278,7 @@ describe('useTrialDaysLeft', () => {
 
 describe('useRequestPlan', () => {
     test('sends the request and reads the organization again', async () => {
-        listenSilently();
+        refuseToListen();
         organizationServiceMocks.getOrganizationMock.mockResolvedValue(waiting);
         organizationServiceMocks.requestPlanMock.mockResolvedValue(undefined);
         const request = {plan: 'pro' as const, period: 'annual' as const, contact: 'olga@example.com', message: null};

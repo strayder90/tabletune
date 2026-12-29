@@ -35,7 +35,7 @@ The actively referenced collections and their key fields are:
 | `events/{id}` | `organizationId`, `venueId`, `name`, `status`, `floorMapSnapshotId`, `previousStatus` | org and venue |
 | `eventFloorMaps/{id}` | `eventId`, `venueId`, `organizationId`, `originalFloorMapId`, `canvasData` | org and venue; immutable |
 | `guestProfiles/{id}` | `organizationId`, `firstName`, `lastName`, `phoneNumber: string \| null`, `email`, `tags` | org; non-blank `phoneNumber` dedup |
-| `reservations/{id}` | `organizationId`, `venueId`, `guestId`, `tableId`, `status`; event bookings have `eventId`, `date`, `time`; service bookings have `bookingType: service`, `serviceDate`, timestamp `startsAt`, `endsAt` | org, venue |
+| `reservations/{id}` | `organizationId`, `venueId`, `guestId`, optional `guestName`, `tableId`, `status`; event bookings have `eventId`, `date`, `time`; service bookings have `bookingType: service`, `serviceDate`, timestamp `startsAt`, `endsAt` | org, venue |
 | `reservationTableLocks/{tableId}` | `organizationId`, `venueId`, `revision`, `lastReservationId`, `entries` | org, venue, table |
 | `activity_logs/{id}` | `organizationId`, `venueId` (nullable), `userId`, `entityType`, `action`, `diff` | org or venue; append-only |
 | `registrationRequests/{id}` | `firstName`, `lastName`, `email`, `organization`, `status` (`pending`), `environment` (`production` or `staging`), `createdAt` | none; anyone may create, super admin handles |

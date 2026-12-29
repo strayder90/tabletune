@@ -171,9 +171,9 @@ Non-admin users see only their assigned venues in the event creation form.
 
 ```
 useLiveQuery (src/hooks/liveQuery.ts)
-  → read(): the first answer, with a time limit and a Retry
   → watch(): one shared Firestore listener per query key (src/services/liveReads.ts)
-      → every change goes into the query cache → every page with that key shows it
+      → the first answer and every change go into the query cache → every page with that key shows them
+  → read(): only when the listener is refused or silent, with a time limit and a Retry
 ```
 
 Live: reservations, tables, floor maps, events. Everything else is read with `useQuery`.

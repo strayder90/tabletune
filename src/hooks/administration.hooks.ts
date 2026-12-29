@@ -1,8 +1,8 @@
-import {useMutation, useQuery, useQueryClient} from '@tanstack/react-query';
+import {useMutation, useQueries, useQuery, useQueryClient} from '@tanstack/react-query';
 import type {UseMutationResult, UseQueryResult} from '@tanstack/react-query';
 
 import {organizationKeys, paymentKeys, registrationRequestKeys, userKeys} from '@/hooks/queryKeys';
-import {useLiveQuery} from '@/hooks/liveQuery';
+import {useLiveQuery, useLiveSources} from '@/hooks/liveQuery';
 import type {FirestoreServiceError} from '@/services/errors';
 import {sendPasswordEmail} from '@/services/identityToolkit';
 import {
@@ -19,7 +19,7 @@ import {
 import type {OrganizationUsage} from '@/services/organizations';
 import {getPayments, recordPayment, removePayment, watchPayments} from '@/services/payments';
 import {approveRequest, declineRequest, getPendingRequests, watchPendingRequests} from '@/services/registrationRequests';
-import {getOwners} from '@/services/users';
+import {getOwners, getUser} from '@/services/users';
 import type {AppUser, ApproveRequestInput, BillingPeriod, CustomerPayments, Organization, Payment, PlanId, RegistrationRequest} from '@/types/firestore';
 
 /** Requests from the website that nobody has answered yet. */
@@ -31,9 +31,30 @@ export function useOrganizations(): UseQueryResult<Organization[], FirestoreServ
     return useLiveQuery({queryKey: organizationKeys.list, read: getOrganizations, watch: watchOrganizations, enabled: true});
 }
 
-/** The page says itself when it can't read them, so the other tabs go on without the window "Access denied". */
-export function usePayments(): UseQueryResult<CustomerPayments[], FirestoreServiceError> {
-    return useLiveQuery({queryKey: paymentKeys.all, read: getPayments, watch: watchPayments, enabled: true, meta: {showsRefusalItself: true}});
+/** Outside the hook, so that the result stays the same object until something in it changes. */
+const collectLoaded = <T>(results: readonly Pick<UseQueryResult<T | null>, 'data' | 'isError'>[]) => ({
+    data: results.flatMap(({data}) => data ? [data] : []), isError: results.some(({data, isError}) => isError && !data),
+});
+
+/**
+ * Who owns these customers and what they paid. For the few on screen: each is kept on its own, so the list and a window
+ * that opens from it share them, and thousands of others stay unread.
+ */
+export function useCustomerAccounts(organizations: readonly Organization[]) {
+    const owners = useQueries({
+        queries: organizations.map(({ownerId}) => ({queryKey: userKeys.detail(ownerId), queryFn: () => getUser(ownerId), enabled: Boolean(ownerId)})),
+        combine: collectLoaded<AppUser>,
+    });
+    const paymentSources = useLiveSources(organizations.map(({id}) => ({
+        queryKey: paymentKeys.ofCustomer(id), read: () => getPayments(id), watch: watchPayments(id), enabled: true,
+    })));
+    const payments = useQueries({
+        // The page says itself when it can't read them, so it goes on without the window "Access denied".
+        queries: paymentSources.map((source) => ({...source, meta: {showsRefusalItself: true}})),
+        combine: collectLoaded<CustomerPayments>,
+    });
+
+    return {owners: owners.data, payments: payments.data, paymentsFailed: payments.isError};
 }
 
 export function useOrganizationUsage(organizationId: string): UseQueryResult<OrganizationUsage, FirestoreServiceError> {
@@ -42,8 +63,9 @@ export function useOrganizationUsage(organizationId: string): UseQueryResult<Org
     });
 }
 
-export function useOwners(): UseQueryResult<AppUser[], FirestoreServiceError> {
-    return useQuery<AppUser[], FirestoreServiceError>({queryKey: userKeys.owners, queryFn: getOwners});
+/** Every owner there is, so only while somebody searches for one. */
+export function useOwners(enabled: boolean): UseQueryResult<AppUser[], FirestoreServiceError> {
+    return useQuery<AppUser[], FirestoreServiceError>({queryKey: userKeys.owners, queryFn: getOwners, enabled});
 }
 
 interface ApproveRequestVariables {

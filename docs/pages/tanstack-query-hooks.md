@@ -47,6 +47,9 @@ one Firestore listener per query key. The listener's values go into the query ca
 change by anybody at once. `read` is the `get*` service function and `watch` the matching `watch*` one beside it;
 `src/services/liveReads.ts` is the only place that uses `onSnapshot`.
 
+- The first answer comes from the listener too, so a list is formatted and drawn once. `read` runs only when listening is refused or
+  silent for 5 seconds (`LISTENER_SILENT_MS`); then whichever answers first counts.
+- After a change only the changed documents are formatted again; the others stay the same objects.
 - Snapshots from Firestore's memory (`fromCache`) are skipped, so a lost connection does not empty a view.
 - A listener stays for 60 seconds after its last viewer leaves.
 - After a refusal the plain `read` is used, and listening starts again after 30 seconds.
@@ -55,7 +58,7 @@ change by anybody at once. `read` is the `get*` service function and `watch` the
 **Live:** `useTablesByVenue`, `useTablesByFloorMap`, `useFloorMap`, `useFloorMapsByVenue`, `useActiveFloorMap`,
 `useEvent`, `useEventsByVenue`, `useReservation`, `useReservationsByEvent`, `useReservationsByEvents`,
 `useServiceReservations`, `useScheduleReservations`.
-**Not live:** guests (a new booking still brings its guest's name), users, roles, venues, activity logs, analytics
+**Not live:** guest profiles (their names are on the bookings, so a new name still shows at once), users, roles, venues, activity logs, analytics
 (`useReservationsByVenue`) and the immutable `eventFloorMaps`.
 
 ### Invalidation Rules

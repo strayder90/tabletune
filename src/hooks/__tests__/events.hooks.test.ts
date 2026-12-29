@@ -16,9 +16,16 @@ import {
 
 import {createWrapper, createTestContext} from './testUtils';
 
+/** Without a listener, so that these tests are about the plain reads. */
+const refusedWatch = vi.hoisted(() => (_onValue: unknown, onRefused: () => void) => {
+    onRefused();
+
+    return () => undefined;
+});
+
 vi.mock('@/services/events', () => ({
-    watchEvent: () => () => () => undefined,
-    watchEventsByVenue: () => () => () => undefined,
+    watchEvent: () => refusedWatch,
+    watchEventsByVenue: () => refusedWatch,
     getEvent: vi.fn(),
     getEventsByVenue: vi.fn(),
     getEventsByOrganization: vi.fn(),
