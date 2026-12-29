@@ -5,7 +5,7 @@ description: Table Tune UI conventions. Use when building or changing a page, co
 
 # UI
 
-Dark theme, used on phones in dark rooms under pressure. Find a neighbouring page that already does something similar
+Support both the default dark theme and Cloud & Cobalt light mode. Check contrast in each. Find a neighbouring page that already does something similar
 and match it.
 
 ## Reuse first

@@ -4,7 +4,7 @@ import type {LibraryTableTemplate, StatusColors} from '@modules/floorEditor/type
 const TABLE_BODY_FILL = '#424242';
 const TABLE_LABEL_TEXT = '#F9F9F9';
 
-export const TABLE_SURFACE = {top: '#505B6D', bottom: '#343E4D', labelSize: 16};
+export const TABLE_SURFACE = {top: '#505B6D', bottom: '#343E4D', labelSize: 16, stroke: '#9FAABC', strokeWidth: 1.4};
 /** How a found or chosen table blinks on every floor: between fully visible and this. It never disappears completely. */
 export const HIGHLIGHT_BLINK = {lowOpacity: 0.3, seconds: 0.6};
 

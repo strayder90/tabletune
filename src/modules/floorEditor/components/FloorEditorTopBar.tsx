@@ -73,7 +73,7 @@ function FloorEditorTopBar({
                 <Button size='small' variant='contained' startIcon={<SaveOutlined/>} disabled={!dirty || busy} onClick={onSave}
                     sx={{textTransform: 'none', height: 32}}>Save</Button>
                 <Button size='small' variant='contained' startIcon={<CheckRounded/>} disabled={busy} onClick={onExit}
-                    sx={{textTransform: 'none', height: 32, px: 1.75, background: 'linear-gradient(110deg,#5B8CFF,#805AF4)'}}>Done</Button>
+                    sx={{textTransform: 'none', height: 32, px: 1.75, background: ({palette}) => palette.mode === 'light' ? palette.gradientPrimary : 'linear-gradient(110deg,#5B8CFF,#805AF4)'}}>Done</Button>
                 <IconButton aria-label='Floor menu' aria-haspopup='menu' aria-expanded={Boolean(anchor)}
                     onClick={(event) => setAnchor(event.currentTarget)}><MoreHorizRounded /></IconButton>
                 <input type='file' ref={file} hidden accept='.json,application/json' aria-label='Choose floor JSON'
@@ -92,7 +92,7 @@ function FloorEditorTopBar({
             height: 42, overflowX: 'auto', scrollbarWidth: 'none', borderBottom: 1, borderColor: 'borderPrimary',
             '& .MuiIconButton-root': {borderRadius: 1, p: 0.65},
             '& .MuiIconButton-root > svg': {fontSize: 19},
-            '& [aria-pressed=true]': {color: '#fff', bgcolor: 'primary.main'},
+            '& [aria-pressed=true]': {color: '#fff', bgcolor: ({palette}) => palette.mode === 'light' ? palette.primary.dark : palette.primary.main},
         }}>
             {onLibraryToggle && <Tooltip title={libraryOpen ? 'Hide library' : 'Show library'}><IconButton
                 aria-label={libraryOpen ? 'Hide library' : 'Show library'} aria-pressed={!!libraryOpen} onClick={onLibraryToggle}>
@@ -101,7 +101,7 @@ function FloorEditorTopBar({
             <IconButton aria-label='Redo' title='Redo' disabled={!onRedo} onClick={onRedo}><RedoRounded/></IconButton>
             <Divider orientation='vertical' sx={{height: 22, mx: 0.5}}/>
             <Button size='small' variant='outlined' color='inherit' startIcon={<DeleteOutlined/>} disabled={!dirty || busy} onClick={onDiscard}
-                sx={{textTransform: 'none', height: 30, color: 'primary.light', borderColor: 'primary.main', whiteSpace: 'nowrap',
+                sx={{textTransform: 'none', height: 30, color: ({palette}) => palette.mode === 'light' ? palette.primary.dark : palette.primary.light, borderColor: 'primary.main', whiteSpace: 'nowrap',
                     '&:hover': {borderColor: 'primary.light'}}}>Discard</Button>
             <Divider orientation='vertical' sx={{height: 22, mx: 0.5}}/>
             <Tooltip title='Select'><IconButton aria-label='Select' aria-pressed={!panMode && !drawing} onClick={() => onPanMode?.(false)}><NearMeOutlined sx={{transform: 'rotate(-90deg)'}}/></IconButton></Tooltip>

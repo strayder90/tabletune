@@ -21,13 +21,13 @@ const Tool = styled(ButtonBase)(({theme}) => ({
     border: `1px solid ${theme.palette.borderPrimary}`, backgroundColor: theme.palette.backgroundInput,
     fontSize: 14, fontWeight: 500, textAlign: 'left', lineHeight: 1.4,
     transition: theme.transitions.create(['background-color', 'border-color', 'box-shadow'], {duration: theme.transitions.duration.shortest}),
-    '& svg': {flexShrink: 0, color: lighten(theme.palette.secondary.light, 0.45)},
+    '& svg': {flexShrink: 0, color: theme.palette.mode === 'light' ? theme.palette.secondary.dark : lighten(theme.palette.secondary.light, 0.45)},
     '&&:hover': {backgroundColor: theme.palette.backgroundSurfaceLight, borderColor: theme.palette.borderLight},
     '&&[aria-pressed=true]': {
         borderColor: theme.palette.secondary.light,
-        backgroundImage: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.5)}, ${alpha(theme.palette.secondary.dark, 0.55)})`,
+        backgroundImage: theme.palette.mode === 'light' ? 'none' : `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.5)}, ${alpha(theme.palette.secondary.dark, 0.55)})`,
         boxShadow: `0 0 10px ${alpha(theme.palette.secondary.main, 0.45)}`,
-        '& svg': {color: theme.palette.common.white},
+        '& > svg': {color: theme.palette.mode === 'light' ? theme.palette.secondary.dark : theme.palette.common.white},
     },
     '&:focus-visible': {outline: '2px solid ' + theme.palette.primary.main, outlineOffset: 2},
     '&:disabled': {opacity: 0.5},
@@ -36,7 +36,7 @@ const Tool = styled(ButtonBase)(({theme}) => ({
 
 /** Marks the tool in use. It sits on the corner, so it never covers a long label in a narrow sidebar. */
 const activeMark = <Box component='span' aria-hidden sx={{position: 'absolute', top: -5, right: -5, width: 18, height: 18, borderRadius: '50%',
-    display: 'grid', placeItems: 'center', bgcolor: 'secondary.main'}}><Check size={12} strokeWidth={3}/></Box>;
+    display: 'grid', placeItems: 'center', bgcolor: 'secondary.main', '& svg': {color: 'common.white'}}}><Check size={12} strokeWidth={3}/></Box>;
 
 export function StructureLibrary({onPlace, onStartDraw, canEdit, activeTool, query = ''}: {
     onPlace: (type: StructureType) => void;
@@ -74,7 +74,7 @@ export function StructureLibrary({onPlace, onStartDraw, canEdit, activeTool, que
                 {activeTool === 'draw' && activeMark}
             </Tool>}
         <Box sx={{display: 'flex', alignItems: 'center', gap: 1, mt: 1.5, px: 1.25, py: 1, borderRadius: '8px',
-            border: 1, borderColor: 'borderPrimary', bgcolor: 'backgroundInput', color: 'secondary.light'}}>
+            border: 1, borderColor: 'borderPrimary', bgcolor: 'backgroundInput', color: ({palette}) => palette.mode === 'light' ? palette.secondary.dark : palette.secondary.light}}>
             <Lightbulb size={18} strokeWidth={1.8} aria-hidden style={{flexShrink: 0}}/>
             <Typography variant='caption' sx={{fontStyle: 'italic', lineHeight: 1.4}}>Tip: Drag and drop elements onto the floor plan</Typography>
         </Box>

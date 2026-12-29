@@ -155,7 +155,8 @@
 - `date-utils.ts` — date formatting utilities
 - `zodResolver.ts` — custom RHF + Zod resolver used by EventFormDialog + ReservationFormDialog
 - `mui/` — MUI theme system
-  - `theme.ts` — augmented dark theme with 28 custom palette tokens + `themePalette` compat object
+  - `theme.ts` — dark and light MUI themes plus the legacy `themePalette` object
+  - `themeMode.ts` — theme toggle context and local storage helpers
   - `colorTokens.ts` — standalone color constants (status/role/accent tokens)
   - `ThemeProvider.tsx` — wraps `MuiThemeProvider` + `CssBaseline`
   - `types.ts` — `ThemeProviderProps`

@@ -35,7 +35,7 @@ function EntityFormActions({
             justifyContent: {xs: 'stretch', sm: 'flex-end'},
             px: 1.5, pb: 2, pt: 1.5,
             borderTop: '1px solid',
-            borderColor: 'rgba(255, 255, 255, 0.22)',
+            borderColor: ({palette}) => palette.mode === 'light' ? palette.divider : 'rgba(255, 255, 255, 0.22)',
         }}>
             <Box sx={{
                 display: 'flex', gap: 1, width: {xs: '100%', sm: 'auto'},

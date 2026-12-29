@@ -27,7 +27,7 @@ StrictMode
   route guards and ensures seeded roles exist when the first permission gate resolves. Both components render `null`.
 - **QueryProvider** sits inside Redux so queries can read auth state, but outside ThemeProvider/BrowserRouter (no
   dependency on routing or theming). Its DevTools are gated on `import.meta.env.DEV && isDesktop`.
-- **ThemeProvider outside BrowserRouter**: both the auth page and protected routes get theme access. `CssBaseline` applies the dark background before any route renders.
+- **ThemeProvider outside BrowserRouter**: both the auth page and protected routes get theme access. `CssBaseline` applies the active theme background.
 - **LocalizationProvider** (AdapterDayjs) wraps App inside PersistGate so every page has access to MUI date pickers.
 
 ## Startup Flow

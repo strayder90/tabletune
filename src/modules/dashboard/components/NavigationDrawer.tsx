@@ -2,7 +2,8 @@ import React, {useMemo, useState} from 'react';
 import {useLocation, useNavigate} from 'react-router-dom';
 import {
     Box,
-    Button,
+    Tooltip,
+    useTheme,
     Chip,
     Collapse,
     Drawer,
@@ -33,6 +34,8 @@ import SecurityIcon from '@mui/icons-material/Security';
 import SettingsIcon from '@mui/icons-material/Settings';
 import SupportAgentOutlined from '@mui/icons-material/SupportAgentOutlined';
 import TableRestaurantIcon from '@mui/icons-material/TableRestaurant';
+import LightModeRounded from '@mui/icons-material/LightModeRounded';
+import DarkModeRounded from '@mui/icons-material/DarkModeRounded';
 
 import LanguageSelect from '@modules/dashboard/components/LanguageSelect';
 import TrialStatus from '@modules/dashboard/components/TrialStatus';
@@ -46,7 +49,7 @@ import type {NavItem, NavSection, NavigationDrawerProps} from '@modules/dashboar
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {MOBILE_NAV_LIFT, MOBILE_NAV_LIFT_FALLBACK} from '@utils/layout/constants';
-import {formButtonSx} from '@utils/mui/formButtonSx';
+import {ThemeModeContext} from '@utils/mui/themeMode';
 import {isSuperAdmin} from '@utils/roleUtils';
 
 const NAV_SECTIONS: NavSection[] = [
@@ -209,6 +212,10 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
         }
     }
 
+    const light = useTheme().palette.mode === 'light';
+    const toggleMode = React.useContext(ThemeModeContext);
+    const switchLabel = light ? 'Switch to dark mode' : 'Switch to light mode';
+
     function handleNavClick(path: string): void {
         navigate(path);
         onClose();
@@ -231,8 +238,8 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                     '& .MuiDrawer-paper': {
                         width: {xs: 'min(90vw, 360px)', sm: 350},
                         maxWidth: 380,
-                        bgcolor: 'background.default',
-                        backgroundImage: 'linear-gradient(160deg, #242B3B 0%, #171D29 55%, #151A25 100%)',
+                        bgcolor: light ? 'background.paper' : 'background.default',
+                        backgroundImage: light ? 'none' : 'linear-gradient(160deg, #242B3B 0%, #171D29 55%, #151A25 100%)',
                         borderLeft: '1px solid', borderColor: 'borderPrimary',
                         // mobile bottom nav clearance: 76px strip + safe-area inset, min 92px
                         paddingBottom: {xs: MOBILE_NAV_LIFT, sm: 0},
@@ -300,8 +307,8 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                                 sx={{
                                     px: 1.5, py: 0.9, borderRadius: 1.25, position: 'relative',
                                     '&.Mui-selected': {
-                                        background: 'linear-gradient(110deg, rgba(65,99,235,0.65), rgba(108,76,205,0.5))',
-                                        '&:hover': {background: 'linear-gradient(110deg, rgba(65,99,235,0.75), rgba(108,76,205,0.6))'},
+                                        background: light ? '#E6EDFF' : 'linear-gradient(110deg, rgba(65,99,235,0.65), rgba(108,76,205,0.5))',
+                                        '&:hover': {background: light ? '#DAE5FF' : 'linear-gradient(110deg, rgba(65,99,235,0.75), rgba(108,76,205,0.6))'},
                                         '&::before': {content: '""', position: 'absolute', left: 0, top: 0, bottom: 0, width: 4, bgcolor: 'primary.main'},
                                     },
                                     opacity: item.disabled ? 0.5 : undefined,
@@ -350,15 +357,25 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
 
             <DrawerFooterBox>
                 <TrialStatus />
-                <Stack direction='row' sx={{alignItems: 'center', justifyContent: 'space-between', gap: 1.5}}>
-                <LanguageSelect key={user?.uid} userId={user?.uid} />
-                <Button variant='contained' size='small' startIcon={<LogoutRounded />}
-                    onClick={() => {void handleLogout();}} disabled={isLoggingOut}
-                    sx={(theme) => ({...formButtonSx, px: 2, flexShrink: 0, whiteSpace: 'nowrap',
-                        background: theme.palette.gradientPrimary, '&:hover': {background: theme.palette.gradientPrimary, boxShadow: theme.shadows[6]}})}>
-                    {isLoggingOut ? 'Logging out...' : 'Log Out'}
-                </Button>
-                </Stack>
+                <Box sx={{display: 'grid', gridTemplateColumns: '1fr auto 1fr', alignItems: 'center', justifyItems: 'start'}}>
+                    <LanguageSelect key={user?.uid} userId={user?.uid} />
+                    <Tooltip title={switchLabel}>
+                        <IconButton aria-label={switchLabel} onClick={toggleMode}
+                            sx={{width: 44, height: 44, borderRadius: '12px', bgcolor: 'glassBackground',
+                                color: light ? 'primary.dark' : 'beige.main', '&:hover': {bgcolor: 'action.selected'}}}>
+                            {light ? <DarkModeRounded /> : <LightModeRounded />}
+                        </IconButton>
+                    </Tooltip>
+                    <Tooltip title={isLoggingOut ? '' : 'Log Out'}>
+                        <IconButton aria-label={isLoggingOut ? 'Logging out...' : 'Log Out'} disabled={isLoggingOut}
+                            onClick={() => {void handleLogout();}}
+                            sx={({palette}) => ({justifySelf: 'end', width: 44, height: 44, borderRadius: '12px',
+                                color: 'common.white', background: palette.gradientPrimary,
+                                '&:hover': {boxShadow: 3}, '&.Mui-disabled': {opacity: 0.55}})}>
+                            <LogoutRounded fontSize='small' />
+                        </IconButton>
+                    </Tooltip>
+                </Box>
             </DrawerFooterBox>
         </Drawer>
     );

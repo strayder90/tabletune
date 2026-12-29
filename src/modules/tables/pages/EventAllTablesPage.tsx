@@ -76,6 +76,7 @@ interface StatCardProps {
 
 function StatCard({icon, value, title, subtitle, color, glowColor, isActive, onClick, sx}: StatCardProps): React.JSX.Element {
     const Icon = STATUS_ICONS[icon];
+    const light = useTheme().palette.mode === 'light';
 
     return (
         <Box
@@ -91,7 +92,7 @@ function StatCard({icon, value, title, subtitle, color, glowColor, isActive, onC
                 cursor: 'pointer',
                 transition: 'all 0.25s ease',
                 '&:hover': {
-                    borderColor: isActive ? color : 'rgba(255,255,255,0.15)',
+                    borderColor: isActive ? color : light ? 'borderLight' : 'rgba(255,255,255,0.15)',
                     boxShadow: isActive ? `0 0 28px ${glowColor}` : `0 0 20px ${glowColor}15`,
                 },
                 ...sx,
@@ -113,7 +114,7 @@ function StatCard({icon, value, title, subtitle, color, glowColor, isActive, onC
             }}>
                 {value}
             </Typography>
-            <Typography sx={{color: 'rgba(255,255,255,0.4)',
+            <Typography sx={{color: light ? 'text.secondary' : 'rgba(255,255,255,0.4)',
                 fontWeight: 500,
                 fontSize: {xs: '0.55rem', md: '0.7rem'},
                 textTransform: 'uppercase',
@@ -606,9 +607,9 @@ function EventAllTablesPage(): React.JSX.Element {
                                             py: 0.5,
                                             px: {xs: 0.5, sm: 2},
                                             color: 'text.secondary',
-                                            '&.Mui-selected': {color: '#5B8CFF'},
+                                            '&.Mui-selected': {color: theme.palette.mode === 'light' ? 'primary.dark' : 'primary.main'},
                                         },
-                                        '& .MuiTabs-indicator': {backgroundColor: '#5B8CFF'},
+                                        '& .MuiTabs-indicator': {backgroundColor: 'primary.main'},
                                     }}
                                 >
                                     <Tab value='list' label='Table List' icon={<TableBarOutlined sx={{fontSize: 18}} />} iconPosition='start' />
@@ -651,11 +652,11 @@ function EventAllTablesPage(): React.JSX.Element {
                                             px: 1.25, py: 0.8,
                                             borderRadius: '8px !important',
                                             '&.Mui-selected': {
-                                                bgcolor: '#5B8CFF',
+                                                bgcolor: theme.palette.mode === 'light' ? 'primary.dark' : 'primary.main',
                                                 color: '#fff',
-                                                '&:hover': {bgcolor: '#4A7AE8'},
+                                                '&:hover': {bgcolor: 'primaryHover'},
                                             },
-                                            '&:hover': {bgcolor: 'rgba(255,255,255,0.04)'},
+                                            '&:hover': {bgcolor: theme.palette.mode === 'light' ? 'action.hover' : 'rgba(255,255,255,0.04)'},
                                             '&:not(:first-of-type)': {ml: 0.5},
                                         },
                                     }}

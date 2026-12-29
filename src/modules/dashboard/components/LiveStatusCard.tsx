@@ -97,7 +97,7 @@ function LiveStatusCard({rows}: LiveStatusCardProps): React.JSX.Element {
                 </Typography>
             </Stack>
 
-            <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)', my: 1.5}} />
+            <Divider sx={{borderColor: 'glassBorder', my: 1.5}} />
 
             <Stack
                 role='list'

@@ -576,7 +576,7 @@ and the page returns to the status-filtered list.
 
 ### Design Notes
 
-- Dark theme with radial-gradient background matching other operations pages
+- Uses the [app theme](../stack/theme.md) shared by operations pages
 - Status badges: free=#9E9E9E, reserved=#3b82f6, occupied=#FF9800
 - `ReservationCard`, `EventCard` and `TableCard` share `CardFrame`, `CardMeta` and `CardMenu` (`src/modules/app/components/`)
 - Tags derived from GuestProfile.tags + keyword detection in notes (Birthday, Walk-in, Special Request)

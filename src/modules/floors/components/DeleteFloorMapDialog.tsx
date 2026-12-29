@@ -9,10 +9,11 @@ import {
     IconButton,
     LinearProgress,
     Stack,
-    Typography,
+    Typography, useTheme,
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 
+import {raisedActionSx} from '@utils/mui/formButtonSx';
 import type {DeleteFloorMapDialogProps} from '@modules/floors/types';
 
 function DeleteFloorMapDialog({
@@ -24,6 +25,8 @@ function DeleteFloorMapDialog({
     onConfirm,
     usageEvents,
 }: DeleteFloorMapDialogProps): React.JSX.Element {
+    const light = useTheme().palette.mode === 'light';
+
     function handleClose(): void {
         if (!isSubmitting) {
             onClose();
@@ -95,7 +98,7 @@ function DeleteFloorMapDialog({
                                 justifyContent: 'center',
                                 background: 'rgba(239, 68, 68, 0.12)',
                                 border: '1px solid rgba(239, 68, 68, 0.25)',
-                                color: '#FF5C64',
+                                color: light ? 'error.dark' : '#FF5C64',
                                 fontSize: 18,
                                 fontWeight: 700,
                             }}
@@ -106,7 +109,7 @@ function DeleteFloorMapDialog({
                         <Typography
                             component='span'
                             sx={{
-                                color: '#FF5C64',
+                                color: light ? 'error.dark' : '#FF5C64',
                                 fontWeight: 700,
                                 fontSize: '1.25rem',
                             }}
@@ -128,7 +131,7 @@ function DeleteFloorMapDialog({
                         <Typography
                             variant='body2'
                             sx={{
-                                color: 'rgba(255,255,255,0.65)',
+                                color: light ? 'text.secondary' : 'rgba(255,255,255,0.65)',
                                 lineHeight: 1.6,
                             }}
                         >
@@ -136,7 +139,7 @@ function DeleteFloorMapDialog({
                             <Box
                                 component='span'
                                 sx={{
-                                    color: 'white',
+                                    color: light ? 'text.primary' : 'white',
                                     fontWeight: 600,
                                 }}
                             >
@@ -164,8 +167,8 @@ function DeleteFloorMapDialog({
                                     px: 2,
                                     py: 1.5,
                                     borderRadius: 2,
-                                    background: 'rgba(255,255,255,0.04)',
-                                    border: '1px solid rgba(255,255,255,0.06)',
+                                    bgcolor: light ? 'background.default' : 'rgba(255,255,255,0.04)',
+                                    border: 1, borderColor: light ? 'divider' : 'rgba(255,255,255,0.06)',
                                 }}
                             >
                                 <Typography
@@ -181,7 +184,7 @@ function DeleteFloorMapDialog({
                                     <Box
                                         component='span'
                                         sx={{
-                                            color: 'rgba(255,255,255,0.75)',
+                                            color: light ? 'text.primary' : 'rgba(255,255,255,0.75)',
                                             fontWeight: 600,
                                         }}
                                     >
@@ -197,8 +200,8 @@ function DeleteFloorMapDialog({
                                         px: 2,
                                         py: 1.5,
                                         borderRadius: 2,
-                                        background: 'rgba(255,255,255,0.04)',
-                                        border: '1px solid rgba(255,255,255,0.06)',
+                                        bgcolor: light ? 'background.default' : 'rgba(255,255,255,0.04)',
+                                        border: 1, borderColor: light ? 'divider' : 'rgba(255,255,255,0.06)',
                                     }}
                                 >
                                     <Typography
@@ -234,7 +237,7 @@ function DeleteFloorMapDialog({
                                                 <Typography
                                                     variant='caption'
                                                     sx={{
-                                                        color: 'rgba(255,255,255,0.75)',
+                                                        color: light ? 'text.primary' : 'rgba(255,255,255,0.75)',
                                                         fontWeight: 600,
                                                         lineHeight: 1.4,
                                                     }}
@@ -246,7 +249,7 @@ function DeleteFloorMapDialog({
                                                         component='span'
                                                         sx={{
                                                             flexShrink: 0,
-                                                            color: '#FF5C64',
+                                                            color: light ? 'error.dark' : '#FF5C64',
                                                             background: 'rgba(239,68,68,0.12)',
                                                             border: '1px solid rgba(239,68,68,0.25)',
                                                             borderRadius: 1,
@@ -266,8 +269,8 @@ function DeleteFloorMapDialog({
                                                         sx={{
                                                             flexShrink: 0,
                                                             color: 'text.disabled',
-                                                            background: 'rgba(255,255,255,0.04)',
-                                                            border: '1px solid rgba(255,255,255,0.06)',
+                                                            bgcolor: light ? 'background.default' : 'rgba(255,255,255,0.04)',
+                                                            border: 1, borderColor: light ? 'divider' : 'rgba(255,255,255,0.06)',
                                                             borderRadius: 1,
                                                             whiteSpace: 'nowrap',
                                                             fontSize: '0.75rem',
@@ -301,12 +304,7 @@ function DeleteFloorMapDialog({
                             borderRadius: 1.5,
                             width: '30%',
                             px: 2.5,
-                            background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                            '&:hover': {
-                                background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                            },
+                            ...raisedActionSx,
                             textTransform: 'none' as const,
                         }}
                     >

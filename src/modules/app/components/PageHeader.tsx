@@ -35,11 +35,11 @@ function PageHeader({title, helper, onBack, onToggleDrawer, backAriaLabel = 'Go 
                     )}
                 </Box>
                 {helper && (
-                    <Typography variant='body1' sx={{mb: '5px', color: 'rgba(255, 255, 255, 0.25)'}}>
+                    <Typography variant='body1' sx={{mb: '5px', color: ({palette}) => palette.mode === 'light' ? palette.text.secondary : 'rgba(255, 255, 255, 0.25)'}}>
                         {helper}
                     </Typography>
                 )}
-                <Divider sx={{mb: '10px', borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                <Divider sx={{mb: '10px', borderColor: 'glassBorder'}} />
                 {tools}
             </Container>
         </Box>

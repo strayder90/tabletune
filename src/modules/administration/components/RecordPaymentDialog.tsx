@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {useForm, useWatch} from 'react-hook-form';
-import {Box, MenuItem} from '@mui/material';
+import {Box, MenuItem, useTheme} from '@mui/material';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
@@ -28,6 +28,7 @@ function RecordPaymentDialog({customer: {organization, payments = []}, onConfirm
     const priceFor = (months: string) => plan ? String(getPrice(getPlan(plan), months === '12' ? 'annual' : 'monthly')) : '';
     const usualMonths = getCurrentPeriod({organization, payments}) === 'annual' ? '12' : '1';
     // One for the whole form, so that a second try after a lost answer does not count the money twice.
+    const {palette} = useTheme();
     const [id] = useState(() => crypto.randomUUID());
     const {register, handleSubmit, control, setValue, formState: {errors}} = useForm<RecordPaymentFormValues>({
         resolver: zodResolver(recordPaymentSchema),
@@ -92,7 +93,7 @@ function RecordPaymentDialog({customer: {organization, payments = []}, onConfirm
                 {...register('paidAt')}
                 error={Boolean(errors.paidAt)}
                 helperText={errors.paidAt?.message}
-                slotProps={{htmlInput: {style: {colorScheme: 'dark'}}}}
+                slotProps={{htmlInput: {style: {colorScheme: palette.mode}}}}
             />
             <FormField
                 label='Note'

@@ -22,6 +22,7 @@ import EventOutlined from '@mui/icons-material/EventOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 
+import {raisedActionSx} from '@utils/mui/formButtonSx';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
@@ -390,12 +391,7 @@ function EventsPage(): React.JSX.Element {
                                         height: {xs: 44, md: 'auto'},
                                         flexShrink: 0,
                                         ml: 'auto',
-                                        background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                                        boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                                        '&:hover': {
-                                            background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                            boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                                        },
+                                        ...raisedActionSx,
                                         textTransform: 'none' as const,
                                     }}
                                 >

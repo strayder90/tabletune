@@ -14,6 +14,7 @@ import {
 import Add from '@mui/icons-material/Add';
 import MapOutlined from '@mui/icons-material/MapOutlined';
 
+import {raisedActionSx} from '@utils/mui/formButtonSx';
 import AppBanner from '@modules/app/components/AppBanner';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
@@ -185,12 +186,7 @@ function FloorMapsPage(): React.JSX.Element {
                                     height: {xs: 40, md: 'auto'},
                                     ml: 'auto',
                                     px: 2.5,
-                                    background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                                    boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                                    '&:hover': {
-                                        background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                        boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                                    },
+                                    ...raisedActionSx,
                                     textTransform: 'none' as const,
                                 }}
                             >

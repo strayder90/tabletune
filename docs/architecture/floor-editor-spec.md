@@ -13,7 +13,7 @@ The Floor Editor is a visual venue floor plan editor for creating and maintainin
 foundation for table management, reservations, guest placement, VIP management, capacity planning, event seating, and
 operational planning.
 
-The editor is built on a react-konva canvas with MUI 9 dark theme shell components. It supports placing, arranging, and
+The editor is built on a react-konva canvas with MUI 9 shell components that follow the app theme. It supports placing, arranging, and
 configuring tables and venue elements within a bounded room. The editor is used by venue managers to design floor
 layouts that are then viewed and interacted with by staff during events.
 
@@ -130,7 +130,7 @@ actions, and save.
 
 ## Section 2: Left Sidebar (Element Library)
 
-A dark-themed vertical panel serving as the toolbox and element library. Fixed width of 180px.
+A vertical panel serving as the toolbox and element library. Fixed width of 180px.
 
 **Status: ⚠️ PARTIALLY IMPLEMENTED** — The sidebar exists with 3 collapsible sections (Tools, Tables & Seating, Venue
 Features). Tables section has 4 table templates with inline SVG previews. Venue Features has 7 placeholder items (
@@ -824,8 +824,8 @@ module structure.
    1024px). On mobile and tablet, the sidebars should collapse or slide in/out as overlays. The canvas must adapt to
    available viewport width.
 
-2. **Dark theme**: The editor has a dark background with visible grid. Follow existing MUI 9 dark theme (
-   `background.default`, `background.paper`, gold accent #d4a853). All sidebar panels use `background.paper`.
+2. **Theme**: Editor controls use the active MUI palette. Keep the saved floor background and the editor's table
+   and chair finishes independent of the app theme.
 
 3. **Performance**: Canvas rendering must be performant with 50+ tables and decorative elements. Use Konva `Shape` scene
    functions for batched drawing (as already done in `GridLayer.tsx`). Avoid unnecessary re-renders — memoize Konva

@@ -175,7 +175,7 @@ Service: venues.ts adds `getVenuesByIds` (parallel `getDoc` per id — rules-saf
 - Redux `User` is still `{uid, email, name}`; the richer authorization model (`role`, `organizationId`, `venueIds[]`, `roleId`) lives on the Firestore `AppUser` document (`src/types/firestore.ts:181`).
 
 ## Design / UI Patterns
-- Dark theme only. MUI sx prop dominant (90%+). No SASS.
+- Dark by default with a light mode switch in the sidebar. MUI sx prop dominant (90%+). No SASS.
 - Search field pattern: SearchRounded icon, 44/42px height, borderRadius 14px, backgroundInput (#202736), borderPrimary/Light/Focus colors
 - Info alert/banner pattern: `<Alert severity='info'>` with `AlertTitle` + `Typography variant='body2'`, `borderRadius: 2`, `backgroundInput` bg, `borderPrimary` border + 4px left `primary.main`, icon `primary.main`, title `text.primary` weight 600, body `textMuted`. See `.ai/context/component-architecture.md#2b-info-alert--banner-pattern`
 - Empty state pattern: centered icon + 18px bold title + 14px muted description (maxWidth 320px)

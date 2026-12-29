@@ -292,7 +292,7 @@ Both share the same `searchQuery` state and `onChange` handler — they're the s
 - Use responsive switching based on screen size (`useMediaQuery` or `sx` `display: {xs: 'none', md: 'table-cell'}`)
 - Use existing MUI breakpoints (`xs` = mobile, `md`+ = desktop)
 - Reuse card components where possible
-- Follow existing TableTune design system (dark theme, tokens)
+- Follow the TableTune design system and use palette tokens in both themes.
 - Maintain current routing and business logic
 - Do not introduce regressions to desktop views
 

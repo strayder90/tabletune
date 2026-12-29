@@ -47,7 +47,7 @@ export function ZoneInspector({element, zones, tables, assigning, onChange, onTo
         <Divider/>
         <FormControlLabel label='Show zone' control={<Checkbox checked={data.visible} disabled={element.locked}
             onChange={(_, visible) => update({visible})}/>}/>
-        <Typography variant='body1' sx={{color: (theme) => theme.palette.success.light, fontWeight: 600, fontSize: '1rem'}}>
+        <Typography variant='body1' sx={{color: ({palette}) => palette.mode === 'light' ? palette.success.dark : palette.success.light, fontWeight: 600, fontSize: '1rem'}}>
             {stats.count} {stats.count === 1 ? 'table' : 'tables'} · {stats.capacity} {stats.capacity === 1 ? 'seat' : 'seats'}
         </Typography>
         <Typography component='h3' variant='body2' sx={{fontWeight: 600}}>Assign tables</Typography>

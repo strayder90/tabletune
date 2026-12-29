@@ -114,8 +114,8 @@ function TableShape({
         fillLinearGradientStartPoint: {x: 0, y: shape === 'round' ? -tableHeight / 2 : 0},
         fillLinearGradientEndPoint: {x: 0, y: shape === 'round' ? tableHeight / 2 : tableHeight},
         fillLinearGradientColorStops: handles ? [0, '#465F92', 1, '#2B4169'] : [0, TABLE_SURFACE.top, 1, TABLE_SURFACE.bottom],
-        stroke: handles ? '#6598FF' : editor ? '#9FAABC' : colors.stroke,
-        strokeWidth: editor ? 1.4 : borderWidth,
+        stroke: handles ? '#6598FF' : editor ? TABLE_SURFACE.stroke : colors.stroke,
+        strokeWidth: editor ? TABLE_SURFACE.strokeWidth : borderWidth,
         // Chairs do not take clicks themselves, so the tabletop reaches out over them.
         hitStrokeWidth: SEAT_REACH * 2,
     };

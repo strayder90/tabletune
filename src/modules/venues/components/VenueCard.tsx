@@ -6,6 +6,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import PlaceOutlined from '@mui/icons-material/PlaceOutlined';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 
+import {raisedActionSx} from '@utils/mui/formButtonSx';
 import type {VenueCardProps} from '@modules/venues/types';
 import {formatDateTime} from '@utils/date-utils';
 
@@ -60,11 +61,11 @@ function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
                 bgcolor: 'background.paper',
                 borderRadius: 2,
                 border: '1px solid',
-                borderColor: 'rgba(255, 255, 255, 0.06)',
+                borderColor: ({palette}) => palette.mode === 'light' ? palette.divider : 'rgba(255, 255, 255, 0.06)',
                 cursor: 'pointer',
                 overflow: 'hidden',
                 transition: 'all 0.3s ease',
-                boxShadow: '0 8px 24px rgba(0, 0, 0, 0.28)',
+                boxShadow: ({palette}) => palette.mode === 'light' ? '0 4px 14px rgba(24,34,48,0.07)' : '0 8px 24px rgba(0, 0, 0, 0.28)',
                 '&::before': {
                     content: '""',
                     position: 'absolute',
@@ -87,7 +88,7 @@ function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
                 '&:hover': {
                     borderColor: 'rgba(91, 140, 255, 0.25)',
                     transform: 'scale(1.015)',
-                    boxShadow: '0 14px 44px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(91, 140, 255, 0.12)',
+                    boxShadow: ({palette}) => palette.mode === 'light' ? '0 6px 20px rgba(24,34,48,0.12)' : '0 14px 44px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(91, 140, 255, 0.12)',
                 },
             }}
         >
@@ -116,7 +117,7 @@ function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
                             label={venue.type}
                             size='small'
                             sx={{
-                                color: typeColor,
+                                color: ({palette}) => palette.mode === 'light' ? palette.text.primary : typeColor,
                                 fontWeight: 600,
                                 fontSize: '0.7rem',
                                 backgroundColor: `${typeColor}18`,
@@ -160,7 +161,7 @@ function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
                     </Box>
                 </Box>
 
-                <Divider sx={{my: 2.5, borderColor: 'rgba(255, 255, 255, 0.06)'}} />
+                <Divider sx={{my: 2.5, borderColor: ({palette}) => palette.mode === 'light' ? palette.divider : 'rgba(255, 255, 255, 0.06)'}} />
 
                 {/* Bottom row: Choose Venue + Edit */}
                 <Box sx={{display: 'flex', gap: 1, alignItems: 'center'}}>
@@ -176,12 +177,7 @@ function VenueCard({venue, onSelectClick, onEditVenue}: VenueCardProps) {
                             fontWeight: 600,
                             fontSize: '0.85rem',
                             borderRadius: 1.5,
-                            background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                            '&:hover': {
-                                background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                            },
+                            ...raisedActionSx,
                             textTransform: 'none' as const,
                         }}
                     >

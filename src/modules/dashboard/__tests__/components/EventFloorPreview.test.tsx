@@ -1,10 +1,17 @@
 import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
-import {render, screen, waitFor, within, fireEvent} from '@testing-library/react';
+import {render as renderWithTheme, screen, waitFor, within, fireEvent} from '@testing-library/react';
 
-import {DEFAULT_STATUS_COLORS} from '@modules/floorEditor/utils/tableUtils';
+import {ThemeProvider} from '@mui/material/styles';
+
+import {theme, lightTheme} from '@utils/mui/theme';
+import {TABLE_SURFACE, DEFAULT_STATUS_COLORS} from '@modules/floorEditor/utils/tableUtils';
 import EventFloorPreview, {PREVIEW_MAX_HEIGHT} from '@modules/dashboard/components/EventFloorPreview';
 import type {GuestProfile, ScheduleReservation, Table} from '@/types/firestore';
+
+function render(ui: React.ReactElement) {
+    return renderWithTheme(ui, {wrapper: ({children}) => <ThemeProvider theme={theme}>{children}</ThemeProvider>});
+}
 
 const mockUseContainerSize = vi.hoisted(() => vi.fn());
 
@@ -290,6 +297,16 @@ describe('EventFloorPreview', () => {
         const topGap = parseFloat(topA!);
         const bottomGap = boxHeight - (parseFloat(topB!) + parseFloat(heightB!));
         expect(Math.abs(topGap - bottomGap)).toBeLessThanOrEqual(1);
+    });
+
+    test('light mode keeps the editor outline even for reserved tables', () => {
+        renderWithTheme(
+            <ThemeProvider theme={lightTheme}>
+                <EventFloorPreview bookings={[]} floorMap={mockFloorMap} tables={[makeTable({id: 't-1'})]}
+                    statusMap={{'t-1': 'reserved'}} onOpenFloor={vi.fn()} />
+            </ThemeProvider>
+        );
+        expect(getRuleStyle(getShapeForLabel('Table 1'), 'border-color')).toBe(TABLE_SURFACE.stroke);
     });
 
     test('uses status colors from DEFAULT_STATUS_COLORS', () => {

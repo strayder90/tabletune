@@ -119,7 +119,7 @@ function StatCards({stats, activeTab, onSelect}: StatCardsProps): JSX.Element {
                                 <Typography
                                     variant='caption'
                                     sx={{
-                                        color: 'rgba(255,255,255,0.4)',
+                                        color: ({palette}) => palette.mode === 'light' ? palette.text.secondary : 'rgba(255,255,255,0.4)',
                                         fontWeight: 500,
                                         fontSize: {xs: '0.55rem', md: '0.7rem'},
                                         textTransform: 'uppercase',

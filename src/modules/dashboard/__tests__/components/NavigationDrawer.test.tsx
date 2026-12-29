@@ -74,6 +74,19 @@ describe('NavigationDrawer', () => {
         mockUseReservationMode.mockReturnValue({canOpenSchedule: true});
     });
 
+    test('switches the open drawer and remembers the selection after remount', () => {
+        localStorage.removeItem('tabletune.theme');
+        const drawer = renderDrawer(true, vi.fn(), false);
+        fireEvent.click(screen.getByRole('button', {name: 'Switch to light mode'}));
+        expect(screen.getByRole('button', {name: 'Switch to dark mode'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Log Out'})).toHaveTextContent(/^$/);
+        drawer.unmount();
+        renderDrawer(true, vi.fn(), false);
+        fireEvent.click(screen.getByRole('button', {name: 'Switch to dark mode'}));
+        expect(screen.getByRole('button', {name: 'Switch to light mode'})).toBeInTheDocument();
+        localStorage.removeItem('tabletune.theme');
+    });
+
     test.each([
         [24, 'Free trial: 24 days left'],
         [1, 'Free trial: 1 day left'],
