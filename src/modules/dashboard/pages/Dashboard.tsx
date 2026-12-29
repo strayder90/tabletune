@@ -196,7 +196,7 @@ function Dashboard(): React.JSX.Element {
                     ) : null}
 
                     {isLoading ? (
-                        <LoadingSpinner />
+                        showRestaurant ? <RestaurantDashboard isUndecided /> : <LoadingSpinner />
                     ) : (
                         <>
                             {!hasActiveEvent && !showRestaurant ? (

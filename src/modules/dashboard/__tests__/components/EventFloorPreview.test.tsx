@@ -63,11 +63,18 @@ function getShapeForLabel(label: string): HTMLElement {
 }
 
 /**
+ * What a table looks like is in its own style, the frame around the floor in a class.
+ *
  * happy-dom's getComputedStyle does not resolve clamp() or shorthand-border
  * color interactions reliably, so assert against the emotion-generated
  * stylesheet rule for the element's class instead.
  */
 function getRuleStyle(element: HTMLElement, property: string): string | null {
+    const own = element.style.getPropertyValue(property);
+
+    if (own) return own;
+
+    if (!element.className) return null;
     const className = element.className.split(' ').pop();
 
     for (const sheet of Array.from(document.styleSheets)) {
@@ -135,17 +142,16 @@ describe('EventFloorPreview', () => {
         expect(screen.getByText('Occupied')).toBeInTheDocument();
     });
 
-    test('scales and rotates chairs and VIP seating alongside status-colored tabletops', () => {
+    test('scales and rotates the seats alongside status-colored tabletops', () => {
         render(<EventFloorPreview bookings={[]} floorMap={mockFloorMap} statusMap={{a: 'reserved', b: 'occupied'}} tables={[
             makeTable({id: 'a', label: 'A', shape: 'rectangle', capacity: 6, rotation: 90}),
             makeTable({id: 'b', label: 'B', shape: 'vip_booth', positionX: 450}),
         ]}/>);
         const frame = screen.getByRole('img');
-        const seats = frame.querySelectorAll('[data-seat="chair"]');
+        const seats = [...frame.querySelectorAll<HTMLElement>('[data-seats]')];
 
-        expect(seats).toHaveLength(6);
-        expect(seats[0].parentElement?.style.transform).toBe('rotate(90deg) scale(0.5)');
-        expect(frame.querySelectorAll('[data-seat="booth"]')).toHaveLength(1);
+        expect(seats.map((element) => element.dataset.seats)).toEqual(['a', 'b']);
+        expect(seats[0]!.style.transform).toMatch(/^rotate\(90deg\) scale\(0\.5\)/);
         expect(getRuleStyle(getShapeForLabel('A'), 'border-color')).toBe(DEFAULT_STATUS_COLORS.reserved.stroke);
         expect(getRuleStyle(getShapeForLabel('B'), 'border-color')).toBe(DEFAULT_STATUS_COLORS.occupied.stroke);
     });

@@ -1,8 +1,7 @@
-import {Suspense, useEffect} from 'react';
+import {useEffect} from 'react';
 import {useLocation, useRoutes} from 'react-router-dom';
 
 import AppErrorBoundary from '@modules/app/components/AppErrorBoundary';
-import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {preloadOtherPages, RoutesConfig} from '@modules/routes';
 import {selectAuthInitialized, selectIsAuthenticated} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
@@ -27,7 +26,7 @@ function TabletuneRouter(): React.JSX.Element {
 
     return (
         <AppErrorBoundary resetKey={pathname}>
-            <Suspense fallback={<LoadingSpinner />}>{page}</Suspense>
+            {page}
         </AppErrorBoundary>
     );
 }

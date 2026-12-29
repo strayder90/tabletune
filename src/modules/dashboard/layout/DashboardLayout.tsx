@@ -1,10 +1,9 @@
-import React, {Suspense, useEffect, useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {Box} from '@mui/material';
 import {Outlet, useLocation} from 'react-router-dom';
 
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useHasOpened} from '@/hooks/useHasOpened';
-import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import MobileBottomNav from '@modules/dashboard/components/MobileBottomNav';
 import NavigationDrawer from '@modules/dashboard/components/lazyNavigationDrawer';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
@@ -37,19 +36,14 @@ function DashboardLayoutInner({hasOwnBottomBar = false}: DashboardLayoutProps): 
 
     return (
         <Box sx={{minHeight: '100vh'}}>
-            {/* Here and not only around the whole app, so that the menu can slide away while the next page loads. */}
             <HideBottomBarContext value={setIsBottomBarHidden}>
-                <Suspense fallback={<LoadingSpinner />}><Outlet /></Suspense>
+                <Outlet />
             </HideBottomBarContext>
             {/* Outside the pages, so that it stays in its place while one makes way for the next. */}
             {!hasOwnBottomBar && !isBottomBarHidden && (
                 <MobileBottomNav value={getMobileSection(pathname)} isMenuActive={isDrawerOpen} onChange={handleMobileNavChange} />
             )}
-            {mountDrawer && (
-                <Suspense fallback={<LoadingSpinner label='Loading navigation' />}>
-                    <NavigationDrawer open={isDrawerOpen} onClose={closeDrawer} />
-                </Suspense>
-            )}
+            {mountDrawer && <NavigationDrawer open={isDrawerOpen} onClose={closeDrawer} />}
         </Box>
     );
 }

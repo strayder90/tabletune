@@ -6,13 +6,31 @@ import {ART_TONES, DECOR_CATALOG, decorArtwork, isShapeType, type ArtTone} from 
 import {shapeArtwork, type ShapePrimitive} from '@modules/floorEditor/utils/shapeArtwork';
 import {shapeStyle} from '@modules/floorEditor/utils/shapeStyle';
 
+/** An id without the signs that `url(#…)` does not take. */
+export const useSvgId = () => useId().replace(/[^a-zA-Z0-9_-]/g, '');
+
 // The static floor preview only needs SVG. Keep canvas and Konva imports in the editor.
 const tones = Object.keys(ART_TONES) as ArtTone[];
 
-export function DecorThumbnail({type, stretch = false, name, element}: {
+/** The colours and the shadow of all pieces. A floor with a hundred of them needs them only once. */
+export function DecorDefs({id}: {id: string}) {
+    return <defs>
+        {tones.map((tone) => <linearGradient key={tone} id={`${id}-${tone}`} x1='0%' y1='0%' x2='35%' y2='100%'>
+            <stop offset='0%' stopColor={ART_TONES[tone][0]}/><stop offset='100%' stopColor={ART_TONES[tone][1]}/>
+        </linearGradient>)}
+        <filter id={`${id}-shadow`} x='-15%' y='-15%' width='130%' height='130%'>
+            <feDropShadow dx='1' dy='2' stdDeviation='2' floodColor='#0a101c' floodOpacity='0.55'/>
+        </filter>
+    </defs>;
+}
+
+export function DecorThumbnail({type, stretch = false, name, element, defsId}: {
     type: DecorType; stretch?: boolean; name?: string; element?: DecorElement;
+    /** Id of a `DecorDefs` that is already on the page. Without it the thumbnail brings its own. */
+    defsId?: string;
 }) {
-    const id = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+    const ownId = useSvgId();
+    const id = defsId ?? ownId;
     const {width, height} = DECOR_CATALOG[type];
 
     if (isShapeType(type)) return <ShapeThumbnail element={{...element, type, name: element?.name ?? name}}
@@ -27,14 +45,7 @@ export function DecorThumbnail({type, stretch = false, name, element}: {
         preserveAspectRatio={stretch ? 'none' : 'xMidYMid meet'} aria-hidden='true'>
         {isAreaType(type) && <AreaThumbnail type={type} name={element?.name ?? name}
             color={element && zoneAppearance(element)?.fill}/>}
-        <defs>
-            {tones.map((tone) => <linearGradient key={tone} id={`${id}-${tone}`} x1='0%' y1='0%' x2='35%' y2='100%'>
-                <stop offset='0%' stopColor={ART_TONES[tone][0]}/><stop offset='100%' stopColor={ART_TONES[tone][1]}/>
-            </linearGradient>)}
-            <filter id={`${id}-shadow`} x='-15%' y='-15%' width='130%' height='130%'>
-                <feDropShadow dx='1' dy='2' stdDeviation='2' floodColor='#0a101c' floodOpacity='0.55'/>
-            </filter>
-        </defs>
+        {!defsId && <DecorDefs id={id}/>}
         <g transform={transform}>{decorArtwork(type).map((shape, i) => {
             if (shape.kind === 'line') return <polyline key={i} points={shape.points.reduce<string[]>((pairs, n, index) =>
                 index % 2 ? pairs : [...pairs, `${n},${shape.points[index + 1]}`], []).join(' ')}

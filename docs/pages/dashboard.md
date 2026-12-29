@@ -160,6 +160,8 @@ All venue staff who need to monitor and manage table and event operations for th
   replaces the grid children during loading. Both Feed headings still require `hasActiveEvent` to render after
   loading completes. The sticky header (`DashboardHeader`) greeting and the mobile bottom nav
   "Overview" tab are unaffected
+- On the Day to day side `RestaurantDashboard` is already there with `isUndecided` and shows the same spinner. Its floor, tables and bookings
+  load meanwhile, instead of only after the events have answered
 
 ### Error Alert
 
@@ -333,7 +335,9 @@ All venue staff who need to monitor and manage table and event operations for th
   `Circle` at `x/y` = center) and shifted up-left by one radius (`positionX - width/2`), rectangles stay top-left
   anchored and rotate around that corner. The preview uses explicit round diameter when present and rotated
   bounds for centering and visibility. Dimensions from `getTableDimensions` are scaled by `scale`.
-  Seats use the shared `getTableSeats` geometry and chair surface colors, with a bench for VIP booths. The tabletop
+  Seats use the shared `getTableSeats` geometry and chair surface colors, with a bench for VIP booths. All seats of a table are **one
+  picture** (`getSeatPicture`), shared by equal tables, and all furniture shares one set of gradients (`DecorDefs`). With an element per
+  chair the preview of a large floor had 2,600 elements and was most of the page. The tabletop
   uses the editor surface gradient. In [light mode](../stack/theme.md) every table keeps its editor outline.
   Search descriptions and the legend still use live reservation statuses. In dark mode, `DEFAULT_STATUS_COLORS`
   supplies the outlines — free = gray stroke, reserved =

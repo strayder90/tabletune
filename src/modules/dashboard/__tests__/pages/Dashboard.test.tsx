@@ -52,7 +52,8 @@ vi.mock('@modules/dashboard/hooks/useDashboardOverview', () => ({
 }));
 
 vi.mock('@modules/dashboard/components/RestaurantDashboard', () => ({
-    default: () => <div data-testid='restaurant-dashboard'>Restaurant service</div>,
+    default: ({isUndecided}: {isUndecided?: boolean}) => isUndecided ? <div role='progressbar' />
+        : <div data-testid='restaurant-dashboard'>Restaurant service</div>,
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({

@@ -1,4 +1,4 @@
-import React, {Suspense, useEffect} from 'react';
+import React, {useEffect} from 'react';
 import {useNavigate} from 'react-router-dom';
 
 import ErrorState from '@modules/app/components/ErrorState';
@@ -101,11 +101,7 @@ function AuthorizationPage(): React.JSX.Element {
         return <LoadingSpinner inline />;
     }
 
-    return (
-        <Suspense fallback={<LoadingSpinner inline />}>
-            <LoginForm serverError={serverError} submitLogin={submitLogin} />
-        </Suspense>
-    );
+    return <LoginForm serverError={serverError} submitLogin={submitLogin} />;
 }
 
 export default AuthorizationPage;

@@ -1,6 +1,6 @@
 import type {Page} from '@playwright/test';
 
-import {expect, fillInGuest, openTheTable, signIn, signInMember, test} from './restaurant';
+import {expect, fillInGuest, openMenu, openTheTable, signIn, signInMember, test} from './restaurant';
 
 const DATABASE = /localhost:8080\//;
 /** Firestore only notices after a while that it is offline, and the app tries a second time. */
@@ -68,4 +68,18 @@ test('somebody who does not want to wait for the connection can leave the form, 
     const guests = await restaurant.stored('guestProfiles');
 
     expect((await restaurant.stored('reservations')).map(({guestId}) => guests.find(({id}) => id === guestId)?.firstName)).toEqual(['Tom']);
+});
+
+test('a page whose code does not arrive says so, and opens once the connection is back', async ({page, restaurant}) => {
+    await page.route(/PermissionsPage/, (route) => route.abort());
+    await signIn(page, restaurant);
+    await openMenu(page);
+    await page.getByRole('button', {name: 'Toggle Administration section'}).click();
+    await page.getByTestId('roles-nav-link').click();
+
+    await expect(page.getByText('This page stopped working')).toBeVisible();
+    await page.unroute(/PermissionsPage/);
+    await page.getByRole('button', {name: 'Reload'}).click();
+    // The address stayed, so the reload leads to the page that was asked for.
+    await expect(page.getByRole('heading', {name: 'Roles & Permissions', exact: true})).toBeVisible();
 });

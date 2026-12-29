@@ -23,7 +23,12 @@ import type {DashboardMetricCard} from '@modules/dashboard/types';
 import {ACTIVE_RESERVATION_STATUSES} from '@modules/dashboard/utils/dashboardOverview';
 import {deriveTableStatusMap} from '@modules/floorEditor/utils/tableUtils';
 
-function RestaurantDashboard() {
+interface RestaurantDashboardProps {
+    /** True while the page cannot say yet whether it is about an event. The data already loads, so that nobody waits for one after the other. */
+    isUndecided?: boolean;
+}
+
+function RestaurantDashboard({isUndecided = false}: RestaurantDashboardProps) {
     const navigate = useNavigate();
     const {id, organizationId} = useActiveVenue();
     const venue = useVenue(id);
@@ -59,6 +64,8 @@ function RestaurantDashboard() {
         {id: 'status', label: 'Venue Status', value: venue.data ? statusLabels[operatingStatus] : '—',
             valueColor: statusColors[operatingStatus], description: 'Service hours', tone: 'warning'},
     ];
+
+    if (isUndecided) return <LoadingSpinner />;
 
     if (venue.isError || floor.isError || tables.isError || reservations.isError) {
         return <AppBanner severity='error'>Unable to load restaurant dashboard data.</AppBanner>;

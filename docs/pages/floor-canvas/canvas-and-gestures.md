@@ -54,16 +54,15 @@ type UseCanvasZoomReturn = {
 ```
 
 **Auto-fit on initial load:**
-When the hook first mounts and `containerSize`, `roomWidth`, and `roomHeight` become available, the room is
-automatically centered and fitted to the viewport. The scale is calculated via `fitToScreen()` logic, called
-automatically via `useEffect`:
+As soon as `containerSize`, `roomWidth` and `roomHeight` are known, the room is centered and fitted to the viewport. This happens while
+rendering, **before the first drawing**: a large floor painted at full size first costs a phone 0.2 s.
 
 ```typescript
 const fittedScale = Math.min(containerSize.width / roomWidth, containerSize.height / roomHeight) * 0.9;
 ```
 
-The fitted scale is stored in `autoFitScaleRef` for relative zoom calculations. This auto-fit fires once via a
-`hasAutoFittedRef` guard (prevents double-fire in StrictMode).
+It fits once per level (`layoutKey`). A layout effect then brings the gesture ref (`transformRef`) and the stage in line. The fitted scale is
+kept as the zero point of `relativeZoom`.
 
 **`updatePanBy` — programmatic pan:**
 
@@ -126,47 +125,6 @@ Used by:
 **Returns:** `ContainerSize & {ref: React.RefCallback<HTMLDivElement>}` —
 `{width: number, height: number, ref: React.RefCallback<HTMLDivElement>}`
 
-```typescript
-export function useContainerSize(): ContainerSize & {ref: React.RefCallback<HTMLDivElement>} {
-    const [size, setSize] = useState<ContainerSize>({width: 0, height: 0});
-    const observerRef = useRef<ResizeObserver | null>(null);
-
-    // Cleanup on unmount
-    useEffect(() => {
-        return () => {
-            observerRef.current?.disconnect();
-        };
-    }, []);
-
-    const ref = useCallback((element: HTMLDivElement | null) => {
-        // Clean up old observer when element changes or unmounts
-        if (observerRef.current) {
-            observerRef.current.disconnect();
-            observerRef.current = null;
-        }
-
-        // Set up new observer on the new element
-        if (element) {
-            const observer = new ResizeObserver((entries) => {
-                const entry = entries[0];
-                if (entry) {
-                    const {width, height} = entry.contentRect;
-                    setSize((prev) => {
-                        // Avoid unnecessary re-renders when size hasn't changed
-                        if (prev.width === width && prev.height === height) return prev;
-                        return {width, height};
-                    });
-                }
-            });
-            observer.observe(element);
-            observerRef.current = observer;
-        }
-    }, []);
-
-    return {width: size.width, height: size.height, ref};
-}
-```
-
 **Key behaviors:**
 
 - No parameter required — hook provides its own callback ref via the return value
@@ -175,8 +133,9 @@ export function useContainerSize(): ContainerSize & {ref: React.RefCallback<HTML
 - Uses `useCallback` for the ref function — stable reference, no re-renders from parent
 - Equality check (`prev.width === width && prev.height === height`) avoids unnecessary re-renders when size hasn't
   changed
-- Initial state is `{width: 0, height: 0}` — forces the Stage to wait for the first ResizeObserver callback before
-  rendering
+- Measures once at the moment the element appears, without its padding, and then follows the `ResizeObserver`. The observer alone reports
+  only after a first frame, which would show an empty place where the floor belongs
+- `{width: 0, height: 0}` until the element exists
 
 ---
 

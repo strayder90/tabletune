@@ -1,13 +1,15 @@
-import React, {lazy, useState} from 'react';
+import React, {useState} from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {fireEvent, render, screen} from '@testing-library/react';
 import {Link, MemoryRouter, Route, Routes, useLocation} from 'react-router-dom';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useHiddenBottomBar} from '@modules/dashboard/hooks/useHiddenBottomBar';
 import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
 import {createPermissionGate} from '@/testing/permissionGate';
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
+import {preloadable} from '@utils/preloadable';
 
 const activeVenue = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: activeVenue}));
@@ -45,7 +47,7 @@ function Address() {
     return <output data-testid='address'>{useLocation().pathname}</output>;
 }
 
-const NeverLoads = lazy(() => new Promise<never>(() => undefined));
+const NeverLoads = preloadable(() => new Promise<never>(() => undefined), <LoadingSpinner />);
 
 function renderDashboardLayout(path = '/dashboard', layout = <DashboardLayout />): void {
     render(
@@ -107,7 +109,7 @@ describe('DashboardLayout', () => {
         fireEvent.click(screen.getByText('Go to a slow page'));
 
         expect(screen.getByRole('progressbar', {name: 'Loading'})).toBeInTheDocument();
-        expect(screen.getByTestId('test-child')).not.toBeVisible();
+        expect(screen.queryByTestId('test-child')).not.toBeInTheDocument();
         expect(screen.getByTestId('mock-drawer')).toBeInTheDocument();
     });
 

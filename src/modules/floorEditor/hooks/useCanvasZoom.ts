@@ -48,6 +48,19 @@ export function useCanvasZoom(
 ): UseCanvasZoomReturn {
     const [canvasState, setCanvasState] = useState<CanvasState>(INITIAL_STATE);
     const [isDragging, setIsDragging] = useState<boolean>(false);
+    const [fitScale, setFitScale] = useState(1);
+    const [fittedLayout, setFittedLayout] = useState<{key?: string | number}>();
+    const canFit = Boolean(containerSize && containerSize.width > 0 && containerSize.height > 0 && roomWidth && roomWidth > 0 && roomHeight && roomHeight > 0);
+
+    // Before anything is drawn. The effect below also fits, but after a floor has been painted at full size, and on a phone that alone takes 0.2 s.
+    if (canFit && (!fittedLayout || fittedLayout.key !== layoutKey)) {
+        const {x, y, scale} = computeFitTransform(containerSize!, {width: roomWidth!, height: roomHeight!});
+
+        setFittedLayout({key: layoutKey});
+        setFitScale(scale);
+        setCanvasState({scale, position: {x, y}});
+    }
+
     const hasAutoFittedRef = useRef(false);
     const autoFitScaleRef = useRef(1);
 
@@ -68,8 +81,8 @@ export function useCanvasZoom(
         if (!stage) return;
 
         // One update. Setting the values one by one would reset the position of every object four times.
+        // The stage repaints by itself when one of them is new.
         stage.setAttrs({x: t.x, y: t.y, scaleX: t.scale, scaleY: t.scale});
-        stage.batchDraw();
     }, [stageRef]);
 
     // ── Sync transformRef to React state ──
@@ -130,31 +143,18 @@ export function useCanvasZoom(
 
     // Fit once per level, keeping the user's zoom while editing that level.
     useLayoutEffect(() => {
-        if (
-            containerSize &&
-            containerSize.width > 0 &&
-            containerSize.height > 0 &&
-            roomWidth !== undefined &&
-            roomWidth > 0 &&
-            roomHeight !== undefined &&
-            roomHeight > 0 &&
-            !hasAutoFittedRef.current
-        ) {
+        if (canFit && !hasAutoFittedRef.current) {
             hasAutoFittedRef.current = true;
 
-            const newTransform = computeFitTransform(containerSize, {width: roomWidth, height: roomHeight});
+            const newTransform = computeFitTransform(containerSize!, {width: roomWidth!, height: roomHeight!});
             autoFitScaleRef.current = newTransform.scale;
             transformRef.current = newTransform;
-            setCanvasState({
-                scale: newTransform.scale,
-                position: {x: newTransform.x, y: newTransform.y},
-            });
-
+            commitTransform();
             applyTransform(newTransform);
 
-            prevContainerSizeRef.current = containerSize;
+            prevContainerSizeRef.current = containerSize!;
         }
-    }, [containerSize, roomWidth, roomHeight, applyTransform, layoutKey]);
+    }, [canFit, containerSize, roomWidth, roomHeight, applyTransform, commitTransform, layoutKey]);
 
     // Persist the new center in both React and the gesture ref. A render-only
     // adjustment disappears on the next render and makes the first wheel zoom jump.
@@ -283,6 +283,7 @@ export function useCanvasZoom(
             height: roomHeight ?? panBoundsConfig?.roomHeight ?? 1305,
         });
         autoFitScaleRef.current = target.scale;
+        setFitScale(target.scale);
         transformRef.current = target;
         applyTransform(target);
         commitTransform();
@@ -370,7 +371,7 @@ export function useCanvasZoom(
         commitTransform();
     }, [panBoundsConfig, containerSize, cancelAnimations, applyTransform, commitTransform]);
 
-    const relativeZoom = relativeTo(autoFitScaleRef.current, canvasState.scale);
+    const relativeZoom = relativeTo(fitScale, canvasState.scale);
 
     return {
         scale: canvasState.scale,
