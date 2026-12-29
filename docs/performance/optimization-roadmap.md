@@ -60,7 +60,7 @@ and what still misses its limit is listed.
 | Phase | First things to do | Goal |
 |---|---|---|
 | 3. Schedule and reservations, **done** | Draw only the rows and bookings on the screen; keep the booking form ready; redraw only the booking that changed; load the profiles of waiting guests only when somebody is picked (`useSeatableReservations`); work out the opening hours once per day, not per booking (`getServicePeriods`) | Schedule L under 1 s on a phone, tab under 150 ms on a busy evening |
-| 4. Start and download | Take charts and date pickers out of the start (about 135 KiB; the `mui` group in `vite.config.ts` pulls them in); keep fonts on our own server; store fewer files ahead in the PWA | Start under 400 KiB, all under 850 KiB |
+| 4. Start and download | [Entry-point splitting and startup measurements](progress.md#mobile-startup) are underway. Remaining work includes hosting fonts locally and reducing PWA precaching. | Start under 400 KiB, all under 850 KiB |
 | 5. Dashboard, floor maps, editor | Load parts of the dashboard when they come into view; draw the floor preview once | Dashboard L under 1 s on a phone |
 | 6. Analytics and reports | Longer periods without loading every reservation. Totals kept in the database need approval | A year of XL opens |
 | 7. Load test and readiness | [10,000 people at work](scalability.md#phase-7-10000-people-at-work) in a separate project | Proof for 2,000 organizations |

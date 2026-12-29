@@ -15,7 +15,7 @@ import type {LibrarySidebarProps} from '@modules/floorEditor/types';
 import {TableThumbnail} from './TableThumbnail';
 import {StructureLibrary, STRUCTURE_TYPES} from './StructureLibrary';
 import {InspectorSection} from './InspectorSection';
-import {DecorThumbnail} from './DecorArtwork';
+import {DecorThumbnail} from './DecorThumbnail';
 import {ZoneLibrary} from './ZoneLibrary';
 import {CanvasToolsPanel} from './CanvasToolsPanel';
 

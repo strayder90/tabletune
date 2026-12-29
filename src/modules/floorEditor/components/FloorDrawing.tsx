@@ -3,7 +3,7 @@ import {Box, Typography} from '@mui/material';
 import {alpha, type SxProps, type Theme} from '@mui/material/styles';
 
 import StructurePreview from '@modules/floorEditor/components/StructurePreview';
-import {DecorThumbnail} from '@modules/floorEditor/components/DecorArtwork';
+import {DecorThumbnail} from '@modules/floorEditor/components/DecorThumbnail';
 import {ZonePreview} from '@modules/floorEditor/components/ZonePreview';
 import {zoneBounds} from '@modules/floorEditor/utils/zoneGeometry';
 import {isAreaType} from '@/utils/floorAreas';

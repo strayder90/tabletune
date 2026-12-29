@@ -3,7 +3,11 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {fireEvent, render, screen} from '@testing-library/react';
 import {Link, MemoryRouter, Route, Routes} from 'react-router-dom';
 
+import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
+
+const activeVenue = vi.hoisted(() => vi.fn());
+vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: activeVenue}));
 
 // Mock NavigationDrawer to avoid its heavy dependency chain (Redux, Firebase, etc.)
 vi.mock('@modules/dashboard/components/NavigationDrawer', () => ({
@@ -13,8 +17,11 @@ vi.mock('@modules/dashboard/components/NavigationDrawer', () => ({
 }));
 
 function TestChild(): React.JSX.Element {
+    const {toggleDrawer} = useDrawer();
+
     return (
         <div data-testid='test-child'>
+            <button onClick={toggleDrawer}>Menu</button>
             Test Content
             <Link to='/other'>Go to other</Link>
             <Link to='/slow'>Go to a slow page</Link>
@@ -50,21 +57,28 @@ describe('DashboardLayout', () => {
         expect(screen.getByText('Test Content')).toBeInTheDocument();
     });
 
-    test('renders NavigationDrawer', () => {
+    test('resolves the active venue before the first menu open', () => {
+        activeVenue.mockClear();
         renderDashboardLayout();
-
-        expect(screen.getByTestId('mock-drawer')).toBeInTheDocument();
+        expect(activeVenue).toHaveBeenCalled();
+        expect(screen.queryByTestId('mock-drawer')).not.toBeInTheDocument();
     });
 
-    test('drawer starts closed', () => {
+    test('opens the menu on demand and keeps it mounted while it closes', async () => {
         renderDashboardLayout();
+        const toggle = screen.getByRole('button', {name: 'Menu'});
 
-        const drawer = screen.getByTestId('mock-drawer');
-        expect(drawer).toHaveTextContent('Drawer (open: false)');
+        expect(screen.queryByTestId('mock-drawer')).not.toBeInTheDocument();
+        fireEvent.click(toggle);
+        expect(await screen.findByTestId('mock-drawer')).toHaveTextContent('Drawer (open: true)');
+        fireEvent.click(toggle);
+        expect(screen.getByTestId('mock-drawer')).toHaveTextContent('Drawer (open: false)');
     });
 
-    test('shows a loader in place of the old page, and keeps the menu, while the next page is still on its way', () => {
+    test('keeps the menu available while the next page is loading', async () => {
         renderDashboardLayout();
+        fireEvent.click(screen.getByRole('button', {name: 'Menu'}));
+        await screen.findByTestId('mock-drawer');
         fireEvent.click(screen.getByText('Go to a slow page'));
 
         expect(screen.getByRole('progressbar', {name: 'Loading'})).toBeInTheDocument();

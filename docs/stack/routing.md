@@ -41,8 +41,12 @@ target is itself gated, so a redirect would loop. A denied route renders an inli
 
 ### Layout notes
 
-- `DashboardLayout` provides `DrawerContext` + `DashboardViewContext` and renders `<Outlet />` with `NavigationDrawer`
-  and `MobileBottomNav`. Dashboard routes nest as `AuthorizationGuard → DashboardGuard → PermissionGuard`.
+- A direct visit to `/dashboard` or `/venues` starts loading the matching page module while Firebase restores the session.
+  The guards still control mounting. Each mount keeps the same component even if the preload finishes during rendering.
+- `DashboardLayout` provides `DrawerContext` and renders `<Outlet />`. It calls `useActiveVenue` on mount so staff
+  can resolve their active venue even when a guard shows **No access** and the menu stays closed.
+  The layout loads `NavigationDrawer` on first open
+  and keeps it mounted for the closing animation. Individual pages render `MobileBottomNav`.
 - The `DashboardLayout` **index** route redirects to `/operations/events` and lives *inside* the `events` READ
   `PermissionGuard`, so a user without that bit lands on "No access" instead of bouncing.
 - `/administration*` uses `AdministrationGuard` (`super_admin` only) and sits outside `DashboardGuard`.

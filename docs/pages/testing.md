@@ -15,6 +15,13 @@ Deployment requires every check to pass on the triggering commit. Required check
 - Test files run in `vmThreads`, and `src/testing/setup.ts` replaces `@/firebase/firebase` so that no test can open a connection to Firebase
 - Tests are type-checked with the same strict settings as the app, through `tsconfig.json` (`npm run typecheck:prod`)
 
+## Theme and drawer in Playwright
+
+Run `E2E_ARGS=theme.spec.ts npm run test:e2e` to exercise the owner flow on desktop and a 390 × 844 touch phone.
+The phone signs in through the login form and taps **Choose Venue**. Both cases check the centered theme switch,
+the icon-only logout button, light mode after reload and navigation to Venues, switching back to dark on Dashboard,
+and returning to the login screen after logout.
+
 ## Coverage
 
 **235 test files on disk (2026-12-13, after adding the reservations route-transition suite)** — counted via `src/**/*.test.{ts,tsx}`. 239 files under `__tests__/` directories — 4 are non-test helpers (`testUtils.ts` and three `types.ts` stubs, including `src/modules/floorEditor/__tests__/types.ts`). Coverage threshold: 90% global (`vitest.config.ts`), with no per-file target. What to test is defined in `.ai/rules/testing-rules.md`; the pattern lists below describe existing suites and are not a template. Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc. The 2026-11-29 historical baseline reported 4505 passing tests across 231 files; 2026-12-12 added two guard suites, and 2026-12-13 added the route-transition suite plus the non-blocking guard rewrites.

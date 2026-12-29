@@ -8,10 +8,28 @@ at the same time. The first brief said 5,000 customers and more; the owner of th
 | 1. Measure: benchmarks, limits, datasets, baseline, backlog | Done on 29 December 2026. [Baseline](baseline.md) |
 | 2. Firestore and data access | Done on 29 December 2026. [Results](phase-2-results.md) |
 | 3. Schedule and reservations | Done on 29 December 2026; the schedule of L on a phone missed its goal of 1 s. [Results](phase-3-results.md) |
-| 4. Start of the app and size of the download | Not started. Plan: [roadmap](optimization-roadmap.md#phases-3-to-7) |
+| 4. Start of the app and size of the download | In progress. See [mobile startup](#mobile-startup) and the [roadmap](optimization-roadmap.md#phases-3-to-7). |
 | 5. Dashboard, floor maps and floor editor | Not started |
 | 6. Analytics and reports | Not started |
 | 7. Load test and readiness for production | Not started |
+
+## Mobile startup
+
+The shared MUI bundle loaded controls that the first page did not use. Splitting by entry point, loading the drawer
+and venue form on demand, and separating SVG floor previews from the canvas editor reduced the gzipped startup
+download from **669.3 KiB to 382.2 KiB**. The requested page module can load during session restoration.
+Roboto loads without blocking the first paint.
+
+| Route | Cold performance score | Cold largest contentful paint | Warm score, exploratory | Warm largest contentful paint |
+|---|---:|---:|---:|---:|
+| `/dashboard` | 72 → 78 | 7.7 → 5.2 s | 95 | 1.8 s |
+| `/venues` | 75 → 84 | 6.9 → 4.6 s | 100 | 1.8 s |
+
+Lighthouse 13.9.1 simulated mobile conditions with a signed-in test restaurant in light mode. The comparison used
+one cold run per route for commit `134bfb03` and one for the working tree under matching conditions, with compressed
+production builds connected to isolated `demo-tabletune` emulators. The runs produced 35-second timeout warnings.
+Both cold scores remain below 90. These single observations cannot establish production performance or verify
+the project's performance budgets.
 
 ## Log
 

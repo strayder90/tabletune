@@ -5,8 +5,8 @@
 Venue selection hub. Authenticated owners who finished onboarding land here to pick which venue they want to manage.
 It also remains the active-venue selection surface for any role that is granted `venues` READ (e.g. a manager whose
 role carries READ). Enforces multi-tenant isolation — all subsequent operations are scoped to the selected venue. The
-page is **table-only**: the onboarding wizard that used to live here moved to the dedicated `/onboarding` route (see
-[Onboarding](onboarding.md)).
+page mounts cards below the `md` breakpoint and a table at larger widths. The add/edit dialog loads on first open
+and stays mounted for its closing animation. The [onboarding wizard](onboarding.md) lives at `/onboarding`.
 
 **Route configuration:** `src/modules/routes.tsx`
 
@@ -221,7 +221,7 @@ Login (/)
       → OnboardingGuard (all four steps done — normal completion or Go-to-Venues skip;
          an org-assigned team member skips the onboarding check entirely)
         → PermissionGuard (venues READ)
-          → /venues (VenuesPage, table-only)
+          → /venues (VenuesPage, cards or table)
             → User selects venue
               → dispatch(selectVenue(id))
               → navigate('/dashboard', { replace: true })
