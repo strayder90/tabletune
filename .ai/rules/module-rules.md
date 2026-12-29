@@ -35,6 +35,12 @@ routes   MUI        Redux    Firebase
 - Services must NOT import components or pages.
 - Global `@utils/` must NOT import from `@modules/` or `@redux/`.
 
+## Enforced by lint
+
+`eslint.boundaries.mjs` holds these borders as code: which feature may import which, what `src/utils`, `src/services` and `src/hooks` may use, and
+who may talk to Firebase. A new import across a border fails `npm run lint`. If it is really needed, add it there **and** explain it below, after
+agreeing it with the user. An exception only to get a pass is not a reason.
+
 ## Cross-Module
 - Minimize direct imports between feature modules.
 - Communication should use Redux (`@redux/`) or shared global utils (`@utils/`).
@@ -157,3 +163,8 @@ Eighth sanctioned exception: **account-security bridge for the `settings` module
   edge is one-directional (`settings` → shared hook → `authorization` service), adds no import cycle, and keeps
   `settings` free of `authorization`-module internals. A settings page needing a **new** auth mutation extends
   `account.hooks.ts` — not the page.
+
+**Small ones, agreed as they are:** `authorization` uses `supportMailto` (`settings/constants`) on the welcome page and `useDashboardActions`
+(`dashboard/hooks`) to log out. `app/components/BannerLinkButton` uses `Can`. `dashboard` and `floorEditor` use dialogs and display types of
+`reservations`. The service `roles.ts` reads the catalog in `permissions/constants`. The shared hooks use `floorEditor/utils` (table status) and
+`authorization/services` (account changes).

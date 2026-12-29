@@ -170,6 +170,32 @@ jobs:
           BASE_REF: ${{ github.event.pull_request.base.sha }}
         run: ./node_modules/.bin/fallow dupes --baseline fallow-baselines/dupes.json --fail-on-baseline-growth --baseline-base "$BASE_REF" --summary
 
+  project-rules:
+    name: Docs, dead code and AI setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Compare the docs with the code
+        run: npm run docs:drift
+      - name: Check that the AI instructions lead somewhere
+        if: ${{ !cancelled() }}
+        run: npm run check:ai-setup
+      - name: Test the guard that keeps credentials from AI tools
+        if: ${{ !cancelled() }}
+        run: python3 .claude/hooks/test_block_secrets.py
+      - name: Find new dead code
+        if: ${{ !cancelled() }}
+        run: npm run quality:dead-code:ci
+      - name: Prevent growth of the dead code list
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.sha }}
+        run: npm run quality:dead-code:ci -- --fail-on-baseline-growth --baseline-base "$BASE_REF" --summary
+
   package-consistency:
     name: Package consistency
     runs-on: ubuntu-latest
@@ -204,7 +230,7 @@ jobs:
     name: Coverage and quality report
     # Also runs after a failed check, so the pull request shows what failed.
     if: ${{ !cancelled() }}
-    needs: [lint, application-tests, firestore-tests, end-to-end-tests, duplication, package-consistency, build, docker-build]
+    needs: [lint, application-tests, firestore-tests, end-to-end-tests, duplication, project-rules, package-consistency, build, docker-build]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -252,7 +278,7 @@ jobs:
         run: gh pr comment "$PULL_REQUEST" --edit-last --create-if-none --body-file "$RUNNER_TEMP/report.md"
 
   deploy:
-    needs: [prepare, lint, application-tests, firestore-tests, end-to-end-tests, duplication, package-consistency, build, docker-build, quality-report]
+    needs: [prepare, lint, application-tests, firestore-tests, end-to-end-tests, duplication, project-rules, package-consistency, build, docker-build, quality-report]
     environment:
       name: ${{ inputs.environment || 'staging' }}
       url: ${{ inputs.environment == 'production' && 'https://tabletuneio.web.app' || 'https://tabletuneio-staging.web.app' }}

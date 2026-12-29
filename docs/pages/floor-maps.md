@@ -164,7 +164,7 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 - **Divider:** under header, before content (from `PageHeader`)
 - **Add Floor button:** in the `tools` row below the divider, right-aligned, gradient (`#5B8CFF → #7C5CFC`) contained button with `Add` icon
 - **Mobile hint (with the cards):** "Switch to a desktop browser to open and edit floor maps in the interactive editor." —
-  canonical MUI `Alert severity='info'` banner per the shared banner pattern (matches EventsPage "No Active Events"):
+  canonical `AppBanner severity='info'` banner per the shared banner pattern (matches EventsPage "No Active Events"):
   `AlertTitle` "Desktop Editor", `InfoOutlined` icon, 4px primary left border accent, `backgroundInput` background,
   body2 `textMuted` sentence (also part of the `tools` row)
 

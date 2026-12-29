@@ -12,7 +12,7 @@ Before writing a function, hook or component, search for one that already does t
 | A calculation or a rule | `src/utils/`, then the feature's `utils/` |
 | Data from Firestore | `src/hooks/*.hooks.ts` and `src/services/` |
 | A page frame, dialog, form part, table, card or banner | `src/modules/app/components/` |
-| A colour or spacing | `src/utils/mui/theme.ts`, `src/utils/layout/constants` |
+| A colour or spacing | `src/utils/mui/theme.ts`, `src/utils/layout/constants.ts` |
 
 Then decide:
 

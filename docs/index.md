@@ -420,3 +420,5 @@ deployment**: run `node scripts/migrate-role-bitmasks.mjs` (dry-run then `--appl
 |-------|--------------------------------|
 | Setup | [Setup Guide](guides/setup.md) |
 | Test commands, baselines, CI | [Test Commands](guides/test-commands.md) |
+| How AI tools are guided and checked | [AI Harness](guides/ai-harness.md) |
+| Presenting that to a manager | [Presenting the AI harness](guides/presenting-the-ai-harness.md) |

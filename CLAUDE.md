@@ -60,6 +60,7 @@ docker exec -w /usr/src/app tabletune-local-app-1 npx vitest run src/modules/eve
 docker exec -w /usr/src/app tabletune-local-app-1 npm run test:ci                   # full suite
 npm run quality:dupes:ci   # duplication gate; works on the host
 npm run docs:drift         # stale constants in docs; works on the host
+npm run check:changes      # all quick checks for what changed; on the host. Claude Code runs it by itself before it ends a turn
 npm run test:rules         # Firestore rules; needs Java 21+ (CI uses 25)
 npm run test:migrations    # after changing the phone-number migration scripts
 docker compose -f compose.emulators.yml run --rm --build e2e   # browser tests in e2e/, own emulators, demo data untouched
@@ -105,7 +106,7 @@ login/logout: component → hook → thunk → authorization/services/authServic
 - **Module boundaries.** Prefer shared layers (`src/hooks`, `src/utils`, `app/`). Existing cross-module imports are
   sanctioned cases: navigation from `dashboard`, `Can` from `authorization`, floor rendering from `floorEditor`, and
   some shared dialogs. Reuse those, but check `.ai/rules/module-rules.md` and record any new one there.
-- `src/utils` must not import from `@modules` or `@redux`.
+- `src/utils` must not import from `@modules` or `@redux`. Lint enforces all these borders (`eslint.boundaries.mjs`).
 - **Reservations, tables, floor maps, events and the own organization are live.** Their hooks use `useLiveQuery` (`hooks/liveQuery.ts`) with a `get*` and
   a matching `watch*` service function. Never poll and never call `onSnapshot` outside `services/liveReads.ts`. Guests, users,
   roles, venues and analytics are read once. A form open on live data must keep what the user has typed.
@@ -252,7 +253,7 @@ Mechanics:
    bugs, find the root cause before changing anything.
 3. **Implement** the smallest change that fits existing patterns: types → service → query keys and hook → component or
    page → route, guard and nav gate → rules and indexes. Skip what doesn't apply.
-4. **Verify.** Always run typecheck, lint and the affected tests. Run the full suite for shared code, routing, auth or
+4. **Verify.** Always run typecheck, lint and the affected tests (`check:changes` does these). Run the full suite for shared code, routing, auth or
    store changes, `quality:dupes:ci` after code changes, `test:rules` for rules, and the browser specs of a flow you
    changed. Check UI changes at mobile and desktop widths when a browser is available.
 5. **Sync docs in the same task.** Update docs that describe what changed, using

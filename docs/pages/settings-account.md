@@ -120,8 +120,8 @@ PageShell (default shell background)
   nothing honest to edit without the profile, so it never renders a partially empty form.
 - **Ready:** the editable Profile card + the read-only Account details section.
 - **Saving:** both action buttons are disabled and Save shows an inline `CircularProgress` while `isPending`.
-- **Saved:** a success `Alert` — "Profile updated." — renders above the action bar.
-- **Submit failure:** an error `Alert` with the uid-free normalised message (`toProfileWriteErrorMessage`), above the action bar.
+- **Saved:** a success `AppBanner` — "Profile updated." — renders above the action bar.
+- **Submit failure:** an error `AppBanner` with the uid-free normalised message (`toProfileWriteErrorMessage`), above the action bar.
 - **Reset:** clears validation errors and both result alerts and restores the currently rendered profile values; no
   request is sent and the page does not navigate.
 
@@ -192,7 +192,7 @@ PageShell (default shell background)
   `aria-labelledby` pointing at its heading.
 - Both actions are real buttons: Reset is `type='button'`, Save is `type='submit'`; Save's pending spinner is inline and
   does not hide the accessible button name ("Save"). Focus stays on the page because there is no dialog.
-- Result alerts are standard MUI `Alert`s announced in the normal flow.
+- Result alerts are `AppBanner`s announced in the normal flow.
 
 ## Related
 

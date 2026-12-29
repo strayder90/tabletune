@@ -68,7 +68,7 @@ create team accounts.
 - **Password field:** `type="password"` (togglable via visibility icon), `autoComplete="current-password"`, required
 - **Show/Hide password toggle:** `IconButton` with `Visibility`/`VisibilityOff` icons, `aria-label` for accessibility
 - **Submit button:** "Log In", `variant="contained"`, disabled while `isSubmitting`, stylized with asymmetric border radius (50px bottom-left, 50px top-right)
-- **Server error alert:** MUI `Alert` with `severity="error"` shown above form fields when login fails
+- **Server error alert:** `AppBanner` with `severity="error"` shown above form fields when login fails
 
 ## Business Rules
 
@@ -93,7 +93,7 @@ create team accounts.
 - **Loading:** Submit button shows "Log In" text; disabled and unclickable while `isSubmitting` is true
 - **Empty:** No empty state — the form always renders
 - **Error (field):** Zod validation errors appear as `helperText` below each field
-- **Error (server):** Firebase errors (wrong password, user not found, too many requests) appear as a MUI Alert above the form
+- **Error (server):** Firebase errors (wrong password, user not found, too many requests) appear as an `ErrorBanner` above the form
 - **Error (venue gate):** authenticated + `useOnboardingGate.isError` + unresolved gate (`hasVenues === null`, or
   persisted `hasVenues === true` with `venues === undefined`) → page-level `ErrorState` with `onRetry={refetch}`
   (Retry re-runs the venues query before any redirect)

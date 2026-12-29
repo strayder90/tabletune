@@ -165,7 +165,7 @@ All venue staff who need to monitor and manage table and event operations for th
 ### Error Alert
 
 - While `isError` (events, direct floor-map, tables, or reservations query failed — legacy `eventFloorMaps`-path
-  errors are excluded): red `Alert` "Failed to load dashboard data." (`borderRadius: 2`, `error.main` border) rendered
+  errors are excluded): red `AppBanner` "Failed to load dashboard data." (`borderRadius: 2`, `error.main` border) rendered
   below the header row, alongside the no-active-event banner if applicable
 
 ### No-event banner
@@ -521,7 +521,7 @@ All venue staff who need to monitor and manage table and event operations for th
 - **LIVE STATUS — more checked-in than total:** impossible by construction (`checked_in` ⊆ all reservations);
   bar clamp retained as a defensive guard
 - **Unparseable timestamp:** No relative-time label rendered for that feed item
-- **Logout error:** Red `Alert` with the error message displayed below the Overview subtitle; hidden otherwise
+- **Logout error:** Red `AppBanner` with the error message displayed below the Overview subtitle; hidden otherwise
 - **Auth — not authenticated:** `AuthorizationGuard` shows nothing until `authInitialized`, then redirects to `/`
 - **Auth — venue existence unresolved:** `DashboardGuard` shows `LoadingSpinner`, or `ErrorState` with retry when the
   first-run venues query failed — once resolved, redirects to `/onboarding` (onboarding incomplete) or `/venues`

@@ -210,7 +210,7 @@ shell. Page-specific header values:
 7. **Deleting** — the owner has a **Delete** button in the form of a custom role, followed by a confirmation. See
    [Delete flow](#delete-flow).
 8. **Inline error text** — mutation failures render as an error `Typography` inside the dialog (`submitError`); seed
-   failures render as an `Alert` banner under the tabs.
+   failures render as an `AppBanner` banner under the tabs.
 
 ---
 
@@ -458,7 +458,7 @@ field — it remains the coarse authorization pivot on `users.role`.
 | Empty (no roles) | Shield icon + "No roles yet" + "Default roles are seeded automatically." |
 | Search with no matches | "No roles match your search." |
 | Permissions search with no matches | "No permissions match your search." |
-| Seed failure | Error `Alert` banner under the tabs |
+| Seed failure | Error `AppBanner` banner under the tabs |
 | Mutation failure | Inline error `Typography` inside the dialog (`submitError`) with the mapped service error |
 | Form validation failure | Field `helperText` + the "Select at least one permission" refinement error |
 | Submitting | `LinearProgress` across the dialog top; buttons disabled; Save shows "Saving…" |

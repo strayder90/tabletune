@@ -7,6 +7,15 @@ import pluginReact from 'eslint-plugin-react';
 import reactHooksPlugin from 'eslint-plugin-react-hooks';
 import jsxA11yPlugin from 'eslint-plugin-jsx-a11y';
 
+import {boundaries} from './eslint.boundaries.mjs';
+
+const FORBIDDEN_IMPORTS = [
+    {name: '@mui/material', importNames: ['Alert'], message: "Use '@modules/app/components/AppBanner' (or ErrorBanner, SuccessBanner, PageInfoBanner)."},
+    {name: 'firebase/firestore', importNames: ['getDoc', 'getDocs', 'getDocFromServer', 'getDocsFromServer', 'onSnapshot'], message: "Use '@/services/formattedReads' or '@/services/liveReads', or '@/services/timedReads' for other shapes: a plain read can load forever, or answer with an empty list when there is no connection."},
+    {name: '@mui/material/Alert', message: "Use '@modules/app/components/AppBanner' (or ErrorBanner, SuccessBanner, PageInfoBanner)."},
+    {name: '@mui/icons-material', allowImportNames: ['SvgIconComponent'], message: "Import one icon at a time, such as '@mui/icons-material/Close': the index loads every MUI icon, which adds seconds to each test file."},
+];
+
 export default defineConfig([
     globalIgnores([
         'build/**/*',
@@ -170,14 +179,10 @@ export default defineConfig([
         files: ['src/**/*.{ts,tsx}'],
         ignores: ['src/modules/app/components/AppBanner.tsx'],
         rules: {
-            'no-restricted-imports': ['error', {paths: [
-                {name: '@mui/material', importNames: ['Alert'], message: "Use '@modules/app/components/AppBanner' (or ErrorBanner, SuccessBanner, PageInfoBanner)."},
-                {name: 'firebase/firestore', importNames: ['getDoc', 'getDocs', 'getDocFromServer', 'getDocsFromServer', 'onSnapshot'], message: "Use '@/services/formattedReads' or '@/services/liveReads', or '@/services/timedReads' for other shapes: a plain read can load forever, or answer with an empty list when there is no connection."},
-                {name: '@mui/material/Alert', message: "Use '@modules/app/components/AppBanner' (or ErrorBanner, SuccessBanner, PageInfoBanner)."},
-                {name: '@mui/icons-material', allowImportNames: ['SvgIconComponent'], message: "Import one icon at a time, such as '@mui/icons-material/Close': the index loads every MUI icon, which adds seconds to each test file."},
-            ]}],
+            'no-restricted-imports': ['error', {paths: FORBIDDEN_IMPORTS}],
         },
     },
+    ...boundaries(FORBIDDEN_IMPORTS),
     // Legacy scripts override (.cjs files) — applied after TS recommended config
     {
         files: ['**/*.cjs'],
