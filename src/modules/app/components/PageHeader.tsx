@@ -11,13 +11,11 @@ interface PageHeaderProps {
     onToggleDrawer?: () => void;
     backAriaLabel?: string;
     drawerAriaLabel?: string;
-    /** For a page without the bottom bar, which has the menu on phones. */
-    menuOnPhone?: boolean;
     /** Rendered below the divider, inside the same Container (page tools row) */
     tools?: ReactNode;
 }
 
-function PageHeader({title, helper, onBack, onToggleDrawer, backAriaLabel = 'Go back', drawerAriaLabel = 'Open navigation', menuOnPhone = false, tools}: PageHeaderProps) {
+function PageHeader({title, helper, onBack, onToggleDrawer, backAriaLabel = 'Go back', drawerAriaLabel = 'Open navigation', tools}: PageHeaderProps) {
     return (
         <Box sx={{flexShrink: 0, overflow: 'visible'}}>
             <Container maxWidth='lg' sx={[{pt: {xs: 2, md: 3}}, {pb: 1}, {pt: {xs: 'calc(16px + env(safe-area-inset-top))', md: 3}}]}>
@@ -29,7 +27,7 @@ function PageHeader({title, helper, onBack, onToggleDrawer, backAriaLabel = 'Go 
                         {title}
                     </Typography>
                     {onToggleDrawer && (
-                        <IconButton onClick={onToggleDrawer} sx={{display: {xs: menuOnPhone ? 'inline-flex' : 'none', sm: 'inline-flex'}, color: 'text.secondary'}} aria-label={drawerAriaLabel}>
+                        <IconButton onClick={onToggleDrawer} sx={{display: {xs: 'none', sm: 'inline-flex'}, color: 'text.secondary'}} aria-label={drawerAriaLabel}>
                             <MenuOutlined />
                         </IconButton>
                     )}

@@ -30,12 +30,12 @@ function WelcomeMessageDialog({recipient, onClose, onSent}: WelcomeMessageDialog
     const [message, setMessage] = useState(initial.message);
     const [showsResult, setShowsResult] = useState(true);
     const markSent = useMarkWelcomeSent();
-    const {emailSent, isWelcomed} = recipient;
+    const {emailSent} = recipient;
 
     return (
         <FormDialog open title={`Send ${recipient.firstName} a welcome message`}
             maxWidth={560}
-            description={isWelcomed ? 'You marked this message as sent. You can send it again.' : 'Send this message yourself using your email app, then mark it as sent.'}
+            description='Send this message yourself using your email app, then mark it as sent.'
             busy={markSent.isPending} error={markSent.error && getErrorMessage(markSent.error)}
             avatar={<EmailOutlined sx={{color: 'primary.light'}} />} onClose={onClose} onSubmit={() => undefined}
             actions={(
@@ -48,15 +48,13 @@ function WelcomeMessageDialog({recipient, onClose, onSent}: WelcomeMessageDialog
                             Open in email
                         </Button>
                     </Box>
-                    {!isWelcomed && (
-                        <Button type='button' variant='contained' startIcon={<MarkEmailReadOutlined />} disabled={markSent.isPending}
-                            onClick={() => markSent.mutate(recipient.organizationId, {onSuccess: onSent})} sx={{...formButtonSx, mt: 1}}>
-                            Mark as sent
-                        </Button>
-                    )}
+                    <Button type='button' variant='contained' startIcon={<MarkEmailReadOutlined />} disabled={markSent.isPending}
+                        onClick={() => markSent.mutate(recipient.organizationId, {onSuccess: onSent})} sx={{...formButtonSx, mt: 1}}>
+                        Mark as sent
+                    </Button>
                     <Button type='button' disabled={markSent.isPending} onClick={onClose}
                         sx={{...formButtonSx, mt: 0.5, color: 'text.secondary', alignSelf: 'center'}}>
-                        {isWelcomed ? 'Close' : 'Not now'}
+                        Not now
                     </Button>
                 </DialogActions>
             )}>

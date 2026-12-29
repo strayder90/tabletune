@@ -10,6 +10,9 @@ delete customers, and read support messages.
 | **Module** | `src/modules/administration/` |
 
 `super_admin` is sent here after login (`VenueAccessGate`) and its navigation drawer lists only Requests, Customers and Support.
+On a phone these three stand with **Menu** in the bar at the bottom (`BottomBar`, with a home icon for Requests) in place of
+the tabs, and the title names the open page.
+
 The account has no organization or venue and is made by hand in Firebase: an Auth user plus `users/{uid}` with role
 `super_admin`.
 
@@ -33,13 +36,15 @@ TableTune does not send this message, so only the admin knows that it went out: 
 Opening or copying the draft does not count as sent.
 
 Until then a reminder (`WelcomeReminder`) stays on top of **Requests** and **Customers**, with the three who have waited
-longest and a **Write** button for each. The Customers tab shows how many there are, and each of them is marked
-**Welcome not sent** in the list. `needsWelcome()` decides: a trial that nobody has logged in to yet, not paused, without
-`welcomeSentAt`. The first login ends the reminder too. A marked message can still be sent again from the customer menu.
+longest and a **Write the email** button for each. The Customers tab shows how many there are. The list has a
+**Welcome email** column: **Sent**, **Pending**, or a dash for whoever never needed it (`getWelcomeStatus()`). Cards show the
+same as a pill. `needsWelcome()` decides: a trial that nobody has logged in to yet, not paused, without
+`welcomeSentAt`. The first login ends the reminder too.
+The X hides the reminder until the next reload; a customer who is approved after that still gets one.
 
 The draft links to the public [welcome wizard](welcome.md) on staging and explains that the trial starts at first login.
-**Send welcome message** is also offered in the customer menu whenever **Send password email again** is offered,
-before the trial has started and while the owner exists.
+**Send welcome message** is also offered in the customer menu before the trial has started and while the owner exists, until
+the message is marked as sent. **Send password email again** stays.
 
 An email that already has a login is refused, because whoever made that login knows its password. Delete the unused login
 in Firebase under Authentication, then approve again. The page loads at most 100 open requests.

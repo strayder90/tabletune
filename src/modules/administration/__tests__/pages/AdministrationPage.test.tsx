@@ -1,10 +1,11 @@
 import {useMemo} from 'react';
 import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {daysAgo, makeOrganization, makeOwner, makePayment, makeRequest} from '@modules/administration/__tests__/fixtures';
 import AdministrationPage from '@modules/administration/pages/AdministrationPage';
+import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import {ThemeProvider} from '@utils/mui';
 import type {AppUser, CustomerPayments, Organization} from '@/types/firestore';
 
@@ -16,7 +17,6 @@ const mocks = vi.hoisted(() => {
 });
 
 vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'admin-1'})}));
-vi.mock('@modules/dashboard/hooks/useDrawer', () => ({useDrawer: () => ({toggleDrawer: vi.fn()})}));
 vi.mock('@/hooks/support.hooks', () => ({useNewSupportCounts: () => ({data: undefined})}));
 vi.mock('@/hooks/administration.hooks', () => ({
     usePendingRequests: mocks.requests, useOrganizations: mocks.organizations,
@@ -42,21 +42,25 @@ const trial = makeOrganization('Retro', {
 });
 const active = makeOrganization('Skyline', {status: 'active', plan: 'basic'});
 
-function open(path = '/administration/requests') {
-    return render(
+function pageAt(path: string) {
+    return (
         <ThemeProvider>
-            <MemoryRouter initialEntries={[path]}>
-                <Routes>
-                    <Route path='/administration/requests' element={<AdministrationPage tab='requests' />} />
-                    <Route path='/administration/requests/:requestId/approve' element={<AdministrationPage tab='requests' />} />
-                    <Route path='/administration/requests/:organizationId/plan' element={<AdministrationPage tab='requests' />} />
-                    <Route path='/administration/customers' element={<AdministrationPage tab='customers' />} />
-                    <Route path='/administration/customers/:customerId/details' element={<AdministrationPage tab='customers' />} />
-                </Routes>
-            </MemoryRouter>
+            <DrawerContextProvider>
+                <MemoryRouter initialEntries={[path]}>
+                    <Routes>
+                        <Route path='/administration/requests' element={<AdministrationPage tab='requests' />} />
+                        <Route path='/administration/requests/:requestId/approve' element={<AdministrationPage tab='requests' />} />
+                        <Route path='/administration/requests/:organizationId/plan' element={<AdministrationPage tab='requests' />} />
+                        <Route path='/administration/customers' element={<AdministrationPage tab='customers' />} />
+                        <Route path='/administration/customers/:customerId/details' element={<AdministrationPage tab='customers' />} />
+                    </Routes>
+                </MemoryRouter>
+            </DrawerContextProvider>
         </ThemeProvider>
     );
 }
+
+const open = (path = '/administration/requests') => render(pageAt(path));
 
 const finish = <Result,>(mutate: ReturnType<typeof vi.fn>, result?: Result) =>
     mutate.mockImplementation((_variables: unknown, options: {onSuccess: (value?: Result) => void}) => options.onSuccess(result));
@@ -75,6 +79,34 @@ describe('AdministrationPage', () => {
     test('counts everything that waits for an answer', () => {
         open();
         expect(screen.getByLabelText('2 open')).toBeInTheDocument();
+    });
+
+    describe('on a phone', () => {
+        beforeEach(() => {
+            const {matchMedia} = window;
+
+            vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({...matchMedia(query), matches: query.includes('max-width')}));
+        });
+
+        afterEach(() => {
+            vi.restoreAllMocks();
+        });
+
+        test('the bar at the bottom opens the other pages, and a page closes the menu again', () => {
+            open();
+            // By label: jsdom has the width of a desktop, where the styles hide the bar.
+            const entry = (label: RegExp) => screen.getByLabelText(label, {selector: 'button'});
+
+            expect(screen.getByRole('heading', {name: 'Requests'})).toBeInTheDocument();
+
+            fireEvent.click(entry(/^Menu/));
+            expect(entry(/^Menu/)).toHaveClass('Mui-selected');
+
+            fireEvent.click(entry(/^Customers/));
+            expect(screen.getByRole('heading', {name: 'Customers'})).toBeInTheDocument();
+            expect(entry(/^Menu/)).not.toHaveClass('Mui-selected');
+            expect(entry(/^Customers/)).toHaveClass('Mui-selected');
+        });
     });
 
     test('approves a request with a free ending for the team logins', async () => {
@@ -272,8 +304,8 @@ describe('AdministrationPage', () => {
             mocks.organizations.mockReturnValue(loaded([unwelcomed('Retro', 1), active]));
             const {unmount} = open(path);
 
-            expect(screen.getByRole('alert')).toHaveTextContent('You have not sent this customer a welcome message yet');
-            fireEvent.click(screen.getByRole('button', {name: 'Write to Retro'}));
+            expect(screen.getByRole('alert')).toHaveTextContent('You have not sent a welcome message yet to this organization: Retro');
+            fireEvent.click(screen.getByRole('button', {name: 'Write the email to Retro'}));
             const dialog = within(await screen.findByRole('dialog', {name: /Send Mila a welcome message/}));
             fireEvent.click(dialog.getByRole('button', {name: 'Mark as sent'}));
 
@@ -286,6 +318,20 @@ describe('AdministrationPage', () => {
             expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         });
 
+        test('goes away with the X, and comes back only for a customer who is new since then', () => {
+            const retro = unwelcomed('Retro', 1);
+            mocks.organizations.mockReturnValue(loaded([retro]));
+            open('/administration/customers');
+
+            fireEvent.click(screen.getByRole('button', {name: 'Close reminder'}));
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+            expect(screen.getByText('Pending')).toBeInTheDocument();
+
+            mocks.organizations.mockReturnValue(loaded([retro, unwelcomed('Bistro', 0)]));
+            fireEvent.click(screen.getByRole('button', {name: /^Requests/}));
+            expect(screen.getByRole('alert')).toHaveTextContent('yet to this organization: Bistro');
+        });
+
         test('names whoever has waited longest first and counts the rest, but marks everybody in the list', () => {
             const names = ['One', 'Two', 'Three', 'Four'];
             mocks.organizations.mockReturnValue(loaded(names.map((name, index) => unwelcomed(name, 9 - index))));
@@ -294,9 +340,9 @@ describe('AdministrationPage', () => {
 
             const banner = within(screen.getByRole('alert'));
             expect(banner.getByText('4 customers still wait for your welcome message')).toBeInTheDocument();
-            expect(banner.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Write to One', 'Write to Two', 'Write to Three']);
+            expect(banner.getAllByRole('button', {name: /^Write/}).map((button) => button.getAttribute('aria-label'))).toEqual(['Write the email to One', 'Write the email to Two', 'Write the email to Three']);
             expect(banner.getByText(/And 1 more/)).toBeInTheDocument();
-            expect(screen.getAllByText('Welcome not sent')).toHaveLength(4);
+            expect(screen.getAllByText('Pending')).toHaveLength(4);
             expect(screen.getByLabelText('4 open')).toBeInTheDocument();
         });
     });
@@ -314,7 +360,7 @@ describe('AdministrationPage', () => {
     });
 
     test('finds organizations while the owners are still loading, and does not call the search empty yet', () => {
-        const {rerender} = render(<ThemeProvider><MemoryRouter><AdministrationPage tab='customers' /></MemoryRouter></ThemeProvider>);
+        const {rerender} = open('/administration/customers');
         const searchFor = (value: string) => fireEvent.change(screen.getByPlaceholderText('Search for organizations or owners'), {target: {value}});
 
         mocks.owners.mockReturnValue(loaded(undefined));
@@ -325,7 +371,7 @@ describe('AdministrationPage', () => {
         expect(screen.queryByText('No customers found')).not.toBeInTheDocument();
 
         mocks.owners.mockReturnValue(loaded([makeOwner('Retro', 'Mila')]));
-        rerender(<ThemeProvider><MemoryRouter><AdministrationPage tab='customers' /></MemoryRouter></ThemeProvider>);
+        rerender(pageAt('/administration/customers'));
         expect(screen.getByText('Retro')).toBeInTheDocument();
     });
 

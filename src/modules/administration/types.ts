@@ -14,8 +14,6 @@ export interface WelcomeRecipient {
     email: string;
     /** Only right after the approval: whether the password email went out. */
     emailSent?: boolean;
-    /** The welcome message is already marked as sent. */
-    isWelcomed?: boolean;
 }
 
 export type PaymentStatus = 'paid' | 'pending' | 'overdue';

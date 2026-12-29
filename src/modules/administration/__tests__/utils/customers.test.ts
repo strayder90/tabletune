@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'vitest';
 
 import {daysAgo, makeOrganization, makeOwner, makePayment} from '@modules/administration/__tests__/fixtures';
-import {filterCustomers, getCustomerActions, getPlanRequests, needsWelcome, toCustomers} from '@modules/administration/utils/customers';
+import {filterCustomers, getCustomerActions, getPlanRequests, getWelcomeStatus, toCustomers} from '@modules/administration/utils/customers';
 import type {Organization} from '@/types/firestore';
 
 const customer = (changes: Partial<Organization>, owners = [makeOwner('Retro', 'Mila')]) => toCustomers(
@@ -49,6 +49,7 @@ test('an owner with a broken profile does not break the search for everybody', (
 describe('getCustomerActions', () => {
     test.each([
         ['an owner who never logged in', {trialStartedAt: null}, ['delete', 'sendPasswordEmail', 'welcome', 'pause', 'extend', 'activate']],
+        ['one whose welcome message is marked as sent', {trialStartedAt: null, welcomeSentAt: daysAgo(1)}, ['delete', 'sendPasswordEmail', 'pause', 'extend', 'activate']],
         ['a trial', {}, ['delete', 'pause', 'extend', 'activate']],
         ['a customer with a plan', {status: 'active' as const, plan: 'pro' as const}, ['delete', 'pause', 'activate', 'recordPayment']],
         ['a paused customer', {pausedAt: daysAgo(1)}, ['delete', 'resume', 'activate']],
@@ -68,13 +69,14 @@ describe('getCustomerActions', () => {
 });
 
 test.each([
-    ['a new customer', {trialStartedAt: null}, true],
-    ['one whose message is marked as sent', {trialStartedAt: null, welcomeSentAt: daysAgo(1)}, false],
-    ['one who has logged in without it', {trialStartedAt: daysAgo(1)}, false],
-    ['one with a plan before the first login', {trialStartedAt: null, status: 'active' as const, plan: 'pro' as const}, false],
-    ['a paused one', {trialStartedAt: null, pausedAt: daysAgo(1)}, false],
-])('%s: the welcome message is still to be sent', (_name, changes, expected) => {
-    expect(needsWelcome(customer(changes))).toBe(expected);
+    ['a new customer', {trialStartedAt: null}, 'pending'],
+    ['one whose message is marked as sent', {trialStartedAt: null, welcomeSentAt: daysAgo(1)}, 'sent'],
+    ['one who logged in after it', {trialStartedAt: daysAgo(1), welcomeSentAt: daysAgo(2)}, 'sent'],
+    ['one who has logged in without it', {trialStartedAt: daysAgo(1)}, null],
+    ['one with a plan before the first login', {trialStartedAt: null, status: 'active' as const, plan: 'pro' as const}, null],
+    ['a paused one', {trialStartedAt: null, pausedAt: daysAgo(1)}, null],
+])('%s: the state of the welcome message', (_name, changes, expected) => {
+    expect(getWelcomeStatus(customer(changes))).toBe(expected);
 });
 
 test('whoever asked for a plan first is answered first', () => {
