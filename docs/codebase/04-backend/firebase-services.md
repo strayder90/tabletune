@@ -8,7 +8,7 @@ Describes Firebase SDK initialization and which Firebase products are actually u
 
 | Product | Status | Evidence |
 |---|---|---|
-| Authentication, email and password | Implemented | `getAuth` in `src/firebase/firebase.ts` |
+| Authentication, email and password | Implemented | `initializeAuth` in `src/firebase/firebase.ts` |
 | Cloud Firestore | Implemented | `getFirestore` in `src/firebase/firebase.ts` |
 | Storage | Absent, future only | No `firebase/storage` import found |
 | Cloud Messaging / Analytics | Configured only | `measurementId` present; no SDK init found |

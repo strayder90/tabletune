@@ -1,6 +1,7 @@
-import {lazy, useState, type ComponentType} from 'react';
+import {lazy} from 'react';
 import type {RouteObject} from 'react-router-dom';
 import {Navigate} from 'react-router-dom';
+import {getStoredState} from 'redux-persist';
 
 import AuthorizationLayout from '@modules/authorization/layout/AuthorizationLayout';
 import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
@@ -14,17 +15,21 @@ import ReservationScheduleGuard from '@modules/authorization/components/Reservat
 import EventVisibilityGuard from '@modules/authorization/components/EventVisibilityGuard';
 import ReservationActionGuard from '@modules/authorization/components/ReservationActionGuard';
 import ReservationVisibilityGuard from '@modules/authorization/components/ReservationVisibilityGuard';
+import {LoginForm} from '@modules/authorization/components/lazyLoginForm';
+import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
+import authenticationPersistConfig from '@redux/authentication/persistedObject';
+import type {AuthenticationState} from '@redux/authentication/types';
+import {preloadable} from '@utils/preloadable';
 import {PermissionAction} from '@/utils/permission';
 
 // Each page is loaded when it is first opened, so signing in doesn't wait for the whole app.
-const AuthorizationPage = lazy(() => import('@modules/authorization/pages/AuthorizationPage'));
 const AccountSettingsPage = lazy(() => import('@modules/settings/pages/AccountSettingsPage'));
 const WelcomePage = lazy(() => import('@modules/authorization/pages/WelcomePage'));
 const AdministrationPage = lazy(() => import('@modules/administration/pages/AdministrationPage'));
 const AnalyticsPage = lazy(() => import('@modules/analytics/pages/AnalyticsPage'));
 const AssignTablePage = lazy(() => import('@modules/reservations/pages/AssignTablePage'));
 const BillingPage = lazy(() => import('@modules/settings/pages/BillingPage'));
-const Dashboard = entryPage(() => import('@modules/dashboard/pages/Dashboard'));
+const Dashboard = preloadable(() => import('@modules/dashboard/pages/Dashboard'));
 const EventAllTablesPage = lazy(() => import('@modules/tables/pages/EventAllTablesPage'));
 const EventFloorPage = lazy(() => import('@modules/floorEditor/pages/EventFloorPage'));
 const EventsPage = lazy(() => import('@modules/events/pages/EventsPage'));
@@ -43,32 +48,27 @@ const SupportPage = lazy(() => import('@modules/settings/pages/SupportPage'));
 const TablesPage = lazy(() => import('@modules/tables/pages/TablesPage'));
 const VenueFloorEditorPage = lazy(() => import('@modules/floorEditor/pages/VenueFloorEditorPage'));
 const VenuesOnboardingPage = lazy(() => import('@modules/venues/pages/VenuesOnboardingPage'));
-const VenuesPage = entryPage(() => import('@modules/venues/pages/VenuesPage'));
+const VenuesPage = preloadable(() => import('@modules/venues/pages/VenuesPage'));
 
-// Load the requested page while Firebase restores the session. If the code is
-// ready by the time the guards allow rendering, skip a second Suspense fallback.
-function entryPage(load: () => Promise<{default: ComponentType}>) {
-    const LazyPage = lazy(load);
-    let ReadyPage: ComponentType | undefined;
+async function isSignedIn(): Promise<boolean> {
+    const stored = await getStoredState(authenticationPersistConfig) as Partial<AuthenticationState> | undefined;
 
-    function EntryPage() {
-        const [Page] = useState<ComponentType>(() => ReadyPage ?? LazyPage);
-
-        return <Page />;
-    }
-
-    EntryPage.preload = () => load().then((module) => {
-        ReadyPage = module.default;
-    });
-
-    return EntryPage;
+    return Boolean(stored?.isAuthenticated);
 }
 
-export function preloadEntryPage(path: string) {
-    const page = path === '/dashboard' ? Dashboard : path === '/venues' ? VenuesPage : undefined;
+/** Fetches the code of the first page while Firebase restores the session, so the two waits run side by side. */
+export async function preloadEntryPage(path: string): Promise<void> {
+    try {
+        if (path === '/venues') await VenuesPage.preload();
 
-    // React.lazy handles a failed import through the route error boundary.
-    if (page) void page.preload().catch(() => undefined);
+        // Opened from the home screen, the app starts at "/". Somebody who is signed in only passes it on the way to the dashboard.
+        if (path === '/' && !(await isSignedIn())) await LoginForm.preload();
+
+        // Whoever logs in goes there too, so its code comes in while they type.
+        if (path === '/' || path === '/dashboard') await Dashboard.preload();
+    } catch {
+        // The page asks for its code again when it opens, and shows what went wrong.
+    }
 }
 
 const {READ, CREATE, UPDATE} = PermissionAction;

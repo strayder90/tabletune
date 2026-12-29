@@ -16,7 +16,7 @@ Build and tooling configuration lives at the repository root. Vite produces the 
 | `.babelrc` | Babel presets for lint parser support |
 
 ## Architecture
-`vite.config.ts` enables `vite-plugin-pwa` with `registerType:'prompt'` and a disabled dev service worker, and sets Workbox `maximumFileSizeToCacheInBytes` to 4 MiB. Rolldown `codeSplitting.groups` groups `vendor`, `firebase`, `redux`, `shell`, `validation`, `venues` and `dashboard`. Grouping dependencies by entry point keeps unrelated MUI controls out of the initial download. See [development environment](development-environment.md).
+`vite.config.ts` enables `vite-plugin-pwa` with `registerType:'prompt'` and a disabled dev service worker, and sets Workbox `maximumFileSizeToCacheInBytes` to 4 MiB. Rolldown `codeSplitting.groups` groups `vendor`, `firebase`, `redux`, `shell`, `validation`, `venues` and `dashboard`. Grouping dependencies by entry point keeps unrelated MUI controls out of the initial download. The alias `re2js` points to a stand-in, because Firestore needs that library only for pipeline queries, which the app does not use. See [development environment](development-environment.md).
 
 ## Implementation Details
 - `.npmrc` sets `min-release-age=7` to delay selection of newly published npm releases for seven days.

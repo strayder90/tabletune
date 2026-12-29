@@ -1,0 +1,49 @@
+/* Roboto 51 from Google Fonts, SIL Open Font License (../fonts/OFL.txt). One file holds every weight.
+   600 is left out: such text has always been drawn as 700, and the widths of the layout count on that.
+   The Latin files come first and name no letters, so they serve everything that a later file does not claim. */
+
+@font-face {
+    font-family: 'Roboto';
+    font-weight: 300 500;
+    font-display: swap;
+    src: url('../fonts/roboto-latin.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Roboto';
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/roboto-latin.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Roboto';
+    font-weight: 300 500;
+    font-display: swap;
+    src: url('../fonts/roboto-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-024F, U+1E00-1EFF;
+}
+
+@font-face {
+    font-family: 'Roboto';
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/roboto-latin-ext.woff2') format('woff2');
+    unicode-range: U+0100-024F, U+1E00-1EFF;
+}
+
+@font-face {
+    font-family: 'Roboto';
+    font-weight: 300 500;
+    font-display: swap;
+    src: url('../fonts/roboto-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+    font-family: 'Roboto';
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/roboto-cyrillic.woff2') format('woff2');
+    unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}

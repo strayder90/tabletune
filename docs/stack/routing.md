@@ -41,8 +41,11 @@ target is itself gated, so a redirect would loop. A denied route renders an inli
 
 ### Layout notes
 
-- A direct visit to `/dashboard` or `/venues` starts loading the matching page module while Firebase restores the session.
-  The guards still control mounting. Each mount keeps the same component even if the preload finishes during rendering.
+- `preloadEntryPage` fetches the code of the first page while Firebase restores the session: `/dashboard` and `/venues` their own,
+  `/` the dashboard for somebody who is signed in, and otherwise the login form and then the dashboard.
+  The guards still control mounting. Each mount keeps the same component even if the preload finishes during rendering
+  (`utils/preloadable.tsx`).
+- `index.html` holds a loader that looks like `LoadingSpinner`. It is on the screen until React draws for the first time.
 - `DashboardLayout` provides `DrawerContext` and renders `<Outlet />`. It calls `useActiveVenue` on mount so staff
   can resolve their active venue even when a guard shows **No access** and the menu stays closed.
   The layout loads `NavigationDrawer` on first open

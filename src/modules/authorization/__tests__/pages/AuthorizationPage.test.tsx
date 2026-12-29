@@ -1,8 +1,9 @@
 import React from 'react';
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {beforeAll, beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 import {BrowserRouter, useNavigate} from 'react-router-dom';
 import {ThemeProvider, theme} from '@utils/mui';
+import {LoginForm} from '@modules/authorization/components/lazyLoginForm';
 import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
 import {selectIsAuthenticated, selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
 import {selectVenue} from '@redux/venue/VenueSlice';
@@ -132,6 +133,9 @@ function makeVenue(id: string, name: string): Venue {
 }
 
 describe('AuthorizationPage', () => {
+    // As at the start of the app, so the form is there at once.
+    beforeAll(() => LoginForm.preload());
+
     beforeEach(() => {
         vi.clearAllMocks();
         mockUseLoginForm.mockReturnValue(createMockForm());

@@ -76,7 +76,7 @@ Returns:
 
 ### Service Worker Lifecycle
 
-1. User visits app → SW installs, precaches assets
+1. User visits app → SW installs, precaches the code, logos and Latin fonts (not the icons, screenshots and Cyrillic font)
 2. Build team deploys new version → user gets new SW detected
 3. `needRefresh` becomes `true` → UI shows update banner
 4. User approves → `updateServiceWorker(true)` posts `SKIP_WAITING` → SW activates → page reloads
