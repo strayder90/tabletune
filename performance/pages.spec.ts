@@ -143,7 +143,7 @@ test.describe('actions', () => {
             // A dialog that still fades in does not count as open, so it would look closed already.
             await watch.wait([{css: DIALOG}]);
             await watch.act('update reservation', 'operation', () => dialog.getByRole('button', {name: 'Save'}).click(), [{css: DIALOG, gone: true}, {css: ITEM, text: 'Waiting'}]);
-            // Saving takes the list back to its first page.
+            // Closing the form keeps the page of the list. This waits until the saved booking is on it.
             await turnToPageOf(name);
 
             await page.getByRole('button', {name: 'Actions for ' + name}).click();

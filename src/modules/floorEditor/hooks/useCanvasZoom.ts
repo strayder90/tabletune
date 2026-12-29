@@ -75,10 +75,9 @@ export function useCanvasZoom(
     // ── Sync transformRef to React state ──
     const commitTransform = useCallback(() => {
         const t = transformRef.current;
-        setCanvasState({
-            scale: t.scale,
-            position: {x: t.x, y: t.y},
-        });
+        // Every tap ends here too, and nearly none of them moved anything.
+        setCanvasState((known) => known.scale === t.scale && known.position.x === t.x && known.position.y === t.y
+            ? known : {scale: t.scale, position: {x: t.x, y: t.y}});
     }, []);
 
     const wheelTimer = useRef<ReturnType<typeof setTimeout> | null>(null);

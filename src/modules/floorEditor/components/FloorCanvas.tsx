@@ -15,6 +15,7 @@ import {groupTranslation, type CanvasKey, type CanvasObject} from '@modules/floo
 import {alignmentGuides, unionBox, type AxisGuide} from '@modules/floorEditor/utils/smartGuides';
 import {GUIDE_X, GUIDE_Y} from '@modules/floorEditor/utils/snapUtils';
 import {pauseHitDetection, resumeHitDetection} from '@modules/floorEditor/utils/hitDetection';
+import {setStageDraggable} from '@modules/floorEditor/utils/stageDrag';
 import {lockPageZoom} from '@utils/pageZoom';
 
 // ── Gesture constants ──
@@ -118,8 +119,8 @@ function FloorCanvas({
 
         if (!stage) return;
         const tr = t ?? transformRef.current;
+        // Repaints by itself, but only for something new: a tap that moved nothing costs nothing.
         stage.setAttrs({x: tr.x, y: tr.y, scaleX: tr.scale, scaleY: tr.scale});
-        stage.batchDraw();
     }, [stageRef, transformRef]);
 
     // ── Clamp then commit (called only at gesture end, never mid-gesture) ──
@@ -160,7 +161,7 @@ function FloorCanvas({
         if (e.touches.length > 1 && !claimForPinch(stage)) return;
 
         // Disable Konva drag during touch to eliminate conflicting handlers
-        stage.draggable(false);
+        setStageDraggable(stage, false);
 
         if (e.touches.length === 2) {
             e.preventDefault();
@@ -319,7 +320,7 @@ function FloorCanvas({
             clampAndCommit();
             g.isPanning = false;
             g.isPinching = false;
-            stageRef.current?.draggable(stageDraggable.current);
+            setStageDraggable(stageRef.current, stageDraggable.current);
         }
     }, [clampAndCommit, stageRef]);
 
@@ -358,12 +359,12 @@ function FloorCanvas({
     useButtonPan({enabled: !!editor, containerRef: localContainerRef, onPan: panBy, onPanEnd: endPan});
 
     const handleTableDragStart = useCallback((_tableId: string) => {
-        stageRef.current?.draggable(false);
+        setStageDraggable(stageRef.current, false);
         setTableIsDragging(true);
     }, [stageRef]);
 
     const handleTableDragEnd = useCallback((_tableId: string) => {
-        stageRef.current?.draggable(stageDraggable.current);
+        setStageDraggable(stageRef.current, stageDraggable.current);
         setTableIsDragging(false);
     }, [stageRef]);
 
@@ -718,4 +719,5 @@ function FloorCanvas({
     );
 }
 
-export default FloorCanvas;
+// Drawing a floor again takes a phone longer than the dialog that opens over it.
+export default React.memo(FloorCanvas);

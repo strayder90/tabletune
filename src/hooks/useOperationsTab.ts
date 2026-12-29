@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react';
 
 import type {ReservationMode} from '@/hooks/useReservationMode';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
@@ -47,15 +47,19 @@ export function useOperationsTab(mode: OperationsMode, {hold = false, plansAhead
         dispatch(setOperationsTab({phase, tab}));
     }, [dispatch, phase]);
 
-    return {
-        tab: hold ? held.tab : current,
+    const tab = hold ? held.tab : current;
+    const event = hold ? held.activeEvent : activeEvent;
+    const isDayClosed = byClock === 'event' && hasDayToDay && isClosed;
+
+    return useMemo(() => ({
+        tab,
         /** The event the event half shows. */
-        event: hold ? held.activeEvent : activeEvent,
+        event,
         setTab,
         showTabs,
         /** The venue is closed for day to day while there is an event to show instead. */
-        isDayClosed: byClock === 'event' && hasDayToDay && isClosed,
+        isDayClosed,
         /** Tonight's event, when it was called off. */
         cancelledEvent: hasDayToDay ? cancelledEvent : null,
-    };
+    }), [tab, event, setTab, showTabs, isDayClosed, hasDayToDay, cancelledEvent]);
 }

@@ -31,13 +31,13 @@ const mockReservationNoTag: ReservationDisplayData = {
 
 function renderReservationCard(
     reservation?: ReservationDisplayData,
-    onClick?: () => void
+    onOpen?: () => void
 ) {
     return render(
         <ThemeProvider>
             <ReservationCard
                 reservation={reservation ?? mockReservation}
-                onClick={onClick ?? vi.fn()}
+                onOpen={onOpen ?? vi.fn()}
             />
         </ThemeProvider>,
     );
@@ -70,7 +70,7 @@ describe('ReservationCard', () => {
         };
         render(
             <ThemeProvider>
-                <ReservationCard reservation={singleGuest} onClick={vi.fn()} />
+                <ReservationCard reservation={singleGuest} onOpen={vi.fn()} />
             </ThemeProvider>,
         );
 
@@ -104,13 +104,13 @@ describe('ReservationCard', () => {
         expect(screen.getByText('Alice')).toBeInTheDocument();
     });
 
-    test('calls onClick when clicked', () => {
-        const onClick = vi.fn();
-        renderReservationCard(mockReservation, onClick);
+    test('calls onOpen when clicked', () => {
+        const onOpen = vi.fn();
+        renderReservationCard(mockReservation, onOpen);
 
         fireEvent.click(screen.getByText('John Doe'));
 
-        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(onOpen).toHaveBeenCalledExactlyOnceWith(mockReservation.id);
     });
 
     // ── RBAC: onEdit / onDelete are withheld by the page without the bits ──
@@ -128,7 +128,7 @@ describe('ReservationCard', () => {
             <ThemeProvider>
                 <ReservationCard
                     reservation={mockReservation}
-                    onClick={vi.fn()}
+                    onOpen={vi.fn()}
                     onEdit={onEdit}
                     onDelete={onDelete}
                 />
@@ -137,17 +137,17 @@ describe('ReservationCard', () => {
     }
 
     test('using the menu does not open the reservation behind it', () => {
-        const onClick = vi.fn();
+        const onOpen = vi.fn();
         render(
             <ThemeProvider>
-                <ReservationCard reservation={mockReservation} onClick={onClick} onEdit={vi.fn()} />
+                <ReservationCard reservation={mockReservation} onOpen={onOpen} onEdit={vi.fn()} />
             </ThemeProvider>
         );
 
         fireEvent.click(screen.getByLabelText('Actions for John Doe'));
         fireEvent.click(screen.getByText('Edit'));
 
-        expect(onClick).not.toHaveBeenCalled();
+        expect(onOpen).not.toHaveBeenCalled();
     });
 
     test('given only onEdit, when the menu opens, then Edit is offered and Delete is not', () => {
@@ -183,17 +183,17 @@ describe('ReservationCard', () => {
 
     // The whole card is the READ tap target, so withholding the writes must not
     // cost the viewer their way into the details.
-    test('given no write callbacks, when the card is clicked, then onClick still fires', () => {
-        const onClick = vi.fn();
+    test('given no write callbacks, when the card is clicked, then onOpen still fires', () => {
+        const onOpen = vi.fn();
 
         render(
             <ThemeProvider>
-                <ReservationCard reservation={mockReservation} onClick={onClick} />
+                <ReservationCard reservation={mockReservation} onOpen={onOpen} />
             </ThemeProvider>
         );
 
         fireEvent.click(screen.getByText('John Doe'));
 
-        expect(onClick).toHaveBeenCalledTimes(1);
+        expect(onOpen).toHaveBeenCalledExactlyOnceWith(mockReservation.id);
     });
 });

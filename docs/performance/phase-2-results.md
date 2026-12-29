@@ -96,7 +96,7 @@ and the emulator goes through every open list at every change. For Firestore its
 | Many people book the same table at once | About 2.1 s until the losers know | 500 ms | Mostly the queue of the emulator; to be checked in 7 |
 | 10,000 people at work | **NOT YET VERIFIED** | | 7 |
 
-The full list is in the [whole report](../../performance/baseline.md), which now holds the numbers after this phase.
+The full list is in the [whole report](../../performance/baseline.md), which holds the numbers of the last finished phase.
 
 ## Checked
 

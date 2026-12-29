@@ -1,3 +1,4 @@
+import {memo} from 'react';
 import {alpha, Box, ButtonBase, Stack, Typography} from '@mui/material';
 import GroupRounded from '@mui/icons-material/GroupRounded';
 import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined';
@@ -11,21 +12,21 @@ import {reservationStatusStyle} from '@modules/reservations/types';
 interface ScheduleReservationRowProps {
     row: ScheduleRow;
     /** Opens the reservation; without it the row is only for reading. */
-    onClick?: () => void;
+    onOpen?: (id: string) => void;
     /** Off in a list of reservations that all have no table. */
     showTable?: boolean;
 }
 
 /** One reservation in a list of the day. */
-function ScheduleReservationRow({row: {reservation, guestName, time, tableLabel}, onClick, showTable = true}: ScheduleReservationRowProps) {
-    const {guestsCount, status, bookingType, tag} = reservation;
+function ScheduleReservationRow({row: {reservation, guestName, time, tableLabel}, onOpen, showTable = true}: ScheduleReservationRowProps) {
+    const {id, guestsCount, status, bookingType, tag} = reservation;
     const {dot: color} = reservationStatusStyle(status, bookingType);
     const noun = guestsCount === 1 ? 'guest' : 'guests';
 
     return (
         <ButtonBase
-            onClick={onClick}
-            disabled={!onClick}
+            onClick={onOpen && (() => onOpen(id))}
+            disabled={!onOpen}
             aria-label={`${guestName}, ${guestsCount} ${noun}, ${time}`}
             sx={{
                 width: '100%', gap: 1.5, py: 1.25, pl: 2, pr: 1.5, textAlign: 'left', borderRadius: '14px', border: 1, borderColor: 'borderPrimary',
@@ -52,4 +53,5 @@ function ScheduleReservationRow({row: {reservation, guestName, time, tableLabel}
     );
 }
 
-export default ScheduleReservationRow;
+// A day has hundreds of rows, and a live change concerns one of them.
+export default memo(ScheduleReservationRow);

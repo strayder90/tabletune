@@ -12,7 +12,7 @@ function render(component: React.ReactElement) {
 
 const mocks = vi.hoisted(() => ({create: vi.fn(), update: vi.fn(), remove: vi.fn(), guest: vi.fn(), updateGuest: vi.fn(), scheduled: [] as ServiceReservation[], scheduledFailed: false,
     updateEvent: vi.fn(), eventGuests: [] as Reservation[], canUpdate: true,
-    bookingGuests: {data: undefined as GuestProfile[] | undefined}}));
+    bookingGuests: {data: undefined as GuestProfile[] | undefined, isLoading: false, isPlaceholderData: false}}));
 vi.mock('@/hooks/useReservationAccess', () => ({useReservationAccess: () => ({canUpdate: mocks.canUpdate})}));
 vi.mock('@/hooks/reservations.hooks', () => ({
     useCreateServiceReservation: () => ({mutateAsync: mocks.create, isPending: false}),
@@ -218,7 +218,7 @@ describe('ScheduleReservationEditor', () => {
     beforeEach(() => {
         vi.resetAllMocks();
         mocks.scheduled = [];
-        mocks.bookingGuests = {data: props.guests};
+        mocks.bookingGuests = {data: props.guests, isLoading: false, isPlaceholderData: false};
         mocks.scheduledFailed = false;
         mocks.update.mockResolvedValue(undefined);
         mocks.updateGuest.mockResolvedValue(undefined);
@@ -226,16 +226,42 @@ describe('ScheduleReservationEditor', () => {
         mocks.guest.mockResolvedValue('new-guest');
     });
 
-    test('offers the wait list only once the names are loaded, so nobody is seated without one', () => {
+    test.each([
+        ['at first', {data: undefined, isLoading: true, isPlaceholderData: false}],
+        ['when a colleague adds a guest', {data: [], isLoading: false, isPlaceholderData: true}],
+    ])('lets nobody be chosen from the wait list before the names are loaded, %s', (_when, known) => {
         mocks.scheduled = [{...existing, status: 'waiting'}];
-        mocks.bookingGuests = {data: undefined};
-        const editor = <ScheduleReservationEditor {...props} guests={[]} bookingSource='floor' initialTableId='t' onClose={vi.fn()} />;
-        const {rerender} = render(editor);
-        expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+        mocks.bookingGuests = known;
+        const editor = () => <ScheduleReservationEditor {...props} guests={[]} bookingSource='floor' initialTableId='t' onClose={vi.fn()} />;
+        const {rerender} = render(editor());
 
-        mocks.bookingGuests = {data: props.guests};
-        rerender(<LocalizationProvider dateAdapter={AdapterDayjs}>{editor}</LocalizationProvider>);
-        expect(screen.getByRole('switch')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('switch'));
+        fireEvent.change(screen.getByRole('combobox', {name: 'Guest name'}), {target: {value: 'A'}});
+        expect(screen.queryByRole('option')).not.toBeInTheDocument();
+
+        mocks.bookingGuests = {data: props.guests, isLoading: false, isPlaceholderData: false};
+        rerender(editor());
+        expect(screen.getByRole('option', {name: /^Alex/})).toBeInTheDocument();
+    });
+
+    test('keeps the phone and email of a guest whose profile arrives only after they were chosen', async () => {
+        const close = vi.fn();
+        const editor = () => <ScheduleReservationEditor {...props} initialTableId='t' onClose={close} />;
+
+        mocks.scheduled = [{...existing, status: 'waiting'}];
+        mocks.bookingGuests = {data: undefined, isLoading: false, isPlaceholderData: false};
+        const {rerender} = render(editor());
+
+        fireEvent.click(screen.getByRole('switch'));
+        fireEvent.change(screen.getByRole('combobox', {name: 'Guest name'}), {target: {value: 'Guest'}});
+        fireEvent.click(screen.getByRole('option', {name: /^Guest/}));
+        mocks.bookingGuests = {data: props.guests, isLoading: false, isPlaceholderData: false};
+        rerender(editor());
+        fireEvent.click(screen.getByRole('button', {name: 'Create'}));
+
+        await waitFor(() => expect(close).toHaveBeenCalledOnce());
+        expect(mocks.update).toHaveBeenCalled();
+        expect(mocks.updateGuest).not.toHaveBeenCalled();
     });
 
     test('creates an unassigned schedule booking with visible contact fields', async () => {

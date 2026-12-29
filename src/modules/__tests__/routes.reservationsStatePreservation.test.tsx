@@ -142,6 +142,7 @@ vi.mock('@modules/reservations/pages/ReservationsPage', async () => {
 
             const isDetailsRoute = location.pathname.endsWith('/details');
             const isEditRoute = location.pathname.endsWith('/edit');
+            const isAddRoute = location.pathname.endsWith('/add');
 
             return (
                 <div>
@@ -156,7 +157,10 @@ vi.mock('@modules/reservations/pages/ReservationsPage', async () => {
                     >
                         open details
                     </button>
-                    <span>{isDetailsRoute ? 'details modal' : isEditRoute ? 'edit modal' : 'list'}</span>
+                    <button type='button' onClick={() => navigate('/operations/reservations/add')}>open the new booking form</button>
+                    <button type='button' onClick={() => navigate('/operations/reservations/res-1/edit')}>open the edit form</button>
+                    <button type='button' onClick={() => navigate('/operations/reservations')}>back to the list</button>
+                    <span>{isDetailsRoute ? 'details modal' : isEditRoute ? 'edit modal' : isAddRoute ? 'add modal' : 'list'}</span>
                 </div>
             );
         },
@@ -285,6 +289,21 @@ describe('reservations routes — state preservation', () => {
         expect(screen.getByLabelText('page-local state')).toHaveValue('kept');
     });
 
+    test.each([['open the new booking form', 'add modal'], ['open the edit form', 'edit modal']])(
+        '%s and close it: the list keeps its search and page', async (button, dialog) => {
+            renderRoutes(['/operations/reservations']);
+            fireEvent.change(await screen.findByLabelText('page-local state'), {target: {value: 'kept'}});
+
+            fireEvent.click(screen.getByRole('button', {name: button}));
+            expect(await screen.findByText(dialog)).toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole('button', {name: 'back to the list'}));
+            expect(await screen.findByText('list')).toBeInTheDocument();
+            expect(screen.getByLabelText('page-local state')).toHaveValue('kept');
+            expect(mountTracker.count).toBe(1);
+        }
+    );
+
     test('does not blank the page while the reservation/event detail reads resolve', async () => {
         mockUseReservation.mockReturnValue(pendingReservation);
         mockUseEvent.mockReturnValue(pendingEvent);
@@ -313,15 +332,17 @@ describe('reservations routes — state preservation', () => {
         expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument();
     });
 
-    test('a reservations READ-only user is still denied the edit route', async () => {
+    test.each([
+        ['CREATE', '/operations/reservations/add'], ['CREATE', '/operations/reservations/add/'], ['CREATE', '/Operations/Reservations/ADD'],
+        ['UPDATE', '/operations/reservations/res-1/edit'], ['UPDATE', '/operations/reservations/res-1/edit/'],
+    ] as const)('somebody with everything but %s is denied %s', async (missing, path) => {
         mockUsePermissionGate.mockReturnValue(
             createPermissionGate({
-                can: (resource, action) =>
-                    resource === 'reservations' && action === PermissionAction.READ,
+                can: (resource, action) => resource === 'reservations' && action !== PermissionAction[missing],
             })
         );
 
-        renderRoutes(['/operations/reservations/res-1/edit']);
+        renderRoutes([path]);
 
         expect(await screen.findByText('No access')).toBeInTheDocument();
         expect(screen.queryByLabelText('Loading')).not.toBeInTheDocument();

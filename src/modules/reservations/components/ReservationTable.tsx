@@ -1,3 +1,4 @@
+import {memo} from 'react';
 import {MenuItem} from '@mui/material';
 import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
 import CalendarTodayRounded from '@mui/icons-material/CalendarTodayRounded';
@@ -79,4 +80,4 @@ function ReservationTable({reservations, onSelect, onEdit, onDelete}: Reservatio
     );
 }
 
-export default ReservationTable;
+export default memo(ReservationTable);

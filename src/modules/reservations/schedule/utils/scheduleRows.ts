@@ -1,4 +1,5 @@
 import type {BookingGuest, ScheduleReservation} from '@/types/firestore';
+import {createRowCache} from '@/utils/createRowCache';
 import {NO_SHOW_MS} from '@/utils/operations';
 import {reservationStatusStyle} from '@modules/reservations/types';
 import type {ScheduleTable} from '@modules/reservations/schedule/types';
@@ -16,6 +17,8 @@ export interface ScheduleRow {
     status: string;
 }
 
+const sameWhileUnchanged = createRowCache<ScheduleReservation, ScheduleRow>();
+
 const statusLabel = ({status, bookingType}: ScheduleReservation) => reservationStatusStyle(status, bookingType).label;
 
 /** The day's reservations in the order the guests arrive. */
@@ -28,15 +31,17 @@ export function buildScheduleRows(reservations: ScheduleReservation[], guests: B
 
     return [...reservations].sort((a, b) => arrival(a) - arrival(b)).map((reservation) => {
         const startsAt = arrivals.get(reservation.id);
+        const guestName = names.get(reservation.guestId) ?? 'Guest';
+        const tableLabel = reservation.tableId ? labels.get(reservation.tableId) ?? 'Other floor map' : undefined;
 
-        return {
+        return sameWhileUnchanged(reservation, [guestName, tableLabel, startsAt, timeZone], () => ({
             reservation,
-            guestName: names.get(reservation.guestId) ?? 'Guest',
+            guestName,
             startsAt,
             time: startsAt === undefined ? '—' : formatScheduleTime(startsAt, timeZone),
-            tableLabel: reservation.tableId ? labels.get(reservation.tableId) ?? 'Other floor map' : undefined,
+            tableLabel,
             status: statusLabel(reservation),
-        };
+        }));
     });
 }
 

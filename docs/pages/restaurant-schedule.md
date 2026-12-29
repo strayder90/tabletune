@@ -40,6 +40,9 @@ status filter and the summary cards. From top to bottom:
   Guests who are seated, and those who never came, are behind "Show 3 seated or earlier". The search shows everything it finds in this list,
   also those without a table, and hides Needs a table; **Clear search** then stands beside the date, and **Today** when another day is shown.
 
+A day can have hundreds of reservations. The first 15 are drawn at once and the rest right after, in portions (`useGrowingList`), so the
+day shows sooner and a tap is answered meanwhile. After a live change only the rows that changed are drawn again.
+
 The permissions below apply here as well.
 
 ## Permissions
@@ -287,7 +290,8 @@ Create or Save writes the booking and table together using the existing conflict
 shows Add scheduled reservation only when a booking of that work date still has no table, wherever it was made. That includes
 guests of the event of that evening when it uses this floor (`seatableEvent`; an event that starts after midnight belongs to the
 evening before, `getEventNight`). The switch opens a searchable Guest name selector with
-these bookings, earliest first and under the headings Day to day and Event when there are both (`useSeatableReservations`). Options display guest
+these bookings, earliest first and under the headings Day to day and Event when there are both (`useSeatableReservations`). Their profiles are read once the switch is on, and nobody can be chosen before that: the form compares
+with the profile it was filled from, or it would erase a phone number it never showed. Options display guest
 name, time and guest count separated by hyphens. An event guest stays a guest of the event, so the form shows Time without Ends
 and saves the event booking; the restaurant floor shows that table from two hours before the event. The selector needs UPDATE. Assignment updates
 the existing booking atomically and rejects bookings already assigned elsewhere. Create and Save submit new and existing bookings respectively.

@@ -1,12 +1,12 @@
 # Optimization roadmap
 
-What to repair, in which order, and what we expect from it. Based on the [baseline](baseline.md) of 28 December 2026. Phase 2 is
-done, see its [results](phase-2-results.md). **Every phase starts only after the owner of the product has approved its plan.**
+What to repair, in which order, and what we expect from it. Based on the [baseline](baseline.md) of 28 December 2026. Phases 2 and
+3 are done, see the results of [Phase 2](phase-2-results.md) and [Phase 3](phase-3-results.md). **Every phase starts only after the owner of the product has approved its plan.**
 
 ## Findings, most important first
 
 "L" is a restaurant with 300 reservations a day, 10,000 guests and 50 people; "XL" has 1,000, 100,000 and 80. Times are middle values from before
-Phase 2. Solved since then: 1, 2, 4, 6 and 9. Better, but not under the limit: 5, 7, 8 and 10. Untouched: 3 and 11.
+Phase 2. Solved since then: 1, 2, 4, 6 and 9. Better, but not under the limit: 5, 7, 8 and 10. Untouched: 3 and 11. How it is now: [Phase 3](phase-3-results.md).
 
 | # | Problem | Measured | Cause | Phase |
 |---|---|---|---|---|
@@ -22,10 +22,10 @@ Phase 2. Solved since then: 1, 2, 4, 6 and 9. Better, but not under the limit: 5
 | 10 | A busy evening is heavy for a phone | Tab 198 ms, scrolling 35 ms per frame; with 1,000 bookings most clicks get no answer | Every change formats and draws the whole day again (`liveReads.ts`) | 2, 3 |
 | 11 | Fonts hold up the first picture | Seen in `index.html`, not measured: the test may not reach Google | Two style sheets of Google Fonts load before anything is drawn | 4 |
 
-Seen on the way, about use and not speed. Both are for the owner to decide:
+Seen on the way, about use and not speed, for the owner to decide:
 
 - The list of reservations is not in order of time. It follows the internal ids, so a new booking can appear on any page of the list.
-- Whoever edits a booking on page 2 of the list is back on page 1 after saving.
+- Repaired in Phase 3: whoever edited a booking on page 2 of the list was back on page 1 after saving.
 
 ## Phase 2
 
@@ -59,11 +59,17 @@ and what still misses its limit is listed.
 
 | Phase | First things to do | Goal |
 |---|---|---|
-| 3. Schedule and reservations | Draw only the rows and bookings on the screen; keep the booking form ready; redraw only the booking that changed; load the profiles of waiting guests only when somebody is picked (`useSeatableReservations`); work out the opening hours once per day, not per booking (`getServicePeriods`) | Schedule L under 1 s on a phone, tab under 150 ms on a busy evening |
+| 3. Schedule and reservations, **done** | Draw only the rows and bookings on the screen; keep the booking form ready; redraw only the booking that changed; load the profiles of waiting guests only when somebody is picked (`useSeatableReservations`); work out the opening hours once per day, not per booking (`getServicePeriods`) | Schedule L under 1 s on a phone, tab under 150 ms on a busy evening |
 | 4. Start and download | Take charts and date pickers out of the start (about 135 KiB; the `mui` group in `vite.config.ts` pulls them in); keep fonts on our own server; store fewer files ahead in the PWA | Start under 400 KiB, all under 850 KiB |
 | 5. Dashboard, floor maps, editor | Load parts of the dashboard when they come into view; draw the floor preview once | Dashboard L under 1 s on a phone |
 | 6. Analytics and reports | Longer periods without loading every reservation. Totals kept in the database need approval | A year of XL opens |
 | 7. Load test and readiness | [10,000 people at work](scalability.md#phase-7-10000-people-at-work) in a separate project | Proof for 2,000 organizations |
+
+### For the final check
+
+- Put a pause between two reloads in "working on the floor" (`performance/pages.spec.ts`) and measure "assign table" again. Without one the time grows
+  with every round, see [Phase 3](phase-3-results.md#assigning-a-table-slower-in-the-report-not-in-the-app).
+- Scrolling the schedule of L on a phone: 17 → 22 ms per frame since Phase 3.
 
 ## A check on every pull request: a proposal
 

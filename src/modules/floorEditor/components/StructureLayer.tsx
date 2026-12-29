@@ -11,7 +11,7 @@ import type {CanvasKey} from '@modules/floorEditor/utils/canvasTools';
 import {snapDropped} from '@modules/floorEditor/utils/snapUtils';
 import {boundTable} from '@modules/floorEditor/utils/editorGeometry';
 import {syncSceneOrder} from '@modules/floorEditor/utils/sceneOrder';
-import {useStableCallback} from '@modules/floorEditor/hooks/useStableCallback';
+import {useStableCallback} from '@/hooks/useStableCallback';
 
 import {CanvasHandles} from './EditorTable';
 import {DecorObject} from './DecorObject';

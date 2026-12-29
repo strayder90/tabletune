@@ -17,6 +17,7 @@ import FormDialog from '@modules/app/components/FormDialog';
 import FormField from '@modules/app/components/FormField';
 import FormTimePicker from '@modules/app/components/FormTimePicker';
 import GradientAvatar from '@modules/app/components/GradientAvatar';
+import LaterFields from '@modules/app/components/LaterFields';
 import {zodResolver} from '@utils/zodResolver';
 import {useFindOrCreateGuest, useGuest, useUpdateGuest} from '@/hooks/guests.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
@@ -28,7 +29,7 @@ import {useReservationAccess} from '@/hooks/useReservationAccess';
 import {PermissionAction} from '@/utils/permission';
 import {useAppSelector} from '@/redux/hooks';
 import {selectUser} from '@/redux/authentication/authenticationSelectors';
-import type {CreateReservationInput, Event, ReservationStatus, ScheduleReservation, ReservationTag, UpdateGuestProfileInput, UpdateReservationInput, ExtraReservationUpdates} from '@/types/firestore';
+import type {CreateReservationInput, Event, GuestProfile, ReservationStatus, ScheduleReservation, ReservationTag, UpdateGuestProfileInput, UpdateReservationInput, ExtraReservationUpdates} from '@/types/firestore';
 import type {ReservationFormDialogProps} from '@modules/floorEditor/types';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {isGuestPresent} from '@/utils/operations';
@@ -274,13 +275,16 @@ function ReservationForm({
 
     // What was typed before a booked guest was chosen, given back when the choice is undone.
     const typedValuesRef = useRef<FormValues | null>(null);
+    /** The profile the contact fields were filled from. A later one would make fields nobody touched look emptied, and erase them. */
+    const chosenGuestRef = useRef<GuestProfile | undefined>(undefined);
 
     const selectScheduled = (id: string | null) => {
         const next = scheduled.reservations.find((item) => item.id === id) ?? null;
 
         if (next) {
             if (!scheduled.selected) typedValuesRef.current = getValues();
-            const values = toScheduledGuestFormValues(next, scheduled.timeZone, scheduled.guestOf(next));
+            chosenGuestRef.current = scheduled.guestOf(next);
+            const values = toScheduledGuestFormValues(next, scheduled.timeZone, chosenGuestRef.current);
 
             reset({...values, reservedBy: values.reservedBy || getValues('reservedBy')});
         } else if (scheduled.selected && typedValuesRef.current) {
@@ -294,7 +298,7 @@ function ReservationForm({
 
     /** Gives the table to a guest who is already booked. The reservation keeps its kind: day to day stays day to day. */
     const seatScheduledGuest = async (reservation: ScheduleReservation, values: FormValues) => {
-        const guest = scheduled.guestOf(reservation);
+        const guest = chosenGuestRef.current;
         const contact = {phoneNumber: values.phoneNumber.trim() || null, email: values.email.trim()};
 
         if (guest && (contact.phoneNumber !== (guest.phoneNumber ?? null) || contact.email !== (guest.email ?? ''))) {
@@ -651,90 +655,92 @@ function ReservationForm({
                     email={{...register('email'), ...fieldState('email')}}
                 />
 
-                <Grid container spacing={1.5}>
-                    <Grid size={{xs: 6}}>
-                        <Controller
-                            name='date'
-                            control={control}
-                            render={({field}) => (
-                                <FormDatePicker label='Date' value={field.value} onChange={field.onChange} options={fieldState('date')} />
-                            )}
-                        />
-                    </Grid>
-                    <Grid size={{xs: 6}}>
-                        <Controller
-                            name='time'
-                            control={control}
-                            render={({field}) => (
-                                <FormTimePicker label='Time' Icon={ScheduleOutlined} value={field.value} onChange={field.onChange}
-                                    options={fieldState('time')} />
-                            )}
-                        />
-                    </Grid>
-                </Grid>
-
-                {effectiveIsWaitListMode ? (
+                <LaterFields rows={3}>
                     <Grid container spacing={1.5}>
-                        <Grid size={{xs: 6}}>{guestsCountField}</Grid>
-                        <Grid size={{xs: 6}}>{tagField}</Grid>
+                        <Grid size={{xs: 6}}>
+                            <Controller
+                                name='date'
+                                control={control}
+                                render={({field}) => (
+                                    <FormDatePicker label='Date' value={field.value} onChange={field.onChange} options={fieldState('date')} />
+                                )}
+                            />
+                        </Grid>
+                        <Grid size={{xs: 6}}>
+                            <Controller
+                                name='time'
+                                control={control}
+                                render={({field}) => (
+                                    <FormTimePicker label='Time' Icon={ScheduleOutlined} value={field.value} onChange={field.onChange}
+                                        options={fieldState('time')} />
+                                )}
+                            />
+                        </Grid>
                     </Grid>
-                ) : (
-                    <>
+
+                    {effectiveIsWaitListMode ? (
                         <Grid container spacing={1.5}>
-                            <Grid size={{xs: 6}}>
+                            <Grid size={{xs: 6}}>{guestsCountField}</Grid>
+                            <Grid size={{xs: 6}}>{tagField}</Grid>
+                        </Grid>
+                    ) : (
+                        <>
+                            <Grid container spacing={1.5}>
+                                <Grid size={{xs: 6}}>
+                                    <Controller
+                                        name='status'
+                                        control={control}
+                                        render={({field}) => (
+                                            <FormField select label='Status' Icon={FlagOutlined} {...field} {...fieldState('status')}>
+                                                <MenuItem value='free'>Free</MenuItem>
+                                                <MenuItem value='reserved'>Reserved</MenuItem>
+                                                <MenuItem value='occupied'>Occupied</MenuItem>
+                                            </FormField>
+                                        )}
+                                    />
+                                </Grid>
+                                <Grid size={{xs: 6}}>{guestsCountField}</Grid>
+                            </Grid>
+                            <Grid container spacing={1.5}>
+                                <Grid size={{xs: 6}}>{tagField}</Grid>
+                                <Grid size={{xs: 6}}>{reservedByField}</Grid>
+                            </Grid>
+                        </>
+                    )}
+
+                    {isEventSelectionEnabled && (
+                        <Grid container spacing={1.5}>
+                            <Grid size={{xs: 12, sm: 6}}>
                                 <Controller
-                                    name='status'
+                                    name='eventId'
                                     control={control}
                                     render={({field}) => (
-                                        <FormField select label='Status' Icon={FlagOutlined} {...field} {...fieldState('status')}>
-                                            <MenuItem value='free'>Free</MenuItem>
-                                            <MenuItem value='reserved'>Reserved</MenuItem>
-                                            <MenuItem value='occupied'>Occupied</MenuItem>
+                                        <FormField
+                                            select
+                                            label='Event'
+                                            Icon={EventOutlined}
+                                            required
+                                            {...field}
+                                            {...fieldState('eventId')}
+                                            disabled={disabled || !isEventQueryReady}
+                                            helperText={errors.eventId?.message || eventStateMessage}
+                                            // Closed field is name-only; the date stays in the open menu options.
+                                            slotProps={{select: {renderValue: (value) => events.find((event) => event.id === value)?.name ?? ''}}}
+                                        >
+                                            {events.map((event) => (
+                                                <MenuItem key={event.id} value={event.id}>{formatEventOptionLabel(event)}</MenuItem>
+                                            ))}
                                         </FormField>
                                     )}
                                 />
                             </Grid>
-                            <Grid size={{xs: 6}}>{guestsCountField}</Grid>
+                            <Grid size={{xs: 12, sm: 6}}>{reservedByField}</Grid>
                         </Grid>
-                        <Grid container spacing={1.5}>
-                            <Grid size={{xs: 6}}>{tagField}</Grid>
-                            <Grid size={{xs: 6}}>{reservedByField}</Grid>
-                        </Grid>
-                    </>
-                )}
+                    )}
+                    {effectiveIsWaitListMode && !isEventSelectionEnabled && reservedByField}
 
-                {isEventSelectionEnabled && (
-                    <Grid container spacing={1.5}>
-                        <Grid size={{xs: 12, sm: 6}}>
-                            <Controller
-                                name='eventId'
-                                control={control}
-                                render={({field}) => (
-                                    <FormField
-                                        select
-                                        label='Event'
-                                        Icon={EventOutlined}
-                                        required
-                                        {...field}
-                                        {...fieldState('eventId')}
-                                        disabled={disabled || !isEventQueryReady}
-                                        helperText={errors.eventId?.message || eventStateMessage}
-                                        // Closed field is name-only; the date stays in the open menu options.
-                                        slotProps={{select: {renderValue: (value) => events.find((event) => event.id === value)?.name ?? ''}}}
-                                    >
-                                        {events.map((event) => (
-                                            <MenuItem key={event.id} value={event.id}>{formatEventOptionLabel(event)}</MenuItem>
-                                        ))}
-                                    </FormField>
-                                )}
-                            />
-                        </Grid>
-                        <Grid size={{xs: 12, sm: 6}}>{reservedByField}</Grid>
-                    </Grid>
-                )}
-                {effectiveIsWaitListMode && !isEventSelectionEnabled && reservedByField}
-
-                <FormField label='Notes' Icon={NotesOutlined} multiline rows={2} {...register('notes')} {...fieldState('notes')} />
+                    <FormField label='Notes' Icon={NotesOutlined} multiline rows={2} {...register('notes')} {...fieldState('notes')} />
+                </LaterFields>
             </FormDialog>
 
             <ConfirmDeleteDialog

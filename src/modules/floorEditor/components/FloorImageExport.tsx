@@ -9,7 +9,7 @@ import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import type {CanvasViewportRef, FloorImageFormat} from '@modules/floorEditor/types';
 import {floorPdf, floorPng, type FloorPicture} from '@modules/floorEditor/utils/floorImage';
 import {getPositionedTables} from '@modules/floorEditor/utils/tableUtils';
-import {useStableCallback} from '@modules/floorEditor/hooks/useStableCallback';
+import {useStableCallback} from '@/hooks/useStableCallback';
 
 import FloorCanvas from './FloorCanvas';
 

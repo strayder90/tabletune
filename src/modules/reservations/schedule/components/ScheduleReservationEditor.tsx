@@ -17,6 +17,7 @@ import FormDialog from '@modules/app/components/FormDialog';
 import FormField from '@modules/app/components/FormField';
 import FormTimePicker from '@modules/app/components/FormTimePicker';
 import GradientAvatar from '@modules/app/components/GradientAvatar';
+import LaterFields from '@modules/app/components/LaterFields';
 import {useFindOrCreateGuest, useUpdateGuest} from '@/hooks/guests.hooks';
 import {useCreateServiceReservation, useDeleteServiceReservation, useUpdateReservation, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
 import {SLOW_SAVE_NOTICE, useLeavableSave} from '@/hooks/useLeavableSave';
@@ -159,18 +160,20 @@ function ScheduleReservationEditor({
         firstName: string; lastName: string; phoneNumber: string; email: string; date: string; start: string; end: string;
         count: string; status: ReservationStatus; tag: ReservationTag | null; notes: string; reservedBy: string; knownInstants: KnownInstants;
     } | null>(null);
+    /** The profile the contact fields were filled from. A later one would make fields nobody touched look emptied, and erase them. */
+    const chosenGuest = useRef<GuestProfile | undefined>(undefined);
     const canSeatScheduled = floorMode && !reservation && canUpdate;
     const eventOfDay = seatableEvent && seatableEventDate === date ? seatableEvent : null;
     const scheduledQuery = useSeatableReservations({
-        enabled: canSeatScheduled, organizationId, venueId, timeZone, serviceDate: date || null, eventId: eventOfDay?.id ?? null, event: eventOfDay,
+        enabled: canSeatScheduled, choosing: useScheduled, organizationId, venueId, timeZone, serviceDate: date || null, eventId: eventOfDay?.id ?? null, event: eventOfDay,
     });
     const pending = create.isPending || update.isPending || updateEventBooking.isPending || findGuest.isPending || updateGuest.isPending || remove.isPending;
     const {canLeave, hasLeft} = useLeavableSave(pending && !remove.isPending);
-    const {reservations: scheduledOptions, guestOf, guestsSettled} = scheduledQuery;
+    const {reservations: scheduledOptions, guestOf} = scheduledQuery;
     /** Set while a guest of the event is seated here. They stay a guest of the event, which has no end per booking. */
     const eventBooking = scheduled && scheduled.bookingType !== 'service' ? scheduled : null;
     // Offered only with somebody to seat. It stays while in use, and when the bookings could not be read.
-    const offerScheduled = canSeatScheduled && ((scheduledOptions.length > 0 && guestsSettled) || useScheduled || scheduledQuery.isError);
+    const offerScheduled = canSeatScheduled && (scheduledOptions.length > 0 || useScheduled || scheduledQuery.isError);
     const tableLabel = tables.find((table) => table.id === tableId)?.label;
     const timesValid = useMemo(() => validBookingTimes(date, start, end, timeZone, knownInstants), [date, start, end, timeZone, knownInstants]);
     const timesChanged = useMemo(() => !sameBookingInstant(start, timeZone, knownInstants.start, initialInstants.start) ||
@@ -239,7 +242,9 @@ function ScheduleReservationEditor({
             return;
         }
 
-        const guest = next && guestOf(next);
+        const guest = next ? guestOf(next) : undefined;
+
+        chosenGuest.current = guest;
 
         isSuggestedEnd.current = false;
 
@@ -334,7 +339,7 @@ function ScheduleReservationEditor({
                 assigned.current = booked.id;
                 setAssignmentCommitted(true);
             }
-            const original = [scheduled && guestOf(scheduled), initialGuest].find((guest) => guest?.id === selectedGuest);
+            const original = [chosenGuest.current, initialGuest].find((guest) => guest?.id === selectedGuest);
             const contactChanged = (original?.phoneNumber ?? '') !== contact.phoneNumber || (original?.email ?? '') !== contact.email;
             const nameChanged = !useScheduled && (!original || original.firstName !== contact.firstName || original.lastName !== contact.lastName);
 
@@ -536,52 +541,54 @@ function ScheduleReservationEditor({
                     email={{value: email, onChange: (event) => setEmail(event.target.value), disabled: pending}}
                 />
 
-                <Grid container spacing={1.5}>
-                    <Grid size={{xs: 6}}>
-                        <FormDatePicker label='Work date' value={date} onChange={changeServiceDate} options={pickerOptions} />
-                    </Grid>
-                    <Grid size={{xs: 6}}>
-                        <FormField label='Guests' Icon={GroupsOutlined} type='number' value={count} disabled={pending}
-                            onChange={(event) => setCount(event.target.value)} slotProps={{htmlInput: {min: 1}}} />
-                    </Grid>
-                    <Grid size={{xs: 6}}>
-                        <FormTimePicker label={eventBooking ? 'Time' : 'Starts'} Icon={ScheduleOutlined} value={start.slice(11)} onChange={changeStartTime} closeOnAccept
-                            isUnavailable={closes ? (time) => toStartInput(date, time, closes) >= closes.local : undefined}
-                            options={timeOptions('start')} />
-                    </Grid>
-                    {!eventBooking && (
+                <LaterFields rows={floorMode ? 4 : 3}>
+                    <Grid container spacing={1.5}>
                         <Grid size={{xs: 6}}>
-                            <FormTimePicker label='Ends' Icon={ScheduleOutlined} value={end.slice(11)} onChange={changeEndTime} closeOnAccept
-                                isUnavailable={closes && start.slice(11) ? (time) => toEndInput(start, time) > closes.local : undefined}
-                                options={{...timeOptions('end'), required: false}} />
+                            <FormDatePicker label='Work date' value={date} onChange={changeServiceDate} options={pickerOptions} />
                         </Grid>
-                    )}
-                </Grid>
-
-                {floorMode && tagField}
-
-                <Grid container spacing={1.5}>
-                    <Grid size={{xs: 6}}>
-                        {scheduleMode || listMode ? tagField : (
-                            <FormField select label='Status' Icon={FlagOutlined} value={tableStatusForReservation(status)} disabled={pending}
-                                onChange={(event) => changeTableStatus(event.target.value as TableStatus)}>
-                                <MenuItem value='free' disabled={!canRelease}>Free</MenuItem>
-                                <MenuItem value='reserved'>Reserved</MenuItem>
-                                <MenuItem value='occupied' disabled={!tableId}>Occupied</MenuItem>
-                            </FormField>
+                        <Grid size={{xs: 6}}>
+                            <FormField label='Guests' Icon={GroupsOutlined} type='number' value={count} disabled={pending}
+                                onChange={(event) => setCount(event.target.value)} slotProps={{htmlInput: {min: 1}}} />
+                        </Grid>
+                        <Grid size={{xs: 6}}>
+                            <FormTimePicker label={eventBooking ? 'Time' : 'Starts'} Icon={ScheduleOutlined} value={start.slice(11)} onChange={changeStartTime} closeOnAccept
+                                isUnavailable={closes ? (time) => toStartInput(date, time, closes) >= closes.local : undefined}
+                                options={timeOptions('start')} />
+                        </Grid>
+                        {!eventBooking && (
+                            <Grid size={{xs: 6}}>
+                                <FormTimePicker label='Ends' Icon={ScheduleOutlined} value={end.slice(11)} onChange={changeEndTime} closeOnAccept
+                                    isUnavailable={closes && start.slice(11) ? (time) => toEndInput(start, time) > closes.local : undefined}
+                                    options={{...timeOptions('end'), required: false}} />
+                            </Grid>
                         )}
                     </Grid>
-                    <Grid size={{xs: 6}}>
-                        <FormField select label='Reserved by' Icon={BadgeOutlined} value={reservedBy} disabled={pending}
-                            onChange={(event) => setReservedBy(event.target.value)}>
-                            {!operators.some((operator) => operator.id === reservedBy) && <MenuItem value={reservedBy}>{reservedBy === userId ? 'Me' : 'Current assignee'}</MenuItem>}
-                            {operators.map((operator) => <MenuItem key={operator.id} value={operator.id}>{operator.label}</MenuItem>)}
-                        </FormField>
-                    </Grid>
-                </Grid>
 
-                <FormField label='Notes' Icon={NotesOutlined} multiline rows={2} value={notes} disabled={pending}
-                    onChange={(event) => setNotes(event.target.value)} />
+                    {floorMode && tagField}
+
+                    <Grid container spacing={1.5}>
+                        <Grid size={{xs: 6}}>
+                            {scheduleMode || listMode ? tagField : (
+                                <FormField select label='Status' Icon={FlagOutlined} value={tableStatusForReservation(status)} disabled={pending}
+                                    onChange={(event) => changeTableStatus(event.target.value as TableStatus)}>
+                                    <MenuItem value='free' disabled={!canRelease}>Free</MenuItem>
+                                    <MenuItem value='reserved'>Reserved</MenuItem>
+                                    <MenuItem value='occupied' disabled={!tableId}>Occupied</MenuItem>
+                                </FormField>
+                            )}
+                        </Grid>
+                        <Grid size={{xs: 6}}>
+                            <FormField select label='Reserved by' Icon={BadgeOutlined} value={reservedBy} disabled={pending}
+                                onChange={(event) => setReservedBy(event.target.value)}>
+                                {!operators.some((operator) => operator.id === reservedBy) && <MenuItem value={reservedBy}>{reservedBy === userId ? 'Me' : 'Current assignee'}</MenuItem>}
+                                {operators.map((operator) => <MenuItem key={operator.id} value={operator.id}>{operator.label}</MenuItem>)}
+                            </FormField>
+                        </Grid>
+                    </Grid>
+
+                    <FormField label='Notes' Icon={NotesOutlined} multiline rows={2} value={notes} disabled={pending}
+                        onChange={(event) => setNotes(event.target.value)} />
+                </LaterFields>
             </FormDialog>
 
             <ConfirmDeleteDialog

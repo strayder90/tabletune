@@ -1,7 +1,7 @@
 # Baseline
 
 How fast Table Tune was before any optimization: 28 December 2026, version `f6b5edf` with the welcome message, on local emulators.
-This page stays as it is, so that every phase can be compared with the start. How it is now: [Phase 2](phase-2-results.md).
+This page stays as it is, so that every phase can be compared with the start. How it is now: [Phase 3](phase-3-results.md).
 
 **236 of 513 measurements missed their limit.** A measurement only passes when every sample of it did.
 

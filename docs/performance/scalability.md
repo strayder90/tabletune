@@ -1,7 +1,8 @@
 # Scalability
 
 What happens when a restaurant, a team or the number of customers grows. Measured on 29 December 2026, after Phase 2, with
-local emulators, so read the times as growth and not as production. How it was before: [Phase 2](phase-2-results.md) and [Baseline](baseline.md). The plan is **2,000 organizations with 15, 50 or 80 people**, about 100,000 people in total.
+local emulators, so read the times as growth and not as production. Phase 3 changed little on a computer; the numbers of the phone are from after it.
+How it was before: [Phase 3](phase-3-results.md), [Phase 2](phase-2-results.md) and [Baseline](baseline.md). The plan is **2,000 organizations with 15, 50 or 80 people**, about 100,000 people in total.
 
 ## The short answer
 
@@ -9,7 +10,7 @@ local emulators, so read the times as growth and not as production. How it was b
 |---|---|---|
 | The number of organizations, up to 2,000 | **Yes, for the reads** | A restaurant reads exactly the same documents alone and among 2,000 complete organizations |
 | Administration, up to 2,000 customers | Works, a little over the limit | 0.6–0.7 s on a computer. It still loads every organization, but owners and payments only for the 10 on the screen: about 2,000 documents instead of 6,002 |
-| Reservations in one day | **Computer: yes. Phone: only up to a few hundred** | 1,000 a day: the list takes 0.8 s on a computer and 1.8 s on a phone, the schedule 1.0 and 3.1 s |
+| Reservations in one day | **Computer: yes. Phone: only up to a few hundred** | 1,000 a day: the list takes 0.8 s on a computer and 1.8 s on a phone, the schedule 1.0 and 1.9 s |
 | Guests in the guest book | **Yes** | No page loads the guest book any more. With 100,000 guests Analytics opens in 0.8 s |
 | A team of 80 on one evening | No lost or double bookings | 960 changes in 3 rounds, none lost. The times are mostly the emulator's |
 | 10,000 people at work at once | **NOT YET VERIFIED** | Needs a separate Firebase project, see Phase 7 below |
@@ -42,7 +43,8 @@ Middle value until the page is ready, on a computer. The limit is 500 ms.
 The documents are those of plain reads and of listening together. Each one arrives once. Before Phase 2 a live list was read **and** listened to. The
 Firestore library joins two such questions into one, so that pair was one request already; what it cost was the work of going through the list twice.
 
-What still grows is the number of bookings of the day: the pages load and draw all of them. That is for Phases 3 and 5.
+What still grows is the number of bookings of the day: the pages load all of them. Since Phase 3 a phone draws the first 15 rows of the schedule at once and
+the rest right after. The dashboard is for Phase 5.
 
 ## More organizations
 
@@ -88,10 +90,15 @@ On the screen, while the team works:
 
 | | Computer: switch tab | Phone: switch tab | Phone: scroll |
 |---|---|---|---|
-| 300 reservations, 2 changes a second | 17 ms | 92 ms | 22 ms per frame |
-| 1,000 reservations, 8 changes a second | 26 ms | 7 of 11 taps without an answer | 23 ms per frame, 2 of 5 tries failed |
+| 300 reservations, 2 changes a second | 17 ms | 81 ms, the slowest 146 | 20 ms per frame |
+| 1,000 reservations, 8 changes a second | 29 ms | **5 of 8 taps without an answer** | 181 ms per frame, 3 of 4 tries failed |
 
 The limits are 150 ms for a tab and 16.7 ms per frame.
+
+**The emulator makes this much heavier than it should be.** After one changed note in a list of 300 bookings it sends all 300 again: 420 KB, measured on
+29 December 2026. With 1,000 bookings and 8 changes a second that is about 11 MB a second, and most of the phone's time goes into reading it.
+Firestore documents that a listener gets only what changed; we have not measured that ourselves. So a phone on a very busy evening is
+**NOT YET VERIFIED**, and only the separate project of Phase 7 can show it.
 
 ## What it would cost to read
 

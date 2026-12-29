@@ -1,11 +1,6 @@
 import {useEffect, useMemo, useState} from 'react';
-import {Box, Button, Container, IconButton, Stack, Tooltip, Typography} from '@mui/material';
-import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
-import ChevronLeft from '@mui/icons-material/ChevronLeft';
-import ChevronRight from '@mui/icons-material/ChevronRight';
-import {DatePicker} from '@mui/x-date-pickers/DatePicker';
-import dayjs from 'dayjs';
-import {Link, useLocation, useNavigate, useParams} from 'react-router-dom';
+import {Box, Button, Container, Stack, Typography} from '@mui/material';
+import {useLocation, useNavigate, useParams} from 'react-router-dom';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import BannerLinkButton from '@modules/app/components/BannerLinkButton';
@@ -19,13 +14,13 @@ import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useReservationAccess} from '@/hooks/useReservationAccess';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {useReservationMode} from '@/hooks/useReservationMode';
+import {useStableCallback} from '@/hooks/useStableCallback';
 import {useEventHolds, useServiceHolds} from '@/hooks/useTableHolds';
 import {eventBookingDefaults, formatVenueTime, getBookingArrival, getEventNight, isGuestPresent} from '@/utils/operations';
 import {PermissionAction} from '@/utils/permission';
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 import {floorAtLevel, tablesAtLevel} from '@/utils/floorLevels';
 import {useOperationalFloorLevel} from '@modules/floorEditor/hooks/useOperationalFloorLevel';
-import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
 import {getCurrentWorkDate, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {Reservation, ReservationStatus, ScheduleReservation, ServiceReservation, TableStatus} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES, getFreeUntil, getNextFreeTime, getTakenTimes} from '@/services/reservation-availability';
@@ -47,6 +42,7 @@ import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 import {deriveTableStatusMap} from '@modules/floorEditor/utils/tableUtils';
 import {guestDisplayName} from '@modules/reservations/schedule/utils/scheduleData';
+import FloorDateControls from '@modules/reservations/schedule/components/FloorDateControls';
 import RestaurantBookingDialog from '@modules/reservations/schedule/components/RestaurantBookingDialog';
 import TableReservationsDialog from '@modules/reservations/schedule/components/TableReservationsDialog';
 import type {RestaurantExistingAssignment} from '@modules/reservations/schedule/types';
@@ -69,8 +65,10 @@ function RestaurantFloorPage() {
     const active = useActiveVenue();
     const venue = useVenue(active.id);
     const activeFloor = useActiveFloorMap(active.id, active.organizationId);
-    const requestedFloor = useFloorMap(floorId);
-    const floor = floorId ? requestedFloor : activeFloor;
+    // Opening a table puts the floor in the address. The active one is on the screen already: reading it again would take the drawing away meanwhile.
+    const otherFloorId = floorId === activeFloor.data?.id ? undefined : floorId;
+    const requestedFloor = useFloorMap(otherFloorId);
+    const floor = otherFloorId ? requestedFloor : activeFloor;
     const tables = useTablesByFloorMap(active.id, floor.data?.id);
     const {can} = usePermissionGate();
     const update = useUpdateServiceReservation();
@@ -108,8 +106,8 @@ function RestaurantFloorPage() {
     const requestedHighlight = params.get('highlight') ?? undefined;
     const {level, setLevel} = useOperationalFloorLevel(Boolean(floor.data?.secondLevel),
         tables.data?.find((table) => table.id === (tableId ?? requestedHighlight ?? existing?.originalTableId))?.level);
-    const currentFloor = floor.data ? floorAtLevel(floor.data, level) : null;
-    const currentTables = tablesAtLevel(tables.data ?? [], level);
+    const currentFloor = useMemo(() => floor.data ? floorAtLevel(floor.data, level) : null, [floor.data, level]);
+    const currentTables = useMemo(() => tablesAtLevel(tables.data ?? [], level), [tables.data, level]);
     const date = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) && !Number.isNaN(Date.parse(requestedDate)) ? requestedDate : today;
     const search = `?date=${encodeURIComponent(date)}${floor.data?.secondLevel ? `&level=${level}` : ''}`;
     const viewSearch = requestedHighlight ? `${search}&highlight=${encodeURIComponent(requestedHighlight)}` : search;
@@ -228,7 +226,7 @@ function RestaurantFloorPage() {
             {replace: true, state: {restaurantScheduleDate: existing?.date ?? date}});
     }
 
-    function changeWorkingDate(next?: string) {
+    const changeWorkingDate = useStableCallback((next?: string) => {
         const query = new URLSearchParams();
 
         if (next) query.set('date', next);
@@ -236,7 +234,7 @@ function RestaurantFloorPage() {
         if (floor.data?.secondLevel) query.set('level', String(level));
 
         navigate(`${floorPath}${query.size ? '?' + query : ''}`, {replace: true, state: routeState});
-    }
+    });
 
     async function confirmExistingAssignment() {
         if (!existing || existingBooking?.bookingType !== 'service' || !selectedAssignTable || !canAssign || update.isPending) return;
@@ -341,6 +339,8 @@ function RestaurantFloorPage() {
         openTable(id, !hasBookings && canCreate ? 'add' : 'details');
     }
 
+    const onTableClick = useStableCallback(selectTable);
+
     async function freeBooking(booking: ScheduleReservation) {
         setError('');
 
@@ -377,30 +377,9 @@ function RestaurantFloorPage() {
                 actions={<Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap'}}>
                     {/* Under the date on phones, before it on wider screens. */}
                     {floor.data?.secondLevel && <Box sx={{order: {xs: 1, sm: 0}}}><FloorLevelSwitch level={level} onChange={setLevel}/></Box>}
-                {!existing && (
-                    <Stack direction='row' useFlexGap spacing={{xs: 0.5, sm: 1}} sx={{alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end', width: {xs: '100%', sm: 'auto'}}}>
-                        <Button variant='outlined' sx={{flex: {xs: '1 0 auto', sm: '0 0 auto'}, px: {xs: 1, sm: 2}}} onClick={() => changeWorkingDate()}>Today</Button>
-                        {/* On a phone the date never shrinks below its full text; the schedule button wraps instead. */}
-                        <Stack direction='row' sx={{alignItems: 'center', flex: {xs: '2 0 212px', sm: '0 0 auto'}, minWidth: 0}}>
-                            <IconButton aria-label='Previous day' onClick={() => changeWorkingDate(shiftScheduleDate(date, -1))}><ChevronLeft /></IconButton>
-                            <Box sx={{width: {xs: 'auto', sm: 170}, flex: {xs: 1, sm: '0 0 auto'}, minWidth: 0,
-                                '& .MuiPickersInputBase-root': {px: {xs: 1, sm: 1.75}, fontSize: {xs: '0.875rem', sm: '1rem'}}}}>
-                                <DatePicker label='Working date' value={dayjs(date)} format='DD/MMM/YYYY' closeOnSelect
-                                    slotProps={compactPickerSlotProps({disabled: false, error: false, shrinkLabel: true})}
-                                    onChange={(value) => {
-                                        if (value?.isValid() && value.format('YYYY-MM-DD') !== date) changeWorkingDate(value.format('YYYY-MM-DD'));
-                                    }} />
-                            </Box>
-                            <IconButton aria-label='Next day' onClick={() => changeWorkingDate(shiftScheduleDate(date, 1))}><ChevronRight /></IconButton>
-                        </Stack>
-                        {canOpenSchedule && <Tooltip title='Open schedule' placement='top-end' arrow describeChild slotProps={{tooltip: {sx: {fontSize: '0.8rem'}}}}>
-                            <IconButton component={Link} to={`/operations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}`}
-                                state={{restaurantScheduleDate: date}} aria-label='Open schedule' sx={{color: 'common.white'}}>
-                                <CalendarMonthOutlined sx={{fontSize: 28}} />
-                            </IconButton>
-                        </Tooltip>}
-                    </Stack>
-                )}</Stack>} />
+                    {!existing && <FloorDateControls date={date} onChange={changeWorkingDate}
+                        schedulePath={canOpenSchedule ? `/operations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}` : undefined} />}
+                </Stack>} />
             {assignmentPromptId && dismissedAssignmentPrompt !== assignmentPromptId && <Container maxWidth='lg' sx={BANNER_SX}>
                 <PageInfoBanner onClose={() => setDismissedAssignmentPrompt(assignmentPromptId)}>
                     Please assign the selected reservation to a free table
@@ -453,7 +432,7 @@ function RestaurantFloorPage() {
                                 showGrid={false} previewMode tableClickable interactive={false}
                                 highlightedTableId={highlightedTableId} highlightSelectedTable={false}
                                 backgroundColor={currentFloor?.backgroundColor ?? '#333333'}
-                                roomWidth={roomWidth} roomHeight={roomHeight} onTableClick={selectTable} tableStatusOverride={statusMap} />
+                                roomWidth={roomWidth} roomHeight={roomHeight} onTableClick={onTableClick} tableStatusOverride={statusMap} />
                         )}
             </Box>
             {action === 'details' && !loading && !failed && selectedTable && validFloor && !editedEventBooking && (

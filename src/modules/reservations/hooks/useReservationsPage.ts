@@ -323,6 +323,9 @@ export function useReservationsPage() {
         reservationsError?.message ||
         'Something went wrong';
 
+    // The same objects between renders, so that the toolbar is only drawn again when something in it changes.
+    const shownOperations = useMemo(() => ({...operations, tab: isGeneralMode ? 'day' as const : 'event' as const, setTab}), [operations, isGeneralMode, setTab]);
+
     /**
      * Retries whichever read failed: a denied/timed-out VENUE read (the org-scoped
      * event/reservation queries are disabled in that state, so retrying them would
@@ -357,7 +360,7 @@ export function useReservationsPage() {
         hasActiveEvent,
         showEventFilter,
         mode,
-        operations: {...operations, tab: isGeneralMode ? 'day' as const : 'event' as const, setTab},
+        operations: shownOperations,
 
         // Reservations
         reservations,

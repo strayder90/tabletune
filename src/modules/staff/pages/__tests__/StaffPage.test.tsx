@@ -2203,11 +2203,9 @@ describe('StaffPage', () => {
 
                 // GIVEN the mobile header tools
                 // WHEN the list renders
-                // THEN the only filter bar belongs to the (closed) sheet, not the header
-                const filterBars = screen.queryAllByTestId('staff-filters');
-                expect(filterBars).toHaveLength(1);
-                expect(filterBars[0].closest('[data-testid="staff-filters-sheet"]')).not.toBeNull();
-                expect(screen.getAllByPlaceholderText('Search users...')).toHaveLength(1);
+                // THEN the header has no filters: they are in the sheet, which gets them once it is opened
+                expect(screen.queryByTestId('staff-filters')).not.toBeInTheDocument();
+                expect(screen.queryByPlaceholderText('Search users...')).not.toBeInTheDocument();
 
                 const trigger = screen.getByTestId('staff-filters-open');
                 const label = within(trigger).getByText('Filters');
@@ -2242,9 +2240,6 @@ describe('StaffPage', () => {
         test('given the sheet instance, then Venue and Role share one inline row with no Add User', async () => {
             await withMobileFiltersViewport(async () => {
                 renderComponent();
-                // The Drawer keeps its content mounted while closed; there must still be only one row.
-                expect(screen.getAllByTestId('staff-filter-row')).toHaveLength(1);
-
                 await openSheet();
                 const row = screen.getByTestId('staff-filter-row');
                 expect(row).toHaveStyle({flexDirection: 'row'});

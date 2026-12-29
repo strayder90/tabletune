@@ -1,6 +1,7 @@
 import type {SxProps, Theme} from '@mui/material';
 
 import type {Event, GuestName, ReservationStatus, ScheduleReservation} from '@/types/firestore';
+import {createRowCache} from '@/utils/createRowCache';
 import {instantToVenueParts} from '@/utils/venue-time';
 import {formatDateMedium} from '@utils/date-utils';
 
@@ -90,6 +91,8 @@ export const TAG_COLORS: Record<string, string> = {
     Blacklisted: '#EF4444',
 };
 
+const sameWhileUnchanged = createRowCache<ScheduleReservation, ReservationDisplayData>();
+
 export function buildReservationDisplayData(
     reservation: ScheduleReservation,
     guestLookup: Map<string, GuestName>,
@@ -99,8 +102,6 @@ export function buildReservationDisplayData(
 ): ReservationDisplayData {
     const guest = guestLookup.get(reservation.guestId);
     const guestName = guest ? `${guest.firstName} ${guest.lastName}` : 'Unknown';
-
-    const date = formatDateMedium(reservation.bookingType === 'service' ? reservation.serviceDate : reservation.date);
 
     const tableLabel = reservation.tableId
         ? tableLookup.get(reservation.tableId) ?? `Table ${reservation.tableId.slice(0, 8)}`
@@ -112,7 +113,7 @@ export function buildReservationDisplayData(
     const creditedUserId = reservation.reservedBy || reservation.createdBy;
     const creatorName = creditedUserId ? (userLookup.get(creditedUserId) || '—') : '—';
 
-    return {
+    return sameWhileUnchanged(reservation, [guestName, tableLabel, creatorName, timeZone], () => ({
         id: reservation.id,
         bookingType: reservation.bookingType === 'service' ? 'service' : 'event',
         eventId: reservation.eventId ?? '',
@@ -129,8 +130,8 @@ export function buildReservationDisplayData(
         notes: reservation.notes || '',
         createdAt: reservation.createdAt,
         guestsCount: reservation.guestsCount,
-        date,
+        date: formatDateMedium(reservation.bookingType === 'service' ? reservation.serviceDate : reservation.date),
         reservationNumber: reservation.id.slice(0, 8),
-    };
+    }));
 }
 
