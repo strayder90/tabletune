@@ -1,18 +1,17 @@
 import React, {useMemo} from 'react';
-import {Box, Typography} from '@mui/material';
+import {Box, Typography, useTheme} from '@mui/material';
 import {alpha, type SxProps, type Theme} from '@mui/material/styles';
 
 import StructurePreview from '@modules/floorEditor/components/StructurePreview';
-import {DecorThumbnail} from '@modules/floorEditor/components/DecorThumbnail';
+import {DecorDefs, DecorThumbnail, useSvgId} from '@modules/floorEditor/components/DecorThumbnail';
 import {ZonePreview} from '@modules/floorEditor/components/ZonePreview';
 import {zoneBounds} from '@modules/floorEditor/utils/zoneGeometry';
+import {getSeatPicture} from '@modules/floorEditor/utils/seatPicture';
 import {isAreaType} from '@/utils/floorAreas';
 import {
-    CHAIR_SURFACE,
     DEFAULT_STATUS_COLORS,
     HIGHLIGHT_BLINK,
     TABLE_SURFACE,
-    getTableSeats,
     getCornerRadius,
     getOnFloorMapTables,
     getTableDimensions,
@@ -42,6 +41,9 @@ interface FloorDrawingProps {
 function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, highlightedTableIds, sx = {}}: FloorDrawingProps) {
     const {canvasWidth, canvasHeight} = floorMap;
     const boxHeight = canvasHeight * scale;
+    /** Without statuses a table on the light theme gets the calm border of the editor. */
+    const isPlain = useTheme().palette.mode === 'light' && !statusMap;
+    const defsId = useSvgId();
     const structures = floorMap.structureElements;
     const decor = useMemo(() => floorMap.decorElements?.flatMap((element) => {
         if (!isAreaType(element.type)) return [element];
@@ -67,7 +69,7 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
             height: number;
             borderRadius: string;
             borderWidth: number;
-            seats: ReturnType<typeof getTableSeats>;
+            seats: ReturnType<typeof getSeatPicture>;
             bounds: ReturnType<typeof tableFootprint>;
             round: boolean;
             rotation: number;
@@ -89,7 +91,7 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
                 id: table.id,
                 label: table.label,
                 colors,
-                seats: getTableSeats(table, dimensions.width, dimensions.height),
+                seats: getSeatPicture(table, dimensions.width, dimensions.height),
                 width: dimensions.width,
                 height: dimensions.height,
                 borderRadius: isRound ? '50%' : `${getCornerRadius(table.shape) * scale}px`,
@@ -151,6 +153,7 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
             role='img'
             aria-label={`Floor preview: ${floorMap.name}`}
             sx={[{
+                typography: 'body1',
                 isolation: 'isolate',
                 position: 'relative',
                 width: '100%',
@@ -173,14 +176,16 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
                     zIndex={stack.get('structure:' + element.id)}
                 />
             ))}
-            {(decor ?? []).map((element) => <Box key={element.id} sx={{
+            {/* Not hidden with `display`, or some browsers ignore the colours too. */}
+            {decor && decor.length > 0 && <svg width={0} height={0} style={{position: 'absolute'}} aria-hidden='true'><DecorDefs id={defsId}/></svg>}
+            {(decor ?? []).map((element) => <div key={element.id} style={{
                 position: 'absolute', pointerEvents: 'none',
                 left: element.x * scale + offsetX, top: element.y * scale + offsetY,
                 width: element.width * scale, height: element.height * scale,
                 transform: `rotate(${element.rotation}deg)`, transformOrigin: 'top left',
                 zIndex: stack.get('decor:' + element.id),
             }}>{isAreaType(element.type) ? <ZonePreview element={element}/> :
-                <DecorThumbnail type={element.type} element={element} stretch/>}</Box>)}
+                <DecorThumbnail type={element.type} element={element} stretch defsId={defsId}/>}</div>)}
             {/* Empty state gates on the on-floor set, not the raw
                 doc count: a map with docs but zero tables intersecting
                 the canvas renders the notice instead of a blank frame.
@@ -203,28 +208,17 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
             ) : (
                 positionedTables.map((table) => (
                     <React.Fragment key={table.id}>
-                        <div aria-hidden='true' style={{
+                        {table.seats && <div aria-hidden='true' data-seats={table.id} style={{
                             zIndex: stack.get('table:' + table.id),
                             position: 'absolute', pointerEvents: 'none',
-                            left: table.anchorX, top: table.anchorY,
-                            transformOrigin: 'top left', transform: `${table.transform} scale(${scale})`,
-                        }}>
-                            {table.seats.map((seat, index) => (
-                                <span key={index} data-seat={seat.fill ? 'booth' : 'chair'} style={{
-                                    position: 'absolute', boxSizing: 'border-box',
-                                    left: seat.x - seat.offsetX, top: seat.y - seat.offsetY,
-                                    width: seat.width, height: seat.height,
-                                    transform: `rotate(${seat.rotation}deg)`,
-                                    border: `${seat.strokeWidth}px solid ${seat.stroke}`,
-                                    borderRadius: Array.isArray(seat.cornerRadius)
-                                        ? seat.cornerRadius.map((radius) => radius + 'px').join(' ') : seat.cornerRadius,
-                                    background: seat.fill ?? `linear-gradient(${CHAIR_SURFACE.top}, ${CHAIR_SURFACE.middle} 18%, ${CHAIR_SURFACE.bottom})`,
-                                }}/>
-                            ))}
-                        </div>
-                        <Box
+                            left: table.anchorX, top: table.anchorY, width: table.seats.width, height: table.seats.height,
+                            transformOrigin: 'top left', transform: `${table.transform} scale(${scale}) translate(${table.seats.x}px, ${table.seats.y}px)`,
+                            backgroundImage: table.seats.image, backgroundSize: '100% 100%',
+                        }}/>}
+                        {/* No `sx` for what differs from table to table: each would become a style rule of its own. */}
+                        <div
                             aria-hidden='true'
-                            sx={{
+                            style={{
                                 position: 'absolute',
                                 left: table.left,
                                 zIndex: stack.get('table:' + table.id),
@@ -233,11 +227,9 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
                                 top: table.top,
                                 width: table.width,
                                 height: table.height,
-                                borderWidth: ({palette}) => palette.mode === 'light' && !statusMap
-                                    ? Math.max(1, TABLE_SURFACE.strokeWidth * scale) : table.borderWidth,
+                                borderWidth: isPlain ? Math.max(1, TABLE_SURFACE.strokeWidth * scale) : table.borderWidth,
                                 borderStyle: 'solid',
-                                borderColor: ({palette}) => palette.mode === 'light' && !statusMap
-                                    ? TABLE_SURFACE.stroke : table.colors.stroke,
+                                borderColor: isPlain ? TABLE_SURFACE.stroke : table.colors.stroke,
                                 backgroundColor: table.colors.fill,
                                 backgroundImage: `linear-gradient(${TABLE_SURFACE.top}, ${TABLE_SURFACE.bottom})`,
                                 boxShadow: `0 ${3 * scale}px ${5 * scale}px rgba(4,9,18,0.6)`,
@@ -245,7 +237,7 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                px: showLabels ? 0.5 : 0,
+                                padding: showLabels ? '0 4px' : 0,
                             }}
                         >
                             {highlightedTableIds?.includes(table.id) && <Box
@@ -263,20 +255,20 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
                                     '@media (prefers-reduced-motion: reduce)': {animation: 'none'},
                                 })}
                             />}
-                            {showLabels && <Typography
-                                sx={{
+                            {showLabels && <span
+                                style={{
                                     position: 'relative',
                                     color: table.colors.text,
                                     fontWeight: 600,
-                                    fontSize: `${Math.max(8, TABLE_SURFACE.labelSize * scale)}px`,
+                                    fontSize: Math.max(8, TABLE_SURFACE.labelSize * scale),
                                     lineHeight: 1.2,
                                     textAlign: 'center',
                                     whiteSpace: 'nowrap',
                                 }}
                             >
                                 {table.label}
-                            </Typography>}
-                        </Box>
+                            </span>}
+                        </div>
                     </React.Fragment>
                 ))
             )}

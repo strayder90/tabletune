@@ -96,12 +96,12 @@ describe('MobileFloorMapCard', () => {
         const {rerender} = renderComponent();
 
         expect(screen.getByText('Floors: 1')).toBeInTheDocument();
-        expect(screen.getByRole('img', {name: 'Floor preview: Test Floor'}).querySelectorAll('[data-seat]')).toHaveLength(4);
+        expect(screen.getByRole('img', {name: 'Floor preview: Test Floor'}).querySelectorAll('[data-seats]')).toHaveLength(1);
         rerender(<MobileFloorMapCard {...defaultProps} floorMap={createMockFloorMap({
             secondLevel: {canvasWidth: 1200, canvasHeight: 800, gridStep: 24, backgroundColor: '#333333'},
         })}/>);
         expect(screen.getByText('Floors: 2')).toBeInTheDocument();
-        expect(screen.getByRole('img', {name: 'Floor preview: Test Floor'}).querySelectorAll('[data-seat]')).toHaveLength(4);
+        expect(screen.getByRole('img', {name: 'Floor preview: Test Floor'}).querySelectorAll('[data-seats]')).toHaveLength(1);
     });
 
     // ── Status badge ──

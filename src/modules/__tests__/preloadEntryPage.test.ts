@@ -52,13 +52,35 @@ describe('the code that is fetched before the first page opens', () => {
         expect(loaded[0]).toBe('LoginForm');
     });
 
-    test.each([['/dashboard', ['Dashboard']], ['/venues', ['VenuesPage']], ['/welcome', []]])('%s fetches %j', async (path, expected) => {
+    test.each([
+        ['/dashboard', ['Dashboard']],
+        ['/venues', ['VenuesPage']],
+        ['/operations/reservations/floor/floor-1/tables/table-1/details', ['RestaurantFloorPage']],
+        ['/floor-maps/floors/floor-1/edit', ['VenueFloorEditorPage']],
+        ['/administration/requests', ['AdministrationPage']],
+        // Leads on to another address.
+        ['/administration', []],
+    ])('somebody who is signed in and opens %s gets %j', async (path, expected) => {
+        storeLogin(true);
         await preloadEntryPage(path);
 
         expect(loaded).toEqual(expected);
     });
 
+    test('a guest gets the login form at every address, and not the page behind it', async () => {
+        await preloadEntryPage('/analytics');
+
+        expect(loaded).toEqual(['LoginForm', 'Dashboard']);
+    });
+
+    test('an invitation opens without the login form', async () => {
+        await preloadEntryPage('/welcome');
+
+        expect(loaded).toEqual(['WelcomePage']);
+    });
+
     test('a lost connection does not stop the start of the app', async () => {
+        storeLogin(true);
         failing.page = 'Dashboard';
 
         await expect(preloadEntryPage('/dashboard')).resolves.toBeUndefined();

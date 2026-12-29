@@ -32,6 +32,7 @@ The numbers are in `performance/metrics.ts` and explained in `docs/performance/b
 4. **Don't load a collection to show a number or one page of it.**
 5. **Long lists** draw what is on the screen, or pages.
 6. **A page that few people open is loaded when it is opened.** Don't import it, or a large library, from shared code.
+   Use `preloadable`, not `lazy` with `Suspense`: after such a loader React waits 300 ms before it shows what is there.
 7. **`memo`, `useMemo` and `useCallback` need a measured reason.**
 8. Faster must not mean less safe: tenant filters, rules, double-booking protection and error states stay.
 9. New collections, fields, search services and Cloud Functions need the user's approval first.

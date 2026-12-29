@@ -252,7 +252,7 @@ Use `fullWidth={{xs: true, sm: false}}` to make buttons full-width on mobile onl
   - It stands in the middle of the screen wherever it is rendered, so never wrap it to center it, and never build an own one
   - `inline` keeps it in the flow, for a part of a page such as a search result or the login under the logo. `label` names it
   - It appears after 250 ms, so a short wait shows none, and loaders that follow each other look like one (`useLoaderEntrance`)
-  - `DashboardLayout` shows it while the code of the next page loads. `BrowserRouter` has `useTransitions={false}`, or React
+  - Every page shows it while its own code loads (`page()` in `routes.tsx`, built on `preloadable`). `BrowserRouter` has `useTransitions={false}`, or React
     would keep the old page on the screen until then
 - **Do NOT reintroduce `<Skeleton>` or skeleton table rows.** All skeleton loading patterns were removed in the loading-pattern unification
 - **Form submission loading:** `<LinearProgress>` (absolute top bar, `zIndex: 10`) is the **universal standard** for ALL form and confirmation dialogs. Every dialog that performs an async submission must show this bar while `isSubmitting` is true — including EventFormDialog, ReservationFormDialog, CreateVenueDialog, CreateStaffDialog, RoleFormDialog, DeleteEventDialog, ConfirmActivateDialog, DeleteRoleDialog, ResetRoleDialog, CreateFloorMapDialog, RenameFloorMapDialog, and DeleteFloorMapDialog. Do not use `<LinearProgress>` for new page-level loading

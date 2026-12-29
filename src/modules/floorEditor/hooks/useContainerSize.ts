@@ -40,25 +40,32 @@ export function useContainerSize(): MeasuredContainer {
             observerRef.current = null;
         }
 
+        const follow = (contentWidth: number, contentHeight: number) => {
+            // The canvas needs whole pixels.
+            const observed = Math.round(contentWidth);
+            const height = Math.round(contentHeight);
+
+            setSize((prev) => {
+                const width = prev.held ? prev.width : observed;
+
+                // Avoid unnecessary re-renders when size hasn't changed
+                if (prev.width === width && prev.height === height) return prev;
+
+                return {...prev, width, height};
+            });
+        };
+
         // Set up new observer on the new element
         if (element) {
+            // The observer reports only after a first frame, which would show an empty place where the floor belongs.
+            const {paddingLeft, paddingRight, paddingTop, paddingBottom} = getComputedStyle(element);
+
+            follow(element.clientWidth - (parseFloat(paddingLeft) || 0) - (parseFloat(paddingRight) || 0),
+                element.clientHeight - (parseFloat(paddingTop) || 0) - (parseFloat(paddingBottom) || 0));
             const observer = new ResizeObserver((entries) => {
                 const entry = entries[0];
 
-                if (entry) {
-                    // The canvas needs whole pixels.
-                    const observed = Math.round(entry.contentRect.width);
-                    const height = Math.round(entry.contentRect.height);
-
-                    setSize((prev) => {
-                        const width = prev.held ? prev.width : observed;
-
-                        // Avoid unnecessary re-renders when size hasn't changed
-                        if (prev.width === width && prev.height === height) return prev;
-
-                        return {...prev, width, height};
-                    });
-                }
+                if (entry) follow(entry.contentRect.width, entry.contentRect.height);
             });
             observer.observe(element);
             observerRef.current = observer;

@@ -1,4 +1,5 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
+import {useLayoutEffect} from 'react';
 import {renderHook, act, waitFor} from '@testing-library/react';
 import type Konva from 'konva';
 
@@ -833,6 +834,19 @@ describe('useCanvasZoom', () => {
             expect(result.current.scale).toBeCloseTo(expectedScale, 2);
             expect(result.current.position.x).not.toBe(0);
             expect(result.current.position.y).not.toBe(0);
+        });
+
+        test('a floor is never drawn before it fits, not even for one render', () => {
+            const scales: number[] = [];
+
+            renderHook(() => {
+                const zoom = useCanvasZoom(stageRef, DEFAULT_PAN_BOUNDS, DEFAULT_CONTAINER_SIZE, 2400, 1800);
+
+                // What the canvas would get. Drawing a large floor at full size takes a phone longer than the rest of the page.
+                useLayoutEffect(() => { scales.push(zoom.scale); });
+            });
+
+            expect(new Set(scales)).toEqual(new Set([0.45]));
         });
 
         test('auto-fit does NOT fire when containerSize is undefined', () => {

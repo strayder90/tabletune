@@ -54,6 +54,23 @@ describe('useContainerSize', () => {
         expect(mockObserve).toHaveBeenCalledWith(element);
     });
 
+    test('knows the size at once, without the padding, so nothing is drawn into an empty place first', () => {
+        const element = document.createElement('div');
+
+        element.style.padding = '10px 20px';
+        vi.spyOn(element, 'clientWidth', 'get').mockReturnValue(390);
+        vi.spyOn(element, 'clientHeight', 'get').mockReturnValue(600);
+        document.body.append(element);
+        const {result} = renderHook(() => useContainerSize());
+
+        act(() => {
+            result.current.ref(element);
+        });
+        element.remove();
+
+        expect(result.current).toMatchObject({width: 350, height: 580});
+    });
+
     test('observer callback updates dimensions when resize occurs', () => {
         const element = document.createElement('div');
         const {result} = renderHook(() => useContainerSize());

@@ -1,4 +1,4 @@
-import {lazy, Suspense, useCallback, useEffect, useMemo, useRef} from 'react';
+import {useCallback, useEffect, useMemo, useRef} from 'react';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
 import {Box, Grid, useMediaQuery, useTheme} from '@mui/material';
 
@@ -16,11 +16,13 @@ import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
 import {useSelectVenue} from '@modules/venues/hooks/useSelectVenue';
 import {useVenueCrudDialogs} from '@modules/venues/hooks/useVenueCrudDialogs';
 import {sortVenuesByName} from '@modules/venues/utils/sortVenuesByName';
+import {preloadable} from '@utils/preloadable';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {canDeleteVenue, PermissionAction} from '@/utils/permission';
 import type {Venue} from '@/types/firestore';
 
-const CreateVenueDialog = lazy(() => import('@modules/venues/components/CreateVenueDialog'));
+const CreateVenueDialog = preloadable(() => import('@modules/venues/components/CreateVenueDialog'),
+    <LoadingSpinner label='Loading venue form' />);
 
 function VenuesPage() {
     const mobile = useMediaQuery(useTheme().breakpoints.down('md'));
@@ -172,19 +174,17 @@ function VenuesPage() {
             </PageScrollArea>
 
             {mountDialog && (
-                <Suspense fallback={<LoadingSpinner label='Loading venue form' />}>
-                    <CreateVenueDialog
-                        key={editingVenue?.id ?? 'create'}
-                        open={dialogOpen}
-                        onClose={handleCloseDialog}
-                        onSubmit={handleSubmitVenue}
-                        isSubmitting={isSubmittingVenue}
-                        submitError={submitError}
-                        venue={isEditMode ? editingVenue : undefined}
-                        onDelete={isEditMode && hasVenuesDelete && editingVenue ? handleDeleteVenue : undefined}
-                        isDeleting={isDeletingVenue}
-                    />
-                </Suspense>
+                <CreateVenueDialog
+                    key={editingVenue?.id ?? 'create'}
+                    open={dialogOpen}
+                    onClose={handleCloseDialog}
+                    onSubmit={handleSubmitVenue}
+                    isSubmitting={isSubmittingVenue}
+                    submitError={submitError}
+                    venue={isEditMode ? editingVenue : undefined}
+                    onDelete={isEditMode && hasVenuesDelete && editingVenue ? handleDeleteVenue : undefined}
+                    isDeleting={isDeletingVenue}
+                />
             )}
         </PageShell>
     );

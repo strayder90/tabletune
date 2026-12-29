@@ -44,7 +44,7 @@ The documents are those of plain reads and of listening together. Each one arriv
 Firestore library joins two such questions into one, so that pair was one request already; what it cost was the work of going through the list twice.
 
 What still grows is the number of bookings of the day: the pages load all of them. Since Phase 3 a phone draws the first 15 rows of the schedule at once and
-the rest right after. The dashboard is for Phase 5.
+the rest right after. The dashboard draws its floor preview with a third of the elements since Phase 5.
 
 ## More organizations
 

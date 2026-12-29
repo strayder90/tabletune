@@ -60,6 +60,15 @@ describe('RestaurantDashboard', () => {
         expect(card.getAttribute('data-value-color')).toBe(color);
     });
 
+    test('shows nothing of the day while an event could still turn out to be on', () => {
+        const {rerender} = render(<MemoryRouter><RestaurantDashboard isUndecided /></MemoryRouter>);
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByText(/Expected Guests/)).not.toBeInTheDocument();
+        rerender(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
+        expect(screen.getByText(/Expected Guests/)).toBeInTheDocument();
+    });
+
     test('replaces the cards with a banner leading to Floors when no floor is active', () => {
         mocks.floor.mockReturnValue(null);
         render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);

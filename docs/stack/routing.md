@@ -41,10 +41,11 @@ target is itself gated, so a redirect would loop. A denied route renders an inli
 
 ### Layout notes
 
-- `preloadEntryPage` fetches the code of the first page while Firebase restores the session: `/dashboard` and `/venues` their own,
-  `/` the dashboard for somebody who is signed in, and otherwise the login form and then the dashboard.
+- `preloadEntryPage` fetches the code of the first page while Firebase restores the session, at every address: for somebody who is signed in
+  the page at that address (at `/` the dashboard), for a guest the login form and then the dashboard, at `/welcome` the page for invitations.
   The guards still control mounting. Each mount keeps the same component even if the preload finishes during rendering
-  (`utils/preloadable.tsx`).
+  (`utils/preloadable.tsx`). It brings its own loader and does without `lazy` and `Suspense`: after such a loader React waits 300 ms before
+  it shows the page, even if the code came after 20.
 - `preloadOtherPages` fetches the menu and the other pages, one at a time and only while the browser is idle. `TabletuneRouter` starts it
   two seconds after the session is confirmed. A tap then opens the page without a loader. The floor editor and the administration
   pages are left out, because few people open them. **A new page belongs in that list.**
@@ -110,4 +111,4 @@ This keeps routes defined without building features before their phase. When imp
 - Route params use `camelCase` (e.g., `:eventId`)
 - No route passes `redirectTo` to `PermissionGuard` — denied routes render the inline "No access" state with a "Go to dashboard" action
 - Every page is a file of its own (`preloadable()`); guards and layouts are imported normally. `TabletuneRouter`
-  holds the one `Suspense` and the `AppErrorBoundary`, which shows a Reload button when a page crashes
+  holds the `AppErrorBoundary`, which shows a Reload button when a page crashes or its code cannot be loaded

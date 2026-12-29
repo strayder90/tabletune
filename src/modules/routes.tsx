@@ -1,7 +1,9 @@
+import type {ComponentType, ReactElement} from 'react';
 import type {RouteObject} from 'react-router-dom';
-import {Navigate} from 'react-router-dom';
+import {matchRoutes, Navigate} from 'react-router-dom';
 import {getStoredState} from 'redux-persist';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import AuthorizationLayout from '@modules/authorization/layout/AuthorizationLayout';
 import NavigationDrawer from '@modules/dashboard/components/lazyNavigationDrawer';
 import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
@@ -23,33 +25,37 @@ import {whenIdle} from '@utils/idle';
 import {preloadable} from '@utils/preloadable';
 import {PermissionAction} from '@/utils/permission';
 
-// Each page is loaded when it is first opened, so signing in doesn't wait for the whole app.
-const AccountSettingsPage = preloadable(() => import('@modules/settings/pages/AccountSettingsPage'));
-const WelcomePage = preloadable(() => import('@modules/authorization/pages/WelcomePage'));
-const AdministrationPage = preloadable(() => import('@modules/administration/pages/AdministrationPage'));
-const AnalyticsPage = preloadable(() => import('@modules/analytics/pages/AnalyticsPage'));
-const AssignTablePage = preloadable(() => import('@modules/reservations/pages/AssignTablePage'));
-const BillingPage = preloadable(() => import('@modules/settings/pages/BillingPage'));
-const Dashboard = preloadable(() => import('@modules/dashboard/pages/Dashboard'));
-const EventAllTablesPage = preloadable(() => import('@modules/tables/pages/EventAllTablesPage'));
-const EventFloorPage = preloadable(() => import('@modules/floorEditor/pages/EventFloorPage'));
-const EventsPage = preloadable(() => import('@modules/events/pages/EventsPage'));
-const FloorMapsPage = preloadable(() => import('@modules/floors/pages/FloorMapsPage'));
-const GeneralSettingsPage = preloadable(() => import('@modules/settings/pages/GeneralSettingsPage'));
-const OrganizationLockedPage = preloadable(() => import('@modules/settings/pages/OrganizationLockedPage'));
-const PermissionsPage = preloadable(() => import('@modules/permissions/pages/PermissionsPage'));
-const ReservationFloorPlanPage = preloadable(() => import('@modules/reservations/pages/ReservationFloorPlanPage'));
-const ReservationsPage = preloadable(() => import('@modules/reservations/pages/ReservationsPage'));
-const RestaurantFloorPage = preloadable(() => import('@modules/reservations/schedule/pages/RestaurantFloorPage'));
-const RestaurantSchedulePage = preloadable(() => import('@modules/reservations/schedule/pages/RestaurantSchedulePage'));
-const SecuritySettingsPage = preloadable(() => import('@modules/settings/pages/SecuritySettingsPage'));
-const SettingsPage = preloadable(() => import('@modules/settings/pages/SettingsPage'));
-const StaffPage = preloadable(() => import('@modules/staff/pages/StaffPage'));
-const SupportPage = preloadable(() => import('@modules/settings/pages/SupportPage'));
-const TablesPage = preloadable(() => import('@modules/tables/pages/TablesPage'));
-const VenueFloorEditorPage = preloadable(() => import('@modules/floorEditor/pages/VenueFloorEditorPage'));
-const VenuesOnboardingPage = preloadable(() => import('@modules/venues/pages/VenuesOnboardingPage'));
-const VenuesPage = preloadable(() => import('@modules/venues/pages/VenuesPage'));
+/** Each page is a file of its own, so signing in doesn't wait for the whole app. */
+function page<Props extends object>(load: () => Promise<{default: ComponentType<Props>}>) {
+    return preloadable(load, <LoadingSpinner />);
+}
+
+const AccountSettingsPage = page(() => import('@modules/settings/pages/AccountSettingsPage'));
+const WelcomePage = page(() => import('@modules/authorization/pages/WelcomePage'));
+const AdministrationPage = page(() => import('@modules/administration/pages/AdministrationPage'));
+const AnalyticsPage = page(() => import('@modules/analytics/pages/AnalyticsPage'));
+const AssignTablePage = page(() => import('@modules/reservations/pages/AssignTablePage'));
+const BillingPage = page(() => import('@modules/settings/pages/BillingPage'));
+const Dashboard = page(() => import('@modules/dashboard/pages/Dashboard'));
+const EventAllTablesPage = page(() => import('@modules/tables/pages/EventAllTablesPage'));
+const EventFloorPage = page(() => import('@modules/floorEditor/pages/EventFloorPage'));
+const EventsPage = page(() => import('@modules/events/pages/EventsPage'));
+const FloorMapsPage = page(() => import('@modules/floors/pages/FloorMapsPage'));
+const GeneralSettingsPage = page(() => import('@modules/settings/pages/GeneralSettingsPage'));
+const OrganizationLockedPage = page(() => import('@modules/settings/pages/OrganizationLockedPage'));
+const PermissionsPage = page(() => import('@modules/permissions/pages/PermissionsPage'));
+const ReservationFloorPlanPage = page(() => import('@modules/reservations/pages/ReservationFloorPlanPage'));
+const ReservationsPage = page(() => import('@modules/reservations/pages/ReservationsPage'));
+const RestaurantFloorPage = page(() => import('@modules/reservations/schedule/pages/RestaurantFloorPage'));
+const RestaurantSchedulePage = page(() => import('@modules/reservations/schedule/pages/RestaurantSchedulePage'));
+const SecuritySettingsPage = page(() => import('@modules/settings/pages/SecuritySettingsPage'));
+const SettingsPage = page(() => import('@modules/settings/pages/SettingsPage'));
+const StaffPage = page(() => import('@modules/staff/pages/StaffPage'));
+const SupportPage = page(() => import('@modules/settings/pages/SupportPage'));
+const TablesPage = page(() => import('@modules/tables/pages/TablesPage'));
+const VenueFloorEditorPage = page(() => import('@modules/floorEditor/pages/VenueFloorEditorPage'));
+const VenuesOnboardingPage = page(() => import('@modules/venues/pages/VenuesOnboardingPage'));
+const VenuesPage = page(() => import('@modules/venues/pages/VenuesPage'));
 
 async function isSignedIn(): Promise<boolean> {
     const stored = await getStoredState(authenticationPersistConfig) as Partial<AuthenticationState> | undefined;
@@ -57,16 +63,26 @@ async function isSignedIn(): Promise<boolean> {
     return Boolean(stored?.isAuthenticated);
 }
 
+/** The page at an address. Nothing for an address that only leads on to another one. */
+function findPage(path: string): Partial<Pick<typeof Dashboard, 'preload'>> | undefined {
+    const element = matchRoutes(RoutesConfig, path)?.at(-1)?.route.element as ReactElement | undefined;
+
+    return element?.type as Partial<Pick<typeof Dashboard, 'preload'>> | undefined;
+}
+
 /** Fetches the code of the first page while Firebase restores the session, so the two waits run side by side. */
 export async function preloadEntryPage(path: string): Promise<void> {
     try {
-        if (path === '/venues') await VenuesPage.preload();
+        if (path === '/welcome') return await WelcomePage.preload();
 
-        // Opened from the home screen, the app starts at "/". Somebody who is signed in only passes it on the way to the dashboard.
-        if (path === '/' && !(await isSignedIn())) await LoginForm.preload();
+        // A guest gets the login form at every address.
+        const isGuest = !(await isSignedIn());
 
-        // Whoever logs in goes there too, so its code comes in while they type.
-        if (path === '/' || path === '/dashboard') await Dashboard.preload();
+        if (isGuest) await LoginForm.preload();
+
+        // Whoever logs in goes to the dashboard, so its code comes in while they type. Opened from the home screen, the app starts at "/",
+        // and somebody who is signed in only passes that on the way there.
+        await (isGuest || path === '/' ? Dashboard : findPage(path))?.preload?.();
     } catch {
         // The page asks for its code again when it opens, and shows what went wrong.
     }

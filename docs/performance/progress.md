@@ -9,7 +9,7 @@ at the same time. The first brief said 5,000 customers and more; the owner of th
 | 2. Firestore and data access | Done on 29 December 2026. [Results](phase-2-results.md) |
 | 3. Schedule and reservations | Done on 29 December 2026; the schedule of L on a phone missed its goal of 1 s. [Results](phase-3-results.md) |
 | 4. Start of the app and size of the download | Done on 29 December 2026; all JavaScript together missed its goal of 850 KiB. [Results](phase-4-results.md) |
-| 5. Dashboard, floor maps and floor editor | Not started |
+| 5. Dashboard, floor maps and floor editor | Done on 29 December 2026; the dashboard of L on a phone opens in 0.8 s. [Results](phase-5-results.md) |
 | 6. Analytics and reports | Not started |
 | 7. Load test and readiness for production | Not started |
 
@@ -36,7 +36,7 @@ the project's performance budgets.
 Add a row for every change: what was slow, why, what changed, before and after, and what is still over its limit.
 
 The rows of one phase were measured together, so a page can owe its new time to several of them. What is still over its limit:
-[Phase 3](phase-3-results.md#what-still-misses-its-limit).
+[Phase 3](phase-3-results.md#what-still-misses-its-limit) and [Phase 5](phase-5-results.md#what-still-misses-its-limit).
 
 | Date | Change | Run before | Run after | Before → after |
 |---|---|---|---|---|
@@ -52,6 +52,9 @@ The rows of one phase were measured together, so a page can owe its new time to 
 | 29 Dec 2026 | The floor plan is not drawn again under a window | same | same | Phone L: open a table 551 → 168 ms |
 | 29 Dec 2026 | The schedule of a phone draws 15 rows first | same | same | Phone: schedule L 1.6 → 1.2 s, XL 3.1 → 1.9 s |
 | 29 Dec 2026 | Only the changed row is drawn again; opening hours once per day | same | same | Phone L: check in 533 → 405 ms, create 555 → 461 |
+| 29 Dec 2026 | Pages load without the 300 ms that React waits after a `Suspense`; every address fetches its code early | short benchmark, see [Phase 5](phase-5-results.md) | same | Computer L, together with the row below: floor map 558 → 273 ms, editor 465 → 183 |
+| 29 Dec 2026 | The canvas knows its size and fits the floor before it draws it first | same | same | Phone L, together with the row above: floor map 1,267 → 899 ms |
+| 29 Dec 2026 | The floor preview draws all chairs of a table as one picture | same | same | Phone L: elements of the dashboard 2,636 → 941, list of floor maps 692 → 419 ms |
 
 ## Why browser tests failed now and then
 
