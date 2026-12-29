@@ -27,7 +27,7 @@ const LOAD_ERROR_DESCRIPTION =
  * Resolution order (each row is a terminal decision):
  *  1. auth not initialized → render nothing (prevents a redirect flash),
  *  2. unauthenticated → redirect to `/` (mirrors `AuthorizationGuard`),
- *  3. no `resource` / `capability` / `any`, or `any` mixed with a single
+ *  3. no `resource` / `capability` / `any` / `mainOwnerOnly`, or `any` mixed with a single
  *     gate → render nothing + DEV console error (misuse must not accidentally
  *     grant access),
  *  4. permission gate still resolving → `LoadingSpinner`,
@@ -44,6 +44,7 @@ function PermissionGuard({
     action = PermissionAction.READ,
     capability,
     any,
+    mainOwnerOnly = false,
     roles,
     redirectTo,
 }: PermissionGuardProps): React.JSX.Element | null {
@@ -51,7 +52,7 @@ function PermissionGuard({
     const navigate = useNavigate();
     const isAuthenticated = useAppSelector(selectIsAuthenticated);
     const authInitialized = useAppSelector(selectAuthInitialized);
-    const {isReady, isError, retry, isBypass, userRole, can, hasCapability} = usePermissionGate();
+    const {isReady, isError, retry, isBypass, isMainOwner, userRole, can, hasCapability} = usePermissionGate();
 
     // 1 — wait for Firebase's auth listener before making any routing decision.
     if (!authInitialized) {
@@ -65,7 +66,7 @@ function PermissionGuard({
     }
 
     const hasAnyGate = any !== undefined && any.length > 0;
-    const hasSingleGate = resource !== undefined || capability !== undefined;
+    const hasSingleGate = mainOwnerOnly || resource !== undefined || capability !== undefined;
     const hasNoGate = !hasAnyGate && !hasSingleGate;
     // Mixing the OR expression with a single gate has no coherent reading
     // (AND them and one audience is locked out; ignore one and a developer's
@@ -123,7 +124,7 @@ function PermissionGuard({
         ? any!.some((entry) => isPermissionExpressionSatisfied(entry, evaluation))
         : (resource !== undefined ? can(resource, action) : hasCapability(capability!));
 
-    const isAllowed = isRoleGateAllowed && isAllowedByGate;
+    const isAllowed = mainOwnerOnly ? isMainOwner : isRoleGateAllowed && isAllowedByGate;
 
     // 6
     if (isAllowed) {

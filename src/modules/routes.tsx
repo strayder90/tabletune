@@ -404,13 +404,13 @@ export const RoutesConfig: RouteObject[] = [
                                         element: <GeneralSettingsPage />,
                                     },
                                     {
-                                        // For the owner, who pays. Nobody else has this level, so only the owner bypass passes.
-                                        element: <PermissionGuard capability='roles.manage' roles={['venue_owner']}/>,
-                                        children: [
-                                            {path: 'admin/settings/pricing', element: <BillingPage />},
-                                            {path: 'admin/settings/billing', element: <Navigate to='/admin/settings/pricing' replace />},
-                                        ],
+                                        // For the one who pays, not for a second owner.
+                                        element: <PermissionGuard mainOwnerOnly/>,
+                                        children: [{path: 'pricing', element: <BillingPage />}],
                                     },
+                                    // Where Pricing was before, for saved links.
+                                    {path: 'admin/settings/pricing', element: <Navigate to='/pricing' replace />},
+                                    {path: 'admin/settings/billing', element: <Navigate to='/pricing' replace />},
                                     {
                                         // Ungated: everybody may ask for help.
                                         path: 'support',

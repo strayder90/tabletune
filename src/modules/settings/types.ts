@@ -227,8 +227,6 @@ export interface PaymentSectionProps {
     period: BillingPeriod;
     usage: PlanUsage;
     organization: Organization | null;
-    /** Only the main owner can request a plan. */
-    isMainOwner: boolean;
 }
 
 export interface CurrentBillingProps {

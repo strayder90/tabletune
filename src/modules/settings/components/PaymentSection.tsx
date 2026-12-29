@@ -5,7 +5,6 @@ import {Link} from 'react-router-dom';
 import AccountBalanceWalletOutlined from '@mui/icons-material/AccountBalanceWalletOutlined';
 import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
 
-import AppBanner from '@modules/app/components/AppBanner';
 import PayPalIcon from '@modules/app/components/PayPalIcon';
 import StatusPill from '@modules/app/components/StatusPill';
 import PlanLimitWarning from '@modules/settings/components/PlanLimitWarning';
@@ -20,7 +19,7 @@ import {formButtonSx, formSubmitButtonSx} from '@utils/mui/formButtonSx';
 const mainButtonSx = {...formButtonSx, ...formSubmitButtonSx, minHeight: 50, borderRadius: '16px', px: 3.5, flexShrink: 0};
 
 /** The step after comparing: the request for the chosen plan. PayPal is not connected yet, so nothing is paid here. */
-function PaymentSection({plan, period, usage, organization, isMainOwner}: PaymentSectionProps): React.JSX.Element {
+function PaymentSection({plan, period, usage, organization}: PaymentSectionProps): React.JSX.Element {
     const {palette} = useTheme();
     const [isDialogOpen, setDialogOpen] = useState(false);
     const isStoredPeriod = getBillingPeriod(organization) === period;
@@ -38,7 +37,7 @@ function PaymentSection({plan, period, usage, organization, isMainOwner}: Paymen
             return <Button variant='contained' component={Link} to='/support/message' state={{plan: plan.id, period}} sx={mainButtonSx}>Write to us</Button>;
         }
 
-        return isMainOwner ? <Button variant='contained' onClick={() => setDialogOpen(true)} sx={mainButtonSx}>Request {plan.name}</Button> : null;
+        return <Button variant='contained' onClick={() => setDialogOpen(true)} sx={mainButtonSx}>Request {plan.name}</Button>;
     }
 
     return (
@@ -63,10 +62,6 @@ function PaymentSection({plan, period, usage, organization, isMainOwner}: Paymen
                 </Stack>
 
                 <PlanLimitWarning plan={plan} usage={usage} />
-
-                {organization && !isMainOwner && (
-                    <AppBanner severity='info'>Only the owner who registered your organization can request a plan.</AppBanner>
-                )}
 
                 <Stack direction={{xs: 'column', sm: 'row'}} spacing={1.5} sx={{alignItems: {sm: 'center'}, justifyContent: 'space-between'}}>
                     <Stack direction='row' spacing={2} sx={{alignItems: 'center'}}>

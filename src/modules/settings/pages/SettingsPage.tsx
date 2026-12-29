@@ -39,9 +39,9 @@ import SettingsCard from '@modules/settings/components/SettingsCard';
  * Settings hub — renders the catalogue of settings destinations.
  *
  * Account, Security and General are UNGATED, because every operator manages
- * their own profile; Pricing shows for the owner. The remaining seven categories
- * stay commented out in the catalogue constant (kept verbatim so Tier 2
- * re-enables them with a single uncomment).
+ * their own profile. The remaining seven categories stay commented out in the
+ * catalogue constant (kept verbatim so Tier 2 re-enables them with a single
+ * uncomment).
  */
 function SettingsPage(): React.JSX.Element {
     const navigate = useNavigate();

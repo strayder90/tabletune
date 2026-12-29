@@ -6,7 +6,7 @@ import {ThemeProvider} from '@utils/mui';
 import BillingPage from '@modules/settings/pages/BillingPage';
 import type {Organization} from '@/types/firestore';
 
-const mocks = vi.hoisted(() => ({useOrganization: vi.fn(), useOwnedOrganization: vi.fn(), requestPlan: vi.fn(), refetch: vi.fn()}));
+const mocks = vi.hoisted(() => ({useOrganization: vi.fn(), requestPlan: vi.fn(), refetch: vi.fn()}));
 
 vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'owner-1'})}));
 vi.mock('@/hooks/users.hooks', () => ({
@@ -15,7 +15,6 @@ vi.mock('@/hooks/users.hooks', () => ({
 }));
 vi.mock('@/hooks/organizations.hooks', () => ({
     useOrganization: mocks.useOrganization,
-    useOwnedOrganization: mocks.useOwnedOrganization,
     useRequestPlan: () => ({mutate: mocks.requestPlan, isPending: false, error: null, reset: vi.fn()}),
 }));
 vi.mock('@/hooks/useActiveVenue', () => ({
@@ -28,19 +27,17 @@ vi.mock('@modules/dashboard/components/MobileBottomNav', () => ({default: () => 
 
 const renderPage = () => render(<ThemeProvider><MemoryRouter><BillingPage /></MemoryRouter></ThemeProvider>);
 
-/** Puts the organization of the main owner, or of a second one, in this state. */
-function given(changes: Partial<Organization>, {isMainOwner = true} = {}) {
+/** Puts the organization in this state. */
+function given(changes: Partial<Organization>) {
     const organization = {id: 'org-1', name: 'Retro Group', status: 'trial', trialDays: 30, trialStartedAt: new Date().toISOString(), createdAt: new Date().toISOString(),
         pausedAt: null, plan: null, requestedPlan: null, planRequestedAt: null, ...changes};
 
     mocks.useOrganization.mockReturnValue({data: organization, isLoading: false, isError: false, refetch: mocks.refetch});
-    mocks.useOwnedOrganization.mockReturnValue(isMainOwner ? organization : undefined);
 }
 
 describe('BillingPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mocks.useOwnedOrganization.mockReturnValue(undefined);
         mocks.useOrganization.mockReturnValue({data: null, isLoading: false, isError: false, refetch: mocks.refetch});
     });
 
@@ -121,15 +118,6 @@ describe('BillingPage', () => {
         renderPage();
         expect(screen.queryByText('€529 per year')).not.toBeInTheDocument();
         expect(screen.getByText(/^€1,499 per year\. Sent on/)).toBeInTheDocument();
-    });
-
-    // The rules accept a request only from the main owner.
-    test('tells a second owner who can request a plan', () => {
-        given({}, {isMainOwner: false});
-        renderPage();
-
-        expect(screen.getByText(/Only the owner who registered/)).toBeInTheDocument();
-        expect(screen.queryByRole('button', {name: /^Request/})).not.toBeInTheDocument();
     });
 
     test('leads an organization without a record to the support form, with the chosen plan', () => {

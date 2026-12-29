@@ -1,9 +1,7 @@
-import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
 import GppGoodOutlined from '@mui/icons-material/GppGoodOutlined';
 import LanguageOutlined from '@mui/icons-material/LanguageOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 import PersonOutlineOutlined from '@mui/icons-material/PersonOutlineOutlined';
-import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import SellOutlined from '@mui/icons-material/SellOutlined';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 
@@ -13,9 +11,8 @@ import type {SettingsCategory} from '@modules/settings/types';
  * The settings catalogue — ONE source of truth for the hub's DOM order and copy.
  *
  * Account, Security and General are UNGATED (every operator manages their own
- * profile). Pricing is for the owner, who pays. The remaining seven categories
- * are commented out below, verbatim and in their original order, so Tier 2 can
- * re-enable them with a single uncomment.
+ * profile). The remaining seven categories are commented out below, verbatim
+ * and in their original order, so Tier 2 can re-enable them with a single uncomment.
  *
  * `gate` semantics are fail-closed via `isSettingsGateSatisfied`; an absent gate
  * means "visible to every operator who can open the dashboard".
@@ -66,18 +63,6 @@ export const SETTINGS_CATEGORIES: readonly SettingsCategory[] = [
         icon: SettingsOutlined,
         accentToken: 'purple',
         to: '/admin/settings/general',
-    },
-    {
-        id: 'pricing',
-        title: 'Pricing',
-        description: 'Compare plans, subscribe and see what you use now.',
-        meta: 'Plan, payment, usage',
-        metaIcon: ReceiptLongOutlined,
-        icon: CreditCardOutlined,
-        accentToken: 'green',
-        to: '/admin/settings/pricing',
-        // Route parity: only an owner passes both, because nobody else has this level.
-        gate: {kind: 'any', gates: [{capability: 'roles.manage', roles: ['venue_owner']}]},
     },
 
     // ── Tier 2 — commented out (D4) so they can be re-enabled later. Each entry

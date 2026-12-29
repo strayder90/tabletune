@@ -1,4 +1,4 @@
-import {expect, signIn, signInMember, submitLogin, test} from './restaurant';
+import {expect, openMenu, signIn, signInMember, submitLogin, test} from './restaurant';
 
 const NEW_PASSWORD = 'another-long-one-2';
 
@@ -57,11 +57,14 @@ test('preferences are still there after a reload', async ({page, restaurant}) =>
     await expect(page.getByRole('combobox', {name: 'Currency'})).toHaveText(/^USD/);
 });
 
-test('legacy billing links open pricing on the own plan, and it warns when the chosen plan is too small', async ({page, restaurant}) => {
+test('the owner opens pricing from the menu or an old link, and it warns when the chosen plan is too small', async ({page, restaurant}) => {
     await restaurant.addVenue('Second bistro');
     await signIn(page, restaurant);
+    await openMenu(page);
+    await page.getByRole('button', {name: 'Pricing'}).click();
+    await expect(page.getByRole('heading', {name: 'Pricing', exact: true})).toBeVisible();
     await page.goto('/admin/settings/billing');
-    await expect(page).toHaveURL(/\/admin\/settings\/pricing$/);
+    await expect(page).toHaveURL(/:\d+\/pricing$/);
     const payment = page.getByRole('region', {name: 'Payment'});
 
     await expect(payment).toContainText('Your plan');

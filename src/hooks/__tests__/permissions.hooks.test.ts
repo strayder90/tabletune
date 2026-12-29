@@ -303,6 +303,17 @@ describe('usePermissionGate', () => {
         expect(currentGate(renderGate().result).isBypass).toBe(true);
     });
 
+    test.each([
+        ['the owner who registered the organization', {role: 'venue_owner', id: 'user-1', organizationId: 'user-1'}, true],
+        ['a second owner', {role: 'venue_owner', id: 'user-1', organizationId: 'owner-1'}, false],
+        ['a manager with every permission', {role: 'manager', id: 'user-1', organizationId: 'owner-1'}, false],
+    ] as const)('knows whether %s is the main owner', (_who, profile, expected) => {
+        signIn(profile);
+        mockUseRole.mockReturnValue(roleQueryState(makeRole()));
+
+        expect(currentGate(renderGate().result).isMainOwner).toBe(expected);
+    });
+
     // ── isReady settle matrix ──
 
     test('is not ready while auth has not initialized', () => {

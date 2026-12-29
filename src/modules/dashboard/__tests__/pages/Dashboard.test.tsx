@@ -293,7 +293,7 @@ describe('Dashboard', () => {
             renderDashboard();
 
             expect(screen.getByText(title)).toBeInTheDocument();
-            expect(screen.getByRole('link', {name: 'See plans'})).toHaveAttribute('href', '/admin/settings/pricing');
+            expect(screen.getByRole('link', {name: 'See plans'})).toHaveAttribute('href', '/pricing');
         });
 
         test('stops asking once the owner has requested a plan', () => {

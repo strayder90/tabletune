@@ -13,7 +13,7 @@ interface OrganizationLockGuardProps {
 }
 
 /** What the main owner can still open. Nothing here writes what the rules refuse. */
-const OWNER_PATHS = ['/admin/settings/pricing', '/admin/settings/billing', '/admin/settings/account', '/support', '/support/message'];
+const OWNER_PATHS = ['/pricing', '/admin/settings/pricing', '/admin/settings/billing', '/admin/settings/account', '/support', '/support/message'];
 
 /** Stops a whole organization after its free trial and during a pause. It opens again by itself, without a new login. */
 function OrganizationLockGuard({ownerPage}: OrganizationLockGuardProps) {

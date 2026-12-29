@@ -42,7 +42,9 @@ across mobile and desktop.
 │  ▾ Analytics / Reports       │
 │  • Analytics & Reports       │
 ├──────────────────────────────┤
-│  Contact Support           › │  ← opens a page, no accordion
+│  Pricing                   › │  ← only the main owner
+├──────────────────────────────┤
+│  Contact Support           › │  ← both open a page, no accordion
 ├──────────────────────────────┤
 │  Free trial: 24 days left    │  ← only the owner, only in a trial
 │  [EN]            [Log Out]   │  ← fixed footer
@@ -70,7 +72,7 @@ across mobile and desktop.
 
 - **Staff / Users** → `/admin/staff` — Create staff users, manage roles (Manager, Hostess, Staff)
 - **Roles & Permissions** → `/admin/roles` — Role-based access control, UI restrictions
-- **Settings** → `/admin/settings` — Settings hub: account, security, general and, for the owner, pricing (**ungated entry** so it is visible to every role)
+- **Settings** → `/admin/settings` — Settings hub: account, security and general (**ungated entry** so it is visible to every role)
 
 ### 4. Analytics / Reports
 
@@ -81,10 +83,13 @@ across mobile and desktop.
 - **Mobile:** there is still no fifth `MobileBottomNav` tab; `/analytics` uses the standard four-section bottom bar
   (Overview / Events / Reservations / Menu) on mobile. Reach this page through Menu → drawer → Analytics & Reports.
 
-### Contact Support
+### Pricing and Contact Support
 
-A single entry under the sections that opens [`/support`](support.md) directly. It has no accordion and no gate, so every
-role sees it.
+Two single rows under the sections (`DrawerPageLink`). One click opens the page, there is no accordion.
+
+- **Pricing** opens [`/pricing`](settings-billing.md). Only the main owner, who registered the organization, sees it. A second
+  owner, managers, hostesses, staff and custom roles don't.
+- **Contact Support** opens [`/support`](support.md). It has no gate, so every role sees it.
 
 ## Permissions (Phase 2 RBAC)
 
@@ -106,6 +111,7 @@ after it opens.
 | Roles & Permissions  | `roles.manage` capability                                       |
 | Settings             | **no gate** — the hub is visible to every role; per-card destinations are gated on the page |
 | Analytics & Reports  | `analytics.view` capability — the same gate as the `/analytics` route   |
+| Pricing              | `isMainOwner` — the same as the `/pricing` route |
 | Contact Support      | **no gate** — everybody may ask for help |
 
 - `crudReadGate(resource)` (in `src/modules/dashboard/utils/navGating.ts`) is the shorthand for a READ gate; every gated

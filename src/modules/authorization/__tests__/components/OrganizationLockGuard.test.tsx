@@ -134,7 +134,7 @@ describe('OrganizationLockGuard', () => {
         expect(screen.queryByText('The app')).not.toBeInTheDocument();
     });
 
-    test.each(['/admin/settings/pricing', '/admin/settings/account', '/support', '/support/message'])('still opens %s for the main owner', async (path) => {
+    test.each(['/pricing', '/admin/settings/pricing', '/admin/settings/account', '/support', '/support/message'])('still opens %s for the main owner', async (path) => {
         mocks.getOrganization.mockResolvedValue(over);
         open(path);
 
