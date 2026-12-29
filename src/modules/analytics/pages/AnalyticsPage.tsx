@@ -157,7 +157,7 @@ function AnalyticsPage(): React.JSX.Element {
                                     Filters{!isDefaultFilters ? ' •' : ''}
                                 </Typography>
                                 <Typography variant='caption' sx={{color: 'text.secondary', display: 'block'}} noWrap>
-                                    {'Customize your analytics view'}
+                                    Customize your analytics view
                                 </Typography>
                             </Box>
                         </Button>

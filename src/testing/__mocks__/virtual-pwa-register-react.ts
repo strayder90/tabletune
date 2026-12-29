@@ -6,7 +6,7 @@
 import React, {useState} from 'react';
 
 export interface RegisterSWOptions {
-    onRegistered?: (registration: ServiceWorkerRegistration | undefined) => void;
+    onRegisteredSW?: (scriptUrl: string, registration: ServiceWorkerRegistration | undefined) => void;
     onRegisterError?: (error: unknown) => void;
 }
 
@@ -19,8 +19,8 @@ export function useRegisterSW(options?: RegisterSWOptions): {
     const [offlineReady] = useState(false);
 
     // Fire lifecycle callbacks so the hook's logic works
-    if (options?.onRegistered) {
-        options.onRegistered(undefined);
+    if (options?.onRegisteredSW) {
+        options.onRegisteredSW('/sw.js', undefined);
     }
 
     const updateServiceWorker = (): Promise<void> => Promise.resolve();

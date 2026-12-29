@@ -1,4 +1,4 @@
-import React, {act} from 'react';
+import {act} from 'react';
 import {describe, expect, test, vi, beforeEach, afterAll, beforeAll} from 'vitest';
 import {render, screen, fireEvent, within} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';

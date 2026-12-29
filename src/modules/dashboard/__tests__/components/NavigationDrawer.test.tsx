@@ -447,7 +447,7 @@ describe('NavigationDrawer', () => {
         const smPaddingValues: string[] = [];
 
         for (const sheet of Array.from(document.styleSheets)) {
-            let cssRules: CSSRule[] = [];
+            let cssRules: CSSRule[];
 
             try {
                 cssRules = Array.from(sheet.cssRules);

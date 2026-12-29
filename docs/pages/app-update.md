@@ -89,6 +89,6 @@ Returns:
 
 ## Future Plans
 
-- Add periodic SW update checking via `r?.update()` in `onRegistered` callback (already wired)
+- Add periodic SW update checking via `r?.update()` in `onRegisteredSW` callback (already wired)
 - Consider showing a progress indicator during the update activation
 - Possibly persist "Later" preference in Redux to reduce notification fatigue (not currently needed for MVP)

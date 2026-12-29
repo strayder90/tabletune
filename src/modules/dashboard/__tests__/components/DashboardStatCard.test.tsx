@@ -1,4 +1,3 @@
-import React from 'react';
 import {describe, expect, test} from 'vitest';
 import {render, screen} from '@testing-library/react';
 import {Stack} from '@mui/material';
@@ -45,7 +44,7 @@ function getBaseRuleStyle(element: HTMLElement, property: string): string | null
     const className = element.className.split(' ').pop();
 
     for (const sheet of Array.from(document.styleSheets)) {
-        let cssRules: CSSRule[] = [];
+        let cssRules: CSSRule[];
 
         try {
             cssRules = Array.from(sheet.cssRules);
@@ -82,7 +81,7 @@ function getMediaRuleStyle(element: HTMLElement, property: string, minWidthPx: n
     const className = element.className.split(' ').pop();
 
     for (const sheet of Array.from(document.styleSheets)) {
-        let cssRules: CSSRule[] = [];
+        let cssRules: CSSRule[];
 
         try {
             cssRules = Array.from(sheet.cssRules);
@@ -113,7 +112,7 @@ function getMediaRuleStyle(element: HTMLElement, property: string, minWidthPx: n
 
     // Fallback: static (non-responsive) properties live in the element's base rule
     for (const sheet of Array.from(document.styleSheets)) {
-        let cssRules: CSSRule[] = [];
+        let cssRules: CSSRule[];
 
         try {
             cssRules = Array.from(sheet.cssRules);
@@ -143,7 +142,7 @@ function getMediaRuleStyle(element: HTMLElement, property: string, minWidthPx: n
  */
 function getNestedRuleStyle(rootClass: string, selectorFragment: string, property: string): string | null {
     for (const sheet of Array.from(document.styleSheets)) {
-        let cssRules: CSSRule[] = [];
+        let cssRules: CSSRule[];
 
         try {
             cssRules = Array.from(sheet.cssRules);

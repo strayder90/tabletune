@@ -24,7 +24,7 @@ interface FloorPreviewHeaderProps {
 function FloorPreviewHeader({isWide, search, floorSwitch, onOpenFloor}: FloorPreviewHeaderProps) {
     const title = (
         <Typography variant='subtitle1' noWrap sx={{color: 'text.primary', fontWeight: 600, minWidth: 0, flex: isWide ? 'none' : 1}}>
-            {'FLOOR PREVIEW'}
+            FLOOR PREVIEW
         </Typography>
     );
 
@@ -41,7 +41,7 @@ function FloorPreviewHeader({isWide, search, floorSwitch, onOpenFloor}: FloorPre
                         onClick={onOpenFloor}
                         sx={{...openButtonSx, minHeight: 44, px: 2.5, flexShrink: 0, whiteSpace: 'nowrap', fontWeight: 600, borderRadius: 1.5, textTransform: 'none'}}
                     >
-                        {'Open Floor Map'}
+                        Open Floor Map
                     </Button>
                 )}
             </Stack>

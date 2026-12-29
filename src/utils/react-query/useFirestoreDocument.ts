@@ -1,6 +1,6 @@
 import {useQuery} from '@tanstack/react-query';
 import {doc} from 'firebase/firestore';
-import type {DocumentReference, DocumentData} from 'firebase/firestore';
+import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {getDoc} from '@/services/timedReads';
@@ -20,7 +20,7 @@ import {getDoc} from '@/services/timedReads';
  * @param venueId - The Firestore document ID
  */
 export function useVenue(venueId: string) {
-    const venueRef: DocumentReference<DocumentData> = doc(db, 'venues', venueId);
+    const venueRef: DocumentReference = doc(db, 'venues', venueId);
 
     return useQuery({
         queryKey: ['venues', venueId],

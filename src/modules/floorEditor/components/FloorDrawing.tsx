@@ -202,7 +202,7 @@ function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, hi
                     }}
                 >
                     {showLabels && <Typography variant='body2' sx={{color: ({palette}) => palette.mode === 'light' ? palette.getContrastText(floorMap.backgroundColor || palette.background.paper) : palette.text.disabled}}>
-                        {'No tables on this floor map'}
+                        No tables on this floor map
                     </Typography>}
                 </Box>
             ) : (

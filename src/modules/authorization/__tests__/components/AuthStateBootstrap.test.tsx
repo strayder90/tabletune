@@ -1,4 +1,3 @@
-import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render as renderPlain} from '@testing-library/react';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';

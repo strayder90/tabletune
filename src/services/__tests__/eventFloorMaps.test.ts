@@ -307,8 +307,6 @@ describe('eventFloorMaps service', () => {
             const timestampToken = Symbol('server-timestamp');
             const eventDocRef = {id: 'new-event-id', kind: 'event-ref'};
             const snapshotDocRef = {id: 'new-snapshot-id', kind: 'snapshot-ref'};
-            const tableDocRef1 = {id: 'table-1', kind: 'table-ref'};
-            const tableDocRef2 = {id: 'table-2', kind: 'table-ref'};
             const batch: MockedBatch = {
                 set: vi.fn(),
                 update: vi.fn(),

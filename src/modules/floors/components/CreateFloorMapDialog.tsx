@@ -6,6 +6,7 @@ import MapOutlined from '@mui/icons-material/MapOutlined';
 import PaletteOutlined from '@mui/icons-material/PaletteOutlined';
 import SwapHorizOutlined from '@mui/icons-material/SwapHorizOutlined';
 import SwapVertOutlined from '@mui/icons-material/SwapVertOutlined';
+import {z} from 'zod';
 
 import EntityFormActions from '@modules/app/components/EntityFormActions';
 import FloorCountField from '@modules/app/components/FloorCountField';
@@ -131,7 +132,7 @@ function CreateFloorMapDialog({
 
     function handleSubmit(): void {
         if (!result.success) {
-            const flattened = result.error.flatten().fieldErrors;
+            const flattened = z.flattenError(result.error).fieldErrors;
             const errors: Record<string, string> = {};
 
             for (const [field, messages] of Object.entries(flattened)) {

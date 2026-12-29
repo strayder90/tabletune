@@ -95,13 +95,12 @@ function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpd
                 <ZoneLibrary zones={zones} tables={zoneTables} selectedId={selectedZoneId} query={query}
                     canEdit={canUpdateFloor} onCreate={onCreateZone} onSelect={onSelectZone} onVisibility={onZoneVisibility}/>
             </Section>}
-        {!query && <>
+        {!query &&
             <Section title='Tools' icon={<NearMeOutlined fontSize='small'/>}>
                 <CanvasToolsPanel mode={toolMode} count={selectedToolCount} onMode={onToolMode} onLayout={onLayoutAction}
                     onLock={onLockSelection} canLock={canLockSelection} onClearMeasure={onClearMeasure}
                     measured={measureActive} snap={snap} onSnap={onSnapChange}/>
-            </Section>
-        </>}
+            </Section>}
     </Box>;
 }
 

@@ -13,12 +13,12 @@ export const FILE_FORMAT = 'tabletune-floor-plan';
 export const FILE_VERSION = 2;
 export const MAX_FILE_BYTES = 1024 * 1024;
 
-const dimension = z.number().finite().int().min(1).max(100000);
-const coordinate = z.number().finite().min(-100000).max(100000).nullable();
+const dimension = z.number().int().min(1).max(100000);
+const coordinate = z.number().min(-100000).max(100000).nullable();
 const elementGeometry = {
     x: coordinate.unwrap(), y: coordinate.unwrap(),
     width: dimension, height: dimension,
-    rotation: z.number().finite().min(-360).max(360),
+    rotation: z.number().min(-360).max(360),
     locked: z.boolean(),
 };
 export const tableSchema = z.object({
@@ -28,7 +28,7 @@ export const tableSchema = z.object({
     capacity: z.number().int().min(1).max(100),
     positionX: coordinate, positionY: coordinate,
     width: dimension.nullable(), height: dimension.nullable(), diameter: dimension.nullable().optional(),
-    rotation: z.number().finite().min(-360).max(360).nullable(),
+    rotation: z.number().min(-360).max(360).nullable(),
 }).strict();
 
 export const structureSchema = z.object({
@@ -48,14 +48,14 @@ export const decorSchema = z.object({
     style: z.object({
         fill: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
         stroke: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
-        strokeWidth: z.number().finite().min(0).max(30).optional(),
-        opacity: z.number().finite().min(0).max(1).optional(),
-        cornerRadius: z.number().finite().min(0).max(1000).optional(),
-        fontSize: z.number().finite().min(6).max(300).optional(),
+        strokeWidth: z.number().min(0).max(30).optional(),
+        opacity: z.number().min(0).max(1).optional(),
+        cornerRadius: z.number().min(0).max(1000).optional(),
+        fontSize: z.number().min(6).max(300).optional(),
         fontWeight: z.union([z.literal(400), z.literal(500), z.literal(600), z.literal(700)]).optional(),
         textAlign: z.enum(['left', 'center', 'right']).optional(),
     }).strict().optional(),
-    points: z.array(z.number().finite().min(0).max(100)).min(6).max(24).refine((points) => points.length % 2 === 0).optional(),
+    points: z.array(z.number().min(0).max(100)).min(6).max(24).refine((points) => points.length % 2 === 0).optional(),
     zone: z.object({tableIds: z.array(z.string().min(1).max(100)).max(200),
         color: z.string().regex(/^#[0-9a-fA-F]{6}$/), visible: z.boolean(),
         labelPosition: z.enum(['top-left', 'top-center', 'top-right', 'center']).optional(),

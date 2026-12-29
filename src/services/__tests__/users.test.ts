@@ -9,7 +9,7 @@ import {
     deleteUser,
 } from '@/services/users';
 import {FirestoreServiceError} from '@/services/errors';
-import type {MockedFirestoreModule, MockedFirebaseInstance, MockedTransaction} from '@/services/__tests__/types';
+import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
 import type {UserRole} from '@/types/firestore';
 
 const firestoreModuleMocks: MockedFirestoreModule = vi.hoisted(

@@ -4,7 +4,6 @@ import {render, screen, fireEvent} from '@testing-library/react';
 import {ThemeProvider} from '@utils/mui';
 import StaffDetailsModal from '@modules/staff/components/StaffDetailsModal';
 import type {StaffMember} from '@modules/staff/types';
-import React from 'react';
 
 const mockStaff: StaffMember = {
     id: 'staff-1',

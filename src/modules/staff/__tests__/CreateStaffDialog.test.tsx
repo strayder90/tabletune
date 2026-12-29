@@ -1,4 +1,3 @@
-import React from 'react';
 import {describe, expect, test, vi, afterEach} from 'vitest';
 
 import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
@@ -241,7 +240,7 @@ describe('CreateStaffDialog', () => {
             <ThemeProvider>
                 <CreateStaffDialog
                     {...defaultProps}
-                    open={true}
+                    open
                     staff={{...editStaff}}
                     onDelete={vi.fn()}
                     onSubmit={onSubmit}
@@ -314,7 +313,7 @@ describe('CreateStaffDialog', () => {
         // Reopen with the same staff — snapshot re-captured, pristine again
         view.rerender(
             <ThemeProvider>
-                <CreateStaffDialog {...defaultProps} open={true} staff={editStaff} onDelete={vi.fn()} />
+                <CreateStaffDialog {...defaultProps} open staff={editStaff} onDelete={vi.fn()} />
             </ThemeProvider>
         );
 
@@ -335,7 +334,7 @@ describe('CreateStaffDialog', () => {
         // Reopen in ADD mode — snapshot cleared, create presence gate active
         view.rerender(
             <ThemeProvider>
-                <CreateStaffDialog {...defaultProps} open={true} staff={undefined} />
+                <CreateStaffDialog {...defaultProps} open staff={undefined} />
             </ThemeProvider>
         );
 
@@ -956,7 +955,7 @@ describe('CreateStaffDialog', () => {
         // Re-open in ADD mode (staff undefined) — must reset to create mode
         view.rerender(
             <ThemeProvider>
-                <CreateStaffDialog {...defaultProps} open={true} staff={undefined} />
+                <CreateStaffDialog {...defaultProps} open staff={undefined} />
             </ThemeProvider>
         );
 
@@ -1094,7 +1093,7 @@ describe('CreateStaffDialog', () => {
                 <ThemeProvider>
                     <CreateStaffDialog
                         {...defaultProps}
-                        open={true}
+                        open
                         staff={{...editStaff, phoneNumber: '+1 (555) 111-1111'}}
                         onDelete={vi.fn()}
                     />

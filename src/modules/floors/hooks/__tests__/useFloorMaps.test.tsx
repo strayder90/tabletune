@@ -577,7 +577,7 @@ describe('useFloorMaps', () => {
             venuesResolved: false,
         }));
 
-        const {result} = renderHook(() => useFloorMaps(), {wrapper: createWrapper()});
+        renderHook(() => useFloorMaps(), {wrapper: createWrapper()});
 
         // The org is `undefined` — which is what makes the real hook's
         // `enabled: !!venueId && !!organizationId` disable itself — and crucially

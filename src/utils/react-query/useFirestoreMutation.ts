@@ -17,7 +17,7 @@ import {db} from '@/firebase/firebase';
  */
 export function useUpdateVenueProfile(venueId: string) {
     const queryClient = useQueryClient();
-    const venueRef: DocumentReference<DocumentData> = doc(db, 'venues', venueId);
+    const venueRef: DocumentReference = doc(db, 'venues', venueId);
 
     return useMutation<void, FirestoreError, WithFieldValue<DocumentData>>({
         mutationFn: (data) => setDoc(venueRef, data, {merge: true}),

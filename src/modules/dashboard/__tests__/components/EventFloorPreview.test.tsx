@@ -78,7 +78,7 @@ function getRuleStyle(element: HTMLElement, property: string): string | null {
     const className = element.className.split(' ').pop();
 
     for (const sheet of Array.from(document.styleSheets)) {
-        let cssRules: CSSRule[] = [];
+        let cssRules: CSSRule[];
 
         try {
             cssRules = Array.from(sheet.cssRules);

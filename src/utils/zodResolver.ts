@@ -18,7 +18,7 @@ export function zodResolver<TFieldValues extends FieldValues>(
         const parsed = schema.safeParse(values);
 
         if (parsed.success) {
-            return {values: parsed.data as TFieldValues, errors: {} as Record<string, never>};
+            return {values: parsed.data, errors: {} as Record<string, never>};
         }
 
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -1,11 +1,9 @@
-import React from 'react';
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {ThemeProvider} from '@utils/mui';
 import AnalyticsPage from '@modules/analytics/pages/AnalyticsPage';
 import type {AnalyticsPresetKey, AnalyticsVenueScope, AnalyticsViewModel} from '@modules/analytics/types';
-import type {MobileSection} from '@modules/dashboard/types';
 
 const page = vi.hoisted(() => ({
     useDrawer: vi.fn(),

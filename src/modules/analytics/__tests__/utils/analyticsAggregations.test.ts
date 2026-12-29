@@ -3,7 +3,7 @@ import {describe, expect, test} from 'vitest';
 
 import {buildAnalyticsViewModel} from '@modules/analytics/utils/analyticsAggregations';
 import type {AnalyticsDateRange, AnalyticsSource} from '@modules/analytics/types';
-import type {AppUser, Event, Reservation, ReservationStatus} from '@/types/firestore';
+import type {AppUser, Event, Reservation} from '@/types/firestore';
 
 const range: AnalyticsDateRange = {start: '2026-11-16', end: '2026-11-18', dayCount: 3};
 

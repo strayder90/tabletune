@@ -1,6 +1,6 @@
 import {useQuery} from '@tanstack/react-query';
 import {collection, query, where} from 'firebase/firestore';
-import type {CollectionReference, DocumentData, Query} from 'firebase/firestore';
+import type {CollectionReference, Query} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {getDocs} from '@/services/timedReads';
@@ -18,9 +18,9 @@ import {getDocs} from '@/services/timedReads';
  * @param activeOnly - Filter by active status
  */
 export function useActiveVenues(activeOnly: boolean = true) {
-    const venuesRef: CollectionReference<DocumentData> = collection(db, 'venues');
+    const venuesRef: CollectionReference = collection(db, 'venues');
 
-    const venuesQuery: Query<DocumentData> = activeOnly
+    const venuesQuery: Query = activeOnly
         ? query(venuesRef, where('active', '==', true))
         : venuesRef;
 

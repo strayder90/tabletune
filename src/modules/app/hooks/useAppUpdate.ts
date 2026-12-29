@@ -13,7 +13,7 @@ export function useAppUpdate(): UseAppUpdateResult {
         needRefresh: [needRefresh, setNeedRefresh],
         updateServiceWorker: swUpdate,
     } = useRegisterSW({
-        onRegistered(registration: ServiceWorkerRegistration | undefined) {
+        onRegisteredSW(_scriptUrl: string, registration: ServiceWorkerRegistration | undefined) {
             // Trigger an immediate check on mount
             registration?.update();
         },

@@ -7,9 +7,7 @@ import type {
     ContainerSize,
     KonvaDragEvent,
     KonvaWheelEvent,
-    PanBoundsConfig,
-    TransformState as TransformStateType,
-    UseCanvasZoomReturn,
+    PanBoundsConfig, UseCanvasZoomReturn,
 } from '@modules/floorEditor/types';
 import {
     MIN_ZOOM,
@@ -159,7 +157,7 @@ export function useCanvasZoom(
     // Persist the new center in both React and the gesture ref. A render-only
     // adjustment disappears on the next render and makes the first wheel zoom jump.
     useLayoutEffect(() => {
-        if (!containerSize || !containerSize.width || !containerSize.height) return;
+        if (!containerSize?.width || !containerSize.height) return;
         const prev = prevContainerSizeRef.current;
         prevContainerSizeRef.current = containerSize;
 
@@ -386,7 +384,7 @@ export function useCanvasZoom(
         setZoom,
         relativeZoom,
         updatePanBy,
-        transformRef: transformRef as React.MutableRefObject<TransformStateType>,
+        transformRef,
         commitTransform,
     };
 }

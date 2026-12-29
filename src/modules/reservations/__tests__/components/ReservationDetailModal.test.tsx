@@ -1,4 +1,3 @@
-import React from 'react';
 import {afterEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 import {BrowserRouter} from 'react-router-dom';
@@ -279,7 +278,7 @@ describe('ReservationDetailModal', () => {
                 <BrowserRouter>
                     <ThemeProvider>
                         <ReservationDetailModal
-                            open={true}
+                            open
                             reservation={mockReservation}
                             onClose={vi.fn()}
                             floorMapId='fm-1'
@@ -469,10 +468,10 @@ describe('ReservationDetailModal', () => {
             <BrowserRouter>
                 <ThemeProvider>
                     <ReservationDetailModal
-                        open={true}
+                        open
                         reservation={mockReservation}
                         onClose={vi.fn()}
-                        floorMapId={'fm-1'}
+                        floorMapId='fm-1'
                     />
                 </ThemeProvider>
             </BrowserRouter>
@@ -595,7 +594,7 @@ function getMediaRuleDisplay(element: HTMLElement, minWidthPx: number): string |
     const className = element.className.split(' ').pop();
 
     for (const sheet of Array.from(document.styleSheets)) {
-        let cssRules: CSSRule[] = [];
+        let cssRules: CSSRule[];
 
         try {
             cssRules = Array.from(sheet.cssRules);
@@ -636,7 +635,7 @@ function getMediaRule(element: HTMLElement, minWidthPx: number | null, property:
     const className = element.className.split(' ').pop();
 
     for (const sheet of Array.from(document.styleSheets)) {
-        let cssRules: CSSRule[] = [];
+        let cssRules: CSSRule[];
 
         try {
             cssRules = Array.from(sheet.cssRules);

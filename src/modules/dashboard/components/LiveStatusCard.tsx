@@ -93,7 +93,7 @@ function LiveStatusCard({rows}: LiveStatusCardProps): React.JSX.Element {
                     variant='subtitle1'
                     sx={{color: 'text.primary', fontWeight: 600, letterSpacing: '0.5px'}}
                 >
-                    {'LIVE STATUS'}
+                    LIVE STATUS
                 </Typography>
             </Stack>
 

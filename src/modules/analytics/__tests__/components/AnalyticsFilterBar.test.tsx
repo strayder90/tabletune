@@ -1,4 +1,3 @@
-import React from 'react';
 import {fireEvent, render, screen, within} from '@testing-library/react';
 import {afterEach, describe, expect, test, vi} from 'vitest';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';

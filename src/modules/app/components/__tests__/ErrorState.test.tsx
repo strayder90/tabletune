@@ -1,4 +1,3 @@
-import React from 'react';
 import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import ErrorState from '@modules/app/components/ErrorState';

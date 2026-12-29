@@ -130,7 +130,7 @@ function FloorMapNotice(): React.JSX.Element {
         >
             <MapOutlined sx={{fontSize: 24, color: 'text.disabled', opacity: 0.4}}/>
             <Typography variant='body2' sx={{color: 'text.disabled'}}>
-                {'Floor map not available'}
+                Floor map not available
             </Typography>
         </Box>
     );

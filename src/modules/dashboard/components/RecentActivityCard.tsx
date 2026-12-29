@@ -31,10 +31,10 @@ function RecentActivityCard({activityItems}: RecentActivityCardProps): React.JSX
         >
             <Stack spacing={0.25} sx={{alignItems: 'center'}}>
                 <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 600, letterSpacing: '0.5px'}}>
-                    {'RECENT ACTIVITY'}
+                    RECENT ACTIVITY
                 </Typography>
                 <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                    {'Latest updates from today'}
+                    Latest updates from today
                 </Typography>
             </Stack>
 
@@ -62,7 +62,7 @@ function RecentActivityCard({activityItems}: RecentActivityCardProps): React.JSX
                 </>
             ) : (
                 <Typography variant='body2' sx={{color: 'text.disabled', textAlign: 'center', py: 3}}>
-                    {'No recent activity'}
+                    No recent activity
                 </Typography>
             )}
         </Paper>

@@ -46,15 +46,15 @@ const tableLayerHandlerMocks = vi.hoisted(() => ({
 // Mock react-konva with component mocks that render props as data attributes
 vi.mock('react-konva', () => ({
     Group: ({children}: {children?: React.ReactNode}) => React.createElement(React.Fragment, null, children),
-    Stage: ({children, ...props}: {children?: React.ReactNode; [key: string]: unknown}) => {
+    Stage: ({children, ...props}: React.PropsWithChildren<Record<string, unknown>>) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
         const {ref: _ref, onTap, ...rest} = props;
         const tapHandler = onTap as ((e: React.SyntheticEvent) => void) | undefined;
 
-        return React.createElement('stage', Object.assign({'data-testid': 'konva-stage', onTouchEnd: tapHandler}, rest) as React.DOMAttributes<HTMLElement>, children);
+        return React.createElement('stage', {'data-testid': 'konva-stage', onTouchEnd: tapHandler, ...rest} as React.DOMAttributes<HTMLElement>, children);
     },
-    Layer: ({children, ...props}: {children?: React.ReactNode; [key: string]: unknown}) =>
-        React.createElement('layer', Object.assign({}, props) as React.DOMAttributes<HTMLElement>, children),
+    Layer: ({children, ...props}: React.PropsWithChildren<Record<string, unknown>>) =>
+        React.createElement('layer', props as React.DOMAttributes<HTMLElement>, children),
     Shape: (props: Record<string, unknown>) => React.createElement('shape', props as React.DOMAttributes<HTMLElement>),
     Rect: (props: Record<string, unknown>) => React.createElement('rect', props as React.DOMAttributes<HTMLElement>),
     useStrictMode: vi.fn(),
@@ -213,7 +213,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         expect(stage).toBeInTheDocument();
     });
@@ -238,7 +238,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         expect(stage).toHaveAttribute('draggable');
     });
@@ -263,7 +263,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         expect(stage).toHaveAttribute('width');
         expect(stage).toHaveAttribute('height');
@@ -289,7 +289,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         expect(stage).not.toBeInTheDocument();
     });
@@ -422,7 +422,7 @@ describe('FloorCanvas', () => {
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
-                previewMode={true}
+                previewMode
             />
         );
 
@@ -449,7 +449,7 @@ describe('FloorCanvas', () => {
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
-                tableClickable={true}
+                tableClickable
             />
         );
 
@@ -556,10 +556,9 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
-        const layers = stage?.querySelectorAll('layer');
+        const stage = screen.queryByTestId('konva-stage');
 
-        expect(layers?.length).toBe(2);
+        expect(stage?.children).toHaveLength(2);
     });
 
     test('renders grid and structure layers when floorMapId is not provided', () => {
@@ -582,10 +581,9 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
-        const layers = stage?.querySelectorAll('layer');
+        const stage = screen.queryByTestId('konva-stage');
 
-        expect(layers?.length).toBe(2);
+        expect(stage?.children).toHaveLength(2);
     });
 
     test('stage has onMouseMove handler when onMouseMove is provided', () => {
@@ -613,7 +611,7 @@ describe('FloorCanvas', () => {
         );
 
         // Stage renders with onMouseMove; verify no errors
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         expect(stage).toBeInTheDocument();
     });
@@ -728,11 +726,11 @@ describe('FloorCanvas', () => {
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
-                previewMode={true}
+                previewMode
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         // In preview mode, stage should still be draggable (left-click pan)
         expect(stage).toHaveAttribute('draggable', 'true');
@@ -762,7 +760,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         fireEvent.click(stage!);
 
@@ -790,7 +788,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         expect(() => {
             fireEvent.click(stage!);
@@ -821,7 +819,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         fireEvent.touchEnd(stage!);
 
@@ -850,7 +848,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         expect(stage).toBeInTheDocument();
     });
@@ -1084,7 +1082,7 @@ describe('FloorCanvas', () => {
                     scale={0.8}
                     position={{x: 100, y: 50}}
                     {...createZoomHandlers()}
-                    previewMode={true}
+                    previewMode
                 />
             );
 
@@ -1523,13 +1521,7 @@ describe('FloorCanvas', () => {
 
     test('pan end commits immediately without inertia rAF', () => {
         const origRaf = globalThis.requestAnimationFrame;
-        const rafCalls: Array<FrameRequestCallback> = [];
-        vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(
-            (_cb: FrameRequestCallback) => {
-                return 1;
-            }
-        );
-
+        const requestFrame = vi.spyOn(globalThis, 'requestAnimationFrame').mockReturnValue(1);
         const transformRef = {current: {x: 0, y: 0, scale: 1}};
         const commitTransform = vi.fn();
 
@@ -1562,7 +1554,7 @@ describe('FloorCanvas', () => {
             container.dispatchEvent(createTouchEvent('touchend', []));
 
             // No rAF should be called — pan ends immediately
-            expect(rafCalls.length).toBe(0);
+            expect(requestFrame).not.toHaveBeenCalled();
             expect(commitTransform).toHaveBeenCalled();
         } finally {
             globalThis.requestAnimationFrame = origRaf;

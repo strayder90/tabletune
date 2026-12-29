@@ -121,7 +121,7 @@ function PermissionGuard({
     // allow-list exists for the surfaces the rules authorize by ENUM, which are
     // capability-backed).
     const isAllowedByGate = hasAnyGate
-        ? any!.some((entry) => isPermissionExpressionSatisfied(entry, evaluation))
+        ? any.some((entry) => isPermissionExpressionSatisfied(entry, evaluation))
         : (resource !== undefined ? can(resource, action) : hasCapability(capability!));
 
     const isAllowed = mainOwnerOnly ? isMainOwner : isRoleGateAllowed && isAllowedByGate;

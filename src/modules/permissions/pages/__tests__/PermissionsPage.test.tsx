@@ -1,4 +1,3 @@
-import React from 'react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import {Provider} from 'react-redux';

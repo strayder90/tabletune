@@ -1,6 +1,6 @@
 import React from 'react';
 import {describe, expect, test, vi} from 'vitest';
-import {cleanup, render} from '@testing-library/react';
+import {cleanup, render, screen} from '@testing-library/react';
 import type Konva from 'konva';
 
 import {
@@ -21,7 +21,7 @@ const gridLayerMocks = vi.hoisted(() => ({
 vi.mock('react-konva', () => ({
     Shape: function MockShape({sceneFunc}: {sceneFunc?: (context: Konva.Context) => void}) {
         gridLayerMocks.capturedSceneFunc.current = sceneFunc;
-        return React.createElement('shape');
+        return React.createElement('shape', {'data-testid': 'konva-shape'});
     },
     Rect: 'rect',
 }));
@@ -46,9 +46,9 @@ describe('GridLayer', () => {
     };
 
     test('renders Shape when showGrid is true and previewMode is false', () => {
-        render(<GridLayer showGrid={true} previewMode={false} {...defaultProps} />);
+        render(<GridLayer showGrid previewMode={false} {...defaultProps} />);
 
-        const shape = document.querySelector('shape');
+        const shape = screen.queryByTestId('konva-shape');
 
         expect(shape).toBeInTheDocument();
     });
@@ -56,7 +56,7 @@ describe('GridLayer', () => {
     test('renders background and boundary even when showGrid is false', () => {
         render(<GridLayer showGrid={false} {...defaultProps} />);
         const rects = document.querySelectorAll('rect');
-        const shape = document.querySelector('shape');
+        const shape = screen.queryByTestId('konva-shape');
 
         expect(rects.length).toBe(2); // bg + boundary always render
         expect(shape).not.toBeInTheDocument();
@@ -65,7 +65,7 @@ describe('GridLayer', () => {
     test('renders background Rect with correct dimensions and color', () => {
         render(
             <GridLayer
-                showGrid={true}
+                showGrid
                 roomWidth={1200}
                 roomHeight={800}
                 backgroundColor='#1a1a1a'
@@ -83,7 +83,7 @@ describe('GridLayer', () => {
     });
 
     test('renders room boundary Rect (second rect) with stroke attributes', () => {
-        render(<GridLayer showGrid={true} {...defaultProps} />);
+        render(<GridLayer showGrid {...defaultProps} />);
 
         const rects = document.querySelectorAll('rect');
 
@@ -97,7 +97,7 @@ describe('GridLayer', () => {
     });
 
     test('room boundary rect does not have listening attribute (false boolean)', () => {
-        render(<GridLayer showGrid={true} {...defaultProps} />);
+        render(<GridLayer showGrid {...defaultProps} />);
 
         const rects = document.querySelectorAll('rect');
 
@@ -109,34 +109,34 @@ describe('GridLayer', () => {
     test('does not render shape when showGrid is false', () => {
         render(<GridLayer showGrid={false} {...defaultProps} />);
 
-        expect(document.querySelector('shape')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('konva-shape')).not.toBeInTheDocument();
     });
 
     test('always renders two rects (background + boundary) regardless of showGrid', () => {
         render(<GridLayer showGrid={false} {...defaultProps} />);
         expect(document.querySelectorAll('rect').length).toBe(2);
         cleanup();
-        render(<GridLayer showGrid={true} {...defaultProps} />);
+        render(<GridLayer showGrid {...defaultProps} />);
         expect(document.querySelectorAll('rect').length).toBe(2);
     });
 
     test('does not render grid shape when previewMode is true even if showGrid is true', () => {
-        render(<GridLayer showGrid={true} previewMode={true} {...defaultProps} />);
+        render(<GridLayer showGrid previewMode {...defaultProps} />);
 
-        expect(document.querySelector('shape')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('konva-shape')).not.toBeInTheDocument();
         expect(document.querySelectorAll('rect').length).toBe(2);
     });
 
     test('renders grid shape only when showGrid is true and previewMode is false', () => {
-        render(<GridLayer showGrid={true} previewMode={false} {...defaultProps} />);
+        render(<GridLayer showGrid previewMode={false} {...defaultProps} />);
 
-        expect(document.querySelector('shape')).toBeInTheDocument();
+        expect(screen.queryByTestId('konva-shape')).toBeInTheDocument();
     });
 
     test('Shape has listening attribute', () => {
-        render(<GridLayer showGrid={true} {...defaultProps} />);
+        render(<GridLayer showGrid {...defaultProps} />);
 
-        const shape = document.querySelector('shape');
+        const shape = screen.queryByTestId('konva-shape');
 
         expect(shape).toBeInTheDocument();
     });
@@ -220,7 +220,7 @@ describe('GridLayer fallback', () => {
         (_label, gridStep) => {
             render(
                 <GridLayer
-                    showGrid={true}
+                    showGrid
                     roomWidth={40}
                     roomHeight={20}
                     backgroundColor='#333333'

@@ -5,7 +5,6 @@ import {formatDateTime} from '@utils/date-utils';
 import {ThemeProvider} from '@utils/mui';
 import StaffTable from '@modules/staff/components/StaffTable';
 import type {StaffMember} from '@modules/staff/types';
-import React from 'react';
 
 const mockStaff: StaffMember[] = [
     {

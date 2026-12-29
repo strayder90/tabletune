@@ -16,7 +16,7 @@ let unsubscribeAuthStateListener: (() => void) | null = null;
 /**
  * Starts a single Firebase auth state listener and syncs the state into Redux.
  */
-export const initializeAuthState = createAsyncThunk<void, void>(
+export const initializeAuthState = createAsyncThunk<void>(
     'authentication/initializeAuthState',
     async (_, thunkApi) => {
         const dispatch: AppDispatch = thunkApi.dispatch as AppDispatch;

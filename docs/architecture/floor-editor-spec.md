@@ -809,7 +809,7 @@ module structure.
 | `src/modules/floorEditor/hooks/useContainerSize.ts`        | ResizeObserver tracking of canvas container dimensions                                                                                             |
 | `src/modules/floorEditor/hooks/useSelection.ts`            | Single-table selection state with toggle deselect                                                                                                  |
 | `src/modules/floorEditor/hooks/useResolveFloorMapId.ts`    | Resolves URL eventId → floorMapId via Firestore query                                                                                              |
-| `src/modules/floorEditor/hooks/useAutoCreateFloorMap.ts`   | Auto-creates default floor map when none exists (StrictMode-safe)                                                                                  |
+| `src/modules/floorEditor/hooks/useAutoCreateFloorMap.ts`   | Active floor map of an event; no longer creates one                                                                                                |
 | `src/modules/floorEditor/utils/gridUtils.ts`               | Grid constants, room dimensions, `clampPanBounds`                                                                                                  |
 | `src/modules/floorEditor/utils/snapUtils.ts`               | `snapToGrid`, `getViewportCenter`, `clampToRoomBounds`                                                                                             |
 | `src/modules/floorEditor/utils/tableUtils.ts`              | Table dimensions, status colors, library templates, shape helpers                                                                                  |

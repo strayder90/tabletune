@@ -9,7 +9,7 @@ function renderDialog(props: Partial<React.ComponentProps<typeof ErrorDialog>> =
     return render(
         <ThemeProvider>
             <ErrorDialog
-                open={true}
+                open
                 message='Test error message.'
                 onCancel={vi.fn()}
                 onBackToPage={vi.fn()}

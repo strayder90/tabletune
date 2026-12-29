@@ -761,8 +761,7 @@ function EventAllTablesPage(): React.JSX.Element {
                                 onTableClick={handleTableClick}
                                 onCanvasClick={handleCanvasClick}
                                 tableStatusOverride={tableStatusOverride}
-                            >
-                            </PreviewFloorCanvas>
+                            />
                         )}
 
                         {/* Reservation dialog */}

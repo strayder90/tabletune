@@ -5,14 +5,6 @@ import {useAnalyticsFilters} from '@modules/analytics/hooks/useAnalyticsFilters'
 
 type TenantProps = {venueId?: string; organizationId?: string};
 
-const INITIAL_FILTERS = {
-    venueId: '',
-    preset: 'custom' as const,
-    eventId: 'all',
-    customStart: '',
-    customEnd: '',
-};
-
 function renderTenantFilters(initialProps: TenantProps) {
     return renderHook(
         ({venueId, organizationId}: TenantProps) => useAnalyticsFilters(venueId, organizationId),

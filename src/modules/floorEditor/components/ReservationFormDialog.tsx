@@ -28,7 +28,7 @@ import {useReservationAccess} from '@/hooks/useReservationAccess';
 import {PermissionAction} from '@/utils/permission';
 import {useAppSelector} from '@/redux/hooks';
 import {selectUser} from '@/redux/authentication/authenticationSelectors';
-import type {CreateReservationInput, Event, GuestProfile, ReservationStatus, ScheduleReservation, ReservationTag, UpdateGuestProfileInput, UpdateReservationInput, ExtraReservationUpdates} from '@/types/firestore';
+import type {CreateReservationInput, Event, GuestProfile, ScheduleReservation, ReservationTag, UpdateGuestProfileInput, ExtraReservationUpdates} from '@/types/firestore';
 import type {ReservationFormDialogProps} from '@modules/floorEditor/types';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {isGuestPresent} from '@/utils/operations';
@@ -448,7 +448,7 @@ function ReservationForm({
 
                     await updateReservation.mutateAsync({
                         reservationId: existingReservation.id,
-                        data: updateData as unknown as UpdateReservationInput,
+                        data: updateData,
                     });
                 }
             } else {
@@ -487,7 +487,7 @@ function ReservationForm({
                     guestId,
                     guestName,
                     ...(!isWaitListMode ? {tableId} : {}),
-                    status: isWaitListMode ? 'waiting' as ReservationStatus : LIFECYCLE_STATUS[values.status] ?? 'confirmed',
+                    status: isWaitListMode ? 'waiting' : LIFECYCLE_STATUS[values.status] ?? 'confirmed',
                     guestsCount: values.guestsCount,
                     notes: values.notes || '',
                     date: values.date,
