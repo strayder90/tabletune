@@ -957,25 +957,20 @@
 
 ## Errors and timeouts
 
-- database XL whole guest book: FirestoreServiceError: Failed to get guests for organization owner-3aa9724d-7b31-42c5-88bb-639f316cb1a4: The database did not answer in time.
-- desktop L analytics: page.evaluate: Error: Timeout: not reached [{"css":"h6","text":"Team Performance"},{"css":".MuiChartsSurface-root"}]
-- mobile L analytics: page.evaluate: Error: Timeout: not reached [{"css":"h6","text":"Team Performance"},{"css":".MuiChartsSurface-root"}]
-- desktop XL analytics: page.evaluate: Error: Timeout: not reached [{"css":"h6","text":"Team Performance"},{"css":".MuiChartsSurface-root"}]
-- mobile XL reservations: page.evaluate: Error: Timeout: not reached [{"css":"[data-testid=reservation-card]","text":"Smith\\d"}]
-- mobile XL schedule: page.evaluate: Error: Timeout: not reached [{"settled":true},{"css":"[aria-label=\"Reservations of the day\"] button","text":"Smith\\d"}]
-- mobile XL analytics: page.evaluate: Error: Timeout: not reached [{"css":"h6","text":"Team Performance"},{"css":".MuiChartsSurface-root"}]
-- 15 people: book the same table: FirebaseError: [code=permission-denied]: 7 PERMISSION_DENIED: 
-false for 'create' @ L37, false for 'create' @ L869
-- 15 people: book the same table: FirebaseError: [code=permission-denied]: 7 PERMISSION_DENIED: 
-false for 'update' @ L37, false for 'update' @ L849
-- 50 people: book the same table: FirebaseError: [code=permission-denied]: 7 PERMISSION_DENIED: 
-false for 'create' @ L37, false for 'create' @ L869
-- 80 people: book the same table: FirebaseError: [code=permission-denied]: 7 PERMISSION_DENIED: 
-false for 'create' @ L37, false for 'create' @ L869
-- 80 people: book the same table: FirebaseError: [code=permission-denied]: 7 PERMISSION_DENIED: 
-false for 'update' @ L37, false for 'update' @ L849
-- mobile on an extreme evening, 1000 reservations and 8 changes a second: status tab: locator.click: Timeout 15000ms exceeded.
-- mobile on an extreme evening, 1000 reservations and 8 changes a second: status tab: Already on the screen before the action
-- mobile on an extreme evening, 1000 reservations and 8 changes a second: scroll the list: locator.boundingBox: Timeout 15000ms exceeded.
-- one organization alone: analytics: page.evaluate: Error: Timeout: not reached [{"css":"h6","text":"Team Performance"},{"css":".MuiChartsSurface-root"}]
-- one of 2000 organizations: analytics: page.evaluate: Error: Timeout: not reached [{"css":"h6","text":"Team Performance"},{"css":".MuiChartsSurface-root"}]
+- `database XL whole guest book: FirestoreServiceError: Failed to get guests for organization owner-3aa9724d-7b31-42c5-88bb-639f316cb1a4: The database did not answer in time.`
+- `desktop L analytics: page.evaluate: Error: Timeout: not reached [{"css":"h6","text":"Team Performance"},{"css":".MuiChartsSurface-root"}]`
+- `mobile L analytics: page.evaluate: Error: Timeout: not reached [{"css":"h6","text":"Team Performance"},{"css":".MuiChartsSurface-root"}]`
+- `desktop XL analytics: page.evaluate: Error: Timeout: not reached [{"css":"h6","text":"Team Performance"},{"css":".MuiChartsSurface-root"}]`
+- `mobile XL reservations: page.evaluate: Error: Timeout: not reached [{"css":"[data-testid=reservation-card]","text":"Smith\\d"}]`
+- `mobile XL schedule: page.evaluate: Error: Timeout: not reached [{"settled":true},{"css":"[aria-label=\"Reservations of the day\"] button","text":"Smith\\d"}]`
+- `mobile XL analytics: page.evaluate: Error: Timeout: not reached [{"css":"h6","text":"Team Performance"},{"css":".MuiChartsSurface-root"}]`
+- `15 people: book the same table: FirebaseError: [code=permission-denied]: 7 PERMISSION_DENIED: false for 'create' @ L37, false for 'create' @ L869`
+- `15 people: book the same table: FirebaseError: [code=permission-denied]: 7 PERMISSION_DENIED: false for 'update' @ L37, false for 'update' @ L849`
+- `50 people: book the same table: FirebaseError: [code=permission-denied]: 7 PERMISSION_DENIED: false for 'create' @ L37, false for 'create' @ L869`
+- `80 people: book the same table: FirebaseError: [code=permission-denied]: 7 PERMISSION_DENIED: false for 'create' @ L37, false for 'create' @ L869`
+- `80 people: book the same table: FirebaseError: [code=permission-denied]: 7 PERMISSION_DENIED: false for 'update' @ L37, false for 'update' @ L849`
+- `mobile on an extreme evening, 1000 reservations and 8 changes a second: status tab: locator.click: Timeout 15000ms exceeded.`
+- `mobile on an extreme evening, 1000 reservations and 8 changes a second: status tab: Already on the screen before the action`
+- `mobile on an extreme evening, 1000 reservations and 8 changes a second: scroll the list: locator.boundingBox: Timeout 15000ms exceeded.`
+- `one organization alone: analytics: page.evaluate: Error: Timeout: not reached [{"css":"h6","text":"Team Performance"},{"css":".MuiChartsSurface-root"}]`
+- `one of 2000 organizations: analytics: page.evaluate: Error: Timeout: not reached [{"css":"h6","text":"Team Performance"},{"css":".MuiChartsSurface-root"}]`

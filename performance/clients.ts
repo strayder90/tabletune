@@ -5,7 +5,7 @@ import {connectAuthEmulator, getAuth, signInWithEmailAndPassword} from 'firebase
 import {connectFirestoreEmulator, initializeFirestore, terminate, type Firestore, type Transaction} from 'firebase/firestore';
 
 import type {Account} from '../e2e/organization';
-import {toStoredLogin} from '../src/utils/teamLogin';
+import {toStoredLogin} from '@/utils/teamLogin';
 
 /** The person whose turn it is. The services of the app know only one database, so it is swapped underneath them. */
 const signedIn = new AsyncLocalStorage<Client>();

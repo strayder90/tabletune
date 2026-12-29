@@ -77,7 +77,8 @@ services:
   # Started only by name: docker compose -f compose.emulators.yml run --rm --build perf
   # Speed measurements, see docs/performance/overview.md. Emulators and data of its own, like e2e.
   perf:
-    extends: e2e
+    extends:
+      service: e2e
     profiles: ['perf']
     command: ['sh', 'performance/run.sh', 'verify']
     environment:

@@ -67,7 +67,7 @@ const text = [
     `- App version ${report.commit}. Local emulators on ${report.cpu}, Node ${report.node}. Milliseconds unless noted. Not a measurement of production.`,
     '- A dash means too few samples for that percentile, or nothing to compare with. 10,000 people at work at the same time: NOT YET VERIFIED.',
     ...Object.entries(Object.groupBy(report.rows, groupOf)).flatMap(([name, rows]) => describe(name, rows!)),
-    ...(report.reasons.length ? ['', '## Errors and timeouts', '', ...report.reasons.map((reason) => `- ${reason.replaceAll('|', '\\|')}`)] : []),
+    ...(report.reasons.length ? ['', '## Errors and timeouts', '', ...report.reasons.map((reason) => `- \`${reason.replaceAll('`', '\'').replaceAll(/\s+/g, ' ')}\``)] : []),
 ].join('\n') + '\n';
 
 if (isFresh) {

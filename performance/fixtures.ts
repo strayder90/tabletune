@@ -1,7 +1,7 @@
 import {getFirestore, Timestamp, type DocumentReference} from 'firebase-admin/firestore';
 
 import {openRestaurant, type Admin, type Restaurant} from '../e2e/organization';
-import {DECOR_TYPES, type DecorElement, type ReservationStatus} from '../src/types/firestore';
+import {DECOR_TYPES, type DecorElement, type ReservationStatus} from '@/types/firestore';
 
 /** `daily` counts today's reservations and `history` the days before that, with ten reservations each. */
 export const sizes = {

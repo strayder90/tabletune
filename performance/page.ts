@@ -140,13 +140,14 @@ function install() {
             return {x: frame.x + box.x + box.width / 2, y: frame.y + box.y + box.height / 2};
         },
         startFrames: () => {
-            const seen: number[] = frames = [];
+            const seen: number[] = [];
             const next = (time: number) => {
                 if (frames !== seen) return;
-                seen.push(time);
+                frames.push(time);
                 requestAnimationFrame(next);
             };
 
+            frames = seen;
             requestAnimationFrame(next);
         },
         stopFrames: () => {
