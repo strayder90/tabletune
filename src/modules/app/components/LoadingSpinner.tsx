@@ -1,9 +1,16 @@
 import {Box, CircularProgress} from '@mui/material';
 
-function LoadingSpinner(): React.JSX.Element {
+interface LoadingSpinnerProps {
+    /** Stands in the flow of the page, for a part of it that lies below something else. */
+    inline?: boolean;
+    label?: string;
+}
+
+/** Stands in the middle of the screen, so it keeps its place while first the page and then its data arrive. */
+function LoadingSpinner({inline = false, label = 'Loading'}: LoadingSpinnerProps): React.JSX.Element {
     return (
-        <Box sx={{display: 'flex', justifyContent: 'center', alignItems: 'center', flex: 1, width: '100%', minHeight: {xs: 280, md: 360}}}>
-            <CircularProgress size={40} sx={{color: 'primary.main'}} aria-label='Loading' />
+        <Box sx={{display: 'grid', placeItems: 'center', ...(inline ? {py: 6} : {position: 'fixed', inset: 0, pointerEvents: 'none'})}}>
+            <CircularProgress size={40} sx={{color: 'primary.main'}} aria-label={label} />
         </Box>
     );
 }

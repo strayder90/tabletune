@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {lazy} from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {fireEvent, render, screen} from '@testing-library/react';
 import {Link, MemoryRouter, Route, Routes} from 'react-router-dom';
@@ -17,9 +17,12 @@ function TestChild(): React.JSX.Element {
         <div data-testid='test-child'>
             Test Content
             <Link to='/other'>Go to other</Link>
+            <Link to='/slow'>Go to a slow page</Link>
         </div>
     );
 }
+
+const NeverLoads = lazy(() => new Promise<never>(() => undefined));
 
 describe('DashboardLayout', () => {
     beforeEach(() => {
@@ -28,11 +31,12 @@ describe('DashboardLayout', () => {
 
     function renderDashboardLayout(): void {
         render(
-            <MemoryRouter initialEntries={['/dashboard']}>
+            <MemoryRouter initialEntries={['/dashboard']} useTransitions={false}>
                 <Routes>
                     <Route element={<DashboardLayout />}>
                         <Route path='dashboard' element={<TestChild />} />
                         <Route path='other' element={<div data-testid='other-child'>Other Content</div>} />
+                        <Route path='slow' element={<NeverLoads />} />
                     </Route>
                 </Routes>
             </MemoryRouter>
@@ -57,6 +61,15 @@ describe('DashboardLayout', () => {
 
         const drawer = screen.getByTestId('mock-drawer');
         expect(drawer).toHaveTextContent('Drawer (open: false)');
+    });
+
+    test('shows a loader in place of the old page, and keeps the menu, while the next page is still on its way', () => {
+        renderDashboardLayout();
+        fireEvent.click(screen.getByText('Go to a slow page'));
+
+        expect(screen.getByRole('progressbar', {name: 'Loading'})).toBeInTheDocument();
+        expect(screen.getByTestId('test-child')).not.toBeVisible();
+        expect(screen.getByTestId('mock-drawer')).toBeInTheDocument();
     });
 
     test('resets document scroll to top on route change', () => {

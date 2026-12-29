@@ -297,7 +297,7 @@ function AuthorizationGuard({redirectTo = '/'}: AuthorizationGuardProps) {
     const isAuthenticated = useAppSelector(selectIsAuthenticated);
     const authInitialized = useAppSelector(selectAuthInitialized);
 
-    if (!authInitialized) return null;   // Loading state
+    if (!authInitialized) return <LoadingSpinner />;
     if (!isAuthenticated) {
         return <Navigate to={redirectTo} replace state={{from: location}} />;
     }

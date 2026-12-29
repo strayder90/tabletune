@@ -1,8 +1,9 @@
 import React from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
-import {Box, Button, CircularProgress, Typography, useMediaQuery, useTheme} from '@mui/material';
+import {Box, Button, Typography, useMediaQuery, useTheme} from '@mui/material';
 import MapOutlined from '@mui/icons-material/MapOutlined';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import FloorEditorShell from '@modules/floorEditor/components/FloorEditorShell';
 import {useResolveFloorMapId} from '@modules/floorEditor/hooks/useResolveFloorMapId';
 import {useAutoCreateFloorMap} from '@modules/floorEditor/hooks/useAutoCreateFloorMap';
@@ -72,16 +73,7 @@ function FloorEditorPage(): React.JSX.Element {
     // ── Loading state ──
     if (queryResult.isLoading || isCreating || !floorMapId) {
         return (
-            <Box
-                sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    height: '100vh',
-                }}
-            >
-                <CircularProgress />
-            </Box>
+            <LoadingSpinner />
         );
     }
 

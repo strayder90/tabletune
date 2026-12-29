@@ -97,6 +97,11 @@ export async function resumeOrganization(orgId: string): Promise<void> {
     await updateOrganization(orgId, {pausedAt: null});
 }
 
+/** The admin sends the welcome message with their own email app, so only they know that it went out. */
+export async function markWelcomeSent(orgId: string): Promise<void> {
+    await save(orgId, {welcomeSentAt: serverTimestamp()}, `Failed to save that organization ${orgId} got its welcome message`);
+}
+
 export interface OrganizationUsage {
     venues: number;
     users: number;

@@ -98,7 +98,7 @@ function AuthorizationPage(): React.JSX.Element {
         if (profile === undefined) {
             if (profileFailed) return <ErrorState onRetry={() => { void refetchProfile(); }} />;
 
-            return <LoadingSpinner />;
+            return <LoadingSpinner inline />;
         }
 
         // Error recovery while the venue gate resolves at "/".
@@ -113,7 +113,7 @@ function AuthorizationPage(): React.JSX.Element {
         // navigates. Never render blank: the spinner persists until the component
         // unmounts on navigation, so there is no logo-only flash between loading
         // and the destination page.
-        return <LoadingSpinner />;
+        return <LoadingSpinner inline />;
     }
 
     async function onSubmit(values: LoginFormValues): Promise<void> {

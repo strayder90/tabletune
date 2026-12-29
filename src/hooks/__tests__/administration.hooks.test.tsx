@@ -2,7 +2,7 @@ import {act, renderHook, waitFor} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {createTestContext, createWrapper} from '@/hooks/__tests__/testUtils';
-import {useApproveRequest, useChangeCustomer, useCustomerAccounts, useOwners} from '@/hooks/administration.hooks';
+import {useApproveRequest, useChangeCustomer, useCustomerAccounts, useMarkWelcomeSent, useOrganizations, useOwners} from '@/hooks/administration.hooks';
 import type {CustomerChange} from '@/hooks/administration.hooks';
 import {FirestoreServiceError} from '@/services/errors';
 import {makeOrganization, makeOwner, makePayment, makeRequest} from '@modules/administration/__tests__/fixtures';
@@ -10,10 +10,17 @@ import {makeOrganization, makeOwner, makePayment, makeRequest} from '@modules/ad
 const services = vi.hoisted(() => ({
     activatePlan: vi.fn(), declinePlan: vi.fn(), extendTrial: vi.fn(), pauseOrganization: vi.fn(), resumeOrganization: vi.fn(),
     sendPasswordEmail: vi.fn(), approveRequest: vi.fn(), getOwners: vi.fn(), deleteOrganization: vi.fn(), recordPayment: vi.fn(), removePayment: vi.fn(),
-    getPayments: vi.fn(), getUser: vi.fn(),
+    getPayments: vi.fn(), getUser: vi.fn(), getOrganizations: vi.fn(), markWelcomeSent: vi.fn(),
 }));
 
-vi.mock('@/services/organizations', () => ({...services, getOrganizations: vi.fn(), watchOrganizations: vi.fn()}));
+vi.mock('@/services/organizations', () => ({
+    ...services,
+    watchOrganizations: (_onValue: unknown, onRefused: () => void) => {
+        onRefused();
+
+        return () => undefined;
+    },
+}));
 vi.mock('@/services/identityToolkit', () => ({sendPasswordEmail: services.sendPasswordEmail}));
 vi.mock('@/services/registrationRequests', () => ({
     approveRequest: services.approveRequest, declineRequest: vi.fn(), getPendingRequests: vi.fn(), watchPendingRequests: vi.fn(),
@@ -58,7 +65,7 @@ describe('useChangeCustomer', () => {
 
 // The owners are read once and not followed, so a new customer would stand in the list without a name.
 test('an approved customer appears together with the owner', async () => {
-    services.approveRequest.mockResolvedValue({emailSent: true});
+    services.approveRequest.mockResolvedValue({organizationId: 'Retro', emailSent: true});
     services.getOwners.mockResolvedValueOnce([]).mockResolvedValue([makeOwner('Retro', 'Mila')]);
     const {Wrapper} = createTestContext();
     const {result} = renderHook(() => ({owners: useOwners(true), approve: useApproveRequest()}), {wrapper: Wrapper});
@@ -69,6 +76,18 @@ test('an approved customer appears together with the owner', async () => {
     }));
 
     await waitFor(() => expect(result.current.owners.data).toMatchObject([{firstName: 'Mila'}]));
+});
+
+test('the reminder for the welcome message can go as soon as it is marked as sent, also without a live connection', async () => {
+    services.getOrganizations.mockResolvedValueOnce([retro]).mockResolvedValue([{...retro, welcomeSentAt: 'now'}]);
+    const {Wrapper} = createTestContext();
+    const {result} = renderHook(() => ({organizations: useOrganizations(), mark: useMarkWelcomeSent()}), {wrapper: Wrapper});
+
+    await waitFor(() => expect(result.current.organizations.data).toEqual([retro]));
+    await act(() => result.current.mark.mutateAsync('Retro'));
+
+    expect(services.markWelcomeSent.mock.calls[0]?.[0]).toBe('Retro');
+    await waitFor(() => expect(result.current.organizations.data).toMatchObject([{welcomeSentAt: 'now'}]));
 });
 
 test('a payment shows as soon as it is saved, also without a live connection', async () => {

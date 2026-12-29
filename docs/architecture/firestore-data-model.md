@@ -105,6 +105,7 @@ Auth handles passwords only. See also Part 4.1 — superseded.
     planContact?: string | null;         // email for the payment details, sent with the last request
     planMessage?: string | null;         // up to 2000 characters, sent with the last request
     requestedAt: Timestamp | null;       // when the website form was sent
+    welcomeSentAt?: Timestamp | null;    // when the admin marked the welcome message as sent; only the admin writes it
     createdBy: string;
     createdAt: Timestamp;
     updatedAt: Timestamp;

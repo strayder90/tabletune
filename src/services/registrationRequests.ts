@@ -101,11 +101,16 @@ async function wasCustomerSaved(ownerId: string): Promise<boolean> {
     }
 }
 
+export interface ApprovedRequest {
+    organizationId: string;
+    emailSent: boolean;
+}
+
 /**
  * Makes a customer of a request: a login for the owner, the organization with its free trial, and an email with which the
  * owner chooses a password. Reports whether that email was sent, because without it the customer exists all the same.
  */
-export async function approveRequest(request: RegistrationRequest, input: ApproveRequestInput, adminId: string): Promise<{emailSent: boolean}> {
+export async function approveRequest(request: RegistrationRequest, input: ApproveRequestInput, adminId: string): Promise<ApprovedRequest> {
     const sameSlug = await readFirstFormattedDocument<Organization>(
         () => query(collection(db, 'organizations'), where('slug', '==', input.slug)), 'Failed to check the team login ending'
     );
@@ -129,9 +134,9 @@ export async function approveRequest(request: RegistrationRequest, input: Approv
     try {
         await sendPasswordEmail(input.ownerEmail);
 
-        return {emailSent: true};
+        return {organizationId: localId, emailSent: true};
     } catch {
-        return {emailSent: false};
+        return {organizationId: localId, emailSent: false};
     }
 }
 

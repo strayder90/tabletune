@@ -483,7 +483,7 @@ function ScheduleReservationEditor({
     };
 
     const tagField = (
-        <ReservationTagField clearable value={tag ?? ''} disabled={pending}
+        <ReservationTagField value={tag ?? ''} disabled={pending}
             onChange={(event) => setTag((event.target.value as ReservationTag) || null)} />
     );
     const pickerOptions = {disabled: pending, error: false};

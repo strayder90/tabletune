@@ -25,6 +25,14 @@ describe('LoadingSpinner', () => {
         expect(box).toHaveClass('MuiBox-root');
     });
 
+    test('stands in the middle of the screen, or in the flow of a page that asks for it', () => {
+        const {container, rerender} = render(<LoadingSpinner />);
+
+        expect(container.firstElementChild).toHaveStyle({position: 'fixed', inset: '0', placeItems: 'center'});
+        rerender(<LoadingSpinner inline />);
+        expect(container.firstElementChild).not.toHaveStyle({position: 'fixed'});
+    });
+
     test('snapshot — structural check', () => {
         const {container} = render(<LoadingSpinner />);
 

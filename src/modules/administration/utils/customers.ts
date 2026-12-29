@@ -73,13 +73,20 @@ export function getPlanRequests(customers: readonly Customer[]): Customer[] {
         .toSorted((a, b) => (a.organization.planRequestedAt ?? '').localeCompare(b.organization.planRequestedAt ?? ''));
 }
 
+function hasNeverLoggedIn({status, trialStartedAt}: Organization): boolean {
+    return status === 'trial' && !trialStartedAt;
+}
+
+/** Whoever has logged in found the way without the message, and a paused customer can't use what it explains. */
+export function needsWelcome({access, organization}: Pick<Customer, 'access' | 'organization'>): boolean {
+    return access === 'trial' && hasNeverLoggedIn(organization) && !organization.welcomeSentAt;
+}
+
 /** What makes sense for a customer now, with the most likely one last. */
 export function getCustomerActions({access, owner, organization, paymentStatus}: Customer): CustomerAction[] {
-    const hasNeverLoggedIn = organization.status === 'trial' && !organization.trialStartedAt;
-
     return [
         'delete',
-        ...(owner && hasNeverLoggedIn ? ['sendPasswordEmail' as const, 'welcome' as const] : []),
+        ...(owner && hasNeverLoggedIn(organization) ? ['sendPasswordEmail' as const, 'welcome' as const] : []),
         access === 'paused' ? 'resume' : 'pause',
         ...(access === 'trial' || access === 'ended' ? ['extend' as const] : []),
         'activate',

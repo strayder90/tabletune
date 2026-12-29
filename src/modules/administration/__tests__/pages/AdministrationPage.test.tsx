@@ -11,7 +11,8 @@ import type {AppUser, CustomerPayments, Organization} from '@/types/firestore';
 const mocks = vi.hoisted(() => {
     const mutation = () => ({mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null as Error | null});
 
-    return {requests: vi.fn(), organizations: vi.fn(), owners: vi.fn(), payments: vi.fn(), refetch: vi.fn(), approve: mutation(), decline: mutation(), change: mutation()};
+    return {requests: vi.fn(), organizations: vi.fn(), owners: vi.fn(), payments: vi.fn(), refetch: vi.fn(), approve: mutation(), decline: mutation(), change: mutation(),
+        markSent: mutation()};
 });
 
 vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'admin-1'})}));
@@ -32,6 +33,7 @@ vi.mock('@/hooks/administration.hooks', () => ({
     },
     useOrganizationUsage: () => ({data: {venues: 1, users: 18, floorPlans: 3}}),
     useApproveRequest: () => mocks.approve, useDeclineRequest: () => mocks.decline, useChangeCustomer: () => mocks.change,
+    useMarkWelcomeSent: () => mocks.markSent,
 }));
 
 const loaded = (data: unknown) => ({data, isError: false, refetch: mocks.refetch});
@@ -260,6 +262,43 @@ describe('AdministrationPage', () => {
         fireEvent.click(dialog.getByRole('button', {name: 'Not now'}));
         expect((await show()).getByLabelText('Message')).not.toHaveValue('Custom draft');
         expect(mocks.change.mutate).not.toHaveBeenCalled();
+    });
+
+    describe('welcome message that was not sent', () => {
+        const unwelcomed = (id: string, days: number) => makeOrganization(id, {trialStartedAt: null, createdAt: daysAgo(days)});
+
+        test.each(['/administration/requests', '/administration/customers'])('reminds on %s until it is marked as sent', async (path) => {
+            finish(mocks.markSent.mutate);
+            mocks.organizations.mockReturnValue(loaded([unwelcomed('Retro', 1), active]));
+            const {unmount} = open(path);
+
+            expect(screen.getByRole('alert')).toHaveTextContent('You have not sent this customer a welcome message yet');
+            fireEvent.click(screen.getByRole('button', {name: 'Write to Retro'}));
+            const dialog = within(await screen.findByRole('dialog', {name: /Send Mila a welcome message/}));
+            fireEvent.click(dialog.getByRole('button', {name: 'Mark as sent'}));
+
+            expect(mocks.markSent.mutate).toHaveBeenCalledWith('Retro', expect.anything());
+            expect(await screen.findByText('The welcome message to Retro is marked as sent.')).toBeInTheDocument();
+
+            unmount();
+            mocks.organizations.mockReturnValue(loaded([{...unwelcomed('Retro', 1), welcomeSentAt: daysAgo(0)}, active]));
+            open(path);
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        });
+
+        test('names whoever has waited longest first and counts the rest, but marks everybody in the list', () => {
+            const names = ['One', 'Two', 'Three', 'Four'];
+            mocks.organizations.mockReturnValue(loaded(names.map((name, index) => unwelcomed(name, 9 - index))));
+            mocks.owners.mockReturnValue(loaded(names.map((name) => makeOwner(name, 'Mila'))));
+            open('/administration/customers');
+
+            const banner = within(screen.getByRole('alert'));
+            expect(banner.getByText('4 customers still wait for your welcome message')).toBeInTheDocument();
+            expect(banner.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Write to One', 'Write to Two', 'Write to Three']);
+            expect(banner.getByText(/And 1 more/)).toBeInTheDocument();
+            expect(screen.getAllByText('Welcome not sent')).toHaveLength(4);
+            expect(screen.getByLabelText('4 open')).toBeInTheDocument();
+        });
     });
 
     test('shows customers by status and finds them by their owner', () => {

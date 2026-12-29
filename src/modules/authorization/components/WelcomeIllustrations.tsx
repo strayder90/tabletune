@@ -7,6 +7,7 @@ import MenuBookOutlined from '@mui/icons-material/MenuBookOutlined';
 import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 
 import {WelcomePanel} from '@modules/authorization/styles/Welcome.styles';
+import {logoSx} from '@utils/mui/logoSx';
 
 /** A simplified Safari toolbar highlights the control named in the instructions below. */
 export function SafariShareIllustration() {
@@ -23,8 +24,8 @@ export function SafariShareIllustration() {
 
 export function InstallAppIllustration() {
     return <WelcomePanel sx={{flexDirection: 'column', py: 3, textAlign: 'center'}}>
-        <Box component='img' src='/tabletune-logo.png' alt='' sx={{width: 64, height: 64, objectFit: 'contain',
-            border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 1}}/>
+        <Box component='img' src='/tabletune-logo.png' alt='' sx={[{width: 64, height: 64, objectFit: 'contain',
+            border: '1px solid', borderColor: 'divider', borderRadius: 2, p: 1}, logoSx]}/>
         <Typography sx={{fontWeight: 600}}>Table Tune</Typography>
         <Typography variant='body2' color='text.secondary' sx={{overflowWrap: 'anywhere'}}>Install directly from your browser</Typography>
     </WelcomePanel>;
@@ -40,7 +41,7 @@ export function HomeScreenIllustration() {
                 bgcolor: i === 4 ? 'background.default' : alpha(theme.palette.text.secondary, .2),
                 ...(i === 4 ? {border: '2px solid', borderColor: 'primary.main', p: .75} : {}),
             })}>
-                {i === 4 && <Box component='img' src='/tabletune-logo.png' alt='' sx={{width: '100%', height: '100%', objectFit: 'contain'}}/>}
+                {i === 4 && <Box component='img' src='/tabletune-logo.png' alt='' sx={[{width: '100%', height: '100%', objectFit: 'contain'}, logoSx]}/>}
             </Box>)}
         </Box>
     </WelcomePanel>;

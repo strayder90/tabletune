@@ -16,7 +16,7 @@ import PaymentHistory from '@modules/administration/components/PaymentHistory';
 import {useAccessColors} from '@modules/administration/hooks/useAccessColors';
 import type {AskForAction, Customer, CustomerAction} from '@modules/administration/types';
 import {ACTION_ICONS, ACTION_LABELS} from '@modules/administration/utils/customerActions';
-import {ACCESS_LABELS, formatPlanPrice, getCustomerActions, getPlan} from '@modules/administration/utils/customers';
+import {ACCESS_LABELS, formatPlanPrice, getCustomerActions, getPlan, needsWelcome} from '@modules/administration/utils/customers';
 import DetailRow from '@modules/app/components/DetailRow';
 import DetailSection from '@modules/app/components/DetailSection';
 import DetailsDialog from '@modules/app/components/DetailsDialog';
@@ -108,6 +108,9 @@ function CustomerDetailsDialog({open, customer, onClose, onAction}: CustomerDeta
                 <DetailRow label='Team logins' Icon={AlternateEmailRounded}>{`name@${getTeamLoginDomain(organization.slug)}`}</DetailRow>
                 <DetailRow label='Request sent' Icon={ScheduleRounded}>{formatDateMedium(organization.requestedAt)}</DetailRow>
                 <DetailRow label='Approved' Icon={CheckCircleOutlined}>{formatDateMedium(organization.createdAt)}</DetailRow>
+                <DetailRow label='Welcome message' Icon={EmailOutlined}>
+                    {needsWelcome(customer) ? 'Not sent yet' : formatDateMedium(organization.welcomeSentAt)}
+                </DetailRow>
             </DetailSection>
         </DetailsDialog>
     );

@@ -108,10 +108,12 @@ try {
 
     console.log('\nOnly the admin decides about access');
     await given({trialStartedAt: Timestamp.fromMillis(0), pausedAt: Timestamp.now()});
-    for (const change of [{status: 'active'}, {plan: 'pro'}, {trialDays: 900}, {pausedAt: null}, {slug: 'other'}, {ownerId: 'member'}, {createdBy: OWNER}]) {
+    for (const change of [{status: 'active'}, {plan: 'pro'}, {trialDays: 900}, {pausedAt: null}, {slug: 'other'}, {ownerId: 'member'}, {createdBy: OWNER},
+        {welcomeSentAt: Timestamp.now()}]) {
         await deny(updateDoc(own, change), `the owner writes ${JSON.stringify(change)}`);
         await deny(updateDoc(own, {...change, name: 'Hidden among the name'}), `the owner hides ${JSON.stringify(change)} in a rename`);
     }
+    await allow(updateDoc(doc(admin, 'organizations', OWNER), {welcomeSentAt: serverTimestamp(), updatedAt: serverTimestamp()}), 'the admin marks the welcome message as sent');
     await allow(updateDoc(own, {name: 'Retro Club', updatedAt: serverTimestamp()}), 'the owner renames the organization');
     await deny(updateDoc(own, {name: ''}), 'the owner removes the name');
     await deny(updateDoc(doc(member, 'organizations', OWNER), {name: 'Mine'}), 'a team member renames it');

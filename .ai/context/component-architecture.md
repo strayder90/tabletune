@@ -249,8 +249,10 @@ Use `fullWidth={{xs: true, sm: false}}` to make buttons full-width on mobile onl
 
 ### Loading State
 - **Use `<LoadingSpinner />`** (from `@appComponents/LoadingSpinner`) for ALL content/page-level loading states — this is the app-wide standard
-  - Centered flex Box (flex: 1) + MUI `CircularProgress` size 40, color `primary.main`, `aria-label="Loading"`
-  - No props. Import and render — nothing else needed
+  - It stands in the middle of the screen wherever it is rendered, so never wrap it to center it, and never build an own one
+  - `inline` keeps it in the flow, for a part of a page such as a search result or the login under the logo. `label` names it
+  - `DashboardLayout` shows it while the code of the next page loads. `BrowserRouter` has `useTransitions={false}`, or React
+    would keep the old page on the screen until then
 - **Do NOT reintroduce `<Skeleton>` or skeleton table rows.** All skeleton loading patterns were removed in the loading-pattern unification
 - **Form submission loading:** `<LinearProgress>` (absolute top bar, `zIndex: 10`) is the **universal standard** for ALL form and confirmation dialogs. Every dialog that performs an async submission must show this bar while `isSubmitting` is true — including EventFormDialog, ReservationFormDialog, CreateVenueDialog, CreateStaffDialog, RoleFormDialog, DeleteEventDialog, ConfirmActivateDialog, DeleteRoleDialog, ResetRoleDialog, CreateFloorMapDialog, RenameFloorMapDialog, and DeleteFloorMapDialog. Do not use `<LinearProgress>` for new page-level loading
 - **Micro-spinner states (≤32px):** keep small inline `CircularProgress` for tight UI areas (FloorEditorTopBar saving, PropertiesPanel, AuthorizationPage button, PermissionCatalogTab)

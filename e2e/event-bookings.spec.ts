@@ -47,6 +47,31 @@ test('guests of the restaurant and of an event cannot be given the same table at
     expect(await restaurant.stored('reservations')).toHaveLength(1);
 });
 
+test('a guest is added to the wait list of an event without a tag, and the next form starts empty', async ({page, restaurant}) => {
+    const eventId = await restaurant.addEvent({name: 'Jazz night', startsIn: 24});
+
+    await signIn(page, restaurant);
+    await page.goto('/operations/reservations');
+    await page.getByRole('button', {name: 'Event', exact: true}).click();
+    const add = page.getByRole('button', {name: /add/i}).first();
+    const form = page.getByRole('dialog', {name: 'Add to Wait List'});
+
+    await add.click();
+    await expect(form.getByRole('combobox', {name: 'Tag'})).toHaveText('No tag');
+    await fillInGuest(form, 'Eve');
+    await form.getByRole('button', {name: 'Create'}).click();
+    await expect(form).toBeHidden();
+    const [saved] = await restaurant.stored('reservations');
+
+    expect(saved).toMatchObject({eventId, status: 'waiting', guestName: {firstName: 'Eve'}});
+    expect(saved?.['tag'] ?? null).toBeNull();
+
+    // Never the guest of before: a quick tap on Create would book the wrong person.
+    await add.click();
+    await expect(form.getByRole('textbox', {name: 'First Name'})).toHaveValue('');
+    await expect(form.getByRole('button', {name: 'Create'})).toBeDisabled();
+});
+
 test('a guest on the wait list of a later event is given a table on its floor', async ({page, restaurant}) => {
     const eventId = await restaurant.addEvent({name: 'Jazz night', startsIn: 24});
 

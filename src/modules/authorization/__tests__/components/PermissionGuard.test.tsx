@@ -62,16 +62,16 @@ describe('PermissionGuard', () => {
 
     // ── Row 1: auth not initialized ──
 
-    test('renders nothing while auth has not initialized', () => {
+    test('shows a loader and nothing of the page while auth has not initialized', () => {
         act(() => {
             store.dispatch(setAuthInitialized(false));
         });
 
         const {container} = renderGuard({resource: 'venues'});
 
-        // No redirect, no spinner, no content — the DOM stays empty until the
-        // Firebase auth listener reports its first answer (no redirect flash).
-        expect(container).toBeEmptyDOMElement();
+        // Neither the page nor a redirect flashes before the Firebase auth listener has answered.
+        expect(screen.getByRole('progressbar', {name: 'Loading'})).toBeInTheDocument();
+        expect(container).toHaveTextContent('');
     });
 
     // ── Row 2: unauthenticated ──

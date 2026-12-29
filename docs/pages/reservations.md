@@ -440,6 +440,12 @@ to `null`. Both contact fields live on `guestProfiles` only — no `email` or `p
 
 With a table, the form pairs Status with Guests and Tag with Reserved by, side by side at every width.
 
+**Tag** is optional in every booking form and starts at `No tag`. Choosing `No tag` while editing takes a saved tag away (`tag: null`).
+
+Create is available as soon as every required field is filled. `ReservationFormActions` checks the values themselves and not
+`formState.isValid`, which could stay at "no" when somebody typed while Event or Reserved by was filled in automatically.
+Every new booking starts empty; only an edit keeps what was typed when the booking changes meanwhile (`keepDirtyValues`).
+
 #### Event field on "Add to Wait List" (`/operations/reservations/add`)
 
 - **Opt-in only.** The shared dialog computes `isEventSelectionEnabled = enableEventSelection && effectiveIsWaitListMode` and uses that one gate for the query, validation, default, render, and submit override. `ReservationsPage` passes the prop only on `/add`; `EventFloorPage`, `EventAllTablesPage`, table create, edit, wait-list edit, and read-only mode keep their current fields and payloads.

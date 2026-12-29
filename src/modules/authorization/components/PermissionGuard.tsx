@@ -55,7 +55,7 @@ function PermissionGuard({
 
     // 1 — wait for Firebase's auth listener before making any routing decision.
     if (!authInitialized) {
-        return null;
+        return <LoadingSpinner />;
     }
 
     // 2 — mirror AuthorizationGuard so a deep link into a protected area lands

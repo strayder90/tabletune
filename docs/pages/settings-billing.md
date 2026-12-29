@@ -26,7 +26,8 @@ The owner compares three plans, paid by the month or by the year, requests one a
 ## Sections
 
 1. **Monthly / Annual** (`BillingPeriodSwitch`) changes the price on all cards and in the request. An annual price is about 10% below 12 months.
-   **Plans** (`PlanCard`) shows Basic, Pro and Enterprise. It opens on the requested plan, else the
+   **Plans** (`PlanCards`, `PlanCard`) shows Basic, Pro and Enterprise with the look of the website
+   (`Pricing.astro` in `tabletune-website`): change both together. It opens on the requested plan, else the
    current one, else Basic. Pro is marked as recommended. Enterprise includes Pro features with higher limits.
 
    | | Basic | Pro | Enterprise |

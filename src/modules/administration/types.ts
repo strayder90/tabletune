@@ -8,10 +8,14 @@ export type AdministrationTab = 'requests' | 'customers' | 'support';
 export type CustomerAction = CustomerChange['kind'] | 'welcome';
 
 export interface WelcomeRecipient {
+    organizationId: string;
     firstName: string;
     organization: string;
     email: string;
+    /** Only right after the approval: whether the password email went out. */
     emailSent?: boolean;
+    /** The welcome message is already marked as sent. */
+    isWelcomed?: boolean;
 }
 
 export type PaymentStatus = 'paid' | 'pending' | 'overdue';

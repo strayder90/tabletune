@@ -13,12 +13,12 @@ import CustomersPanel from '@modules/administration/components/CustomersPanel';
 import PlanRequestDetails from '@modules/administration/components/PlanRequestDetails';
 import RequestsPanel from '@modules/administration/components/RequestsPanel';
 import WelcomeMessageDialog from '@modules/administration/components/WelcomeMessageDialog';
-import type {WelcomeRecipient} from '@modules/administration/types';
+import WelcomeReminder from '@modules/administration/components/WelcomeReminder';
 import SupportPanel from '@modules/administration/components/SupportPanel';
 import type {ApproveRequestFormValues} from '@modules/administration/forms/approveRequestSchema';
-import type {AdministrationTab, AskForAction, Customer, CustomerAction} from '@modules/administration/types';
+import type {AdministrationTab, AskForAction, Customer, CustomerAction, WelcomeRecipient} from '@modules/administration/types';
 import {describeChange} from '@modules/administration/utils/customerActions';
-import {getPlanRequests, toCustomers} from '@modules/administration/utils/customers';
+import {getPlanRequests, needsWelcome, toCustomers} from '@modules/administration/utils/customers';
 import ConfirmDialog from '@modules/app/components/ConfirmDialog';
 import ErrorState from '@modules/app/components/ErrorState';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
@@ -77,6 +77,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     );
     const customers = useMemo(() => toCustomers(organizationsQuery.data ?? [], [], []), [organizationsQuery.data]);
     const takenSlugs = useMemo(() => customers.map(({organization}) => organization.slug), [customers]);
+    const unwelcomed = useMemo(() => customers.filter(needsWelcome), [customers]);
     const planRequests = getPlanRequests(customers);
     const openCount = requests.length + planRequests.length;
 
@@ -102,9 +103,11 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
         if (!lastApproving || !adminId) return;
 
         approve.mutate({request: lastApproving, input, adminId}, {
-            onSuccess: ({emailSent}) => {
+            onSuccess: ({organizationId: newId, emailSent}) => {
                 closeRouteDialog();
-                setWelcome({firstName: lastApproving.firstName, organization: input.organizationName, email: input.ownerEmail, emailSent});
+                setWelcome({
+                    organizationId: newId, firstName: lastApproving.firstName, organization: input.organizationName, email: input.ownerEmail, emailSent,
+                });
             },
         });
     };
@@ -138,7 +141,9 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     const handleAction: AskForAction = (customer, action, payment) => {
         if (action === 'welcome' && customer.owner) {
             setNotice(undefined);
-            setWelcome({firstName: customer.owner.firstName, organization: customer.organization.name, email: customer.owner.email});
+            const {id, name, welcomeSentAt} = customer.organization;
+            const {firstName, email} = customer.owner;
+            setWelcome({organizationId: id, organization: name, firstName, email, isWelcomed: Boolean(welcomeSentAt)});
 
             return;
         }
@@ -152,7 +157,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
 
     const tabs = [
         {value: 'requests', label: 'Requests', Icon: InboxOutlined, badge: <CountBadge count={openCount} />},
-        {value: 'customers', label: 'Customers', Icon: ApartmentRounded},
+        {value: 'customers', label: 'Customers', Icon: ApartmentRounded, badge: <CountBadge count={unwelcomed.length} />},
         {value: 'support', label: 'Support', Icon: SupportAgentOutlined, badge: <CountBadge count={newMessageCount} />},
     ] as const;
 
@@ -172,6 +177,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                 <ErrorState onRetry={() => { for (const {refetch} of queries) void refetch(); }} />
             ) : queries.some(({data}) => !data) ? <LoadingSpinner /> : (
                 <PageScrollArea withNavReserve={false} containerSx={{pt: 1, pb: 3}}>
+                    {tab !== 'support' && <WelcomeReminder waiting={unwelcomed} onAction={handleAction} />}
                     {tab === 'requests' ? (
                         <RequestsPanel
                             isPhone={isPhone}
@@ -203,7 +209,16 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                 </PageScrollArea>
             )}
             <NoticeSnackbar notice={notice} onClose={() => setNotice(undefined)} />
-            {welcome && <WelcomeMessageDialog recipient={welcome} onClose={() => setWelcome(undefined)} />}
+            {welcome && (
+                <WelcomeMessageDialog
+                    recipient={welcome}
+                    onClose={() => setWelcome(undefined)}
+                    onSent={() => {
+                        setWelcome(undefined);
+                        setNotice({severity: 'success', text: `The welcome message to ${welcome.organization} is marked as sent.`});
+                    }}
+                />
+            )}
             {lastApproving && (
                 <ApproveRequestDialog
                     key={lastApproving.id}

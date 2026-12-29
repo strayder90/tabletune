@@ -152,8 +152,7 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ### Loading State
 
-- While `isLoading` (any query in the chain still fetching): centered `CircularProgress` (size 40, `py: 8`) below the
-  header row; metric cards, feed, floor preview, banner, and alerts do not render. The **entire header row**
+- While `isLoading` (any query in the chain still fetching): `LoadingSpinner` in the middle of the screen; metric cards, feed, floor preview, banner, and alerts do not render. The **entire header row**
   (`dashboard-header-row`: "Overview" title, active-event name, date/calendar subtitle) is gated on `!isLoading`
   and is hidden until loading completes, except when there are Day to day and Event tabs (`operations.showTabs`): then it
   stays above the spinner, so the highlight of the tabs can slide while the other half loads. Without tabs

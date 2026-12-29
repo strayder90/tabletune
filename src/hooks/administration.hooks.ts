@@ -12,6 +12,7 @@ import {
     deleteOrganization,
     extendTrial,
     getOrganizations,
+    markWelcomeSent,
     pauseOrganization,
     resumeOrganization,
     watchOrganizations,
@@ -19,6 +20,7 @@ import {
 import type {OrganizationUsage} from '@/services/organizations';
 import {getPayments, recordPayment, removePayment, watchPayments} from '@/services/payments';
 import {approveRequest, declineRequest, getPendingRequests, watchPendingRequests} from '@/services/registrationRequests';
+import type {ApprovedRequest} from '@/services/registrationRequests';
 import {getOwners, getUser} from '@/services/users';
 import type {AppUser, ApproveRequestInput, BillingPeriod, CustomerPayments, Organization, Payment, PlanId, RegistrationRequest} from '@/types/firestore';
 
@@ -74,7 +76,7 @@ interface ApproveRequestVariables {
     adminId: string;
 }
 
-export function useApproveRequest(): UseMutationResult<{emailSent: boolean}, FirestoreServiceError, ApproveRequestVariables> {
+export function useApproveRequest(): UseMutationResult<ApprovedRequest, FirestoreServiceError, ApproveRequestVariables> {
     const queryClient = useQueryClient();
 
     return useMutation({
@@ -93,6 +95,16 @@ export function useDeclineRequest(): UseMutationResult<void, FirestoreServiceErr
     return useMutation({
         mutationFn: declineRequest,
         onSuccess: () => queryClient.invalidateQueries({queryKey: registrationRequestKeys.pending}),
+    });
+}
+
+/** Takes the id of the organization. */
+export function useMarkWelcomeSent(): UseMutationResult<void, FirestoreServiceError, string> {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: markWelcomeSent,
+        onSuccess: () => queryClient.invalidateQueries({queryKey: organizationKeys.all}),
     });
 }
 

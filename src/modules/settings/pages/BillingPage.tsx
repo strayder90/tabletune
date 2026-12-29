@@ -1,10 +1,9 @@
 import {useState} from 'react';
-import {Grid} from '@mui/material';
 
 import BillingPeriodSwitch from '@modules/settings/components/BillingPeriodSwitch';
 import CurrentBilling from '@modules/settings/components/CurrentBilling';
 import PaymentSection from '@modules/settings/components/PaymentSection';
-import PlanCard from '@modules/settings/components/PlanCard';
+import PlanCards from '@modules/settings/components/PlanCards';
 import SettingsPageLayout from '@modules/settings/components/SettingsPageLayout';
 import {BILLING_PLANS} from '@modules/settings/constants/billingPlans';
 import {usePlanUsage} from '@modules/settings/hooks/usePlanUsage';
@@ -43,13 +42,7 @@ function BillingPage(): React.JSX.Element {
             }}
         >
             <BillingPeriodSwitch value={period} onChange={setChosenPeriod} />
-            <Grid container spacing={2}>
-                {BILLING_PLANS.map((option) => (
-                    <Grid key={option.id} size={{xs: 12, md: 4}}>
-                        <PlanCard plan={option} period={period} selected={option.id === plan.id} onSelect={() => setChosen(option)} />
-                    </Grid>
-                ))}
-            </Grid>
+            <PlanCards period={period} selectedId={plan.id} onSelect={setChosen} />
             <PaymentSection plan={plan} period={period} usage={usage} organization={organization.data ?? null} isMainOwner={Boolean(ownedOrganization)} />
             <CurrentBilling organization={organization.data ?? null} plan={plan} usage={usage} />
         </SettingsPageLayout>

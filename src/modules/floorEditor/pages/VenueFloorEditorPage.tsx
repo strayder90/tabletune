@@ -22,11 +22,7 @@ function VenueFloorEditorPage(): React.JSX.Element {
     // Missing documents resolve to null. Undefined data can still mean the
     // query is waiting, even when isLoading is false.
     if (floorMapId && !isError && (isLoading || tablesLoading || activeMap === undefined)) {
-        return (
-            <Box sx={{height: '100dvh'}}>
-                <FloorLoader/>
-            </Box>
-        );
+        return <FloorLoader/>;
     }
 
     if (!floorMapId || isError || !activeMap) {
