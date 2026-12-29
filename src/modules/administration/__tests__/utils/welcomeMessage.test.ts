@@ -5,7 +5,7 @@ import {WELCOME_URL} from '@/constants/welcome';
 import {TRIAL_DAYS} from '@/utils/organizationAccess';
 
 test('message keeps supplied names as plain text and uses the shared welcome destination and trial', () => {
-    const {message} = welcomeMessage({firstName: '<Alex>', organization: 'Müller & Sons', email: 'alex@example.test'});
+    const {message} = welcomeMessage({organizationId: 'o1', firstName: '<Alex>', organization: 'Müller & Sons', email: 'alex@example.test'});
 
     expect(message).toContain('Hello <Alex>,\r\n');
     expect(message).toContain('Müller & Sons');

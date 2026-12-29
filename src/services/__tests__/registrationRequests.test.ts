@@ -60,7 +60,7 @@ describe('approveRequest', () => {
     });
 
     test('makes the owner and an organization whose free days have not begun, closes the request and sends the email', async () => {
-        await expect(approve()).resolves.toEqual({emailSent: true});
+        await expect(approve()).resolves.toEqual({organizationId: 'owner-1', emailSent: true});
 
         expect(mocks.set).toHaveBeenCalledWith('organizations/owner-1', expect.objectContaining({
             name: 'Bella Vista', slug: 'bella-vista', ownerId: 'owner-1', status: 'trial', trialDays: 30, trialStartedAt: null, plan: null,
@@ -105,7 +105,7 @@ describe('approveRequest', () => {
             await attempt(run, {isOrganizationThere: true});
         });
 
-        await expect(approve()).resolves.toEqual({emailSent: true});
+        await expect(approve()).resolves.toEqual({organizationId: 'owner-1', emailSent: true});
         expect(mocks.set).toHaveBeenCalledTimes(2);
         expect(mocks.deleteAccount).not.toHaveBeenCalled();
     });
@@ -114,7 +114,7 @@ describe('approveRequest', () => {
         mocks.transaction.mockRejectedValue(new Error('deadline exceeded'));
         mocks.savedOrganization.mockResolvedValue({exists: () => true});
 
-        await expect(approve()).resolves.toEqual({emailSent: true});
+        await expect(approve()).resolves.toEqual({organizationId: 'owner-1', emailSent: true});
         expect(mocks.deleteAccount).not.toHaveBeenCalled();
     });
 
@@ -136,7 +136,7 @@ describe('approveRequest', () => {
     test('keeps the customer and says so when only the email fails', async () => {
         mocks.sendEmail.mockRejectedValue(new Error('offline'));
 
-        await expect(approve()).resolves.toEqual({emailSent: false});
+        await expect(approve()).resolves.toEqual({organizationId: 'owner-1', emailSent: false});
         expect(mocks.deleteAccount).not.toHaveBeenCalled();
     });
 });

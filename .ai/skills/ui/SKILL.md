@@ -13,7 +13,7 @@ and match it.
 | Need | Use |
 |---|---|
 | Page frame | `PageShell` + `PageHeader` + `PageScrollArea`, usually `MobileBottomNav` |
-| Loading, failed page | `LoadingSpinner`, `PageLoadError` (with retry) |
+| Loading, failed page | `LoadingSpinner` (middle of the screen; `inline` for a part of a page), `PageLoadError` (with retry) |
 | Error, success, info message | `ErrorBanner`, `SuccessBanner`, `PageInfoBanner`, or `AppBanner` for a warning, an action or a `Snackbar`; `ErrorDialog`. **Never MUI's `Alert`** (ESLint rejects it) |
 | Empty list | `EmptyListMessage` |
 | Confirm dialog | `ConfirmDialogShell` |

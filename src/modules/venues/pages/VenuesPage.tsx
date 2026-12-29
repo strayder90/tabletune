@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef} from 'react';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
-import {Box, CircularProgress, Grid} from '@mui/material';
+import {Box, Grid} from '@mui/material';
 
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
@@ -141,9 +141,7 @@ function VenuesPage() {
             {/* Scrollable content — no bottom nav on /venues, so no MOBILE_NAV_LIFT reserve */}
             <PageScrollArea withNavReserve={false} containerSx={{pb: {xs: 3, md: 4}}}>
                     {isTableBusy ? (
-                        <Box sx={{display: 'flex', justifyContent: 'center', py: 4}}>
-                            <CircularProgress size={40} sx={{color: 'primary.main'}} aria-label='Loading venues' />
-                        </Box>
+                        <LoadingSpinner label='Loading venues' />
                     ) : (
                         <>
                             {/* Desktop/Tablet: Table */}

@@ -406,11 +406,7 @@ function RestaurantFloorPage() {
                 <AppBanner severity='warning'>This reservation is no longer available for assignment.</AppBanner>
             </Container>}
             <Box sx={{flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden'}}>
-                {!failed && loading ? (
-                    <Box sx={{position: 'fixed', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', pointerEvents: 'none'}}>
-                        <FloorLoader label='Loading restaurant floor'/>
-                    </Box>
-                )
+                {!failed && loading ? <FloorLoader label='Loading restaurant floor'/>
                     : failed || !validFloor || !floor.data ? (
                         <Container maxWidth='lg' sx={{pt: 2}}>
                             {failed ? <AppBanner severity='error' action={<Button color='inherit' onClick={() => {

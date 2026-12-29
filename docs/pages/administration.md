@@ -28,7 +28,15 @@ which owners send from [Pricing](settings-billing.md) or from the locked page.
 
 Approval opens an editable welcome-message draft with the approved email, subject and message. The banner reports
 whether Firebase accepted the password email. **Copy text** copies the draft, and **Open in email** opens the admin's
-email app with an encoded draft. TableTune does not send this message or track whether it was sent.
+email app with an encoded draft. The address and the subject have a copy button of their own, and the banner can be closed.
+TableTune does not send this message, so only the admin knows that it went out: **Mark as sent** writes `welcomeSentAt`.
+Opening or copying the draft does not count as sent.
+
+Until then a reminder (`WelcomeReminder`) stays on top of **Requests** and **Customers**, with the three who have waited
+longest and a **Write** button for each. The Customers tab shows how many there are, and each of them is marked
+**Welcome not sent** in the list. `needsWelcome()` decides: a trial that nobody has logged in to yet, not paused, without
+`welcomeSentAt`. The first login ends the reminder too. A marked message can still be sent again from the customer menu.
+
 The draft links to the public [welcome wizard](welcome.md) on staging and explains that the trial starts at first login.
 **Send welcome message** is also offered in the customer menu whenever **Send password email again** is offered,
 before the trial has started and while the owner exists.

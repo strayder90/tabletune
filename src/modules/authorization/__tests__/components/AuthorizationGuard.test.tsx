@@ -36,6 +36,7 @@ describe('AuthorizationGuard', () => {
     test('shows neither the app nor the login until it is known whether somebody is logged in', () => {
         open({authInitialized: false, isAuthenticated: false});
 
+        expect(screen.getByRole('progressbar', {name: 'Loading'})).toBeInTheDocument();
         expect(screen.queryByText('The app')).not.toBeInTheDocument();
         expect(screen.queryByText(/login/i)).not.toBeInTheDocument();
     });

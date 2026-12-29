@@ -58,6 +58,35 @@ test('a hostess finds the table of a guest on the overview', async ({page, resta
     await expect(found).toHaveCount(0);
 });
 
+test('switching the page shows a loader in the middle of the screen at once, not the old page', async ({page, restaurant}) => {
+    let deliver = () => {};
+    const isDelivered = new Promise<void>((resolve) => { deliver = resolve; });
+
+    // The code of the next page is still on its way, as on a slow connection.
+    await page.route(/PermissionsPage/, async (route) => {
+        await isDelivered;
+        await route.continue();
+    });
+    await signInMember(page, await restaurant.addMember({kind: 'manager'}));
+    await expect(page.getByRole('heading', {name: 'Overview'})).toBeVisible();
+    await page.getByRole('button', {name: 'Menu'}).click();
+    await page.getByRole('button', {name: 'Toggle Administration section'}).click();
+    await page.getByTestId('roles-nav-link').click();
+
+    const loader = page.getByRole('progressbar', {name: 'Loading'});
+
+    await expect(loader).toBeVisible();
+    await expect(page.getByRole('heading', {name: 'Overview'})).toBeHidden();
+    await expect(page.getByRole('button', {name: 'Close menu'})).toBeHidden();
+    const {x, y, width, height} = (await loader.boundingBox())!;
+
+    expect(Math.abs(x + width / 2 - 390 / 2)).toBeLessThan(2);
+    expect(Math.abs(y + height / 2 - 844 / 2)).toBeLessThan(2);
+    deliver();
+    await expect(page.getByRole('heading', {name: 'Roles & Permissions', exact: true})).toBeVisible();
+    await expect(loader).toBeHidden();
+});
+
 test('no page has to be scrolled sideways on the narrowest phone', async ({page, restaurant}) => {
     await restaurant.addEvent({name: 'A very long name of an event with many guests'});
     await restaurant.book('Maximiliana Featherstonehaugh-Cholmondeley');

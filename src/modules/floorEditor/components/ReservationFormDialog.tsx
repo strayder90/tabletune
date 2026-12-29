@@ -11,7 +11,6 @@ import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import dayjs from 'dayjs';
 
 import ConfirmDeleteDialog from '@modules/app/components/ConfirmDeleteDialog';
-import EntityFormActions from '@modules/app/components/EntityFormActions';
 import FormDatePicker from '@modules/app/components/FormDatePicker';
 import FormDialog from '@modules/app/components/FormDialog';
 import FormField from '@modules/app/components/FormField';
@@ -33,6 +32,7 @@ import type {CreateReservationInput, Event, GuestProfile, ReservationStatus, Sch
 import type {ReservationFormDialogProps} from '@modules/floorEditor/types';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {isGuestPresent} from '@/utils/operations';
+import ReservationFormActions from '@modules/floorEditor/components/ReservationFormActions';
 import {useScheduledGuests} from '@modules/floorEditor/hooks/useScheduledGuests';
 import {formatEventOptionLabel, selectDefaultEventId} from '@modules/floorEditor/utils/eventSelection';
 import {
@@ -48,6 +48,9 @@ import {moveServiceBooking} from '@modules/reservations/schedule/utils/bookingTi
 function createUserId(user: {uid: string} | null): string {
     return user?.uid ?? '';
 }
+
+/** `null` takes a saved tag away. */
+const toTag = (tag: string) => (tag || null) as ReservationTag | null;
 
 const EMPTY_EVENTS: Event[] = [];
 
@@ -191,10 +194,8 @@ function ReservationForm({
         [effectiveReservation, guestProfile]
     );
 
-    const resolver = useMemo(
-        () => zodResolver(createReservationFormSchema(isEventSelectionEnabled)),
-        [isEventSelectionEnabled]
-    );
+    const schema = useMemo(() => createReservationFormSchema(isEventSelectionEnabled), [isEventSelectionEnabled]);
+    const resolver = useMemo(() => zodResolver(schema), [schema]);
 
     // A colleague can change this booking while the form is open: that only updates the fields nobody touched here.
     const filledWithRef = useRef<string | undefined>(undefined);
@@ -206,13 +207,14 @@ function ReservationForm({
         getFieldState,
         getValues,
         setValue,
-        formState: {errors, isDirty, isValid, isSubmitting: isSaving},
+        formState: {errors, isDirty, isSubmitting: isSaving},
     } = useForm<FormValues>({
         resolver,
         mode: 'onChange',
         defaultValues: RESERVATION_FORM_DEFAULTS,
         values: editFormValues,
-        resetOptions: {keepDirtyValues: open && filledWithRef.current === effectiveReservation?.id},
+        // Never for a new booking: it would start with the guest and the tag of the one before.
+        resetOptions: {keepDirtyValues: open && effectiveIsEditMode && filledWithRef.current === effectiveReservation?.id},
     });
 
     useEffect(() => {
@@ -313,7 +315,7 @@ function ReservationForm({
             guestsCount: values.guestsCount,
             notes: values.notes,
             reservedBy: values.reservedBy,
-            ...(values.tag ? {tag: values.tag as ReservationTag} : {}),
+            tag: toTag(values.tag),
         };
 
         if (reservation.bookingType === 'service') {
@@ -408,11 +410,8 @@ function ReservationForm({
                         notes: values.notes || '',
                         date: values.date,
                         time: values.time,
+                        tag: toTag(values.tag),
                     };
-
-                    if (values.tag) {
-                        extraUpdates.tag = values.tag as ReservationTag;
-                    }
 
                     if (values.reservedBy) {
                         extraUpdates.reservedBy = values.reservedBy;
@@ -431,11 +430,8 @@ function ReservationForm({
                         notes: values.notes || '',
                         date: values.date,
                         time: values.time,
+                        tag: toTag(values.tag),
                     };
-
-                    if (values.tag) {
-                        updateData.tag = values.tag as ReservationTag;
-                    }
 
                     if (values.reservedBy) {
                         updateData.reservedBy = values.reservedBy;
@@ -618,10 +614,12 @@ function ReservationForm({
                 onClose={handleClose}
                 onSubmit={handleSubmit(onSubmit)}
                 actions={(
-                    <EntityFormActions
+                    <ReservationFormActions
+                        control={control}
+                        schema={schema}
                         editing={isEditMode}
                         submitting={isSubmitting}
-                        saveDisabled={isSubmitting || (isEditMode ? !isDirty : !isValid || (scheduled.active && !scheduled.selected))}
+                        saveDisabled={isSubmitting || (isEditMode ? !isDirty : scheduled.active && !scheduled.selected)}
                         canLeave={canLeave}
                         readOnly={isRO}
                         onClose={handleClose}

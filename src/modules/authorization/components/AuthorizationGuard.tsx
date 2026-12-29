@@ -1,6 +1,7 @@
 import React from 'react';
 import {Navigate, useLocation} from 'react-router-dom';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import RemovedAccountGuard from '@modules/authorization/components/RemovedAccountGuard';
 import type {AuthorizationGuardProps} from '@modules/authorization/types';
 import {selectAuthInitialized, selectIsAuthenticated} from '@redux/authentication/authenticationSelectors';
@@ -12,7 +13,7 @@ function AuthorizationGuard({redirectTo = '/'}: AuthorizationGuardProps) {
     const authInitialized: boolean = useAppSelector(selectAuthInitialized);
 
     if (!authInitialized) {
-        return null;
+        return <LoadingSpinner />;
     }
 
     if (!isAuthenticated) {

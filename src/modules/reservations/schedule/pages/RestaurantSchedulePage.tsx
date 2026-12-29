@@ -1,10 +1,11 @@
 import {useEffect, useMemo, useState} from 'react';
-import {Box, Button, CircularProgress, Container, Stack, Typography, useMediaQuery, useTheme} from '@mui/material';
+import {Box, Button, Container, Stack, Typography, useMediaQuery, useTheme} from '@mui/material';
 import CalendarMonthRounded from '@mui/icons-material/CalendarMonthRounded';
 import {Link, useLocation, useNavigate} from 'react-router-dom';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import BannerLinkButton from '@modules/app/components/BannerLinkButton';
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import OperationsTabs from '@modules/app/components/OperationsTabs';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageShell from '@modules/app/components/PageShell';
@@ -376,7 +377,7 @@ function RestaurantSchedulePage() {
                     {showsTabs && <OperationsTabs mode={mode} operations={operations} onChange={() => setMessage(null)} />}
                     {showsTabs && isPhone && <SchedulePhoneFilters date={date} onDate={selectDate} search={guestSearch} onSearch={setGuestSearch}
                         onCreate={canCreate && !loading ? openNew : undefined} />}
-                    {loading ? <Box sx={{display: 'grid', placeItems: 'center', py: 8}}><CircularProgress /></Box> : failed ? (
+                    {loading ? <LoadingSpinner /> : failed ? (
                         <AppBanner severity='error' action={<Button color='inherit' onClick={() => {
                             mode.retry();
                             void venueQuery.refetch();

@@ -1,9 +1,10 @@
 import {useMemo} from 'react';
-import {AlertTitle, Box, CircularProgress, Stack} from '@mui/material';
+import {AlertTitle, Box, Stack} from '@mui/material';
 import {useNavigate} from 'react-router-dom';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import BannerLinkButton from '@modules/app/components/BannerLinkButton';
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useVenue} from '@/hooks/venues.hooks';
 import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
@@ -64,7 +65,7 @@ function RestaurantDashboard() {
     }
 
     if (venue.isLoading || floor.isLoading || (floor.data && tables.isLoading) || reservations.isLoading) {
-        return <CircularProgress />;
+        return <LoadingSpinner />;
     }
 
     return (

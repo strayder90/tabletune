@@ -25,7 +25,11 @@ test('an approved organization gets a login, and its owner starts with setting u
     await expect(welcome.getByLabel('To', {exact: true})).toHaveValue(email);
     await expect(welcome.getByLabel('Message', {exact: true})).toHaveValue(/https:\/\/tabletuneio-staging.web.app\/welcome/);
     await expect(welcome.getByText(`${name} is approved. The password email is on its way.`)).toBeVisible();
+    await expect(welcome.getByRole('button', {name: 'Copy email address'})).toBeVisible();
+    await expect(welcome.getByRole('button', {name: 'Copy subject'})).toBeVisible();
     await page.screenshot({path: test.info().outputPath('welcome-message.png')});
+    await welcome.getByRole('button', {name: 'Dismiss message'}).click();
+    await expect(welcome.getByRole('alert')).toHaveCount(0);
     await welcome.getByRole('button', {name: 'Not now'}).click();
     await expect(page.getByRole('button', {name: `Approve ${name}`})).toBeHidden();
 
@@ -33,7 +37,23 @@ test('an approved organization gets a login, and its owner starts with setting u
     await page.reload();
     await page.getByRole('button', {name: 'Customers'}).click();
     await page.getByPlaceholder('Search for organizations or owners').fill(name);
-    await expect(page.getByRole('row', {name: new RegExp(name)})).toContainText('Starts with the first login');
+    const row = page.getByRole('row', {name: new RegExp(name)});
+
+    await expect(row).toContainText('Starts with the first login');
+
+    // "Not now" is not "sent": the reminder is still there after the reload, until the admin says that the message went out.
+    await expect(row).toContainText('Welcome not sent');
+    await expect(page.getByRole('alert').filter({hasText: 'welcome message'})).toBeVisible();
+    await page.getByRole('button', {name: `Actions for ${name}`}).click();
+    await page.getByRole('menuitem', {name: 'Send welcome message'}).click();
+    await welcome.getByRole('button', {name: 'Mark as sent'}).click();
+    await expect(welcome).toBeHidden();
+    await expect(row).not.toContainText('Welcome not sent');
+    await page.reload();
+    await page.getByPlaceholder('Search for organizations or owners').fill(name);
+    await expect(row).toContainText('Starts with the first login');
+    await expect(row).not.toContainText('Welcome not sent');
+    await expect(page.getByRole('button', {name: `Write to ${name}`})).toHaveCount(0);
     expect(await admin.organization(name)).toMatchObject({slug, status: 'trial', trialDays: 30, trialStartedAt: null});
 
     await secondDevice.goto('/');

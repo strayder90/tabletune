@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'vitest';
 
 import {daysAgo, makeOrganization, makeOwner, makePayment} from '@modules/administration/__tests__/fixtures';
-import {filterCustomers, getCustomerActions, getPlanRequests, toCustomers} from '@modules/administration/utils/customers';
+import {filterCustomers, getCustomerActions, getPlanRequests, needsWelcome, toCustomers} from '@modules/administration/utils/customers';
 import type {Organization} from '@/types/firestore';
 
 const customer = (changes: Partial<Organization>, owners = [makeOwner('Retro', 'Mila')]) => toCustomers(
@@ -65,6 +65,16 @@ describe('getCustomerActions', () => {
 
         expect(getCustomerActions(paying!).includes('recordPayment')).toBe(offered);
     });
+});
+
+test.each([
+    ['a new customer', {trialStartedAt: null}, true],
+    ['one whose message is marked as sent', {trialStartedAt: null, welcomeSentAt: daysAgo(1)}, false],
+    ['one who has logged in without it', {trialStartedAt: daysAgo(1)}, false],
+    ['one with a plan before the first login', {trialStartedAt: null, status: 'active' as const, plan: 'pro' as const}, false],
+    ['a paused one', {trialStartedAt: null, pausedAt: daysAgo(1)}, false],
+])('%s: the welcome message is still to be sent', (_name, changes, expected) => {
+    expect(needsWelcome(customer(changes))).toBe(expected);
 });
 
 test('whoever asked for a plan first is answered first', () => {

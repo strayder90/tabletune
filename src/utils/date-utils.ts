@@ -41,6 +41,7 @@ export const DATE_FIELDS = new Set([
     'pausedAt',
     'planRequestedAt',
     'requestedAt',
+    'welcomeSentAt',
     'startDate',
     'endDate',
     'lastVisitAt',

@@ -12,3 +12,11 @@ test('only the right password lets the owner in, and a reload does not ask again
     await expect(page.getByRole('heading', {name: 'Reservations'})).toBeVisible();
     await expect(page).toHaveURL(/\/operations\/reservations/);
 });
+
+test('the white logo can be seen on the light theme too', async ({page}) => {
+    await page.addInitScript(() => localStorage.setItem('tabletune.theme', 'light'));
+    await page.goto('/');
+    await expect(page.getByRole('img', {name: 'Logo'})).toBeVisible();
+    // The picture itself is white.
+    await expect(page.locator('.MuiAvatar-root')).toHaveCSS('filter', 'invert(1)');
+});

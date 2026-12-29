@@ -1,5 +1,5 @@
 import {useState} from 'react';
-import {Box, Button, Container, Grid, Stack, Typography} from '@mui/material';
+import {Box, Button, Container, Stack, Typography} from '@mui/material';
 import {alpha, darken, type Theme} from '@mui/material/styles';
 import {Link} from 'react-router-dom';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
@@ -10,7 +10,7 @@ import SupportAgentOutlined from '@mui/icons-material/SupportAgentOutlined';
 import AppBanner from '@modules/app/components/AppBanner';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import BillingPeriodSwitch from '@modules/settings/components/BillingPeriodSwitch';
-import PlanCard from '@modules/settings/components/PlanCard';
+import PlanCards from '@modules/settings/components/PlanCards';
 import PlanRequestedBanner from '@modules/settings/components/PlanRequestedBanner';
 import RequestPlanDialog from '@modules/settings/components/RequestPlanDialog';
 import {BILLING_PLANS} from '@modules/settings/constants/billingPlans';
@@ -22,6 +22,7 @@ import {useAppSelector} from '@redux/hooks';
 import {selectSelectedVenueId} from '@redux/venue/venueSelectors';
 import type {BillingPeriod} from '@/types/firestore';
 import {formButtonSx} from '@utils/mui/formButtonSx';
+import {logoSx} from '@utils/mui/logoSx';
 
 const linkSx = {...formButtonSx, px: 2.5, color: 'text.primary', borderColor: 'borderLight'};
 
@@ -106,7 +107,7 @@ function OrganizationLockedPage(): React.JSX.Element | null {
                         },
                     }),
                 })}>
-                    <Box component='img' src='/tabletune-logo.png' alt='TableTune' sx={{display: 'block', width: '100%', aspectRatio: '1'}} />
+                    <Box component='img' src='/tabletune-logo.png' alt='TableTune' sx={[{display: 'block', width: '100%', aspectRatio: '1'}, logoSx]} />
                 </Box>
                 <Typography component='h1' sx={{fontWeight: 700, fontSize: isPaused ? 'clamp(2rem, 5vw, 3.4rem)' : {xs: '1.5rem', md: '2rem'},
                     lineHeight: 1.2, ...(isPaused && {textWrap: 'balance', letterSpacing: '-0.035em'})}}>
@@ -124,21 +125,14 @@ function OrganizationLockedPage(): React.JSX.Element | null {
                 <>
                     <PlanRequestedBanner organization={organization} />
                     <Box sx={{display: 'flex', justifyContent: 'center'}}><BillingPeriodSwitch value={period} onChange={setChosenPeriod} /></Box>
-                    <Grid container spacing={2}>
-                        {BILLING_PLANS.map((option) => (
-                            <Grid key={option.id} size={{xs: 12, md: 4}}>
-                                <PlanCard
-                                    plan={option}
-                                    period={period}
-                                    isRequested={option.id === organization.requestedPlan && period === getBillingPeriod(organization)}
-                                    onSelect={() => {
-                                        setPlan(option);
-                                        setDialogOpen(true);
-                                    }}
-                                />
-                            </Grid>
-                        ))}
-                    </Grid>
+                    <PlanCards
+                        period={period}
+                        requestedId={period === getBillingPeriod(organization) ? organization.requestedPlan : null}
+                        onSelect={(option) => {
+                            setPlan(option);
+                            setDialogOpen(true);
+                        }}
+                    />
                     <RequestPlanDialog open={isDialogOpen} organization={organization} plan={plan} period={period} usage={usage} onClose={() => setDialogOpen(false)} />
                 </>
             )}

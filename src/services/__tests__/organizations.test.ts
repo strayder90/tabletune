@@ -5,6 +5,7 @@ import {
     activatePlan,
     declinePlan,
     extendTrial,
+    markWelcomeSent,
     pauseOrganization,
     requestPlan,
     resumeOrganization,
@@ -223,6 +224,12 @@ describe('organizations service', () => {
             firestoreModuleMocks.updateDocMock.mockClear();
             await resumeOrganization(orgId);
             expect(written()).toEqual({pausedAt: null, updatedAt: 'now'});
+        });
+
+        test('a welcome message is marked with the time of the server, and nothing else changes', async () => {
+            await markWelcomeSent(orgId);
+
+            expect(written()).toEqual({welcomeSentAt: 'now', updatedAt: 'now'});
         });
 
         test('a trial that has not begun gets longer by exactly the extra days', async () => {

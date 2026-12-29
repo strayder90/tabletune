@@ -52,7 +52,8 @@ root.render(
         <Provider store={store}>
             <QueryProvider>
                 <ThemeProvider>
-                    <BrowserRouter>
+                    {/* With transitions React keeps the old page on the screen until the next one has loaded, without any sign of it. */}
+                    <BrowserRouter useTransitions={false}>
                         <RouteHistoryProvider>
                             <AuthStateBootstrap/>
                             <RoleSeedBootstrap/>

@@ -53,6 +53,8 @@ export interface Organization {
     planMessage?: string | null;
     /** When the form on the website was sent. */
     requestedAt: string | null;
+    /** When the admin marked the welcome message as sent. Missing until then. */
+    welcomeSentAt?: string | null;
     createdBy: string;
     createdAt: string;
     updatedAt: string;
@@ -812,7 +814,8 @@ export interface UpdateReservationInput {
     notes?: string;
     date?: string;
     time?: string;
-    tag?: ReservationTag;
+    /** `null` takes the tag away. */
+    tag?: ReservationTag | null;
     reservedBy?: string;
 }
 

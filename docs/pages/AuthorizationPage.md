@@ -60,6 +60,7 @@ create team accounts.
 
 ### Logo
 - `AuthorizationLayout` renders a square logo image (`/tabletune-logo.png`) centered above the form
+- The picture is white. `logoSx` (`utils/mui/logoSx.ts`) turns it black on the light theme; use it wherever the logo stands
 - Responsive: 200px desktop, 140px mobile
 
 ### Login Form (`AuthorizationPage`)

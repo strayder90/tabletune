@@ -1,9 +1,10 @@
 import {useMemo, useState} from 'react';
-import {Box, Stack, Typography} from '@mui/material';
+import {Box, Stack, Typography, useTheme} from '@mui/material';
 import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
 import BlockRounded from '@mui/icons-material/BlockRounded';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import HourglassBottomRounded from '@mui/icons-material/HourglassBottomRounded';
+import MailOutlined from '@mui/icons-material/MailOutlined';
 import PauseCircleOutlined from '@mui/icons-material/PauseCircleOutlined';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
@@ -13,7 +14,7 @@ import FilterCard from '@modules/administration/components/FilterCard';
 import PaymentStatusLine from '@modules/administration/components/PaymentStatusLine';
 import {useAccessColors} from '@modules/administration/hooks/useAccessColors';
 import type {AskForAction, Customer} from '@modules/administration/types';
-import {ACCESS_LABELS, filterCustomers, toCustomers} from '@modules/administration/utils/customers';
+import {ACCESS_LABELS, filterCustomers, needsWelcome, toCustomers} from '@modules/administration/utils/customers';
 import AppBanner from '@modules/app/components/AppBanner';
 import CardFrame from '@modules/app/components/CardFrame';
 import CardMeta from '@modules/app/components/CardMeta';
@@ -43,6 +44,12 @@ interface CustomersPanelProps {
     onAction: AskForAction;
 }
 
+function WelcomePill() {
+    const {palette} = useTheme();
+
+    return <StatusPill label='Welcome not sent' color={palette.warning.main} Icon={MailOutlined} />;
+}
+
 function CustomerCard({customer, onOpen, onAction}: {customer: Customer} & Pick<CustomersPanelProps, 'onOpen' | 'onAction'>) {
     const {organization, ownerName, access, accessLabel, planLabel} = customer;
     const color = useAccessColors()[access];
@@ -59,6 +66,7 @@ function CustomerCard({customer, onOpen, onAction}: {customer: Customer} & Pick<
                 <CardMeta Icon={HourglassBottomRounded}>{accessLabel}</CardMeta>
                 {(organization.requestedPlan ?? organization.plan) && <CardMeta Icon={WorkspacePremiumOutlined}>{planLabel}</CardMeta>}
                 <PaymentStatusLine customer={customer} />
+                {needsWelcome(customer) && <Box><WelcomePill /></Box>}
             </Stack>
         </CardFrame>
     );
@@ -109,7 +117,7 @@ function CustomersPanel({isPhone, customers, onOpen, onAction}: CustomersPanelPr
                 placeholder='Search for organizations or owners'
             />
             {isSearching && ownersFailed && <AppBanner severity='warning'>The owners could not be loaded, so the search finds organizations only.</AppBanner>}
-            {found.length === 0 && isSearching && !owners && !ownersFailed ? <LoadingSpinner /> : found.length === 0 ? (
+            {found.length === 0 && isSearching && !owners && !ownersFailed ? <LoadingSpinner inline /> : found.length === 0 ? (
                 <Box sx={{py: 6}}>
                     <EmptyListMessage
                         icon={<ApartmentRounded sx={{fontSize: 48, color: 'textMuted'}} />}
@@ -131,7 +139,7 @@ function CustomersPanel({isPhone, customers, onOpen, onAction}: CustomersPanelPr
                         {label: 'Organization', render: ({organization}) => organization.name},
                         {label: 'Owner', Icon: PersonOutlined, render: ({ownerName}) => ownerName},
                         {label: 'Status', render: (customer) => <StatusPill label={ACCESS_LABELS[customer.access]} color={colors[customer.access]} />},
-                        {label: 'Access', render: ({accessLabel}) => accessLabel},
+                        {label: 'Access', render: (customer) => <>{customer.accessLabel} {needsWelcome(customer) && <WelcomePill />}</>},
                         {label: 'Plan', Icon: WorkspacePremiumOutlined, from: 'md', render: ({organization, planLabel}) =>
                             (organization.requestedPlan ?? organization.plan) && planLabel},
                         {label: 'Payment', from: 'md', render: (customer) => customer.paymentStatus && <PaymentStatusLine customer={customer} />},

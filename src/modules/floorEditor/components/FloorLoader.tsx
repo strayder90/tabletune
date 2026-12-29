@@ -5,10 +5,10 @@ interface FloorLoaderProps {
     label?: string;
 }
 
-/** Shown in the middle of its container while a floor map and its tables load. */
+/** Shown in the middle of the screen while a floor map and its tables load. */
 function FloorLoader({label = 'Loading floor plan'}: FloorLoaderProps): React.JSX.Element {
     return (
-        <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, height: '100%'}}>
+        <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, position: 'fixed', inset: 0, pointerEvents: 'none'}}>
             <Box sx={{position: 'relative', display: 'grid', placeItems: 'center'}}>
                 <CircularProgress size={72} thickness={2.5} aria-label={label}/>
                 <MapOutlined aria-hidden sx={{position: 'absolute', fontSize: 30, color: 'primary.main'}}/>

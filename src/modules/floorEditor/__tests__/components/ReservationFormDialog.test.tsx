@@ -450,7 +450,7 @@ describe('ReservationFormDialog', () => {
             await waitFor(() => expect(mockOnClose).toHaveBeenCalledTimes(1));
             expect(mockUpdateServiceReservationMutateAsync).toHaveBeenCalledWith({
                 reservationId: 'res-day',
-                data: {tableId: 'table-001', status: 'confirmed', guestsCount: 2, notes: '', reservedBy: 'staff-001',
+                data: {tableId: 'table-001', status: 'confirmed', guestsCount: 2, notes: '', reservedBy: 'staff-001', tag: null,
                     serviceDate: '2026-06-01', startsAt: '2026-06-01T19:00:00.000Z', endsAt: '2026-06-01T21:00:00.000Z'},
                 assignScheduled: {organizationId: 'org-001', venueId: 'venue-001'},
             });
@@ -698,6 +698,17 @@ describe('ReservationFormDialog', () => {
             reservationId: 'res-001',
             data: expect.objectContaining({status: 'confirmed', guestsCount: 5}),
         });
+    });
+
+    test('edit mode takes a saved tag away', async () => {
+        renderDialog({existingReservation: {...existingReservation, tag: 'VIP'}});
+
+        await selectOption(/^Tag$/, 'No tag');
+        await clickSave();
+
+        await waitFor(() => expect(mockUpdateReservationMutateAsync).toHaveBeenCalledWith(
+            expect.objectContaining({data: expect.objectContaining({tag: null})})
+        ));
     });
 
     test('edit mode passes a selected tag through to the update payload', async () => {
@@ -1873,6 +1884,34 @@ describe('ReservationFormDialog', () => {
 
         afterEach(() => {
             vi.useRealTimers();
+        });
+
+        test('offers Create without a tag, also when the names are typed while the form still fills in the event', async () => {
+            const {rerender} = renderGatedDialog({open: false});
+
+            // Without a pause, so that the names arrive while the check of the defaults is still under way.
+            rerender(gatedDialogJsx());
+            fireEvent.change(screen.getByLabelText(/First Name/), {target: {value: 'Ada'}});
+            fireEvent.change(screen.getByLabelText(/Last Name/), {target: {value: 'Lovelace'}});
+
+            expect(screen.getByRole('combobox', {name: 'Tag'})).toHaveTextContent('No tag');
+            await clickCreate();
+            await waitFor(() => expect(mockCreateReservationMutateAsync).toHaveBeenCalledTimes(1));
+            expect(mockCreateReservationMutateAsync.mock.calls[0]?.[0]).not.toHaveProperty('tag');
+        });
+
+        test('the next new reservation starts without the guest and the tag of the one before', async () => {
+            const {rerender} = renderGatedDialog();
+
+            fireEvent.change(screen.getByLabelText(/First Name/), {target: {value: 'Ada'}});
+            fireEvent.change(screen.getByLabelText(/^Phone Number$/), {target: {value: '064'}});
+            await selectOption(/^Tag$/, 'VIP');
+            rerender(gatedDialogJsx({open: false}));
+            rerender(gatedDialogJsx());
+
+            await waitFor(() => expect(screen.getByLabelText(/First Name/)).toHaveValue(''));
+            expect(screen.getByLabelText(/^Phone Number$/)).toHaveValue('');
+            expect(screen.getByRole('combobox', {name: 'Tag'})).toHaveTextContent('No tag');
         });
 
         test('gates the event query on wait-list create only', () => {
