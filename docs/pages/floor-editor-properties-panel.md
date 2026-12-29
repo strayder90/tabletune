@@ -247,7 +247,7 @@ interface PresetColor {
 
 | Module                     | Role                                                                                                                      |
 |----------------------------|---------------------------------------------------------------------------------------------------------------------------|
-| `@mui/material`            | `Paper`, `Box`, `TextField`, `Typography`, `Button`, `Chip`, `Divider`, `MenuItem`, `Select`, `CircularProgress`, `Alert` |
+| `@mui/material`            | `Paper`, `Box`, `TextField`, `Typography`, `Button`, `Chip`, `Divider`, `MenuItem`, `Select`, `CircularProgress` |
 | `@/hooks/tables.hooks`     | `useTable`, `useUpdateTable`, `useDeleteTable`                                                                            |
 | `@/hooks/floorMaps.hooks`  | `useUpdateFloorMap`                                                                                                       |
 | `@/types/firestore`        | `TableShape` type                                                                                                         |

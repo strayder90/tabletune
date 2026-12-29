@@ -4,7 +4,7 @@
 
 | State Type                   | Location                   |
 |------------------------------|----------------------------|
-| Auth (user, isAuthenticated) | Redux + Persist            |
+| Auth (user, isAuthenticated) | Redux, from Firebase alone |
 | UI (modals, sidebar, theme)  | Redux or local state       |
 | Form data                    | React Hook Form            |
 | Server/data cache            | **TanStack Query**         |

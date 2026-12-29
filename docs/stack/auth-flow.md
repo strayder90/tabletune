@@ -256,10 +256,10 @@ User clicks "Log Out"
 
 | Error             | Where it appears    | Surface                    |
 |-------------------|---------------------|----------------------------|
-| Wrong password    | `AuthorizationPage` | MUI `Alert` above form     |
-| User not found    | `AuthorizationPage` | MUI `Alert` above form     |
-| Too many attempts | `AuthorizationPage` | MUI `Alert` above form     |
-| Logout failure    | `Dashboard`         | MUI `Alert` below header   |
+| Wrong password    | `AuthorizationPage` | `AppBanner` above form     |
+| User not found    | `AuthorizationPage` | `AppBanner` above form     |
+| Too many attempts | `AuthorizationPage` | `AppBanner` above form     |
+| Logout failure    | `Dashboard`         | `AppBanner` below header   |
 | Network error     | `AuthorizationPage` | Generic auth error message |
 
 All Firebase auth errors pass through `mapToAuthorizationServiceError()` which translates them to human-readable messages.

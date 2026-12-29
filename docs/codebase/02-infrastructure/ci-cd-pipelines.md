@@ -23,7 +23,7 @@ The hosting workflow runs on `ubuntu-latest` with Node 24. It builds the SPA for
 
 ```mermaid
 flowchart LR
-    D["Push to develop"] --> Q["Lint, tests, browser tests, duplication, packages, build"]
+    D["Push to develop"] --> Q["Lint, tests, browser tests, duplication, docs, dead code, packages, build"]
     M["Manual dispatch from develop or master"] --> Q
     Q --> R["Coverage and quality report"]
     R --> W["Deploy Workflow"]
@@ -49,6 +49,7 @@ flowchart LR
   | `Firestore rules and scripts` | `test:migrations`, `test:ci:scripts`, and `test:rules` against the Firestore emulator with Java 25 |
   | `End-to-end tests (1/4)` to `(4/4)` | A quarter of `test:e2e` each: the built app in Chromium against local Auth and Firestore emulators. A failed test runs once more, and that run is recorded. Screenshots and traces are kept for seven days as `end-to-end-report-1` to `-4`. |
   | `Code duplication` | Marks duplicated lines, then checks the total and `fallow-baselines/dupes.json`. Pull requests also check that the baseline has not grown. |
+  | `Docs, dead code and AI setup` | `docs:drift`, `check:ai-setup`, the tests of the credential guard, and unused code that is not in `scripts/ci/dead-code-baseline.json`. Pull requests also check that this list has not grown. |
   | `Package consistency` | `npm ci`, then `npm ls --all`. Different dependency versions can still be valid. |
   | `Build` | `npm run build` |
   | `Docker build` | `docker build --target build .`. The image is neither saved nor published. |

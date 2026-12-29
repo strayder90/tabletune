@@ -108,7 +108,7 @@ gone. The Password card remains the single labelled `section` landmark in the re
 - **Ready:** the single titled Password section.
 - **Pending:** inputs/button disabled and an inline spinner while the password change runs.
 - **Success:** the Password section's success alert.
-- **Failure:** an inline error on the responsible input where the failure is attributable, otherwise an error `Alert`
+- **Failure:** an inline error on the responsible input where the failure is attributable, otherwise an error `AppBanner`
   at form level.
 
 ## Business Rules

@@ -21,7 +21,8 @@ memories hold session state and pointers, never copies.
 | Something slow, a benchmark, a speed limit | `performance` |
 
 Skills live in `.ai/skills/<name>/SKILL.md` and are linked into `.claude/skills/`, which OpenCode and Claude Code both
-read. To add one: create the folder with `name` and `description` frontmatter, then link it.
+read. To add one: create the folder with `name` and `description` frontmatter, then run `node scripts/ai/check-setup.mjs --fix`, which links it.
+How all of this is checked: `docs/guides/ai-harness.md`.
 
 ## What is allowed?
 

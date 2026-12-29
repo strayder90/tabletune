@@ -110,6 +110,7 @@ Persist, TanStack Query 5, React Hook Form 7 + Zod 4, Firebase 13, Vitest 5 + Re
 ## Commands
 
 ```bash
+npm run check:changes    # after every piece of work: all quick checks for what changed (on the host)
 npm run lint             # zero warnings
 npm run typecheck:prod
 npx vitest run <path>    # targeted tests; `npm test` is watch mode

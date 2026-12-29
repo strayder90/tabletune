@@ -10,10 +10,10 @@ findings that matter over many weak ones; skip rows the diff doesn't touch.
 | **Tenancy** | List query without `organizationId`; venue and org ids taken from different sources |
 | **Permissions** | Hand-rolled role check; gate that fails open; control shown that the rules would refuse; guard ignoring `authInitialized` |
 | **Reservations** | Write that bypasses `writeReservationAtomically`; only one of the two booking kinds handled; stored table status |
-| **Boundaries** | Firebase SDK outside services; new cross-module import not in `module-rules.md`; `src/utils` importing `@modules` |
+| **Boundaries** | Lint checks the imports. Look for a new exception in `eslint.boundaries.mjs` without a reason in `module-rules.md` |
 | **Security** | Secret or personal data in code, logs or tests; unsafe HTML; looser rule without approval |
 | **UI** | Missing loading, error or empty state; table on mobile; target under 44px; missing label; double bottom-nav padding |
-| **Forms** | Validation on blur; Save enabled without changes; server error not in an `Alert`; title flash on close |
+| **Forms** | Validation on blur; Save enabled without changes; server error not in an `ErrorBanner`; title flash on close |
 | **Effects** | Listener or timer not cleaned up; wrong dependencies; state derived in an effect that could be computed |
 | **Types and style** | `any`, `object`, `@ts-ignore`, `React.FC`, `console.*`, hardcoded colours, new relative imports across folders |
 | **Tests** | See `testing-rules.md`: missing test for changed behaviour, no regression test for a fix, user flow without the browser test it needs, filler tests |

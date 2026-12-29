@@ -13,7 +13,7 @@ A GitHub Actions workflow at `.github/workflows/firebase-hosting-merge.yml` hand
 
 ### Job Steps
 
-1. Validate the branch and target, then run package consistency, build, lint, Docker build, full tests, migration and emulator tests, and duplication checks.
+1. Validate the branch and target, then run package consistency, build, lint, Docker build, full tests, migration and emulator tests, and the checks of duplication, docs, dead code and AI setup.
 2. Select the corresponding GitHub environment and build with the target's `VITE_FIREBASE_*` configuration.
 3. Use the locked Firebase CLI to deploy Firestore indexes to `tabletuneio`. Production dispatch also deploys the reviewed rules in the same step. Deploy the selected Hosting target afterward. Temporary credentials are removed when the step exits.
 4. Record the version, target and commit in the workflow summary.

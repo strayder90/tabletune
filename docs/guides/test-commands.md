@@ -12,7 +12,7 @@ All commands are defined in the root `package.json`. Vitest drives unit and comp
 | `test:ci` | `vitest --run --maxWorkers=2` | Run the full Vitest suite |
 | `test:ci:part` | `COVERAGE_PART=1 vitest --run --maxWorkers=100%` | Part of the suite with coverage, for example `-- --shard=1/6` |
 | `test:ci:merge` | `vitest --merge-reports --coverage` | Join the parts in `.vitest/blob` and check the 90% limit |
-| `test:ci:scripts` | `node --test scripts/ci/__tests__/*.test.mjs` | Tests for the CI report scripts |
+| `test:ci:scripts` | `node --test scripts/ci/__tests__/*.test.mjs scripts/ai/__tests__/*.test.mjs` | Tests for the CI scripts, the import borders and the AI checks |
 | `test:e2e` | `tsc -p e2e && npm run test:e2e:build && E2E_BUILT=true firebase emulators:exec --config firebase.emulators.json --project demo-tabletune --only auth,firestore "playwright test $E2E_ARGS"` | The built app in a real browser against local emulators. `E2E_ARGS` goes to Playwright |
 | `test:e2e:build` | `VITE_USE_FIREBASE_EMULATORS=true NODE_ENV=development vite build --mode development --logLevel warn --outDir node_modules/.cache/e2e-app` | The app as `test:e2e` uses it: bundled, but still a development build, the only kind that accepts emulators |
 | `test:coverage` | `vitest --coverage` | Coverage run |
@@ -23,6 +23,9 @@ All commands are defined in the root `package.json`. Vitest drives unit and comp
 | `lint-fix` | `eslint . --ext .js --ext .jsx --ext .ts --ext .tsx --fix` | Auto-fix lint issues |
 | `typecheck:prod` | `tsc -p tsconfig.json --noEmit` | Typecheck of the app and its tests |
 | `docs:drift` | `node scripts/docs-drift.mjs` | Detect stale numeric claims in docs |
+| `check:changes` | `node scripts/ai/check-changes.mjs` | Everything that is quick, for what changed since the last commit. Needs the app container. See [AI harness](ai-harness.md) |
+| `check:ai-setup` | `node scripts/ai/check-setup.mjs` | Skills that cannot be loaded, and instructions that name a missing file. `-- --fix` repairs the links |
+| `quality:dead-code:ci` | `fallow dead-code --baseline scripts/ci/dead-code-baseline.json --fail-on-issues` | Fail on unused code outside the committed list |
 | `quality:dupes` | `fallow dupes` | Report code duplication across the project |
 | `quality:dupes:ci` | `fallow dupes --baseline fallow-baselines/dupes.json --fail-on-issues` | Fail on clone groups outside the committed baseline |
 
@@ -97,7 +100,7 @@ Find elements by role and name first. Use a `data-testid` where a name is missin
 
 ## Important Considerations
 
-Fallow checks JavaScript and TypeScript duplication with the default mild mode, a minimum of 50 tokens and 5 lines, and symlinks ignored. Test files and hidden directories such as `.ai` are excluded by default. Run `npm run quality:dupes` to inspect the full backlog and `npm run quality:dupes:ci` to reproduce the CI gate. The [duplication workflow](../../.github/workflows/firebase-hosting-merge.yml) also rejects baseline growth on pull requests. Existing groups are recorded in `fallow-baselines/dupes.json`. Review baseline changes explicitly and avoid refreshing it to hide new duplication. After removing existing clones, refresh the baseline deliberately with `npx fallow dupes --save-baseline fallow-baselines/dupes.json` and inspect the diff. Detection is token-based, so review each reported group before extracting shared code. See [Fallow’s duplication guide](https://fallow.tools/docs/analysis/duplication/).
+Fallow checks JavaScript and TypeScript duplication with the default mild mode, a minimum of 50 tokens and 5 lines, and symlinks ignored. Test files and hidden directories such as `.ai` are excluded by default. Run `npm run quality:dupes` to inspect the full backlog and `npm run quality:dupes:ci` to reproduce the CI gate. The [duplication workflow](../../.github/workflows/firebase-hosting-merge.yml) also rejects baseline growth on pull requests. Existing groups are recorded in `fallow-baselines/dupes.json`. Review baseline changes explicitly and avoid refreshing it to hide new duplication. After removing existing clones, refresh the baseline deliberately with `npx fallow dupes --save-baseline fallow-baselines/dupes.json` and inspect the diff. Detection is token-based, so review each reported group before extracting shared code. The unused code of 30 December 2026 is recorded the same way in `scripts/ci/dead-code-baseline.json`; delete entries when you delete the code, never add any. See [Fallow’s duplication guide](https://fallow.tools/docs/analysis/duplication/).
 `lint` fails on warnings because of `--max-warnings 0`. `typecheck:prod` checks the tests as strictly as the app. The docs-only validation for this documentation effort relies on file counts, headings, source paths, links, and `npm run docs:drift`, not on source-code tests. Achieved coverage is not asserted by any command here without running `test:coverage`.
 
 ## Related Documentation

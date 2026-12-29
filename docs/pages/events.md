@@ -238,7 +238,7 @@ When the Active tab is selected and no events match (no search), an info banner 
 └─────────────────────────────────────────┘
 ```
 
-Styled via the standard info alert pattern: `Alert severity='info'` with `AlertTitle`, `borderRadius: 2`, `backgroundInput` bg, `borderPrimary` border + `4px` left `primary.main`, `text.primary` title, `textMuted` body. See [component architecture info-alert pattern](../../.ai/context/component-architecture.md#2b-info-alert--banner-pattern).
+Styled via the standard info alert pattern: `AppBanner severity='info'` with `AlertTitle`, `borderRadius: 2`, `backgroundInput` bg, `borderPrimary` border + `4px` left `primary.main`, `text.primary` title, `textMuted` body. See [component architecture info-alert pattern](../../.ai/context/component-architecture.md#2b-info-alert--banner-pattern).
 
 ### Card Interactions
 

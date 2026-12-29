@@ -116,7 +116,7 @@ stored, only a picked zone.
 - **Ready:** the Preferences section with the three fields seeded from the resolved defaults/stored values.
 - **Saving:** fields and buttons disabled while pending.
 - **Saved:** success alert.
-- **Submit failure:** error `Alert` with the normalised message.
+- **Submit failure:** error `AppBanner` with the normalised message.
 
 ## Business Rules
 
@@ -143,7 +143,7 @@ stored, only a picked zone.
 | Partial preferences | Missing fields fall back to defaults individually |
 | Unrecognised stored value | Replaced by the matching default (never rendered) |
 | Saved timezone the list does not offer | Shown and kept until another is picked |
-| Save fails | Inline error `Alert`; the fields keep the user's selection |
+| Save fails | Inline error `AppBanner`; the fields keep the user's selection |
 
 ## Dependencies
 
