@@ -1,5 +1,5 @@
 import {initializeApp} from 'firebase/app';
-import {connectAuthEmulator, getAuth} from 'firebase/auth';
+import {browserLocalPersistence, browserSessionPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth} from 'firebase/auth';
 import {connectFirestoreEmulator, getFirestore} from 'firebase/firestore';
 import type {FirebaseApp} from 'firebase/app';
 import type {Auth} from 'firebase/auth';
@@ -11,7 +11,8 @@ import {assertLocalEmulatorBrowser, createFirestoreEmulatorHost, useFirebaseEmul
 if (useFirebaseEmulators) assertLocalEmulatorBrowser();
 
 const app: FirebaseApp = initializeApp(firebaseConfig);
-const auth: Auth = getAuth(app);
+// `getAuth` stores the session in the same places, but also brings the code for logins in a pop-up window, which this app has not.
+const auth: Auth = initializeAuth(app, {persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]});
 const db: Firestore = getFirestore(app);
 
 if (useFirebaseEmulators) {

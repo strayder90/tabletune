@@ -14,6 +14,7 @@ export default defineConfig({
             disable: process.env.VITE_USE_FIREBASE_EMULATORS === 'true',
             registerType: 'prompt',
             injectRegister: 'auto',
+            includeManifestIcons: false,
             manifest: {
                 name: 'Table Tune',
                 short_name: 'Table Tune',
@@ -48,7 +49,9 @@ export default defineConfig({
                 ]
             },
             workbox: {
-                globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+                globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
+                // Only the phone itself needs the pictures, when it installs the app, and Cyrillic names are rare.
+                globIgnores: ['screenshot-*.png', 'icon-*.png', '**/roboto-cyrillic-*.woff2'],
                 cleanupOutdatedCaches: true,
                 clientsClaim: true,
                 maximumFileSizeToCacheInBytes: 4 * 1024 * 1024 // 4 MiB (default is 2 MiB)
@@ -70,7 +73,9 @@ export default defineConfig({
             '@appComponents': resolve(import.meta.dirname, 'src/modules/app/components'),
             '@constants': resolve(import.meta.dirname, 'src/modules/app/constants'),
             '@utils': resolve(import.meta.dirname, 'src/utils'),
-            '@redux': resolve(import.meta.dirname, 'src/redux')
+            '@redux': resolve(import.meta.dirname, 'src/redux'),
+            // Firestore brings a whole engine for regular expressions, for a kind of query that this app does not use.
+            're2js': resolve(import.meta.dirname, 'src/firebase/re2js.ts')
         }
     },
     build: {

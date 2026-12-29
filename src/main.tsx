@@ -7,6 +7,7 @@ import {PersistGate} from 'redux-persist/integration/react';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {preloadEntryPage} from '@modules/routes';
 import {RouteHistoryProvider} from '@modules/app/components/RouteHistoryProvider';
 import AuthStateBootstrap from '@modules/authorization/components/AuthStateBootstrap';
@@ -18,6 +19,7 @@ import {lockPageZoom, zoomsIntoFields} from '@utils/pageZoom';
 import {listenForInstallation} from '@utils/installation';
 
 import App from './App';
+import '@assets/css/fonts.css';
 import '@assets/css/reset.css';
 
 // Dev-only: retire any service worker registered by an earlier dev session
@@ -33,7 +35,7 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
 }
 
 listenForInstallation();
-preloadEntryPage(window.location.pathname);
+void preloadEntryPage(window.location.pathname);
 
 if (zoomsIntoFields()) lockPageZoom();
 
@@ -59,7 +61,7 @@ root.render(
                         <RouteHistoryProvider>
                             <AuthStateBootstrap/>
                             <RoleSeedBootstrap/>
-                            <PersistGate loading={null} persistor={persistor}>
+                            <PersistGate loading={<LoadingSpinner/>} persistor={persistor}>
                                 <LocalizationProvider dateAdapter={AdapterDayjs}>
                                     <App/>
                                 </LocalizationProvider>

@@ -1,12 +1,12 @@
 # Optimization roadmap
 
-What to repair, in which order, and what we expect from it. Based on the [baseline](baseline.md) of 28 December 2026. Phases 2 and
-3 are done, see the results of [Phase 2](phase-2-results.md) and [Phase 3](phase-3-results.md). **Every phase starts only after the owner of the product has approved its plan.**
+What to repair, in which order, and what we expect from it. Based on the [baseline](baseline.md) of 28 December 2026. Phases 2 to
+4 are done, see the results of [Phase 2](phase-2-results.md), [Phase 3](phase-3-results.md) and [Phase 4](phase-4-results.md). **Every phase starts only after the owner of the product has approved its plan.**
 
 ## Findings, most important first
 
 "L" is a restaurant with 300 reservations a day, 10,000 guests and 50 people; "XL" has 1,000, 100,000 and 80. Times are middle values from before
-Phase 2. Solved since then: 1, 2, 4, 6 and 9. Better, but not under the limit: 5, 7, 8 and 10. Untouched: 3 and 11. How it is now: [Phase 3](phase-3-results.md).
+Phase 2. Solved since then: 1, 2, 4, 6 and 9. Better, but not under the limit: 3, 5, 7, 8 and 10. Untouched: 11. How it is now: [Phase 3](phase-3-results.md) and [Phase 4](phase-4-results.md).
 
 | # | Problem | Measured | Cause | Phase |
 |---|---|---|---|---|
@@ -60,7 +60,7 @@ and what still misses its limit is listed.
 | Phase | First things to do | Goal |
 |---|---|---|
 | 3. Schedule and reservations, **done** | Draw only the rows and bookings on the screen; keep the booking form ready; redraw only the booking that changed; load the profiles of waiting guests only when somebody is picked (`useSeatableReservations`); work out the opening hours once per day, not per booking (`getServicePeriods`) | Schedule L under 1 s on a phone, tab under 150 ms on a busy evening |
-| 4. Start and download | [Entry-point splitting and startup measurements](progress.md#mobile-startup) are underway. Remaining work includes hosting fonts locally and reducing PWA precaching. | Start under 400 KiB, all under 850 KiB |
+| 4. Start and download, **done** | Split the code by entry point; show a loader at once; fonts from the app itself; a smaller offline copy ([results](phase-4-results.md)) | Start under 400 KiB, all under 850 KiB |
 | 5. Dashboard, floor maps, editor | Load parts of the dashboard when they come into view; draw the floor preview once | Dashboard L under 1 s on a phone |
 | 6. Analytics and reports | Longer periods without loading every reservation. Totals kept in the database need approval | A year of XL opens |
 | 7. Load test and readiness | [10,000 people at work](scalability.md#phase-7-10000-people-at-work) in a separate project | Proof for 2,000 organizations |

@@ -8,7 +8,7 @@ at the same time. The first brief said 5,000 customers and more; the owner of th
 | 1. Measure: benchmarks, limits, datasets, baseline, backlog | Done on 29 December 2026. [Baseline](baseline.md) |
 | 2. Firestore and data access | Done on 29 December 2026. [Results](phase-2-results.md) |
 | 3. Schedule and reservations | Done on 29 December 2026; the schedule of L on a phone missed its goal of 1 s. [Results](phase-3-results.md) |
-| 4. Start of the app and size of the download | In progress. See [mobile startup](#mobile-startup) and the [roadmap](optimization-roadmap.md#phases-3-to-7). |
+| 4. Start of the app and size of the download | Done on 29 December 2026; all JavaScript together missed its goal of 850 KiB. [Results](phase-4-results.md) |
 | 5. Dashboard, floor maps and floor editor | Not started |
 | 6. Analytics and reports | Not started |
 | 7. Load test and readiness for production | Not started |
@@ -18,7 +18,7 @@ at the same time. The first brief said 5,000 customers and more; the owner of th
 The shared MUI bundle loaded controls that the first page did not use. Splitting by entry point, loading the drawer
 and venue form on demand, and separating SVG floor previews from the canvas editor reduced the gzipped startup
 download from **669.3 KiB to 382.2 KiB**. The requested page module can load during session restoration.
-Roboto loads without blocking the first paint.
+Roboto loads without blocking the first paint. What came after that: [Phase 4](phase-4-results.md).
 
 | Route | Cold performance score | Cold largest contentful paint | Warm score, exploratory | Warm largest contentful paint |
 |---|---:|---:|---:|---:|

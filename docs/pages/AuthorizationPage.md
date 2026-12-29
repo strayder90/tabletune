@@ -107,7 +107,8 @@ create team accounts.
 | Type         | File                            | Purpose                              |
 |--------------|---------------------------------|--------------------------------------|
 | Layout       | `AuthorizationLayout.tsx`       | Centered shell with logo + Outlet    |
-| Page         | `AuthorizationPage.tsx`         | Form rendering, validation, submit   |
+| Page         | `AuthorizationPage.tsx`         | Decides where a signed-in person goes, shows the form to everybody else |
+| Form         | `LoginForm.tsx`                 | Fields, validation, submit. Loaded on its own (`lazyLoginForm.ts`), so signed-in people never fetch it |
 | Form hook    | `useLoginForm.ts`               | RHF form instance                    |
 | Schema       | `loginSchema.ts`                | Zod validation rules                 |
 | Actions hook | `useLoginActions.ts`            | Login dispatch + error + navigation  |
