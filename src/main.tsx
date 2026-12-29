@@ -1,17 +1,18 @@
+import './session';
 import {StrictMode} from 'react';
 import type {Root} from 'react-dom/client';
 import {BrowserRouter} from 'react-router-dom';
 import {createRoot} from 'react-dom/client';
 import {Provider} from 'react-redux';
+import {persistStore} from 'redux-persist';
 import {PersistGate} from 'redux-persist/integration/react';
 
-import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import PageLoader from '@modules/app/components/PageLoader';
 import {preloadEntryPage} from '@modules/routes';
 import {RouteHistoryProvider} from '@modules/app/components/RouteHistoryProvider';
-import AuthStateBootstrap from '@modules/authorization/components/AuthStateBootstrap';
 import RoleSeedBootstrap from '@modules/permissions/components/RoleSeedBootstrap';
 import {QueryProvider} from '@utils/react-query/QueryProvider';
-import {persistor, store} from '@redux/store';
+import {store} from '@redux/store';
 import {ThemeProvider} from '@utils/mui';
 import {lockPageZoom, zoomsIntoFields} from '@utils/pageZoom';
 import {listenForInstallation} from '@utils/installation';
@@ -34,6 +35,7 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
 
 listenForInstallation();
 void preloadEntryPage(window.location.pathname);
+const persistor = persistStore(store);
 
 if (zoomsIntoFields()) lockPageZoom();
 
@@ -57,9 +59,8 @@ root.render(
                     {/* With transitions React keeps the old page on the screen until the next one has loaded, without any sign of it. */}
                     <BrowserRouter useTransitions={false}>
                         <RouteHistoryProvider>
-                            <AuthStateBootstrap/>
                             <RoleSeedBootstrap/>
-                            <PersistGate loading={<LoadingSpinner/>} persistor={persistor}>
+                            <PersistGate loading={<PageLoader/>} persistor={persistor}>
                                 <App/>
                             </PersistGate>
                         </RouteHistoryProvider>

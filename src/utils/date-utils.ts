@@ -119,3 +119,8 @@ export function formatDateDayMonthYear(dateStr: string | null | undefined): stri
 
     return date.format('DD-MM-YYYY');
 }
+
+/** The day of the week in full. Example: Friday. */
+export function getTodaysDayName(now: Date): string {
+    return new Intl.DateTimeFormat('en-US', {weekday: 'long'}).format(now);
+}

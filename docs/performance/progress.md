@@ -39,6 +39,33 @@ and largest contentful paint fell from 4.9 to 4.3 s. On `/venues`, the score ros
 contentful paint fell from 4.3 to 4.2 s. The runs produced 35-second timeout warnings. Both scores remained
 below 90, and these single runs cannot predict production performance.
 
+### The start of 29 December 2026: above 90, with one exception
+
+Compared with `bcbdd4b9`, first visit, signed in, Lighthouse 13.9.1 for phones, local emulators behind an added delay per round trip:
+
+| | `/dashboard` before | after | `/venues` before | after |
+|---|---:|---:|---:|---:|
+| Score, 100 ms delay | 77, 78 | 95, 97 | 85, 85 | 100, 100 |
+| Largest contentful paint, 100 ms | 4.5 s | 0.6 s | 4.4 s | 0.6 s |
+| Score, 40 ms delay | 83 | **97, then 86–87 in three repeats** | 86 | 100, 100 |
+| **Data on the screen of a really slowed phone, 100 ms** | 4.0–4.1 s | **3.5–3.6 s** | 3.2 s | **2.9 s** |
+
+The dashboard's last row comes from eight runs per version, taken in turns and without Lighthouse. Measured right after a Lighthouse run in the
+same browser, the same step showed 3.7 s before and 3.9 s after; that order is not trusted, because the clean runs contradict it every time.
+
+The score rose far more than the data did, and for one reason: the heading is now drawn at once instead of after the last check. Look at the
+last row for how long somebody waits. What changed:
+
+- Firebase Auth starts as a small file of its own, before the rest of the app (`src/session.ts`).
+- The profile, then the venues beside the organization, are read as soon as Firebase has answered.
+- The heading stands in `index.html`, in the measurements of Roboto, so nothing moves when the font arrives.
+- The stylesheet of the app no longer holds back the first picture (`fast-start` in `vite.config.ts`).
+
+The exception: in the repeats the browser itself still names the early heading as the largest paint, after about 50 ms, but the trace that
+Lighthouse reads lacks it. That happened only when the app replaced the heading very quickly, never with 100 ms of delay. The reason is
+inside Chrome and not proven. A score below 90 on the dashboard is therefore possible on a very fast connection. Loading the font early was tried
+as well and made the dashboard slower.
+
 ## Log
 
 Add a row for every change: what was slow, why, what changed, before and after, and what is still over its limit.

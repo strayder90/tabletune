@@ -13,6 +13,20 @@
         #start {position: fixed; inset: 0; display: grid; place-items: center; background: #12161F}
         #start svg {animation: turn 1.4s linear infinite}
         @keyframes turn {to {transform: rotate(360deg)}}
+        /* The device's own font in the size of Roboto, so that the heading does not move when Roboto arrives. */
+        @font-face {font-family: Start; src: local('Arial'), local('ArialMT'), local('Liberation Sans'); size-adjust: 97%; ascent-override: 95%; descent-override: 25%; line-gap-override: 0%}
+        /* The heading of the first page on a phone, where and how PageLoader draws it a moment later. */
+        #start-heading {position: fixed; z-index: 1; top: 0; left: 0; right: 0; padding: calc(16px + env(safe-area-inset-top)) 16px 0; color: #F9F9F9; font-family: Inter, Roboto, Start, Helvetica, Arial, sans-serif}
+        #start-heading b, #start-heading span {display: block; font-size: 21.6px; line-height: 26.676px}
+        #start-heading span {margin-top: 5px; font-size: 16px; line-height: 24px; color: rgba(255, 255, 255, .25)}
+        #start-heading.overview {padding-top: calc(40px + env(safe-area-inset-top))}
+        #start-heading.overview b {font-size: 24px; line-height: 32.016px}
+        #start-heading.overview span {margin: 1.6px 0 0 23px; font-size: 14px; line-height: 20.02px; color: #CBD5E1}
+        /* Larger screens have a bar above the heading, which needs the name of the user. */
+        @media (min-width: 600px) {#start-heading {display: none}}
+        .light #start {background: #F5F7FC}
+        .light #start-heading {color: #182230}
+        .light #start-heading span {color: #475569}
     </style>
 </head>
 
@@ -23,9 +37,23 @@
     </div>
 </div>
 <script>
-    // The same key as in themeMode.ts. Without access to the storage the app is dark, and so is this.
+    // The same keys as in themeMode.ts and signInHint.ts. Without access to the storage the app is dark, and so is this.
     try {
-        if (localStorage.getItem('tabletune.theme') === 'light') document.getElementById('start').style.background = '#F5F7FC';
+        const start = document.getElementById('start');
+
+        if (localStorage.getItem('tabletune.theme') === 'light') start.parentElement.className = 'light';
+
+        const wasSignedIn = JSON.parse(localStorage.getItem('persist:authentication') || '{}').isAuthenticated === 'true';
+        const isOverview = location.pathname === '/dashboard';
+
+        // Plain text that says nothing about the account. Firebase still decides whether the page opens.
+        if (wasSignedIn && (isOverview || location.pathname === '/venues')) {
+            const today = new Date().toLocaleDateString('en-US', {weekday: 'long'});
+
+            start.insertAdjacentHTML('beforebegin', isOverview
+                ? `<div id="start-heading" class="overview"><b>Overview</b><span>${today} — Today's operations</span></div>`
+                : '<div id="start-heading"><b>Venues</b><span>Loading venues — select one to manage</span></div>');
+        }
     } catch {}
 </script>
 

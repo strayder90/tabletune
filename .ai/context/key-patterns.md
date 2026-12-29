@@ -4,10 +4,10 @@
 
 ## 1. Firebase Auth → Redux Sync
 
-A single `onAuthStateChanged` listener initializes at app startup (via `AuthStateBootstrap`), syncs Firebase auth state into Redux, and sets `authInitialized = true` once the first callback fires. This prevents route guards from flashing a redirect before auth resolves.
+A single `onAuthStateChanged` listener initializes at app startup (`startSession` in `src/session.ts`, before React), syncs Firebase auth state into Redux, and sets `authInitialized = true` once the first callback fires. This prevents route guards from flashing a redirect before auth resolves.
 
 ```
-AuthStateBootstrap → initializeAuthState thunk → onAuthStateChanged → dispatch(login/logout) → dispatch(setAuthInitialized)
+startSession → initializeAuthState thunk → onAuthStateChanged → dispatch(login/logout) → dispatch(setAuthInitialized)
 ```
 
 ## 2. Service Layer Abstraction

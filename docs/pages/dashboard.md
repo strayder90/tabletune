@@ -149,12 +149,11 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ### Loading State
 
-- While `isLoading` (any query in the chain still fetching): `LoadingSpinner` in the middle of the screen; metric cards, feed, floor preview, banner, and alerts do not render. The **entire header row**
-  (`dashboard-header-row`: "Overview" title, active-event name, date/calendar subtitle) is gated on `!isLoading`
-  and is hidden until loading completes, except when there are Day to day and Event tabs (`operations.showTabs`): then it
-  stays above the spinner, so the highlight of the tabs can slide while the other half loads. Without tabs
-  nothing from the header row is visible while the spinner shows, even when
-  the event query resolves ahead of the slower sources. This hides the **desktop** Feed heading (`dashboard-feed-header-desktop`)
+- While `isLoading` (any query in the chain still fetching): `LoadingSpinner` in the middle of the screen; metric cards, feed, floor preview, banner, and alerts do not render. The plain heading
+  ("Overview" and today's day, `OverviewHeading`) is there from the start, also while the guards still check the login (`PageLoader`). The
+  **header row** (`dashboard-header-row`: active-event name, tabs, calendar) is gated on `!isLoading`, except when there are
+  Day to day and Event tabs (`operations.showTabs`): then it stays above the spinner, so the highlight of the tabs can slide while the
+  other half loads. This hides the **desktop** Feed heading (`dashboard-feed-header-desktop`)
   during loading (it lives inside the header row). The **mobile** Feed heading (`dashboard-feed-header-mobile`) is
   separately hidden by the loading branch of the active grid (`isLoading ? <LoadingSpinner /> : ...`), which
   replaces the grid children during loading. Both Feed headings still require `hasActiveEvent` to render after
@@ -461,7 +460,7 @@ All venue staff who need to monitor and manage table and event operations for th
    no-event banner + empty state render. The feed header renders in two responsive instances when the event is
    active (desktop header-row copy + mobile grid copy). `RecentActivityCard` and `EventFloorPreview` also require their
    independent capability gates (`activityLogs.view` / `floorPreview.view`) — see Permissions above
-2. **Loading gate:** While any query in the `useDashboardOverview` chain is loading, only the centered spinner renders
+2. **Loading gate:** While any query in the `useDashboardOverview` chain is loading, only the plain heading and the centered spinner render
 3. **Error alert:** A red "Failed to load dashboard data." alert shows when the events, direct floor-map, tables, or
    reservations query errors. Errors from the two legacy `eventFloorMaps`-chain queries are excluded (best-effort
    fallback path — one of the two floor-map queries is a guaranteed-miss, so a permission failure there must not

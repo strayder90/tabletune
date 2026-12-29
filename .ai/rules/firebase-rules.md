@@ -40,7 +40,7 @@ The hook IS the boundary. Components never touch Firebase SDK directly.
 ## Initialization
 - Firebase app + auth + firestore are initialized once in `src/firebase/firebase.ts`.
 - Config comes from environment variables via `src/firebase/config.ts` (`VITE_FIREBASE_*`, typed by `src/types/env.d.ts`).
-- Auth listener starts once at app startup via `AuthStateBootstrap` → `initializeAuthState` thunk.
+- Auth listener starts once at app startup in `src/session.ts` (`startSession`) → `initializeAuthState` thunk.
 - Return the unsubscribe function from `onAuthStateChanged` and call it on teardown.
 
 ## Firestore Security Rules — DEPLOYMENT REALITY (re-verified 2026-08-11, supersedes the stale "stub" claim)

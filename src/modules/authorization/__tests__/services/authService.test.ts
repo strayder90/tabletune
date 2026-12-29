@@ -182,11 +182,11 @@ describe('authService', () => {
         );
     });
 
-    test('subscribeToAuthState calls onAuthStateChanged and returns unsubscribe', async () => {
+    test('subscribeToAuthState calls onAuthStateChanged and returns unsubscribe', () => {
         const unsubscribe = vi.fn();
         authModuleMocks.onAuthStateChangedMock.mockReturnValue(unsubscribe);
         const callback = vi.fn();
-        const result = await subscribeToAuthState(callback);
+        const result = subscribeToAuthState(callback);
         expect(result).toBe(unsubscribe);
     });
 

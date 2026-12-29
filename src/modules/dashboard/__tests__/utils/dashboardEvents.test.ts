@@ -3,7 +3,6 @@ import {describe, expect, test} from 'vitest';
 import {
     formatOperationsDate,
     getGreeting,
-    getTodaysDayName,
 } from '@modules/dashboard/utils/dashboardEvents';
 
 describe('getGreeting', () => {
@@ -17,12 +16,6 @@ describe('getGreeting', () => {
 
     test("returns 'Good evening' after 6pm", () => {
         expect(getGreeting(new Date('2026-05-29T20:00:00'))).toBe('Good evening');
-    });
-});
-
-describe('getTodaysDayName', () => {
-    test('returns the day name for a given date', () => {
-        expect(getTodaysDayName(new Date('2026-05-29'))).toBe('Friday');
     });
 });
 

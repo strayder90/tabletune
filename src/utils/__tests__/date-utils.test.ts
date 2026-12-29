@@ -7,6 +7,7 @@ import {
     formatDateTime,
     formatDateMedium,
     formatDateDayMonthYear,
+    getTodaysDayName,
 } from '@utils/date-utils';
 
 describe('formatDateToISO', () => {
@@ -173,4 +174,8 @@ describe('formatDateDayMonthYear', () => {
         expect(formatDateDayMonthYear(null)).toBe('—');
         expect(formatDateDayMonthYear('not-a-date')).toBe('not-a-date');
     });
+});
+
+test('names the day of the week in full', () => {
+    expect(getTodaysDayName(new Date('2026-05-29T12:00:00'))).toBe('Friday');
 });

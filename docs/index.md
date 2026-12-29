@@ -91,16 +91,15 @@ reservations, activity logs, roles, and permissions.
 ### Provider Hierarchy
 
 ```
-StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider (MUI) → BrowserRouter → [AuthStateBootstrap + RoleSeedBootstrap (siblings, render null) + PersistGate (redux-persist)] → LocalizationProvider (AdapterDayjs) → App
+StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider (MUI) → BrowserRouter → [RoleSeedBootstrap (sibling, renders null) + PersistGate (redux-persist)] → LocalizationProvider (AdapterDayjs) → App
 ```
 
 QueryProvider is placed inside the Redux Provider so TanStack Query can access auth state (for enabling/disabling
 queries based on `isAuthenticated`), but outside ThemeProvider and BrowserRouter since it has no dependency on routing
 or theming.
 
-AuthStateBootstrap and RoleSeedBootstrap sit as **siblings** immediately before PersistGate (all under BrowserRouter)
-so the Firebase `onAuthStateChanged` listener and the per-organization role seed initialize before the app renders —
-preventing a flash-of-redirect and ensuring roles exist when the first permission gate resolves. Both render null.
+The Firebase `onAuthStateChanged` listener starts before React, in `src/session.ts` (see [Authentication Flow](stack/auth-flow.md)).
+RoleSeedBootstrap sits before PersistGate, renders null and adds the missing roles of an organization.
 LocalizationProvider (AdapterDayjs) wraps App inside PersistGate so every page has access to MUI date pickers.
 
 ### Tech Stack
@@ -149,7 +148,7 @@ src/
 │   │   ├── hooks/              # Shared hooks
 │   │   └── types.ts
 │   ├── authorization/          # Login, auth guard, state bootstrap
-│   │   ├── components/         # AuthStateBootstrap, AuthorizationGuard
+│   │   ├── components/         # AuthorizationGuard and the other guards
 │   │   ├── forms/              # Login schema + RHF hook
 │   │   ├── hooks/              # useLoginActions
 │   │   ├── layout/             # AuthorizationLayout

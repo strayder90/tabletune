@@ -83,7 +83,7 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 - Role: app-level UX module (update prompt, error states) — **NOT** a routing/bootstrap module. `App.tsx` + `TabletuneRouter.tsx` live at the `src/` root; the MUI `ThemeProvider` lives in `@utils/mui`. There is **no error boundary** component anywhere in the app (known gap).
 
 ### `authorization` (fully structured)
-- Components: `AuthorizationGuard`, `AuthStateBootstrap`, `DashboardGuard` (role-aware: org-assigned staff
+- Components: `AuthorizationGuard`, `DashboardGuard` (role-aware: org-assigned staff
   (`manager`/`hostess`/`staff`) admitted immediately; a `venue_owner` bounces to `/onboarding` when no venue is
   selected and onboarding is incomplete), `OnboardingGuard` (pathless wrapper around `/venues` — admits staff
   instantly, bounces incomplete owners to `/onboarding`)

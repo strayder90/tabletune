@@ -12,10 +12,10 @@
 
 - Entry: `src/main.tsx`
 - Provider flow:
-  `StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider (MUI) → BrowserRouter → RouteHistoryProvider → AuthStateBootstrap + RoleSeedBootstrap + PersistGate (siblings) → App`
-- AuthStateBootstrap is OUTSIDE PersistGate — Firebase listener starts before rehydration to prevent flash-of-redirect
+  `StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider (MUI) → BrowserRouter → RouteHistoryProvider → RoleSeedBootstrap + PersistGate (siblings) → App`
+- `src/session.ts` starts the Firebase listener before React
 - Routing: `src/modules/routes.tsx` via `useRoutes()` in `TabletuneRouter.tsx`
-- Client state: Redux `authentication` slice (user, isAuthenticated, authInitialized) + `venue` slice (selectedVenueId, hasVenues, completedSteps) — both persisted via redux-persist
+- Client state: Redux `authentication` slice (user, isAuthenticated, authInitialized) + `venue` slice (selectedVenueId, hasVenues, completedSteps) — the venue slice is persisted, of the login only a hint
 - Server state: TanStack Query — ALL Firestore data (venues, events, tables, reservations, guests, users, floorMaps, activityLogs)
 - Backend integration: Firebase through `src/services/*.ts` (service layer) → `src/hooks/*.hooks.ts` (TanStack Query wrappers)
 - No Firebase SDK in components. No `any` types. Clean TypeScript strict mode.
@@ -69,13 +69,13 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 ## Feature Modules
 
 ### authorization
-- components: `AuthorizationGuard`, `AuthStateBootstrap`, `DashboardGuard`, `OnboardingGuard` (pathless wrap around `/venues`)
+- components: `AuthorizationGuard`, `DashboardGuard`, `OnboardingGuard` (pathless wrap around `/venues`)
 - page: `AuthorizationPage` — **login only**; `registerUser()` exists in authService but has no route/UI caller. Authed redirect effect gated on `authInitialized` (no navigation before Firebase auth resolves)
 - forms: login schema (Zod) + `useLoginForm` (RHF)
 - services: `authService` (Firebase Auth abstraction: registerUser, loginUser, logoutUser, subscribeToAuthState, plus account mutations added 2026-10-18 — reauthenticateUser, updateUserPassword, updateUserEmail, sendUserPasswordResetEmail — and `AUTH_ERROR_MESSAGES` error-code mapping)
 - layout: `AuthorizationLayout` — centered column with logo
 - hooks: `useOnboardingGate` — composes `useVenuesQuery` (sanctioned `authorization` → `venues` import); resolves `hasVenues` (null until settled) → guards show spinner, or ErrorState+retry on first-run query failure; background refetch errors fall through to normal routing. **Staff bypass (added 2026-10-02):** `AuthorizationPage`, `DashboardGuard`, `OnboardingGuard` read the profile role via `useUser(uid)` + `isStaffRole` (`@utils/roleUtils`) BEFORE consulting the gate → staff route straight to `/dashboard` on login and never wait on `hasVenues`; guards admit them regardless of venue/onboarding state
-- auth flow: AuthStateBootstrap dispatches `initializeAuthState()` → `subscribeToAuthState()` → onAuthStateChanged callback dispatches login/logout to Redux
+- auth flow: `startSession` dispatches `initializeAuthState()` → `subscribeToAuthState()` → onAuthStateChanged callback dispatches login/logout to Redux
 
 ### dashboard
 - layout: `DashboardLayout` — provides DrawerContext + DashboardViewContext, renders Outlet + NavigationDrawer; bottom nav is page-level

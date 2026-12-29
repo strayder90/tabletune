@@ -10,7 +10,7 @@
 
 ### `authorization/`
 - `components/AuthorizationGuard.tsx` -> protected-route gate
-- `components/AuthStateBootstrap.tsx` -> initializes and tears down Firebase auth listener
+- `services/startSession.ts` -> starts the Firebase auth listener, reads profile and venues, clears data when the person changes
 - `forms/loginSchema.ts` -> Zod schema
 - `hooks/useLoginForm.ts` -> RHF hook
 - `hooks/useLoginActions.ts` -> dispatch + navigation behavior
@@ -137,7 +137,7 @@
 - `authentication/AuthenticationSlice.ts`
 - `authentication/authenticationActions.ts`
 - `authentication/authenticationSelectors.ts`
-- `authentication/persistedObject.ts`
+- `authentication/signInHint.ts`
 - `authentication/types.ts` — `User`, `AuthenticationState`
 - `venue/VenueSlice.ts` — active venue selection
 - `venue/venueSelectors.ts`, `venue/persistedObject.ts`, `venue/types.ts`

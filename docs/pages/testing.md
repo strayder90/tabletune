@@ -36,14 +36,14 @@ src/
 │   ├── authorization/
 │   │   └── __tests__/
 │   │       ├── components/
-│   │       │   ├── AuthStateBootstrap.test.tsx
 │   │       │   └── AuthorizationGuard.test.tsx
 │   │       ├── layout/
 │   │       │   └── AuthorizationLayout.test.tsx
 │   │       ├── pages/
 │   │       │   └── AuthorizationPage.test.tsx
 │   │       └── services/
-│   │           └── authService.test.ts
+│   │           ├── authService.test.ts
+│   │           └── startSession.test.tsx
 │   └── dashboard/
 │       └── __tests__/
 │           ├── components/
@@ -86,7 +86,7 @@ src/
 ### Component Testing
 - **StatCards:** Tests exact labels/numbers/icons, one-card selection, tab click mapping, matching status borders and glows for each selected card, and no extra border/glow on unselected cards.
 - **AuthorizationGuard:** Tests all 3 auth states — uninitialized (null), unauthenticated (redirect), authenticated (Outlet)
-- **AuthStateBootstrap:** Verifies mount dispatches `initializeAuthState`, unmount calls `teardownAuthStateListener`, and a logout stops the live listeners at once
+- **startSession:** A saved login never counts, the profile and the right venues are read once, and a logout drops all data and stops the live listeners
 - **AuthorizationLayout:** Verifies logo renders with correct src and Outlet placeholder
 - **AuthorizationPage:** Tests field rendering, password visibility toggle, validation errors, server errors, disabled submit, redirect when authenticated, empty field submission, invalid values, and valid submission
 - **Dashboard:** Tests overview section, empty state when no active event, stat cards + recent activity card + floor preview when an active event exists, two-column desktop grid layout, header row with active-event-gated feed heading (dual responsive instances, hidden without an active event), 5-child active grid, recent-activity header divider, loading spinner while overview loads, error alert on load failure, logout error alert, display-name fallback chain (name → email → default), drawer toggle via menu tab, MobileBottomNav navigation to events/reservations, 30s relative-time tick

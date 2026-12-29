@@ -2,7 +2,7 @@ import type {ReactNode} from 'react';
 import {Navigate, Outlet, useLocation} from 'react-router-dom';
 
 import ErrorState from '@modules/app/components/ErrorState';
-import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import PageLoader from '@modules/app/components/PageLoader';
 import AccountOffScreen from '@modules/authorization/components/AccountOffScreen';
 import {useOnboardingGate} from '@modules/authorization/hooks/useOnboardingGate';
 import {useUser} from '@/hooks/users.hooks';
@@ -34,7 +34,7 @@ function VenueAccessGate({children}: VenueAccessGateProps) {
     const profileSettled = profile !== undefined || profileLoaded || profileFailed;
 
     if (!profileSettled && user?.uid) {
-        return <LoadingSpinner />;
+        return <PageLoader isSignedIn />;
     }
 
     if (profileFailed) {
@@ -54,7 +54,7 @@ function VenueAccessGate({children}: VenueAccessGateProps) {
     }
 
     if (hasVenues === null) {
-        return isError ? <ErrorState onRetry={refetch} /> : <LoadingSpinner />;
+        return isError ? <ErrorState onRetry={refetch} /> : <PageLoader isSignedIn />;
     }
 
     if (!isOnboardingComplete) {

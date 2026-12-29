@@ -43,7 +43,6 @@
 │   │   │   ├── __tests__/      # Mirrors components/layout/pages/services/types
 │   │   │   ├── components/
 │   │   │   │   ├── AuthorizationGuard.tsx   # Route guard (reads Redux)
-│   │   │   │   ├── AuthStateBootstrap.tsx   # Firebase listener initializer
 │   │   │   │   └── DashboardGuard.tsx       # Dashboard-scoped route guard
 │   │   │   ├── pages/
 │   │   │   │   └── AuthorizationPage.tsx   # Login page
@@ -153,7 +152,7 @@
 │   │   │   ├── AuthenticationSlice.ts      # Slice (login/logout/setAuth)
 │   │   │   ├── authenticationActions.ts    # Thunks (init/login/logout)
 │   │   │   ├── authenticationSelectors.ts  # Memoized selectors
-│   │   │   ├── persistedObject.ts          # Persist config
+│   │   │   ├── signInHint.ts               # Whether somebody was signed in before
 │   │   │   └── types.ts                     # User, AuthenticationState
 │   │   └── venue/               # Venue Redux slice
 │   │       ├── VenueSlice.ts    # Slice (active venue selection)

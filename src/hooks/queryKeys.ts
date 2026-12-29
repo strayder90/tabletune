@@ -103,3 +103,10 @@ export const organizationKeys = {
 export const registrationRequestKeys = {
     pending: ['registrationRequests', 'pending'] as const,
 };
+
+export const venueKeys = {
+    all: ['venues'] as const,
+    byOwner: (ownerId: string) => [...venueKeys.all, 'owner', ownerId] as const,
+    byIds: (venueIds: string[]) => [...venueKeys.all, 'ids', venueIds] as const,
+    detail: (venueId: string) => [...venueKeys.all, venueId] as const,
+};

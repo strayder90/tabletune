@@ -2,9 +2,9 @@
 
 This file summarizes active architecture decisions from codebase reality + `.ai/context/decisions.md`.
 
-## AD-001: Auth Listener Bootstrap Outside PersistGate
+## AD-001: The Auth Listener Starts Before React
 
-- **Decision**: `AuthStateBootstrap` renders before `PersistGate`
+- **Decision**: `src/session.ts` starts the listener; only a hint of the login is saved
 - **Why**: prevent route-guard flash before Firebase auth state resolves
 - **Impact**: guards rely on `authInitialized`
 

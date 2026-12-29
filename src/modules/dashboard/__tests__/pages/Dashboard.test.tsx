@@ -961,9 +961,9 @@ describe('Dashboard', () => {
         expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
         expect(screen.queryByText('Real-time event operations and recent activity.')).not.toBeInTheDocument();
 
-        // Header row (Overview title, date subtitle) is gated on !isLoading — hidden while the spinner shows
+        // The plain heading is there from the start; the row with the tabs and the event follows with the data.
+        expect(screen.getByText('Overview')).toBeInTheDocument();
         expect(screen.queryByTestId('dashboard-header-row')).not.toBeInTheDocument();
-        expect(screen.queryByText(/Today's operations/)).not.toBeInTheDocument();
     });
 
     test('hides the header row and feed heading while the overview is loading even when the active event resolved', () => {
@@ -971,10 +971,8 @@ describe('Dashboard', () => {
 
         renderDashboard();
 
-        // The event query resolved ahead of the slower sources, but the entire
-        // header row is gated on !isLoading — nothing from it renders while the
-        // spinner shows (docs/pages/dashboard.md Loading State — the whole header
-        // row is hidden until loading completes).
+        // The event query resolved ahead of the slower sources, but the event waits
+        // for the rest: only the plain heading shows (docs/pages/dashboard.md, Loading State).
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.queryByText('Live Operations Feed')).not.toBeInTheDocument();
         expect(screen.queryByText('Real-time event operations and recent activity.')).not.toBeInTheDocument();

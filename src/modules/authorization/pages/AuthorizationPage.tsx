@@ -7,6 +7,7 @@ import {LoginForm} from '@modules/authorization/components/lazyLoginForm';
 import {useLoginActions} from '@modules/authorization/hooks/useLoginActions';
 import {useOnboardingGate} from '@modules/authorization/hooks/useOnboardingGate';
 import {selectIsAuthenticated, selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
+import {wasSignedIn} from '@redux/authentication/signInHint';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {selectVenue} from '@redux/venue/VenueSlice';
 import {useUser} from '@/hooks/users.hooks';
@@ -100,6 +101,9 @@ function AuthorizationPage(): React.JSX.Element {
         // and the destination page.
         return <LoadingSpinner inline />;
     }
+
+    // Somebody who was signed in most likely still is, and must not see the form while Firebase checks.
+    if (!authInitialized && wasSignedIn) return <LoadingSpinner inline />;
 
     return <LoginForm serverError={serverError} submitLogin={submitLogin} />;
 }

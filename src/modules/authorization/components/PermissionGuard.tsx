@@ -5,7 +5,7 @@ import {selectAuthInitialized, selectIsAuthenticated} from '@redux/authenticatio
 import {useAppSelector} from '@redux/hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction, isPermissionExpressionSatisfied, isRoleAllowed} from '@/utils/permission';
-import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import PageLoader from '@modules/app/components/PageLoader';
 import ErrorState from '@modules/app/components/ErrorState';
 import type {PermissionGuardProps} from '@modules/authorization/types';
 
@@ -30,7 +30,7 @@ const LOAD_ERROR_DESCRIPTION =
  *  3. no `resource` / `capability` / `any` / `mainOwnerOnly`, or `any` mixed with a single
  *     gate → render nothing + DEV console error (misuse must not accidentally
  *     grant access),
- *  4. permission gate still resolving → `LoadingSpinner`,
+ *  4. permission gate still resolving → `PageLoader`,
  *  5. profile/role read FAILED → retryable error state (`retry` re-runs the
  *     read; the answer is still fail-closed, so nothing is rendered),
  *  6. allowed (any `any` entry satisfied, and inside the optional `roles`
@@ -56,7 +56,7 @@ function PermissionGuard({
 
     // 1 — wait for Firebase's auth listener before making any routing decision.
     if (!authInitialized) {
-        return <LoadingSpinner />;
+        return <PageLoader />;
     }
 
     // 2 — mirror AuthorizationGuard so a deep link into a protected area lands
@@ -89,7 +89,7 @@ function PermissionGuard({
     // 4 — evaluating before the role settles would flash "no access" at users
     // who do have access.
     if (!isReady) {
-        return <LoadingSpinner />;
+        return <PageLoader isSignedIn />;
     }
 
     // 5 — the gate settled on a FAILED read (denied/missing profile, unreadable

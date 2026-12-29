@@ -9,6 +9,24 @@ export default defineConfig({
     ...(process.env.VITE_USE_FIREBASE_EMULATORS === 'true' ? {envDir: false} : {}),
     plugins: [
         react(),
+        {
+            name: 'fast-start',
+            apply: 'build',
+            transformIndexHtml(html, {bundle}) {
+                // Firebase starts to check the login while the rest of the app still loads.
+                const tags = Object.values(bundle ?? {})
+                    .filter(chunk => chunk.type === 'chunk' && (chunk.name === 'auth' || chunk.name === 'session'))
+                    .map(chunk => ({
+                        tag: 'script', injectTo: 'head-prepend' as const,
+                        attrs: {type: 'module', async: true, crossorigin: true, src: '/' + chunk.fileName},
+                    }));
+                // A stylesheet in the head holds back the first picture. The start screen has its own styles, only the app needs this one.
+                const stylesheets = html.match(/<link rel="stylesheet"[^>]*>/g) ?? [];
+                const withoutThem = stylesheets.reduce((rest, link) => rest.replace(link, ''), html);
+
+                return {html: withoutThem.replace('</body>', `${stylesheets.join('')}</body>`), tags};
+            },
+        },
         VitePWA({
             // The end-to-end tests run a built app. A service worker would answer requests in their place.
             disable: process.env.VITE_USE_FIREBASE_EMULATORS === 'true',
@@ -83,9 +101,11 @@ export default defineConfig({
             output: {
                 codeSplitting: {
                     groups: [
+                        {name: 'react', test: /[\\/]node_modules[\\/]react[\\/]/},
+                        {name: 'auth', test: /[\\/]src[\\/]firebase[\\/]authClient\.ts$/},
                         {
                             name: 'vendor',
-                            test: /[\\/]node_modules[\\/](react|react-dom|react-router-dom)[\\/]/,
+                            test: /[\\/]node_modules[\\/](react-dom|react-router-dom)[\\/]/,
                         },
                         {
                             name: 'firebase',
@@ -97,6 +117,7 @@ export default defineConfig({
                         },
                         // Group static dependencies by entry point. A single MUI group
                         // would pull calendars, charts and editor controls into startup.
+                        {name: 'session', test: /[\\/]src[\\/]session\.ts$/},
                         {name: 'shell', test: /[\\/]src[\\/]main\.tsx$/},
                         {name: 'validation', test: /[\\/]node_modules[\\/]zod[\\/]/},
                         {name: 'venues', test: /[\\/]pages[\\/]VenuesPage\.tsx$/},

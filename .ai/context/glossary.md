@@ -6,7 +6,7 @@
 |-------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | **authInitialized**           | Redux flag set to `true` after Firebase `onAuthStateChanged` fires for the first time. Guards check this to avoid flashing redirect before auth resolves. |
 | **AuthorizationGuard**        | Route guard component that checks Redux auth state and conditionally renders `<Outlet/>` or redirects to login.                                           |
-| **AuthStateBootstrap**        | Component that initializes the Firebase auth listener at startup. Renders `null`.                                                                         |
+| **startSession**              | Starts the Firebase auth listener before React (`src/session.ts`) and reads the profile and venues once it has answered.                                  |
 | **AuthorizationServiceError** | Typed error class with `code` and `message` thrown by the auth service layer. Messages are human-readable.                                                |
 | **Thunk**                     | `createAsyncThunk` function that dispatches sync actions after async Firebase calls. Lives in `authenticationActions.ts`.                                 |
 | **Module**                    | A self-contained feature directory under `src/modules/<feature>/` with its own components, pages, hooks, services, forms, and types.                      |

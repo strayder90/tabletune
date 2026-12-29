@@ -52,6 +52,13 @@ describe('the code that is fetched before the first page opens', () => {
         expect(loaded[0]).toBe('LoginForm');
     });
 
+    test('a damaged note of the last visit counts as a guest', async () => {
+        localStorage.setItem('persist:authentication', '{');
+        await preloadEntryPage('/');
+
+        expect(loaded[0]).toBe('LoginForm');
+    });
+
     test.each([
         ['/dashboard', ['Dashboard']],
         ['/venues', ['VenuesPage']],

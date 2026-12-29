@@ -141,9 +141,11 @@ and `tools` props — no `onBack` is passed.
 - Tapping anywhere on the card also selects the venue
 - Cards shown below `md` breakpoint; the table renders on `md` and up
 
-### Loading State (`LoadingSpinner`)
+### Loading State (`PageLoader`)
 
-- Uses the shared `<LoadingSpinner />` component (centered flex Box + CircularProgress, no props) — app-wide standard
+- The heading "Venues" with "Loading venues — select one to manage" is there from the start, also while the guards still check the login.
+  The number of venues takes the place of "Loading" afterwards. `index.html` holds the same text for phones
+- Below it the shared `<LoadingSpinner />` component (centered flex Box + CircularProgress, no props) — app-wide standard
   for content/page loading
 
 ### Error State (`VenuesErrorState`)
@@ -198,7 +200,7 @@ Changing this preference leaves saved maps untouched. To add an upstairs layout,
 
 - **Gate unresolved (`hasVenues === null`):** `LoadingSpinner` renders while `useOnboardingGate` resolves; on
   first-run query failure an `ErrorState` with retry (refetch) replaces the spinner — no infinite spinner
-- **Loading:** `LoadingSpinner` renders centered CircularProgress (size 40)
+- **Loading:** `PageLoader` shows the heading and centered CircularProgress (size 40)
 - **Empty (no venues):** empty table shell — no onboarding copy on this page; new owners are routed to `/onboarding`.
   For an org-assigned team member this also covers "assigned no venues yet" (`venueIds` empty)
 - **Error (Firestore):** `VenuesErrorState` with retry (refetch)

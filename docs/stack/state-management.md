@@ -35,36 +35,22 @@ export type AppDispatch = typeof store.dispatch;
 ## Persistence
 
 ### Root reducer (`src/redux/rootReducer.ts`)
-The auth and venue reducers are wrapped with `persistReducer`. The reservations UI slice stays in memory.
+Only the venue reducer is wrapped with `persistReducer`. Everything else stays in memory.
 ```typescript
-const persistedAuthenticationReducer = persistReducer(
-    authenticationPersistConfig,
-    AuthenticationReducer
-);
-
 const persistedVenueReducer = persistReducer(
     venuePersistConfig,
     VenueReducer
 );
 
 const rootReducer = combineReducers({
-    authentication: persistedAuthenticationReducer,
+    authentication: AuthenticationReducer,
     venue: persistedVenueReducer,
     reservations: ReservationsReducer,
     events: EventsReducer,
 });
 ```
 
-### Persist configs
-
-`src/redux/authentication/persistedObject.ts`:
-```typescript
-const authenticationPersistConfig = {
-    key: 'authentication',
-    storage,                          // localStorage
-    whitelist: ['user', 'isAuthenticated', 'authInitialized'],
-};
-```
+### Persist config
 
 `src/redux/venue/persistedObject.ts`:
 ```typescript
@@ -75,12 +61,12 @@ const venuePersistConfig = {
 };
 ```
 
-- Auth: only `user`, `isAuthenticated`, and `authInitialized` are persisted
+- Auth: not persisted. `src/redux/authentication/signInHint.ts` keeps one hint, whether somebody was signed in, and only for choosing what to load
 - Venue: only `selectedVenueId`, `hasVenues`, and `completedSteps` are persisted (venue selection survives page
   refresh; cleared on logout via `clearVenue()`)
 - Reservations: the active status card is held in the unpersisted `reservations` slice and defaults to Pending on refresh.
 - Events: the selected tab is held in the unpersisted `events` slice and defaults to Active on refresh.
-- On rehydrate, Firebase `onAuthStateChanged` in `AuthStateBootstrap` overrides stale state
+- Who is signed in comes from Firebase alone, through `startSession` (`src/session.ts`)
 - The PersistGate in `main.tsx` delays rendering until state is restored
 
 ## Typed Hooks

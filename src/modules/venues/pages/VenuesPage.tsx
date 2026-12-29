@@ -5,7 +5,7 @@ import {Box, Grid, useMediaQuery, useTheme} from '@mui/material';
 import {useHasOpened} from '@/hooks/useHasOpened';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
-import PageHeader from '@modules/app/components/PageHeader';
+import PageLoader from '@modules/app/components/PageLoader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
 import VenuesHeader from '@modules/venues/components/VenuesHeader';
@@ -121,13 +121,7 @@ function VenuesPage() {
     // Loading state — show header + spinner
     if (isLoading) {
         return (
-            <PageShell>
-                <PageHeader
-                    title='Venues'
-                    helper='Select one to manage.'
-                />
-                <LoadingSpinner />
-            </PageShell>
+            <PageLoader isSignedIn />
         );
     }
 

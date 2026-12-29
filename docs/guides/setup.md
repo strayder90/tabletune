@@ -82,7 +82,7 @@ src/
 ├── App.tsx                    # Root component
 ├── modules/
 │   ├── authorization/         # Login, auth guard, bootstrap
-│   │   ├── components/        # AuthStateBootstrap, AuthorizationGuard
+│   │   ├── components/        # AuthorizationGuard and the other guards
 │   │   ├── forms/             # loginSchema + useLoginForm
 │   │   ├── hooks/             # useLoginActions
 │   │   ├── layout/            # AuthorizationLayout

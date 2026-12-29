@@ -8,14 +8,14 @@ Table Tune follows a **module-per-feature** architecture with strict dependency 
 
 | State Domain        | Technology                                                               | Purpose                                                  |
 |---------------------|--------------------------------------------------------------------------|----------------------------------------------------------|
-| **Client state**    | Redux Toolkit + Redux Persist                                            | Auth (user, isAuthenticated) + Venue (selectedVenueId, hasVenues, completedSteps) |
+| **Client state**    | Redux Toolkit + Redux Persist                                            | Auth (only a sign-in hint is saved) + Venue (selectedVenueId, hasVenues, completedSteps) |
 | **Server state**    | TanStack Query v5 (raw `useQuery`/`useMutation` over typed services)      | All Firestore data (venues, events, users, reservations) |
 | **Form state**      | React Hook Form (local)                                                  | Form field values, validation                            |
 | **Component state** | useState                                                                 | UI toggles, local UI state                               |
 
 ### Why Two State Layers?
 
-- **Redux** is great for client state that needs persistence (auth + venue selection survive page reload via
+- **Redux** is great for client state that needs persistence (the venue selection survives a page reload via
   localStorage) and cross-module sync
 - **TanStack Query** is purpose-built for server state — it handles caching, deduplication (2 components = 1 Firestore read), background refetching, and a cache that live Firestore listeners write into ([`useLiveQuery`](../pages/tanstack-query-hooks.md#live-reads-uselivequery))
 
@@ -28,7 +28,6 @@ StrictMode
             └─ ThemeProvider (MUI)
                  └─ BrowserRouter
                       └─ RouteHistoryProvider
-                           ├─ AuthStateBootstrap (sibling, renders null)
                            ├─ RoleSeedBootstrap  (sibling, renders null)
                            └─ PersistGate (redux-persist)
                                 └─ App
@@ -39,7 +38,7 @@ StrictMode
 - **QueryProvider** is inside Redux so TanStack Query can access auth state (e.g., enable/disable queries based on `isAuthenticated`)
 - **ThemeProvider** is inside QueryProvider so the app has MUI theming; it wraps BrowserRouter so both public (login) and protected (dashboard) pages have theme access
 - **BrowserRouter** is inside ThemeProvider so both public and protected routes are under the same theme
-- **AuthStateBootstrap + RoleSeedBootstrap** sit as **siblings immediately before PersistGate** (all under BrowserRouter) so the Firebase `onAuthStateChanged` listener and the idempotent role seed run before the app renders — preventing flash-of-redirect and ensuring roles exist when the first permission gate resolves. Both render null.
+- **RoleSeedBootstrap** sits before PersistGate and renders null. The Firebase listener starts even earlier, in `src/session.ts`, before React: see [Authentication Flow](../stack/auth-flow.md#startup-flow).
 - **Date and time pickers** each mount their own `LocalizationProvider` with `AdapterDayjs` in
   `src/modules/app/components/Pickers.tsx`. Pages without pickers can start before the adapter loads.
 

@@ -2,7 +2,7 @@ import type {ReactNode} from 'react';
 import {matchPath, Outlet, useLocation} from 'react-router-dom';
 
 import ErrorState from '@modules/app/components/ErrorState';
-import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import PageLoader from '@modules/app/components/PageLoader';
 import AccountOffScreen from '@modules/authorization/components/AccountOffScreen';
 import {useOwnedOrganization, useStartTrial} from '@/hooks/organizations.hooks';
 import {useOrganizationLock} from '@/hooks/useOrganizationLock';
@@ -23,14 +23,14 @@ function OrganizationLockGuard({ownerPage}: OrganizationLockGuardProps) {
     // Every page of a signed-in person opens through here, so this is where a first login is noticed.
     const {hasFailed, retry} = useStartTrial();
 
-    if (lock === 'loading') return <LoadingSpinner />;
+    if (lock === 'loading') return <PageLoader isSignedIn />;
 
     if (!lock) return <Outlet />;
 
     if (!ownedOrganization) return <AccountOffScreen reason={lock} />;
 
     // Here for the first time: the free days begin now, and the rules let nothing be saved before that.
-    if (lock === 'ended' && !ownedOrganization.trialStartedAt) return hasFailed ? <ErrorState onRetry={retry} /> : <LoadingSpinner />;
+    if (lock === 'ended' && !ownedOrganization.trialStartedAt) return hasFailed ? <ErrorState onRetry={retry} /> : <PageLoader isSignedIn />;
 
     return OWNER_PATHS.some((path) => matchPath(path, pathname)) ? <Outlet /> : ownerPage;
 }

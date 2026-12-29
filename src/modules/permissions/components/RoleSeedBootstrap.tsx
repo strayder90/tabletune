@@ -10,8 +10,7 @@ import {useRoleSeed} from '@/modules/permissions/hooks/useRoleSeed';
  * uid-keyed one-shot — so re-mounts and the Roles & Permissions page trigger
  * never double-seed.
  *
- * Rendered as a sibling of `AuthStateBootstrap` in `main.tsx` and renders a
- * fragment, exactly like the auth bootstrap (no UI of its own).
+ * Mounted once under the router. Session restoration starts before React mounts.
  */
 function RoleSeedBootstrap(): null {
     useRoleSeed();
