@@ -1,12 +1,10 @@
-import React from 'react';
-import {act} from 'react';
+import React, {act} from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 
 import {ThemeProvider} from '@utils/mui';
 import ReservationFloorPlanPage from '@modules/reservations/pages/ReservationFloorPlanPage';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import type {MobileSection} from '@modules/dashboard/types';
 
 // ── Mocks ──
 

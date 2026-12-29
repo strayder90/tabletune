@@ -302,7 +302,7 @@ function EventsPage(): React.JSX.Element {
             <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
                 <ErrorState
                     title={venuesError ? 'Unable to Load Venues' : 'Unable to Load Events'}
-                    description={"We couldn't load your events right now. This may be a temporary issue or require additional configuration. Please try again in a moment."}
+                    description="We couldn't load your events right now. This may be a temporary issue or require additional configuration. Please try again in a moment."
                     error={eventsQuery.error}
                     onRetry={handleRetry}
                     secondaryAction={{
@@ -488,11 +488,11 @@ function EventsPage(): React.JSX.Element {
 
             {isEmpty ? (
                 <Box sx={{display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', flex: 1, gap: 2}}>
-                    <EmptyListMessage icon={<EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />} title='No events found' description={<>{searchQuery
+                    <EmptyListMessage icon={<EventOutlined sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}} />} title='No events found' description={searchQuery
                             ? 'Try adjusting your search or filters to find what you\'re looking for.'
                             : activeTab === 'active'
                                 ? 'There is no running event to display in this section.'
-                                : 'There are no events to display in this section.'}</>} />
+                                : 'There are no events to display in this section.'} />
                 </Box>
             ) : (
                 <PageScrollArea containerSx={{pt: 2.5}}>

@@ -35,7 +35,7 @@ function sortRows(rows: AnalyticsTeamRow[], key: SortKey, direction: SortDirecti
     const factor = direction === 'asc' ? 1 : -1;
 
     return [...rows].sort((a, b) => {
-        let primary = 0;
+        let primary: number;
 
         if (key === 'name') {
             primary = a.label.localeCompare(b.label);
@@ -104,7 +104,7 @@ function TeamPerformanceTable({rows}: TeamPerformanceTableProps): React.JSX.Elem
         {label: 'Share', sort: sortBy('share', 'desc'), Icon: PieChartOutlined, render: (row) => `${row.share.toFixed(1)}%`},
     ];
 
-    const mobileSort = `${sortKey}-${direction}` as MobileSortValue;
+    const mobileSort = `${sortKey}-${direction}`;
 
     function handleMobileSort(value: MobileSortValue): void {
         const [nextKey, nextDirection] = value.split('-') as [SortKey, SortDirection];

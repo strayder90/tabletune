@@ -1,4 +1,3 @@
-import {createElement} from 'react';
 import {describe, expect, test} from 'vitest';
 
 import {theme} from '@utils/mui';
@@ -20,7 +19,7 @@ import {
     permissionGroupMeta,
     resolveGroupColor,
 } from '@/modules/permissions/constants/roleCatalog';
-import {PermissionAction, hasCapability, hasPermission} from '@/utils/permission';
+import {PermissionAction, hasPermission} from '@/utils/permission';
 import type {CapabilityKey, CrudResourceKey} from '@/types/firestore';
 
 describe('roleCatalog', () => {
@@ -103,7 +102,6 @@ describe('roleCatalog', () => {
 
     test('pins floors/tables into their own groups without disturbing the venue group', () => {
         const groupIdByCrudKey = Object.fromEntries(CRUD_RESOURCE_DEFS.map((def) => [def.key, def.groupId]));
-        const groupIdByCapabilityKey = Object.fromEntries(CAPABILITY_DEFS.map((def) => [def.key, def.groupId]));
 
         // CRUD resources moved out of the venue group …
         expect(groupIdByCrudKey.floors).toBe('floors');
@@ -258,7 +256,7 @@ describe('roleCatalog', () => {
             const mask = DEFAULT_ROLE_MASK_BY_KIND[kind];
 
             expect(hasPermission(mask.permissions.venues, PermissionAction.READ)).toBe(false);
-            expect('venues' + '.switch' in (mask.capabilities as Record<string, unknown>)).toBe(false);
+            expect('venues.switch' in (mask.capabilities as Record<string, unknown>)).toBe(false);
         }
     );
 

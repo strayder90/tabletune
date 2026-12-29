@@ -1,4 +1,3 @@
-import React from 'react';
 import {describe, expect, test} from 'vitest';
 import {render, screen, within} from '@testing-library/react';
 
@@ -27,7 +26,7 @@ function getBaseRuleStyle(element: HTMLElement, property: string): string | null
     const className = element.className.split(' ').pop();
 
     for (const sheet of Array.from(document.styleSheets)) {
-        let cssRules: CSSRule[] = [];
+        let cssRules: CSSRule[];
 
         try {
             cssRules = Array.from(sheet.cssRules);
@@ -57,7 +56,7 @@ function getBaseRuleStyle(element: HTMLElement, property: string): string | null
  */
 function getNestedRuleStyle(rootClass: string, selectorFragment: string, property: string): string | null {
     for (const sheet of Array.from(document.styleSheets)) {
-        let cssRules: CSSRule[] = [];
+        let cssRules: CSSRule[];
 
         try {
             cssRules = Array.from(sheet.cssRules);
@@ -157,9 +156,9 @@ describe('LiveStatusCard', () => {
     test('renders six rows in order with list semantics', () => {
         renderCard(standardRows);
 
-        const list = screen.getByRole('list');
         const items = getListItems();
 
+        expect(screen.getByRole('list')).toBeInTheDocument();
         expect(items).toHaveLength(6);
 
         const expected = [

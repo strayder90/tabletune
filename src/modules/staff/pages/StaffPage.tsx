@@ -32,7 +32,7 @@ import {useRoles} from '@/hooks/roles.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {PermissionAction} from '@/utils/permission';
 import {findDefaultRoleByKind} from '@/services/roles';
-import type {AppUser, CreateAppUserInput, RoleKind, UpdateAppUserInput, UserRole} from '@/types/firestore';
+import type {AppUser, CreateAppUserInput, UpdateAppUserInput} from '@/types/firestore';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 import {isMainOwner} from '@utils/roleUtils';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
@@ -324,7 +324,7 @@ function StaffPage(): React.JSX.Element {
             // yet or the matching default was deleted, roleId is simply omitted.
             const resolvedRoleId = data.role === 'venue_owner'
                 ? undefined
-                : data.roleId ?? findDefaultRoleByKind(orgRoles, data.role as RoleKind)?.id;
+                : data.roleId ?? findDefaultRoleByKind(orgRoles, data.role)?.id;
 
             // No org resolved → the active venue has not loaded (or failed). Refusing is
             // the fail-closed answer: creating a user against the signed-in
@@ -342,7 +342,7 @@ function StaffPage(): React.JSX.Element {
                     venueIds: data.venueIds,
                     isActive: data.isActive,
                     updatedBy: user.uid,
-                    ...(keepsRole ? {} : {role: data.role as UserRole}),
+                    ...(keepsRole ? {} : {role: data.role}),
                     ...(!keepsRole && resolvedRoleId ? {roleId: resolvedRoleId} : {}),
                 };
 
@@ -368,7 +368,7 @@ function StaffPage(): React.JSX.Element {
                 lastName: data.lastName,
                 email: data.email,
                 phoneNumber: data.phoneNumber,
-                role: data.role as UserRole,
+                role: data.role,
                 venueIds: data.venueIds,
                 isActive: data.isActive,
                 createdBy: user.uid,
@@ -422,7 +422,7 @@ function StaffPage(): React.JSX.Element {
             <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
                 <ErrorState
                     title='Unable to Load Venues'
-                    description={"We couldn't load your venues right now. This may be a temporary issue or require additional configuration. Please try again in a moment."}
+                    description="We couldn't load your venues right now. This may be a temporary issue or require additional configuration. Please try again in a moment."
                     onRetry={refetchVenues}
                     secondaryAction={{
                         label: 'Go Back',

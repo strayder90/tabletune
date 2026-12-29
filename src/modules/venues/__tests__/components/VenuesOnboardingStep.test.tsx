@@ -1,4 +1,3 @@
-import React from 'react';
 import {describe, expect, test, vi} from 'vitest';
 import {fireEvent, render, screen} from '@testing-library/react';
 import Business from '@mui/icons-material/Business';

@@ -1,9 +1,6 @@
-import React from 'react';
 import {render, screen} from '@testing-library/react';
 import {describe, expect, test} from 'vitest';
 import PageShell from '@modules/app/components/PageShell';
-
-const DEFAULT_GRADIENT = 'radial-gradient(ellipse at 50% 0%, rgba(91, 140, 255, 0.03) 0%, transparent 60%)';
 
 describe('PageShell', () => {
     test('renders children inside the shell', () => {

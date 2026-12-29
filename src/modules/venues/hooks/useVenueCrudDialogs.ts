@@ -8,12 +8,12 @@ import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {isStaffRole} from '@utils/roleUtils';
 import type {UseVenueCrudDialogsReturn} from '@modules/venues/types';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
-import type {CreateVenueInput, UpdateVenueInput, Venue, VenueType} from '@/types/firestore';
+import type {CreateVenueInput, UpdateVenueInput, Venue} from '@/types/firestore';
 
 function venueDetails(values: CreateVenueFormValues): Omit<CreateVenueInput, 'ownerId' | 'organizationId'> {
     return {
         name: values.name,
-        type: values.type as VenueType,
+        type: values.type,
         address: values.address,
         active: values.active,
         dayToDayBusiness: values.dayToDayBusiness,

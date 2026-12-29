@@ -1,6 +1,5 @@
-import React from 'react';
 import {describe, expect, test} from 'vitest';
-import {render, screen, fireEvent} from '@testing-library/react';
+import {render} from '@testing-library/react';
 import {ThemeProvider} from '@utils/mui';
 import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
 

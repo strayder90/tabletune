@@ -46,7 +46,7 @@ export const roleFormSchema = z
 
             return hasCrud || hasCapability;
         },
-        {message: 'Select at least one permission', path: ['permissions']}
+        {error: 'Select at least one permission', path: ['permissions']}
     );
 
 export type RoleFormValues = z.infer<typeof roleFormSchema>;

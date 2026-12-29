@@ -26,13 +26,12 @@ import {createLiveValue} from '@modules/floorEditor/hooks/useLiveValue';
 import {useStableHandlers} from '@modules/floorEditor/hooks/useStableHandlers';
 import {snapToGrid, DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 import {MAX_DECOR, MAX_TABLES, ROOM_WIDTH, ROOM_HEIGHT, ROOM_BOUNDARY_PADDING} from '@modules/floorEditor/utils/gridUtils';
-import {getTableDimensions, getPositionedTables, LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor/utils/tableUtils';
+import {getTableDimensions, getPositionedTables, LIBRARY_TABLE_TEMPLATES,tableFootprint} from '@modules/floorEditor/utils/tableUtils';
 import {boundTable, findPlacement, nextTableLabel} from '@modules/floorEditor/utils/editorGeometry';
 import {applyStructureChange, attachToWall, drawWall, dropPosition, makeStructure, MAX_STRUCTURES} from '@modules/floorEditor/utils/structureGeometry';
 import type {CursorPosition, FloorExportFormat, FloorImageFormat, PlaceTableParams} from '@modules/floorEditor/types';
 import {DECOR_CATALOG} from '@modules/floorEditor/utils/decorArtwork';
 import {inspectZoneRectangle, toggleZoneTable, zoneBounds, zoneData, type ZoneRect} from '@modules/floorEditor/utils/zoneGeometry';
-import {tableFootprint} from '@modules/floorEditor/utils/tableUtils';
 import type {LayoutPreview} from '@modules/floorEditor/utils/tableLayout';
 import {canvasObjects, type CanvasKey, type ToolMode} from '@modules/floorEditor/utils/canvasTools';
 

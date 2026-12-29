@@ -29,7 +29,7 @@ import {isAccountOff, isStaffRole, isSuperAdmin} from '@utils/roleUtils';
 import type {CreateFloorMapFormValues} from '@modules/floors/types';
 import type {CreateStaffInput} from '@modules/staff/types';
 import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
-import type {CreateAppUserInput, RoleKind, UserRole} from '@/types/firestore';
+import type {CreateAppUserInput} from '@/types/firestore';
 
 function VenuesOnboardingPage() {
     const {venues, isLoading, error, refetch} = useVenuesQuery();
@@ -248,7 +248,7 @@ function VenuesOnboardingPage() {
             // document; when the default role doc is missing roleId is omitted.
             const resolvedRoleId = data.role === 'venue_owner'
                 ? undefined
-                : findDefaultRoleByKind(orgRoles, data.role as RoleKind)?.id;
+                : findDefaultRoleByKind(orgRoles, data.role)?.id;
 
             const input: CreateAppUserInput = {
                 organizationId: user.uid,
@@ -256,7 +256,7 @@ function VenuesOnboardingPage() {
                 lastName: data.lastName,
                 email: data.email,
                 phoneNumber: data.phoneNumber,
-                role: data.role as UserRole,
+                role: data.role,
                 venueIds: data.venueIds,
                 isActive: data.isActive,
                 ...(resolvedRoleId ? {roleId: resolvedRoleId} : {}),

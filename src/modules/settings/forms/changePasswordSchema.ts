@@ -15,7 +15,7 @@ export const changePasswordSchema = z
         confirmPassword: z.string().min(1, 'Please confirm your new password'),
     })
     .refine((values) => values.confirmPassword === values.newPassword, {
-        message: 'Passwords do not match',
+        error: 'Passwords do not match',
         path: ['confirmPassword'],
     });
 

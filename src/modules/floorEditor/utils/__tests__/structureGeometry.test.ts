@@ -71,6 +71,16 @@ describe('floor structure geometry', () => {
         expect(applyStructureChange(independent, door.id, {color: '#cccccc'})[1].rotation).toBe(13.7);
     });
 
+    test('a door that is given another wall moves to the middle of it', () => {
+        const wall = {...makeStructure('wall', 100, 200, 10), width: 200};
+        const door = makeStructure('door', 500, 20, 10);
+        const moved = applyStructureChange([wall, door], door.id, {wallId: wall.id})[1];
+
+        expect(moved.wallId).toBe(wall.id);
+        expect(moved.x + moved.width / 2).toBe(200);
+        expect(moved.y + moved.height / 2).toBe(wall.y + wall.height / 2);
+    });
+
     test('removes a cleared wall reference before saving and leaves unconnected openings detached', () => {
         const door = {...makeStructure('door', 200, 200, 10), wallId: 'old-wall'};
         const detached = applyStructureChange([door], door.id, {wallId: undefined})[0];

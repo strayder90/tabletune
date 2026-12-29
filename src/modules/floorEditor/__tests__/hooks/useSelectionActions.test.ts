@@ -2,7 +2,7 @@
 import {renderHook} from '@testing-library/react';
 import {describe, expect, test, vi} from 'vitest';
 
-import type {FloorMap, Table} from '@/types/firestore';
+import type {DecorElement, FloorMap, Table} from '@/types/firestore';
 import {useSelectionActions} from '@modules/floorEditor/hooks/useSelectionActions';
 import {canvasObjects, type CanvasKey} from '@modules/floorEditor/utils/canvasTools';
 import {MAX_TABLES} from '@modules/floorEditor/utils/gridUtils';
@@ -11,17 +11,19 @@ import {makeStructure} from '@modules/floorEditor/utils/structureGeometry';
 const table = (id: string, x: number, y = 40): Table => ({id, venueId: 'v', floorMapId: 'f', label: id, shape: 'rectangle', capacity: 4,
     positionX: x, positionY: y, width: 80, height: 40, rotation: 0, createdAt: '', updatedAt: ''});
 const wall = {...makeStructure('wall', 40, 300, 20), id: 'wall'};
+const zone: DecorElement = {id: 'terrace', type: 'zone', x: 0, y: 0, width: 400, height: 200, rotation: 0, locked: false,
+    zone: {tableIds: ['a', 'b'], color: '#336699', visible: true}};
 const everything = {createTable: true, deleteTable: true, updateFloor: true};
 
-function setup({selection, tables = [table('a', 40), table('b', 240), table('c', 340)], floor = {}, can = everything, roomWidth = 900, total}: {
-    selection: CanvasKey[]; tables?: Table[]; floor?: Partial<FloorMap>; can?: typeof everything; roomWidth?: number; total?: number;
+function setup({selection, decor = [], tables = [table('a', 40), table('b', 240), table('c', 340)], floor = {}, can = everything, roomWidth = 900, total}: {
+    selection: CanvasKey[]; decor?: DecorElement[]; tables?: Table[]; floor?: Partial<FloorMap>; can?: typeof everything; roomWidth?: number; total?: number;
 }) {
     const edits = {applyEdit: vi.fn(), applyCanvasPositions: vi.fn(), tables: Array.from({length: total ?? tables.length}, () => tables[0])};
     const onSelect = vi.fn();
     const onError = vi.fn();
     const {result} = renderHook(() => useSelectionActions({
-        edits: edits as never, level: 1, floor: floor as FloorMap, tables, structures: [wall], decor: [],
-        order: [...tables.map(({id}) => 'table:' + id), 'structure:wall'], selection, movable: canvasObjects(tables, [wall], [], true),
+        edits: edits as never, level: 1, floor: floor as FloorMap, tables, structures: [wall], decor,
+        order: [...tables.map(({id}) => 'table:' + id), 'structure:wall'], selection, movable: canvasObjects(tables, [wall], decor, true),
         step: 20, roomWidth, roomHeight: 700, can, nextLabel: () => 'T9', onSelect, onError,
     }));
 
@@ -38,6 +40,27 @@ describe('what a selection may do', () => {
 
         forbidden.actions.remove();
         expect(forbidden.edits.applyEdit).not.toHaveBeenCalled();
+    });
+
+    test('a deleted table also leaves its zone and its group', () => {
+        const {actions, edits} = setup({selection: ['table:a'], decor: [zone], floor: {objectGroups: [{id: 'g', keys: ['table:a', 'table:b', 'table:c']}]}});
+
+        actions.remove();
+        expect(edits.applyEdit).toHaveBeenCalledExactlyOnceWith({removes: ['a'], floor: {
+            decorElements: [{...zone, zone: {...zone.zone, tableIds: ['b']}}],
+            objectGroups: [{id: 'g', keys: ['table:b', 'table:c']}],
+        }}, 'Deleted table');
+    });
+
+    test('locks tables, walls and zones together, and unlocking a table keeps the other locks', () => {
+        const {actions, edits} = setup({selection: [], decor: [zone], floor: {lockedTableIds: ['b']}});
+
+        actions.setLocked(['table:a', 'structure:wall', 'decor:terrace'], true);
+        expect(edits.applyEdit).toHaveBeenLastCalledWith({floor: {
+            lockedTableIds: ['b', 'a'], structureElements: [{...wall, locked: true}], decorElements: [{...zone, locked: true}],
+        }}, 'Locked 3 elements');
+        actions.setLocked(['table:a'], false);
+        expect(edits.applyEdit).toHaveBeenLastCalledWith({floor: {lockedTableIds: ['b']}}, 'Unlocked element');
     });
 
     test('copies only the kinds of object this user may add', () => {

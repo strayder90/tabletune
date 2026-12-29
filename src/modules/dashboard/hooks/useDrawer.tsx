@@ -1,5 +1,4 @@
-import React from 'react';
-import {createContext, useCallback, useContext, useMemo, useState} from 'react';
+import React, {createContext, useCallback, useContext, useMemo, useState} from 'react';
 
 import type {DrawerContextType} from '@modules/dashboard/types';
 

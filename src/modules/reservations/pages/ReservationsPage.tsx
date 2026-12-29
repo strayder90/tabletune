@@ -309,7 +309,7 @@ function ReservationsPage(): React.JSX.Element {
             <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
                 <ErrorState
                     title='Unable to Load Venues'
-                    description={"We couldn't load your reservations right now. This may be a temporary issue or require additional configuration. Please try again in a moment."}
+                    description="We couldn't load your reservations right now. This may be a temporary issue or require additional configuration. Please try again in a moment."
                     onRetry={handleRefetch}
                     secondaryAction={{
                         label: 'Go Back',
@@ -395,11 +395,11 @@ function ReservationsPage(): React.JSX.Element {
                     <Container maxWidth='lg'>
                         <EmptyListMessage icon={<SearchOffOutlined
                                 sx={{fontSize: 64, color: 'text.disabled', opacity: 0.4}}
-                            />} title='No reservations found' description={<>{allDisplayData.length === 0
+                            />} title='No reservations found' description={allDisplayData.length === 0
                                     ? isGeneralMode ? 'No restaurant reservations yet.' : 'No reservations for this event yet.'
                                     : searchQuery.trim()
                                         ? 'Try adjusting your search query.'
-                                        : 'Try adjusting the status filter.'}</>} />
+                                        : 'Try adjusting the status filter.'} />
                     </Container>
                 </Box>
             ) : (selectedEventId || isGeneralMode) && searchedData.length > 0 ? (

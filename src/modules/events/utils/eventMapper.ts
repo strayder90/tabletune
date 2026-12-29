@@ -80,5 +80,5 @@ export function formValuesToUpdate(values: EventFormValues): UpdateEventInput {
     // Firestore updateDoc rejects undefined values — strip them
     return Object.fromEntries(
         Object.entries(result).filter(([_, v]) => v !== undefined)
-    ) as unknown as UpdateEventInput;
+    );
 }

@@ -1,4 +1,3 @@
-import React from 'react';
 import {describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 
@@ -79,7 +78,7 @@ describe('DashboardHeader', () => {
                     userName='Test'
                     dateLabel='Today'
                     onLogout={vi.fn()}
-                    isLoggingOut={true}
+                    isLoggingOut
                 />
             </DrawerContextProvider>
         );

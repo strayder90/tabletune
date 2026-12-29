@@ -1,5 +1,4 @@
-import React from 'react';
-import {act} from 'react';
+import React, {act} from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 
@@ -7,7 +6,6 @@ import {FirestoreServiceError} from '@/services/errors';
 import {ThemeProvider} from '@utils/mui';
 import AssignTablePage from '@modules/reservations/pages/AssignTablePage';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
-import type {MobileSection} from '@modules/dashboard/types';
 
 // ── Mocks ──
 

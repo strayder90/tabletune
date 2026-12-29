@@ -1,4 +1,3 @@
-import React from 'react';
 import {act, fireEvent, render, screen} from '@testing-library/react';
 import {MemoryRouter, useNavigate} from 'react-router-dom';
 import {Provider} from 'react-redux';

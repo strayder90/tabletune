@@ -1,4 +1,3 @@
-import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent, waitFor} from '@testing-library/react';
 

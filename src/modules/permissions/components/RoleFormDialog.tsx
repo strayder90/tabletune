@@ -82,7 +82,7 @@ function RoleFormDialog({
         role,
     });
 
-    const permissionError = getPermissionError(formState.errors as Record<string, unknown>);
+    const permissionError = getPermissionError(formState.errors);
 
     // Render only groups that contain rows (all shipped groups do, but the
     // guard keeps the grouping logic robust against catalog changes).

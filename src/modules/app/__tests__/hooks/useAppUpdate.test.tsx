@@ -38,11 +38,11 @@ describe('useAppUpdate', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockUseRegisterSW.mockImplementation((options?: {
-            onRegistered?: (registration: ServiceWorkerRegistration | undefined) => void;
+            onRegisteredSW?: (scriptUrl: string, registration: ServiceWorkerRegistration | undefined) => void;
             onRegisterError?: (error: unknown) => void;
         }) => {
-            if (options?.onRegistered) {
-                options.onRegistered(undefined);
+            if (options?.onRegisteredSW) {
+                options.onRegisteredSW('/sw.js', undefined);
             }
 
             return {
@@ -113,11 +113,11 @@ describe('useAppUpdate', () => {
         // The hook no longer registers an onRegisterError handler.
         // Verify the hook does not crash when useRegisterSW fires the callback.
         mockUseRegisterSW.mockImplementation((options?: {
-            onRegistered?: (registration: ServiceWorkerRegistration | undefined) => void;
+            onRegisteredSW?: (scriptUrl: string, registration: ServiceWorkerRegistration | undefined) => void;
             onRegisterError?: (error: unknown) => void;
         }) => {
-            if (options?.onRegistered) {
-                options.onRegistered(undefined);
+            if (options?.onRegisteredSW) {
+                options.onRegisteredSW('/sw.js', undefined);
             }
 
             return {

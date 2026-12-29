@@ -145,7 +145,7 @@ function TablesPage(): React.JSX.Element {
             <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
                 <ErrorState
                     title='Unable to Load Venues'
-                    description={"We couldn't load your events right now. This may be a temporary issue or require additional configuration. Please try again in a moment."}
+                    description="We couldn't load your events right now. This may be a temporary issue or require additional configuration. Please try again in a moment."
                     onRetry={refetchVenues}
                     secondaryAction={{
                         label: 'Go Back',

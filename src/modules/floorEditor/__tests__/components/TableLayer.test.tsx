@@ -1,13 +1,13 @@
 /* eslint-disable import/order */
 import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
-import {render} from '@testing-library/react';
+import {render, screen} from '@testing-library/react';
 import type {PanBoundsConfig} from '@modules/floorEditor/types';
 import TableLayer from '@modules/floorEditor/components/TableLayer';
 /* eslint-enable import/order */
 
 vi.mock('react-konva', () => ({
-    Layer: 'layer',
+    Layer: ({children}: React.PropsWithChildren) => React.createElement('layer', {'data-testid': 'konva-layer'}, children),
     Group: 'group',
     Circle: 'circle',
     Rect: 'rect',
@@ -72,6 +72,7 @@ vi.mock('@modules/floorEditor/components/TableShape', () => ({
         }
 
         return React.createElement('group', {
+            'data-testid': 'konva-group',
             'data-table-id': table.id,
             'data-table-label': table.label,
             'data-grid-step': String(gridStep),
@@ -160,7 +161,7 @@ describe('TableLayer', () => {
     test('renders a Layer element when tables are loaded', () => {
         render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
-        const layer = document.querySelector('layer');
+        const layer = screen.queryByTestId('konva-layer');
 
         expect(layer).toBeInTheDocument();
     });
@@ -168,7 +169,7 @@ describe('TableLayer', () => {
     test('renders a TableShape Group for each positioned table', () => {
         render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
-        const groups = document.querySelectorAll('group');
+        const groups = screen.queryAllByTestId('konva-group');
 
         expect(groups).toHaveLength(3);
     });
@@ -176,7 +177,7 @@ describe('TableLayer', () => {
     test('passes correct table IDs to TableShape', () => {
         render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
-        const groups = document.querySelectorAll('group');
+        const groups = screen.queryAllByTestId('konva-group');
 
         expect(groups[0]).toHaveAttribute('data-table-id', 'table-1');
         expect(groups[1]).toHaveAttribute('data-table-id', 'table-2');
@@ -184,9 +185,9 @@ describe('TableLayer', () => {
     });
 
     test('passes previewMode to TableShape', () => {
-        render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} previewMode={true} />);
+        render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} previewMode />);
 
-        const groups = document.querySelectorAll('group');
+        const groups = screen.queryAllByTestId('konva-group');
 
         groups.forEach((group) => {
             expect(group).toHaveAttribute('data-preview-mode', 'true');
@@ -200,12 +201,12 @@ describe('TableLayer', () => {
                 venueId='venue-1'
                 gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
-                previewMode={true}
+                previewMode
                 onTableClick={vi.fn()}
             />
         );
 
-        const groups = document.querySelectorAll('group');
+        const groups = screen.queryAllByTestId('konva-group');
 
         groups.forEach((group) => {
             expect(group).toHaveAttribute('data-has-click-handler', 'false');
@@ -219,13 +220,13 @@ describe('TableLayer', () => {
                 venueId='venue-1'
                 gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
-                previewMode={true}
-                tableClickable={true}
+                previewMode
+                tableClickable
                 onTableClick={vi.fn()}
             />
         );
 
-        const groups = document.querySelectorAll('group');
+        const groups = screen.queryAllByTestId('konva-group');
 
         groups.forEach((group) => {
             expect(group).toHaveAttribute('data-has-click-handler', 'true');
@@ -239,11 +240,11 @@ describe('TableLayer', () => {
                 venueId='venue-1'
                 gridStep={8}
                 panBoundsConfig={DEFAULT_PAN_BOUNDS}
-                tableClickable={true}
+                tableClickable
             />
         );
 
-        const groups = document.querySelectorAll('group');
+        const groups = screen.queryAllByTestId('konva-group');
 
         groups.forEach((group) => {
             expect(group).toHaveAttribute('data-table-clickable', 'true');
@@ -253,7 +254,7 @@ describe('TableLayer', () => {
     test('passes tableClickable=false to TableShape by default', () => {
         render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
-        const groups = document.querySelectorAll('group');
+        const groups = screen.queryAllByTestId('konva-group');
 
         groups.forEach((group) => {
             expect(group).toHaveAttribute('data-table-clickable', 'false');
@@ -338,7 +339,7 @@ describe('TableLayer', () => {
 
         render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
-        const groups = document.querySelectorAll('group');
+        const groups = screen.queryAllByTestId('konva-group');
 
         expect(groups).toHaveLength(3);
     });
@@ -369,7 +370,7 @@ describe('TableLayer', () => {
 
         render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
-        const groups = document.querySelectorAll('group');
+        const groups = screen.queryAllByTestId('konva-group');
 
         expect(groups).toHaveLength(3);
     });
@@ -405,7 +406,7 @@ describe('TableLayer', () => {
     test('passes panBoundsConfig to each TableShape', () => {
         render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
-        const groups = document.querySelectorAll('group');
+        const groups = screen.queryAllByTestId('konva-group');
 
         groups.forEach((group) => {
             expect(group).toHaveAttribute('data-room-width', '900');
@@ -427,7 +428,7 @@ describe('TableLayer', () => {
                 />
             );
 
-            const groups = document.querySelectorAll('group');
+            const groups = screen.queryAllByTestId('konva-group');
 
             expect(groups[0]).toHaveAttribute('data-is-selected', 'true');
             expect(groups[1]).toHaveAttribute('data-is-selected', 'false');
@@ -446,7 +447,7 @@ describe('TableLayer', () => {
                 />
             );
 
-            const groups = document.querySelectorAll('group');
+            const groups = screen.queryAllByTestId('konva-group');
             const highlightedGroups = Array.from(groups).filter((group) => group.getAttribute('data-is-selected') === 'true');
 
             expect(groups[0]).toHaveAttribute('data-is-selected', 'true');
@@ -467,7 +468,7 @@ describe('TableLayer', () => {
                 />
             );
 
-            expect(Array.from(document.querySelectorAll('group')).every(
+            expect(screen.queryAllByTestId('konva-group').every(
                 (group) => group.getAttribute('data-is-selected') === 'false'
             )).toBe(true);
 
@@ -483,7 +484,7 @@ describe('TableLayer', () => {
                 />
             );
 
-            const groups = document.querySelectorAll('group');
+            const groups = screen.queryAllByTestId('konva-group');
 
             expect(groups[0]).toHaveAttribute('data-is-selected', 'true');
             expect(groups[1]).toHaveAttribute('data-is-selected', 'false');
@@ -492,7 +493,7 @@ describe('TableLayer', () => {
         test('passes isSelected=false to all tables when selectedTableId is undefined', () => {
             render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
-            const groups = document.querySelectorAll('group');
+            const groups = screen.queryAllByTestId('konva-group');
 
             groups.forEach((group) => {
                 expect(group).toHaveAttribute('data-is-selected', 'false');
@@ -512,7 +513,7 @@ describe('TableLayer', () => {
                 />
             );
 
-            const groups = document.querySelectorAll('group');
+            const groups = screen.queryAllByTestId('konva-group');
 
             groups.forEach((group) => {
                 expect(group).toHaveAttribute('data-has-click-handler', 'true');
@@ -522,7 +523,7 @@ describe('TableLayer', () => {
         test('does not set click handler when onTableClick is undefined', () => {
             render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
-            const groups = document.querySelectorAll('group');
+            const groups = screen.queryAllByTestId('konva-group');
 
             groups.forEach((group) => {
                 expect(group).toHaveAttribute('data-has-click-handler', 'false');
@@ -542,7 +543,7 @@ describe('TableLayer', () => {
                 />
             );
 
-            const groups = document.querySelectorAll('group');
+            const groups = screen.queryAllByTestId('konva-group');
 
             groups.forEach((group) => {
                 expect(group).toHaveAttribute('data-has-drag-start', 'true');
@@ -731,7 +732,7 @@ describe('TableLayer', () => {
                     venueId='venue-1'
                     gridStep={8}
                     panBoundsConfig={DEFAULT_PAN_BOUNDS}
-                    previewMode={true}
+                    previewMode
                 />
             );
 
@@ -754,7 +755,7 @@ describe('TableLayer', () => {
         test('defaults to interactive=true so an existing caller keeps writing', () => {
             render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 
-            document.querySelectorAll('group').forEach((group) => {
+            screen.queryAllByTestId('konva-group').forEach((group) => {
                 expect(group).toHaveAttribute('data-interactive', 'true');
             });
         });
@@ -770,7 +771,7 @@ describe('TableLayer', () => {
                 />
             );
 
-            document.querySelectorAll('group').forEach((group) => {
+            screen.queryAllByTestId('konva-group').forEach((group) => {
                 expect(group).toHaveAttribute('data-interactive', 'false');
             });
         });
@@ -809,7 +810,7 @@ describe('TableLayer', () => {
                 />
             );
 
-            document.querySelectorAll('group').forEach((group) => {
+            screen.queryAllByTestId('konva-group').forEach((group) => {
                 expect(group).toHaveAttribute('data-has-click-handler', 'true');
                 expect(group).toHaveAttribute('data-has-drag-start', 'true');
             });

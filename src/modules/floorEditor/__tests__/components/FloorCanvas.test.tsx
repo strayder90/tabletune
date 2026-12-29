@@ -38,6 +38,7 @@ const DEFAULT_PAN_BOUNDS: PanBoundsConfig = {
 };
 
 const tableLayerHandlerMocks = vi.hoisted(() => ({
+    onTableClick: undefined as ((tableId: string) => void) | undefined,
     onTableDragStart: undefined as ((tableId: string) => void) | undefined,
     onTableDragEnd: undefined as ((tableId: string) => void) | undefined,
 }));
@@ -45,15 +46,15 @@ const tableLayerHandlerMocks = vi.hoisted(() => ({
 // Mock react-konva with component mocks that render props as data attributes
 vi.mock('react-konva', () => ({
     Group: ({children}: {children?: React.ReactNode}) => React.createElement(React.Fragment, null, children),
-    Stage: ({children, ...props}: {children?: React.ReactNode; [key: string]: unknown}) => {
+    Stage: ({children, ...props}: React.PropsWithChildren<Record<string, unknown>>) => {
         // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
         const {ref: _ref, onTap, ...rest} = props;
         const tapHandler = onTap as ((e: React.SyntheticEvent) => void) | undefined;
 
-        return React.createElement('stage', Object.assign({'data-testid': 'konva-stage', onTouchEnd: tapHandler}, rest) as React.DOMAttributes<HTMLElement>, children);
+        return React.createElement('stage', {'data-testid': 'konva-stage', onTouchEnd: tapHandler, ...rest} as React.DOMAttributes<HTMLElement>, children);
     },
-    Layer: ({children, ...props}: {children?: React.ReactNode; [key: string]: unknown}) =>
-        React.createElement('layer', Object.assign({}, props) as React.DOMAttributes<HTMLElement>, children),
+    Layer: ({children, ...props}: React.PropsWithChildren<Record<string, unknown>>) =>
+        React.createElement('layer', props as React.DOMAttributes<HTMLElement>, children),
     Shape: (props: Record<string, unknown>) => React.createElement('shape', props as React.DOMAttributes<HTMLElement>),
     Rect: (props: Record<string, unknown>) => React.createElement('rect', props as React.DOMAttributes<HTMLElement>),
     useStrictMode: vi.fn(),
@@ -99,6 +100,7 @@ vi.mock('@modules/floorEditor/components/TableLayer', () => ({
         onTableDragEnd?: (tableId: string) => void;
         panBoundsConfig: PanBoundsConfig;
     }) {
+        tableLayerHandlerMocks.onTableClick = _onTableClick;
         tableLayerHandlerMocks.onTableDragStart = _onTableDragStart;
         tableLayerHandlerMocks.onTableDragEnd = _onTableDragEnd;
 
@@ -211,7 +213,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         expect(stage).toBeInTheDocument();
     });
@@ -236,7 +238,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         expect(stage).toHaveAttribute('draggable');
     });
@@ -261,7 +263,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         expect(stage).toHaveAttribute('width');
         expect(stage).toHaveAttribute('height');
@@ -287,7 +289,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         expect(stage).not.toBeInTheDocument();
     });
@@ -420,7 +422,7 @@ describe('FloorCanvas', () => {
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
-                previewMode={true}
+                previewMode
             />
         );
 
@@ -447,7 +449,7 @@ describe('FloorCanvas', () => {
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
-                tableClickable={true}
+                tableClickable
             />
         );
 
@@ -554,10 +556,9 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
-        const layers = stage?.querySelectorAll('layer');
+        const stage = screen.queryByTestId('konva-stage');
 
-        expect(layers?.length).toBe(2);
+        expect(stage?.children).toHaveLength(2);
     });
 
     test('renders grid and structure layers when floorMapId is not provided', () => {
@@ -580,10 +581,9 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
-        const layers = stage?.querySelectorAll('layer');
+        const stage = screen.queryByTestId('konva-stage');
 
-        expect(layers?.length).toBe(2);
+        expect(stage?.children).toHaveLength(2);
     });
 
     test('stage has onMouseMove handler when onMouseMove is provided', () => {
@@ -611,7 +611,7 @@ describe('FloorCanvas', () => {
         );
 
         // Stage renders with onMouseMove; verify no errors
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         expect(stage).toBeInTheDocument();
     });
@@ -726,11 +726,11 @@ describe('FloorCanvas', () => {
                 scale={1}
                 position={{x: 0, y: 0}}
                 {...createZoomHandlers()}
-                previewMode={true}
+                previewMode
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         // In preview mode, stage should still be draggable (left-click pan)
         expect(stage).toHaveAttribute('draggable', 'true');
@@ -760,7 +760,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         fireEvent.click(stage!);
 
@@ -788,7 +788,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         expect(() => {
             fireEvent.click(stage!);
@@ -819,7 +819,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         fireEvent.touchEnd(stage!);
 
@@ -848,7 +848,7 @@ describe('FloorCanvas', () => {
             />
         );
 
-        const stage = document.querySelector('stage');
+        const stage = screen.queryByTestId('konva-stage');
 
         expect(stage).toBeInTheDocument();
     });
@@ -1082,7 +1082,7 @@ describe('FloorCanvas', () => {
                     scale={0.8}
                     position={{x: 100, y: 50}}
                     {...createZoomHandlers()}
-                    previewMode={true}
+                    previewMode
                 />
             );
 
@@ -1272,6 +1272,37 @@ describe('FloorCanvas', () => {
         container.dispatchEvent(createTouchEvent('touchmove', [createTouch(150, 150), createTouch(350, 150)]));
         expect(transformRef.current.scale).toBe(scale);
         expect(touched.armed).toBe(moving);
+    });
+
+    test.each<[string, boolean, [number, number][][]]>([
+        ['a tap opens it', true, [[[200, 150]]]],
+        ['a finger that slips a little still taps', true, [[[200, 150]], [[206, 154]]]],
+        ['two fingers that hardly move do not', false, [[[200, 150], [300, 150]]]],
+        ['a second finger that lands later does not', false, [[[200, 150]], [[200, 150], [300, 150]]]],
+        ['a finger that moves the floor does not', false, [[[200, 150]], [[240, 150]]]],
+        ['nor one that comes back to where it began', false, [[[200, 150]], [[240, 150]], [[200, 150]]]],
+    ])('a table under a finger: %s', (_, opens, steps) => {
+        const onTableClick = vi.fn();
+
+        render(<FloorCanvas venueId='venue-1' eventId='' floorMapId='floor-map-001' canvasViewportRef={createViewportRef()} gridStep={8} onTableClick={onTableClick}
+            panBoundsConfig={DEFAULT_PAN_BOUNDS} roomWidth={900} roomHeight={1305} stageRef={createStageRef()} canvasContainerRef={vi.fn()}
+            containerWidth={800} containerHeight={600} scale={1} position={{x: 0, y: 0}} {...createZoomHandlers()}/>);
+        const container = screen.getByTestId('floor-canvas-container');
+
+        steps.forEach((fingers, step) => {
+            const isNewFinger = fingers.length > (steps[step - 1]?.length ?? 0);
+
+            container.dispatchEvent(createTouchEvent(isNewFinger ? 'touchstart' : 'touchmove', fingers.map(([x, y]) => createTouch(x, y))));
+        });
+        // Konva reports the tap while the finger lifts, just before the canvas hears of it.
+        act(() => tableLayerHandlerMocks.onTableClick!('table-1'));
+        expect(onTableClick).toHaveBeenCalledTimes(opens ? 1 : 0);
+
+        // Afterwards a mouse works at once.
+        onTableClick.mockClear();
+        container.dispatchEvent(createTouchEvent('touchend', []));
+        act(() => tableLayerHandlerMocks.onTableClick!('table-1'));
+        expect(onTableClick).toHaveBeenCalledExactlyOnceWith('table-1');
     });
 
     test('two-finger pinch zooms out when fingers move closer', () => {
@@ -1490,13 +1521,7 @@ describe('FloorCanvas', () => {
 
     test('pan end commits immediately without inertia rAF', () => {
         const origRaf = globalThis.requestAnimationFrame;
-        const rafCalls: Array<FrameRequestCallback> = [];
-        vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(
-            (_cb: FrameRequestCallback) => {
-                return 1;
-            }
-        );
-
+        const requestFrame = vi.spyOn(globalThis, 'requestAnimationFrame').mockReturnValue(1);
         const transformRef = {current: {x: 0, y: 0, scale: 1}};
         const commitTransform = vi.fn();
 
@@ -1529,7 +1554,7 @@ describe('FloorCanvas', () => {
             container.dispatchEvent(createTouchEvent('touchend', []));
 
             // No rAF should be called — pan ends immediately
-            expect(rafCalls.length).toBe(0);
+            expect(requestFrame).not.toHaveBeenCalled();
             expect(commitTransform).toHaveBeenCalled();
         } finally {
             globalThis.requestAnimationFrame = origRaf;

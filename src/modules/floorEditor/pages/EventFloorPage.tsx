@@ -443,8 +443,8 @@ function EventFloorPage(): React.JSX.Element {
                         containerWidth={containerSize.width}
                         containerHeight={containerSize.height}
                         showGrid={false}
-                        previewMode={true}
-                        tableClickable={true}
+                        previewMode
+                        tableClickable
                         selectedTableId={search.trim() ? undefined : selectedTableId}
                         highlightedTableIds={foundTables.map((table) => table.id)}
                         onTableClick={handleTableClick}

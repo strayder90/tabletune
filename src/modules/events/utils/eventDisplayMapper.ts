@@ -1,7 +1,6 @@
 import type {Event} from '@/types/firestore';
 import {formatVenueTime, getEventPhase, getEventWindow, type VenueHours} from '@/utils/operations';
 import type {
-    EventAccentColor,
     EventDisplayData,
     EventDisplayStatus,
 } from '@modules/events/types';
@@ -52,7 +51,7 @@ export function mapFirestoreEventToDisplayData(
         date: {
             month,
             day,
-            accent: 'blue' as EventAccentColor,
+            accent: 'blue',
         },
         dateIso: event.startDate.includes('T') ? event.startDate.split('T')[0] : event.startDate,
         dateTime,

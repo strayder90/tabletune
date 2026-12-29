@@ -2,8 +2,8 @@ type Browser = Pick<Navigator, 'userAgent' | 'maxTouchPoints'>;
 
 /** Installation hints only. Browser names inside embedded views are not reliable. */
 export function installationDevice({userAgent, maxTouchPoints}: Browser) {
-    const ios = /iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
-    const android = /Android/.test(userAgent);
+    const ios = /iPhone|iPad|iPod/.test(userAgent) || (userAgent.includes('Macintosh') && maxTouchPoints > 1);
+    const android = userAgent.includes('Android');
     const embedded = /FBAN|FBAV|Instagram|Gmail|GSA\/|Outlook|; wv\)|\bwv\b/i.test(userAgent);
 
     return {ios, mobile: ios || android, embedded, browser: ios ? 'Safari' : android ? 'Chrome' : 'your browser'};
@@ -13,17 +13,17 @@ function describeSystem({userAgent, maxTouchPoints}: Browser): string {
     if (/iPhone|iPod/.test(userAgent)) return 'iPhone';
 
     // An iPad says it is a Mac, but no Mac has a touch screen.
-    if (/iPad/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)) return 'iPad';
+    if (userAgent.includes('iPad') || (userAgent.includes('Macintosh') && maxTouchPoints > 1)) return 'iPad';
 
-    if (/Android/.test(userAgent)) return /Mobile/.test(userAgent) ? 'Android phone' : 'Android tablet';
+    if (userAgent.includes('Android')) return userAgent.includes('Mobile') ? 'Android phone' : 'Android tablet';
 
-    if (/Windows/.test(userAgent)) return 'Windows';
+    if (userAgent.includes('Windows')) return 'Windows';
 
-    if (/Macintosh/.test(userAgent)) return 'Mac';
+    if (userAgent.includes('Macintosh')) return 'Mac';
 
-    if (/CrOS/.test(userAgent)) return 'Chromebook';
+    if (userAgent.includes('CrOS')) return 'Chromebook';
 
-    return /Linux/.test(userAgent) ? 'Linux' : 'Unknown device';
+    return userAgent.includes('Linux') ? 'Linux' : 'Unknown device';
 }
 
 /** Most browsers also claim to be Chrome or Safari, so those two come last. */

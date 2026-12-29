@@ -136,7 +136,7 @@ function Dashboard(): React.JSX.Element {
                                 <Stack direction={operations.showTabs ? 'column' : 'row'} spacing={2.5}>
                                     <Stack spacing={0.2} sx={{minWidth: 0}}>
                                         <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
-                                            {'Overview'}
+                                            Overview
                                         </Typography>
 
                                         {hasActiveEvent ? (
@@ -187,8 +187,8 @@ function Dashboard(): React.JSX.Element {
                                     sx={{display: {xs: 'none', lg: 'block'}, minWidth: 0, alignSelf: 'end'}}
                                 >
                                     <LiveOperationsFeedHeader
-                                        title={'Live Operations Feed'}
-                                        description={'Real-time event operations and recent activity.'}
+                                        title='Live Operations Feed'
+                                        description='Real-time event operations and recent activity.'
                                     />
                                 </Box>
                             ) : null}
@@ -279,8 +279,8 @@ function Dashboard(): React.JSX.Element {
                                         the copy in the header row is shown instead. */}
                                     <Box data-testid='dashboard-feed-header-mobile' sx={{display: {xs: 'block', lg: 'none'}, minWidth: 0}}>
                                         <LiveOperationsFeedHeader
-                                            title={'Live Operations Feed'}
-                                            description={'Real-time event operations and recent activity.'}
+                                            title='Live Operations Feed'
+                                            description='Real-time event operations and recent activity.'
                                         />
                                     </Box>
 
@@ -329,7 +329,7 @@ function Dashboard(): React.JSX.Element {
                                             color: theme.palette.text.secondary,
                                         })}
                                     >
-                                        {'No data to show'}
+                                        No data to show
                                     </Typography>
                                     <Typography
                                         sx={(theme) => ({
@@ -339,7 +339,7 @@ function Dashboard(): React.JSX.Element {
                                             maxWidth: '320px',
                                         })}
                                     >
-                                        {'There is no running or upcoming event.'}
+                                        There is no running or upcoming event.
                                     </Typography>
                                 </Box>
                             )}

@@ -810,7 +810,6 @@ describe('FloorEditorShell', () => {
     // Given the floors UPDATE bit is absent, renaming must be a no-op
     test('ignores a floor rename without the floors UPDATE bit', () => {
         mockGate.bits = new Set<string>(['tables:2', 'tables:4', 'tables:8']);
-        const mutate = vi.fn();
 
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
 
@@ -827,7 +826,6 @@ describe('FloorEditorShell', () => {
     // Then the shell refuses to write — defence in depth behind the hidden field
     test('refuses the rename callback when the floors UPDATE bit is absent', () => {
         mockGate.bits = new Set<string>(['tables:2', 'tables:4', 'tables:8']);
-        const mutate = vi.fn();
 
         render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);
 

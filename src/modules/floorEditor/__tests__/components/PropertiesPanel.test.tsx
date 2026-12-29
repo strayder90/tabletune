@@ -1,4 +1,3 @@
-import React from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 
@@ -804,7 +803,7 @@ describe('PropertiesPanel — read-only (Phase 2 RBAC)', () => {
     // When a table is selected
     // Then the fields render but Delete Table stays hidden
     test('keeps editable fields but hides Delete when only UPDATE is granted', () => {
-        render(<PropertiesPanel {...READ_ONLY_PROPS} tableId='table-1' canUpdateTable={true} />);
+        render(<PropertiesPanel {...READ_ONLY_PROPS} tableId='table-1' canUpdateTable />);
 
         expect(screen.getByLabelText('Label')).toBeInTheDocument();
         expect(screen.queryByRole('button', {name: /delete table/i})).not.toBeInTheDocument();
@@ -814,7 +813,7 @@ describe('PropertiesPanel — read-only (Phase 2 RBAC)', () => {
     // When a table is selected
     // Then Delete Table renders while the fields stay read-only
     test('keeps Delete Table but hides fields when only DELETE is granted', () => {
-        render(<PropertiesPanel {...READ_ONLY_PROPS} tableId='table-1' canDeleteTable={true} />);
+        render(<PropertiesPanel {...READ_ONLY_PROPS} tableId='table-1' canDeleteTable />);
 
         expect(screen.getByRole('button', {name: /delete table/i})).toBeInTheDocument();
         expect(screen.queryByLabelText('Label')).not.toBeInTheDocument();
@@ -824,7 +823,7 @@ describe('PropertiesPanel — read-only (Phase 2 RBAC)', () => {
     // When the panel renders
     // Then the Floor Settings inputs come back
     test('restores Floor Settings inputs when the floors UPDATE bit is granted', () => {
-        render(<PropertiesPanel {...READ_ONLY_PROPS} canUpdateFloor={true} />);
+        render(<PropertiesPanel {...READ_ONLY_PROPS} canUpdateFloor />);
 
         expect(screen.getByLabelText('Width')).toBeInTheDocument();
         expect(screen.getByLabelText('Background')).toBeInTheDocument();

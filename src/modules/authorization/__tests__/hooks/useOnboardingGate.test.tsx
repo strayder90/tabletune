@@ -5,8 +5,7 @@ import {Provider} from 'react-redux';
 import {configureStore} from '@reduxjs/toolkit';
 
 import {useOnboardingGate} from '@modules/authorization/hooks/useOnboardingGate';
-import venueReducer from '@redux/venue/VenueSlice';
-import {setHasVenues} from '@redux/venue/VenueSlice';
+import venueReducer, {setHasVenues} from '@redux/venue/VenueSlice';
 
 const mockUseVenuesQuery = vi.hoisted(() => vi.fn());
 

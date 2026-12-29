@@ -290,7 +290,7 @@ export interface FloorCanvasProps {
     isDragging: boolean;
 
     /** Shared mutable transform state for direct Konva manipulation during gestures. */
-    transformRef: React.MutableRefObject<TransformState>;
+    transformRef: React.RefObject<TransformState>;
 
     /** Sync transformRef to React state (called on gesture boundaries). */
     commitTransform: () => void;
@@ -454,7 +454,7 @@ export interface UseCanvasZoomReturn {
     updatePanBy: (deltaX: number, deltaY: number) => void;
 
     /** Shared mutable transform state for direct Konva manipulation during gestures. */
-    transformRef: React.MutableRefObject<TransformState>;
+    transformRef: React.RefObject<TransformState>;
 
     /** Sync transformRef to React state (called on gesture boundaries). */
     commitTransform: () => void;

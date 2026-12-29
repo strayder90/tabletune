@@ -154,7 +154,12 @@ async function moveFingers(page: Page, [first, ...rest]: Finger[][]): Promise<vo
 
     await touch('touchStart', first);
 
-    for (const fingers of rest) await touch('touchMove', fingers);
+    let down = first.length;
+
+    for (const fingers of rest) {
+        await touch(fingers.length > down ? 'touchStart' : 'touchMove', fingers);
+        down = fingers.length;
+    }
     // Lifted at once, the page would glide on, and a browser takes the next tap only as a sign to stop.
     await page.waitForTimeout(150);
     await touch('touchEnd', []);
@@ -229,4 +234,31 @@ test('two fingers enlarge a page, but on a floor map only the floor', async ({pa
     await expect(heading).toBeVisible();
     await spreadFingers(page, heading);
     await expect.poll(() => pageZoom(page)).toBeGreaterThan(1.5);
+});
+
+test('fingers that zoom or move the floor open no booking form for the table under them, a tap still does', async ({page, restaurant}) => {
+    await signInMember(page, await restaurant.addMember({kind: 'hostess'}));
+    await page.getByRole('button', {name: 'Open Floor Map'}).click();
+    await expect(floorPlan(page)).toBeVisible();
+
+    const form = page.getByRole('dialog', {name: 'New Reservation'});
+    const box = (await floorPlan(page).boundingBox())!;
+    // The only table stands in the middle.
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const gestures = {
+        'two fingers that hardly move': [[{x, y}, {x: x + 70, y}]],
+        'a second finger that lands later': [[{x, y}], [{x, y}, {x: x + 70, y}]],
+        'one finger that moves the floor': [[{x, y}], [{x: x + 25, y}], [{x: x + 50, y}]],
+        'and back again': [[{x: x + 50, y}], [{x: x + 25, y}], [{x, y}]],
+    };
+
+    for (const [name, steps] of Object.entries(gestures)) {
+        await moveFingers(page, steps);
+        // The form would open at once.
+        await page.waitForTimeout(400);
+        await expect(form, name).toBeHidden();
+    }
+
+    await floorPlan(page).tap();
+    await expect(form).toBeVisible();
 });

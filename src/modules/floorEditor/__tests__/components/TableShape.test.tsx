@@ -1,10 +1,9 @@
 /* eslint-disable import/order */
 import React from 'react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
-import {render} from '@testing-library/react';
-import type {PanBoundsConfig} from '@modules/floorEditor/types';
+import {render, screen} from '@testing-library/react';
+import type {PanBoundsConfig, TableShapeProps} from '@modules/floorEditor/types';
 import TableShape from '@modules/floorEditor/components/TableShape';
-import {type TableShapeProps} from '@modules/floorEditor/types';
 /* eslint-enable import/order */
 
 const TABLE_RECT = 'rect';
@@ -265,7 +264,7 @@ describe('TableShape', () => {
         expect(editorSeats).toBeDefined();
         rerender(<TableShape {...props} previewMode tableClickable onTableClick={onTableClick}/>);
         expect(seats()).toEqual(editorSeats);
-        expect(document.querySelector('group')).toHaveAttribute('data-draggable', 'false');
+        expect(screen.queryByTestId('konva-group')).toHaveAttribute('data-draggable', 'false');
         expect(document.querySelector(TABLE_RECT)).toHaveAttribute('data-stroke', '#FF9800');
         mockGroupController.onTableClick?.();
         expect(onTableClick).toHaveBeenCalledWith('table-1');
@@ -274,7 +273,7 @@ describe('TableShape', () => {
     test('renders a Group element', () => {
         render(<TableShape {...createTableProps()} />);
 
-        const group = document.querySelector('group');
+        const group = screen.queryByTestId('konva-group');
 
         expect(group).toBeInTheDocument();
     });
@@ -282,7 +281,7 @@ describe('TableShape', () => {
     test('Group has correct x and y attributes from position', () => {
         render(<TableShape {...createTableProps({positionX: 150, positionY: 250})} />);
 
-        const group = document.querySelector('group');
+        const group = screen.queryByTestId('konva-group');
 
         expect(group).toHaveAttribute('data-x', '150');
         expect(group).toHaveAttribute('data-y', '250');
@@ -291,7 +290,7 @@ describe('TableShape', () => {
     test('Group has rotation attribute', () => {
         render(<TableShape {...createTableProps({rotation: 45})} />);
 
-        const group = document.querySelector('group');
+        const group = screen.queryByTestId('konva-group');
 
         expect(group).toHaveAttribute('data-rotation', '45');
     });
@@ -299,7 +298,7 @@ describe('TableShape', () => {
     test('Group defaults rotation to 0 when not provided', () => {
         render(<TableShape {...createTableProps({rotation: null})} />);
 
-        const group = document.querySelector('group');
+        const group = screen.queryByTestId('konva-group');
 
         expect(group).toHaveAttribute('data-rotation', '0');
     });
@@ -307,7 +306,7 @@ describe('TableShape', () => {
     test('Group defaults x to 0 when positionX is null', () => {
         render(<TableShape {...createTableProps({positionX: null})} />);
 
-        const group = document.querySelector('group');
+        const group = screen.queryByTestId('konva-group');
 
         expect(group).toHaveAttribute('data-x', '0');
     });
@@ -315,7 +314,7 @@ describe('TableShape', () => {
     test('Group defaults y to 0 when positionY is null', () => {
         render(<TableShape {...createTableProps({positionY: null})} />);
 
-        const group = document.querySelector('group');
+        const group = screen.queryByTestId('konva-group');
 
         expect(group).toHaveAttribute('data-y', '0');
     });
@@ -323,7 +322,7 @@ describe('TableShape', () => {
     test('Group handles all position values being null', () => {
         render(<TableShape {...createTableProps({positionX: null, positionY: null, rotation: null})} />);
 
-        const group = document.querySelector('group');
+        const group = screen.queryByTestId('konva-group');
 
         expect(group).toHaveAttribute('data-x', '0');
         expect(group).toHaveAttribute('data-y', '0');
@@ -333,7 +332,7 @@ describe('TableShape', () => {
     test('Group has listening=true attribute', () => {
         render(<TableShape {...createTableProps()} />);
 
-        const group = document.querySelector('group');
+        const group = screen.queryByTestId('konva-group');
 
         expect(group).toHaveAttribute('data-listening', 'true');
     });
@@ -341,7 +340,7 @@ describe('TableShape', () => {
     test('Group has draggable=true attribute', () => {
         render(<TableShape {...createTableProps()} />);
 
-        const group = document.querySelector('group');
+        const group = screen.queryByTestId('konva-group');
 
         expect(group).toHaveAttribute('data-draggable', 'true');
     });
@@ -371,7 +370,7 @@ describe('TableShape', () => {
 
         // gridStep is used internally by the drag handler — it's not a DOM attribute
         // We verify the component accepts it without error
-        const group = document.querySelector('group');
+        const group = screen.queryByTestId('konva-group');
 
         expect(group).toBeInTheDocument();
     });
@@ -597,7 +596,7 @@ describe('TableShape', () => {
 
     describe('editor selection (previewMode=false)', () => {
         test('shows a static blue ring and no red overlay for round tables', () => {
-            render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} />);
+            render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected />);
 
             const circles = document.querySelectorAll('circle');
 
@@ -616,7 +615,7 @@ describe('TableShape', () => {
         });
 
         test('shows a static blue ring and no red overlay for square tables', () => {
-            render(<TableShape {...createTableProps({shape: 'square', width: 60, height: 60, capacity: 4})} isSelected={true} />);
+            render(<TableShape {...createTableProps({shape: 'square', width: 60, height: 60, capacity: 4})} isSelected />);
 
             const rects = document.querySelectorAll(TABLE_RECT);
 
@@ -636,7 +635,7 @@ describe('TableShape', () => {
         });
 
         test('shows a static blue ring with intact geometry for rectangle tables', () => {
-            render(<TableShape {...createTableProps({shape: 'rectangle', width: 80, height: 50, capacity: 6})} isSelected={true} />);
+            render(<TableShape {...createTableProps({shape: 'rectangle', width: 80, height: 50, capacity: 6})} isSelected />);
 
             const rects = document.querySelectorAll(TABLE_RECT);
 
@@ -649,7 +648,7 @@ describe('TableShape', () => {
         });
 
         test('shows a static blue ring preserving cornerRadius for VIP booth tables', () => {
-            render(<TableShape {...createTableProps({shape: 'vip_booth', width: 80, height: 60, capacity: 4})} isSelected={true} />);
+            render(<TableShape {...createTableProps({shape: 'vip_booth', width: 80, height: 60, capacity: 4})} isSelected />);
 
             const rects = document.querySelectorAll(TABLE_RECT);
 
@@ -699,13 +698,13 @@ describe('TableShape', () => {
 
     describe('blinking highlight', () => {
         test('never animates editor selection', () => {
-            render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} />);
+            render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected />);
 
             expect(konvaMocks.tweens).toHaveLength(0);
         });
 
         test('never animates editor selection once preview mode is toggled on', () => {
-            render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} previewMode={true} />);
+            render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected previewMode />);
 
             expect(document.querySelectorAll('circle')).toHaveLength(1);
             expect(konvaMocks.circleNodes).toHaveLength(0);
@@ -716,9 +715,9 @@ describe('TableShape', () => {
             render(
                 <TableShape
                     {...createTableProps({shape: 'round', capacity: 4})}
-                    isSelected={true}
-                    previewMode={true}
-                    tableClickable={true}
+                    isSelected
+                    previewMode
+                    tableClickable
                 />
             );
 
@@ -739,9 +738,9 @@ describe('TableShape', () => {
             render(
                 <TableShape
                     {...createTableProps({shape: 'vip_booth', width: 80, height: 60, capacity: 4})}
-                    isSelected={true}
-                    previewMode={true}
-                    tableClickable={true}
+                    isSelected
+                    previewMode
+                    tableClickable
                 />
             );
 
@@ -754,13 +753,13 @@ describe('TableShape', () => {
         test('stops blinking when the highlight is cleared', () => {
             const props = createTableProps({shape: 'round', capacity: 4});
             const {rerender} = render(
-                <TableShape {...props} isSelected={true} previewMode={true} tableClickable={true} />
+                <TableShape {...props} isSelected previewMode tableClickable />
             );
             const ringNode = konvaMocks.circleNodes[0];
 
             ringNode.opacity(0.4);
 
-            rerender(<TableShape {...props} isSelected={false} previewMode={true} tableClickable={true} />);
+            rerender(<TableShape {...props} isSelected={false} previewMode tableClickable />);
 
             expect(konvaMocks.tweens[0].destroy).toHaveBeenCalledTimes(1);
             expect(ringNode.opacity()).toBe(1);
@@ -770,9 +769,9 @@ describe('TableShape', () => {
             const {unmount} = render(
                 <TableShape
                     {...createTableProps({shape: 'round', capacity: 4})}
-                    isSelected={true}
-                    previewMode={true}
-                    tableClickable={true}
+                    isSelected
+                    previewMode
+                    tableClickable
                 />
             );
             const ringNode = konvaMocks.circleNodes[0];
@@ -794,11 +793,11 @@ describe('TableShape', () => {
         test('leaves a fully visible ring when the table switches to editor selection', () => {
             const props = createTableProps({shape: 'round', capacity: 4});
             const {rerender} = render(
-                <TableShape {...props} isSelected={true} previewMode={true} tableClickable={true} />
+                <TableShape {...props} isSelected previewMode tableClickable />
             );
             const ringNode = konvaMocks.circleNodes[0];
 
-            rerender(<TableShape {...props} isSelected={true} />);
+            rerender(<TableShape {...props} isSelected />);
 
             expect(konvaMocks.tweens[0].destroy).toHaveBeenCalledTimes(1);
             expect(ringNode.opacity()).toBe(1);
@@ -806,7 +805,7 @@ describe('TableShape', () => {
         });
 
         test('does not create a tween or ring in preview mode without tableClickable', () => {
-            render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} previewMode={true} />);
+            render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected previewMode />);
 
             expect(document.querySelectorAll('circle')).toHaveLength(1);
             expect(konvaMocks.circleNodes).toHaveLength(0);
@@ -884,31 +883,31 @@ describe('TableShape', () => {
 
         describe('preview mode', () => {
             test('Group has listening=false in preview mode', () => {
-                render(<TableShape {...createTableProps()} previewMode={true} />);
+                render(<TableShape {...createTableProps()} previewMode />);
 
-                const group = document.querySelector('group');
+                const group = screen.queryByTestId('konva-group');
 
                 expect(group).toHaveAttribute('data-listening', 'false');
             });
 
             test('Group has listening=true in preview mode when tableClickable=true', () => {
-                render(<TableShape {...createTableProps()} previewMode={true} tableClickable={true} />);
+                render(<TableShape {...createTableProps()} previewMode tableClickable />);
 
-                const group = document.querySelector('group');
+                const group = screen.queryByTestId('konva-group');
 
                 expect(group).toHaveAttribute('data-listening', 'true');
             });
 
             test('Group has draggable=false in preview mode', () => {
-                render(<TableShape {...createTableProps()} previewMode={true} />);
+                render(<TableShape {...createTableProps()} previewMode />);
 
-                const group = document.querySelector('group');
+                const group = screen.queryByTestId('konva-group');
 
                 expect(group).toHaveAttribute('data-draggable', 'false');
             });
 
             test('does not render selection ring in preview mode even when isSelected', () => {
-                render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected={true} previewMode={true} />);
+                render(<TableShape {...createTableProps({shape: 'round', capacity: 4})} isSelected previewMode />);
 
                 const circles = document.querySelectorAll('circle');
 
@@ -919,7 +918,7 @@ describe('TableShape', () => {
             test('does not wire click handler in preview mode', () => {
                 const onTableClick = vi.fn();
 
-                render(<TableShape {...createTableProps({id: 'table-preview-click'})} onTableClick={onTableClick} previewMode={true} />);
+                render(<TableShape {...createTableProps({id: 'table-preview-click'})} onTableClick={onTableClick} previewMode />);
 
                 // onClick and onTap should not be defined, so the mock controller should be null
                 expect(mockGroupController.onTableClick).toBeNull();
@@ -933,8 +932,8 @@ describe('TableShape', () => {
                     <TableShape
                         {...createTableProps({id: 'table-preview-clickable'})}
                         onTableClick={onTableClick}
-                        previewMode={true}
-                        tableClickable={true}
+                        previewMode
+                        tableClickable
                     />
                 );
 
@@ -1050,13 +1049,13 @@ describe('TableShape', () => {
         test('defaults to draggable=true when interactive is omitted', () => {
             render(<TableShape {...createTableProps()} />);
 
-            expect(document.querySelector('group')).toHaveAttribute('data-draggable', 'true');
+            expect(screen.queryByTestId('konva-group')).toHaveAttribute('data-draggable', 'true');
         });
 
         test('Group has draggable=false when interactive is false', () => {
             render(<TableShape {...createTableProps()} interactive={false} />);
 
-            expect(document.querySelector('group')).toHaveAttribute('data-draggable', 'false');
+            expect(screen.queryByTestId('konva-group')).toHaveAttribute('data-draggable', 'false');
         });
 
         test('stays listening and clickable so the properties panel remains a read view', () => {
@@ -1068,7 +1067,7 @@ describe('TableShape', () => {
                 />
             );
 
-            const group = document.querySelector('group');
+            const group = screen.queryByTestId('konva-group');
 
             expect(group).toHaveAttribute('data-listening', 'true');
             expect(mockGroupController.onTableClick).not.toBeNull();
@@ -1094,9 +1093,9 @@ describe('TableShape', () => {
         });
 
         test('previewMode and interactive=false are independent kill switches', () => {
-            render(<TableShape {...createTableProps()} previewMode={true} interactive={false} />);
+            render(<TableShape {...createTableProps()} previewMode interactive={false} />);
 
-            const group = document.querySelector('group');
+            const group = screen.queryByTestId('konva-group');
 
             expect(group).toHaveAttribute('data-draggable', 'false');
             // previewMode still governs listening — read-only does not widen it.

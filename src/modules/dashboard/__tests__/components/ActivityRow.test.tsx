@@ -1,4 +1,3 @@
-import React from 'react';
 import {describe, expect, test} from 'vitest';
 import {render, screen} from '@testing-library/react';
 import {Stack} from '@mui/material';
@@ -36,7 +35,7 @@ function getBaseRuleStyle(element: HTMLElement, property: string): string | null
     const className = element.className.split(' ').pop();
 
     for (const sheet of Array.from(document.styleSheets)) {
-        let cssRules: CSSRule[] = [];
+        let cssRules: CSSRule[];
 
         try {
             cssRules = Array.from(sheet.cssRules);
@@ -64,12 +63,6 @@ function renderRow(item: DashboardActivityItem) {
             <ActivityRow item={item}/>
         </ThemeProvider>
     );
-}
-
-function getIconContainer(): HTMLElement {
-    const row = screen.getByRole('listitem');
-
-    return row.firstChild as HTMLElement;
 }
 
 describe('ActivityRow', () => {

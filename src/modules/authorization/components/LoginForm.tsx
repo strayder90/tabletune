@@ -1,7 +1,7 @@
 import React from 'react';
 import {CircularProgress} from '@mui/material';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
-import type {z} from 'zod';
+import {z} from 'zod';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import FormField from '@modules/app/components/FormField';
@@ -27,8 +27,9 @@ function LoginForm({serverError, submitLogin}: LoginFormProps): React.JSX.Elemen
         const validationResult: z.ZodSafeParseResult<LoginFormValues> = loginSchema.safeParse(values);
 
         if (!validationResult.success) {
-            const emailError: string | undefined = validationResult.error.flatten().fieldErrors.email?.[0];
-            const passwordError: string | undefined = validationResult.error.flatten().fieldErrors.password?.[0];
+            const {fieldErrors} = z.flattenError(validationResult.error);
+            const emailError = fieldErrors.email?.[0];
+            const passwordError = fieldErrors.password?.[0];
 
             if (emailError) {
                 setError('email', {type: 'manual', message: emailError});

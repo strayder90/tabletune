@@ -22,7 +22,7 @@ function EventSelector({
 }: EventSelectorProps): React.JSX.Element {
     const theme = useTheme();
 
-    const handleChange = (e: SelectChangeEvent<string>) => {
+    const handleChange = (e: SelectChangeEvent) => {
         if (e.target.value) onChange(e.target.value);
     };
 
