@@ -14,10 +14,10 @@ StrictMode
     → QueryProvider (TanStack Query)
       → ThemeProvider (MUI)
         → BrowserRouter
-          → AuthStateBootstrap     ← Firebase listener starts HERE (sibling, renders null)
-          → RoleSeedBootstrap      ← per-org role/catalog seed (sibling, renders null)
-          → PersistGate            ← Redux state restored from localStorage
-            → LocalizationProvider (AdapterDayjs)
+          → RouteHistoryProvider
+            → AuthStateBootstrap     ← Firebase listener starts HERE (sibling, renders null)
+            → RoleSeedBootstrap      ← per-org role/catalog seed (sibling, renders null)
+            → PersistGate            ← Redux state restored from localStorage
               → App
 ```
 
@@ -28,13 +28,12 @@ StrictMode
 - **QueryProvider** sits inside Redux so queries can read auth state, but outside ThemeProvider/BrowserRouter (no
   dependency on routing or theming). Its DevTools are gated on `import.meta.env.DEV && isDesktop`.
 - **ThemeProvider outside BrowserRouter**: both the auth page and protected routes get theme access. `CssBaseline` applies the active theme background.
-- **LocalizationProvider** (AdapterDayjs) wraps App inside PersistGate so every page has access to MUI date pickers.
 
 ## Startup Flow
 
 ```
 App boots
-  → main.tsx renders Provider → QueryProvider → ThemeProvider → BrowserRouter
+  → main.tsx renders Provider → QueryProvider → ThemeProvider → BrowserRouter → RouteHistoryProvider
   → AuthStateBootstrap renders null, but fires useEffect:
       → dispatch(initializeAuthState())
           → subscribeToAuthState(callback)
@@ -47,7 +46,7 @@ App boots
       → ensureOrgDefaultRoles()      ← per-org manager/hostess/staff role docs
   → PersistGate hydrates persisted auth + venue state from localStorage
       → Firebase callback overrides stale auth state if different
-  → LocalizationProvider → App → route tree
+  → App → route tree
 ```
 
 ### AuthStateBootstrap (`src/modules/authorization/components/AuthStateBootstrap.tsx`)

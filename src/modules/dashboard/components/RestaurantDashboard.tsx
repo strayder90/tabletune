@@ -18,7 +18,7 @@ import {useEventHolds, useServiceHolds} from '@/hooks/useTableHolds';
 import {addLocalDays, getCurrentWorkDate, getVenueOperatingStatus, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {TableStatus} from '@/types/firestore';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
-import EventFloorPreview from '@modules/dashboard/components/EventFloorPreview';
+import EventFloorPreview from '@modules/dashboard/components/lazyFloorPreview';
 import type {DashboardMetricCard} from '@modules/dashboard/types';
 import {ACTIVE_RESERVATION_STATUSES} from '@modules/dashboard/utils/dashboardOverview';
 import {deriveTableStatusMap} from '@modules/floorEditor/utils/tableUtils';

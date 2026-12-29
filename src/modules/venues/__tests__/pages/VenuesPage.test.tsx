@@ -173,7 +173,7 @@ describe('VenuesPage', () => {
         expect(screen.queryByRole('button', {name: /Add Venue/i})).not.toBeInTheDocument();
     });
 
-    test('keeps the loaded venues in view while they refresh in the background', () => {
+    test('keeps the loaded venues in view while they refresh in the background', async () => {
         mockUseVenuesQuery.mockReturnValue({
             venues: [makeVenue('v1', 'Club A')],
             isLoading: false,
@@ -184,6 +184,7 @@ describe('VenuesPage', () => {
         mockUseSelectVenue.mockReturnValue(vi.fn());
 
         renderComponent();
+        await screen.findByRole('table');
 
         expect(screen.getAllByText('Club A').length).toBeGreaterThan(0);
         expect(screen.queryByLabelText('Loading venues')).not.toBeInTheDocument();
@@ -218,10 +219,11 @@ describe('VenuesPage', () => {
         expect(screen.queryByRole('button', {name: /^Start step$/i})).not.toBeInTheDocument();
     });
 
-    test('renders venues list with header', () => {
+    test('renders venues list with header', async () => {
         const venues = [makeVenue('v1', 'Club A'), makeVenue('v2', 'Restaurant B')];
 
         renderWithVenues(venues);
+        await screen.findByRole('table');
 
         expect(screen.getByText('Venues')).toBeInTheDocument();
         expect(screen.getByText(/^2 venues/)).toBeInTheDocument();
@@ -231,8 +233,9 @@ describe('VenuesPage', () => {
         expect(screen.getAllByText(formatDateTime('2026-06-18T10:00:00Z')).length).toBeGreaterThan(0);
     });
 
-    test('renders table on desktop', () => {
+    test('renders table on desktop', async () => {
         const {container} = renderWithVenues([makeVenue('v1', 'Club A')]);
+        await screen.findByRole('table');
 
         expect(container.querySelector('table')).toBeInTheDocument();
         expect(screen.queryByRole('button', {name: 'Choose Venue'})).not.toBeInTheDocument();
@@ -288,10 +291,11 @@ describe('VenuesPage', () => {
         expect(dialogProps.onDelete).toBeDefined();
     });
 
-    test('navigates to /venues/:venueId/edit when edit is triggered', () => {
+    test('navigates to /venues/:venueId/edit when edit is triggered', async () => {
         const venues = [makeVenue('v1', 'Club A'), makeVenue('v2', 'Restaurant B')];
 
         renderWithVenues(venues);
+        await screen.findByRole('table');
 
         fireEvent.click(editButtons()[0]);
 
@@ -313,23 +317,25 @@ describe('VenuesPage', () => {
             expect(screen.queryByRole('button', {name: /add venue/i})).not.toBeInTheDocument();
         });
 
-        test('given no venues UPDATE, when the page renders, then the edit actions are removed from table and cards', () => {
+        test('given no venues UPDATE, when the page renders, then the edit actions are removed from table and cards', async () => {
             // GIVEN a role that may read venues but not update them
             mockPermissionGate.mockReturnValue(readOnlyGate);
 
             // WHEN the page renders
             renderWithVenues([makeVenue('v1', 'Club A')]);
+            await screen.findByRole('table');
 
             // THEN no per-venue edit control is offered
             expect(editButtons()).toHaveLength(0);
         });
 
-        test('given no venues UPDATE, when the page renders, then the table still lists venues', () => {
+        test('given no venues UPDATE, when the page renders, then the table still lists venues', async () => {
             // GIVEN a read-only role
             mockPermissionGate.mockReturnValue(readOnlyGate);
 
             // WHEN the page renders
             renderWithVenues([makeVenue('v1', 'Club A')]);
+            await screen.findByRole('table');
 
             // THEN the list remains readable — hiding edits must not hide data
             expect(screen.getAllByText('Club A').length).toBeGreaterThan(0);
@@ -438,10 +444,11 @@ describe('VenuesPage', () => {
         // Note: This tests the effect logic - the exact timing depends on React batching
     });
 
-    test('table venues are sorted alphabetically', () => {
+    test('table venues are sorted alphabetically', async () => {
         const venues = [makeVenue('v2', 'Zebra'), makeVenue('v1', 'Alpha')];
 
         renderWithVenues(venues);
+        await screen.findByRole('table');
 
         // Both venues should be rendered
         expect(screen.getAllByText('Alpha').length).toBeGreaterThan(0);

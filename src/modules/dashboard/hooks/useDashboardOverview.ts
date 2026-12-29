@@ -1,4 +1,4 @@
-import {useMemo} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
@@ -10,13 +10,34 @@ import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
 import {useOperationsTab} from '@/hooks/useOperationsTab';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
-import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
 import type {UseDashboardOverviewResult} from '@modules/dashboard/types';
 import {
     ACTIVE_RESERVATION_STATUSES,
     buildActivityFeed,
     computeDashboardMetrics,
 } from '@modules/dashboard/utils/dashboardOverview';
+
+// The snapshot validator includes the editor's file schemas. Fetch it only for a saved event layout.
+function useSnapshotReader(needed: boolean) {
+    const [reader, setReader] = useState<typeof import('@modules/floorEditor/utils/eventZoneSnapshot')>();
+    const [failure, setFailure] = useState<{cause: unknown}>();
+
+    useEffect(() => {
+        if (!needed || reader) return;
+        let active = true;
+
+        void import('@modules/floorEditor/utils/eventZoneSnapshot').then(
+            module => { if (active) setReader(module); },
+            cause => { if (active) setFailure({cause}); }
+        );
+
+        return () => { active = false; };
+    }, [needed, reader]);
+
+    if (needed && failure) throw failure.cause;
+
+    return reader;
+}
 
 /**
  * Composes every dashboard data source into a single overview result.
@@ -51,8 +72,10 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     // Standard resolution: snapshot floor map first, then the direct snapshot
     const floorMapId = originalFloorMapId ?? snapshotId;
     const liveMap = snapshotFloorMapQuery.data ?? directFloorMapQuery.data ?? null;
-    const snapshot = useMemo(() => readEventZoneSnapshot(snapshotQuery.data?.canvasData, venueId ?? '', floorMapId),
-        [snapshotQuery.data?.canvasData, venueId, floorMapId]);
+    const canvasData = snapshotQuery.data?.canvasData;
+    const reader = useSnapshotReader(Boolean(canvasData));
+    const snapshot = useMemo(() => reader?.readEventZoneSnapshot(canvasData, venueId ?? '', floorMapId),
+        [reader, canvasData, venueId, floorMapId]);
     const floorMap = useMemo(() => {
         if (!snapshot) return liveMap;
         const source = snapshotQuery.data;
@@ -78,6 +101,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     const isLoading = venueLoading || (!mode.isResolved && !mode.error)
         || directFloorMapQuery.isLoading
         || snapshotQuery.isLoading
+        || (Boolean(canvasData) && !reader)
         || snapshotFloorMapQuery.isLoading
         || reservationsQuery.isLoading
         || tablesQuery.isLoading;

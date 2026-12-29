@@ -31,6 +31,14 @@ production builds connected to isolated `demo-tabletune` emulators. The runs pro
 Both cold scores remain below 90. These single observations cannot establish production performance or verify
 the project's performance budgets.
 
+In a separate comparison of `d833b350` with the working tree, Lighthouse 13.9.1 ran each route once per build
+with a cold cache under the same signed-in mobile conditions in light mode on the local emulators. The dashboard
+loaded the floor preview and snapshot validator on demand. Initial dashboard JavaScript transfer, including HTTP
+headers and excluding the deferred preview, fell from 452 to 376 KiB. The `/dashboard` score rose from 78 to 81
+and largest contentful paint fell from 4.9 to 4.3 s. On `/venues`, the score rose from 85 to 86 and largest
+contentful paint fell from 4.3 to 4.2 s. The runs produced 35-second timeout warnings. Both scores remained
+below 90, and these single runs cannot predict production performance.
+
 ## Log
 
 Add a row for every change: what was slow, why, what changed, before and after, and what is still over its limit.

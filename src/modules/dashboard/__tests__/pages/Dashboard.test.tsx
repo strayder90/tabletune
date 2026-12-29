@@ -288,6 +288,24 @@ describe('Dashboard', () => {
         });
     });
 
+    test('does not mount the desktop header on a phone', () => {
+        const match = window.matchMedia.bind(window);
+        const media = vi.spyOn(window, 'matchMedia').mockImplementation(query => {
+            const result = match(query);
+
+            Object.defineProperty(result, 'matches', {value: query.includes('max-width'), configurable: true});
+            return result;
+        });
+
+        try {
+            renderDashboard();
+            expect(screen.getByTestId('dashboard-sticky-header')).toBeEmptyDOMElement();
+            expect(screen.getByRole('heading', {name: 'Overview'})).toBeInTheDocument();
+        } finally {
+            media.mockRestore();
+        }
+    });
+
     test('renders overview section', () => {
         renderDashboard();
 
@@ -389,14 +407,14 @@ describe('Dashboard', () => {
         expect(screen.queryByText(/snapshot/)).not.toBeInTheDocument();
     });
 
-    test('renders stat cards, floor preview, and live feed when an active event exists', () => {
+    test('renders stat cards, floor preview, and live feed when an active event exists', async () => {
         mockUseDashboardOverview.mockReturnValue(activeOverview);
 
         renderDashboard();
 
         expect(screen.getByText('Average Occupancy')).toBeInTheDocument();
         expect(screen.getByText('65%')).toBeInTheDocument();
-        expect(screen.getByText('FLOOR PREVIEW')).toBeInTheDocument();
+        expect(await screen.findByText('FLOOR PREVIEW')).toBeInTheDocument();
         // Two feed headings render: one desktop (header row) + one mobile (grid copy), display-gated
         expect(screen.getAllByText('Live Operations Feed')).toHaveLength(2);
         expect(screen.getAllByText('Real-time event operations and recent activity.')).toHaveLength(2);
@@ -472,7 +490,7 @@ describe('Dashboard', () => {
         });
     });
 
-    test('renders the two-column desktop layout grid when an active event exists', () => {
+    test('renders the two-column desktop layout grid when an active event exists', async () => {
         mockUseDashboardOverview.mockReturnValue(activeOverview);
 
         renderDashboard();
@@ -521,7 +539,7 @@ describe('Dashboard', () => {
         expect(within(recentActivityItem).getByText('4 guests')).toBeInTheDocument();
         // Guest name renders as the row's primary line inside the recent-activity wrapper
         expect(within(recentActivityItem).getByText('Unknown')).toBeInTheDocument();
-        expect(within(floorItem).getByText('FLOOR PREVIEW')).toBeInTheDocument();
+        expect(await within(floorItem).findByText('FLOOR PREVIEW')).toBeInTheDocument();
 
         const mobileFeedWrapper = screen.getByTestId('dashboard-feed-header-mobile');
         const desktopFeedWrapper = screen.getByTestId('dashboard-feed-header-desktop');
@@ -862,12 +880,12 @@ describe('Dashboard', () => {
         expect(within(updatedLiveStatus).getAllByRole('progressbar')[0]).toHaveAttribute('aria-valuenow', '29');
     });
 
-    test('open floor map button navigates to the event floor page', () => {
+    test('open floor map button navigates to the event floor page', async () => {
         mockUseDashboardOverview.mockReturnValue(activeOverview);
 
         renderDashboard();
 
-        fireEvent.click(screen.getByRole('button', {name: 'Open Floor Map'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Open Floor Map'}));
 
         expect(defaultActions.handleOpenEventFloor).toHaveBeenCalledTimes(1);
         expect(defaultActions.handleOpenEventFloor).toHaveBeenCalledWith('evt-1', 'snap-1');

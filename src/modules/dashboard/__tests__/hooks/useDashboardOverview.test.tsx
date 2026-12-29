@@ -1,5 +1,5 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
-import {renderHook} from '@testing-library/react';
+import {renderHook, waitFor} from '@testing-library/react';
 import {eventTimes, noonToday, openEveryDay} from '@/testing/eventTimes';
 import type {Event, FloorMap, GuestProfile, Reservation, Table, TableStatus} from '@/types/firestore';
 import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
@@ -156,7 +156,7 @@ function makeGuest(overrides: Partial<GuestProfile> & {id: string}): GuestProfil
 }
 
 describe('useDashboardOverview', () => {
-    test('keeps the upstairs event layout and table when the live map is unavailable', () => {
+    test('keeps the upstairs event layout and table when the live map is unavailable', async () => {
         const layout = {canvasWidth: 700, canvasHeight: 500, gridStep: 12, backgroundColor: '#222222'};
         const upper = {id: 'upper', label: 'T5', level: 2, shape: 'round', capacity: 4, positionX: 120,
             positionY: 100, width: 80, height: 80, rotation: 0};
@@ -169,6 +169,8 @@ describe('useDashboardOverview', () => {
         mockUseTablesByFloorMap.mockReturnValue(query(tables));
         const {result} = renderHook(() => useDashboardOverview());
 
+        expect(result.current.isLoading).toBe(true);
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
         expect(result.current.floorMap?.secondLevel).toMatchObject(layout);
         expect(result.current.tables).toEqual([expect.objectContaining(upper)]);
     });
@@ -254,7 +256,7 @@ describe('useDashboardOverview', () => {
         expect(result.current.isLoading).toBe(false);
     });
 
-    test('resolves the full chain for an active event with a snapshot link', () => {
+    test('resolves the full chain for an active event with a snapshot link', async () => {
         mockUseEventsByVenue.mockReturnValue(query<Event[]>([activeEvent]));
         mockUseEventFloorMap.mockReturnValue(
             query({id: 'snap-1', eventId: 'evt-1', venueId: 'venue-1', organizationId: 'org-1',
@@ -282,6 +284,7 @@ describe('useDashboardOverview', () => {
         ]));
 
         const {result} = renderHook(() => useDashboardOverview());
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
 
         expect(result.current.activeEvent?.id).toBe('evt-1');
         expect(result.current.floorMap?.id).toBe('map-orig');

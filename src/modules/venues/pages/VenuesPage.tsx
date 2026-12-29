@@ -9,7 +9,6 @@ import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
 import VenuesHeader from '@modules/venues/components/VenuesHeader';
-import VenuesTable from '@modules/venues/components/VenuesTable';
 import VenueCard from '@modules/venues/components/VenueCard';
 import VenuesErrorState from '@modules/venues/components/VenuesErrorState';
 import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
@@ -21,6 +20,7 @@ import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {canDeleteVenue, PermissionAction} from '@/utils/permission';
 import type {Venue} from '@/types/firestore';
 
+const VenuesTable = preloadable(() => import('@modules/venues/components/VenuesTable'), <LoadingSpinner inline />);
 const CreateVenueDialog = preloadable(() => import('@modules/venues/components/CreateVenueDialog'),
     <LoadingSpinner label='Loading venue form' />);
 

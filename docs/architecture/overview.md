@@ -27,10 +27,10 @@ StrictMode
        └─ QueryProvider (TanStack Query)
             └─ ThemeProvider (MUI)
                  └─ BrowserRouter
-                      ├─ AuthStateBootstrap (sibling, renders null)
-                      ├─ RoleSeedBootstrap  (sibling, renders null)
-                      └─ PersistGate (redux-persist)
-                           └─ LocalizationProvider (AdapterDayjs)
+                      └─ RouteHistoryProvider
+                           ├─ AuthStateBootstrap (sibling, renders null)
+                           ├─ RoleSeedBootstrap  (sibling, renders null)
+                           └─ PersistGate (redux-persist)
                                 └─ App
 ```
 
@@ -40,7 +40,8 @@ StrictMode
 - **ThemeProvider** is inside QueryProvider so the app has MUI theming; it wraps BrowserRouter so both public (login) and protected (dashboard) pages have theme access
 - **BrowserRouter** is inside ThemeProvider so both public and protected routes are under the same theme
 - **AuthStateBootstrap + RoleSeedBootstrap** sit as **siblings immediately before PersistGate** (all under BrowserRouter) so the Firebase `onAuthStateChanged` listener and the idempotent role seed run before the app renders — preventing flash-of-redirect and ensuring roles exist when the first permission gate resolves. Both render null.
-- **LocalizationProvider** (AdapterDayjs) wraps App inside PersistGate so every page has access to MUI date pickers
+- **Date and time pickers** each mount their own `LocalizationProvider` with `AdapterDayjs` in
+  `src/modules/app/components/Pickers.tsx`. Pages without pickers can start before the adapter loads.
 
 ## Module Architecture
 

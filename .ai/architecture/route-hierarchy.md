@@ -12,9 +12,10 @@ StrictMode
     → QueryProvider (TanStack Query)
       → ThemeProvider (MUI theme + CssBaseline)
         → BrowserRouter
-          → AuthStateBootstrap            ← Firebase listener (renders null, sibling to PersistGate)
-          → PersistGate (redux-persist)
-            → LocalizationProvider (dayjs)
+          → RouteHistoryProvider
+            → AuthStateBootstrap            ← Firebase listener (renders null, sibling to PersistGate)
+            → RoleSeedBootstrap
+            → PersistGate (redux-persist)
               → App
                 → TabletuneRouter
                   → useRoutes(RoutesConfig)

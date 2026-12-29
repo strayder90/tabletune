@@ -126,7 +126,7 @@ All venue staff who need to monitor and manage table and event operations for th
 - **Safe-area offset (sm only):** a second sx-array overrides `top: {sm: 'calc(8px + env(safe-area-inset-top))', md: 12}` —
   on notched phones the sticky header drops below the inset; `md: 12` is re-declared so the calc never leaks to `md`+.
   Desktop is unaffected (`env()` = 0 → plain 12px)
-- **Visible on tablet+ only:** `display: {xs: 'none', sm: 'block'}` — hidden on mobile (MobileBottomNav replaces it)
+- The header mounts at `sm` and above. On phones the sticky wrapper stays empty and hidden, and `MobileBottomNav` provides navigation.
 - **Left:** Time-based greeting ("Good morning/afternoon/evening" via `getGreeting`) + operator display name
 - **Middle:** Venue name as static text (beige, `1.75rem`, semibold) — venue switching happens on `/venues`, not the header
 - **Right:** Date chip with current operation date (`formatOperationsDate`) + "Log Out" button
@@ -281,6 +281,10 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ### Floor Preview (`EventFloorPreview`)
 
+- Both dashboards load the preview through `lazyFloorPreview.tsx` when they render it. An inline spinner
+  occupies the preview area while the drawing and search controls load.
+- When a saved event layout includes `canvasData`, `useDashboardOverview` loads the snapshot validator
+  and waits for it before showing the layout. Other dashboards skip that download.
 - The event dashboard and restaurant dashboard share a read-only floor preview. The event view uses saved
   layout and table data from supported [event snapshots](event-floor.md), with live map data as a fallback.
   Reservation data supplies the current table status.

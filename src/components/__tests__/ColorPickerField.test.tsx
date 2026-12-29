@@ -36,7 +36,7 @@ describe('color picker field', () => {
         render(<ColorPickerField label='Zone color' value='#6366f1' onChange={change}/>);
         fireEvent.click(screen.getByRole('button', {name: 'Copy Zone color HEX'}));
         await waitFor(() => expect(writeText).toHaveBeenCalledWith('#6366f1'));
-        expect(screen.getByRole('status')).toHaveTextContent('Color copied.');
+        expect(await screen.findByRole('status')).toHaveTextContent('Color copied.');
         fireEvent.click(screen.getByRole('button', {name: 'Choose zone color'}));
         fireEvent.click(screen.getByRole('button', {name: 'Paste Zone color HEX'}));
         await waitFor(() => expect(readText).toHaveBeenCalled());
@@ -56,7 +56,7 @@ describe('color picker field', () => {
         expect(screen.getByLabelText('R')).toHaveValue('80');
         fireEvent.click(screen.getByRole('button', {name: 'Copy RGB'}));
         await waitFor(() => expect(writeText).toHaveBeenCalledWith('80, 206, 117'));
-        expect(screen.getByRole('status')).toHaveTextContent('RGB copied.');
+        expect(await screen.findByRole('status')).toHaveTextContent('RGB copied.');
         fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
         expect(change).not.toHaveBeenCalled();
     });

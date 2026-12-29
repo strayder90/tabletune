@@ -10,7 +10,7 @@ App boots
   → main.tsx renders <Provider store={store}>
       → <QueryProvider>
           → <ThemeProvider>
-              → <BrowserRouter>
+              → <BrowserRouter> → <RouteHistoryProvider>
                   → <AuthStateBootstrap />            ← renders null, just the effect
                       → useEffect: dispatch(initializeAuthState())
                           → createAsyncThunk calls subscribeToAuthState()
@@ -19,9 +19,9 @@ App boots
                                       → dispatch(login(firebaseUser))     ← maps to app User type
                                       → dispatch(setAuthInitialized(true))
                       → cleanup: teardownAuthStateListener()              ← on unmount
+                  → <RoleSeedBootstrap />
                   → <PersistGate>
-                      → <LocalizationProvider>
-                          → <App>
+                      → <App>
 ```
 
 ### Login Flow

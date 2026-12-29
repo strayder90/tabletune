@@ -128,7 +128,8 @@ and `tools` props — no `onBack` is passed.
   colour of the row's left edge), then the edit button (when `onEditVenue` is provided and the venue may be edited) and an arrow
 - Clicking a row calls `onVenueClick(venue.id)` — selects venue and navigates to dashboard
 - Created date formatted via `formatDateTime` from `@utils/date-utils` (e.g. "Aug 19, 2026 - 14:08")
-- Rendered at `md` and up (`display: {xs: 'none', md: 'block'}`)
+- At `md` and up, the page loads the table on demand and shows an inline spinner while it loads.
+  Phones opening the card view skip the desktop table download.
 
 ### Mobile: Venue Cards (`VenueCard`)
 

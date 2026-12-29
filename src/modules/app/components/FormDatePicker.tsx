@@ -1,8 +1,8 @@
 import {useMediaQuery, useTheme} from '@mui/material';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
-import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
 
+import {DatePicker} from '@modules/app/components/Pickers';
 import {formPickerSlotProps} from '@modules/app/components/formPickerSlotProps';
 
 const DATE_VALUE = 'YYYY-MM-DD';

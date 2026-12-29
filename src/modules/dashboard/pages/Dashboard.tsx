@@ -1,6 +1,6 @@
 import React, {useEffect, useMemo, useReducer} from 'react';
 import {Link} from 'react-router-dom';
-import {AlertTitle, Box, IconButton, Stack, Tooltip, Typography} from '@mui/material';
+import {AlertTitle, Box, IconButton, Stack, Tooltip, Typography, useMediaQuery, useTheme} from '@mui/material';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
 import EventOutlined from '@mui/icons-material/EventOutlined';
@@ -14,7 +14,7 @@ import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
 import RestaurantDashboard from '@modules/dashboard/components/RestaurantDashboard';
-import EventFloorPreview from '@modules/dashboard/components/EventFloorPreview';
+import EventFloorPreview from '@modules/dashboard/components/lazyFloorPreview';
 import LiveOperationsFeedHeader from '@modules/dashboard/components/LiveOperationsFeedHeader';
 import LiveStatusCard from '@modules/dashboard/components/LiveStatusCard';
 import RecentActivityCard from '@modules/dashboard/components/RecentActivityCard';
@@ -39,6 +39,7 @@ const DASHBOARD_COLUMNS_SX = {
 } as const;
 
 function Dashboard(): React.JSX.Element {
+    const mobile = useMediaQuery(useTheme().breakpoints.down('sm'));
     const user = useAppSelector(selectUser);
     const {handleLogout, handleOpenEventFloor, isLoggingOut, logoutError} = useDashboardActions();
     const {can, hasCapability} = usePermissionGate();
@@ -116,13 +117,15 @@ function Dashboard(): React.JSX.Element {
                         {top: {sm: 'calc(8px + env(safe-area-inset-top))', md: 12}},
                     ]}
                 >
-                    <DashboardHeader
-                        welcomeMessage={getGreeting(now)}
-                        userName={displayName}
-                        dateLabel={formatOperationsDate(now)}
-                        onLogout={handleLogout}
-                        isLoggingOut={isLoggingOut}
-                    />
+                    {!mobile && (
+                        <DashboardHeader
+                            welcomeMessage={getGreeting(now)}
+                            userName={displayName}
+                            dateLabel={formatOperationsDate(now)}
+                            onLogout={handleLogout}
+                            isLoggingOut={isLoggingOut}
+                        />
+                    )}
                 </Box>
 
                 {/* Overview section — always visible (events/reservations have dedicated pages) */}

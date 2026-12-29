@@ -12,7 +12,7 @@
 
 - Entry: `src/main.tsx`
 - Provider flow:
-  `StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider (MUI) → BrowserRouter → AuthStateBootstrap + PersistGate (siblings) → LocalizationProvider → App`
+  `StrictMode → Provider (Redux) → QueryProvider (TanStack Query) → ThemeProvider (MUI) → BrowserRouter → RouteHistoryProvider → AuthStateBootstrap + RoleSeedBootstrap + PersistGate (siblings) → App`
 - AuthStateBootstrap is OUTSIDE PersistGate — Firebase listener starts before rehydration to prevent flash-of-redirect
 - Routing: `src/modules/routes.tsx` via `useRoutes()` in `TabletuneRouter.tsx`
 - Client state: Redux `authentication` slice (user, isAuthenticated, authInitialized) + `venue` slice (selectedVenueId, hasVenues, completedSteps) — both persisted via redux-persist
