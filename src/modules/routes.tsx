@@ -1,9 +1,8 @@
-import {lazy} from 'react';
+import {lazy, useState, type ComponentType} from 'react';
 import type {RouteObject} from 'react-router-dom';
 import {Navigate} from 'react-router-dom';
 
 import AuthorizationLayout from '@modules/authorization/layout/AuthorizationLayout';
-import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
 import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
 import AdministrationGuard from '@modules/authorization/components/AdministrationGuard';
 import AuthorizationGuard from '@modules/authorization/components/AuthorizationGuard';
@@ -18,13 +17,14 @@ import ReservationVisibilityGuard from '@modules/authorization/components/Reserv
 import {PermissionAction} from '@/utils/permission';
 
 // Each page is loaded when it is first opened, so signing in doesn't wait for the whole app.
+const AuthorizationPage = lazy(() => import('@modules/authorization/pages/AuthorizationPage'));
 const AccountSettingsPage = lazy(() => import('@modules/settings/pages/AccountSettingsPage'));
 const WelcomePage = lazy(() => import('@modules/authorization/pages/WelcomePage'));
 const AdministrationPage = lazy(() => import('@modules/administration/pages/AdministrationPage'));
 const AnalyticsPage = lazy(() => import('@modules/analytics/pages/AnalyticsPage'));
 const AssignTablePage = lazy(() => import('@modules/reservations/pages/AssignTablePage'));
 const BillingPage = lazy(() => import('@modules/settings/pages/BillingPage'));
-const Dashboard = lazy(() => import('@modules/dashboard/pages/Dashboard'));
+const Dashboard = entryPage(() => import('@modules/dashboard/pages/Dashboard'));
 const EventAllTablesPage = lazy(() => import('@modules/tables/pages/EventAllTablesPage'));
 const EventFloorPage = lazy(() => import('@modules/floorEditor/pages/EventFloorPage'));
 const EventsPage = lazy(() => import('@modules/events/pages/EventsPage'));
@@ -43,7 +43,33 @@ const SupportPage = lazy(() => import('@modules/settings/pages/SupportPage'));
 const TablesPage = lazy(() => import('@modules/tables/pages/TablesPage'));
 const VenueFloorEditorPage = lazy(() => import('@modules/floorEditor/pages/VenueFloorEditorPage'));
 const VenuesOnboardingPage = lazy(() => import('@modules/venues/pages/VenuesOnboardingPage'));
-const VenuesPage = lazy(() => import('@modules/venues/pages/VenuesPage'));
+const VenuesPage = entryPage(() => import('@modules/venues/pages/VenuesPage'));
+
+// Load the requested page while Firebase restores the session. If the code is
+// ready by the time the guards allow rendering, skip a second Suspense fallback.
+function entryPage(load: () => Promise<{default: ComponentType}>) {
+    const LazyPage = lazy(load);
+    let ReadyPage: ComponentType | undefined;
+
+    function EntryPage() {
+        const [Page] = useState<ComponentType>(() => ReadyPage ?? LazyPage);
+
+        return <Page />;
+    }
+
+    EntryPage.preload = () => load().then((module) => {
+        ReadyPage = module.default;
+    });
+
+    return EntryPage;
+}
+
+export function preloadEntryPage(path: string) {
+    const page = path === '/dashboard' ? Dashboard : path === '/venues' ? VenuesPage : undefined;
+
+    // React.lazy handles a failed import through the route error boundary.
+    if (page) void page.preload().catch(() => undefined);
+}
 
 const {READ, CREATE, UPDATE} = PermissionAction;
 

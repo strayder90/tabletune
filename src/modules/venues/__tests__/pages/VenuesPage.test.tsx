@@ -1,5 +1,5 @@
 import React from 'react';
-import {fireEvent, render, screen} from '@testing-library/react';
+import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {MemoryRouter, Route, Routes, useNavigate} from 'react-router-dom';
 import {Provider} from 'react-redux';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
@@ -137,7 +137,6 @@ function getLastDialogProps(): CreateVenueDialogProps {
     return calls[calls.length - 1][0] as CreateVenueDialogProps;
 }
 
-/** Edit controls of the table and the cards, of which one is always hidden by the screen size. */
 function editButtons(): HTMLElement[] {
     return screen.queryAllByRole('button', {name: /edit venue/i, hidden: true});
 }
@@ -227,7 +226,6 @@ describe('VenuesPage', () => {
 
         expect(screen.getByText('Venues')).toBeInTheDocument();
         expect(screen.getByText(/^2 venues/)).toBeInTheDocument();
-        // Both should be present (in table and card)
         expect(screen.getAllByText('Club A').length).toBeGreaterThan(0);
         expect(screen.getAllByText('Restaurant B').length).toBeGreaterThan(0);
         // ISO createdAt flows through the shared formatter (self-computed, timezone-safe)
@@ -238,13 +236,25 @@ describe('VenuesPage', () => {
         const {container} = renderWithVenues([makeVenue('v1', 'Club A')]);
 
         expect(container.querySelector('table')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Choose Venue'})).not.toBeInTheDocument();
     });
 
-    test('renders cards on mobile', () => {
-        const {container} = renderWithVenues([makeVenue('v1', 'Club A')]);
+    test('mounts only the cards on mobile', () => {
+        const match = window.matchMedia.bind(window);
+        const media = vi.spyOn(window, 'matchMedia').mockImplementation(query => {
+            const result = match(query);
 
-        // Grid component should exist for mobile cards
-        expect(container.querySelector('[class*="MuiGrid"]')).toBeInTheDocument();
+            Object.defineProperty(result, 'matches', {value: query.includes('max-width'), configurable: true});
+            return result;
+        });
+
+        try {
+            renderWithVenues([makeVenue('v1', 'Club A')]);
+            expect(screen.getByRole('button', {name: 'Choose Venue'})).toBeInTheDocument();
+            expect(screen.queryByRole('table')).not.toBeInTheDocument();
+        } finally {
+            media.mockRestore();
+        }
     });
 
     test('navigates to /venues/add when Add Venue button is clicked', () => {
@@ -255,9 +265,10 @@ describe('VenuesPage', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/venues/add');
     });
 
-    test('opens dialog in create mode when URL is /venues/add', () => {
+    test('opens dialog in create mode when URL is /venues/add', async () => {
         renderWithVenues([makeVenue('v1', 'Club A')], undefined, ['/venues/add']);
 
+        await waitFor(() => expect(mockCreateVenueDialog).toHaveBeenCalled());
         const dialogProps = getLastDialogProps();
 
         expect(dialogProps.open).toBe(true);
@@ -265,11 +276,12 @@ describe('VenuesPage', () => {
         expect(dialogProps.onDelete).toBeUndefined();
     });
 
-    test('opens dialog in edit mode when URL is /venues/:venueId/edit', () => {
+    test('opens dialog in edit mode when URL is /venues/:venueId/edit', async () => {
         const venues = [makeVenue('v1', 'Club A'), makeVenue('v2', 'Restaurant B')];
 
         renderWithVenues(venues, undefined, ['/venues/v1/edit']);
 
+        await waitFor(() => expect(mockCreateVenueDialog).toHaveBeenCalled());
         const dialogProps = getLastDialogProps();
 
         expect(dialogProps.open).toBe(true);
@@ -321,11 +333,10 @@ describe('VenuesPage', () => {
             renderWithVenues([makeVenue('v1', 'Club A')]);
 
             // THEN the list remains readable — hiding edits must not hide data
-            // (the name renders in both the desktop table and the mobile card)
             expect(screen.getAllByText('Club A').length).toBeGreaterThan(0);
         });
 
-        test('given no venues DELETE, when the edit dialog opens, then no delete handler is passed', () => {
+        test('given no venues DELETE, when the edit dialog opens, then no delete handler is passed', async () => {
             // GIVEN a role with CREATE+UPDATE but not DELETE
             mockPermissionGate.mockReturnValue(createPermissionGate({
                 can: (resource, action) => resource === 'venues' && action !== PermissionAction.DELETE,
@@ -335,12 +346,13 @@ describe('VenuesPage', () => {
             renderWithVenues([makeVenue('v1', 'Club A')], undefined, ['/venues/v1/edit']);
 
             // THEN the dialog has no delete action to offer
+            await waitFor(() => expect(mockCreateVenueDialog).toHaveBeenCalled());
             const dialogProps = getLastDialogProps();
             expect(dialogProps.venue).toBeDefined();
             expect(dialogProps.onDelete).toBeUndefined();
         });
 
-        test('given venues DELETE, when the edit dialog opens, then the delete handler is passed', () => {
+        test('given venues DELETE, when the edit dialog opens, then the delete handler is passed', async () => {
             // GIVEN a role with every venues bit
             mockPermissionGate.mockReturnValue(createPermissionGate());
 
@@ -348,19 +360,21 @@ describe('VenuesPage', () => {
             renderWithVenues([makeVenue('v1', 'Club A')], undefined, ['/venues/v1/edit']);
 
             // THEN the dialog exposes the destructive action
+            await waitFor(() => expect(mockCreateVenueDialog).toHaveBeenCalled());
             expect(getLastDialogProps().onDelete).toBeDefined();
         });
 
-        test('given the UPDATE and DELETE bits, when an assigned venue of the owner is listed, then a team member can edit and delete it', () => {
+        test('given the UPDATE and DELETE bits, when an assigned venue of the owner is listed, then a team member can edit and delete it', async () => {
             mockPermissionGate.mockReturnValue(createPermissionGate());
 
             renderWithVenues([{...makeVenue('v1', 'Assigned'), ownerId: 'the-owner'}], undefined, ['/venues/v1/edit']);
 
             expect(editButtons().length).toBeGreaterThan(0);
+            await waitFor(() => expect(mockCreateVenueDialog).toHaveBeenCalled());
             expect(getLastDialogProps().onDelete).toBeDefined();
         });
 
-        test('given an unresolved gate, when the page renders, then no mutation affordance is shown', () => {
+        test('given an unresolved gate, when the page renders, then no mutation affordance is shown', async () => {
             // GIVEN the role document has not settled. `usePermissionGate` fails
             // closed here, so every venue bit answers false.
             mockPermissionGate.mockReturnValue(createDenyAllGate({isReady: false}));
@@ -371,13 +385,15 @@ describe('VenuesPage', () => {
             // THEN nothing clickable that mutates is present
             expect(screen.queryByRole('button', {name: /add venue/i})).not.toBeInTheDocument();
             expect(editButtons()).toHaveLength(0);
+            await waitFor(() => expect(mockCreateVenueDialog).toHaveBeenCalled());
             expect(getLastDialogProps().onDelete).toBeUndefined();
         });
     });
 
-    test('dialog closes by navigating to /venues', () => {
+    test('dialog closes by navigating to /venues', async () => {
         renderWithVenues([makeVenue('v1', 'Club A')], undefined, ['/venues/add']);
 
+        await waitFor(() => expect(mockCreateVenueDialog).toHaveBeenCalled());
         const dialogProps = getLastDialogProps();
 
         dialogProps.onClose();
@@ -388,9 +404,7 @@ describe('VenuesPage', () => {
     test('dialog stays closed on /venues with no venueId param', () => {
         renderWithVenues([makeVenue('v1', 'Club A')], undefined, ['/venues']);
 
-        const dialogProps = getLastDialogProps();
-
-        expect(dialogProps.open).toBe(false);
+        expect(mockCreateVenueDialog).not.toHaveBeenCalled();
     });
 
     test('redirects to /venues for invalid venueId', () => {
@@ -399,10 +413,11 @@ describe('VenuesPage', () => {
         expect(mockNavigate).toHaveBeenCalledWith('/venues', {replace: true});
     });
 
-    test('navigates to /venues after successful mutation', () => {
+    test('navigates to /venues after successful mutation', async () => {
         renderWithVenues([makeVenue('v1', 'Club A')], undefined, ['/venues/add']);
 
         // Get the initial render
+        await waitFor(() => expect(mockCreateVenueDialog).toHaveBeenCalled());
         expect(getLastDialogProps().open).toBe(true);
 
         // Simulate mutation completing: mock returns isPending=false after being true

@@ -7,6 +7,7 @@ import {PersistGate} from 'redux-persist/integration/react';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 
+import {preloadEntryPage} from '@modules/routes';
 import {RouteHistoryProvider} from '@modules/app/components/RouteHistoryProvider';
 import AuthStateBootstrap from '@modules/authorization/components/AuthStateBootstrap';
 import RoleSeedBootstrap from '@modules/permissions/components/RoleSeedBootstrap';
@@ -32,6 +33,7 @@ if (import.meta.env.DEV && 'serviceWorker' in navigator) {
 }
 
 listenForInstallation();
+preloadEntryPage(window.location.pathname);
 
 if (zoomsIntoFields()) lockPageZoom();
 

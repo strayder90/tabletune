@@ -1,13 +1,13 @@
-import {useCallback, useEffect, useMemo, useRef} from 'react';
+import {lazy, Suspense, useCallback, useEffect, useMemo, useRef} from 'react';
 import {useLocation, useNavigate, useParams} from 'react-router-dom';
-import {Box, Grid} from '@mui/material';
+import {Box, Grid, useMediaQuery, useTheme} from '@mui/material';
 
+import {useHasOpened} from '@/hooks/useHasOpened';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
-import CreateVenueDialog from '@modules/venues/components/CreateVenueDialog';
 import VenuesHeader from '@modules/venues/components/VenuesHeader';
 import VenuesTable from '@modules/venues/components/VenuesTable';
 import VenueCard from '@modules/venues/components/VenueCard';
@@ -20,7 +20,10 @@ import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {canDeleteVenue, PermissionAction} from '@/utils/permission';
 import type {Venue} from '@/types/firestore';
 
+const CreateVenueDialog = lazy(() => import('@modules/venues/components/CreateVenueDialog'));
+
 function VenuesPage() {
+    const mobile = useMediaQuery(useTheme().breakpoints.down('md'));
     const closeRouteDialog = useCloseRouteDialog('/venues');
     const {venues, isLoading, isFetching, error, refetch} = useVenuesQuery();
     const selectVenue = useSelectVenue();
@@ -58,6 +61,7 @@ function VenuesPage() {
     const isAddMode = location.pathname.endsWith('/add');
     const isEditMode = Boolean(venueId) && !isAddMode;
     const dialogOpen = isAddMode || isEditMode;
+    const mountDialog = useHasOpened(dialogOpen);
 
     const editingVenue: Venue | undefined = isEditMode
         ? sortedVenues.find(v => v.id === venueId)
@@ -140,50 +144,48 @@ function VenuesPage() {
             <VenuesHeader onCreateClick={handleOpenCreate} venueCount={sortedVenues.length} />
             {/* Scrollable content — no bottom nav on /venues, so no MOBILE_NAV_LIFT reserve */}
             <PageScrollArea withNavReserve={false} containerSx={{pb: {xs: 3, md: 4}}}>
-                    {isTableBusy ? (
-                        <LoadingSpinner label='Loading venues' />
-                    ) : (
-                        <>
-                            {/* Desktop/Tablet: Table */}
-                            <Box sx={{display: {xs: 'none', md: 'block'}}}>
-                                <VenuesTable
-                                    venues={sortedVenues}
-                                    onVenueClick={selectVenue}
-                                    isLoading={false}
-                                    error={null}
-                                    selectedVenueId={editingVenue?.id}
+                {isTableBusy ? (
+                    <LoadingSpinner label='Loading venues' />
+                ) : mobile ? (
+                    <Grid container spacing={2}>
+                        {sortedVenues.map(venue => (
+                            <Grid key={venue.id} size={{xs: 12}}>
+                                <VenueCard
+                                    venue={venue}
+                                    onSelectClick={selectVenue}
+                                    isSelecting={false}
                                     onEditVenue={hasVenuesUpdate ? handleEditVenue : undefined}
                                 />
-                            </Box>
-
-                            {/* Mobile: Card Grid */}
-                            <Grid container spacing={2} sx={{display: {xs: 'flex', md: 'none'}}}>
-                                {sortedVenues.map(venue => (
-                                    <Grid key={venue.id} size={{xs: 12}}>
-                                        <VenueCard
-                                            venue={venue}
-                                            onSelectClick={selectVenue}
-                                            isSelecting={false}
-                                            onEditVenue={hasVenuesUpdate ? handleEditVenue : undefined}
-                                        />
-                                    </Grid>
-                                ))}
                             </Grid>
-                        </>
-                    )}
-                </PageScrollArea>
+                        ))}
+                    </Grid>
+                ) : (
+                    <VenuesTable
+                        venues={sortedVenues}
+                        onVenueClick={selectVenue}
+                        isLoading={false}
+                        error={null}
+                        selectedVenueId={editingVenue?.id}
+                        onEditVenue={hasVenuesUpdate ? handleEditVenue : undefined}
+                    />
+                )}
+            </PageScrollArea>
 
-            <CreateVenueDialog
-                key={editingVenue?.id ?? 'create'}
-                open={dialogOpen}
-                onClose={handleCloseDialog}
-                onSubmit={handleSubmitVenue}
-                isSubmitting={isSubmittingVenue}
-                submitError={submitError}
-                venue={isEditMode ? editingVenue : undefined}
-                onDelete={isEditMode && hasVenuesDelete && editingVenue ? handleDeleteVenue : undefined}
-                isDeleting={isDeletingVenue}
-            />
+            {mountDialog && (
+                <Suspense fallback={<LoadingSpinner label='Loading venue form' />}>
+                    <CreateVenueDialog
+                        key={editingVenue?.id ?? 'create'}
+                        open={dialogOpen}
+                        onClose={handleCloseDialog}
+                        onSubmit={handleSubmitVenue}
+                        isSubmitting={isSubmittingVenue}
+                        submitError={submitError}
+                        venue={isEditMode ? editingVenue : undefined}
+                        onDelete={isEditMode && hasVenuesDelete && editingVenue ? handleDeleteVenue : undefined}
+                        isDeleting={isDeletingVenue}
+                    />
+                </Suspense>
+            )}
         </PageShell>
     );
 }

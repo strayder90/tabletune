@@ -83,10 +83,6 @@ export default defineConfig({
                             test: /[\\/]node_modules[\\/](react|react-dom|react-router-dom)[\\/]/,
                         },
                         {
-                            name: 'mui',
-                            test: /[\\/]node_modules[\\/](@mui|@emotion)[\\/]/,
-                        },
-                        {
                             name: 'firebase',
                             test: /[\\/]node_modules[\\/]firebase[\\/]/,
                         },
@@ -94,6 +90,12 @@ export default defineConfig({
                             name: 'redux',
                             test: /[\\/]node_modules[\\/](@reduxjs|react-redux)[\\/]/,
                         },
+                        // Group static dependencies by entry point. A single MUI group
+                        // would pull calendars, charts and editor controls into startup.
+                        {name: 'shell', test: /[\\/]src[\\/]main\.tsx$/},
+                        {name: 'validation', test: /[\\/]node_modules[\\/]zod[\\/]/},
+                        {name: 'venues', test: /[\\/]pages[\\/]VenuesPage\.tsx$/},
+                        {name: 'dashboard', test: /[\\/]pages[\\/]Dashboard\.tsx$/},
                     ],
                 },
             },
