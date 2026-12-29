@@ -42,18 +42,25 @@ test('an approved organization gets a login, and its owner starts with setting u
     await expect(row).toContainText('Starts with the first login');
 
     // "Not now" is not "sent": the reminder is still there after the reload, until the admin says that the message went out.
-    await expect(row).toContainText('Welcome not sent');
-    await expect(page.getByRole('alert').filter({hasText: 'welcome message'})).toBeVisible();
+    await expect(row).toContainText('Pending');
+    const reminder = page.getByRole('alert').filter({hasText: 'welcome message'});
+    await expect(reminder).toBeVisible();
+    await reminder.getByRole('button', {name: 'Close reminder'}).click();
+    await expect(reminder).toBeHidden();
+    await expect(row).toContainText('Pending');
     await page.getByRole('button', {name: `Actions for ${name}`}).click();
     await page.getByRole('menuitem', {name: 'Send welcome message'}).click();
     await welcome.getByRole('button', {name: 'Mark as sent'}).click();
     await expect(welcome).toBeHidden();
-    await expect(row).not.toContainText('Welcome not sent');
+    await expect(row).toContainText('Sent');
     await page.reload();
     await page.getByPlaceholder('Search for organizations or owners').fill(name);
-    await expect(row).toContainText('Starts with the first login');
-    await expect(row).not.toContainText('Welcome not sent');
-    await expect(page.getByRole('button', {name: `Write to ${name}`})).toHaveCount(0);
+    await expect(row).toContainText('Sent');
+    await expect(page.getByRole('button', {name: `Write the email to ${name}`})).toHaveCount(0);
+    await page.getByRole('button', {name: `Actions for ${name}`}).click();
+    await expect(page.getByRole('menuitem', {name: 'Send password email again'})).toBeVisible();
+    await expect(page.getByRole('menuitem', {name: 'Send welcome message'})).toHaveCount(0);
+    await page.keyboard.press('Escape');
     expect(await admin.organization(name)).toMatchObject({slug, status: 'trial', trialDays: 30, trialStartedAt: null});
 
     await secondDevice.goto('/');
@@ -61,6 +68,28 @@ test('an approved organization gets a login, and its owner starts with setting u
     await secondDevice.waitForURL('**/onboarding');
     await secondDevice.goto('/administration/customers');
     await secondDevice.waitForURL('**/onboarding');
+});
+
+test('on a phone, the bar at the bottom leads to requests, customers, support and the menu', async ({page, admin}) => {
+    await page.setViewportSize({width: 320, height: 700});
+    await page.goto('/');
+    await submitLogin(page, admin.email, admin.password);
+    const heading = (name: string) => page.getByRole('heading', {name, exact: true, level: 4});
+
+    for (const name of ['Customers', 'Support', 'Requests']) {
+        const entry = page.getByRole('button', {name: new RegExp(`^${name}(, \\d+ open)?$`)});
+
+        await entry.click();
+        await page.waitForURL(`**/administration/${name.toLowerCase()}`);
+        await expect(heading(name)).toBeVisible();
+        await expect(entry).toHaveClass(/Mui-selected/);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    }
+
+    await expect(page.getByRole('button', {name: 'Open navigation'})).toHaveCount(0);
+    await page.getByRole('button', {name: 'Menu', exact: true}).click();
+    await page.getByRole('button', {name: 'Log Out'}).click();
+    await expect(page.getByRole('button', {name: 'Log In'})).toBeVisible();
 });
 
 test('on a phone, cancel keeps a signup pending and declining removes only that request', async ({page, admin}) => {

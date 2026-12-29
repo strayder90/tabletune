@@ -167,6 +167,8 @@ after it opens.
   `closeDrawer`, `toggleDrawer`
 - **`DrawerContextProvider`**: Wraps all components that need drawer access
 
+The look of the bar is `BottomBar`. `MobileBottomNav` fills it for the team, and `AdministrationPage` for the admin of TableTune.
+
 **2. Bottom bar highlight** — each page passes its own section to `MobileBottomNav`:
 
 - `value` is `'overview' | 'events' | 'reservations'` on pages that belong to that tab, and `null` on every page without

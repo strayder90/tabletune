@@ -77,9 +77,3 @@ test('stays open with the reason when marking fails', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('No connection.');
     expect(screen.getByRole('button', {name: 'Mark as sent'})).toBeEnabled();
 });
-
-test('a message that was sent before can be sent again, but is not marked twice', () => {
-    render(<ThemeProvider><WelcomeMessageDialog recipient={{...recipient, isWelcomed: true}} onClose={vi.fn()} onSent={vi.fn()} /></ThemeProvider>);
-    expect(screen.getByRole('link', {name: 'Open in email'})).toBeInTheDocument();
-    expect(screen.queryByRole('button', {name: 'Mark as sent'})).not.toBeInTheDocument();
-});

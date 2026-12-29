@@ -82,11 +82,19 @@ export function needsWelcome({access, organization}: Pick<Customer, 'access' | '
     return access === 'trial' && hasNeverLoggedIn(organization) && !organization.welcomeSentAt;
 }
 
+/** `null` for whoever never needed the message, such as a customer who logged in before it was sent. */
+export function getWelcomeStatus(customer: Pick<Customer, 'access' | 'organization'>): 'sent' | 'pending' | null {
+    if (customer.organization.welcomeSentAt) return 'sent';
+
+    return needsWelcome(customer) ? 'pending' : null;
+}
+
 /** What makes sense for a customer now, with the most likely one last. */
 export function getCustomerActions({access, owner, organization, paymentStatus}: Customer): CustomerAction[] {
     return [
         'delete',
-        ...(owner && hasNeverLoggedIn(organization) ? ['sendPasswordEmail' as const, 'welcome' as const] : []),
+        ...(owner && hasNeverLoggedIn(organization) ? ['sendPasswordEmail' as const] : []),
+        ...(owner && hasNeverLoggedIn(organization) && !organization.welcomeSentAt ? ['welcome' as const] : []),
         access === 'paused' ? 'resume' : 'pause',
         ...(access === 'trial' || access === 'ended' ? ['extend' as const] : []),
         'activate',

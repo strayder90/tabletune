@@ -5,6 +5,7 @@ import BlockRounded from '@mui/icons-material/BlockRounded';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import HourglassBottomRounded from '@mui/icons-material/HourglassBottomRounded';
 import MailOutlined from '@mui/icons-material/MailOutlined';
+import MarkEmailReadOutlined from '@mui/icons-material/MarkEmailReadOutlined';
 import PauseCircleOutlined from '@mui/icons-material/PauseCircleOutlined';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
@@ -14,7 +15,7 @@ import FilterCard from '@modules/administration/components/FilterCard';
 import PaymentStatusLine from '@modules/administration/components/PaymentStatusLine';
 import {useAccessColors} from '@modules/administration/hooks/useAccessColors';
 import type {AskForAction, Customer} from '@modules/administration/types';
-import {ACCESS_LABELS, filterCustomers, needsWelcome, toCustomers} from '@modules/administration/utils/customers';
+import {ACCESS_LABELS, filterCustomers, getWelcomeStatus, toCustomers} from '@modules/administration/utils/customers';
 import AppBanner from '@modules/app/components/AppBanner';
 import CardFrame from '@modules/app/components/CardFrame';
 import CardMeta from '@modules/app/components/CardMeta';
@@ -44,10 +45,21 @@ interface CustomersPanelProps {
     onAction: AskForAction;
 }
 
-function WelcomePill() {
+/** Whether the welcome message went out. `subject` names it where no column does. */
+function WelcomePill({customer, subject}: {customer: Customer; subject?: string}) {
     const {palette} = useTheme();
+    const status = getWelcomeStatus(customer);
 
-    return <StatusPill label='Welcome not sent' color={palette.warning.main} Icon={MailOutlined} />;
+    if (!status) return null;
+    const isSent = status === 'sent';
+
+    return (
+        <StatusPill
+            label={[subject, isSent ? 'Sent' : 'Pending'].filter(Boolean).join(' ')}
+            color={isSent ? palette.success.main : palette.warning.main}
+            Icon={isSent ? MarkEmailReadOutlined : MailOutlined}
+        />
+    );
 }
 
 function CustomerCard({customer, onOpen, onAction}: {customer: Customer} & Pick<CustomersPanelProps, 'onOpen' | 'onAction'>) {
@@ -66,7 +78,7 @@ function CustomerCard({customer, onOpen, onAction}: {customer: Customer} & Pick<
                 <CardMeta Icon={HourglassBottomRounded}>{accessLabel}</CardMeta>
                 {(organization.requestedPlan ?? organization.plan) && <CardMeta Icon={WorkspacePremiumOutlined}>{planLabel}</CardMeta>}
                 <PaymentStatusLine customer={customer} />
-                {needsWelcome(customer) && <Box><WelcomePill /></Box>}
+                {getWelcomeStatus(customer) && <Box><WelcomePill customer={customer} subject='Welcome email' /></Box>}
             </Stack>
         </CardFrame>
     );
@@ -139,7 +151,8 @@ function CustomersPanel({isPhone, customers, onOpen, onAction}: CustomersPanelPr
                         {label: 'Organization', render: ({organization}) => organization.name},
                         {label: 'Owner', Icon: PersonOutlined, render: ({ownerName}) => ownerName},
                         {label: 'Status', render: (customer) => <StatusPill label={ACCESS_LABELS[customer.access]} color={colors[customer.access]} />},
-                        {label: 'Access', render: (customer) => <>{customer.accessLabel} {needsWelcome(customer) && <WelcomePill />}</>},
+                        {label: 'Access', render: ({accessLabel}) => accessLabel},
+                        {label: 'Welcome email', render: (customer) => getWelcomeStatus(customer) && <WelcomePill customer={customer} />},
                         {label: 'Plan', Icon: WorkspacePremiumOutlined, from: 'md', render: ({organization, planLabel}) =>
                             (organization.requestedPlan ?? organization.plan) && planLabel},
                         {label: 'Payment', from: 'md', render: (customer) => customer.paymentStatus && <PaymentStatusLine customer={customer} />},
