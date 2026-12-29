@@ -35,7 +35,8 @@ description: Table Tune auth, guards, roles and Firestore security rules. Use wh
 - Routes exist only in `src/modules/routes.tsx`. Guard order: `AuthorizationGuard` → `OnboardingGuard` or
   `DashboardGuard` → `PermissionGuard`. `/onboarding` stays ungated, or a new owner is locked out.
 - Check `authInitialized` before `isAuthenticated`. Read auth from Redux selectors, never `localStorage`.
-- One Firebase auth listener, in `AuthStateBootstrap`. State that decides a redirect must be persisted and settled.
+- One Firebase auth listener, in `startSession` (`src/session.ts`). The saved sign-in hint only chooses what to load; it never opens a page.
+- Other state that decides a redirect must be persisted and settled.
 - Account changes (password, email) go through `src/hooks/account.hooks.ts`.
 
 ## Changing the rules

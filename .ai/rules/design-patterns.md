@@ -56,7 +56,7 @@ Use a pattern because the problem has that shape. These are in use; copy them be
 | Decorator | Adding behaviour without changing callers | `services/timedReads.ts` adds a time limit to Firestore reads |
 | Strategy | Choosing behaviour by configuration | `DataTable` columns with their own `render`; Zod schemas |
 | Command | Actions that can be undone | `useFloorEditorHistory` |
-| Observer | One listener, many readers | `AuthStateBootstrap` for login, TanStack Query for data |
+| Observer | One listener, many readers | `startSession` for login, TanStack Query for data |
 | Factory | Building the same object in several places | `createPermissionGate` in tests |
 
 There is no class hierarchy and no service locator. Compose functions and components instead of inheriting.

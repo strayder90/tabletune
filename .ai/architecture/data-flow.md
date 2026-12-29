@@ -6,22 +6,14 @@
 
 ### Startup (Auth State Sync)
 ```
-App boots
-  → main.tsx renders <Provider store={store}>
-      → <QueryProvider>
-          → <ThemeProvider>
-              → <BrowserRouter>
-                  → <AuthStateBootstrap />            ← renders null, just the effect
-                      → useEffect: dispatch(initializeAuthState())
-                          → createAsyncThunk calls subscribeToAuthState()
-                              → onAuthStateChanged(firebase, callback)
-                                  → callback fires with FirebaseUser | null
-                                      → dispatch(login(firebaseUser))     ← maps to app User type
-                                      → dispatch(setAuthInitialized(true))
-                      → cleanup: teardownAuthStateListener()              ← on unmount
-                  → <PersistGate>
-                      → <LocalizationProvider>
-                          → <App>
+src/session.ts (loads beside main.tsx, before React)
+  → startSession(store, queryClient)
+      → dispatch(initializeAuthState())
+          → subscribeToAuthState() → onAuthStateChanged(firebase, callback)
+              → dispatch(login(user)) or dispatch(logout()), then setAuthInitialized(true)
+      → on a new uid: empties the query cache, reads the profile, then the venues
+src/main.tsx
+  → providers → <RoleSeedBootstrap /> + <PersistGate loading={<PageLoader />}> → <App>
 ```
 
 ### Login Flow
@@ -115,9 +107,8 @@ Firebase SDK (external)
 Redux Store
   → redux-persist (PersistGate)
       → localStorage (storage engine)
-          → whitelist: ['user', 'isAuthenticated', 'authInitialized']
-              → on rehydrate: auth state restored immediately
-                  → Firebase listener overrides if stale
+          → the venue slice only; signInHint.ts keeps a hint of the login beside it
+              → never read into Redux: only Firebase signs somebody in
 ```
 
 ## 4. Error Flow

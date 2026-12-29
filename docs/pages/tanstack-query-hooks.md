@@ -53,7 +53,7 @@ change by anybody at once. `read` is the `get*` service function and `watch` the
 - Snapshots from Firestore's memory (`fromCache`) are skipped, so a lost connection does not empty a view.
 - A listener stays for 60 seconds after its last viewer leaves.
 - After a refusal the plain `read` is used, and listening starts again after 30 seconds.
-- `closeLiveQueries` stops all listeners when the signed-in user changes (`AuthStateBootstrap`).
+- `closeLiveQueries` stops all listeners when the signed-in user changes (`startSession`).
 
 **Live:** `useTablesByVenue`, `useTablesByFloorMap`, `useFloorMap`, `useFloorMapsByVenue`, `useActiveFloorMap`,
 `useEvent`, `useEventsByVenue`, `useReservation`, `useReservationsByEvent`, `useReservationsByEvents`,

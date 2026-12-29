@@ -2,8 +2,8 @@ import React from 'react';
 import {Box, MenuItem, TextField} from '@mui/material';
 import type {Theme} from '@mui/material';
 import dayjs from 'dayjs';
-import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 
+import {DatePicker} from '@modules/app/components/Pickers';
 import AppBanner from '@modules/app/components/AppBanner';
 import type {AnalyticsFilterBarProps, AnalyticsPresetKey} from '@modules/analytics/types';
 

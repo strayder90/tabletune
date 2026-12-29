@@ -1,6 +1,6 @@
 import React, {useEffect, useMemo, useReducer} from 'react';
 import {Link} from 'react-router-dom';
-import {AlertTitle, Box, IconButton, Stack, Tooltip, Typography} from '@mui/material';
+import {AlertTitle, Box, IconButton, Stack, Tooltip, Typography, useMediaQuery, useTheme} from '@mui/material';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
 import EventOutlined from '@mui/icons-material/EventOutlined';
@@ -8,20 +8,21 @@ import EventOutlined from '@mui/icons-material/EventOutlined';
 import AppBanner from '@modules/app/components/AppBanner';
 import BannerLinkButton from '@modules/app/components/BannerLinkButton';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import OverviewHeading from '@modules/app/components/OverviewHeading';
 import OperationsTabs from '@modules/app/components/OperationsTabs';
 import VenueTimeNotice from '@modules/app/components/VenueTimeNotice';
 import {useReservationsByEvent} from '@/hooks/reservations.hooks';
 import DashboardHeader from '@modules/dashboard/components/DashboardHeader';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
 import RestaurantDashboard from '@modules/dashboard/components/RestaurantDashboard';
-import EventFloorPreview from '@modules/dashboard/components/EventFloorPreview';
+import EventFloorPreview from '@modules/dashboard/components/lazyFloorPreview';
 import LiveOperationsFeedHeader from '@modules/dashboard/components/LiveOperationsFeedHeader';
 import LiveStatusCard from '@modules/dashboard/components/LiveStatusCard';
 import RecentActivityCard from '@modules/dashboard/components/RecentActivityCard';
 import TrialEndingNotice from '@modules/dashboard/components/TrialEndingNotice';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
-import {formatOperationsDate, getGreeting, getTodaysDayName} from '@modules/dashboard/utils/dashboardEvents';
+import {formatOperationsDate, getGreeting} from '@modules/dashboard/utils/dashboardEvents';
 import {computeLiveStatusRows, DASHBOARD_TICK_MS} from '@modules/dashboard/utils/dashboardOverview';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
@@ -39,6 +40,7 @@ const DASHBOARD_COLUMNS_SX = {
 } as const;
 
 function Dashboard(): React.JSX.Element {
+    const mobile = useMediaQuery(useTheme().breakpoints.down('sm'));
     const user = useAppSelector(selectUser);
     const {handleLogout, handleOpenEventFloor, isLoggingOut, logoutError} = useDashboardActions();
     const {can, hasCapability} = usePermissionGate();
@@ -64,7 +66,6 @@ function Dashboard(): React.JSX.Element {
     // The tabs stay while the other half loads, so their highlight can slide across.
     const showsHeaderRow = !isLoading || operations.showTabs;
     const now = useMemo(() => new Date(), []);
-    const todaysDayName = useMemo(() => getTodaysDayName(now), [now]);
 
     // Capability-gated section: the recent-activity feed is a cross-operator
     // view of reservation state, so it follows `activityLogs.view` rather than
@@ -116,13 +117,15 @@ function Dashboard(): React.JSX.Element {
                         {top: {sm: 'calc(8px + env(safe-area-inset-top))', md: 12}},
                     ]}
                 >
-                    <DashboardHeader
-                        welcomeMessage={getGreeting(now)}
-                        userName={displayName}
-                        dateLabel={formatOperationsDate(now)}
-                        onLogout={handleLogout}
-                        isLoggingOut={isLoggingOut}
-                    />
+                    {!mobile && (
+                        <DashboardHeader
+                            welcomeMessage={getGreeting(now)}
+                            userName={displayName}
+                            dateLabel={formatOperationsDate(now)}
+                            onLogout={handleLogout}
+                            isLoggingOut={isLoggingOut}
+                        />
+                    )}
                 </Box>
 
                 {/* Overview section — always visible (events/reservations have dedicated pages) */}
@@ -134,11 +137,7 @@ function Dashboard(): React.JSX.Element {
                             <Stack spacing={2.5} sx={{minWidth: 0, gridColumn: hasActiveEvent ? undefined : '1 / -1'}}>
                                 {/* Without an event there are no tabs, and the calendar stands beside the title instead. */}
                                 <Stack direction={operations.showTabs ? 'column' : 'row'} spacing={2.5}>
-                                    <Stack spacing={0.2} sx={{minWidth: 0}}>
-                                        <Typography variant='h5' sx={{color: 'text.primary', fontWeight: 700}}>
-                                            Overview
-                                        </Typography>
-
+                                    <OverviewHeading showsToday={!hasActiveEvent || mode.isEventLive}>
                                         {hasActiveEvent ? (
                                             <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
                                                 <EventOutlined sx={{fontSize: 18, color: 'text.disabled', flexShrink: 0}} />
@@ -150,16 +149,7 @@ function Dashboard(): React.JSX.Element {
                                                 </Typography>
                                             </Stack>
                                         ) : null}
-
-                                        {(!hasActiveEvent || mode.isEventLive) && (
-                                            <Stack direction='row' spacing={1} sx={{alignItems: 'center', minWidth: 0}}>
-                                                <CalendarMonthOutlined sx={{fontSize: 15, color: 'text.disabled', flexShrink: 0}} />
-                                                <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                                                    {`${todaysDayName} — Today's operations`}
-                                                </Typography>
-                                            </Stack>
-                                        )}
-                                    </Stack>
+                                    </OverviewHeading>
 
                                     <Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', flexGrow: 1}}>
                                         <OperationsTabs mode={mode} operations={operations} todayOnly />
@@ -193,7 +183,7 @@ function Dashboard(): React.JSX.Element {
                                 </Box>
                             ) : null}
                         </Box>
-                    ) : null}
+                    ) : <OverviewHeading />}
 
                     {isLoading ? (
                         showRestaurant ? <RestaurantDashboard isUndecided /> : <LoadingSpinner />

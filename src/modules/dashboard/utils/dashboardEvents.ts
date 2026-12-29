@@ -1,7 +1,3 @@
-export function getTodaysDayName(now: Date): string {
-    return new Intl.DateTimeFormat('en-US', {weekday: 'long'}).format(now);
-}
-
 export function formatOperationsDate(now: Date): string {
     return new Intl.DateTimeFormat('en-US', {
         weekday: 'long',

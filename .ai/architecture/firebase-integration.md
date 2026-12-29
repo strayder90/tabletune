@@ -71,17 +71,17 @@ function mapFirebaseUserToAuthUser(user: User): AuthUser {
 
 ## Auth State Listener
 
-A single `onAuthStateChanged` listener is set up at app startup in `AuthStateBootstrap.tsx` and syncs to Redux:
+A single `onAuthStateChanged` listener is set up by `startSession` (`src/session.ts`), before React, and syncs to Redux:
 
 ```
-AuthStateBootstrap (mount)
+startSession(store, queryClient)
   → dispatch(initializeAuthState())
       → subscribeToAuthState(callback)
           → onAuthStateChanged fires
               → user exists: dispatch(login(mappedUser))
               → user is null: dispatch(logout())
           → dispatch(setAuthInitialized(true))
-AuthStateBootstrap (unmount)
+its stop function (hot reload, tests)
   → teardownAuthStateListener()
       → unsubscribe()
 ```

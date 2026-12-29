@@ -1,9 +1,8 @@
 import type {ComponentType, ReactElement} from 'react';
 import type {RouteObject} from 'react-router-dom';
 import {matchRoutes, Navigate} from 'react-router-dom';
-import {getStoredState} from 'redux-persist';
 
-import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import PageLoader from '@modules/app/components/PageLoader';
 import AuthorizationLayout from '@modules/authorization/layout/AuthorizationLayout';
 import NavigationDrawer from '@modules/dashboard/components/lazyNavigationDrawer';
 import DashboardLayout from '@modules/dashboard/layout/DashboardLayout';
@@ -19,15 +18,14 @@ import ReservationActionGuard from '@modules/authorization/components/Reservatio
 import ReservationVisibilityGuard from '@modules/authorization/components/ReservationVisibilityGuard';
 import {LoginForm} from '@modules/authorization/components/lazyLoginForm';
 import AuthorizationPage from '@modules/authorization/pages/AuthorizationPage';
-import authenticationPersistConfig from '@redux/authentication/persistedObject';
-import type {AuthenticationState} from '@redux/authentication/types';
+import {readSignInHint} from '@redux/authentication/signInHint';
 import {whenIdle} from '@utils/idle';
 import {preloadable} from '@utils/preloadable';
 import {PermissionAction} from '@/utils/permission';
 
 /** Each page is a file of its own, so signing in doesn't wait for the whole app. */
 function page<Props extends object>(load: () => Promise<{default: ComponentType<Props>}>) {
-    return preloadable(load, <LoadingSpinner />);
+    return preloadable(load, <PageLoader />);
 }
 
 const AccountSettingsPage = page(() => import('@modules/settings/pages/AccountSettingsPage'));
@@ -57,12 +55,6 @@ const VenueFloorEditorPage = page(() => import('@modules/floorEditor/pages/Venue
 const VenuesOnboardingPage = page(() => import('@modules/venues/pages/VenuesOnboardingPage'));
 const VenuesPage = page(() => import('@modules/venues/pages/VenuesPage'));
 
-async function isSignedIn(): Promise<boolean> {
-    const stored = await getStoredState(authenticationPersistConfig) as Partial<AuthenticationState> | undefined;
-
-    return Boolean(stored?.isAuthenticated);
-}
-
 /** The page at an address. Nothing for an address that only leads on to another one. */
 function findPage(path: string): Partial<Pick<typeof Dashboard, 'preload'>> | undefined {
     const element = matchRoutes(RoutesConfig, path)?.at(-1)?.route.element as ReactElement | undefined;
@@ -76,7 +68,7 @@ export async function preloadEntryPage(path: string): Promise<void> {
         if (path === '/welcome') return await WelcomePage.preload();
 
         // A guest gets the login form at every address.
-        const isGuest = !(await isSignedIn());
+        const isGuest = !readSignInHint();
 
         if (isGuest) await LoginForm.preload();
 

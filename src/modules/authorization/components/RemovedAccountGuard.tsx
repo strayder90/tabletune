@@ -1,7 +1,7 @@
 import {Outlet} from 'react-router-dom';
 
 import ErrorState from '@modules/app/components/ErrorState';
-import LoadingSpinner from '@modules/app/components/LoadingSpinner';
+import PageLoader from '@modules/app/components/PageLoader';
 import AccountOffScreen from '@modules/authorization/components/AccountOffScreen';
 import {useUser} from '@/hooks/users.hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -25,7 +25,7 @@ function RemovedAccountGuard() {
     }
 
     // Not the page itself: it reads the profile again as it opens, which would lead back here without end.
-    return isError ? <ErrorState onRetry={() => { void refetch(); }} /> : <LoadingSpinner />;
+    return isError ? <ErrorState onRetry={() => { void refetch(); }} /> : <PageLoader isSignedIn />;
 }
 
 export default RemovedAccountGuard;

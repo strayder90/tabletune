@@ -12,15 +12,15 @@ StrictMode
     → QueryProvider (TanStack Query)
       → ThemeProvider (MUI theme + CssBaseline)
         → BrowserRouter
-          → AuthStateBootstrap            ← Firebase listener (renders null, sibling to PersistGate)
-          → PersistGate (redux-persist)
-            → LocalizationProvider (dayjs)
+          → RouteHistoryProvider
+            → RoleSeedBootstrap
+            → PersistGate (redux-persist)
               → App
                 → TabletuneRouter
                   → useRoutes(RoutesConfig)
 ```
 
-AuthStateBootstrap is OUTSIDE PersistGate (sibling, not wrapper). This ensures Firebase onAuthStateChanged starts before rehydration — prevents flash-of-redirect in route guards.
+The Firebase listener starts before React, in `src/session.ts` (`startSession`). Guards wait for `authInitialized` and show `PageLoader` meanwhile.
 
 QueryProvider sits between Redux and ThemeProvider because React Query needs Redux auth state for auth-dependent queries but doesn't depend on the router.
 
@@ -30,7 +30,6 @@ StrictMode
       → QueryProvider (TanStack Query)
           → ThemeProvider (MUI theme + CssBaseline)
               → BrowserRouter
-                  → AuthStateBootstrap            ← Firebase listener (renders null)
                   → PersistGate (redux-persist)
                       → App
                           → TabletuneRouter

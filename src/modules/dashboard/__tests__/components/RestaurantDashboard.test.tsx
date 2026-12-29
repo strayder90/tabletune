@@ -87,13 +87,13 @@ describe('RestaurantDashboard', () => {
         expect(screen.queryByRole('link', {name: 'Floors'})).not.toBeInTheDocument();
     });
 
-    test('opens the operational restaurant floor from the dashboard', () => {
+    test('opens the operational restaurant floor from the dashboard', async () => {
         mocks.preview = true;
         render(<MemoryRouter><Routes>
             <Route path='/' element={<RestaurantDashboard />} />
             <Route path='/operations/reservations/floor/f' element={<div>Restaurant floor destination</div>} />
         </Routes></MemoryRouter>);
-        fireEvent.click(screen.getByText('Open Floor Map'));
+        fireEvent.click(await screen.findByText('Open Floor Map'));
         expect(screen.getByText('Restaurant floor destination')).toBeInTheDocument();
     });
 

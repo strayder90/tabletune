@@ -16,13 +16,13 @@
 
 **Trade-off**: Adds latency (~10-20s) before agent delegation. Acceptable because it reduces wasted implementation work from wrong architectural choices.
 
-## ADR-001: AuthStateBootstrap outside PersistGate
+## ADR-001: The session starts before React
 
-**Context**: Firebase `onAuthStateChanged` is async. If rendered inside `PersistGate`, the auth state may not resolve before route guards evaluate, causing a flash redirect to login.
+**Context**: Firebase needs a moment to confirm a login. Started from a React component, it waited for all the code of the app, and a saved login stood in for it meanwhile.
 
-**Decision**: `AuthStateBootstrap` is rendered as a sibling before `PersistGate` in `main.tsx`. The effect dispatches `initializeAuthState` immediately, which subscribes to Firebase auth state. Once persisted state rehydrates, the Redux store already has the live auth state.
+**Decision** (29 December 2026, replaces `AuthStateBootstrap`): `src/session.ts` starts the Firebase listener as its own small download. The browser saves only a hint that somebody was signed in, which chooses the code to fetch and the heading to show. It never enters the Redux state.
 
-**Trade-off**: Auth listener is set up before the app renders, meaning a tiny window where the listener is active but `PersistGate` hasn't rendered. Acceptable because the listener only dispatches to Redux (no UI effects).
+**Trade-off**: guards always wait for Firebase, also for somebody who was here a minute ago. The profile and the venues are read right after its answer, so the data still arrives earlier than before.
 
 ## ADR-002: Manual Zod Validation (no zodResolver)
 

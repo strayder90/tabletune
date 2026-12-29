@@ -67,4 +67,4 @@
 
 ## Notes
 
-- Date pickers use `@mui/x-date-pickers` + `dayjs` (`LocalizationProvider dateAdapter={AdapterDayjs}` in `src/main.tsx`).
+- Import `DatePicker` and `TimePicker` from `src/modules/app/components/Pickers.tsx`. Each wraps its MUI picker with `LocalizationProvider` and `AdapterDayjs`.

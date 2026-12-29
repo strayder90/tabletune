@@ -99,7 +99,7 @@ create team accounts.
   (Retry re-runs the venues query before any redirect)
 - **Auth — already logged in:** `useEffect` checks `isAuthenticated` on mount and redirects immediately — `/venues`
   or `/onboarding` per `hasVenues` state
-- **Auth — stale persisted state:** Redux Persist restores auth state from localStorage; Firebase `onAuthStateChanged` in `AuthStateBootstrap` overrides stale state before the redirect
+- **Auth — stale persisted state:** an old login on disk is only a hint for which code to load. Firebase decides, and nothing redirects before it has
 - **Unknown route (`*`):** Caught at `src/modules/routes.tsx:119-122` and redirected to `/`
 
 ## Dependencies

@@ -46,8 +46,8 @@ export async function getPermissions(): Promise<Permission[]> {
 /**
  * Ensures the global permission catalog exists in Firestore.
  *
- * Existing documents are NEVER overwritten (no merge). Runs sequentially so
- * the catalog can be seeded idempotently from any client. `createdBy` is
+ * One server read covers the global catalog. Recheck missing IDs individually before creating them,
+ * since another browser may have seeded them in the meantime. `createdBy` is
  * accepted for signature parity with the role seeding function but is
  * intentionally NOT persisted — permission documents are global reference
  * data and carry no ownership. Stale/legacy permission ids that were removed
@@ -61,7 +61,14 @@ export async function ensurePermissions(catalog: readonly PermissionDefinition[]
     let created = 0;
 
     try {
+        if (catalog.length === 0) return {created};
+
+        const existing = await getDocs(collection(db, COLLECTION_NAME));
+        const knownIds = new Set(existing.docs.map(item => item.id));
+
         for (const def of catalog) {
+            if (knownIds.has(def.id)) continue;
+
             const docRef = permissionDocRef(def.id);
             const snapshot = await getDoc(docRef);
 
@@ -93,6 +100,7 @@ export async function ensurePermissions(catalog: readonly PermissionDefinition[]
             }
 
             await setDoc(docRef, payload);
+            knownIds.add(def.id);
             created += 1;
         }
 

@@ -9,7 +9,7 @@
 - [x] Redux Toolkit store with auth slice
 - [x] Redux Persist (localStorage)
 - [x] Route guards (AuthorizationGuard)
-- [x] Auth state bootstrap (AuthStateBootstrap)
+- [x] Auth session start (`src/session.ts`)
 - [x] MUI 9 dark theme system
 - [x] Login page (AuthorizationPage)
 - [x] Dashboard page (placeholder data)

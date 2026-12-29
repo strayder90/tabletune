@@ -1,6 +1,6 @@
 # Authentication Flow
 
-> Last verified: 2026-11-26 (§Account Security reconciled with the password-only Security page; remainder last audited 2026-11-21)
+> Last verified: 2026-12-29 (start of the session), 2026-11-26 (§Account Security reconciled with the password-only Security page; remainder last audited 2026-11-21)
 
 ## Overview
 
@@ -14,59 +14,54 @@ StrictMode
     → QueryProvider (TanStack Query)
       → ThemeProvider (MUI)
         → BrowserRouter
-          → AuthStateBootstrap     ← Firebase listener starts HERE (sibling, renders null)
-          → RoleSeedBootstrap      ← per-org role/catalog seed (sibling, renders null)
-          → PersistGate            ← Redux state restored from localStorage
-            → LocalizationProvider (AdapterDayjs)
+          → RouteHistoryProvider
+            → RoleSeedBootstrap      ← per-org role/catalog seed (sibling, renders null)
+            → PersistGate            ← venue choice restored from localStorage
               → App
 ```
 
+The Firebase listener is not in this tree: `src/session.ts` starts it before React does.
+
 ### Why this order?
-- **AuthStateBootstrap + RoleSeedBootstrap sit before PersistGate** (all siblings under BrowserRouter): the Firebase
-  listener starts and the idempotent role seed runs before rehydration/app render. This prevents a flash-of-redirect in
-  route guards and ensures seeded roles exist when the first permission gate resolves. Both components render `null`.
+- **RoleSeedBootstrap sits before PersistGate** (siblings under BrowserRouter) and renders `null`: it seeds missing roles
+  while the app starts.
 - **QueryProvider** sits inside Redux so queries can read auth state, but outside ThemeProvider/BrowserRouter (no
   dependency on routing or theming). Its DevTools are gated on `import.meta.env.DEV && isDesktop`.
 - **ThemeProvider outside BrowserRouter**: both the auth page and protected routes get theme access. `CssBaseline` applies the active theme background.
-- **LocalizationProvider** (AdapterDayjs) wraps App inside PersistGate so every page has access to MUI date pickers.
 
 ## Startup Flow
 
 ```
-App boots
-  → main.tsx renders Provider → QueryProvider → ThemeProvider → BrowserRouter
-  → AuthStateBootstrap renders null, but fires useEffect:
-      → dispatch(initializeAuthState())
-          → subscribeToAuthState(callback)
-              → onAuthStateChanged(firebaseAuth, callback)
-                  → callback fires with FirebaseUser | null
-                      → dispatch(login(firebaseUser))  ← maps to app User type
-                      → dispatch(setAuthInitialized(true))
-  → RoleSeedBootstrap renders null, runs the idempotent seed:
-      → ensurePermissions()          ← 12-doc catalog, never overwrites existing docs
-      → ensureOrgDefaultRoles()      ← per-org manager/hostess/staff role docs
-  → PersistGate hydrates persisted auth + venue state from localStorage
-      → Firebase callback overrides stale auth state if different
-  → LocalizationProvider → App → route tree
+index.html
+  → draws the start screen: a spinner and, on a phone that was signed in, the plain heading of /dashboard or /venues
+  → session.ts and Firebase Auth load as files of their own, beside the rest of the app
+      → startSession(store, queryClient)
+          → dispatch(initializeAuthState()) → subscribeToAuthState() → onAuthStateChanged
+              → login(user) or logout(), then authInitialized = true
+          → as soon as Firebase has confirmed who it is:
+              → reads users/{uid}, then the venues of that person (owner: by ownerId, team member: by venueIds)
+  → main.tsx
+      → preloadEntryPage()  ← fetches the code of the page, or of the login form, by the saved hint
+      → persistStore(), then React renders → guards → page
 ```
 
-### AuthStateBootstrap (`src/modules/authorization/components/AuthStateBootstrap.tsx`)
-```typescript
-function AuthStateBootstrap(): null {
-    const dispatch = useAppDispatch();
-    useEffect(() => {
-        void dispatch(initializeAuthState());
-        return () => { teardownAuthStateListener(); };
-    }, [dispatch]);
-    return null;
-}
-```
-- Renders nothing (`null`)
-- Starts the Firebase listener once on mount
-- Cleans up the listener on unmount (prevents memory leaks in StrictMode double-render)
+### Who decides that somebody is signed in
+
+**Firebase alone.** The browser keeps one value, `isAuthenticated` in `persist:authentication`. It is only a hint: `readSignInHint()`
+(`src/redux/authentication/signInHint.ts`) uses it to choose which code to fetch and whether a heading may show. `startSession` saves it, but
+only after Firebase has answered, and it never gets into the Redux state. So somebody who changes it by hand sees two lines of static text and a spinner. No
+Firestore read starts before Firebase has answered; `e2e/login.spec.ts` holds the answer back to prove it.
+
+### startSession (`src/modules/authorization/services/startSession.ts`)
+- Listens to the store. When the person changes, it closes the live listeners and empties the query cache before the next page renders
+- Its reads use the same query keys as `useUser` and `useVenuesQuery`, so the guards find them and start none of their own
+
+### PageLoader (`src/modules/app/components/PageLoader.tsx`)
+- What `PersistGate`, the guards and the page code show while they wait: the spinner, and the heading on `/dashboard` and `/venues`
+- `index.html` draws the same heading before any code has arrived. Change the texts and sizes in both; `e2e/start.spec.ts` compares the texts
 
 ### RoleSeedBootstrap (`src/modules/permissions/components/RoleSeedBootstrap.tsx`)
-- Renders nothing (`null`); sibling immediately after `AuthStateBootstrap`
+- Renders nothing (`null`); before `PersistGate`
 - Seeds the global permission catalog and the signed-in user's organization default roles idempotently (create-if-absent)
 - Decouples role availability from any single page — the seed runs on app boot, not when `/admin/roles` is first opened
 
@@ -271,9 +266,9 @@ All Firebase auth errors pass through `mapToAuthorizationServiceError()` which t
 
 ## Rules
 
-- Never read auth state from `localStorage` directly — use Redux selectors
+- Never read auth state from `localStorage` directly — use Redux selectors. `readSignInHint()` is a guess for loading, never a permission
 - Always check `authInitialized` before `isAuthenticated` in guards
 - Never import Firebase SDK in components — use the service layer
 - Never store raw Firebase `User` objects in Redux — map to the app `User` type
-- The `AuthStateBootstrap` listener is the SINGLE source of truth for auth state
+- The listener of `startSession` is the SINGLE source of truth for auth state
 - Permission/role reads are TanStack Query server state — never mirror them into Redux

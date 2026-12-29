@@ -138,7 +138,8 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 - The UI is not the security boundary, `firestore.rules` is. A new collection or write path needs rules, a test in
   `scripts/rules-tests/`, and any composite index. The app must never offer an action the rules refuse.
 - Keep the guard order in `routes.tsx`: `AuthorizationGuard` → `OrganizationLockGuard` → `OnboardingGuard`/`DashboardGuard` →
-  `PermissionGuard`. Guards check `authInitialized` before `isAuthenticated`. State that decides a redirect must be persisted.
+  `PermissionGuard`. Guards check `authInitialized` before `isAuthenticated`. State that decides a redirect must be persisted,
+  except the login: Firebase alone decides it, and the saved hint (`readSignInHint()`) only chooses what to load.
 - An organization is locked after its free trial and while paused (`useOrganizationLock()`, `isOrgOpen()` in the rules). Every
   new write rule for a team needs `can()` or `isOrgOpen()`, and a line in `organization-lock-rules.test.mjs`.
 

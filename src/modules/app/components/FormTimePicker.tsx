@@ -1,8 +1,8 @@
 import {useState} from 'react';
 import dayjs from 'dayjs';
 import type {SvgIconComponent} from '@mui/icons-material';
-import {TimePicker} from '@mui/x-date-pickers/TimePicker';
 
+import {TimePicker} from '@modules/app/components/Pickers';
 import {formPickerSlotProps} from '@modules/app/components/formPickerSlotProps';
 import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
 

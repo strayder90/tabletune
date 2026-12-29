@@ -3,10 +3,10 @@ import {Box, Button, IconButton, Stack, Tooltip} from '@mui/material';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import ChevronLeft from '@mui/icons-material/ChevronLeft';
 import ChevronRight from '@mui/icons-material/ChevronRight';
-import {DatePicker} from '@mui/x-date-pickers/DatePicker';
 import dayjs from 'dayjs';
 import {Link} from 'react-router-dom';
 
+import {DatePicker} from '@modules/app/components/Pickers';
 import {shiftScheduleDate} from '@modules/reservations/schedule/utils/scheduleLayout';
 import {compactPickerSlotProps} from '@utils/mui/compactPickerSlotProps';
 

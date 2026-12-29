@@ -177,9 +177,19 @@ describe('permissions service', () => {
             {id: 'staff.create', name: 'Create Staff', description: 'Create staff.', groupId: 'staff', groupLabel: 'Staff', type: 'crud'},
         ];
 
+        beforeEach(() => {
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: []});
+        });
+
         function permissionSnapshot(exists: boolean): {exists: () => boolean; data: () => unknown} {
             return {exists: () => exists, data: () => ({})};
         }
+
+        test('does not seed when the catalog cannot be read', async () => {
+            firestoreModuleMocks.getDocsMock.mockRejectedValue(new Error('offline'));
+            await expect(ensurePermissions(catalog)).rejects.toThrow(FirestoreServiceError);
+            expect(firestoreModuleMocks.setDocMock).not.toHaveBeenCalled();
+        });
 
         test('creates missing permissions and skips existing without overwriting', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
@@ -221,9 +231,12 @@ describe('permissions service', () => {
 
         test('creates nothing when all permission docs exist', async () => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
-            firestoreModuleMocks.getDocMock.mockResolvedValue(permissionSnapshot(true));
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: catalog.map(({id}) => ({id}))});
 
             const result = await ensurePermissions(catalog);
+
+            expect(firestoreModuleMocks.getDocsMock).toHaveBeenCalledTimes(1);
+            expect(firestoreModuleMocks.getDocMock).not.toHaveBeenCalled();
 
             expect(result).toEqual({created: 0});
             expect(firestoreModuleMocks.setDocMock).not.toHaveBeenCalled();

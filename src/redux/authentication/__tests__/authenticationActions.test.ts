@@ -62,7 +62,7 @@ describe('authenticationActions', () => {
             const store = createTestStore();
             authServiceMocks.mapFirebaseUserToAuthUser.mockReturnValue(mappedUser);
             authServiceMocks.subscribeToAuthState.mockImplementation(
-                async (callback: (user: unknown) => void) => {
+                (callback: (user: unknown) => void) => {
                     callback(firebaseUser);
 
                     return vi.fn();
@@ -85,7 +85,7 @@ describe('authenticationActions', () => {
             const store = createTestStore();
             store.dispatch(login(mappedUser));
             authServiceMocks.subscribeToAuthState.mockImplementation(
-                async (callback: (user: unknown) => void) => {
+                (callback: (user: unknown) => void) => {
                     callback(null);
 
                     return vi.fn();
@@ -104,7 +104,7 @@ describe('authenticationActions', () => {
 
         test('does not subscribe again while a listener is already active', async () => {
             const store = createTestStore();
-            authServiceMocks.subscribeToAuthState.mockResolvedValue(vi.fn());
+            authServiceMocks.subscribeToAuthState.mockReturnValue(vi.fn());
 
             await store.dispatch(initializeAuthState());
             await store.dispatch(initializeAuthState());
@@ -115,7 +115,7 @@ describe('authenticationActions', () => {
         test('teardown unsubscribes and allows a fresh subscription', async () => {
             const store = createTestStore();
             const unsubscribe = vi.fn();
-            authServiceMocks.subscribeToAuthState.mockResolvedValue(unsubscribe);
+            authServiceMocks.subscribeToAuthState.mockReturnValue(unsubscribe);
 
             await store.dispatch(initializeAuthState());
             expect(authServiceMocks.subscribeToAuthState).toHaveBeenCalledTimes(1);
@@ -123,7 +123,7 @@ describe('authenticationActions', () => {
             teardownAuthStateListener();
             expect(unsubscribe).toHaveBeenCalledOnce();
 
-            authServiceMocks.subscribeToAuthState.mockResolvedValue(vi.fn());
+            authServiceMocks.subscribeToAuthState.mockReturnValue(vi.fn());
             await store.dispatch(initializeAuthState());
             expect(authServiceMocks.subscribeToAuthState).toHaveBeenCalledTimes(2);
         });

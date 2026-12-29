@@ -15,6 +15,7 @@ const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockUseOnboardingGate = vi.hoisted(() => vi.fn());
 const mockUseUser = vi.hoisted(() => vi.fn());
 const mockDispatch = vi.hoisted(() => vi.fn());
+const lastVisit = vi.hoisted(() => ({wasSignedIn: false}));
 
 vi.mock('react-router-dom', async (importOriginal) => ({
     ...(await importOriginal<object>()),
@@ -22,6 +23,10 @@ vi.mock('react-router-dom', async (importOriginal) => ({
 }));
 
 const mockNavigate = vi.fn();
+
+vi.mock('@redux/authentication/signInHint', () => ({
+    get wasSignedIn() { return lastVisit.wasSignedIn; },
+}));
 
 vi.mock('@redux/hooks', () => ({
     useAppSelector: mockUseAppSelector,
@@ -279,6 +284,29 @@ describe('AuthorizationPage', () => {
         renderPage();
 
         expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    test('somebody who was signed in does not see the form while Firebase checks, and a guest does not wait for it', () => {
+        mockSelectors({isAuthenticated: false, authInitialized: false});
+        lastVisit.wasSignedIn = true;
+        const {unmount} = renderPage();
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: /log in/i})).not.toBeInTheDocument();
+        unmount();
+
+        lastVisit.wasSignedIn = false;
+        renderPage();
+        expect(screen.getByRole('button', {name: /log in/i})).toBeInTheDocument();
+    });
+
+    test('the form comes back once Firebase says that the login has ended', () => {
+        mockSelectors({isAuthenticated: false, authInitialized: true});
+        lastVisit.wasSignedIn = true;
+        renderPage();
+        lastVisit.wasSignedIn = false;
+
+        expect(screen.getByRole('button', {name: /log in/i})).toBeInTheDocument();
     });
 
     test('form submission with empty fields does not call submitLogin', () => {

@@ -51,14 +51,12 @@ Build order is deliberate — implement in this order unless explicitly told oth
 
 ```
 StrictMode → Redux Provider → QueryProvider → ThemeProvider → BrowserRouter
-  ├─ AuthStateBootstrap  (sibling, renders null)
   ├─ RoleSeedBootstrap   (sibling, renders null)
   └─ PersistGate → LocalizationProvider (AdapterDayjs) → App
 ```
 
-`App` renders `TabletuneRouter` + `AppUpdateNotification` + `GlobalErrorModal`. Both bootstraps sit **before
-PersistGate** so the Firebase auth listener and the idempotent per-org role seed initialize before rehydration/app
-render — this prevents a flash-of-redirect and ensures roles exist when the first permission gate resolves.
+`App` renders `TabletuneRouter` + `AppUpdateNotification` + `GlobalErrorModal`. The Firebase auth
+listener starts before React, in `src/session.ts`; guards wait for its answer. The idempotent per-org role seed sits before PersistGate.
 `QueryProvider` is inside Redux so queries can read auth state; ReactQueryDevtools mount only in `DEV` **and** on
 desktop viewports. See [Architecture Overview → Provider Hierarchy](architecture/overview.md#provider-hierarchy) and
 [Authentication Flow](stack/auth-flow.md).

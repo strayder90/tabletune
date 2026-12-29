@@ -36,3 +36,40 @@ test('the start needs nothing from Google, and the home screen icon leads a sign
     expect(requests.filter((url) => url.includes('LoginForm'))).toEqual([]);
     expect(requests.filter((url) => /fonts\.(googleapis|gstatic)\.com/.test(url))).toEqual([]);
 });
+
+test('on a phone the heading is there before the app, but only where somebody was signed in, and the app draws the same one', async ({page, restaurant}) => {
+    const code = /\.(js|tsx)(\?|$)/;
+    const early = page.locator('#start-heading');
+
+    await page.setViewportSize({width: 390, height: 844});
+    // The code of the app never arrives, as on a very slow connection.
+    await page.route(code, () => undefined);
+    await page.goto('/venues', {waitUntil: 'commit'});
+    await expect(page.getByRole('progressbar', {name: 'Loading'})).toBeInViewport();
+    await expect(early).toHaveCount(0);
+
+    await page.unroute(code);
+    await page.setViewportSize({width: 1280, height: 800});
+    await signIn(page, restaurant);
+    await page.setViewportSize({width: 390, height: 844});
+    await page.route(code, () => undefined);
+
+    const texts: Record<string, string[]> = {};
+
+    for (const path of ['/venues', '/dashboard']) {
+        await page.goto(path, {waitUntil: 'commit'});
+        await expect(early).toBeInViewport();
+        texts[path] = await early.locator('b, span').allTextContents();
+    }
+
+    // Now the code arrives, but Firebase does not answer yet.
+    await page.unroute(code);
+    await page.route(/accounts:lookup/, () => undefined);
+
+    for (const path of ['/venues', '/dashboard']) {
+        await page.goto(path, {waitUntil: 'commit'});
+        await expect(early).toHaveCount(0);
+
+        for (const text of texts[path] ?? []) await expect(page.getByText(text, {exact: true})).toBeInViewport();
+    }
+});

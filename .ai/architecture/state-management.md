@@ -23,12 +23,12 @@ configureStore({
 
 ```ts
 combineReducers({
-    authentication: persistReducer(authenticationPersistConfig, AuthenticationReducer),
+    authentication: AuthenticationReducer,
     venue: persistReducer(venuePersistConfig, VenueReducer),  // stores selectedVenueId, hasVenues, completedSteps
 });
 ```
 
-Both `authentication` (whitelist: user, isAuthenticated, authInitialized) and `venue` (whitelist: selectedVenueId, hasVenues, completedSteps) slices are persisted.
+Only `venue` is persisted (whitelist: selectedVenueId, hasVenues, completedSteps). Of the login the browser keeps just a hint (`authentication/signInHint.ts`).
 
 ## Slice: AuthenticationSlice
 
@@ -93,8 +93,8 @@ export function useAppSelector<TSelected>(
 ## Persistence
 
 - Engine: `redux-persist/es/storage` (localStorage)
-- Key: `authentication`
-- Whitelist: user, isAuthenticated, authInitialized
+- Key: `venue`
+- Whitelist: selectedVenueId, hasVenues, completedSteps
 - PersistGate in `main.tsx` blocks rendering `App` until state is rehydrated
 
 ## TanStack Query Integration

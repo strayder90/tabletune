@@ -3,15 +3,8 @@ import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as venueService from '@/services/venues';
 import {FirestoreServiceError} from '@/services/errors';
-import {eventFloorMapKeys, eventKeys, floorMapKeys, reservationKeys, tableKeys, userKeys} from '@/hooks/queryKeys';
+import {eventFloorMapKeys, eventKeys, floorMapKeys, reservationKeys, tableKeys, userKeys, venueKeys} from '@/hooks/queryKeys';
 import type {Venue, CreateVenueInput, UpdateVenueInput} from '@/types/firestore';
-
-const venueKeys = {
-    all: ['venues'] as const,
-    byOwner: (ownerId: string) => [...venueKeys.all, 'owner', ownerId] as const,
-    byIds: (venueIds: string[]) => [...venueKeys.all, 'ids', venueIds] as const,
-    detail: (venueId: string) => [...venueKeys.all, venueId] as const,
-};
 
 /**
  * Fetches a single venue by ID.

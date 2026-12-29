@@ -18,14 +18,14 @@ let unsubscribeAuthStateListener: (() => void) | null = null;
  */
 export const initializeAuthState = createAsyncThunk<void>(
     'authentication/initializeAuthState',
-    async (_, thunkApi) => {
+    (_, thunkApi) => {
         const dispatch: AppDispatch = thunkApi.dispatch as AppDispatch;
 
         if (unsubscribeAuthStateListener) {
             return;
         }
 
-        unsubscribeAuthStateListener = await subscribeToAuthState((firebaseUser) => {
+        unsubscribeAuthStateListener = subscribeToAuthState((firebaseUser) => {
             if (firebaseUser) {
                 dispatch(login(mapFirebaseUserToAuthUser(firebaseUser)));
             } else {
