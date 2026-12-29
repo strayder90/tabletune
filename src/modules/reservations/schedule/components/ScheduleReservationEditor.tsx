@@ -58,7 +58,8 @@ interface ScheduleReservationEditorProps {
     seatableEvent?: Event | null;
     seatableEventDate?: string;
     tables: ScheduleTable[];
-    guests: GuestProfile[];
+    /** Who the edited booking is for. */
+    guests?: GuestProfile[];
     operators: {id: string; label: string}[];
     onClose: () => void;
     onSaved?: (status: ReservationStatus) => void;
@@ -99,7 +100,7 @@ function ScheduleReservationEditor({
     const scheduleMode = bookingSource === 'schedule' && !floorMode && !reservation;
     const listMode = bookingSource === 'list' && !floorMode;
     const addToWaitList = !reservation && (scheduleMode || listMode);
-    const initialGuest = guests.find((guest) => guest.id === reservation?.guestId);
+    const initialGuest = guests?.find((guest) => guest.id === reservation?.guestId);
     const [useScheduled, setUseScheduled] = useState(false);
     const [scheduled, setScheduled] = useState<ScheduleReservation | null>(null);
     const [assignmentCommitted, setAssignmentCommitted] = useState(false);
@@ -301,7 +302,8 @@ function ScheduleReservationEditor({
         if (useScheduled && !scheduledSelectionValid) {
             throw new Error('Select an available scheduled reservation.');
         }
-        const contact = {firstName: firstName.trim(), lastName: lastName.trim(), phoneNumber: phoneNumber.trim(), email: email.trim()};
+        const guestName = {firstName: firstName.trim(), lastName: lastName.trim()};
+        const contact = {...guestName, phoneNumber: phoneNumber.trim(), email: email.trim()};
 
         if (!useScheduled && (!contact.firstName || !contact.lastName)) throw new Error('Enter the guest’s first and last name.');
 
@@ -324,7 +326,7 @@ function ScheduleReservationEditor({
                     ...(assigning ? {assignScheduled: {organizationId, venueId, eventId: eventBooking.eventId}} : {}),
                 });
             } else {
-                await whileSaving(() => update.mutateAsync({reservationId: booked.id, data: {...data, tag},
+                await whileSaving(() => update.mutateAsync({reservationId: booked.id, data: {...data, tag, ...(useScheduled ? {} : {guestName})},
                     ...(assigning ? {assignScheduled: {organizationId, venueId}} : {})}));
             }
 
@@ -338,7 +340,7 @@ function ScheduleReservationEditor({
 
             if (contactChanged || nameChanged) {
                 try {
-                    await updateGuest.mutateAsync({guestId: selectedGuest,
+                    await updateGuest.mutateAsync({guestId: selectedGuest, editedBookingId: booked.id,
                         data: useScheduled ? {phoneNumber: contact.phoneNumber, email: contact.email} : contact});
                 } catch {
                     throw new Error('Reservation saved, but guest details could not be updated. Please retry.');
@@ -346,7 +348,7 @@ function ScheduleReservationEditor({
             }
         } else {
             await create.mutateAsync({
-                ...data, ...(tag ? {tag} : {}), organizationId, venueId, guestId: selectedGuest, createdBy: userId,
+                ...data, ...(tag ? {tag} : {}), organizationId, venueId, guestId: selectedGuest, guestName, createdBy: userId,
                 bookingSource: floorMode ? 'floor' : bookingSource,
             });
         }

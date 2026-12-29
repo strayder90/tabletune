@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'vitest';
 
-import {buildGuestAnalytics} from '@modules/analytics/utils/analyticsGuestAggregations';
+import {buildGuestAnalytics, selectTopGuestBookings} from '@modules/analytics/utils/analyticsGuestAggregations';
 import {buildAnalyticsViewModel} from '@modules/analytics/utils/analyticsAggregations';
 import type {AnalyticsDateRange, AnalyticsSource} from '@modules/analytics/types';
 import type {AppUser, Event, GuestProfile, Reservation} from '@/types/firestore';
@@ -103,6 +103,19 @@ function source(overrides: Partial<AnalyticsSource> = {}): AnalyticsSource {
     };
 }
 
+describe('selectTopGuestBookings', () => {
+    test('keeps every booking of the fifteen guests who came most, and of nobody else', () => {
+        const reservations = Array.from({length: 40}, (_unused, guest) => Array.from({length: guest < 20 ? 1 : 2}, (_other, visit) =>
+            makeReservation({id: `r-${guest}-${visit}`, guestId: `g-${guest}`, guestName: {firstName: 'Guest', lastName: String(99 - guest)}}))).flat();
+
+        const kept = selectTopGuestBookings(reservations);
+
+        expect(kept).toHaveLength(30);
+        // Of those who came equally often, the names decide, as in the report.
+        expect(new Set(kept.map(({guestId}) => guestId))).toEqual(new Set(Array.from({length: 15}, (_unused, index) => `g-${39 - index}`)));
+    });
+});
+
 describe('buildGuestAnalytics', () => {
     test('given resolved and unresolved guests, when aggregated, then unknown guests are excluded from ranking but stay in the denominator', () => {
         // GIVEN two resolved reservations and one with a guest ID outside the org roster
@@ -120,9 +133,10 @@ describe('buildGuestAnalytics', () => {
         expect(result.topGuests).toEqual([
             {guestId: 'guest-1', label: 'Ada Lovelace', count: 2, share: 66.7},
         ]);
+        // THEN how often somebody came needs no name
         expect(result.guestFrequency).toEqual([
-            {key: 'repeat', label: 'Repeat', count: 1, share: 100},
-            {key: 'oneTime', label: 'One-time', count: 0, share: 0},
+            {key: 'repeat', label: 'Repeat', count: 1, share: 50},
+            {key: 'oneTime', label: 'One-time', count: 1, share: 50},
         ]);
     });
 
@@ -197,21 +211,6 @@ describe('buildGuestAnalytics', () => {
         // THEN label ascending wins first, with guest ID as the final tiebreak
         expect(result.topGuests.map((datum) => datum.guestId)).toEqual(['a-1', 'z-2', 'z-1']);
         expect(result.topGuests.map((datum) => datum.share)).toEqual([33.3, 33.3, 33.3]);
-    });
-
-    test('given an empty org roster and active reservations, when aggregated, then both guest series degrade without dividing by zero', () => {
-        // GIVEN reservations with guest IDs but no loaded profiles
-        const reservations = [
-            makeReservation({id: 'r-1', guestId: 'guest-1'}),
-            makeReservation({id: 'r-2', guestId: 'guest-2'}),
-        ];
-
-        // WHEN the guest analytics are built
-        const result = buildGuestAnalytics(reservations, []);
-
-        // THEN no guest is ranked or classified
-        expect(result.topGuests).toEqual([]);
-        expect(result.guestFrequency).toEqual([]);
     });
 
     test('given no reservations, when aggregated, then both series are empty', () => {
@@ -433,7 +432,7 @@ describe('buildGuestAnalytics via buildAnalyticsViewModel', () => {
         ]);
         expect(model.guestFrequency).toEqual([
             {key: 'repeat', label: 'Repeat', count: 0, share: 0},
-            {key: 'oneTime', label: 'One-time', count: 1, share: 100},
+            {key: 'oneTime', label: 'One-time', count: 2, share: 100},
         ]);
     });
 });

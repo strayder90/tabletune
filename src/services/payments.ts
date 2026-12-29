@@ -1,34 +1,38 @@
-import {arrayUnion, collection, doc, runTransaction, serverTimestamp, setDoc, Timestamp} from 'firebase/firestore';
+import {arrayUnion, doc, runTransaction, serverTimestamp, setDoc, Timestamp} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {mapToFirestoreServiceError} from '@/services/errors';
-import {readFormattedDocuments} from '@/services/formattedReads';
-import {mapWatch, watchFormattedDocuments} from '@/services/liveReads';
+import {readFormattedDocument} from '@/services/formattedReads';
+import {mapWatch, watchFormattedDocument} from '@/services/liveReads';
 import {withTimeLimit} from '@/services/timedReads';
+import type {Watch} from '@/services/liveReads';
 import type {CustomerPayments, Organization, Payment} from '@/types/firestore';
 import {timestampToDateString} from '@/utils/date-utils';
 
 const COLLECTION_NAME = 'payments' as const;
-const LIST_FAILED = 'Failed to get the payments';
+const READ_FAILED = 'Failed to get the payments';
 
-const allPayments = () => collection(db, COLLECTION_NAME);
+const paymentsDocRef = (organizationId: string) => doc(db, COLLECTION_NAME, organizationId);
 
-/** The shared reads turn only the dates of the document itself into text, not those inside its list. */
-function formatEntries(customers: CustomerPayments[]): CustomerPayments[] {
-    return customers.map((customer) => ({
-        ...customer,
-        entries: (customer.entries ?? []).map((entry) => ({
+/** The shared reads turn only the dates of the document itself into text, not those inside its list. Whoever never paid has no document. */
+function toPayments(organizationId: string, stored: CustomerPayments | null): CustomerPayments {
+    return {
+        id: organizationId, organizationName: '', ...stored,
+        entries: (stored?.entries ?? []).map((entry) => ({
             ...entry, paidAt: timestampToDateString(entry.paidAt) ?? '', paidUntil: timestampToDateString(entry.paidUntil) ?? '',
         })),
-    }));
+    };
 }
 
-/** One document for each customer who ever paid. Only for the admin of TableTune; the rules refuse anybody else. */
-export async function getPayments(): Promise<CustomerPayments[]> {
-    return formatEntries(await readFormattedDocuments<CustomerPayments>(allPayments, LIST_FAILED));
+/** What one customer ever paid. Only for the admin of TableTune; the rules refuse anybody else. */
+export async function getPayments(organizationId: string): Promise<CustomerPayments> {
+    return toPayments(organizationId, await readFormattedDocument<CustomerPayments>(() => paymentsDocRef(organizationId), READ_FAILED));
 }
 
-export const watchPayments = mapWatch(watchFormattedDocuments<CustomerPayments>(allPayments, LIST_FAILED), formatEntries);
+/** Follows what `getPayments` reads. */
+export function watchPayments(organizationId: string): Watch<CustomerPayments> {
+    return mapWatch(watchFormattedDocument<CustomerPayments>(() => paymentsDocRef(organizationId), READ_FAILED), (stored) => toPayments(organizationId, stored));
+}
 
 /**
  * Writes down a payment. When the answer got lost and the same payment is sent again, it is stored once: Firestore adds
@@ -41,7 +45,7 @@ export async function recordPayment({id, name}: Pick<Organization, 'id' | 'name'
 
     try {
         await withTimeLimit(setDoc(
-            doc(db, COLLECTION_NAME, id), {organizationName: name, entries: arrayUnion(entry), updatedAt: serverTimestamp()}, {merge: true}
+            paymentsDocRef(id), {organizationName: name, entries: arrayUnion(entry), updatedAt: serverTimestamp()}, {merge: true}
         ));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, 'Failed to save the payment');
@@ -50,7 +54,7 @@ export async function recordPayment({id, name}: Pick<Organization, 'id' | 'name'
 
 /** Takes back a payment that was written down by mistake. */
 export async function removePayment(organizationId: string, paymentId: string): Promise<void> {
-    const reference = doc(db, COLLECTION_NAME, organizationId);
+    const reference = paymentsDocRef(organizationId);
 
     try {
         await withTimeLimit(runTransaction(db, async (transaction) => {

@@ -19,9 +19,11 @@ vi.mock('@/hooks/support.hooks', () => ({
 }));
 vi.mock('@/hooks/administration.hooks', () => {
     const mutation = () => ({mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null});
+    const accounts = {owners: [], payments: [], paymentsFailed: false};
 
     return {
-        usePendingRequests: () => ({data: []}), useOrganizations: () => ({data: [makeOrganization('Retro')]}), usePayments: () => ({data: [], isError: false}), useOwners: () => ({data: []}),
+        usePendingRequests: () => ({data: []}), useOrganizations: () => ({data: [makeOrganization('Retro')]}), useOwners: () => ({data: []}),
+        useCustomerAccounts: () => accounts,
         useApproveRequest: mutation, useDeclineRequest: mutation, useChangeCustomer: mutation,
     };
 });

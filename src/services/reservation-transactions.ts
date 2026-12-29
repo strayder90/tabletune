@@ -1,14 +1,14 @@
 import {collection, doc, query, runTransaction, serverTimestamp, Timestamp, where} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {getDocs} from '@/services/timedReads';
+import {getDoc, getDocs} from '@/services/timedReads';
 import type {CreateReservationInput, CreateServiceReservationInput, Event, ScheduleReservation, UpdateReservationInput, UpdateServiceReservationInput, Venue} from '@/types/firestore';
 import {formatDocumentDates} from '@/utils/date-utils';
 import {
     ACTIVE_RESERVATION_STATUSES, bookingInterval, holdsSameTime, isTableTaken, keepsTable, requestedInterval, withoutUnclaimedTable,
     type TableBookingInterval,
 } from '@/services/reservation-availability';
-import {FirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, mapToFirestoreServiceError, isPermissionDeniedError} from '@/services/errors';
 import {getEventWindow, isGuestPresent} from '@/utils/operations';
 
 type Changes = UpdateReservationInput | UpdateServiceReservationInput;
@@ -75,14 +75,47 @@ export interface AssignScheduledScope {
     eventId?: string;
 }
 
+type WriteRequest = {create: CreateData} | {id: string; changes: Changes; assignScheduled?: AssignScheduledScope;
+    assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}} | {id: string; free: true} | {id: string; remove: true};
+
+/** How often a table is looked at again when others keep booking it at the same moment. */
+const MAX_ATTEMPTS = 5;
+
+/** Whether somebody else wrote to one of these tables since. A table that cannot be read counts as unchanged. */
+async function hasChangedSince(revisions: ReadonlyMap<string, number>): Promise<boolean> {
+    try {
+        const locks = await Promise.all([...revisions.keys()].map((tableId) => getDoc(doc(db, 'reservationTableLocks', tableId))));
+
+        return locks.some((lock) => (lock.data()?.revision ?? 0) !== revisions.get(lock.id));
+    } catch {
+        return false;
+    }
+}
+
 /**
  * All table assignments share a lock document. Transactions serialize concurrent
  * changes to the same table, including changes made by the event workflow.
+ *
+ * When two people take one table at the same moment, the rules refuse the second write, because it counts on from a lock
+ * that is no longer the latest. That says nothing about their permissions: a second look finds the booking of the other
+ * one, or that the table is still free at this time.
  */
-export async function writeReservationAtomically(
-    request: {create: CreateData} | {id: string; changes: Changes; assignScheduled?: AssignScheduledScope;
-        assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}} | {id: string; free: true} | {id: string; remove: true}
-): Promise<string> {
+export async function writeReservationAtomically(request: WriteRequest): Promise<string> {
+    for (let attempt = 1; ; attempt += 1) {
+        const revisions = new Map<string, number>();
+
+        try {
+            return await writeOnce(request, revisions);
+        } catch (error: unknown) {
+            const isRefused = isPermissionDeniedError(error) || isPermissionDeniedError(mapToFirestoreServiceError(error, ''));
+
+            if (!isRefused || attempt === MAX_ATTEMPTS || !await hasChangedSince(revisions)) throw error;
+        }
+    }
+}
+
+/** `revisions` takes down which version of each table this attempt counted on. */
+async function writeOnce(request: WriteRequest, revisions: Map<string, number>): Promise<string> {
     const ref = 'create' in request ? doc(collection(db, 'reservations')) : doc(db, 'reservations', request.id);
 
     return runTransaction(db, async (transaction) => {
@@ -265,8 +298,11 @@ export async function writeReservationAtomically(
             }
         }
 
+        revisions.clear();
+
         // All transaction reads precede writes.
         for (const [tableId, lock] of locks) {
+            revisions.set(tableId, lock.revision);
             transaction.set(doc(db, 'reservationTableLocks', tableId), {...lock, revision: lock.revision + 1, lastReservationId: ref.id});
         }
 

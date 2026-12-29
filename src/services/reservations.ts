@@ -15,8 +15,10 @@ import {getDocs} from '@/services/timedReads';
 import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
 import {writeReservationAtomically} from '@/services/reservation-transactions';
 import type {AssignScheduledScope} from '@/services/reservation-transactions';
-import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
+import {ACTIVE_RESERVATION_STATUSES, withoutUnclaimedTable} from '@/services/reservation-availability';
+import {addLocalDays} from '@/utils/venue-time';
 import type {
+    GuestName,
     Reservation,
     CreateReservationInput,
     UpdateReservationInput,
@@ -186,6 +188,28 @@ export async function getReservationsByGuest(guestId: string, organizationId: st
         ),
         `Failed to get reservations for guest ${guestId}`
     );
+}
+
+/**
+ * Writes a new name on the other bookings of a guest, from the evening before on; older ones keep the name they had.
+ * A booking that cannot be changed stays as it is: the profile holds the name that counts. So does one whose guests are
+ * late and lost their table, because any write would also store that.
+ *
+ * One after the other, because bookings of one table share a lock and would push each other out.
+ */
+export async function renameGuestOnBookings(guestId: string, organizationId: string, guestName: GuestName, exceptId?: string): Promise<void> {
+    const since = addLocalDays(new Date().toISOString().slice(0, 10), -1);
+    const bookings: ScheduleReservation[] = await getReservationsByGuest(guestId, organizationId);
+
+    const outdated = bookings.filter((item) => item.id !== exceptId && (item.bookingType === 'service' ? item.serviceDate : item.date) >= since &&
+        (item.guestName?.firstName !== guestName.firstName || item.guestName?.lastName !== guestName.lastName) &&
+        withoutUnclaimedTable(item, Date.now()) === item);
+
+    for (const {id} of outdated) {
+        try {
+            await writeReservationAtomically({id, changes: {guestName}});
+        } catch { /* The others still get the name. */ }
+    }
 }
 
 /** Composite indexes are unavailable until the Firestore deployment finishes. */

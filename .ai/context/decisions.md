@@ -366,7 +366,7 @@ createEventWithSnapshot() no longer batch-updates table documents.
 
 **Decision**: Reservations, tables, floor maps and events use Firestore listeners (`onSnapshot`), fed into the TanStack Query cache by `useLiveQuery`. Pages keep using the same hooks. This extends ADR-006 and replaces polling completely.
 
-- The first answer still comes from a plain read, which has a time limit, a Retry and a way around a missing index.
+- The first answer comes from the listener (since 2026-12-29). A plain read, which has a time limit, a Retry and a way around a missing index, steps in when listening is refused or silent for 5 seconds.
 - A listener stays open for a minute after the last page that needs it, so going back and forth reads nothing again.
 - A refused listener falls back to the plain read and tries again every 30 seconds.
 - The own organization is live too, so that a plan or a pause reaches the whole team at once (since 2026-12-27).

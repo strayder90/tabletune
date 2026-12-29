@@ -14,6 +14,7 @@ import type {DocumentReference} from 'firebase/firestore';
 import {db} from '@/firebase/firebase';
 import {readFirstFormattedDocument, readFormattedDocument, readFormattedDocuments, splitForInFilter} from '@/services/formattedReads';
 import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
+import {renameGuestOnBookings} from '@/services/reservations';
 import type {
     GuestProfile,
     CreateGuestProfileInput,
@@ -40,17 +41,6 @@ export async function getGuest(guestId: string): Promise<GuestProfile | null> {
     return readFormattedDocument<GuestProfile>(() => guestDocRef(guestId), `Failed to get guest ${guestId}`);
 }
 
-/**
- * Retrieves all guest profiles belonging to the given organization.
- *
- * Returns an empty array when no guests are found.
- */
-export async function getGuestsByOrganization(orgId: string): Promise<GuestProfile[]> {
-    return readFormattedDocuments<GuestProfile>(() => query(
-            collection(db, COLLECTION_NAME),
-            where('organizationId', '==', orgId)
-        ), `Failed to get guests for organization ${orgId}`);
-}
 
 /** The given guests of the organization, in no particular order. Ids without a profile are left out. */
 export async function getGuestsByIds(orgId: string, guestIds: readonly string[]): Promise<GuestProfile[]> {
@@ -170,8 +160,11 @@ export async function findOrCreateGuest(data: CreateGuestProfileInput): Promise<
  *
  * Only the fields provided in `data` are updated. The `updatedAt` field is
  * automatically set to the current server timestamp.
+ *
+ * A new name also goes on the bookings of the guest. Nobody waits for that, and `editedBookingId` is left out: the
+ * form saves that one itself, and two writes to one booking at the same time slow each other down.
  */
-export async function updateGuest(guestId: string, data: UpdateGuestProfileInput): Promise<void> {
+export async function updateGuest(guestId: string, data: UpdateGuestProfileInput, editedBookingId?: string): Promise<void> {
     try {
         const {phoneNumber, ...guestUpdates} = data;
 
@@ -183,6 +176,20 @@ export async function updateGuest(guestId: string, data: UpdateGuestProfileInput
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to update guest ${guestId}`);
     }
+
+    if (data.firstName !== undefined || data.lastName !== undefined) void copyNameToBookings(guestId, editedBookingId);
+}
+
+async function copyNameToBookings(guestId: string, editedBookingId?: string): Promise<void> {
+    try {
+        const guest = await getGuest(guestId);
+
+        if (guest) {
+            const {firstName, lastName, organizationId} = guest;
+
+            await renameGuestOnBookings(guestId, organizationId, {firstName, lastName}, editedBookingId);
+        }
+    } catch { /* The guest itself is saved. The bookings show the name they had. */ }
 }
 
 /**

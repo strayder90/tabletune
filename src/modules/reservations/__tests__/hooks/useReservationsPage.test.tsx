@@ -16,6 +16,7 @@ import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPa
 const mockUseActiveVenue = vi.fn();
 const mockUseEventsByVenue = vi.fn();
 const mockUseBookingGuests = vi.fn();
+const mockUseGuestProfiles = vi.fn();
 const mockUseReservationsByEvent = vi.fn();
 const mockUseServiceReservations = vi.fn();
 const mockUseTablesByVenue = vi.fn();
@@ -52,6 +53,7 @@ vi.mock('@/hooks/events.hooks', () => ({
 
 vi.mock('@/hooks/guests.hooks', () => ({
     useBookingGuests: (...args: unknown[]) => mockUseBookingGuests(...args),
+    useGuestProfiles: (...args: unknown[]) => mockUseGuestProfiles(...args),
 }));
 
 vi.mock('@/hooks/reservations.hooks', () => ({
@@ -181,6 +183,8 @@ function setupDefaultMocks() {
     });
     mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
     mockUseBookingGuests.mockReturnValue(queryResult({data: []}));
+    // Read only with an organization, like the real hook.
+    mockUseGuestProfiles.mockImplementation((orgId: string | null) => orgId ? mockUseBookingGuests() : queryResult({data: undefined}));
     mockUseUsersByOrganization.mockReturnValue(queryResult({data: []}));
     mockUseUser.mockReturnValue(queryResult({data: null}));
     mockUseTablesByVenue.mockReturnValue(queryResult({data: []}));
@@ -539,6 +543,24 @@ describe('useReservationsPage', () => {
         expect(result.current.allDisplayData[0]?.guestName).toBe('Ada Lovelace');
         expect(result.current.allDisplayData[0]?.tableLabel).toBe('T1');
         expect(result.current.allDisplayData[0]?.creatorName).toBe('Grace Hopper');
+    });
+
+    test('reads the profiles only when somebody looks for a phone number, and finds the guest by it', () => {
+        mockUseServiceReservations.mockReturnValue(queryResult({data: [
+            {...mockReservation, id: 'r-1', guestId: 'g-1'}, {...mockReservation, id: 'r-2', guestId: 'g-2'},
+        ]}));
+        mockUseGuestProfiles.mockImplementation((orgId: string | null) =>
+            queryResult({data: orgId ? [{id: 'g-1', phoneNumber: '+43 664 123'}, {id: 'g-2', phoneNumber: null}] : undefined}));
+        const {result} = renderHook(() => useReservationsPage(), {wrapper});
+
+        for (const query of ['', 'Ada', 'T12', '12']) {
+            act(() => { result.current.setSearchQuery(query); });
+            expect(mockUseGuestProfiles).toHaveBeenLastCalledWith(null, expect.anything());
+        }
+        act(() => { result.current.setSearchQuery('664 12'); });
+
+        expect(mockUseGuestProfiles).toHaveBeenLastCalledWith('org-1', expect.anything());
+        expect(result.current.searchedData.map(({id}) => id)).toEqual(['r-1']);
     });
 
     test('displays the venue owner when credited outside the organization roster', () => {

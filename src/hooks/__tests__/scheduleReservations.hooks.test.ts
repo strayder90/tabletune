@@ -13,11 +13,18 @@ const mocks = vi.hoisted(() => ({
     visibility: {hidesDrafts: false}, events: {data: undefined as {id: string}[] | undefined, isSuccess: false},
 }));
 
+/** Without a listener, so that these tests are about the plain reads. */
+const refusedWatch = vi.hoisted(() => (_onValue: unknown, onRefused: () => void) => {
+    onRefused();
+
+    return () => undefined;
+});
+
 vi.mock('@/services/reservations', () => ({
     getReservationsByEvent: mocks.byEvent, getServiceReservations: mocks.service,
     getScheduleReservations: mocks.schedule, updateServiceReservation: mocks.update,
-    watchReservationsByEvent: () => () => () => undefined, watchServiceReservations: () => () => () => undefined,
-    watchScheduleReservations: () => () => () => undefined,
+    watchReservationsByEvent: () => refusedWatch, watchServiceReservations: () => refusedWatch,
+    watchScheduleReservations: () => refusedWatch,
 }));
 vi.mock('@/hooks/events.hooks', () => ({useEventsByVenue: () => mocks.events}));
 vi.mock('@/hooks/useEventVisibility', () => ({useEventVisibility: () => mocks.visibility}));

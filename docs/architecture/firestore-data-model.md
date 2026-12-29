@@ -430,6 +430,7 @@ field (ADR-011 — single field, not array).
     organizationId: string;// References organizations/{orgId}
     eventId: string;       // References events/{eventId} — single field (ADR-011)
     guestId: string;       // References guest_profiles/{guestId}
+    guestName?: {firstName: string; lastName: string}; // Copy for lists; missing on bookings from before 29 December 2026
     tableId: string | null;// References tables/{tableId} — set at creation/assignment; null for waiting-list reservations
     guestsCount: number;   // Number of guests
     deposit: number;       // Deposit amount
@@ -446,8 +447,8 @@ field (ADR-011 — single field, not array).
 }
 ```
 
-The reservation schema is unchanged: the optional email lives only on the linked `guestProfiles` document. No `email`
-key is written to a reservation during create, wait-list create, or edit.
+Phone number, email and tags live only on the linked `guestProfiles` document; a reservation carries nothing of the guest but the
+name. The rules accept `guestName` only with exactly these two texts, up to 200 characters each.
 
 **Status transitions:**
 

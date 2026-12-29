@@ -113,7 +113,7 @@ function EventFloorPage(): React.JSX.Element {
     // Guests/users queries are intentionally excluded from the page isLoading
     // gate — the canvas renders immediately and display degrades to
     // "Unknown"/"—" while these load.
-    const {data: guests = []} = useBookingGuests(organizationId, [...reservations, ...dayToDayHolds]);
+    const {data: guests = []} = useBookingGuests(organizationId, reservations, dayToDayHolds);
     const {data: users = []} = useUsersByOrganization(organizationId);
     const checkInMutation = useUpdateReservation();
     const freeMutation = useFreeTable();

@@ -15,9 +15,16 @@ import {
     useDeleteTable,
 } from '../tables.hooks';
 
+/** Without a listener, so that these tests are about the plain reads. */
+const refusedWatch = vi.hoisted(() => (_onValue: unknown, onRefused: () => void) => {
+    onRefused();
+
+    return () => undefined;
+});
+
 vi.mock('@/services/tables', () => ({
-    watchTablesByVenue: () => () => () => undefined,
-    watchTablesByFloorMap: () => () => () => undefined,
+    watchTablesByVenue: () => refusedWatch,
+    watchTablesByFloorMap: () => refusedWatch,
     getTable: vi.fn(),
     getTablesByVenue: vi.fn(),
     getTablesByFloorMap: vi.fn(),

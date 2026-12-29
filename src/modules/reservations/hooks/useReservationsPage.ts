@@ -8,7 +8,7 @@ import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useOperationsTab} from '@/hooks/useOperationsTab';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {getEventPhase} from '@/utils/operations';
-import {useBookingGuests} from '@/hooks/guests.hooks';
+import {useBookingGuests, useGuestProfiles} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useServiceReservations} from '@/hooks/reservations.hooks';
 import {useVenue} from '@/hooks/venues.hooks';
 import {getCurrentWorkDate, resolveVenueTimeZone} from '@/utils/venue-time';
@@ -17,9 +17,12 @@ import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {setReservationTab, type OperationsTab} from '@redux/reservations/ReservationsSlice';
 import {selectReservationTab} from '@redux/reservations/reservationsSelectors';
-import type {GuestProfile} from '@/types/firestore';
+import type {BookingGuest} from '@/types/firestore';
 import type {TabType, ReservationDisplayData, StatsData} from '@modules/reservations/types';
 import {buildReservationDisplayData} from '@modules/reservations/types';
+
+/** Three digits or more, written the way people write phone numbers. */
+const PHONE_SEARCH = /^\+?(?:[\s()/.-]*\d){3,}[\s()/.-]*$/;
 
 export function useReservationsPage() {
     const navigate = useNavigate();
@@ -185,17 +188,7 @@ export function useReservationsPage() {
         : refetchEventReservations;
 
     // Build guest lookup map
-    const guestLookup = useMemo<Map<string, GuestProfile>>(() => {
-        const map = new Map<string, GuestProfile>();
-
-        if (guests) {
-            for (const g of guests) {
-                map.set(g.id, g);
-            }
-        }
-
-        return map;
-    }, [guests]);
+    const guestLookup = useMemo(() => new Map<string, BookingGuest>((guests ?? []).map((guest) => [guest.id, guest])), [guests]);
 
     // Users for creator name lookup
     const {data: users} = useUsersByOrganization(orgId);
@@ -244,6 +237,10 @@ export function useReservationsPage() {
     // Search state
     const [searchQuery, setSearchQuery] = useState('');
     const [selectedReservationId, setSelectedReservationId] = useState<string | null>(null);
+    // Phone numbers stand on the profiles only, so those are read once somebody looks for a number.
+    const isPhoneSearch = PHONE_SEARCH.test(searchQuery.trim());
+    const {data: profiles, isLoading: isLoadingPhones} = useGuestProfiles(isPhoneSearch ? orgId : null,
+        isGeneralMode ? serviceReservations : eventReservations);
 
     // Build display data
     const allDisplayData = useMemo<ReservationDisplayData[]>(() => {
@@ -274,15 +271,16 @@ export function useReservationsPage() {
     const searchedData = useMemo<ReservationDisplayData[]>(() => {
         if (!searchQuery.trim()) return tabFiltered;
         const q = searchQuery.toLowerCase();
+        const called = new Set(isPhoneSearch ? profiles?.filter(({phoneNumber}) => phoneNumber?.includes(q)).map(({id}) => id) : []);
 
         return allDisplayData.filter(
             (r) =>
                 r.guestName.toLowerCase().includes(q) ||
-                r.guestPhone.includes(q) ||
+                called.has(r.guestId) ||
                 r.id.toLowerCase().includes(q) ||
                 r.tableLabel.toLowerCase().includes(q)
         );
-    }, [allDisplayData, tabFiltered, searchQuery]);
+    }, [allDisplayData, tabFiltered, searchQuery, isPhoneSearch, profiles]);
 
     // Stats
     const stats = useMemo<StatsData>(() => {
@@ -364,8 +362,8 @@ export function useReservationsPage() {
         // Reservations
         reservations,
         serviceReservations,
-        /** Another day is loading while the page itself stays. */
-        isListLoading,
+        /** Another day or the phone numbers for a search are loading while the page itself stays. */
+        isListLoading: isListLoading || (isLoadingPhones && !searchedData.length),
         searchedData,
         allDisplayData,
         stats,

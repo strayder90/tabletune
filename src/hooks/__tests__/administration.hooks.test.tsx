@@ -2,14 +2,15 @@ import {act, renderHook, waitFor} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {createTestContext, createWrapper} from '@/hooks/__tests__/testUtils';
-import {useApproveRequest, useChangeCustomer, useOwners, usePayments} from '@/hooks/administration.hooks';
+import {useApproveRequest, useChangeCustomer, useCustomerAccounts, useOwners} from '@/hooks/administration.hooks';
 import type {CustomerChange} from '@/hooks/administration.hooks';
+import {FirestoreServiceError} from '@/services/errors';
 import {makeOrganization, makeOwner, makePayment, makeRequest} from '@modules/administration/__tests__/fixtures';
 
 const services = vi.hoisted(() => ({
     activatePlan: vi.fn(), declinePlan: vi.fn(), extendTrial: vi.fn(), pauseOrganization: vi.fn(), resumeOrganization: vi.fn(),
     sendPasswordEmail: vi.fn(), approveRequest: vi.fn(), getOwners: vi.fn(), deleteOrganization: vi.fn(), recordPayment: vi.fn(), removePayment: vi.fn(),
-    getPayments: vi.fn(),
+    getPayments: vi.fn(), getUser: vi.fn(),
 }));
 
 vi.mock('@/services/organizations', () => ({...services, getOrganizations: vi.fn(), watchOrganizations: vi.fn()}));
@@ -17,9 +18,14 @@ vi.mock('@/services/identityToolkit', () => ({sendPasswordEmail: services.sendPa
 vi.mock('@/services/registrationRequests', () => ({
     approveRequest: services.approveRequest, declineRequest: vi.fn(), getPendingRequests: vi.fn(), watchPendingRequests: vi.fn(),
 }));
-vi.mock('@/services/users', () => ({getOwners: services.getOwners}));
+vi.mock('@/services/users', () => ({getOwners: services.getOwners, getUser: services.getUser}));
 vi.mock('@/services/payments', () => ({
-    getPayments: services.getPayments, recordPayment: services.recordPayment, removePayment: services.removePayment, watchPayments: () => () => undefined,
+    getPayments: services.getPayments, recordPayment: services.recordPayment, removePayment: services.removePayment,
+    watchPayments: () => (_onValue: unknown, onRefused: () => void) => {
+        onRefused();
+
+        return () => undefined;
+    },
 }));
 
 const retro = makeOrganization('Retro');
@@ -55,7 +61,7 @@ test('an approved customer appears together with the owner', async () => {
     services.approveRequest.mockResolvedValue({emailSent: true});
     services.getOwners.mockResolvedValueOnce([]).mockResolvedValue([makeOwner('Retro', 'Mila')]);
     const {Wrapper} = createTestContext();
-    const {result} = renderHook(() => ({owners: useOwners(), approve: useApproveRequest()}), {wrapper: Wrapper});
+    const {result} = renderHook(() => ({owners: useOwners(true), approve: useApproveRequest()}), {wrapper: Wrapper});
 
     await waitFor(() => expect(result.current.owners.data).toEqual([]));
     await act(() => result.current.approve.mutateAsync({
@@ -65,12 +71,27 @@ test('an approved customer appears together with the owner', async () => {
     await waitFor(() => expect(result.current.owners.data).toMatchObject([{firstName: 'Mila'}]));
 });
 
-test('a payment shows as soon as it is saved, also while the live connection is silent', async () => {
-    services.getPayments.mockResolvedValueOnce([]).mockResolvedValue([{id: 'Retro', organizationName: 'Retro', entries: [payment]}]);
-    const {result} = renderHook(() => ({payments: usePayments(), change: useChangeCustomer()}), {wrapper: createWrapper()});
+test('a payment shows as soon as it is saved, also without a live connection', async () => {
+    const paid = (entries: (typeof payment)[]) => ({id: 'Retro', organizationName: 'Retro', entries});
+    services.getUser.mockResolvedValue(makeOwner('Retro', 'Mila'));
+    services.getPayments.mockResolvedValueOnce(paid([])).mockResolvedValue(paid([payment]));
+    const customers = [retro];
+    const {result} = renderHook(() => ({accounts: useCustomerAccounts(customers), change: useChangeCustomer()}), {wrapper: createWrapper()});
 
-    await waitFor(() => expect(result.current.payments.data).toEqual([]));
+    await waitFor(() => expect(result.current.accounts).toMatchObject({owners: [{firstName: 'Mila'}], payments: [{entries: []}], paymentsFailed: false}));
     await act(() => result.current.change.mutateAsync({organization: retro, change: {kind: 'recordPayment', payment}}));
 
-    await waitFor(() => expect(result.current.payments.data).toMatchObject([{entries: [{id: 'p1'}]}]));
+    await waitFor(() => expect(result.current.accounts.payments).toMatchObject([{entries: [{id: 'p1'}]}]));
+});
+
+test('reads the accounts of the given customers only, and keeps the owners when the payments are refused', async () => {
+    services.getUser.mockImplementation(async (id: string) => makeOwner(id, 'Owner of ' + id));
+    services.getPayments.mockRejectedValue(new FirestoreServiceError('permission-denied', 'No access.'));
+    const customers = [retro, makeOrganization('Skyline')];
+    const {result} = renderHook(() => useCustomerAccounts(customers), {wrapper: createWrapper()});
+
+    await waitFor(() => expect(result.current.paymentsFailed).toBe(true));
+    expect(result.current).toMatchObject({owners: [{id: 'Retro'}, {id: 'Skyline'}], payments: []});
+    expect(services.getUser).toHaveBeenCalledTimes(2);
+    expect(services.getOwners).not.toHaveBeenCalled();
 });

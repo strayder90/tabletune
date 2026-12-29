@@ -20,12 +20,12 @@ import {getGuestOverview} from '@modules/reservations/schedule/utils/guestOvervi
 import {formatScheduleTime} from '@modules/reservations/schedule/utils/scheduleLayout';
 import {TAG_COLORS} from '@modules/reservations/types';
 import {STATUS_DISABLED} from '@utils/mui/colorTokens';
-import type {GuestProfile, ScheduleReservation} from '@/types/firestore';
+import type {BookingGuest, ScheduleReservation} from '@/types/firestore';
 
 interface ScheduleGuestsDialogProps {
     dateLabel: string;
     reservations: ScheduleReservation[];
-    guests: GuestProfile[];
+    guests: BookingGuest[];
     timeZone: string;
     now: number;
     onClose: () => void;

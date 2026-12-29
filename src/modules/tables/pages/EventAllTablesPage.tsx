@@ -22,7 +22,7 @@ import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHe
 import ListPagination from '@modules/app/components/ListPagination';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
-import type {GuestProfile, Reservation, ScheduleReservation, ServiceReservation, Table} from '@/types/firestore';
+import type {Reservation, ScheduleReservation, ServiceReservation, Table} from '@/types/firestore';
 import {useEvent} from '@/hooks/events.hooks';
 import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
@@ -166,7 +166,7 @@ function EventAllTablesPage(): React.JSX.Element {
 
     // Resolve org ID for guest lookup
     const pageOrganizationId = event?.organizationId ?? '';
-    const {data: guests} = useBookingGuests(pageOrganizationId, [...reservations, ...dayToDayHolds]);
+    const {data: guests} = useBookingGuests(pageOrganizationId, reservations, dayToDayHolds);
     const guestLookup = useMemo(() => {
         const map = new Map<string, string>();
 
@@ -181,11 +181,8 @@ function EventAllTablesPage(): React.JSX.Element {
     }, [guests]);
 
     // ── Reservation detail modal lookups ──
-    // `buildReservationDisplayData` needs the guest PROFILE (phone/email/tags),
-    // not the display name the cards and the search box use above, so the two
-    // maps are kept side by side rather than reshaping the existing one.
     const detailGuestLookup = useMemo(
-        () => new Map<string, GuestProfile>((guests ?? []).map((guest) => [guest.id, guest])),
+        () => new Map((guests ?? []).map((guest) => [guest.id, guest])),
         [guests]
     );
 

@@ -1,3 +1,4 @@
+import {useMemo} from 'react';
 import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
@@ -5,6 +6,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {daysAgo, makeOrganization, makeOwner, makePayment, makeRequest} from '@modules/administration/__tests__/fixtures';
 import AdministrationPage from '@modules/administration/pages/AdministrationPage';
 import {ThemeProvider} from '@utils/mui';
+import type {AppUser, CustomerPayments, Organization} from '@/types/firestore';
 
 const mocks = vi.hoisted(() => {
     const mutation = () => ({mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null as Error | null});
@@ -16,7 +18,18 @@ vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'admin-1'})}));
 vi.mock('@modules/dashboard/hooks/useDrawer', () => ({useDrawer: () => ({toggleDrawer: vi.fn()})}));
 vi.mock('@/hooks/support.hooks', () => ({useNewSupportCounts: () => ({data: undefined})}));
 vi.mock('@/hooks/administration.hooks', () => ({
-    usePendingRequests: mocks.requests, useOrganizations: mocks.organizations, useOwners: mocks.owners, usePayments: mocks.payments,
+    usePendingRequests: mocks.requests, useOrganizations: mocks.organizations,
+    useOwners: (enabled: boolean) => enabled ? mocks.owners() : {data: undefined, isError: false},
+    useCustomerAccounts: (organizations: Organization[]) => {
+        const owners: AppUser[] | undefined = mocks.owners().data;
+        const {data: payments, isError}: {data?: CustomerPayments[]; isError: boolean} = mocks.payments();
+
+        return useMemo(() => ({
+            owners: (owners ?? []).filter(({id}) => organizations.some(({ownerId}) => ownerId === id)),
+            payments: payments ? organizations.map(({id}) => payments.find((item) => item.id === id) ?? {id, organizationName: id, entries: []}) : [],
+            paymentsFailed: isError,
+        }), [organizations, owners, payments, isError]);
+    },
     useOrganizationUsage: () => ({data: {venues: 1, users: 18, floorPlans: 3}}),
     useApproveRequest: () => mocks.approve, useDeclineRequest: () => mocks.decline, useChangeCustomer: () => mocks.change,
 }));
@@ -259,6 +272,22 @@ describe('AdministrationPage', () => {
         fireEvent.change(screen.getByPlaceholderText('Search for organizations or owners'), {target: {value: 'mila'}});
         expect(screen.getByText('Retro')).toBeInTheDocument();
         expect(screen.queryByText('Skyline')).not.toBeInTheDocument();
+    });
+
+    test('finds organizations while the owners are still loading, and does not call the search empty yet', () => {
+        const {rerender} = render(<ThemeProvider><MemoryRouter><AdministrationPage tab='customers' /></MemoryRouter></ThemeProvider>);
+        const searchFor = (value: string) => fireEvent.change(screen.getByPlaceholderText('Search for organizations or owners'), {target: {value}});
+
+        mocks.owners.mockReturnValue(loaded(undefined));
+        searchFor('sky');
+        expect(screen.getByText('Skyline')).toBeInTheDocument();
+        searchFor('mila');
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        expect(screen.queryByText('No customers found')).not.toBeInTheDocument();
+
+        mocks.owners.mockReturnValue(loaded([makeOwner('Retro', 'Mila')]));
+        rerender(<ThemeProvider><MemoryRouter><AdministrationPage tab='customers' /></MemoryRouter></ThemeProvider>);
+        expect(screen.getByText('Retro')).toBeInTheDocument();
     });
 
     test('closing an invalid extension clears the draft and its error before reopening', async () => {

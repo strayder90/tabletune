@@ -6,12 +6,19 @@ import {useNewSupportCounts, useSupportMessages} from '@/hooks/support.hooks';
 import {usePermissionDeniedNotification} from '@modules/app/hooks/usePermissionDeniedNotification';
 import {FirestoreServiceError} from '@/services/errors';
 
+/** Without a listener, so that these tests are about the plain reads. */
+const refusedWatch = vi.hoisted(() => (_onValue: unknown, onRefused: () => void) => {
+    onRefused();
+
+    return () => undefined;
+});
+
 vi.mock('@/services/supportMessages', () => ({
     getSupportMessages: () => Promise.reject(new FirestoreServiceError('permission-denied', 'no')),
     getLatestSupportMessageId: () => Promise.reject(new FirestoreServiceError('permission-denied', 'no')),
     countNewSupportMessages: vi.fn(),
-    watchSupportMessages: () => () => () => undefined,
-    watchLatestSupportMessageId: () => () => undefined,
+    watchSupportMessages: () => refusedWatch,
+    watchLatestSupportMessageId: refusedWatch,
 }));
 
 // The page of the admin also has requests and customers, which would be out of reach behind that window.

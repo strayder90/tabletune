@@ -350,6 +350,7 @@ function ReservationForm({
 
         setSubmitError(null);
 
+        const guestName = {firstName: values.firstName.trim(), lastName: values.lastName.trim()};
         const phoneNumber = values.phoneNumber.trim() || null;
         const email = values.email.trim();
 
@@ -359,12 +360,12 @@ function ReservationForm({
                 if (guestProfile) {
                     const guestUpdates: UpdateGuestProfileInput = {};
 
-                    if (values.firstName.trim() !== guestProfile.firstName) {
-                        guestUpdates.firstName = values.firstName.trim();
+                    if (guestName.firstName !== guestProfile.firstName) {
+                        guestUpdates.firstName = guestName.firstName;
                     }
 
-                    if (values.lastName.trim() !== guestProfile.lastName) {
-                        guestUpdates.lastName = values.lastName.trim();
+                    if (guestName.lastName !== guestProfile.lastName) {
+                        guestUpdates.lastName = guestName.lastName;
                     }
 
                     if (phoneNumber !== (guestProfile.phoneNumber ?? null)) {
@@ -379,6 +380,7 @@ function ReservationForm({
                         await updateGuest.mutateAsync({
                             guestId: existingReservation.guestId,
                             data: guestUpdates,
+                            editedBookingId: existingReservation.id,
                         });
 
                         if (hasLeft.current) return;
@@ -397,6 +399,7 @@ function ReservationForm({
                 // ended before: neither is waiting for a table any more.
                 if (!isWaitListMode && values.status === 'free' && !isTerminalOrigin && !isGuestPresent(existingReservation)) {
                     const extraUpdates: ExtraReservationUpdates = {
+                        guestName,
                         guestsCount: values.guestsCount,
                         notes: values.notes || '',
                         date: values.date,
@@ -419,6 +422,7 @@ function ReservationForm({
                     });
                 } else {
                     const updateData: Record<string, unknown> = {
+                        guestName,
                         guestsCount: values.guestsCount,
                         notes: values.notes || '',
                         date: values.date,
@@ -469,8 +473,7 @@ function ReservationForm({
 
                 const guestId = await findOrCreateGuest.mutateAsync({
                     organizationId,
-                    firstName: values.firstName.trim(),
-                    lastName: values.lastName.trim(),
+                    ...guestName,
                     phoneNumber,
                     email,
                 });
@@ -482,6 +485,7 @@ function ReservationForm({
                     venueId,
                     eventId: isWaitListMode && isEventSelectionEnabled ? values.eventId : eventId,
                     guestId,
+                    guestName,
                     ...(!isWaitListMode ? {tableId} : {}),
                     status: isWaitListMode ? 'waiting' as ReservationStatus : LIFECYCLE_STATUS[values.status] ?? 'confirmed',
                     guestsCount: values.guestsCount,

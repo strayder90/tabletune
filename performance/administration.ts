@@ -21,7 +21,7 @@ export async function measureAdministration(page: Page, watch: Stopwatch, admin:
 
     for (let i = 0; i < repeats; i++) {
         const isOpen = await watch.open('open requests', '/administration/requests', [{settled: true}, {css: '*', text: '^Pending restaurant'}])
-            && await watch.open('open customers', '/administration/customers', [{settled: true}, {css: table, text: 'Bench'}]);
+            && await watch.open('open customers', '/administration/customers', [{settled: true}, {css: table, text: 'Bench'}, {css: table, text: 'Alex Owner'}]);
 
         // One failure is a result; five would only take five times as long.
         if (!isOpen) break;

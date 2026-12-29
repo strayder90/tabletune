@@ -22,7 +22,7 @@ vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => mocks.venue}));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => mocks.floor, useFloorMap: () => mocks.floor}));
 vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: () => mocks.tables}));
 vi.mock('@/hooks/eventFloorMaps.hooks', () => ({useEventFloorMap: () => ({})}));
-vi.mock('@/hooks/guests.hooks', () => ({useBookingGuests: () => ({data: [{id: 'guest', firstName: 'Alex', lastName: 'Smith'}]})}));
+vi.mock('@/hooks/guests.hooks', () => ({useBookingGuests: () => ({data: [{id: 'guest', firstName: 'Alex', lastName: 'Smith'}]}), useGuestProfiles: () => ({data: []})}));
 vi.mock('@/hooks/reservations.hooks', () => ({useScheduleReservations: () => mocks.bookings, useFreeTable: () => ({mutateAsync: mocks.free}),
     useUpdateServiceReservation: () => ({mutateAsync: mocks.update}), useUpdateReservation: () => ({mutateAsync: mocks.update}), useReservationsByEvent: () => ({})}));
 vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({isReady: true, can: (_resource: string, action: number) => !mocks.denied.includes(String(action))})}));

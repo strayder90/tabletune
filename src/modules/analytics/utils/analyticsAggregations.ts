@@ -13,7 +13,7 @@ import type {
     AnalyticsTrendPoint,
     AnalyticsViewModel,
 } from '@modules/analytics/types';
-import type {AppUser} from '@/types/firestore';
+import type {AppUser, Reservation} from '@/types/firestore';
 
 const UNKNOWN_LABEL = 'Unknown';
 const UNKNOWN_EVENT_LABEL = 'Unknown event';
@@ -39,6 +39,17 @@ function compareCounts(
     }
 
     return a.label.localeCompare(b.label) || a.uid.localeCompare(b.uid);
+}
+
+/** The bookings a report is about: made within the range, and for the chosen event. */
+export function selectReservations(reservations: readonly Reservation[], range: AnalyticsDateRange, eventId: string): Reservation[] {
+    return reservations.filter((reservation) => {
+        const createdOn = toDateKey(reservation.createdAt);
+
+        return createdOn >= range.start
+            && createdOn <= range.end
+            && (eventId === ANALYTICS_ALL_EVENTS || reservation.eventId === eventId);
+    });
 }
 
 /**
@@ -70,13 +81,7 @@ export function buildAnalyticsViewModel(
     }
 
     const eventLabels = new Map(source.events.map((event) => [event.id, event.name]));
-    const reservations = source.reservations.filter((reservation) => {
-        const createdOn = toDateKey(reservation.createdAt);
-
-        return createdOn >= range.start
-            && createdOn <= range.end
-            && (eventId === ANALYTICS_ALL_EVENTS || reservation.eventId === eventId);
-    });
+    const reservations = selectReservations(source.reservations, range, eventId);
 
     const total = reservations.length;
 

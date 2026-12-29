@@ -42,10 +42,21 @@ export function watchFormattedDocument<T>(reference: () => DocumentReference, er
     }, onRefused), errorContext, onError);
 }
 
+/** One change in a list of hundreds works through that one document. The others stay the same objects, so nothing that shows them is drawn again. */
 export function watchFormattedDocuments<T>(query: () => Query, errorContext: string): Watch<T[]> {
-    return (onValue, onError) => start((onRefused) => onSnapshot(query(), WITH_METADATA, (snapshot) => {
-        if (isFromServer(snapshot)) onValue(snapshot.docs.map((item) => toFormatted<T>(item)));
-    }, onRefused), errorContext, onError);
+    return (onValue, onError) => start((onRefused) => {
+        const formatted = new Map<string, T>();
+
+        return onSnapshot(query(), WITH_METADATA, (snapshot) => {
+            // Also for an answer that is skipped, because the next one tells only what changed since.
+            for (const {type, doc} of snapshot.docChanges(WITH_METADATA)) {
+                if (type === 'removed') formatted.delete(doc.id);
+                else formatted.set(doc.id, toFormatted<T>(doc));
+            }
+
+            if (isFromServer(snapshot)) onValue(snapshot.docs.map(({id}) => formatted.get(id)!));
+        }, onRefused);
+    }, errorContext, onError);
 }
 
 export function mapWatch<T, R>(watch: Watch<T>, change: (value: T) => R): Watch<R> {

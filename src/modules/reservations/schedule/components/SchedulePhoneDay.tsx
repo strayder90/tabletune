@@ -10,7 +10,7 @@ import ScheduleReservationRow from '@modules/reservations/schedule/components/Sc
 import type {ScheduleTable} from '@modules/reservations/schedule/types';
 import {formatScheduleTime} from '@modules/reservations/schedule/utils/scheduleLayout';
 import {buildScheduleRows, isStillExpected} from '@modules/reservations/schedule/utils/scheduleRows';
-import type {GuestProfile, ScheduleReservation} from '@/types/firestore';
+import type {BookingGuest, ScheduleReservation} from '@/types/firestore';
 
 interface SchedulePhoneDayProps {
     date: string;
@@ -21,7 +21,7 @@ interface SchedulePhoneDayProps {
     unassignedIds: ReadonlySet<string>;
     /** Reservations found by the search; missing while nobody searches. */
     matchedIds?: ReadonlySet<string>;
-    guests: GuestProfile[];
+    guests: BookingGuest[];
     tables: ScheduleTable[];
     timeZone: string;
     onClearSearch: () => void;

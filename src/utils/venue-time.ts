@@ -6,7 +6,7 @@ export type TimeDisambiguation = 'reject' | 'earlier' | 'later';
 export function resolveVenueTimeZone(configured?: string): {timeZone: string; isFallback: boolean} {
     if (configured) {
         try {
-            new Intl.DateTimeFormat('en', {timeZone: configured}).format();
+            clockOf(configured);
 
             return {timeZone: configured, isFallback: false};
         } catch { /* Treat invalid legacy values like an unset timezone. */ }
@@ -30,12 +30,23 @@ function dateParts(date: string): [number, number, number] {
     return values;
 }
 
-function localParts(instant: Date, timeZone: string): {date: string; time: string} {
-    if (!Number.isFinite(instant.getTime())) throw new RangeError('Invalid instant');
-    const parts = new Intl.DateTimeFormat('en-CA', {
+const clocks = new Map<string, Intl.DateTimeFormat>();
+
+/** One for each time zone. Building one takes far longer than using it, and a single page asks for the local time hundreds of times. */
+function clockOf(timeZone: string): Intl.DateTimeFormat {
+    const clock = clocks.get(timeZone) ?? new Intl.DateTimeFormat('en-CA', {
         timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
         hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-    }).formatToParts(instant);
+    });
+
+    clocks.set(timeZone, clock);
+
+    return clock;
+}
+
+function localParts(instant: Date, timeZone: string): {date: string; time: string} {
+    if (!Number.isFinite(instant.getTime())) throw new RangeError('Invalid instant');
+    const parts = clockOf(timeZone).formatToParts(instant);
     const get = (type: Intl.DateTimeFormatPartTypes) => parts.find((part) => part.type === type)?.value;
 
     return {date: `${get('year')}-${get('month')}-${get('day')}`, time: `${get('hour')}:${get('minute')}`};

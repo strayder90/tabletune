@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useMemo, useState} from 'react';
 import {Box, Stack, Typography} from '@mui/material';
 import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
 import BlockRounded from '@mui/icons-material/BlockRounded';
@@ -13,15 +13,17 @@ import FilterCard from '@modules/administration/components/FilterCard';
 import PaymentStatusLine from '@modules/administration/components/PaymentStatusLine';
 import {useAccessColors} from '@modules/administration/hooks/useAccessColors';
 import type {AskForAction, Customer} from '@modules/administration/types';
-import {ACCESS_LABELS, filterCustomers} from '@modules/administration/utils/customers';
+import {ACCESS_LABELS, filterCustomers, toCustomers} from '@modules/administration/utils/customers';
 import AppBanner from '@modules/app/components/AppBanner';
 import CardFrame from '@modules/app/components/CardFrame';
 import CardMeta from '@modules/app/components/CardMeta';
 import DataTable from '@modules/app/components/DataTable';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import ListPagination from '@modules/app/components/ListPagination';
+import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import SearchInput from '@modules/app/components/SearchInput';
 import StatusPill from '@modules/app/components/StatusPill';
+import {useCustomerAccounts, useOwners} from '@/hooks/administration.hooks';
 import type {OrganizationAccess} from '@/utils/organizationAccess';
 
 const ACCESS_CARDS = [
@@ -35,9 +37,8 @@ const PAGE_SIZE = 10;
 
 interface CustomersPanelProps {
     isPhone: boolean;
+    /** Without their owners and payments: this list loads those of the customers it shows. */
     customers: readonly Customer[];
-    /** The rest of the page works without the payments. */
-    paymentsFailed: boolean;
     onOpen: (customer: Customer) => void;
     onAction: AskForAction;
 }
@@ -64,14 +65,21 @@ function CustomerCard({customer, onOpen, onAction}: {customer: Customer} & Pick<
 }
 
 /** All organizations, and how long each of them can use the app. */
-function CustomersPanel({isPhone, customers, paymentsFailed, onOpen, onAction}: CustomersPanelProps) {
+function CustomersPanel({isPhone, customers, onOpen, onAction}: CustomersPanelProps) {
     const colors = useAccessColors();
     const [search, setSearch] = useState('');
     const [access, setAccess] = useState<OrganizationAccess | null>(null);
     const [page, setPage] = useState(1);
-    const found = filterCustomers(customers, search, access);
+    const isSearching = Boolean(search.trim());
+    const {data: owners, isError: ownersFailed} = useOwners(isSearching);
+    const searched = useMemo(
+        () => isSearching && owners ? toCustomers(customers.map(({organization}) => organization), owners, []) : customers, [isSearching, owners, customers]
+    );
+    const found = filterCustomers(searched, search, access);
     const shownPage = Math.min(page, Math.max(1, Math.ceil(found.length / PAGE_SIZE)));
-    const shown = found.slice((shownPage - 1) * PAGE_SIZE, shownPage * PAGE_SIZE);
+    const shownOrganizations = found.slice((shownPage - 1) * PAGE_SIZE, shownPage * PAGE_SIZE).map(({organization}) => organization);
+    const {paymentsFailed, ...accounts} = useCustomerAccounts(shownOrganizations);
+    const shown = toCustomers(shownOrganizations, accounts.owners, accounts.payments);
 
     return (
         <Stack spacing={2}>
@@ -100,7 +108,8 @@ function CustomersPanel({isPhone, customers, paymentsFailed, onOpen, onAction}: 
                 }}
                 placeholder='Search for organizations or owners'
             />
-            {found.length === 0 ? (
+            {isSearching && ownersFailed && <AppBanner severity='warning'>The owners could not be loaded, so the search finds organizations only.</AppBanner>}
+            {found.length === 0 && isSearching && !owners && !ownersFailed ? <LoadingSpinner /> : found.length === 0 ? (
                 <Box sx={{py: 6}}>
                     <EmptyListMessage
                         icon={<ApartmentRounded sx={{fontSize: 48, color: 'textMuted'}} />}

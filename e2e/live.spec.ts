@@ -34,3 +34,22 @@ test('a table added to the floor map shows up at once for a colleague when the p
     await expect(page.getByText('No unsaved changes')).toBeVisible();
     await expect(columns).toHaveCount(2, AT_ONCE);
 });
+
+test('a corrected guest name reaches every booking of that guest, and a colleague at once', async ({page, secondDevice: other, restaurant}) => {
+    const guestId = 'ada-of-' + restaurant.floorId;
+
+    await restaurant.book('Ada Gest', {guestId});
+    await restaurant.book('Ada Gest', {guestId, startsIn: 3});
+    await signIn(page, restaurant);
+    await signInMember(other, await restaurant.addMember({kind: 'hostess'}));
+    await page.goto('/operations/reservations?mode=restaurant');
+    await other.goto('/operations/reservations?mode=restaurant');
+    await expect(other.getByRole('row', {name: /Ada Gest/})).toHaveCount(2);
+
+    await page.getByRole('button', {name: 'Actions for Ada Gest'}).first().click();
+    await page.getByRole('menuitem', {name: 'Edit'}).click();
+    await page.getByRole('dialog').getByRole('textbox', {name: 'Last Name'}).fill('Guest');
+    await page.getByRole('dialog').getByRole('button', {name: 'Save'}).click();
+    await expect(other.getByRole('row', {name: /Ada Guest/})).toHaveCount(2, AT_ONCE);
+    await expect(page.getByRole('row', {name: /Ada Guest/})).toHaveCount(2);
+});

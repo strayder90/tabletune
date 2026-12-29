@@ -45,7 +45,7 @@ beforeAll(async () => {
     const accounts = await Promise.all(Array.from({length: TEAM}, (_, i) => r.addMember({kind: i % 4 ? 'hostess' : 'manager', venueIds: [venueOf(i).venueId]})));
 
     await writeAll(BOOKINGS, (i) => [db.doc(`reservations/${r.organizationId}-r${i}`), {organizationId: r.organizationId, venueId: venueOf(i).venueId, serviceDate: r.today,
-        guestId: 'guest', guestsCount: 2, tableId: null, status: 'waiting', bookingType: 'service', bookingSource: 'floor', eventId: null, startsAt: now, endsAt: null,
+        guestId: 'guest', guestName: {firstName: 'Guest', lastName: 'Bench'}, guestsCount: 2, tableId: null, status: 'waiting', bookingType: 'service', bookingSource: 'floor', eventId: null, startsAt: now, endsAt: null,
         reservedBy: r.organizationId, createdBy: r.organizationId, deposit: 0, depositCurrency: '', tag: null, notes: '', createdAt: now, updatedAt: now}]);
 
     // One table each, so that nobody is refused because somebody else was faster. That is what contention.load.ts is about.
@@ -116,7 +116,7 @@ async function change(scenario: string, step: string, index: number, write: () =
 async function serve(scenario: string, index: number, round: number): Promise<void> {
     const key = `${scenario} ${index} ${round}`;
     const start = Math.ceil(Date.now() / HOUR) * HOUR;
-    const booking: CreateServiceReservationInput = {organizationId: r.organizationId, venueId: team[index]!.venueId, guestId: 'guest',
+    const booking: CreateServiceReservationInput = {organizationId: r.organizationId, venueId: team[index]!.venueId, guestId: 'guest', guestName: {firstName: 'Guest', lastName: 'Bench'},
         tableId: `${r.organizationId}-own${index}`, status: 'confirmed', guestsCount: 2, serviceDate: r.today, startsAt: new Date(start).toISOString(),
         endsAt: new Date(start + HOUR).toISOString(), createdBy: r.organizationId, reservedBy: r.organizationId, bookingSource: 'floor', notes: key};
     let id = '';

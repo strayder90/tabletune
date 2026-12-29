@@ -1,6 +1,6 @@
 import {useMemo} from 'react';
 
-import {useBookingGuests} from '@/hooks/guests.hooks';
+import {useGuestProfiles} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useServiceReservations} from '@/hooks/reservations.hooks';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 import type {Event, GuestProfile, ScheduleReservation} from '@/types/firestore';
@@ -38,7 +38,7 @@ export function useSeatableReservations({
             .sort((a, b) => arrival(a) - arrival(b) || a.createdAt.localeCompare(b.createdAt));
     }, [service.data, booked.data, serviceDate, eventId, organizationId, venueId, timeZone, event]);
 
-    const guests = useBookingGuests(organizationId, reservations);
+    const guests = useGuestProfiles(organizationId, reservations);
 
     return {
         reservations,

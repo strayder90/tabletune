@@ -284,8 +284,7 @@ describe('ReservationsPage', () => {
     });
 
     test('opens the assigned restaurant floor and confirms check-in from details', async () => {
-        const display = {...mockReservation, bookingType: 'service' as const, guestName: 'Alex Smith', guestPhone: '—', guestEmail: '—',
-            guestTags: [], tableLabel: 'T1', creatorName: 'Operator', partySize: 4, reservationNumber: 'res-1', createdAt: '2026-08-26T12:00:00Z'};
+        const display = {...mockReservation, bookingType: 'service' as const, guestName: 'Alex Smith', guestId: 'guest-1', tableLabel: 'T1', creatorName: 'Operator', partySize: 4, reservationNumber: 'res-1', createdAt: '2026-08-26T12:00:00Z'};
         mockTables.data = [{id: 'table-1', floorMapId: 'floor-1'}];
         mockUpdateAsync.mockResolvedValue(undefined);
         mockUseReservationsPage.mockReturnValue({...defaultMockData, isGeneralMode: true,
@@ -303,7 +302,7 @@ describe('ReservationsPage', () => {
 
     test('opens the existing assignment flow for an unassigned waiting restaurant reservation', () => {
         const display = {...mockReservation, bookingType: 'service' as const, tableId: undefined, status: 'waiting',
-            guestName: 'Alex Smith', guestPhone: '—', guestEmail: '—', guestTags: [], tableLabel: '—',
+            guestName: 'Alex Smith', guestId: 'guest-1', tableLabel: '—',
             creatorName: 'Operator', partySize: 4, reservationNumber: 'res-1', createdAt: '2026-08-26T12:00:00Z'};
         mockFloor.data = {id: 'floor-1'};
         mockUseReservationsPage.mockReturnValue({...defaultMockData, isGeneralMode: true, searchedData: [display],
@@ -502,9 +501,7 @@ describe('ReservationsPage', () => {
             tableId: 'table-1',
             time: '19:00',
             guestName: 'Guest One',
-            guestPhone: '—',
-            guestEmail: '—',
-            guestTags: [],
+            guestId: 'guest-1',
             tableLabel: '—',
             tag: null,
             creatorName: '—',
@@ -546,9 +543,7 @@ describe('ReservationsPage', () => {
             tableId: 'table-1',
             time: '19:00',
             guestName: 'Guest One',
-            guestPhone: '—',
-            guestEmail: '—',
-            guestTags: [],
+            guestId: 'guest-1',
             tableLabel: '—',
             tag: null,
             creatorName: '—',
@@ -936,9 +931,7 @@ describe('ReservationsPage — route-based detail modal', () => {
             tableId: 'table-1',
             time: '19:00',
             guestName: 'Past Guest',
-            guestPhone: '—',
-            guestEmail: '—',
-            guestTags: [],
+            guestId: 'guest-1',
             tableLabel: 'T1',
             tag: null,
             creatorName: '—',
@@ -982,9 +975,7 @@ describe('ReservationsPage — interactions', () => {
             tableId: 'table-1',
             time: '19:00',
             guestName,
-            guestPhone: '—',
-            guestEmail: '—',
-            guestTags: [],
+            guestId: 'guest-1',
             tableLabel: 'T1',
             tag: null,
             creatorName: '—',
@@ -1162,9 +1153,7 @@ describe('ReservationsPage — interactions', () => {
             tableId: 'table-1',
             time: '19:00',
             guestName: 'Past Guest',
-            guestPhone: '—',
-            guestEmail: '—',
-            guestTags: [],
+            guestId: 'guest-1',
             tableLabel: 'T1',
             tag: null,
             creatorName: '—',
@@ -1384,9 +1373,7 @@ describe('ReservationsPage — mobile filters sheet', () => {
         tableId: 'table-1',
         time: '20:00',
         guestName: 'Maria Schmidt',
-        guestPhone: '+43 1 234 5678',
-        guestEmail: 'maria@example.com',
-        guestTags: [],
+        guestId: 'guest-1',
         tableLabel: 'Table 1',
         tag: null,
         creatorName: 'Test User',
@@ -1870,9 +1857,7 @@ describe('ReservationsPage — pagination', () => {
             tableId: 'table-1',
             time: '19:00',
             guestName: `Guest ${index + 1}`,
-            guestPhone: '—',
-            guestEmail: '—',
-            guestTags: [],
+            guestId: 'guest-1',
             tableLabel: 'T1',
             tag: null,
             creatorName: '—',

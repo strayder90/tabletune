@@ -16,14 +16,17 @@ interface GuestContactFieldsProps {
     email: ContactFieldProps;
 }
 
+/** The database takes no longer name. */
+const NAME_LIMIT = {htmlInput: {maxLength: 200}};
+
 /** Shared guest fields for event and restaurant reservation forms. */
 function GuestContactFields({hideNames = false, firstName, lastName, phoneNumber, email}: GuestContactFieldsProps) {
     return (
         <>
             {!hideNames && (
                 <Grid container spacing={1.5}>
-                    <Grid size={{xs: 6}}><FormField {...firstName} label='First Name' Icon={PersonOutlined} required /></Grid>
-                    <Grid size={{xs: 6}}><FormField {...lastName} label='Last Name' Icon={PersonOutlined} required /></Grid>
+                    <Grid size={{xs: 6}}><FormField {...firstName} label='First Name' Icon={PersonOutlined} slotProps={NAME_LIMIT} required /></Grid>
+                    <Grid size={{xs: 6}}><FormField {...lastName} label='Last Name' Icon={PersonOutlined} slotProps={NAME_LIMIT} required /></Grid>
                 </Grid>
             )}
             <Grid container spacing={1.5}>

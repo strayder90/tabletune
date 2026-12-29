@@ -36,10 +36,9 @@ import {useAppSelector} from '@redux/hooks';
 import {
     useApproveRequest,
     useChangeCustomer,
+    useCustomerAccounts,
     useDeclineRequest,
     useOrganizations,
-    useOwners,
-    usePayments,
     usePendingRequests,
 } from '@/hooks/administration.hooks';
 import type {CustomerChange} from '@/hooks/administration.hooks';
@@ -59,9 +58,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
 
     const requestsQuery = usePendingRequests();
     const organizationsQuery = useOrganizations();
-    const ownersQuery = useOwners();
-    const queries = [requestsQuery, organizationsQuery, ownersQuery];
-    const {data: payments, isError: paymentsFailed} = usePayments();
+    const queries = [requestsQuery, organizationsQuery];
     const {data: newMessages} = useNewSupportCounts();
     const newMessageCount = newMessages ? newMessages.problem + newMessages.question + newMessages.idea : 0;
 
@@ -78,22 +75,28 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     const requests = useMemo(
         () => (requestsQuery.data ?? []).toSorted((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '')), [requestsQuery.data]
     );
-    const customers = useMemo(
-        () => toCustomers(organizationsQuery.data ?? [], ownersQuery.data ?? [], payments), [organizationsQuery.data, ownersQuery.data, payments]
-    );
+    const customers = useMemo(() => toCustomers(organizationsQuery.data ?? [], [], []), [organizationsQuery.data]);
     const takenSlugs = useMemo(() => customers.map(({organization}) => organization.slug), [customers]);
     const planRequests = getPlanRequests(customers);
     const openCount = requests.length + planRequests.length;
 
     const approving = requests.find(({id}) => id === requestId);
-    const viewed = customers.find(({organization}) => organization.id === customerId);
-    const viewedPlan = planRequests.find(({organization}) => organization.id === organizationId);
+    // Only the customer in the open window needs an owner and payments here. The list loads its own.
+    const openId = customerId ?? organizationId ?? asked?.customer.organization.id;
+    const openOrganizations = useMemo(
+        () => customers.map(({organization}) => organization).filter(({id}) => id === openId), [customers, openId]
+    );
+    const {owners, payments} = useCustomerAccounts(openOrganizations);
+    const opened = useMemo(() => toCustomers(openOrganizations, owners, payments)[0], [openOrganizations, owners, payments]);
+    const viewed = customerId ? opened : undefined;
+    const viewedPlan = organizationId && opened?.organization.requestedPlan ? opened : undefined;
     // An approved request leaves the list before its email is sent, and a dialog keeps its text while it closes.
     const lastApproving = useLastShown(approving);
     const lastViewed = useLastShown(viewed);
     const lastViewedPlan = useLastShown(viewedPlan);
     const lastDeclining = useLastShown(declining);
     const lastAsked = useLastShown(asked);
+    const lastAskedCustomer = useLastShown(asked && (opened ?? asked.customer));
 
     const handleApprove = (input: ApproveRequestFormValues) => {
         if (!lastApproving || !adminId) return;
@@ -193,7 +196,6 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                         <CustomersPanel
                             isPhone={isPhone}
                             customers={customers}
-                            paymentsFailed={paymentsFailed && !payments}
                             onOpen={({organization}) => navigate(`/administration/customers/${organization.id}/details`)}
                             onAction={handleAction}
                         />
@@ -231,11 +233,11 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
             {lastViewedPlan && (
                 <PlanRequestDetails open={Boolean(viewedPlan)} customer={lastViewedPlan} onClose={closeRouteDialog} onAction={handleAction} />
             )}
-            {lastAsked && (
+            {lastAsked && lastAskedCustomer && (
                 <CustomerActionDialog
                     key={actionKey}
                     open={Boolean(asked)}
-                    customer={lastAsked.customer}
+                    customer={lastAskedCustomer}
                     action={lastAsked.action}
                     payment={lastAsked.payment}
                     busy={change.isPending}

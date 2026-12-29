@@ -1,21 +1,21 @@
 {
- "run": "20261228T210951Z-baseline",
- "commit": "f6b5edf with changes in src",
+ "run": "20261229T060156Z-baseline",
+ "commit": "6ab6719+Phase-2",
  "rows": {
   "JavaScript at startup, compressed": {
    "metric": "initialKiB",
    "count": 1,
-   "p50": 666.6025390625,
+   "p50": 666.9052734375,
    "p95": null,
-   "max": 666.6025390625,
+   "max": 666.9052734375,
    "passed": false
   },
   "all JavaScript, compressed": {
    "metric": "totalKiB",
    "count": 1,
-   "p50": 1047.2587890625,
+   "p50": 1048.5,
    "p95": null,
-   "max": 1047.2587890625,
+   "max": 1048.5,
    "passed": false
   },
   "file mui, at startup": {
@@ -45,9 +45,9 @@
   "file index, at startup": {
    "metric": "chunkKiB",
    "count": 1,
-   "p50": 213.9384765625,
+   "p50": 217.560546875,
    "p95": null,
-   "max": 213.9384765625,
+   "max": 217.560546875,
    "passed": true
   },
   "file vendor, at startup": {
@@ -66,20 +66,20 @@
    "max": 102.0966796875,
    "passed": true
   },
-  "file RestaurantSchedulePage": {
-   "metric": "chunkKiB",
-   "count": 1,
-   "p50": 44.7890625,
-   "p95": null,
-   "max": 44.7890625,
-   "passed": true
-  },
   "file AdministrationPage": {
    "metric": "chunkKiB",
    "count": 1,
-   "p50": 43.908203125,
+   "p50": 44.80859375,
    "p95": null,
-   "max": 43.908203125,
+   "max": 44.80859375,
+   "passed": true
+  },
+  "file RestaurantSchedulePage": {
+   "metric": "chunkKiB",
+   "count": 1,
+   "p50": 44.7568359375,
+   "p95": null,
+   "max": 44.7568359375,
    "passed": true
   },
   "file chunk-RDDDY3DX, at startup": {
@@ -101,258 +101,226 @@
   "database S reservations of today": {
    "metric": "operation",
    "count": 20,
-   "p50": 18.687310000000252,
-   "p95": 31.48815300000024,
-   "max": 37.082900999999765,
+   "p50": 16.62825299999986,
+   "p95": 26.227198999999928,
+   "max": 34.133756999999605,
    "passed": true
   },
   "database S event bookings for a report": {
    "metric": "operation",
    "count": 20,
-   "p50": 10.649423000000297,
-   "p95": 11.585218000000168,
-   "max": 12.14410399999997,
+   "p50": 7.894314000000122,
+   "p95": 8.706450000000132,
+   "max": 10.086240000000089,
    "passed": true
   },
   "database S tables of a floor": {
    "metric": "operation",
    "count": 20,
-   "p50": 8.111722999999984,
-   "p95": 10.996437000000242,
-   "max": 11.701105999999982,
+   "p50": 6.398044000000027,
+   "p95": 8.108917999999903,
+   "max": 10.398247999999967,
    "passed": true
   },
   "database S events of a venue": {
    "metric": "operation",
    "count": 20,
-   "p50": 7.086884000000282,
-   "p95": 7.725116000000071,
-   "max": 8.490918999999849,
+   "p50": 4.918108000000302,
+   "p95": 5.606040000000121,
+   "max": 6.181734000000233,
    "passed": true
   },
   "database S users": {
    "metric": "operation",
    "count": 20,
-   "p50": 6.95119300000033,
-   "p95": 8.26095499999974,
-   "max": 8.493481999999858,
+   "p50": 5.301992000000155,
+   "p95": 5.781170000000202,
+   "max": 5.861725999999635,
    "passed": true
   },
   "database S 5 guests by id": {
    "metric": "operation",
    "count": 20,
-   "p50": 11.338107000000036,
-   "p95": 12.9692399999999,
-   "max": 14.649061999999958,
+   "p50": 10.756185000000187,
+   "p95": 12.66108800000029,
+   "max": 12.806528999999955,
    "passed": true
   },
   "database S 30 guests by id": {
    "metric": "operation",
    "count": 20,
-   "p50": 48.731558000000405,
-   "p95": 71.65738499999998,
-   "max": 71.98901400000022,
-   "passed": true
-  },
-  "database S whole guest book": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 5.806679000000258,
-   "p95": 7.0818890000000465,
-   "max": 7.330911999999444,
+   "p50": 46.65063599999985,
+   "p95": 62.813556999999946,
+   "max": 67.75290399999994,
    "passed": true
   },
   "database M reservations of today": {
    "metric": "operation",
    "count": 20,
-   "p50": 30.256460999999945,
-   "p95": 48.07773499999985,
-   "max": 54.900404999999864,
+   "p50": 32.70082699999966,
+   "p95": 47.92598500000031,
+   "max": 58.96413399999983,
    "passed": true
   },
   "database M event bookings for a report": {
    "metric": "operation",
    "count": 20,
-   "p50": 19.30720700000029,
-   "p95": 23.833353999999872,
-   "max": 24.528861999999663,
+   "p50": 14.469385999999758,
+   "p95": 16.40214799999967,
+   "max": 16.56790000000001,
    "passed": true
   },
   "database M tables of a floor": {
    "metric": "operation",
    "count": 20,
-   "p50": 9.736320999999862,
-   "p95": 12.320604999999887,
-   "max": 13.905762999999752,
+   "p50": 10.441506000000118,
+   "p95": 11.88325900000018,
+   "max": 12.595573999999942,
    "passed": true
   },
   "database M events of a venue": {
    "metric": "operation",
    "count": 20,
-   "p50": 6.737320999999611,
-   "p95": 7.898087999999916,
-   "max": 8.108000000000175,
+   "p50": 6.880166000000372,
+   "p95": 8.837386000000151,
+   "max": 9.606369000000086,
    "passed": true
   },
   "database M users": {
    "metric": "operation",
    "count": 20,
-   "p50": 7.010338000000047,
-   "p95": 7.948724000000311,
-   "max": 8.515770999999859,
+   "p50": 6.807854000000134,
+   "p95": 8.134802000000036,
+   "max": 8.224956999999904,
    "passed": true
   },
   "database M 5 guests by id": {
    "metric": "operation",
    "count": 20,
-   "p50": 45.99674200000027,
-   "p95": 56.1413050000001,
-   "max": 56.40526799999952,
+   "p50": 48.04295100000036,
+   "p95": 58.481746000000385,
+   "max": 59.258256000000074,
    "passed": true
   },
   "database M 30 guests by id": {
    "metric": "operation",
    "count": 20,
-   "p50": 42.13518900000054,
-   "p95": 54.93573000000015,
-   "max": 56.92154500000015,
-   "passed": true
-  },
-  "database M whole guest book": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 234.17779299999893,
-   "p95": 247.56527800000003,
-   "max": 247.68537500000002,
+   "p50": 40.74080700000013,
+   "p95": 56.86390300000039,
+   "max": 57.6571270000004,
    "passed": true
   },
   "database L reservations of today": {
    "metric": "operation",
    "count": 20,
-   "p50": 57.28859800000009,
-   "p95": 83.16844399999991,
-   "max": 105.34555600000022,
+   "p50": 57.361103000000185,
+   "p95": 71.57931099999996,
+   "max": 96.77862099999993,
    "passed": true
   },
   "database L event bookings for a report": {
    "metric": "operation",
    "count": 20,
-   "p50": 40.33736999999928,
-   "p95": 47.08702899999935,
-   "max": 48.48901500000011,
+   "p50": 26.47459600000002,
+   "p95": 30.843299000000115,
+   "max": 32.818089999999756,
    "passed": true
   },
   "database L tables of a floor": {
    "metric": "operation",
    "count": 20,
-   "p50": 15.740851000000475,
-   "p95": 19.343242999999347,
-   "max": 20.73432700000012,
+   "p50": 15.63691000000017,
+   "p95": 18.899481999999807,
+   "max": 20.521011000000726,
    "passed": true
   },
   "database L events of a venue": {
    "metric": "operation",
    "count": 20,
-   "p50": 9.132647000000361,
-   "p95": 10.505773999999292,
-   "max": 10.683812000000216,
+   "p50": 8.70148700000027,
+   "p95": 9.73852099999931,
+   "max": 9.801053000000138,
    "passed": true
   },
   "database L users": {
    "metric": "operation",
    "count": 20,
-   "p50": 9.942422000000079,
-   "p95": 11.086887999999817,
-   "max": 11.130529999999453,
+   "p50": 10.355327000000216,
+   "p95": 12.596574999999575,
+   "max": 12.709681999999702,
    "passed": true
   },
   "database L 5 guests by id": {
    "metric": "operation",
    "count": 20,
-   "p50": 235.07470099999955,
-   "p95": 253.9600759999994,
-   "max": 304.5719289999997,
+   "p50": 253.58021000000008,
+   "p95": 319.98399100000097,
+   "max": 323.42466499999955,
    "passed": true
   },
   "database L 30 guests by id": {
    "metric": "operation",
    "count": 20,
-   "p50": 40.85557400000107,
-   "p95": 55.744227999999566,
-   "max": 60.87018100000023,
+   "p50": 40.792545000000246,
+   "p95": 60.86370100000022,
+   "max": 65.83673400000043,
    "passed": true
-  },
-  "database L whole guest book": {
-   "metric": "operation",
-   "count": 3,
-   "p50": 1702.9591959999998,
-   "p95": null,
-   "max": 1712.8960220000008,
-   "passed": false
   },
   "database XL reservations of today": {
    "metric": "operation",
    "count": 20,
-   "p50": 216.36292299999968,
-   "p95": 283.02320899999995,
-   "max": 301.848919,
+   "p50": 207.57775000000038,
+   "p95": 246.24746400000004,
+   "max": 265.20678000000044,
    "passed": true
   },
   "database XL event bookings for a report": {
    "metric": "operation",
    "count": 20,
-   "p50": 186.45541100000082,
-   "p95": 204.05382199999985,
-   "max": 207.36453699999947,
+   "p50": 114.7812329999997,
+   "p95": 121.37964000000102,
+   "max": 121.94585800000095,
    "passed": true
   },
   "database XL tables of a floor": {
    "metric": "operation",
    "count": 20,
-   "p50": 39.93229900000006,
-   "p95": 41.85505899999953,
-   "max": 44.92988400000104,
+   "p50": 38.74155299999984,
+   "p95": 43.706372000000556,
+   "max": 48.115875999999844,
    "passed": true
   },
   "database XL events of a venue": {
    "metric": "operation",
    "count": 20,
-   "p50": 24.447588999999425,
-   "p95": 25.561485000000175,
-   "max": 26.8418700000002,
+   "p50": 23.118501999999353,
+   "p95": 24.597757999999885,
+   "max": 26.202878000000055,
    "passed": true
   },
   "database XL users": {
    "metric": "operation",
    "count": 20,
-   "p50": 22.026944999999614,
-   "p95": 24.88318700000127,
-   "max": 27.905187000000296,
+   "p50": 20.99617599999874,
+   "p95": 23.852615000001606,
+   "max": 25.411251000001357,
    "passed": true
   },
   "database XL 5 guests by id": {
    "metric": "operation",
    "count": 20,
-   "p50": 4258.200968000005,
-   "p95": 4348.476798000003,
-   "max": 4429.0283419999905,
+   "p50": 4215.57864,
+   "p95": 4470.196232000002,
+   "max": 4510.8644820000045,
    "passed": false
   },
   "database XL 30 guests by id": {
    "metric": "operation",
    "count": 20,
-   "p50": 39.70663799998874,
-   "p95": 56.88169199999538,
-   "max": 65.72506699999212,
+   "p50": 38.86545500000648,
+   "p95": 55.05076700000791,
+   "max": 57.82408800000849,
    "passed": true
-  },
-  "database XL whole guest book": {
-   "metric": "operation",
-   "count": 1,
-   "p50": null,
-   "p95": null,
-   "max": null,
-   "passed": false
   },
   "administration, 100 customers: open requests layout shift": {
    "metric": "cls",
@@ -365,65 +333,65 @@
   "administration, 100 customers: open requests": {
    "metric": "operation",
    "count": 5,
-   "p50": 480.79999999701977,
+   "p50": 431.20000000298023,
    "p95": null,
-   "max": 535.1000000014901,
-   "passed": false
+   "max": 471.80000001192093,
+   "passed": true
   },
   "administration, 100 customers: open customers layout shift": {
    "metric": "cls",
    "count": 5,
-   "p50": 0.00002633101851851852,
+   "p50": 0.028888736803345225,
    "p95": null,
-   "max": 0.00002633101851851852,
+   "max": 0.028888736803345225,
    "passed": true
   },
   "administration, 100 customers: open customers": {
    "metric": "operation",
    "count": 5,
-   "p50": 485.5,
+   "p50": 501,
    "p95": null,
-   "max": 514.0999999940395,
+   "max": 574.2000000029802,
    "passed": false
   },
   "administration, 100 customers: search a customer": {
    "metric": "search",
    "count": 5,
-   "p50": 13.399999998509884,
+   "p50": 15.700000002980232,
    "p95": null,
-   "max": 16.30000000447035,
+   "max": 16.600000008940697,
    "passed": true
   },
   "administration, 100 customers: any interaction, next paint": {
    "metric": "inp",
    "count": 10,
-   "p50": 16.30000000447035,
+   "p50": 15.700000002980232,
    "p95": null,
-   "max": 20.100000001490116,
+   "max": 19.099999994039536,
    "passed": true
   },
   "administration, 100 customers: typing feedback": {
    "metric": "input",
    "count": 5,
-   "p50": 13.399999998509884,
+   "p50": 15.700000002980232,
    "p95": null,
-   "max": 16.30000000447035,
+   "max": 16.700000002980232,
    "passed": true
   },
   "administration, 100 customers: open a customer": {
    "metric": "modal",
    "count": 5,
-   "p50": 47.70000000298023,
+   "p50": 46.900000005960464,
    "p95": null,
-   "max": 48.100000001490116,
+   "max": 47,
    "passed": true
   },
   "administration, 100 customers: button feedback": {
    "metric": "feedback",
    "count": 5,
-   "p50": 19.5,
+   "p50": 18.700000002980232,
    "p95": null,
-   "max": 20.100000001490116,
+   "max": 19.099999994039536,
    "passed": true
   },
   "administration, 500 customers: open requests layout shift": {
@@ -437,65 +405,65 @@
   "administration, 500 customers: open requests": {
    "metric": "operation",
    "count": 5,
-   "p50": 684.4000000059605,
+   "p50": 479.90000000596046,
    "p95": null,
-   "max": 753.2999999970198,
+   "max": 525.5,
    "passed": false
   },
   "administration, 500 customers: open customers layout shift": {
    "metric": "cls",
    "count": 5,
-   "p50": 0.00002633101851851852,
+   "p50": 0.028067433047196496,
    "p95": null,
-   "max": 0.00002633101851851852,
+   "max": 0.028067433047196496,
    "passed": true
   },
   "administration, 500 customers: open customers": {
    "metric": "operation",
    "count": 5,
-   "p50": 676.3999999985099,
+   "p50": 582.2000000029802,
    "p95": null,
-   "max": 708.7999999970198,
+   "max": 613.1000000089407,
    "passed": false
   },
   "administration, 500 customers: search a customer": {
    "metric": "search",
    "count": 5,
-   "p50": 10,
+   "p50": 18.099999994039536,
    "p95": null,
-   "max": 12.600000001490116,
+   "max": 18.5,
    "passed": true
   },
   "administration, 500 customers: any interaction, next paint": {
    "metric": "inp",
    "count": 10,
-   "p50": 12.600000001490116,
+   "p50": 17.700000002980232,
    "p95": null,
-   "max": 19.900000005960464,
+   "max": 21.799999997019768,
    "passed": true
   },
   "administration, 500 customers: typing feedback": {
    "metric": "input",
    "count": 5,
-   "p50": 10.199999995529652,
+   "p50": 18.099999994039536,
    "p95": null,
-   "max": 12.600000001490116,
+   "max": 18.5,
    "passed": true
   },
   "administration, 500 customers: open a customer": {
    "metric": "modal",
    "count": 5,
-   "p50": 51.79999999701977,
+   "p50": 57.79999999701977,
    "p95": null,
-   "max": 64.10000000149012,
+   "max": 66.5,
    "passed": true
   },
   "administration, 500 customers: button feedback": {
    "metric": "feedback",
    "count": 5,
-   "p50": 19.599999994039536,
+   "p50": 17.700000002980232,
    "p95": null,
-   "max": 19.900000005960464,
+   "max": 21.799999997019768,
    "passed": true
   },
   "administration, 1000 customers: open requests layout shift": {
@@ -509,66 +477,66 @@
   "administration, 1000 customers: open requests": {
    "metric": "operation",
    "count": 5,
-   "p50": 921.4000000059605,
+   "p50": 534.5,
    "p95": null,
-   "max": 1110.7999999970198,
+   "max": 609,
    "passed": false
   },
   "administration, 1000 customers: open customers layout shift": {
    "metric": "cls",
    "count": 5,
-   "p50": 0.00002633101851851852,
+   "p50": 0.028067433047196496,
    "p95": null,
-   "max": 0.00002633101851851852,
+   "max": 0.028067433047196496,
    "passed": true
   },
   "administration, 1000 customers: open customers": {
    "metric": "operation",
    "count": 5,
-   "p50": 794,
+   "p50": 611.2999999970198,
    "p95": null,
-   "max": 1107.6000000014901,
+   "max": 729.3000000119209,
    "passed": false
   },
   "administration, 1000 customers: search a customer": {
    "metric": "search",
    "count": 5,
-   "p50": 11.5,
+   "p50": 16.099999994039536,
    "p95": null,
-   "max": 13.600000001490116,
+   "max": 16.5,
    "passed": true
   },
   "administration, 1000 customers: any interaction, next paint": {
    "metric": "inp",
    "count": 10,
-   "p50": 13.699999995529652,
+   "p50": 15.5,
    "p95": null,
-   "max": 20,
+   "max": 72.70000000298023,
    "passed": true
   },
   "administration, 1000 customers: typing feedback": {
    "metric": "input",
    "count": 5,
-   "p50": 11.5,
+   "p50": 16.19999998807907,
    "p95": null,
-   "max": 13.699999995529652,
+   "max": 16.5,
    "passed": true
   },
   "administration, 1000 customers: open a customer": {
    "metric": "modal",
    "count": 5,
-   "p50": 47,
+   "p50": 42.099999994039536,
    "p95": null,
-   "max": 47.600000001490116,
-   "passed": true
+   "max": 116.80000001192093,
+   "passed": false
   },
   "administration, 1000 customers: button feedback": {
    "metric": "feedback",
    "count": 5,
-   "p50": 19.399999998509884,
+   "p50": 13.799999997019768,
    "p95": null,
-   "max": 20,
-   "passed": true
+   "max": 72.70000000298023,
+   "passed": false
   },
   "administration, 2000 customers: open requests layout shift": {
    "metric": "cls",
@@ -581,89 +549,89 @@
   "administration, 2000 customers: open requests": {
    "metric": "operation",
    "count": 5,
-   "p50": 1454.6000000014901,
+   "p50": 627.9000000059605,
    "p95": null,
-   "max": 2223.2000000029802,
+   "max": 746.5999999940395,
    "passed": false
   },
   "administration, 2000 customers: open customers layout shift": {
    "metric": "cls",
    "count": 5,
-   "p50": 0.00002633101851851852,
+   "p50": 0.027276449404953274,
    "p95": null,
-   "max": 0.00002633101851851852,
+   "max": 0.027276449404953274,
    "passed": true
   },
   "administration, 2000 customers: open customers": {
    "metric": "operation",
    "count": 5,
-   "p50": 1456.1000000014901,
+   "p50": 726.3999999910593,
    "p95": null,
-   "max": 1514,
+   "max": 776.9000000059605,
    "passed": false
   },
   "administration, 2000 customers: search a customer": {
    "metric": "search",
    "count": 5,
-   "p50": 12.799999997019768,
+   "p50": 17.099999994039536,
    "p95": null,
-   "max": 13.700000002980232,
+   "max": 18.600000008940697,
    "passed": true
   },
   "administration, 2000 customers: any interaction, next paint": {
    "metric": "inp",
    "count": 10,
-   "p50": 13.700000002980232,
+   "p50": 17.900000005960464,
    "p95": null,
-   "max": 19.299999997019768,
+   "max": 127.70000000298023,
    "passed": true
   },
   "administration, 2000 customers: typing feedback": {
    "metric": "input",
    "count": 5,
-   "p50": 12.899999998509884,
+   "p50": 17.099999994039536,
    "p95": null,
-   "max": 13.700000002980232,
+   "max": 18.600000008940697,
    "passed": true
   },
   "administration, 2000 customers: open a customer": {
    "metric": "modal",
    "count": 5,
-   "p50": 63.899999998509884,
+   "p50": 173.59999999403954,
    "p95": null,
-   "max": 64.19999999552965,
-   "passed": true
+   "max": 202.20000000298023,
+   "passed": false
   },
   "administration, 2000 customers: button feedback": {
    "metric": "feedback",
    "count": 5,
-   "p50": 19,
+   "p50": 27.899999991059303,
    "p95": null,
-   "max": 19.299999997019768,
-   "passed": true
+   "max": 127.70000000298023,
+   "passed": false
   },
   "desktop S login": {
    "metric": "operation",
    "count": 5,
-   "p50": 192.39999999850988,
+   "p50": 124.70000000298023,
    "p95": null,
-   "max": 265.29999999701977,
+   "max": 154.90000000596046,
    "passed": true
   },
   "desktop S any interaction, next paint": {
    "metric": "inp",
    "count": 365,
-   "p50": 25.100000001490116,
-   "p95": 80.60000000149012,
-   "max": 88.60000000149012,
+   "p50": 20.399999991059303,
+   "p95": 57.30000001192093,
+   "max": 88.29999999701977,
    "passed": true
   },
   "desktop S button feedback": {
    "metric": "feedback",
    "count": 345,
-   "p50": 25.700000002980232,
-   "p95": 80.80000000447035,
-   "max": 88.60000000149012,
+   "p50": 20.5,
+   "p95": 57.5,
+   "max": 88.29999999701977,
    "passed": false
   },
   "desktop S dashboard layout shift": {
@@ -677,25 +645,25 @@
   "desktop S dashboard": {
    "metric": "operation",
    "count": 20,
-   "p50": 529.1000000014901,
-   "p95": 547.3000000044703,
-   "max": 575.2000000029802,
-   "passed": false
+   "p50": 465.40000000596046,
+   "p95": 480.6000000089407,
+   "max": 488.70000000298023,
+   "passed": true
   },
   "desktop S reservations layout shift": {
    "metric": "cls",
    "count": 20,
-   "p50": 0.010936867042824074,
-   "p95": 0.010936867042824074,
-   "max": 0.010936867042824074,
+   "p50": 0,
+   "p95": 0,
+   "max": 0,
    "passed": true
   },
   "desktop S reservations": {
    "metric": "operation",
    "count": 20,
-   "p50": 603.3000000044703,
-   "p95": 681.2000000029802,
-   "max": 691.8000000044703,
+   "p50": 467.90000000596046,
+   "p95": 515.8999999910593,
+   "max": 519.3000000119209,
    "passed": false
   },
   "desktop S schedule layout shift": {
@@ -709,9 +677,9 @@
   "desktop S schedule": {
    "metric": "operation",
    "count": 20,
-   "p50": 619.1999999955297,
-   "p95": 636.7000000029802,
-   "max": 654,
+   "p50": 481.6000000089407,
+   "p95": 521.0999999940395,
+   "max": 521.2999999970198,
    "passed": false
   },
   "desktop S floor map layout shift": {
@@ -725,9 +693,9 @@
   "desktop S floor map": {
    "metric": "operation",
    "count": 20,
-   "p50": 549.3999999985099,
-   "p95": 592.8000000044703,
-   "max": 611.5,
+   "p50": 492.20000000298023,
+   "p95": 508.80000001192093,
+   "max": 511.80000001192093,
    "passed": false
   },
   "desktop S analytics layout shift": {
@@ -741,10 +709,10 @@
   "desktop S analytics": {
    "metric": "operation",
    "count": 20,
-   "p50": 483.1000000014901,
-   "p95": 504.40000000596046,
-   "max": 507.70000000298023,
-   "passed": false
+   "p50": 472.20000000298023,
+   "p95": 479.29999999701977,
+   "max": 487.19999998807907,
+   "passed": true
   },
   "desktop S events layout shift": {
    "metric": "cls",
@@ -757,9 +725,9 @@
   "desktop S events": {
    "metric": "operation",
    "count": 20,
-   "p50": 427.20000000298023,
-   "p95": 442.70000000298023,
-   "max": 453.19999999552965,
+   "p50": 415.79999999701977,
+   "p95": 428.09999999403954,
+   "max": 437.8999999910593,
    "passed": true
   },
   "desktop S tables layout shift": {
@@ -773,9 +741,9 @@
   "desktop S tables": {
    "metric": "operation",
    "count": 20,
-   "p50": 416.6000000014901,
-   "p95": 422.79999999701977,
-   "max": 426.3999999985099,
+   "p50": 408.6000000089407,
+   "p95": 414.5,
+   "max": 418.79999999701977,
    "passed": true
   },
   "desktop S staff layout shift": {
@@ -789,9 +757,9 @@
   "desktop S staff": {
    "metric": "operation",
    "count": 20,
-   "p50": 440.3999999985099,
-   "p95": 447.70000000298023,
-   "max": 451,
+   "p50": 432.69999998807907,
+   "p95": 446.29999999701977,
+   "max": 448.79999999701977,
    "passed": true
   },
   "desktop S settings layout shift": {
@@ -805,9 +773,9 @@
   "desktop S settings": {
    "metric": "operation",
    "count": 20,
-   "p50": 385.69999999552965,
-   "p95": 388.1000000014901,
-   "max": 389,
+   "p50": 383.5,
+   "p95": 388.40000000596046,
+   "max": 393.3999999910593,
    "passed": true
   },
   "desktop S floor editor layout shift": {
@@ -821,9 +789,9 @@
   "desktop S floor editor": {
    "metric": "operation",
    "count": 20,
-   "p50": 475.30000000447035,
-   "p95": 490.3999999985099,
-   "max": 495.40000000596046,
+   "p50": 466.09999999403954,
+   "p95": 475.90000000596046,
+   "max": 479,
    "passed": true
   },
   "desktop S dashboard, empty browser cache layout shift": {
@@ -837,9 +805,9 @@
   "desktop S dashboard, empty browser cache": {
    "metric": "operation",
    "count": 5,
-   "p50": 581.6999999955297,
+   "p50": 521.7999999970198,
    "p95": null,
-   "max": 609,
+   "max": 525.6000000089407,
    "passed": false
   },
   "desktop S dashboard, empty browser cache, slow 4G layout shift": {
@@ -853,33 +821,217 @@
   "desktop S dashboard, empty browser cache, slow 4G": {
    "metric": "operation",
    "count": 5,
-   "p50": 6993.5,
+   "p50": 6812.79999999702,
    "p95": null,
-   "max": 7017.29999999702,
+   "max": 6938.70000000298,
    "passed": false
+  },
+  "desktop S open booking form": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 85.90000000596046,
+   "p95": 98.69999998807907,
+   "max": 114.70000000298023,
+   "passed": false
+  },
+  "desktop S create reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 141.5,
+   "p95": 190.20000000298023,
+   "max": 215,
+   "passed": true
+  },
+  "desktop S update reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 97.79999999701977,
+   "p95": 106.3999999910593,
+   "max": 128.70000000298023,
+   "passed": true
+  },
+  "desktop S delete reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 116.8999999910593,
+   "p95": 142.5,
+   "max": 155.5,
+   "passed": true
+  },
+  "desktop S check in": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 178.3999999910593,
+   "p95": 242.29999999701977,
+   "max": 243.1000000089407,
+   "passed": true
+  },
+  "desktop S status tab": {
+   "metric": "tab",
+   "count": 40,
+   "p50": 16.099999994039536,
+   "p95": 16.599999994039536,
+   "max": 21.599999994039536,
+   "passed": true
+  },
+  "desktop S search a guest": {
+   "metric": "search",
+   "count": 20,
+   "p50": 8.299999997019768,
+   "p95": 11.299999997019768,
+   "max": 15.599999994039536,
+   "passed": true
+  },
+  "desktop S typing feedback": {
+   "metric": "input",
+   "count": 20,
+   "p50": 8.299999997019768,
+   "p95": 11.299999997019768,
+   "max": 15.700000002980232,
+   "passed": true
+  },
+  "desktop S open details": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 48.400000005960464,
+   "p95": 50.80000001192093,
+   "max": 52.20000000298023,
+   "passed": true
+  },
+  "desktop S close details": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 36.29999999701977,
+   "p95": 42,
+   "max": 43.099999994039536,
+   "passed": true
+  },
+  "desktop S open row menu": {
+   "metric": "dropdown",
+   "count": 20,
+   "p50": 31.799999997019768,
+   "p95": 32.20000000298023,
+   "max": 32.20000000298023,
+   "passed": true
+  },
+  "desktop S scroll the list": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.665999999999997,
+   "p95": null,
+   "max": 16.666,
+   "passed": true
+  },
+  "desktop S switch floor level": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 32.70000000298023,
+   "p95": 33.20000000298023,
+   "max": 33.20000000298023,
+   "passed": true
+  },
+  "desktop S open a table": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 84.20000000298023,
+   "p95": 89.70000000298023,
+   "max": 89.79999999701977,
+   "passed": true
+  },
+  "desktop S assign table": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 146.6000000089407,
+   "p95": 164.09999999403954,
+   "max": 165.59999999403954,
+   "passed": true
+  },
+  "desktop S scroll the schedule": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.665384615384617,
+   "p95": null,
+   "max": 16.667924528301885,
+   "passed": true
+  },
+  "desktop S scroll the schedule sideways": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.66595744680851,
+   "p95": null,
+   "max": 16.66595744680851,
+   "passed": true
+  },
+  "desktop S drag a table in the editor": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.66583193277311,
+   "p95": null,
+   "max": 16.666386554621848,
+   "passed": true
+  },
+  "desktop S zoom the editor": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.666666666666668,
+   "p95": null,
+   "max": 16.771069182389933,
+   "passed": false
+  },
+  "desktop S dashboard to schedule, first visit": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 81.09999999403954,
+   "p95": 123.5,
+   "max": 126.29999999701977,
+   "passed": true
+  },
+  "desktop S back to dashboard": {
+   "metric": "cached",
+   "count": 20,
+   "p50": 26.200000002980232,
+   "p95": 30.80000001192093,
+   "max": 37.20000000298023,
+   "passed": true
+  },
+  "desktop S dashboard to schedule, second visit": {
+   "metric": "cached",
+   "count": 20,
+   "p50": 45.900000005960464,
+   "p95": 50.29999999701977,
+   "max": 54.80000001192093,
+   "passed": true
+  },
+  "desktop S schedule, next day": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 35.20000000298023,
+   "p95": 48.5,
+   "max": 82,
+   "passed": true
   },
   "mobile S login": {
    "metric": "operation",
    "count": 5,
-   "p50": 500.8999999985099,
+   "p50": 520.5999999940395,
    "p95": null,
-   "max": 616,
+   "max": 546.5999999940395,
    "passed": false
   },
   "mobile S any interaction, next paint": {
    "metric": "inp",
    "count": 325,
-   "p50": 100.39999999850988,
-   "p95": 243.60000000149012,
-   "max": 276,
-   "passed": false
+   "p50": 65.79999999701977,
+   "p95": 117.79999999701977,
+   "max": 142.20000000298023,
+   "passed": true
   },
   "mobile S button feedback": {
    "metric": "feedback",
    "count": 305,
-   "p50": 103,
-   "p95": 244.5,
-   "max": 276,
+   "p50": 69.40000000596046,
+   "p95": 118.3999999910593,
+   "max": 142.20000000298023,
    "passed": false
   },
   "mobile S dashboard layout shift": {
@@ -893,9 +1045,9 @@
   "mobile S dashboard": {
    "metric": "operation",
    "count": 20,
-   "p50": 1219,
-   "p95": 1263.5,
-   "max": 1308.1000000014901,
+   "p50": 927.3000000119209,
+   "p95": 982.5,
+   "max": 1073.2000000029802,
    "passed": false
   },
   "mobile S reservations layout shift": {
@@ -909,9 +1061,9 @@
   "mobile S reservations": {
    "metric": "operation",
    "count": 20,
-   "p50": 1440.7999999970198,
-   "p95": 1534.3999999985099,
-   "max": 1537.2000000029802,
+   "p50": 998.1000000089407,
+   "p95": 1071,
+   "max": 1098,
    "passed": false
   },
   "mobile S schedule layout shift": {
@@ -925,9 +1077,9 @@
   "mobile S schedule": {
    "metric": "operation",
    "count": 20,
-   "p50": 1407.2000000029802,
-   "p95": 1474.1000000014901,
-   "max": 1475,
+   "p50": 1022.2000000029802,
+   "p95": 1044.9000000059605,
+   "max": 1045.199999988079,
    "passed": false
   },
   "mobile S floor map layout shift": {
@@ -941,9 +1093,9 @@
   "mobile S floor map": {
    "metric": "operation",
    "count": 20,
-   "p50": 1302,
-   "p95": 1323.5,
-   "max": 1330.2000000029802,
+   "p50": 1094.0999999940395,
+   "p95": 1239.0999999940395,
+   "max": 1275.4000000059605,
    "passed": false
   },
   "mobile S analytics layout shift": {
@@ -957,9 +1109,9 @@
   "mobile S analytics": {
    "metric": "operation",
    "count": 20,
-   "p50": 1048.5,
-   "p95": 1082.6000000014901,
-   "max": 1089.7999999970198,
+   "p50": 1031.8999999910593,
+   "p95": 1119,
+   "max": 1151.2999999970198,
    "passed": false
   },
   "mobile S events layout shift": {
@@ -973,9 +1125,9 @@
   "mobile S events": {
    "metric": "operation",
    "count": 20,
-   "p50": 761.3999999985099,
-   "p95": 778.5999999940395,
-   "max": 788.2999999970198,
+   "p50": 731.6000000089407,
+   "p95": 773.2999999970198,
+   "max": 774,
    "passed": false
   },
   "mobile S tables layout shift": {
@@ -989,9 +1141,9 @@
   "mobile S tables": {
    "metric": "operation",
    "count": 20,
-   "p50": 728.1000000014901,
-   "p95": 745.8999999985099,
-   "max": 762.7999999970198,
+   "p50": 700.8999999910593,
+   "p95": 724.1000000089407,
+   "max": 726.4000000059605,
    "passed": false
   },
   "mobile S staff layout shift": {
@@ -1005,9 +1157,9 @@
   "mobile S staff": {
    "metric": "operation",
    "count": 20,
-   "p50": 804.7999999970198,
-   "p95": 828.8000000044703,
-   "max": 834.2999999970198,
+   "p50": 779,
+   "p95": 799.1000000089407,
+   "max": 801.4000000059605,
    "passed": false
   },
   "mobile S settings layout shift": {
@@ -1021,9 +1173,9 @@
   "mobile S settings": {
    "metric": "operation",
    "count": 20,
-   "p50": 636.8000000044703,
-   "p95": 655.3999999985099,
-   "max": 671.2000000029802,
+   "p50": 623.4000000059605,
+   "p95": 645.5,
+   "max": 657.1000000089407,
    "passed": false
   },
   "mobile S dashboard, empty browser cache layout shift": {
@@ -1037,9 +1189,9 @@
   "mobile S dashboard, empty browser cache": {
    "metric": "operation",
    "count": 5,
-   "p50": 1329.7000000029802,
+   "p50": 1107.2999999970198,
    "p95": null,
-   "max": 1368.5,
+   "max": 1167.8999999910593,
    "passed": false
   },
   "mobile S dashboard, empty browser cache, slow 4G layout shift": {
@@ -1053,33 +1205,185 @@
   "mobile S dashboard, empty browser cache, slow 4G": {
    "metric": "operation",
    "count": 5,
-   "p50": 7437.29999999702,
+   "p50": 7323.20000000298,
    "p95": null,
-   "max": 7448.60000000149,
+   "max": 7401.9000000059605,
    "passed": false
+  },
+  "mobile S open booking form": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 332,
+   "p95": 402.59999999403954,
+   "max": 428.20000000298023,
+   "passed": false
+  },
+  "mobile S create reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 451.30000001192093,
+   "p95": 509.70000000298023,
+   "max": 535.5999999940395,
+   "passed": false
+  },
+  "mobile S update reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 212.29999999701977,
+   "p95": 273.09999999403954,
+   "max": 282.20000000298023,
+   "passed": true
+  },
+  "mobile S delete reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 173.90000000596046,
+   "p95": 204.3999999910593,
+   "max": 225.6000000089407,
+   "passed": true
+  },
+  "mobile S check in": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 416.70000000298023,
+   "p95": 489,
+   "max": 520,
+   "passed": false
+  },
+  "mobile S status tab": {
+   "metric": "tab",
+   "count": 40,
+   "p50": 77.3999999910593,
+   "p95": 89.29999999701977,
+   "max": 125,
+   "passed": true
+  },
+  "mobile S search a guest": {
+   "metric": "search",
+   "count": 20,
+   "p50": 42.6000000089407,
+   "p95": 49.8999999910593,
+   "max": 55.70000000298023,
+   "passed": true
+  },
+  "mobile S typing feedback": {
+   "metric": "input",
+   "count": 20,
+   "p50": 42.6000000089407,
+   "p95": 50,
+   "max": 55.70000000298023,
+   "passed": false
+  },
+  "mobile S open details": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 115.1000000089407,
+   "p95": 178.20000000298023,
+   "max": 185.8999999910593,
+   "passed": false
+  },
+  "mobile S close details": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 90.6000000089407,
+   "p95": 119.29999999701977,
+   "max": 125.59999999403954,
+   "passed": false
+  },
+  "mobile S open row menu": {
+   "metric": "dropdown",
+   "count": 20,
+   "p50": 32.900000005960464,
+   "p95": 48,
+   "max": 49.20000000298023,
+   "passed": true
+  },
+  "mobile S scroll the list": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.66603773584906,
+   "p95": null,
+   "max": 16.667924528301885,
+   "passed": true
+  },
+  "mobile S switch floor level": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 108.29999999701977,
+   "p95": 132.5,
+   "max": 135.3999999910593,
+   "passed": true
+  },
+  "mobile S open a table": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 486.29999999701977,
+   "p95": 506.5,
+   "max": 521.5999999940395,
+   "passed": false
+  },
+  "mobile S assign table": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 370.59999999403954,
+   "p95": 437.20000000298023,
+   "max": 451.70000000298023,
+   "passed": true
+  },
+  "mobile S scroll the schedule": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.664892857142856,
+   "p95": null,
+   "max": 16.666666666666668,
+   "passed": true
+  },
+  "mobile S dashboard to schedule, first visit": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 324.6000000089407,
+   "p95": 350.8999999910593,
+   "max": 366.79999999701977,
+   "passed": true
+  },
+  "mobile S back to dashboard": {
+   "metric": "cached",
+   "count": 20,
+   "p50": 116.5,
+   "p95": 132.79999999701977,
+   "max": 137.20000000298023,
+   "passed": true
+  },
+  "mobile S dashboard to schedule, second visit": {
+   "metric": "cached",
+   "count": 20,
+   "p50": 154.40000000596046,
+   "p95": 175,
+   "max": 177.90000000596046,
+   "passed": true
   },
   "desktop M login": {
    "metric": "operation",
    "count": 5,
-   "p50": 123,
+   "p50": 125.20000000298023,
    "p95": null,
-   "max": 267.20000000298023,
+   "max": 168.3999999910593,
    "passed": true
   },
   "desktop M any interaction, next paint": {
    "metric": "inp",
    "count": 385,
-   "p50": 25.100000001490116,
-   "p95": 100.10000000149012,
-   "max": 166.80000000447035,
+   "p50": 20.700000002980232,
+   "p95": 58.1000000089407,
+   "max": 81.70000000298023,
    "passed": true
   },
   "desktop M button feedback": {
    "metric": "feedback",
    "count": 365,
-   "p50": 25.900000005960464,
-   "p95": 100.40000000596046,
-   "max": 166.80000000447035,
+   "p50": 20.899999991059303,
+   "p95": 58.599999994039536,
+   "max": 81.70000000298023,
    "passed": false
   },
   "desktop M dashboard layout shift": {
@@ -1087,31 +1391,31 @@
    "count": 20,
    "p50": 0,
    "p95": 0,
-   "max": 0.12563315114883403,
-   "passed": false
+   "max": 0,
+   "passed": true
   },
   "desktop M dashboard": {
    "metric": "operation",
    "count": 20,
-   "p50": 642.7999999970198,
-   "p95": 689,
-   "max": 709.3000000044703,
+   "p50": 508.20000000298023,
+   "p95": 564.5,
+   "max": 598.2000000029802,
    "passed": false
   },
   "desktop M reservations layout shift": {
    "metric": "cls",
    "count": 20,
-   "p50": 0.013166395399305555,
-   "p95": 0.013166395399305555,
-   "max": 0.013166395399305555,
+   "p50": 0,
+   "p95": 0,
+   "max": 0,
    "passed": true
   },
   "desktop M reservations": {
    "metric": "operation",
    "count": 20,
-   "p50": 815.8999999985099,
-   "p95": 907.1999999955297,
-   "max": 927.1000000014901,
+   "p50": 500.3999999910593,
+   "p95": 510.5,
+   "max": 510.69999998807907,
    "passed": false
   },
   "desktop M schedule layout shift": {
@@ -1125,9 +1429,9 @@
   "desktop M schedule": {
    "metric": "operation",
    "count": 20,
-   "p50": 976,
-   "p95": 1012.1000000014901,
-   "max": 1019.2000000029802,
+   "p50": 548.1999999880791,
+   "p95": 604.2000000029802,
+   "max": 614.6000000089407,
    "passed": false
   },
   "desktop M floor map layout shift": {
@@ -1141,9 +1445,9 @@
   "desktop M floor map": {
    "metric": "operation",
    "count": 20,
-   "p50": 731.6000000014901,
-   "p95": 849,
-   "max": 866.9000000059605,
+   "p50": 545.5,
+   "p95": 580.0999999940395,
+   "max": 590.1000000089407,
    "passed": false
   },
   "desktop M analytics layout shift": {
@@ -1157,9 +1461,9 @@
   "desktop M analytics": {
    "metric": "operation",
    "count": 20,
-   "p50": 820.5,
-   "p95": 842.2000000029802,
-   "max": 857.3999999985099,
+   "p50": 507.6000000089407,
+   "p95": 523.2000000029802,
+   "max": 525.8000000119209,
    "passed": false
   },
   "desktop M events layout shift": {
@@ -1173,9 +1477,9 @@
   "desktop M events": {
    "metric": "operation",
    "count": 20,
-   "p50": 443.3999999985099,
-   "p95": 455.1000000014901,
-   "max": 459.80000000447035,
+   "p50": 422.20000000298023,
+   "p95": 430.29999999701977,
+   "max": 441.70000000298023,
    "passed": true
   },
   "desktop M tables layout shift": {
@@ -1189,9 +1493,9 @@
   "desktop M tables": {
    "metric": "operation",
    "count": 20,
-   "p50": 415,
-   "p95": 418.70000000298023,
-   "max": 420.59999999403954,
+   "p50": 410.29999999701977,
+   "p95": 429.70000000298023,
+   "max": 432.1000000089407,
    "passed": true
   },
   "desktop M staff layout shift": {
@@ -1205,9 +1509,9 @@
   "desktop M staff": {
    "metric": "operation",
    "count": 20,
-   "p50": 449.6000000014901,
-   "p95": 455,
-   "max": 461.29999999701977,
+   "p50": 447.1000000089407,
+   "p95": 457.59999999403954,
+   "max": 458.19999998807907,
    "passed": true
   },
   "desktop M settings layout shift": {
@@ -1221,9 +1525,9 @@
   "desktop M settings": {
    "metric": "operation",
    "count": 20,
-   "p50": 382,
-   "p95": 386.6000000014901,
-   "max": 386.80000000447035,
+   "p50": 382.1000000089407,
+   "p95": 386.09999999403954,
+   "max": 391.40000000596046,
    "passed": true
   },
   "desktop M floor editor layout shift": {
@@ -1237,9 +1541,9 @@
   "desktop M floor editor": {
    "metric": "operation",
    "count": 20,
-   "p50": 486.8999999985099,
-   "p95": 495.3999999985099,
-   "max": 505.6000000014901,
+   "p50": 484,
+   "p95": 534.2999999970198,
+   "max": 546.7999999970198,
    "passed": false
   },
   "desktop M dashboard, empty browser cache layout shift": {
@@ -1253,9 +1557,9 @@
   "desktop M dashboard, empty browser cache": {
    "metric": "operation",
    "count": 5,
-   "p50": 821.7999999970198,
+   "p50": 581.5,
    "p95": null,
-   "max": 839.3999999985099,
+   "max": 617,
    "passed": false
   },
   "desktop M dashboard, empty browser cache, slow 4G layout shift": {
@@ -1269,33 +1573,225 @@
   "desktop M dashboard, empty browser cache, slow 4G": {
    "metric": "operation",
    "count": 5,
-   "p50": 8347.79999999702,
+   "p50": 8077.300000011921,
    "p95": null,
-   "max": 8363.90000000596,
+   "max": 8098.70000000298,
    "passed": false
+  },
+  "desktop M open booking form": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 98,
+   "p95": 113.79999999701977,
+   "max": 114.29999999701977,
+   "passed": false
+  },
+  "desktop M create reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 167.59999999403954,
+   "p95": 179.29999999701977,
+   "max": 222.3999999910593,
+   "passed": true
+  },
+  "desktop M update reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 123.90000000596046,
+   "p95": 142.5,
+   "max": 162.5,
+   "passed": true
+  },
+  "desktop M delete reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 126.79999999701977,
+   "p95": 135.70000000298023,
+   "max": 138.09999999403954,
+   "passed": true
+  },
+  "desktop M check in": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 213.5,
+   "p95": 246,
+   "max": 264.30000001192093,
+   "passed": true
+  },
+  "desktop M status tab": {
+   "metric": "tab",
+   "count": 40,
+   "p50": 16.100000008940697,
+   "p95": 21,
+   "max": 24.399999991059303,
+   "passed": true
+  },
+  "desktop M search a guest": {
+   "metric": "search",
+   "count": 20,
+   "p50": 8.599999994039536,
+   "p95": 12.700000002980232,
+   "max": 14.799999997019768,
+   "passed": true
+  },
+  "desktop M typing feedback": {
+   "metric": "input",
+   "count": 20,
+   "p50": 8.599999994039536,
+   "p95": 12.700000002980232,
+   "max": 14.799999997019768,
+   "passed": true
+  },
+  "desktop M open details": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 48.400000005960464,
+   "p95": 48.79999999701977,
+   "max": 55.900000005960464,
+   "passed": true
+  },
+  "desktop M close details": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 35.900000005960464,
+   "p95": 37.400000005960464,
+   "max": 40.400000005960464,
+   "passed": true
+  },
+  "desktop M open row menu": {
+   "metric": "dropdown",
+   "count": 20,
+   "p50": 31.599999994039536,
+   "p95": 31.799999997019768,
+   "max": 32.29999999701977,
+   "passed": true
+  },
+  "desktop M scroll the list": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.66470588235294,
+   "p95": null,
+   "max": 16.666666666666668,
+   "passed": true
+  },
+  "desktop M switch floor level": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 34.3999999910593,
+   "p95": 35.1000000089407,
+   "max": 35.1000000089407,
+   "passed": true
+  },
+  "desktop M open a table": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 96.90000000596046,
+   "p95": 99.59999999403954,
+   "max": 99.70000000298023,
+   "passed": true
+  },
+  "desktop M assign table": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 182.5,
+   "p95": 226.5,
+   "max": 226.79999999701977,
+   "passed": true
+  },
+  "desktop M scroll the schedule": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.664705882352944,
+   "p95": null,
+   "max": 16.667307692307695,
+   "passed": true
+  },
+  "desktop M scroll the schedule sideways": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.665957446808516,
+   "p95": null,
+   "max": 16.668085106382982,
+   "passed": true
+  },
+  "desktop M drag a table in the editor": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.665546218487393,
+   "p95": null,
+   "max": 16.665833333333335,
+   "passed": true
+  },
+  "desktop M zoom the editor": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.665734265734265,
+   "p95": null,
+   "max": 16.666049689440992,
+   "passed": true
+  },
+  "desktop M dashboard to schedule, first visit": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 126.1000000089407,
+   "p95": 137.90000000596046,
+   "max": 156.59999999403954,
+   "passed": true
+  },
+  "desktop M back to dashboard": {
+   "metric": "cached",
+   "count": 20,
+   "p50": 38,
+   "p95": 42.29999999701977,
+   "max": 43.599999994039536,
+   "passed": true
+  },
+  "desktop M dashboard to schedule, second visit": {
+   "metric": "cached",
+   "count": 20,
+   "p50": 88.09999999403954,
+   "p95": 91,
+   "max": 96.6000000089407,
+   "passed": true
+  },
+  "desktop M schedule, next day": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 49.29999999701977,
+   "p95": 97.5,
+   "max": 99.20000000298023,
+   "passed": true
+  },
+  "desktop M switch venue": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 147,
+   "p95": 187.79999999701977,
+   "max": 188.29999999701977,
+   "passed": true
   },
   "mobile M login": {
    "metric": "operation",
    "count": 5,
-   "p50": 547.2999999970198,
+   "p50": 526.8999999910593,
    "p95": null,
-   "max": 740.3000000044703,
+   "max": 538.3999999910593,
    "passed": false
   },
   "mobile M any interaction, next paint": {
    "metric": "inp",
    "count": 345,
-   "p50": 100.39999999850988,
-   "p95": 458.29999999701977,
-   "max": 625.2000000029802,
+   "p50": 75.59999999403954,
+   "p95": 165.70000000298023,
+   "max": 205.1000000089407,
    "passed": false
   },
   "mobile M button feedback": {
    "metric": "feedback",
    "count": 325,
-   "p50": 104.20000000298023,
-   "p95": 464.6000000014901,
-   "max": 625.2000000029802,
+   "p50": 76.80000001192093,
+   "p95": 165.79999999701977,
+   "max": 205.1000000089407,
    "passed": false
   },
   "mobile M dashboard layout shift": {
@@ -1309,9 +1805,9 @@
   "mobile M dashboard": {
    "metric": "operation",
    "count": 20,
-   "p50": 2013.4000000059605,
-   "p95": 2142.7999999970198,
-   "max": 2181.7000000029802,
+   "p50": 1064.0999999940395,
+   "p95": 1119.300000011921,
+   "max": 1130.2000000029802,
    "passed": false
   },
   "mobile M reservations layout shift": {
@@ -1325,9 +1821,9 @@
   "mobile M reservations": {
    "metric": "operation",
    "count": 20,
-   "p50": 2065.3000000044703,
-   "p95": 2235.39999999851,
-   "max": 2307.2000000029802,
+   "p50": 1068.7999999970198,
+   "p95": 1191,
+   "max": 1206.8999999910593,
    "passed": false
   },
   "mobile M schedule layout shift": {
@@ -1341,9 +1837,9 @@
   "mobile M schedule": {
    "metric": "operation",
    "count": 20,
-   "p50": 2852.7999999970198,
-   "p95": 2940.2999999970198,
-   "max": 3060.5999999940395,
+   "p50": 1292.7000000029802,
+   "p95": 1374.699999988079,
+   "max": 1401,
    "passed": false
   },
   "mobile M floor map layout shift": {
@@ -1357,9 +1853,9 @@
   "mobile M floor map": {
    "metric": "operation",
    "count": 20,
-   "p50": 2297.6999999955297,
-   "p95": 2379.7000000029802,
-   "max": 2408.2999999970198,
+   "p50": 1298.2000000029802,
+   "p95": 1352.7999999970198,
+   "max": 1420.7000000029802,
    "passed": false
   },
   "mobile M analytics layout shift": {
@@ -1373,9 +1869,9 @@
   "mobile M analytics": {
    "metric": "operation",
    "count": 20,
-   "p50": 2183.8000000044703,
-   "p95": 2236.0999999940395,
-   "max": 2236.5,
+   "p50": 1135.7999999970198,
+   "p95": 1150,
+   "max": 1163.9000000059605,
    "passed": false
   },
   "mobile M events layout shift": {
@@ -1389,9 +1885,9 @@
   "mobile M events": {
    "metric": "operation",
    "count": 20,
-   "p50": 842.7999999970198,
-   "p95": 879.7999999970198,
-   "max": 885.2000000029802,
+   "p50": 748.9000000059605,
+   "p95": 856.2999999970198,
+   "max": 910.2999999970198,
    "passed": false
   },
   "mobile M tables layout shift": {
@@ -1405,9 +1901,9 @@
   "mobile M tables": {
    "metric": "operation",
    "count": 20,
-   "p50": 732.8000000044703,
-   "p95": 758.5,
-   "max": 765.0999999940395,
+   "p50": 708.7000000029802,
+   "p95": 753.5,
+   "max": 809.3000000119209,
    "passed": false
   },
   "mobile M staff layout shift": {
@@ -1421,9 +1917,9 @@
   "mobile M staff": {
    "metric": "operation",
    "count": 20,
-   "p50": 860.7999999970198,
-   "p95": 890.8999999985099,
-   "max": 892.5,
+   "p50": 832.7999999970198,
+   "p95": 920.5,
+   "max": 933.3000000119209,
    "passed": false
   },
   "mobile M settings layout shift": {
@@ -1437,25 +1933,25 @@
   "mobile M settings": {
    "metric": "operation",
    "count": 20,
-   "p50": 636.7999999970198,
-   "p95": 662.3999999985099,
-   "max": 678.7999999970198,
+   "p50": 624,
+   "p95": 670.6000000089407,
+   "max": 698.7000000029802,
    "passed": false
   },
   "mobile M dashboard, empty browser cache layout shift": {
    "metric": "cls",
    "count": 5,
-   "p50": 0.05031130512307934,
+   "p50": 0,
    "p95": null,
-   "max": 0.05031130512307934,
+   "max": 0,
    "passed": true
   },
   "mobile M dashboard, empty browser cache": {
    "metric": "operation",
    "count": 5,
-   "p50": 1868.7999999970198,
+   "p50": 1221.2999999970198,
    "p95": null,
-   "max": 2191.6999999955297,
+   "max": 1235.9000000059605,
    "passed": false
   },
   "mobile M dashboard, empty browser cache, slow 4G layout shift": {
@@ -1469,41 +1965,193 @@
   "mobile M dashboard, empty browser cache, slow 4G": {
    "metric": "operation",
    "count": 5,
-   "p50": 9108.80000000447,
+   "p50": 8527.199999988079,
    "p95": null,
-   "max": 9182.60000000149,
+   "max": 8537.29999999702,
+   "passed": false
+  },
+  "mobile M open booking form": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 332.40000000596046,
+   "p95": 415.79999999701977,
+   "max": 430.20000000298023,
+   "passed": false
+  },
+  "mobile M create reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 480.70000000298023,
+   "p95": 556,
+   "max": 598.9000000059605,
+   "passed": false
+  },
+  "mobile M update reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 295.1000000089407,
+   "p95": 333.1000000089407,
+   "max": 391.40000000596046,
+   "passed": true
+  },
+  "mobile M delete reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 271.20000000298023,
+   "p95": 316.20000000298023,
+   "max": 342,
+   "passed": true
+  },
+  "mobile M check in": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 452.5,
+   "p95": 528.5,
+   "max": 591.3000000119209,
+   "passed": false
+  },
+  "mobile M status tab": {
+   "metric": "tab",
+   "count": 40,
+   "p50": 82.09999999403954,
+   "p95": 103.59999999403954,
+   "max": 127.40000000596046,
+   "passed": true
+  },
+  "mobile M search a guest": {
+   "metric": "search",
+   "count": 20,
+   "p50": 44.69999998807907,
+   "p95": 63.30000001192093,
+   "max": 67.09999999403954,
+   "passed": true
+  },
+  "mobile M typing feedback": {
+   "metric": "input",
+   "count": 20,
+   "p50": 44.69999998807907,
+   "p95": 63.30000001192093,
+   "max": 67.09999999403954,
+   "passed": false
+  },
+  "mobile M open details": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 130.70000000298023,
+   "p95": 206.40000000596046,
+   "max": 224.1000000089407,
+   "passed": false
+  },
+  "mobile M close details": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 90.09999999403954,
+   "p95": 99.20000000298023,
+   "max": 99.90000000596046,
+   "passed": true
+  },
+  "mobile M open row menu": {
+   "metric": "dropdown",
+   "count": 20,
+   "p50": 32.5,
+   "p95": 48.900000005960464,
+   "max": 49,
+   "passed": true
+  },
+  "mobile M scroll the list": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.666666666666664,
+   "p95": null,
+   "max": 17.900000000000002,
+   "passed": false
+  },
+  "mobile M switch floor level": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 129.20000000298023,
+   "p95": 184.8999999910593,
+   "max": 212.70000000298023,
+   "passed": true
+  },
+  "mobile M open a table": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 543.5,
+   "p95": 629.9000000059605,
+   "max": 633.4000000059605,
+   "passed": false
+  },
+  "mobile M assign table": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 580.5,
+   "p95": 682.7999999970198,
+   "max": 707.9000000059605,
+   "passed": false
+  },
+  "mobile M scroll the schedule": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.96909090909091,
+   "p95": null,
+   "max": 21.032571428571433,
+   "passed": false
+  },
+  "mobile M dashboard to schedule, first visit": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 517.5,
+   "p95": 548.1999999880791,
+   "max": 593.4000000059605,
+   "passed": false
+  },
+  "mobile M back to dashboard": {
+   "metric": "cached",
+   "count": 20,
+   "p50": 185.3999999910593,
+   "p95": 203.79999999701977,
+   "max": 218.5,
+   "passed": false
+  },
+  "mobile M dashboard to schedule, second visit": {
+   "metric": "cached",
+   "count": 20,
+   "p50": 409.3999999910593,
+   "p95": 439.1000000089407,
+   "max": 441.90000000596046,
+   "passed": false
+  },
+  "mobile M switch venue": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 489.70000000298023,
+   "p95": 568.3000000119209,
+   "max": 684.7000000029802,
    "passed": false
   },
   "desktop L login": {
    "metric": "operation",
    "count": 5,
-   "p50": 151.39999999850988,
+   "p50": 135.20000000298023,
    "p95": null,
-   "max": 991.6000000014901,
-   "passed": false
+   "max": 175.59999999403954,
+   "passed": true
   },
   "desktop L any interaction, next paint": {
    "metric": "inp",
    "count": 385,
-   "p50": 26.700000002980232,
-   "p95": 154.69999999552965,
-   "max": 426.8999999985099,
-   "passed": false
+   "p50": 20.600000008940697,
+   "p95": 58.5,
+   "max": 85,
+   "passed": true
   },
   "desktop L button feedback": {
    "metric": "feedback",
    "count": 365,
-   "p50": 27.100000001490116,
-   "p95": 155.39999999850988,
-   "max": 426.8999999985099,
-   "passed": false
-  },
-  "desktop L analytics": {
-   "metric": "operation",
-   "count": 2,
-   "p50": null,
-   "p95": null,
-   "max": null,
+   "p50": 21,
+   "p95": 59.099999994039536,
+   "max": 85,
    "passed": false
   },
   "desktop L dashboard layout shift": {
@@ -1517,25 +2165,25 @@
   "desktop L dashboard": {
    "metric": "operation",
    "count": 20,
-   "p50": 727.3999999985099,
-   "p95": 813.2000000029802,
-   "max": 1528.2999999970198,
+   "p50": 558.3999999910593,
+   "p95": 600.4000000059605,
+   "max": 601.5,
    "passed": false
   },
   "desktop L reservations layout shift": {
    "metric": "cls",
    "count": 20,
-   "p50": 0.013166395399305555,
-   "p95": 0.013166395399305555,
-   "max": 0.013166395399305555,
+   "p50": 0,
+   "p95": 0,
+   "max": 0,
    "passed": true
   },
   "desktop L reservations": {
    "metric": "operation",
    "count": 20,
-   "p50": 1771.7000000029802,
-   "p95": 1809.2999999970198,
-   "max": 1989.2000000029802,
+   "p50": 543.2999999970198,
+   "p95": 562.4000000059605,
+   "max": 577.2000000029802,
    "passed": false
   },
   "desktop L schedule layout shift": {
@@ -1549,9 +2197,9 @@
   "desktop L schedule": {
    "metric": "operation",
    "count": 20,
-   "p50": 1621.8000000044703,
-   "p95": 1660.1000000014901,
-   "max": 1728.8999999985099,
+   "p50": 625,
+   "p95": 663.4000000059605,
+   "max": 681.0999999940395,
    "passed": false
   },
   "desktop L floor map layout shift": {
@@ -1565,9 +2213,25 @@
   "desktop L floor map": {
    "metric": "operation",
    "count": 20,
-   "p50": 1304.6000000014901,
-   "p95": 1338.6000000014901,
-   "max": 1701.1999999955297,
+   "p50": 600.7000000029802,
+   "p95": 615.9000000059605,
+   "max": 646.8999999910593,
+   "passed": false
+  },
+  "desktop L analytics layout shift": {
+   "metric": "cls",
+   "count": 20,
+   "p50": 0.0010991110719280478,
+   "p95": 0.0010991110719280478,
+   "max": 0.0010991110719280478,
+   "passed": true
+  },
+  "desktop L analytics": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 554.5999999940395,
+   "p95": 578.2000000029802,
+   "max": 588.7000000029802,
    "passed": false
   },
   "desktop L events layout shift": {
@@ -1581,10 +2245,10 @@
   "desktop L events": {
    "metric": "operation",
    "count": 20,
-   "p50": 743.8999999985099,
-   "p95": 778.7999999970198,
-   "max": 779.2999999970198,
-   "passed": false
+   "p50": 435.40000000596046,
+   "p95": 444.5,
+   "max": 449.5,
+   "passed": true
   },
   "desktop L tables layout shift": {
    "metric": "cls",
@@ -1597,9 +2261,9 @@
   "desktop L tables": {
    "metric": "operation",
    "count": 20,
-   "p50": 424.8999999985099,
-   "p95": 428.8999999985099,
-   "max": 429.8999999985099,
+   "p50": 417.6000000089407,
+   "p95": 430.20000000298023,
+   "max": 435.29999999701977,
    "passed": true
   },
   "desktop L staff layout shift": {
@@ -1613,9 +2277,9 @@
   "desktop L staff": {
    "metric": "operation",
    "count": 20,
-   "p50": 464.29999999701977,
-   "p95": 500.8999999985099,
-   "max": 502.30000000447035,
+   "p50": 457.70000000298023,
+   "p95": 467.5,
+   "max": 523.5,
    "passed": false
   },
   "desktop L settings layout shift": {
@@ -1629,9 +2293,9 @@
   "desktop L settings": {
    "metric": "operation",
    "count": 20,
-   "p50": 380.79999999701977,
-   "p95": 387.5,
-   "max": 387.8999999985099,
+   "p50": 382.09999999403954,
+   "p95": 392.59999999403954,
+   "max": 404.1000000089407,
    "passed": true
   },
   "desktop L floor editor layout shift": {
@@ -1645,9 +2309,9 @@
   "desktop L floor editor": {
    "metric": "operation",
    "count": 20,
-   "p50": 508.8999999985099,
-   "p95": 544.1999999955297,
-   "max": 552.8000000044703,
+   "p50": 507.1000000089407,
+   "p95": 514.0999999940395,
+   "max": 537.2000000029802,
    "passed": false
   },
   "desktop L dashboard, empty browser cache layout shift": {
@@ -1661,9 +2325,9 @@
   "desktop L dashboard, empty browser cache": {
    "metric": "operation",
    "count": 5,
-   "p50": 1382.6000000014901,
+   "p50": 717.5,
    "p95": null,
-   "max": 2085.7999999970198,
+   "max": 718.5,
    "passed": false
   },
   "desktop L dashboard, empty browser cache, slow 4G layout shift": {
@@ -1677,41 +2341,225 @@
   "desktop L dashboard, empty browser cache, slow 4G": {
    "metric": "operation",
    "count": 5,
-   "p50": 10985.69999999553,
+   "p50": 9705.5,
    "p95": null,
-   "max": 11012,
+   "max": 9716.20000000298,
    "passed": false
+  },
+  "desktop L open booking form": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 98.5,
+   "p95": 101.5,
+   "max": 114.5,
+   "passed": false
+  },
+  "desktop L create reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 182.69999998807907,
+   "p95": 208.69999998807907,
+   "max": 314.90000000596046,
+   "passed": true
+  },
+  "desktop L update reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 156.3999999910593,
+   "p95": 182.40000000596046,
+   "max": 196.69999998807907,
+   "passed": true
+  },
+  "desktop L delete reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 129.70000000298023,
+   "p95": 146.79999999701977,
+   "max": 149.79999999701977,
+   "passed": true
+  },
+  "desktop L check in": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 234.40000000596046,
+   "p95": 272.09999999403954,
+   "max": 320.79999999701977,
+   "passed": true
+  },
+  "desktop L status tab": {
+   "metric": "tab",
+   "count": 40,
+   "p50": 16.200000002980232,
+   "p95": 17.400000005960464,
+   "max": 25.900000005960464,
+   "passed": true
+  },
+  "desktop L search a guest": {
+   "metric": "search",
+   "count": 20,
+   "p50": 14.700000002980232,
+   "p95": 17.299999997019768,
+   "max": 20.099999994039536,
+   "passed": true
+  },
+  "desktop L typing feedback": {
+   "metric": "input",
+   "count": 20,
+   "p50": 14.700000002980232,
+   "p95": 17.299999997019768,
+   "max": 20.099999994039536,
+   "passed": true
+  },
+  "desktop L open details": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 48.5,
+   "p95": 48.79999999701977,
+   "max": 52.79999999701977,
+   "passed": true
+  },
+  "desktop L close details": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 37.1000000089407,
+   "p95": 40,
+   "max": 41.69999998807907,
+   "passed": true
+  },
+  "desktop L open row menu": {
+   "metric": "dropdown",
+   "count": 20,
+   "p50": 31.5,
+   "p95": 31.900000005960464,
+   "max": 31.900000005960464,
+   "passed": true
+  },
+  "desktop L scroll the list": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.666,
+   "p95": null,
+   "max": 16.667346938775513,
+   "passed": true
+  },
+  "desktop L switch floor level": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 36.20000000298023,
+   "p95": 36.80000001192093,
+   "max": 37.20000000298023,
+   "passed": true
+  },
+  "desktop L open a table": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 96.29999999701977,
+   "p95": 111.5,
+   "max": 111.5,
+   "passed": false
+  },
+  "desktop L assign table": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 497.6000000089407,
+   "p95": 707.2000000029802,
+   "max": 785,
+   "passed": false
+  },
+  "desktop L scroll the schedule": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.666,
+   "p95": null,
+   "max": 16.666037735849056,
+   "passed": true
+  },
+  "desktop L scroll the schedule sideways": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.668085106382975,
+   "p95": null,
+   "max": 16.668085106382982,
+   "passed": true
+  },
+  "desktop L drag a table in the editor": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.665546218487396,
+   "p95": null,
+   "max": 16.666117647058822,
+   "passed": true
+  },
+  "desktop L zoom the editor": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.66575172413793,
+   "p95": null,
+   "max": 16.66583850931677,
+   "passed": true
+  },
+  "desktop L dashboard to schedule, first visit": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 181.8999999910593,
+   "p95": 210.90000000596046,
+   "max": 221.6000000089407,
+   "passed": true
+  },
+  "desktop L back to dashboard": {
+   "metric": "cached",
+   "count": 20,
+   "p50": 54.099999994039536,
+   "p95": 56.8999999910593,
+   "max": 59.099999994039536,
+   "passed": true
+  },
+  "desktop L dashboard to schedule, second visit": {
+   "metric": "cached",
+   "count": 20,
+   "p50": 126.59999999403954,
+   "p95": 131.90000000596046,
+   "max": 139.3999999910593,
+   "passed": true
+  },
+  "desktop L schedule, next day": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 72.5,
+   "p95": 81.69999998807907,
+   "max": 110.79999999701977,
+   "passed": true
+  },
+  "desktop L switch venue": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 182,
+   "p95": 205.59999999403954,
+   "max": 233.40000000596046,
+   "passed": true
   },
   "mobile L login": {
    "metric": "operation",
    "count": 5,
-   "p50": 577.5,
+   "p50": 562.5,
    "p95": null,
-   "max": 1321.8999999985099,
+   "max": 692.6000000089407,
    "passed": false
   },
   "mobile L any interaction, next paint": {
    "metric": "inp",
    "count": 345,
-   "p50": 114.5,
-   "p95": 741.1000000014901,
-   "max": 3083,
+   "p50": 78.1000000089407,
+   "p95": 238.59999999403954,
+   "max": 267.59999999403954,
    "passed": false
   },
   "mobile L button feedback": {
    "metric": "feedback",
    "count": 325,
-   "p50": 108.89999999850988,
-   "p95": 746,
-   "max": 3083,
-   "passed": false
-  },
-  "mobile L analytics": {
-   "metric": "operation",
-   "count": 2,
-   "p50": null,
-   "p95": null,
-   "max": null,
+   "p50": 78,
+   "p95": 238.90000000596046,
+   "max": 267.59999999403954,
    "passed": false
   },
   "mobile L dashboard layout shift": {
@@ -1725,9 +2573,9 @@
   "mobile L dashboard": {
    "metric": "operation",
    "count": 20,
-   "p50": 2914.5,
-   "p95": 4475.5,
-   "max": 4520.5,
+   "p50": 1279.9000000059605,
+   "p95": 1310.5999999940395,
+   "max": 1319.699999988079,
    "passed": false
   },
   "mobile L reservations layout shift": {
@@ -1741,9 +2589,9 @@
   "mobile L reservations": {
    "metric": "operation",
    "count": 20,
-   "p50": 3637.3000000044703,
-   "p95": 3890.89999999851,
-   "max": 4315.10000000149,
+   "p50": 1214,
+   "p95": 1332.7000000029802,
+   "max": 1358.7000000029802,
    "passed": false
   },
   "mobile L schedule layout shift": {
@@ -1757,9 +2605,9 @@
   "mobile L schedule": {
    "metric": "operation",
    "count": 20,
-   "p50": 5447.20000000298,
-   "p95": 5542.30000000447,
-   "max": 5643.20000000298,
+   "p50": 1609.7000000029802,
+   "p95": 1674.3999999910593,
+   "max": 1677.7000000029802,
    "passed": false
   },
   "mobile L floor map layout shift": {
@@ -1773,9 +2621,25 @@
   "mobile L floor map": {
    "metric": "operation",
    "count": 20,
-   "p50": 4613.5999999940395,
-   "p95": 4790,
-   "max": 5268,
+   "p50": 1535.5,
+   "p95": 1569.8999999910593,
+   "max": 1596.2999999970198,
+   "passed": false
+  },
+  "mobile L analytics layout shift": {
+   "metric": "cls",
+   "count": 20,
+   "p50": 0,
+   "p95": 0,
+   "max": 0,
+   "passed": true
+  },
+  "mobile L analytics": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 1281.7000000029802,
+   "p95": 1297.2000000029802,
+   "max": 1305.5999999940395,
    "passed": false
   },
   "mobile L events layout shift": {
@@ -1789,9 +2653,9 @@
   "mobile L events": {
    "metric": "operation",
    "count": 20,
-   "p50": 1197.8999999985099,
-   "p95": 1249.3999999985099,
-   "max": 1256.2999999970198,
+   "p50": 791.2000000029802,
+   "p95": 821.7999999970198,
+   "max": 894.7000000029802,
    "passed": false
   },
   "mobile L tables layout shift": {
@@ -1805,9 +2669,9 @@
   "mobile L tables": {
    "metric": "operation",
    "count": 20,
-   "p50": 765.6999999955297,
-   "p95": 777.0999999940395,
-   "max": 779.7000000029802,
+   "p50": 724.2000000029802,
+   "p95": 759.5,
+   "max": 773.5,
    "passed": false
   },
   "mobile L staff layout shift": {
@@ -1821,9 +2685,9 @@
   "mobile L staff": {
    "metric": "operation",
    "count": 20,
-   "p50": 905.2000000029802,
-   "p95": 951.5,
-   "max": 953.1000000014901,
+   "p50": 868,
+   "p95": 911.5,
+   "max": 938.2999999970198,
    "passed": false
   },
   "mobile L settings layout shift": {
@@ -1837,9 +2701,9 @@
   "mobile L settings": {
    "metric": "operation",
    "count": 20,
-   "p50": 633.6000000014901,
-   "p95": 653.3999999985099,
-   "max": 669.1000000014901,
+   "p50": 625.9000000059605,
+   "p95": 646.1000000089407,
+   "max": 653.7999999970198,
    "passed": false
   },
   "mobile L dashboard, empty browser cache layout shift": {
@@ -1853,57 +2717,209 @@
   "mobile L dashboard, empty browser cache": {
    "metric": "operation",
    "count": 5,
-   "p50": 2974.5,
+   "p50": 1383.5999999940395,
    "p95": null,
-   "max": 3093.2000000029802,
+   "max": 1411.0999999940395,
    "passed": false
   },
   "mobile L dashboard, empty browser cache, slow 4G layout shift": {
    "metric": "cls",
    "count": 5,
-   "p50": 0.05031130512307934,
+   "p50": 0,
    "p95": null,
-   "max": 0.05031130512307934,
+   "max": 0,
    "passed": true
   },
   "mobile L dashboard, empty browser cache, slow 4G": {
    "metric": "operation",
    "count": 5,
-   "p50": 12663.10000000149,
+   "p50": 10213,
    "p95": null,
-   "max": 12751.39999999851,
+   "max": 10234,
+   "passed": false
+  },
+  "mobile L open booking form": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 349.29999999701977,
+   "p95": 399.40000000596046,
+   "max": 442,
+   "passed": false
+  },
+  "mobile L create reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 554.7999999970198,
+   "p95": 590.2000000029802,
+   "max": 665.0999999940395,
+   "passed": false
+  },
+  "mobile L update reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 367.79999999701977,
+   "p95": 396.70000000298023,
+   "max": 491.09999999403954,
+   "passed": true
+  },
+  "mobile L delete reservation": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 356.29999999701977,
+   "p95": 395.20000000298023,
+   "max": 422.5,
+   "passed": true
+  },
+  "mobile L check in": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 533.0999999940395,
+   "p95": 601.3999999910593,
+   "max": 606.5,
+   "passed": false
+  },
+  "mobile L status tab": {
+   "metric": "tab",
+   "count": 40,
+   "p50": 81.90000000596046,
+   "p95": 94.5,
+   "max": 125.3999999910593,
+   "passed": true
+  },
+  "mobile L search a guest": {
+   "metric": "search",
+   "count": 20,
+   "p50": 78.20000000298023,
+   "p95": 86.8999999910593,
+   "max": 129.40000000596046,
+   "passed": false
+  },
+  "mobile L typing feedback": {
+   "metric": "input",
+   "count": 20,
+   "p50": 78.20000000298023,
+   "p95": 86.8999999910593,
+   "max": 129.80000001192093,
+   "passed": false
+  },
+  "mobile L open details": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 129.90000000596046,
+   "p95": 133.79999999701977,
+   "max": 170.29999999701977,
+   "passed": false
+  },
+  "mobile L close details": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 91.29999999701977,
+   "p95": 97.3999999910593,
+   "max": 107.20000000298023,
+   "passed": false
+  },
+  "mobile L open row menu": {
+   "metric": "dropdown",
+   "count": 20,
+   "p50": 32.79999999701977,
+   "p95": 51,
+   "max": 64,
+   "passed": true
+  },
+  "mobile L scroll the list": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.666666666666668,
+   "p95": null,
+   "max": 16.66792452830189,
+   "passed": true
+  },
+  "mobile L switch floor level": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 152.20000000298023,
+   "p95": 204.5,
+   "max": 210.40000000596046,
+   "passed": true
+  },
+  "mobile L open a table": {
+   "metric": "modal",
+   "count": 20,
+   "p50": 551,
+   "p95": 591.4000000059605,
+   "max": 609.5,
+   "passed": false
+  },
+  "mobile L assign table": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 758.2000000029802,
+   "p95": 936.3999999910593,
+   "max": 954.5,
+   "passed": false
+  },
+  "mobile L scroll the schedule": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 16.972851851851853,
+   "p95": null,
+   "max": 30.631567567567572,
+   "passed": false
+  },
+  "mobile L dashboard to schedule, first visit": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 756,
+   "p95": 798.5999999940395,
+   "max": 801.6000000089407,
+   "passed": false
+  },
+  "mobile L back to dashboard": {
+   "metric": "cached",
+   "count": 20,
+   "p50": 260.80000001192093,
+   "p95": 272.09999999403954,
+   "max": 287.69999998807907,
+   "passed": false
+  },
+  "mobile L dashboard to schedule, second visit": {
+   "metric": "cached",
+   "count": 20,
+   "p50": 703.5,
+   "p95": 779.5,
+   "max": 780,
+   "passed": false
+  },
+  "mobile L switch venue": {
+   "metric": "operation",
+   "count": 20,
+   "p50": 638.2999999970198,
+   "p95": 700.8000000119209,
+   "max": 753.9000000059605,
    "passed": false
   },
   "desktop XL login": {
    "metric": "operation",
    "count": 3,
-   "p50": 232.70000000298023,
+   "p50": 162.29999999701977,
    "p95": null,
-   "max": 398.5,
+   "max": 335.5,
    "passed": true
   },
   "desktop XL any interaction, next paint": {
    "metric": "inp",
    "count": 98,
-   "p50": 31.399999998509884,
-   "p95": 371.90000000596046,
-   "max": 433.40000000596046,
-   "passed": false
+   "p50": 23.900000005960464,
+   "p95": 88.79999999701977,
+   "max": 91.29999999701977,
+   "passed": true
   },
   "desktop XL button feedback": {
    "metric": "feedback",
    "count": 93,
-   "p50": 31.799999997019768,
-   "p95": 371.90000000596046,
-   "max": 433.40000000596046,
-   "passed": false
-  },
-  "desktop XL analytics": {
-   "metric": "operation",
-   "count": 2,
-   "p50": null,
-   "p95": null,
-   "max": null,
+   "p50": 24.299999997019768,
+   "p95": 88.79999999701977,
+   "max": 91.29999999701977,
    "passed": false
   },
   "desktop XL dashboard layout shift": {
@@ -1917,25 +2933,25 @@
   "desktop XL dashboard": {
    "metric": "operation",
    "count": 5,
-   "p50": 1282,
+   "p50": 816.5999999940395,
    "p95": null,
-   "max": 1437.0999999940395,
+   "max": 859.5999999940395,
    "passed": false
   },
   "desktop XL reservations layout shift": {
    "metric": "cls",
    "count": 5,
-   "p50": 0.013166395399305555,
+   "p50": 0,
    "p95": null,
-   "max": 0.013166395399305555,
+   "max": 0,
    "passed": true
   },
   "desktop XL reservations": {
    "metric": "operation",
    "count": 5,
-   "p50": 15767.59999999404,
+   "p50": 806,
    "p95": null,
-   "max": 16119.20000000298,
+   "max": 822.2999999970198,
    "passed": false
   },
   "desktop XL schedule layout shift": {
@@ -1949,9 +2965,9 @@
   "desktop XL schedule": {
    "metric": "operation",
    "count": 5,
-   "p50": 17244.39999999851,
+   "p50": 1034.2999999970198,
    "p95": null,
-   "max": 17609.60000000149,
+   "max": 1122.2999999970198,
    "passed": false
   },
   "desktop XL floor map layout shift": {
@@ -1965,9 +2981,25 @@
   "desktop XL floor map": {
    "metric": "operation",
    "count": 5,
-   "p50": 1538,
+   "p50": 861.7999999970198,
    "p95": null,
-   "max": 1646.7000000029802,
+   "max": 883.7000000029802,
+   "passed": false
+  },
+  "desktop XL analytics layout shift": {
+   "metric": "cls",
+   "count": 5,
+   "p50": 0.0010991110719280478,
+   "p95": null,
+   "max": 0.0010991110719280478,
+   "passed": true
+  },
+  "desktop XL analytics": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 834.2000000029802,
+   "p95": null,
+   "max": 889.3999999910593,
    "passed": false
   },
   "desktop XL events layout shift": {
@@ -1981,9 +3013,9 @@
   "desktop XL events": {
    "metric": "operation",
    "count": 5,
-   "p50": 773.1000000014901,
+   "p50": 489,
    "p95": null,
-   "max": 1032.6999999955297,
+   "max": 525.2999999970198,
    "passed": false
   },
   "desktop XL tables layout shift": {
@@ -1997,9 +3029,9 @@
   "desktop XL tables": {
    "metric": "operation",
    "count": 5,
-   "p50": 482.59999999403954,
+   "p50": 460.79999999701977,
    "p95": null,
-   "max": 489.70000000298023,
+   "max": 467.1000000089407,
    "passed": true
   },
   "desktop XL staff layout shift": {
@@ -2013,9 +3045,9 @@
   "desktop XL staff": {
    "metric": "operation",
    "count": 5,
-   "p50": 538.3999999985099,
+   "p50": 512.2000000029802,
    "p95": null,
-   "max": 563.6000000014901,
+   "max": 519.4000000059605,
    "passed": false
   },
   "desktop XL settings layout shift": {
@@ -2029,9 +3061,9 @@
   "desktop XL settings": {
    "metric": "operation",
    "count": 5,
-   "p50": 389.70000000298023,
+   "p50": 382.5,
    "p95": null,
-   "max": 413.3999999985099,
+   "max": 387.8999999910593,
    "passed": true
   },
   "desktop XL floor editor layout shift": {
@@ -2045,9 +3077,9 @@
   "desktop XL floor editor": {
    "metric": "operation",
    "count": 5,
-   "p50": 574,
+   "p50": 554.5,
    "p95": null,
-   "max": 611.3999999985099,
+   "max": 557.8000000119209,
    "passed": false
   },
   "desktop XL dashboard, empty browser cache layout shift": {
@@ -2061,9 +3093,9 @@
   "desktop XL dashboard, empty browser cache": {
    "metric": "operation",
    "count": 3,
-   "p50": 1578.6000000014901,
+   "p50": 1093.1000000089407,
    "p95": null,
-   "max": 1588.7999999970198,
+   "max": 1103.5,
    "passed": false
   },
   "desktop XL dashboard, empty browser cache, slow 4G layout shift": {
@@ -2077,57 +3109,225 @@
   "desktop XL dashboard, empty browser cache, slow 4G": {
    "metric": "operation",
    "count": 3,
-   "p50": 17879,
+   "p50": 15884.89999999106,
    "p95": null,
-   "max": 17907.10000000149,
+   "max": 15931.20000000298,
    "passed": false
+  },
+  "desktop XL open booking form": {
+   "metric": "modal",
+   "count": 5,
+   "p50": 98.79999999701977,
+   "p95": null,
+   "max": 129.90000000596046,
+   "passed": false
+  },
+  "desktop XL create reservation": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 344.30000001192093,
+   "p95": null,
+   "max": 554.7000000029802,
+   "passed": false
+  },
+  "desktop XL update reservation": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 304.5,
+   "p95": null,
+   "max": 355.69999998807907,
+   "passed": true
+  },
+  "desktop XL delete reservation": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 283.70000000298023,
+   "p95": null,
+   "max": 308,
+   "passed": true
+  },
+  "desktop XL check in": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 470.6000000089407,
+   "p95": null,
+   "max": 516.7000000029802,
+   "passed": false
+  },
+  "desktop XL status tab": {
+   "metric": "tab",
+   "count": 10,
+   "p50": 17.200000002980232,
+   "p95": null,
+   "max": 25.200000002980232,
+   "passed": true
+  },
+  "desktop XL search a guest": {
+   "metric": "search",
+   "count": 5,
+   "p50": 16.700000002980232,
+   "p95": null,
+   "max": 19.899999991059303,
+   "passed": true
+  },
+  "desktop XL typing feedback": {
+   "metric": "input",
+   "count": 5,
+   "p50": 16.700000002980232,
+   "p95": null,
+   "max": 19.899999991059303,
+   "passed": true
+  },
+  "desktop XL open details": {
+   "metric": "modal",
+   "count": 5,
+   "p50": 48.6000000089407,
+   "p95": null,
+   "max": 50.599999994039536,
+   "passed": true
+  },
+  "desktop XL close details": {
+   "metric": "modal",
+   "count": 5,
+   "p50": 34.6000000089407,
+   "p95": null,
+   "max": 35.5,
+   "passed": true
+  },
+  "desktop XL open row menu": {
+   "metric": "dropdown",
+   "count": 5,
+   "p50": 31.400000005960464,
+   "p95": null,
+   "max": 31.5,
+   "passed": true
+  },
+  "desktop XL scroll the list": {
+   "metric": "frame",
+   "count": 3,
+   "p50": 16.665384615384614,
+   "p95": null,
+   "max": 16.666666666666668,
+   "passed": true
+  },
+  "desktop XL switch floor level": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 43.599999994039536,
+   "p95": null,
+   "max": 48.599999994039536,
+   "passed": true
+  },
+  "desktop XL open a table": {
+   "metric": "modal",
+   "count": 5,
+   "p50": 108.80000001192093,
+   "p95": null,
+   "max": 126.3999999910593,
+   "passed": false
+  },
+  "desktop XL assign table": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 1079.0999999940395,
+   "p95": null,
+   "max": 1770.2999999970198,
+   "passed": false
+  },
+  "desktop XL scroll the schedule": {
+   "metric": "frame",
+   "count": 3,
+   "p50": 16.666,
+   "p95": null,
+   "max": 16.666666666666668,
+   "passed": true
+  },
+  "desktop XL scroll the schedule sideways": {
+   "metric": "frame",
+   "count": 3,
+   "p50": 16.665957446808516,
+   "p95": null,
+   "max": 16.668085106382982,
+   "passed": true
+  },
+  "desktop XL drag a table in the editor": {
+   "metric": "frame",
+   "count": 3,
+   "p50": 16.666117647058822,
+   "p95": null,
+   "max": 16.666117647058826,
+   "passed": true
+  },
+  "desktop XL zoom the editor": {
+   "metric": "frame",
+   "count": 3,
+   "p50": 16.665644171779142,
+   "p95": null,
+   "max": 16.665852760736197,
+   "passed": true
+  },
+  "desktop XL dashboard to schedule, first visit": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 457.40000000596046,
+   "p95": null,
+   "max": 489.6000000089407,
+   "passed": true
+  },
+  "desktop XL back to dashboard": {
+   "metric": "cached",
+   "count": 5,
+   "p50": 90.70000000298023,
+   "p95": null,
+   "max": 91.20000000298023,
+   "passed": true
+  },
+  "desktop XL dashboard to schedule, second visit": {
+   "metric": "cached",
+   "count": 5,
+   "p50": 295.8999999910593,
+   "p95": null,
+   "max": 314,
+   "passed": false
+  },
+  "desktop XL schedule, next day": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 223.6000000089407,
+   "p95": null,
+   "max": 232.70000000298023,
+   "passed": true
+  },
+  "desktop XL switch venue": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 422.90000000596046,
+   "p95": null,
+   "max": 456.30000001192093,
+   "passed": true
   },
   "mobile XL login": {
    "metric": "operation",
    "count": 3,
-   "p50": 958.2999999970198,
+   "p50": 660.2000000029802,
    "p95": null,
-   "max": 1197.2999999970198,
+   "max": 717.0999999940395,
    "passed": false
   },
   "mobile XL any interaction, next paint": {
    "metric": "inp",
    "count": 3,
-   "p50": 97.29999999701977,
+   "p50": 71.79999999701977,
    "p95": null,
-   "max": 101.80000000447035,
+   "max": 81.70000000298023,
    "passed": true
   },
   "mobile XL button feedback": {
    "metric": "feedback",
    "count": 3,
-   "p50": 97.29999999701977,
+   "p50": 71.79999999701977,
    "p95": null,
-   "max": 101.80000000447035,
-   "passed": false
-  },
-  "mobile XL reservations": {
-   "metric": "operation",
-   "count": 2,
-   "p50": null,
-   "p95": null,
-   "max": null,
-   "passed": false
-  },
-  "mobile XL schedule": {
-   "metric": "operation",
-   "count": 2,
-   "p50": null,
-   "p95": null,
-   "max": null,
-   "passed": false
-  },
-  "mobile XL analytics": {
-   "metric": "operation",
-   "count": 2,
-   "p50": null,
-   "p95": null,
-   "max": null,
+   "max": 81.70000000298023,
    "passed": false
   },
   "mobile XL dashboard layout shift": {
@@ -2141,9 +3341,41 @@
   "mobile XL dashboard": {
    "metric": "operation",
    "count": 5,
-   "p50": 4104,
+   "p50": 2058.1000000089407,
    "p95": null,
-   "max": 4860.60000000149,
+   "max": 2138.7999999970198,
+   "passed": false
+  },
+  "mobile XL reservations layout shift": {
+   "metric": "cls",
+   "count": 5,
+   "p50": 0,
+   "p95": null,
+   "max": 0,
+   "passed": true
+  },
+  "mobile XL reservations": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 1794.1000000089407,
+   "p95": null,
+   "max": 1870,
+   "passed": false
+  },
+  "mobile XL schedule layout shift": {
+   "metric": "cls",
+   "count": 5,
+   "p50": 0.017628673072171645,
+   "p95": null,
+   "max": 0.017628673072171645,
+   "passed": true
+  },
+  "mobile XL schedule": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 3113.5,
+   "p95": null,
+   "max": 3257.0999999940395,
    "passed": false
   },
   "mobile XL floor map layout shift": {
@@ -2157,9 +3389,25 @@
   "mobile XL floor map": {
    "metric": "operation",
    "count": 5,
-   "p50": 27054.70000000298,
+   "p50": 2270.3999999910593,
    "p95": null,
-   "max": 35205.70000000298,
+   "max": 2434.2999999970198,
+   "passed": false
+  },
+  "mobile XL analytics layout shift": {
+   "metric": "cls",
+   "count": 5,
+   "p50": 0,
+   "p95": null,
+   "max": 0,
+   "passed": true
+  },
+  "mobile XL analytics": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 2073.199999988079,
+   "p95": null,
+   "max": 2178.7999999970198,
    "passed": false
   },
   "mobile XL events layout shift": {
@@ -2173,9 +3421,9 @@
   "mobile XL events": {
    "metric": "operation",
    "count": 5,
-   "p50": 2112.2000000029802,
+   "p50": 909.6999999880791,
    "p95": null,
-   "max": 2845,
+   "max": 933.2999999970198,
    "passed": false
   },
   "mobile XL tables layout shift": {
@@ -2189,9 +3437,9 @@
   "mobile XL tables": {
    "metric": "operation",
    "count": 5,
-   "p50": 856.6000000014901,
+   "p50": 789.8999999910593,
    "p95": null,
-   "max": 919.5,
+   "max": 807.7000000029802,
    "passed": false
   },
   "mobile XL staff layout shift": {
@@ -2205,9 +3453,9 @@
   "mobile XL staff": {
    "metric": "operation",
    "count": 5,
-   "p50": 1004.4000000059605,
+   "p50": 942.4000000059605,
    "p95": null,
-   "max": 1055.7000000029802,
+   "max": 959.7999999970198,
    "passed": false
   },
   "mobile XL settings layout shift": {
@@ -2221,9 +3469,9 @@
   "mobile XL settings": {
    "metric": "operation",
    "count": 5,
-   "p50": 638.7999999970198,
+   "p50": 634.7999999970198,
    "p95": null,
-   "max": 671.2000000029802,
+   "max": 645.8999999910593,
    "passed": false
   },
   "mobile XL dashboard, empty browser cache layout shift": {
@@ -2237,9 +3485,9 @@
   "mobile XL dashboard, empty browser cache": {
    "metric": "operation",
    "count": 3,
-   "p50": 4393.60000000149,
+   "p50": 2167,
    "p95": null,
-   "max": 4453.29999999702,
+   "max": 2190.2999999970198,
    "passed": false
   },
   "mobile XL dashboard, empty browser cache, slow 4G layout shift": {
@@ -2253,385 +3501,377 @@
   "mobile XL dashboard, empty browser cache, slow 4G": {
    "metric": "operation",
    "count": 3,
-   "p50": 20134.5,
+   "p50": 16888.09999999404,
    "p95": null,
-   "max": 20434.79999999702,
+   "max": 16988.30000001192,
    "passed": false
   },
   "two browsers M check in reaches a colleague": {
    "metric": "operation",
    "count": 20,
-   "p50": 204.63290148956912,
-   "p95": 347.88955799701944,
-   "max": 360.7919954985118,
+   "p50": 163.32497949701792,
+   "p95": 233.24543801191976,
+   "max": 282.8012095059603,
    "passed": true
   },
   "15 people: log in": {
    "metric": "operation",
    "count": 15,
-   "p50": 101.11908199999993,
+   "p50": 100.19505499999991,
    "p95": null,
-   "max": 105.77062799999999,
+   "max": 104.65682599999991,
    "passed": true
   },
   "15 people: book the same table": {
    "metric": "operation",
    "count": 75,
-   "p50": 2121.916236000001,
-   "p95": 2558.0889499999994,
-   "max": 2570.0065139999997,
+   "p50": 2111.326239,
+   "p95": 2546.064491,
+   "max": 2554.3388120000004,
    "passed": false
   },
   "15 people: book different tables": {
    "metric": "operation",
    "count": 75,
-   "p50": 103.77032999999938,
-   "p95": 150.53085500000088,
-   "max": 157.99866800000018,
+   "p50": 104.86356500000147,
+   "p95": 159.1527189999997,
+   "max": 168.8628120000012,
    "passed": true
   },
   "15 people: start listening to 101 tables": {
    "metric": "operation",
    "count": 15,
-   "p50": 207.77372999999898,
+   "p50": 210.19738499999949,
    "p95": null,
-   "max": 208.8258139999998,
+   "max": 211.2287379999998,
    "passed": true
   },
   "15 people: see a change": {
    "metric": "operation",
    "count": 150,
-   "p50": 96.34068699999989,
-   "p95": 119.94868099999985,
-   "max": 121.07528699999966,
+   "p50": 98.27650600000015,
+   "p95": 124.7104390000004,
+   "max": 136.81454399999893,
    "passed": true
   },
   "50 people: log in": {
    "metric": "operation",
    "count": 50,
-   "p50": 45.963496000000305,
-   "p95": 64.25407900000027,
-   "max": 64.93218100000013,
+   "p50": 46.00068900000042,
+   "p95": 74.79770300000018,
+   "max": 75.541392000001,
    "passed": true
   },
   "50 people: book the same table": {
    "metric": "operation",
    "count": 250,
-   "p50": 2177.9934360000007,
-   "p95": 2619.3605620000017,
-   "max": 2623.7514790000005,
+   "p50": 2168.362911,
+   "p95": 2559.7517399999997,
+   "max": 2562.7599520000003,
    "passed": false
   },
   "50 people: book different tables": {
    "metric": "operation",
    "count": 250,
-   "p50": 215.13795899999968,
-   "p95": 323.51955200000157,
-   "max": 354.55089999999836,
+   "p50": 200.51314000000275,
+   "p95": 311.3107430000018,
+   "max": 337.18859000000157,
    "passed": true
   },
   "50 people: start listening to 101 tables": {
    "metric": "operation",
    "count": 50,
-   "p50": 329.9427599999981,
-   "p95": 456.75741899999775,
-   "max": 456.88153599999714,
+   "p50": 319.3097569999991,
+   "p95": 429.2915099999991,
+   "max": 429.5296090000011,
    "passed": true
   },
   "50 people: see a change": {
    "metric": "operation",
    "count": 500,
-   "p50": 239.0353729999988,
-   "p95": 296.538238000001,
-   "max": 310.92124700000204,
+   "p50": 224.24280500000168,
+   "p95": 272.2340609999992,
+   "max": 274.2261660000004,
    "passed": true
   },
   "80 people: log in": {
    "metric": "operation",
    "count": 80,
-   "p50": 59.51354600000195,
-   "p95": 78.82859200000166,
-   "max": 80.38974100000269,
+   "p50": 67.13265200000023,
+   "p95": 88.53361600000062,
+   "max": 90.9439220000022,
    "passed": true
   },
   "80 people: book the same table": {
    "metric": "operation",
    "count": 400,
-   "p50": 2244.023960999999,
-   "p95": 2788.179172,
-   "max": 2799.5920350000015,
+   "p50": 2236.407057999997,
+   "p95": 2781.0484469999974,
+   "max": 2791.9344310000015,
    "passed": false
   },
   "80 people: book different tables": {
    "metric": "operation",
    "count": 400,
-   "p50": 316.4817369999946,
-   "p95": 492.55155699999887,
-   "max": 529.5819050000064,
+   "p50": 302.2935470000011,
+   "p95": 468.3138370000015,
+   "max": 539.3750260000015,
    "passed": false
   },
   "80 people: start listening to 101 tables": {
    "metric": "operation",
    "count": 80,
-   "p50": 689.8685459999979,
-   "p95": 692.322064,
-   "max": 692.6504940000013,
+   "p50": 662.9426370000001,
+   "p95": 665.1890560000029,
+   "max": 665.4139030000006,
    "passed": false
   },
   "80 people: see a change": {
    "metric": "operation",
    "count": 800,
-   "p50": 427.14261099999567,
-   "p95": 472.5696719999978,
-   "max": 475.03277199999866,
+   "p50": 430.6082580000002,
+   "p95": 442.03669100000116,
+   "max": 444.37272400000074,
    "passed": true
   },
   "80 people at work: open the list of 200 reservations": {
    "metric": "operation",
    "count": 80,
-   "p50": 2659.741403,
-   "p95": 3188.087093,
-   "max": 3194.729343,
+   "p50": 2318.557515,
+   "p95": 3001.2403499999996,
+   "max": 3009.5054379999997,
    "passed": false
   },
   "80 people with their list open: the emulator alone, a write without the app": {
    "metric": "operation",
    "count": 20,
-   "p50": 1113.9015390000004,
-   "p95": 1196.4318699999985,
-   "max": 1301.1464159999996,
+   "p50": 984.4759119999999,
+   "p95": 1217.4415979999994,
+   "max": 1264.1747129999994,
    "passed": false
   },
   "80 people with their list open: create a reservation": {
    "metric": "operation",
    "count": 20,
-   "p50": 528.8327319999953,
-   "p95": 1014.7739999999976,
-   "max": 1041.0597030000063,
+   "p50": 754.3934480000025,
+   "p95": 1128.9172689999978,
+   "max": 2113.630051,
    "passed": false
   },
   "80 people with their list open: create a reservation, seen by a colleague": {
    "metric": "operation",
    "count": 20,
-   "p50": 1120.124238999997,
-   "p95": 1568.3832830000028,
-   "max": 1656.6190769999957,
+   "p50": 1215.8155039999983,
+   "p95": 1613.1608590000105,
+   "max": 2247.1887910000005,
    "passed": false
   },
   "80 people with their list open: change the number of guests": {
    "metric": "operation",
    "count": 20,
-   "p50": 585.0880499999912,
-   "p95": 1005.793190000004,
-   "max": 1056.1757490000018,
+   "p50": 742.7950259999998,
+   "p95": 1187.2559089999995,
+   "max": 1215.6440920000023,
    "passed": false
   },
   "80 people with their list open: change the number of guests, seen by a colleague": {
    "metric": "operation",
    "count": 20,
-   "p50": 1084.043893999995,
-   "p95": 1155.2721519999905,
-   "max": 1227.8995480000012,
+   "p50": 1196.0043710000027,
+   "p95": 1306.4227329999994,
+   "max": 1422.788738000003,
    "passed": false
   },
   "80 people with their list open: check in": {
    "metric": "operation",
    "count": 20,
-   "p50": 554.7584800000004,
-   "p95": 1023.7122739999977,
-   "max": 1034.1351880000002,
+   "p50": 741.0575650000101,
+   "p95": 1176.659123999998,
+   "max": 1318.4926399999968,
    "passed": false
   },
   "80 people with their list open: check in, seen by a colleague": {
    "metric": "operation",
    "count": 20,
-   "p50": 1105.817698999992,
-   "p95": 1342.819620000002,
-   "max": 1405.1735259999987,
+   "p50": 1211.0267209999984,
+   "p95": 1309.677416999999,
+   "max": 1422.5383020000008,
    "passed": false
   },
   "80 people with their list open: guests leave": {
    "metric": "operation",
    "count": 20,
-   "p50": 528.7201540000024,
-   "p95": 1008.9891730000018,
-   "max": 1030.5516470000002,
+   "p50": 753.6771410000074,
+   "p95": 1085.927668999997,
+   "max": 1109.8067830000073,
    "passed": false
   },
   "80 people with their list open: guests leave, seen by a colleague": {
    "metric": "operation",
    "count": 20,
-   "p50": 1087.8777750000008,
-   "p95": 1327.2879119999998,
-   "max": 1369.0302549999906,
+   "p50": 1181.2365359999967,
+   "p95": 1389.1345030000011,
+   "max": 1393.7276450000063,
    "passed": false
   },
   "80 people at the same moment: create a reservation": {
    "metric": "operation",
    "count": 240,
-   "p50": 231.18446800000675,
-   "p95": 824.1546170000074,
-   "max": 894.8343359999999,
+   "p50": 280.4435599999997,
+   "p95": 979.0737759999902,
+   "max": 1040.5229289999988,
    "passed": false
   },
   "80 people at the same moment: change the number of guests": {
    "metric": "operation",
    "count": 240,
-   "p50": 236.96984599999269,
-   "p95": 335.26048500000616,
-   "max": 465.66595300000336,
+   "p50": 225.45210100000259,
+   "p95": 355.1677400000044,
+   "max": 456.78217700000096,
    "passed": true
   },
   "80 people at the same moment: check in": {
    "metric": "operation",
    "count": 240,
-   "p50": 226.69482000000426,
-   "p95": 294.59192299999995,
-   "max": 365.16904500000237,
+   "p50": 216.9743429999944,
+   "p95": 289.4865589999972,
+   "max": 342.52550099999644,
    "passed": true
   },
   "80 people at the same moment: guests leave": {
    "metric": "operation",
    "count": 240,
-   "p50": 149.62163399999554,
-   "p95": 250.93441800000437,
-   "max": 290.94216200000665,
+   "p50": 146.7202280000056,
+   "p95": 255.5779210000037,
+   "max": 304.7265389999957,
    "passed": true
   },
   "desktop on a busy evening, 300 reservations and 2 changes a second: status tab": {
    "metric": "tab",
    "count": 40,
-   "p50": 26.700000002980232,
-   "p95": 37.70000000298023,
-   "max": 50.80000000447035,
+   "p50": 16.700000002980232,
+   "p95": 26.200000002980232,
+   "max": 40.099999994039536,
    "passed": true
   },
   "desktop on a busy evening, 300 reservations and 2 changes a second: any interaction, next paint": {
    "metric": "inp",
    "count": 40,
-   "p50": 26.700000002980232,
-   "p95": 37.69999999552965,
-   "max": 50.80000000447035,
+   "p50": 16.599999994039536,
+   "p95": 26.099999994039536,
+   "max": 40.099999994039536,
    "passed": true
   },
   "desktop on a busy evening, 300 reservations and 2 changes a second: button feedback": {
    "metric": "feedback",
    "count": 40,
-   "p50": 26.700000002980232,
-   "p95": 37.69999999552965,
-   "max": 50.80000000447035,
-   "passed": false
+   "p50": 16.599999994039536,
+   "p95": 26.099999994039536,
+   "max": 40.099999994039536,
+   "passed": true
   },
   "desktop on a busy evening, 300 reservations and 2 changes a second: scroll the list": {
    "metric": "frame",
    "count": 5,
-   "p50": 16.665625000000006,
+   "p50": 16.666666666666668,
    "p95": null,
-   "max": 17.14285714285715,
-   "passed": false
+   "max": 16.666666666666668,
+   "passed": true
   },
   "mobile on a busy evening, 300 reservations and 2 changes a second: status tab": {
    "metric": "tab",
    "count": 40,
-   "p50": 198.29999999701977,
-   "p95": 293.3999999985099,
-   "max": 434.3999999985099,
+   "p50": 92.20000000298023,
+   "p95": 179.30000001192093,
+   "max": 183.5,
    "passed": false
   },
   "mobile on a busy evening, 300 reservations and 2 changes a second: any interaction, next paint": {
    "metric": "inp",
    "count": 40,
-   "p50": 199.10000000149012,
-   "p95": 293.29999999701977,
-   "max": 434.3999999985099,
-   "passed": false
+   "p50": 92.20000000298023,
+   "p95": 179.30000001192093,
+   "max": 183.5,
+   "passed": true
   },
   "mobile on a busy evening, 300 reservations and 2 changes a second: button feedback": {
    "metric": "feedback",
    "count": 40,
-   "p50": 199.10000000149012,
-   "p95": 293.29999999701977,
-   "max": 434.3999999985099,
+   "p50": 92.20000000298023,
+   "p95": 179.30000001192093,
+   "max": 183.5,
    "passed": false
   },
   "mobile on a busy evening, 300 reservations and 2 changes a second: scroll the list": {
    "metric": "frame",
    "count": 5,
-   "p50": 35.41250000000002,
+   "p50": 21.791076923076897,
    "p95": null,
-   "max": 37.67747826086958,
+   "max": 22.22222222222222,
    "passed": false
   },
   "desktop on an extreme evening, 1000 reservations and 8 changes a second: status tab": {
    "metric": "tab",
    "count": 40,
-   "p50": 141.79999999701977,
-   "p95": 315.29999999701977,
-   "max": 359.1000000014901,
-   "passed": false
+   "p50": 26,
+   "p95": 74.79999999701977,
+   "max": 84.3999999910593,
+   "passed": true
   },
   "desktop on an extreme evening, 1000 reservations and 8 changes a second: any interaction, next paint": {
    "metric": "inp",
    "count": 40,
-   "p50": 141.79999999701977,
-   "p95": 315.3999999985099,
-   "max": 359.1000000014901,
-   "passed": false
+   "p50": 26,
+   "p95": 74.79999999701977,
+   "max": 84.29999999701977,
+   "passed": true
   },
   "desktop on an extreme evening, 1000 reservations and 8 changes a second: button feedback": {
    "metric": "feedback",
    "count": 40,
-   "p50": 141.79999999701977,
-   "p95": 315.3999999985099,
-   "max": 359.1000000014901,
+   "p50": 26,
+   "p95": 74.79999999701977,
+   "max": 84.29999999701977,
    "passed": false
   },
   "desktop on an extreme evening, 1000 reservations and 8 changes a second: scroll the list": {
    "metric": "frame",
    "count": 5,
-   "p50": 49.30300000000003,
+   "p50": 17.14382857142856,
    "p95": null,
-   "max": 69.99520000000004,
+   "max": 18.516666666666666,
    "passed": false
   },
   "mobile on an extreme evening, 1000 reservations and 8 changes a second: status tab": {
    "metric": "tab",
-   "count": 6,
-   "p50": 1424.2000000029802,
+   "count": 11,
+   "p50": 457.1000000089407,
    "p95": null,
-   "max": 1424.2000000029802,
-   "passed": false
-  },
-  "mobile on an extreme evening, 1000 reservations and 8 changes a second: scroll the list": {
-   "metric": "frame",
-   "count": 4,
-   "p50": 265.78421052631546,
-   "p95": null,
-   "max": 265.78421052631546,
+   "max": 1202.7999999970198,
    "passed": false
   },
   "mobile on an extreme evening, 1000 reservations and 8 changes a second: any interaction, next paint": {
    "metric": "inp",
-   "count": 1,
-   "p50": 1424.2000000029802,
+   "count": 4,
+   "p50": 457.59999999403954,
    "p95": null,
-   "max": 1424.2000000029802,
+   "max": 1202.9000000059605,
    "passed": false
   },
   "mobile on an extreme evening, 1000 reservations and 8 changes a second: button feedback": {
    "metric": "feedback",
-   "count": 1,
-   "p50": 1424.2000000029802,
+   "count": 4,
+   "p50": 457.59999999403954,
    "p95": null,
-   "max": 1424.2000000029802,
+   "max": 1202.9000000059605,
    "passed": false
   },
-  "one organization alone: analytics": {
-   "metric": "operation",
-   "count": 2,
-   "p50": null,
+  "mobile on an extreme evening, 1000 reservations and 8 changes a second: scroll the list": {
+   "metric": "frame",
+   "count": 5,
+   "p50": 23.421621621622567,
    "p95": null,
-   "max": null,
+   "max": 151.91730769230793,
    "passed": false
   },
   "one organization alone: dashboard layout shift": {
@@ -2645,25 +3885,25 @@
   "one organization alone: dashboard": {
    "metric": "operation",
    "count": 5,
-   "p50": 793,
+   "p50": 611.6999999880791,
    "p95": null,
-   "max": 831.5,
+   "max": 637.5999999940395,
    "passed": false
   },
   "one organization alone: reservations layout shift": {
    "metric": "cls",
    "count": 5,
-   "p50": 0.013166395399305555,
+   "p50": 0,
    "p95": null,
-   "max": 0.013166395399305555,
+   "max": 0,
    "passed": true
   },
   "one organization alone: reservations": {
    "metric": "operation",
    "count": 5,
-   "p50": 1945.5,
+   "p50": 574.8999999910593,
    "p95": null,
-   "max": 2360.3000000044703,
+   "max": 605.7000000029802,
    "passed": false
   },
   "one organization alone: schedule layout shift": {
@@ -2677,9 +3917,9 @@
   "one organization alone: schedule": {
    "metric": "operation",
    "count": 5,
-   "p50": 1690,
+   "p50": 656,
    "p95": null,
-   "max": 1726.2000000029802,
+   "max": 665.7999999970198,
    "passed": false
   },
   "one organization alone: events layout shift": {
@@ -2693,9 +3933,25 @@
   "one organization alone: events": {
    "metric": "operation",
    "count": 5,
-   "p50": 531,
+   "p50": 447.3999999910593,
    "p95": null,
-   "max": 533,
+   "max": 450.20000000298023,
+   "passed": true
+  },
+  "one organization alone: analytics layout shift": {
+   "metric": "cls",
+   "count": 5,
+   "p50": 0.0010991110719280478,
+   "p95": null,
+   "max": 0.0010991110719280478,
+   "passed": true
+  },
+  "one organization alone: analytics": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 570.7999999970198,
+   "p95": null,
+   "max": 583.7000000029802,
    "passed": false
   },
   "one organization alone: staff layout shift": {
@@ -2709,10 +3965,10 @@
   "one organization alone: staff": {
    "metric": "operation",
    "count": 5,
-   "p50": 469.69999999552965,
+   "p50": 483.40000000596046,
    "p95": null,
-   "max": 499.19999999552965,
-   "passed": true
+   "max": 522.7999999970198,
+   "passed": false
   },
   "administration, 2000 complete organizations: open requests layout shift": {
    "metric": "cls",
@@ -2725,74 +3981,66 @@
   "administration, 2000 complete organizations: open requests": {
    "metric": "operation",
    "count": 5,
-   "p50": 1972.6999999955297,
+   "p50": 1224.8999999910593,
    "p95": null,
-   "max": 2399.7999999970198,
+   "max": 1314.2999999970198,
    "passed": false
   },
   "administration, 2000 complete organizations: open customers layout shift": {
    "metric": "cls",
    "count": 5,
-   "p50": 0.00002633101851851852,
+   "p50": 0.027276449404953274,
    "p95": null,
-   "max": 0.00002633101851851852,
+   "max": 0.027276449404953274,
    "passed": true
   },
   "administration, 2000 complete organizations: open customers": {
    "metric": "operation",
    "count": 5,
-   "p50": 2199.1999999955297,
+   "p50": 836.5999999940395,
    "p95": null,
-   "max": 2285.60000000149,
+   "max": 860.7000000029802,
    "passed": false
   },
   "administration, 2000 complete organizations: search a customer": {
    "metric": "search",
    "count": 5,
-   "p50": 11,
+   "p50": 16.799999997019768,
    "p95": null,
-   "max": 12.5,
+   "max": 22.19999998807907,
    "passed": true
   },
   "administration, 2000 complete organizations: any interaction, next paint": {
    "metric": "inp",
    "count": 10,
-   "p50": 12.600000001490116,
+   "p50": 18.700000002980232,
    "p95": null,
-   "max": 19.5,
+   "max": 22.19999998807907,
    "passed": true
   },
   "administration, 2000 complete organizations: typing feedback": {
    "metric": "input",
    "count": 5,
-   "p50": 11,
+   "p50": 16.899999991059303,
    "p95": null,
-   "max": 12.600000001490116,
+   "max": 22.19999998807907,
    "passed": true
   },
   "administration, 2000 complete organizations: open a customer": {
    "metric": "modal",
    "count": 5,
-   "p50": 63.30000000447035,
+   "p50": 47.1000000089407,
    "p95": null,
-   "max": 63.69999999552965,
+   "max": 51,
    "passed": true
   },
   "administration, 2000 complete organizations: button feedback": {
    "metric": "feedback",
    "count": 5,
-   "p50": 18.69999999552965,
+   "p50": 19,
    "p95": null,
-   "max": 19.5,
+   "max": 19.200000002980232,
    "passed": true
-  },
-  "one of 2000 organizations: analytics": {
-   "metric": "operation",
-   "count": 2,
-   "p50": null,
-   "p95": null,
-   "max": null,
-   "passed": false
   },
   "one of 2000 organizations: dashboard layout shift": {
    "metric": "cls",
@@ -2805,25 +4053,25 @@
   "one of 2000 organizations: dashboard": {
    "metric": "operation",
    "count": 5,
-   "p50": 977.8999999985099,
+   "p50": 788,
    "p95": null,
-   "max": 1024.3999999985099,
+   "max": 839,
    "passed": false
   },
   "one of 2000 organizations: reservations layout shift": {
    "metric": "cls",
    "count": 5,
-   "p50": 0.013166395399305555,
+   "p50": 0,
    "p95": null,
-   "max": 0.013166395399305555,
+   "max": 0,
    "passed": true
   },
   "one of 2000 organizations: reservations": {
    "metric": "operation",
    "count": 5,
-   "p50": 3724.6999999955297,
+   "p50": 1373.8999999910593,
    "p95": null,
-   "max": 3807.39999999851,
+   "max": 1398.7000000029802,
    "passed": false
   },
   "one of 2000 organizations: schedule layout shift": {
@@ -2837,9 +4085,9 @@
   "one of 2000 organizations: schedule": {
    "metric": "operation",
    "count": 5,
-   "p50": 2618.39999999851,
+   "p50": 1516.7000000029802,
    "p95": null,
-   "max": 3011.0999999940395,
+   "max": 1612.1000000089407,
    "passed": false
   },
   "one of 2000 organizations: events layout shift": {
@@ -2853,9 +4101,25 @@
   "one of 2000 organizations: events": {
    "metric": "operation",
    "count": 5,
-   "p50": 595,
+   "p50": 501.40000000596046,
    "p95": null,
-   "max": 639,
+   "max": 506.30000001192093,
+   "passed": false
+  },
+  "one of 2000 organizations: analytics layout shift": {
+   "metric": "cls",
+   "count": 5,
+   "p50": 0.0010991110719280478,
+   "p95": null,
+   "max": 0.0010991110719280478,
+   "passed": true
+  },
+  "one of 2000 organizations: analytics": {
+   "metric": "operation",
+   "count": 5,
+   "p50": 1338.2000000029802,
+   "p95": null,
+   "max": 1339.5,
    "passed": false
   },
   "one of 2000 organizations: staff layout shift": {
@@ -2869,1241 +4133,9 @@
   "one of 2000 organizations: staff": {
    "metric": "operation",
    "count": 5,
-   "p50": 1238.5,
+   "p50": 1146.4000000059605,
    "p95": null,
-   "max": 1368,
-   "passed": false
-  },
-  "desktop S open booking form": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 116,
-   "p95": 143,
-   "max": 164.69999999552965,
-   "passed": false
-  },
-  "desktop S create reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 180.69999999552965,
-   "p95": 202.30000000447035,
-   "max": 355.5,
-   "passed": true
-  },
-  "desktop S update reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 142.29999999701977,
-   "p95": 163.60000000149012,
-   "max": 183.30000000447035,
-   "passed": true
-  },
-  "desktop S delete reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 123.20000000298023,
-   "p95": 181.70000000298023,
-   "max": 193.39999999850988,
-   "passed": true
-  },
-  "desktop S check in": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 232.10000000149012,
-   "p95": 264.1000000014901,
-   "max": 265.90000000596046,
-   "passed": true
-  },
-  "desktop S status tab": {
-   "metric": "tab",
-   "count": 40,
-   "p50": 24.600000001490116,
-   "p95": 27.200000002980232,
-   "max": 36.19999999552965,
-   "passed": true
-  },
-  "desktop S search a guest": {
-   "metric": "search",
-   "count": 20,
-   "p50": 19.5,
-   "p95": 21.700000002980232,
-   "max": 23.30000000447035,
-   "passed": true
-  },
-  "desktop S typing feedback": {
-   "metric": "input",
-   "count": 20,
-   "p50": 19.5,
-   "p95": 21.700000002980232,
-   "max": 23.30000000447035,
-   "passed": true
-  },
-  "desktop S open details": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 70.10000000149012,
-   "p95": 81.79999999701977,
-   "max": 82.10000000149012,
-   "passed": true
-  },
-  "desktop S close details": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 38.600000001490116,
-   "p95": 43.599999994039536,
-   "max": 82.90000000596046,
-   "passed": true
-  },
-  "desktop S open row menu": {
-   "metric": "dropdown",
-   "count": 20,
-   "p50": 31.399999998509884,
-   "p95": 31.899999998509884,
-   "max": 32,
-   "passed": true
-  },
-  "desktop S scroll the list": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.665306122448982,
-   "p95": null,
-   "max": 16.666,
-   "passed": true
-  },
-  "desktop S switch floor level": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 32.600000001490116,
-   "p95": 33.099999994039536,
-   "max": 35.599999994039536,
-   "passed": true
-  },
-  "desktop S open a table": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 99,
-   "p95": 102.29999999701977,
-   "max": 131.89999999850988,
-   "passed": false
-  },
-  "desktop S assign table": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 170.19999999552965,
-   "p95": 188.30000000447035,
-   "max": 200.80000000447035,
-   "passed": true
-  },
-  "desktop S scroll the schedule": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.666,
-   "p95": null,
-   "max": 16.668,
-   "passed": true
-  },
-  "desktop S scroll the schedule sideways": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.668085106382975,
-   "p95": null,
-   "max": 16.668085106382982,
-   "passed": true
-  },
-  "desktop S drag a table in the editor": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.66583193277311,
-   "p95": null,
-   "max": 16.666942148760327,
-   "passed": true
-  },
-  "desktop S zoom the editor": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.666037735849056,
-   "p95": null,
-   "max": 16.666251572327045,
-   "passed": true
-  },
-  "desktop S dashboard to schedule, first visit": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 154.5,
-   "p95": 174.39999999850988,
-   "max": 186.5,
-   "passed": true
-  },
-  "desktop S back to dashboard": {
-   "metric": "cached",
-   "count": 20,
-   "p50": 54.79999999701977,
-   "p95": 63.599999994039536,
-   "max": 65.39999999850988,
-   "passed": true
-  },
-  "desktop S dashboard to schedule, second visit": {
-   "metric": "cached",
-   "count": 20,
-   "p50": 111.60000000149012,
-   "p95": 157,
-   "max": 165.5,
-   "passed": true
-  },
-  "desktop S schedule, next day": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 84.89999999850988,
-   "p95": 109.70000000298023,
-   "max": 112.39999999850988,
-   "passed": true
-  },
-  "mobile S open booking form": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 482.29999999701977,
-   "p95": 575.5,
-   "max": 655.6000000014901,
-   "passed": false
-  },
-  "mobile S create reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 609.7999999970198,
-   "p95": 761,
-   "max": 776.5,
-   "passed": false
-  },
-  "mobile S update reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 363.8999999985099,
-   "p95": 426.5,
-   "max": 444.79999999701977,
-   "passed": true
-  },
-  "mobile S delete reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 344.5,
-   "p95": 398.5,
-   "max": 486.1000000014901,
-   "passed": true
-  },
-  "mobile S check in": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 702.7999999970198,
-   "p95": 766.6999999955297,
-   "max": 870.4000000059605,
-   "passed": false
-  },
-  "mobile S status tab": {
-   "metric": "tab",
-   "count": 40,
-   "p50": 132.29999999701977,
-   "p95": 163.80000000447035,
-   "max": 171.89999999850988,
-   "passed": false
-  },
-  "mobile S search a guest": {
-   "metric": "search",
-   "count": 20,
-   "p50": 97.20000000298023,
-   "p95": 120.69999999552965,
-   "max": 135.30000000447035,
-   "passed": false
-  },
-  "mobile S typing feedback": {
-   "metric": "input",
-   "count": 20,
-   "p50": 97.20000000298023,
-   "p95": 120.69999999552965,
-   "max": 135.40000000596046,
-   "passed": false
-  },
-  "mobile S open details": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 215.89999999850988,
-   "p95": 283.8999999985099,
-   "max": 313.8999999985099,
-   "passed": false
-  },
-  "mobile S close details": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 152.80000000447035,
-   "p95": 179.79999999701977,
-   "max": 186.09999999403954,
-   "passed": false
-  },
-  "mobile S open row menu": {
-   "metric": "dropdown",
-   "count": 20,
-   "p50": 49.399999998509884,
-   "p95": 98.10000000149012,
-   "max": 102.10000000149012,
-   "passed": false
-  },
-  "mobile S scroll the list": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.962500000000002,
-   "p95": null,
-   "max": 17.59074074074074,
-   "passed": false
-  },
-  "mobile S switch floor level": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 164.20000000298023,
-   "p95": 232.79999999701977,
-   "max": 407.5,
-   "passed": true
-  },
-  "mobile S open a table": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 526.2999999970198,
-   "p95": 599.2000000029802,
-   "max": 621.8999999985099,
-   "passed": false
-  },
-  "mobile S assign table": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 494.3999999985099,
-   "p95": 617,
-   "max": 641.8999999985099,
-   "passed": false
-  },
-  "mobile S scroll the schedule": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.96789090909091,
-   "p95": null,
-   "max": 18.82777777777778,
-   "passed": false
-  },
-  "mobile S dashboard to schedule, first visit": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 665.6000000014901,
-   "p95": 788.8000000044703,
-   "max": 802.1000000014901,
-   "passed": false
-  },
-  "mobile S back to dashboard": {
-   "metric": "cached",
-   "count": 20,
-   "p50": 265.1000000014901,
-   "p95": 279.30000000447035,
-   "max": 280.3999999985099,
-   "passed": false
-  },
-  "mobile S dashboard to schedule, second visit": {
-   "metric": "cached",
-   "count": 20,
-   "p50": 412.6000000014901,
-   "p95": 581,
-   "max": 603.6000000014901,
-   "passed": false
-  },
-  "desktop M open booking form": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 131.89999999850988,
-   "p95": 148.40000000596046,
-   "max": 151.60000000149012,
-   "passed": false
-  },
-  "desktop M create reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 204.30000000447035,
-   "p95": 225,
-   "max": 279.80000000447035,
-   "passed": true
-  },
-  "desktop M update reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 163,
-   "p95": 185.10000000149012,
-   "max": 228.40000000596046,
-   "passed": true
-  },
-  "desktop M delete reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 138.19999999552965,
-   "p95": 187.5,
-   "max": 193,
-   "passed": true
-  },
-  "desktop M check in": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 239.89999999850988,
-   "p95": 262.5,
-   "max": 286,
-   "passed": true
-  },
-  "desktop M status tab": {
-   "metric": "tab",
-   "count": 40,
-   "p50": 25.200000002980232,
-   "p95": 31.400000005960464,
-   "max": 33.70000000298023,
-   "passed": true
-  },
-  "desktop M search a guest": {
-   "metric": "search",
-   "count": 20,
-   "p50": 18.100000001490116,
-   "p95": 21.400000005960464,
-   "max": 26.399999998509884,
-   "passed": true
-  },
-  "desktop M typing feedback": {
-   "metric": "input",
-   "count": 20,
-   "p50": 18.100000001490116,
-   "p95": 21.400000005960464,
-   "max": 26.399999998509884,
-   "passed": true
-  },
-  "desktop M open details": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 64.90000000596046,
-   "p95": 81.60000000149012,
-   "max": 81.70000000298023,
-   "passed": true
-  },
-  "desktop M close details": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 36.79999999701977,
-   "p95": 45.600000001490116,
-   "max": 55.100000001490116,
-   "passed": true
-  },
-  "desktop M open row menu": {
-   "metric": "dropdown",
-   "count": 20,
-   "p50": 31.399999998509884,
-   "p95": 32,
-   "max": 34.29999999701977,
-   "passed": true
-  },
-  "desktop M scroll the list": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.665306122448982,
-   "p95": null,
-   "max": 16.666666666666668,
-   "passed": true
-  },
-  "desktop M switch floor level": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 34.100000001490116,
-   "p95": 56.70000000298023,
-   "max": 110.5,
-   "passed": true
-  },
-  "desktop M open a table": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 105.29999999701977,
-   "p95": 134.80000000447035,
-   "max": 170.10000000149012,
-   "passed": false
-  },
-  "desktop M assign table": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 305.6000000014901,
-   "p95": 378.79999999701977,
-   "max": 389.5,
-   "passed": true
-  },
-  "desktop M scroll the schedule": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.666666666666668,
-   "p95": null,
-   "max": 16.668,
-   "passed": true
-  },
-  "desktop M scroll the schedule sideways": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.665957446808516,
-   "p95": null,
-   "max": 19.445238095238096,
-   "passed": false
-  },
-  "desktop M drag a table in the editor": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.66583193277311,
-   "p95": null,
-   "max": 16.66583333333333,
-   "passed": true
-  },
-  "desktop M zoom the editor": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.66597202797203,
-   "p95": null,
-   "max": 16.871604938271606,
-   "passed": false
-  },
-  "desktop M dashboard to schedule, first visit": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 356.6000000014901,
-   "p95": 456.79999999701977,
-   "max": 466.3999999985099,
-   "passed": true
-  },
-  "desktop M back to dashboard": {
-   "metric": "cached",
-   "count": 20,
-   "p50": 100.40000000596046,
-   "p95": 112.10000000149012,
-   "max": 116.30000000447035,
-   "passed": true
-  },
-  "desktop M dashboard to schedule, second visit": {
-   "metric": "cached",
-   "count": 20,
-   "p50": 310.20000000298023,
-   "p95": 379.59999999403954,
-   "max": 381.8999999985099,
-   "passed": false
-  },
-  "desktop M schedule, next day": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 182,
-   "p95": 235.70000000298023,
-   "max": 249.29999999701977,
-   "passed": true
-  },
-  "desktop M switch venue": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 249.79999999701977,
-   "p95": 287.5,
-   "max": 292.30000000447035,
-   "passed": true
-  },
-  "mobile M open booking form": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 573.3999999985099,
-   "p95": 625,
-   "max": 632.5,
-   "passed": false
-  },
-  "mobile M create reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 776.7999999970198,
-   "p95": 847.6000000014901,
-   "max": 855.3000000044703,
-   "passed": false
-  },
-  "mobile M update reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 509.20000000298023,
-   "p95": 620.6999999955297,
-   "max": 629.8000000044703,
-   "passed": false
-  },
-  "mobile M delete reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 472,
-   "p95": 522.7999999970198,
-   "max": 522.8999999985099,
-   "passed": false
-  },
-  "mobile M check in": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 779.7000000029802,
-   "p95": 864.5,
-   "max": 905.7000000029802,
-   "passed": false
-  },
-  "mobile M status tab": {
-   "metric": "tab",
-   "count": 40,
-   "p50": 128.19999999552965,
-   "p95": 145.39999999850988,
-   "max": 176.10000000149012,
-   "passed": false
-  },
-  "mobile M search a guest": {
-   "metric": "search",
-   "count": 20,
-   "p50": 95.09999999403954,
-   "p95": 102.39999999850988,
-   "max": 126.89999999850988,
-   "passed": false
-  },
-  "mobile M typing feedback": {
-   "metric": "input",
-   "count": 20,
-   "p50": 95.09999999403954,
-   "p95": 102.39999999850988,
-   "max": 126.89999999850988,
-   "passed": false
-  },
-  "mobile M open details": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 198.20000000298023,
-   "p95": 262.8999999985099,
-   "max": 264.70000000298023,
-   "passed": false
-  },
-  "mobile M close details": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 147.89999999850988,
-   "p95": 179.10000000149012,
-   "max": 193.80000000447035,
-   "passed": false
-  },
-  "mobile M open row menu": {
-   "metric": "dropdown",
-   "count": 20,
-   "p50": 47.399999998509884,
-   "p95": 52.600000001490116,
-   "max": 66.80000000447035,
-   "passed": true
-  },
-  "mobile M scroll the list": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.664912280701756,
-   "p95": null,
-   "max": 16.975925925925928,
-   "passed": false
-  },
-  "mobile M switch floor level": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 204.29999999701977,
-   "p95": 455.1000000014901,
-   "max": 591.1000000014901,
-   "passed": false
-  },
-  "mobile M open a table": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 609.3999999985099,
-   "p95": 646.8999999985099,
-   "max": 704.3999999985099,
-   "passed": false
-  },
-  "mobile M assign table": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 930.1999999955297,
-   "p95": 1048.7999999970198,
-   "max": 1110.8999999985099,
-   "passed": false
-  },
-  "mobile M scroll the schedule": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 17.592629629629638,
-   "p95": null,
-   "max": 22.221052631578946,
-   "passed": false
-  },
-  "mobile M dashboard to schedule, first visit": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 1362.5,
-   "p95": 1509.7000000029802,
-   "max": 1513.3000000044703,
-   "passed": false
-  },
-  "mobile M back to dashboard": {
-   "metric": "cached",
-   "count": 20,
-   "p50": 506.8999999985099,
-   "p95": 560.5,
-   "max": 636.2000000029802,
-   "passed": false
-  },
-  "mobile M dashboard to schedule, second visit": {
-   "metric": "cached",
-   "count": 20,
-   "p50": 1408.8999999985099,
-   "p95": 1511.2999999970198,
-   "max": 1531.8000000044703,
-   "passed": false
-  },
-  "mobile M switch venue": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 1011.2000000029802,
-   "p95": 1474.7000000029802,
-   "max": 1518.6999999955297,
-   "passed": false
-  },
-  "desktop L open booking form": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 148.70000000298023,
-   "p95": 164.89999999850988,
-   "max": 166.30000000447035,
-   "passed": false
-  },
-  "desktop L create reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 269.8999999985099,
-   "p95": 302.80000000447035,
-   "max": 340.09999999403954,
-   "passed": true
-  },
-  "desktop L update reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 194,
-   "p95": 231,
-   "max": 244.10000000149012,
-   "passed": true
-  },
-  "desktop L delete reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 163.39999999850988,
-   "p95": 191,
-   "max": 198.29999999701977,
-   "passed": true
-  },
-  "desktop L check in": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 294.69999999552965,
-   "p95": 352.30000000447035,
-   "max": 359.8999999985099,
-   "passed": true
-  },
-  "desktop L status tab": {
-   "metric": "tab",
-   "count": 40,
-   "p50": 27.200000002980232,
-   "p95": 31.30000000447035,
-   "max": 39.600000001490116,
-   "passed": true
-  },
-  "desktop L search a guest": {
-   "metric": "search",
-   "count": 20,
-   "p50": 26,
-   "p95": 31.30000000447035,
-   "max": 31.799999997019768,
-   "passed": true
-  },
-  "desktop L typing feedback": {
-   "metric": "input",
-   "count": 20,
-   "p50": 26,
-   "p95": 31.30000000447035,
-   "max": 31.899999998509884,
-   "passed": true
-  },
-  "desktop L open details": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 64.89999999850988,
-   "p95": 81.5,
-   "max": 81.60000000149012,
-   "passed": true
-  },
-  "desktop L close details": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 38.399999998509884,
-   "p95": 52.20000000298023,
-   "max": 56.899999998509884,
-   "passed": true
-  },
-  "desktop L open row menu": {
-   "metric": "dropdown",
-   "count": 20,
-   "p50": 31.399999998509884,
-   "p95": 32.100000001490116,
-   "max": 32.100000001490116,
-   "passed": true
-  },
-  "desktop L scroll the list": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.666000000000004,
-   "p95": null,
-   "max": 16.66666666666667,
-   "passed": true
-  },
-  "desktop L switch floor level": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 36.70000000298023,
-   "p95": 459.69999999552965,
-   "max": 462.30000000447035,
-   "passed": true
-  },
-  "desktop L open a table": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 111.70000000298023,
-   "p95": 121.20000000298023,
-   "max": 149.69999999552965,
-   "passed": false
-  },
-  "desktop L assign table": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 605.5999999940395,
-   "p95": 743.9000000059605,
-   "max": 746.3999999985099,
-   "passed": false
-  },
-  "desktop L scroll the schedule": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.666,
-   "p95": null,
-   "max": 17.592592592592595,
-   "passed": false
-  },
-  "desktop L scroll the schedule sideways": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.665957446808516,
-   "p95": null,
-   "max": 16.668085106382982,
-   "passed": true
-  },
-  "desktop L drag a table in the editor": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.66527731092437,
-   "p95": null,
-   "max": 16.666666666666668,
-   "passed": true
-  },
-  "desktop L zoom the editor": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.66583850931677,
-   "p95": null,
-   "max": 16.66598630136986,
-   "passed": true
-  },
-  "desktop L dashboard to schedule, first visit": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 2227,
-   "p95": 2428.60000000149,
-   "max": 2636.60000000149,
-   "passed": false
-  },
-  "desktop L back to dashboard": {
-   "metric": "cached",
-   "count": 20,
-   "p50": 160.20000000298023,
-   "p95": 176.20000000298023,
-   "max": 184.60000000149012,
-   "passed": true
-  },
-  "desktop L dashboard to schedule, second visit": {
-   "metric": "cached",
-   "count": 20,
-   "p50": 552.5,
-   "p95": 590.8000000044703,
-   "max": 694.5,
-   "passed": false
-  },
-  "desktop L schedule, next day": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 309.90000000596046,
-   "p95": 344.79999999701977,
-   "max": 350.6000000014901,
-   "passed": true
-  },
-  "desktop L switch venue": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 350.80000000447035,
-   "p95": 512.6000000014901,
-   "max": 1111.2000000029802,
-   "passed": false
-  },
-  "mobile L open booking form": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 602.7999999970198,
-   "p95": 690.3999999985099,
-   "max": 726.8999999985099,
-   "passed": false
-  },
-  "mobile L create reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 934.1999999955297,
-   "p95": 1018.8999999985099,
-   "max": 1064.1999999955297,
-   "passed": false
-  },
-  "mobile L update reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 569.8999999985099,
-   "p95": 703.2999999970198,
-   "max": 722.1999999955297,
-   "passed": false
-  },
-  "mobile L delete reservation": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 554.3000000044703,
-   "p95": 605.7999999970198,
-   "max": 622.7999999970198,
-   "passed": false
-  },
-  "mobile L check in": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 865.2999999970198,
-   "p95": 905,
-   "max": 1022.2999999970198,
-   "passed": false
-  },
-  "mobile L status tab": {
-   "metric": "tab",
-   "count": 40,
-   "p50": 124.5,
-   "p95": 142.5,
-   "max": 168.60000000149012,
-   "passed": false
-  },
-  "mobile L search a guest": {
-   "metric": "search",
-   "count": 20,
-   "p50": 124.89999999850988,
-   "p95": 136.80000000447035,
-   "max": 137.79999999701977,
-   "passed": false
-  },
-  "mobile L typing feedback": {
-   "metric": "input",
-   "count": 20,
-   "p50": 124.89999999850988,
-   "p95": 136.90000000596046,
-   "max": 137.79999999701977,
-   "passed": false
-  },
-  "mobile L open details": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 184.60000000149012,
-   "p95": 243.5,
-   "max": 253.20000000298023,
-   "passed": false
-  },
-  "mobile L close details": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 138.20000000298023,
-   "p95": 159,
-   "max": 278.6000000014901,
-   "passed": false
-  },
-  "mobile L open row menu": {
-   "metric": "dropdown",
-   "count": 20,
-   "p50": 36,
-   "p95": 49.5,
-   "max": 62.100000001490116,
-   "passed": true
-  },
-  "mobile L scroll the list": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 16.66545454545455,
-   "p95": null,
-   "max": 16.66724137931035,
-   "passed": true
-  },
-  "mobile L switch floor level": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 246.89999999850988,
-   "p95": 3402.5,
-   "max": 3529.89999999851,
-   "passed": false
-  },
-  "mobile L open a table": {
-   "metric": "modal",
-   "count": 20,
-   "p50": 775.8000000044703,
-   "p95": 4369.5999999940395,
-   "max": 5193.70000000298,
-   "passed": false
-  },
-  "mobile L assign table": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 1587.9000000059605,
-   "p95": 1916.9000000059605,
-   "max": 2852.8000000044703,
-   "passed": false
-  },
-  "mobile L scroll the schedule": {
-   "metric": "frame",
-   "count": 5,
-   "p50": 18.18069090909091,
-   "p95": null,
-   "max": 20.13958333333333,
-   "passed": false
-  },
-  "mobile L dashboard to schedule, first visit": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 5379,
-   "p95": 7414.60000000149,
-   "max": 8090.5999999940395,
-   "passed": false
-  },
-  "mobile L back to dashboard": {
-   "metric": "cached",
-   "count": 20,
-   "p50": 793,
-   "p95": 984.8999999985099,
-   "max": 988.5,
-   "passed": false
-  },
-  "mobile L dashboard to schedule, second visit": {
-   "metric": "cached",
-   "count": 20,
-   "p50": 2653.7000000029802,
-   "p95": 3512.39999999851,
-   "max": 3994.5,
-   "passed": false
-  },
-  "mobile L switch venue": {
-   "metric": "operation",
-   "count": 20,
-   "p50": 1577.8999999985099,
-   "p95": 1777.5999999940395,
-   "max": 2007.3000000044703,
-   "passed": false
-  },
-  "desktop XL open booking form": {
-   "metric": "modal",
-   "count": 5,
-   "p50": 198.5,
-   "p95": null,
-   "max": 510.1000000014901,
-   "passed": false
-  },
-  "desktop XL create reservation": {
-   "metric": "operation",
-   "count": 5,
-   "p50": 575.7999999970198,
-   "p95": null,
-   "max": 753.6999999955297,
-   "passed": false
-  },
-  "desktop XL update reservation": {
-   "metric": "operation",
-   "count": 5,
-   "p50": 421.80000000447035,
-   "p95": null,
-   "max": 538.9000000059605,
-   "passed": false
-  },
-  "desktop XL delete reservation": {
-   "metric": "operation",
-   "count": 5,
-   "p50": 352.6000000014901,
-   "p95": null,
-   "max": 409.6000000014901,
-   "passed": true
-  },
-  "desktop XL check in": {
-   "metric": "operation",
-   "count": 5,
-   "p50": 536.5999999940395,
-   "p95": null,
-   "max": 570.3000000044703,
-   "passed": false
-  },
-  "desktop XL status tab": {
-   "metric": "tab",
-   "count": 10,
-   "p50": 28.30000000447035,
-   "p95": null,
-   "max": 33.5,
-   "passed": true
-  },
-  "desktop XL search a guest": {
-   "metric": "search",
-   "count": 5,
-   "p50": 29.399999998509884,
-   "p95": null,
-   "max": 35.19999999552965,
-   "passed": true
-  },
-  "desktop XL typing feedback": {
-   "metric": "input",
-   "count": 5,
-   "p50": 29.399999998509884,
-   "p95": null,
-   "max": 35.19999999552965,
-   "passed": true
-  },
-  "desktop XL open details": {
-   "metric": "modal",
-   "count": 5,
-   "p50": 65,
-   "p95": null,
-   "max": 76.20000000298023,
-   "passed": true
-  },
-  "desktop XL close details": {
-   "metric": "modal",
-   "count": 5,
-   "p50": 38.900000005960464,
-   "p95": null,
-   "max": 46.400000005960464,
-   "passed": true
-  },
-  "desktop XL open row menu": {
-   "metric": "dropdown",
-   "count": 5,
-   "p50": 31.600000001490116,
-   "p95": null,
-   "max": 32,
-   "passed": true
-  },
-  "desktop XL scroll the list": {
-   "metric": "frame",
-   "count": 3,
-   "p50": 16.66538461538462,
-   "p95": null,
-   "max": 16.666666666666668,
-   "passed": true
-  },
-  "desktop XL switch floor level": {
-   "metric": "operation",
-   "count": 5,
-   "p50": 47.399999998509884,
-   "p95": null,
-   "max": 71.70000000298023,
-   "passed": true
-  },
-  "desktop XL open a table": {
-   "metric": "modal",
-   "count": 5,
-   "p50": 5231.29999999702,
-   "p95": null,
-   "max": 6031.10000000149,
-   "passed": false
-  },
-  "desktop XL assign table": {
-   "metric": "operation",
-   "count": 5,
-   "p50": 1226.1000000014901,
-   "p95": null,
-   "max": 2207,
-   "passed": false
-  },
-  "desktop XL scroll the schedule": {
-   "metric": "frame",
-   "count": 3,
-   "p50": 16.667999999999957,
-   "p95": null,
-   "max": 96.42142857142855,
-   "passed": false
-  },
-  "desktop XL scroll the schedule sideways": {
-   "metric": "frame",
-   "count": 3,
-   "p50": 16.665957446808573,
-   "p95": null,
-   "max": 17.321568627451008,
-   "passed": false
-  },
-  "desktop XL drag a table in the editor": {
-   "metric": "frame",
-   "count": 3,
-   "p50": 16.665546218487396,
-   "p95": null,
-   "max": 16.665546218487396,
-   "passed": true
-  },
-  "desktop XL zoom the editor": {
-   "metric": "frame",
-   "count": 3,
-   "p50": 16.665852760736193,
-   "p95": null,
-   "max": 16.665852760736193,
-   "passed": true
-  },
-  "desktop XL dashboard to schedule, first visit": {
-   "metric": "operation",
-   "count": 5,
-   "p50": 8298,
-   "p95": null,
-   "max": 25031.39999999851,
-   "passed": false
-  },
-  "desktop XL back to dashboard": {
-   "metric": "cached",
-   "count": 5,
-   "p50": 393.69999999552965,
-   "p95": null,
-   "max": 433.5,
-   "passed": false
-  },
-  "desktop XL dashboard to schedule, second visit": {
-   "metric": "cached",
-   "count": 5,
-   "p50": 1376.5999999940395,
-   "p95": null,
-   "max": 1483.6999999955297,
-   "passed": false
-  },
-  "desktop XL schedule, next day": {
-   "metric": "operation",
-   "count": 5,
-   "p50": 1066.5,
-   "p95": null,
-   "max": 1180,
-   "passed": false
-  },
-  "desktop XL switch venue": {
-   "metric": "operation",
-   "count": 5,
-   "p50": 830.1999999955297,
-   "p95": null,
-   "max": 853.3999999985099,
+   "max": 1192,
    "passed": false
   }
  }

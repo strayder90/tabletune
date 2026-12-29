@@ -22,11 +22,18 @@ import {
 } from '../reservations.hooks';
 import {reservationKeys} from '../queryKeys';
 
+/** Without a listener, so that these tests are about the plain reads. */
+const refusedWatch = vi.hoisted(() => (_onValue: unknown, onRefused: () => void) => {
+    onRefused();
+
+    return () => undefined;
+});
+
 vi.mock('@/services/reservations', () => ({
-    watchReservation: () => () => () => undefined,
-    watchReservationsByEvent: () => () => () => undefined,
-    watchServiceReservations: () => () => () => undefined,
-    watchScheduleReservations: () => () => () => undefined,
+    watchReservation: () => refusedWatch,
+    watchReservationsByEvent: () => refusedWatch,
+    watchServiceReservations: () => refusedWatch,
+    watchScheduleReservations: () => refusedWatch,
     getReservation: vi.fn(),
     getReservationsByEvent: vi.fn(),
     getReservationsByEventWithStatus: vi.fn(),
@@ -411,6 +418,7 @@ describe('useCreateReservation', () => {
             venueId: 'venue-1',
             eventId: 'event-1',
             guestId: 'guest-1',
+            guestName: {firstName: 'John', lastName: 'Doe'},
             guestsCount: 4,
             createdBy: 'user-1',
         };
@@ -434,6 +442,7 @@ describe('useCreateReservation', () => {
             venueId: 'venue-1',
             eventId: 'event-1',
             guestId: 'guest-1',
+            guestName: {firstName: 'John', lastName: 'Doe'},
             guestsCount: 4,
             createdBy: 'user-1',
         };
@@ -470,6 +479,7 @@ describe('useCreateReservationWithTableAssignment', () => {
             venueId: 'venue-1',
             eventId: 'event-1',
             guestId: 'guest-1',
+            guestName: {firstName: 'John', lastName: 'Doe'},
             tableId: 'table-1',
             guestsCount: 4,
             createdBy: 'user-1',
@@ -496,6 +506,7 @@ describe('useCreateReservationWithTableAssignment', () => {
             venueId: 'venue-1',
             eventId: 'event-1',
             guestId: 'guest-1',
+            guestName: {firstName: 'John', lastName: 'Doe'},
             tableId: 'table-1',
             guestsCount: 4,
             createdBy: 'user-1',
@@ -728,6 +739,7 @@ describe('mutation cache invalidation', () => {
             venueId: 'venue-1',
             eventId: 'event-1',
             guestId: 'guest-1',
+            guestName: {firstName: 'John', lastName: 'Doe'},
             guestsCount: 4,
             createdBy: 'user-1',
         };
@@ -766,6 +778,7 @@ describe('mutation cache invalidation', () => {
             venueId: 'venue-1',
             eventId: 'event-1',
             guestId: 'guest-1',
+            guestName: {firstName: 'John', lastName: 'Doe'},
             tableId: 'table-1',
             guestsCount: 4,
             createdBy: 'user-1',
@@ -875,7 +888,7 @@ describe('mutation cache invalidation', () => {
 
         await act(async () => {
             await result.current.mutateAsync({
-                organizationId: 'org-1', venueId: 'venue-1', guestId: 'guest-1', tableId: 'table-1',
+                organizationId: 'org-1', venueId: 'venue-1', guestId: 'guest-1', guestName: {firstName: 'John', lastName: 'Doe'}, tableId: 'table-1',
                 status: 'confirmed', guestsCount: 2, serviceDate: '2026-06-10',
                 startsAt: '2026-06-10T12:00:00Z', endsAt: '2026-06-10T13:00:00Z',
                 createdBy: 'user-1', reservedBy: 'user-1',

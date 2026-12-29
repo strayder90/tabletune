@@ -25,7 +25,7 @@ vi.mock('@/hooks/reservations.hooks', () => ({
 vi.mock('@/hooks/guests.hooks', () => ({
     useFindOrCreateGuest: () => ({mutateAsync: mocks.guest, isPending: false}),
     useUpdateGuest: () => ({mutateAsync: mocks.updateGuest, isPending: false}),
-    useBookingGuests: () => mocks.bookingGuests,
+    useGuestProfiles: () => mocks.bookingGuests,
 }));
 vi.mock('@modules/app/components/FormTimePicker', () => ({
     default: ({label, value, onChange, options}: {label: string; value: string; onChange: (value: string) => void; options: {helperText?: string}}) => (
@@ -468,8 +468,9 @@ describe('ScheduleReservationEditor', () => {
         fireEvent.change(screen.getByLabelText(/Last Name/), {target: {value: 'Jones'}});
         fireEvent.click(screen.getByRole('button', {name: 'Save'}));
         await waitFor(() => expect(close).toHaveBeenCalledOnce());
-        expect(mocks.updateGuest).toHaveBeenCalledWith({guestId: 'g', data: expect.objectContaining({lastName: 'Jones'})});
-        expect(mocks.update).toHaveBeenCalledWith({reservationId: 'b', data: expect.objectContaining({tableId: 't'})});
+        expect(mocks.updateGuest).toHaveBeenCalledWith({guestId: 'g', editedBookingId: 'b', data: expect.objectContaining({lastName: 'Jones'})});
+        expect(mocks.update).toHaveBeenCalledWith({reservationId: 'b',
+            data: expect.objectContaining({tableId: 't', guestName: {firstName: 'Alex', lastName: 'Jones'}})});
     });
 
     test.each([

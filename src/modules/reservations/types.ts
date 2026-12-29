@@ -1,6 +1,6 @@
 import type {SxProps, Theme} from '@mui/material';
 
-import type {Event, GuestProfile, ReservationStatus, ScheduleReservation} from '@/types/firestore';
+import type {Event, GuestName, ReservationStatus, ScheduleReservation} from '@/types/firestore';
 import {instantToVenueParts} from '@/utils/venue-time';
 import {formatDateMedium} from '@utils/date-utils';
 
@@ -12,9 +12,7 @@ export interface ReservationDisplayData {
     tableId?: string;
     time: string;
     guestName: string;
-    guestPhone: string;
-    guestEmail: string;
-    guestTags: string[];
+    guestId: string;
     tableLabel: string;
     tag: string | null;
     creatorName: string;
@@ -94,17 +92,13 @@ export const TAG_COLORS: Record<string, string> = {
 
 export function buildReservationDisplayData(
     reservation: ScheduleReservation,
-    guestLookup: Map<string, GuestProfile>,
+    guestLookup: Map<string, GuestName>,
     userLookup: Map<string, string>,
     tableLookup: Map<string, string> = new Map(),
     timeZone: string = 'UTC'
 ): ReservationDisplayData {
     const guest = guestLookup.get(reservation.guestId);
     const guestName = guest ? `${guest.firstName} ${guest.lastName}` : 'Unknown';
-    const guestPhone = guest?.phoneNumber || '—';
-    const guestEmail = guest?.email || '—';
-
-    const guestTags: string[] = [...(guest?.tags || [])];
 
     const date = formatDateMedium(reservation.bookingType === 'service' ? reservation.serviceDate : reservation.date);
 
@@ -126,9 +120,7 @@ export function buildReservationDisplayData(
         time: reservation.bookingType === 'service'
             ? instantToVenueParts(reservation.startsAt, timeZone).time : reservation.time || '—',
         guestName,
-        guestPhone,
-        guestEmail,
-        guestTags,
+        guestId: reservation.guestId,
         tableLabel,
         tag,
         creatorName,

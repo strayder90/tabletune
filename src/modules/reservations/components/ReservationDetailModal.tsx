@@ -14,6 +14,7 @@ import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import PhoneOutlined from '@mui/icons-material/PhoneOutlined';
 import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined';
 
+import {useGuest} from '@/hooks/guests.hooks';
 import DetailRow from '@modules/app/components/DetailRow';
 import DetailSection from '@modules/app/components/DetailSection';
 import DetailsDialog from '@modules/app/components/DetailsDialog';
@@ -69,13 +70,15 @@ interface ReservationDetailModalProps {
 
 function ReservationDetails({reservation, bookedFor}: {reservation: ReservationDisplayData; bookedFor?: string}) {
     const {tag, partySize, notes} = reservation;
+    const {data: guest, isLoading} = useGuest(reservation.guestId);
+    const contact = (value: string | null | undefined) => isLoading ? 'Loading…' : value || '—';
 
     return (
         <>
             <DetailSection title='Guest'>
                 <DetailRow label='Name' Icon={PersonOutlined}>{reservation.guestName}</DetailRow>
-                <DetailRow label='Phone' Icon={PhoneOutlined}>{reservation.guestPhone}</DetailRow>
-                <DetailRow label='Email' Icon={EmailOutlined}>{reservation.guestEmail}</DetailRow>
+                <DetailRow label='Phone' Icon={PhoneOutlined}>{contact(guest?.phoneNumber)}</DetailRow>
+                <DetailRow label='Email' Icon={EmailOutlined}>{contact(guest?.email)}</DetailRow>
             </DetailSection>
 
             <DetailSection title='Reservation'>

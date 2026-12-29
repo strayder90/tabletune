@@ -1,5 +1,5 @@
 import {bookingInterval, keepsTable} from '@/services/reservation-availability';
-import type {Event, GuestProfile, Reservation, ScheduleReservation, ServiceReservation, Venue} from '@/types/firestore';
+import type {BookingGuest, Event, GuestName, Reservation, ScheduleReservation, ServiceReservation, Venue} from '@/types/firestore';
 import {DEFAULT_STAY_MS, getServiceHoldEnd, isGuestPresent, type EventWindow, type VenueHours} from '@/utils/operations';
 import {normalizeSearchText} from '@/utils/search';
 import {addLocalDays, getServiceDayWindow, venueLocalToInstant} from '@/utils/venue-time';
@@ -67,11 +67,11 @@ export function getScheduleWindow(
     return {start, end};
 }
 
-export function guestDisplayName(guest: GuestProfile | undefined): string {
+export function guestDisplayName(guest: GuestName | undefined): string {
     return guest ? `${guest.firstName} ${guest.lastName}`.trim() || 'Guest' : 'Guest';
 }
 
-export function getGuestSearchMatches(reservations: ScheduleReservation[], guests: GuestProfile[], query: string): Set<string> {
+export function getGuestSearchMatches(reservations: ScheduleReservation[], guests: BookingGuest[], query: string): Set<string> {
     const search = normalizeSearchText(query);
 
     if (!search) return new Set();
@@ -80,13 +80,13 @@ export function getGuestSearchMatches(reservations: ScheduleReservation[], guest
     return new Set(reservations.filter((item) => names.get(item.guestId)?.includes(search)).map((item) => item.id));
 }
 
-function guestNames(guests: GuestProfile[]): Map<string, string> {
+function guestNames(guests: BookingGuest[]): Map<string, string> {
     return new Map(guests.map((guest) => [guest.id, guestDisplayName(guest)]));
 }
 
 /** With `live`, guests who stay longer than planned are drawn until now. */
 export function getScheduleBookings(
-    reservations: ScheduleReservation[], guests: GuestProfile[], editable: boolean, timeZone: string = 'UTC', live?: {venue: VenueHours; now: number}
+    reservations: ScheduleReservation[], guests: BookingGuest[], editable: boolean, timeZone: string = 'UTC', live?: {venue: VenueHours; now: number}
 ): ScheduleBooking[] {
     const names = guestNames(guests);
 
@@ -125,7 +125,7 @@ export function getScheduleBookings(
 
 /** Tables booked for an event, as the day-to-day plan shows them: taken from the arrival of the guests until closing time. */
 export function getEventBlocks(
-    reservations: Reservation[], events: Event[], guests: GuestProfile[], venue: VenueHours, now: number
+    reservations: Reservation[], events: Event[], guests: BookingGuest[], venue: VenueHours, now: number
 ): ScheduleBooking[] {
     const names = guestNames(guests);
 
@@ -139,7 +139,7 @@ export function getEventBlocks(
 }
 
 /** Tables that day-to-day guests still have when an event begins. */
-export function getDayToDayBlocks(reservations: ServiceReservation[], guests: GuestProfile[], now: number, editable: boolean): ScheduleBooking[] {
+export function getDayToDayBlocks(reservations: ServiceReservation[], guests: BookingGuest[], now: number, editable: boolean): ScheduleBooking[] {
     const names = guestNames(guests);
 
     return reservations.map((reservation) => ({

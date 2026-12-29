@@ -144,6 +144,7 @@ vi.mock('@/hooks/guests.hooks', () => ({
     useGuest: () => ({data: null}),
     useUpdateGuest: () => ({mutateAsync: vi.fn(), isPending: false}),
     useBookingGuests: (...args: unknown[]) => mockUseBookingGuests(...args),
+    useGuestProfiles: (...args: unknown[]) => mockUseBookingGuests(...args),
 }));
 
 const mockUseUsersByOrganization = vi.fn();

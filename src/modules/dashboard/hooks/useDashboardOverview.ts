@@ -73,7 +73,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     const statusMap = useTableStatusMap(heldReservations, dayToDayHolds);
 
     // Guest names for the activity feed and the floor search; a new booking in the live list brings its guest along.
-    const guestsQuery = useBookingGuests(activeEvent?.organizationId, [...(reservationsQuery.data ?? []), ...dayToDayHolds]);
+    const guestsQuery = useBookingGuests(activeEvent?.organizationId, reservationsQuery.data, dayToDayHolds);
 
     const isLoading = venueLoading || (!mode.isResolved && !mode.error)
         || directFloorMapQuery.isLoading

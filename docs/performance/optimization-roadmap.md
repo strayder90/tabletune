@@ -1,11 +1,12 @@
 # Optimization roadmap
 
-What to repair, in which order, and what we expect from it. Based on the [baseline](baseline.md) of 28 December 2026. Nothing here has been
-built yet. **Every phase starts only after the owner of the product has approved its plan.**
+What to repair, in which order, and what we expect from it. Based on the [baseline](baseline.md) of 28 December 2026. Phase 2 is
+done, see its [results](phase-2-results.md). **Every phase starts only after the owner of the product has approved its plan.**
 
 ## Findings, most important first
 
-"L" is a restaurant with 300 reservations a day, 10,000 guests and 50 people; "XL" has 1,000, 100,000 and 80. Times are middle values.
+"L" is a restaurant with 300 reservations a day, 10,000 guests and 50 people; "XL" has 1,000, 100,000 and 80. Times are middle values from before
+Phase 2. Solved since then: 1, 2, 4, 6 and 9. Better, but not under the limit: 5, 7, 8 and 10. Untouched: 3 and 11.
 
 | # | Problem | Measured | Cause | Phase |
 |---|---|---|---|---|
@@ -16,8 +17,8 @@ built yet. **Every phase starts only after the owner of the product has approved
 | 5 | Administration loads all customers on every visit | 2,000 customers: 6,002 documents, 1.5–2.2 s | Organizations, owners and payments are loaded whole for every tab | 2 |
 | 6 | Two people book the same table at once: one waits 2 s and may read "no permission" | 82 of 725 tries with 15 to 80 people | The transaction is refused by the rules before the app sees that the table is taken. There was never a double booking | 2 |
 | 7 | Phones are 2 to 5 times slower than computers on the same page | L: dashboard 2.9 s, floor map 4.6 s, schedule 5.4 s | Too much is drawn at once: the dashboard has 2,670 elements, the schedule 2,072 | 3, 5 |
-| 8 | Dialogs open late on a phone | L booking form 603 ms, a table on the floor plan 776 ms, limit 100 | Probably the page behind is drawn again. To be confirmed in Phase 3 | 3 |
-| 9 | A table on the floor plan of XL opens after 5 seconds, also on a computer | 5,231 ms; L 112 ms | Probably the guest names of problem 1, which are still loading. Phase 2 will show it | 2 |
+| 8 | Dialogs open late on a phone | L booking form 603 ms, a table on the floor plan 776 ms, limit 100 | Partly the clocks that were built for every time on the form, repaired in Phase 2. The rest is for Phase 3 to find | 3 |
+| 9 | A table on the floor plan of XL opens after 5 seconds, also on a computer | 5,231 ms; L 112 ms | The guest names of problem 1, which were still loading. Now 109 ms | 2 |
 | 10 | A busy evening is heavy for a phone | Tab 198 ms, scrolling 35 ms per frame; with 1,000 bookings most clicks get no answer | Every change formats and draws the whole day again (`liveReads.ts`) | 2, 3 |
 | 11 | Fonts hold up the first picture | Seen in `index.html`, not measured: the test may not reach Google | Two style sheets of Google Fonts load before anything is drawn | 4 |
 
@@ -27,6 +28,8 @@ Seen on the way, about use and not speed. Both are for the owner to decide:
 - Whoever edits a booking on page 2 of the list is back on page 1 after saving.
 
 ## Phase 2
+
+**Done.** This was the plan; what came out of it is in the [results](phase-2-results.md).
 
 **Firestore and data access.** One step at a time, each with a test, a measurement before and after, and a row in [Progress](progress.md).
 
@@ -56,7 +59,7 @@ and what still misses its limit is listed.
 
 | Phase | First things to do | Goal |
 |---|---|---|
-| 3. Schedule and reservations | Draw only the rows and bookings on the screen; keep the booking form ready; redraw only the booking that changed | Schedule L under 1 s on a phone, tab under 150 ms on a busy evening |
+| 3. Schedule and reservations | Draw only the rows and bookings on the screen; keep the booking form ready; redraw only the booking that changed; load the profiles of waiting guests only when somebody is picked (`useSeatableReservations`); work out the opening hours once per day, not per booking (`getServicePeriods`) | Schedule L under 1 s on a phone, tab under 150 ms on a busy evening |
 | 4. Start and download | Take charts and date pickers out of the start (about 135 KiB; the `mui` group in `vite.config.ts` pulls them in); keep fonts on our own server; store fewer files ahead in the PWA | Start under 400 KiB, all under 850 KiB |
 | 5. Dashboard, floor maps, editor | Load parts of the dashboard when they come into view; draw the floor preview once | Dashboard L under 1 s on a phone |
 | 6. Analytics and reports | Longer periods without loading every reservation. Totals kept in the database need approval | A year of XL opens |

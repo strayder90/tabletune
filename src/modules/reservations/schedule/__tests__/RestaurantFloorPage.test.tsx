@@ -46,6 +46,7 @@ vi.mock('@/hooks/eventFloorMaps.hooks', () => ({
 }));
 vi.mock('@/hooks/guests.hooks', () => ({
     useBookingGuests: () => ({data: [{id: 'guest', firstName: 'Alex', lastName: 'Smith'}]}),
+    useGuestProfiles: () => ({data: []}),
 }));
 vi.mock('@/hooks/reservations.hooks', () => ({
     useScheduleReservations: (...args: unknown[]) => { mocks.query(...args); return {data: mocks.bookings, isLoading: mocks.bookingsLoading}; },

@@ -1,16 +1,16 @@
 # Scalability
 
-What happens when a restaurant, a team or the number of customers grows. Measured on 28 December 2026 with local emulators, so read the
-times as growth and not as production. The plan is **2,000 organizations with 15, 50 or 80 people**, about 100,000 people in total.
+What happens when a restaurant, a team or the number of customers grows. Measured on 29 December 2026, after Phase 2, with
+local emulators, so read the times as growth and not as production. How it was before: [Phase 2](phase-2-results.md) and [Baseline](baseline.md). The plan is **2,000 organizations with 15, 50 or 80 people**, about 100,000 people in total.
 
 ## The short answer
 
 | Grows | Holds? | Evidence |
 |---|---|---|
 | The number of organizations, up to 2,000 | **Yes, for the reads** | A restaurant reads exactly the same documents alone and among 2,000 complete organizations |
-| Administration, up to 2,000 customers | Works, but too slowly | It loads every organization, owner and payment on every visit: 6,002 documents, and 4,001 of them a second time by listening |
-| Reservations in one day | **No, not above a few hundred** | 1,000 a day: the list takes 16 s on a computer and does not open within 30 s on a phone |
-| Guests in the guest book | **No, not above a few thousand** | Analytics loads all of them: 2,000 take 0.8 s, 10,000 do not load within 30 s |
+| Administration, up to 2,000 customers | Works, a little over the limit | 0.6–0.7 s on a computer. It still loads every organization, but owners and payments only for the 10 on the screen: about 2,000 documents instead of 6,002 |
+| Reservations in one day | **Computer: yes. Phone: only up to a few hundred** | 1,000 a day: the list takes 0.8 s on a computer and 1.8 s on a phone, the schedule 1.0 and 3.1 s |
+| Guests in the guest book | **Yes** | No page loads the guest book any more. With 100,000 guests Analytics opens in 0.8 s |
 | A team of 80 on one evening | No lost or double bookings | 960 changes in 3 rounds, none lost. The times are mostly the emulator's |
 | 10,000 people at work at once | **NOT YET VERIFIED** | Needs a separate Firebase project, see Phase 7 below |
 
@@ -31,19 +31,18 @@ Middle value until the page is ready, on a computer. The limit is 500 ms.
 
 | Page | S | M | L | XL | Documents S → XL |
 |---|---|---|---|---|---|
-| Dashboard | 529 | 643 | 727 | 1,282 | 63 → 1,436 |
-| Reservations | 603 | 816 | 1,772 | 15,768 | 97 → 2,506 |
-| Schedule | 619 | 976 | 1,622 | 17,244 | 97 → 2,506 |
-| Floor map | 549 | 732 | 1,305 | 1,538 | 63 → 1,437 |
-| Events | 427 | 443 | 744 | 773 | 21 → 179 |
-| Staff | 440 | 450 | 464 | 538 | 29 → 262 |
-| Analytics | 483 | 820 | over 30 s | over 30 s | 77 → everything |
+| Dashboard | 465 | 508 | 558 | 817 | 62 → 1,436 |
+| Reservations | 468 | 500 | 543 | 806 | 67 → 1,506 |
+| Schedule | 482 | 548 | 625 | 1,034 | 67 → 1,506 |
+| Floor map | 492 | 546 | 601 | 862 | 62 → 1,436 |
+| Events | 416 | 422 | 435 | 489 | 21 → 179 |
+| Staff | 433 | 447 | 458 | 512 | 29 → 262 |
+| Analytics | 472 | 508 | 555 | 834 | 65 → 1,592 |
 
-The documents are those the app asks for. It also **listens** to most of them, and so gets them a second time: on the reservations page of L 822 are
-read and 452 of these also arrive by listening. Whether Firestore bills such a pair once or twice is not known yet; Phase 2 finds out.
+The documents are those of plain reads and of listening together. Each one arrives once. Before Phase 2 a live list was read **and** listened to. The
+Firestore library joins two such questions into one, so that pair was one request already; what it cost was the work of going through the list twice.
 
-Two things grow with the data and explain most of it: a separate read for the name of every guest of the day, and the whole guest book for
-Analytics. Pages that need neither stay flat.
+What still grows is the number of bookings of the day: the pages load and draw all of them. That is for Phases 3 and 5.
 
 ## More organizations
 
@@ -51,11 +50,12 @@ One restaurant with 300 reservations a day and 50 people, first alone and then a
 
 | Page | Documents, alone | Documents, among 2,000 | Alone | Among 2,000 |
 |---|---|---|---|---|
-| Dashboard | 482 | 482 | 0.8 s | 1.0 s |
-| Reservations | 822 | 822 | 1.9 s | 3.7 s |
-| Schedule | 822 | 822 | 1.7 s | 2.6 s |
-| Events | 73 | 73 | 0.5 s | 0.6 s |
-| Staff | 126 | 126 | 0.5 s | 1.2 s |
+| Dashboard | 482 | 482 | 0.6 s | 0.8 s |
+| Reservations | 522 | 522 | 0.6 s | 1.4 s |
+| Schedule | 522 | 522 | 0.7 s | 1.5 s |
+| Analytics | 522 | 522 | 0.6 s | 1.3 s |
+| Events | 73 | 73 | 0.4 s | 0.5 s |
+| Staff | 126 | 126 | 0.5 s | 1.1 s |
 
 The app does the same work in both cases, so no query looks across organizations. The extra time comes from the emulator, which searches a
 collection more slowly the more there is in it. Firestore answers from an index instead, so its time should follow the number of results. That is what
@@ -65,29 +65,31 @@ Administration, middle value on a computer:
 
 | Customers | 100 | 500 | 1,000 | 2,000 | 2,000 complete organizations |
 |---|---|---|---|---|---|
-| Open the list | 0.49 s | 0.68 s | 0.79 s | 1.46 s | 2.20 s |
-| Documents | 302 | 1,502 | 3,002 | 6,002 | 6,004 |
-| Search in it | 13 ms | 10 ms | 12 ms | 13 ms | 11 ms |
+| Open the list | 0.50 s | 0.58 s | 0.61 s | 0.73 s | 0.84 s |
+| Documents | 122 | 522 | 1,022 | 2,022 | 2,023 |
+| Search in it | 16 ms | 18 ms | 16 ms | 17 ms | 17 ms |
+
+The first search of a visit also loads all owners, once. A click in the moment they arrive waits for them: with 2,000 customers up to 0.2 s.
 
 ## A team of 80
 
 | 80 people with 200 reservations in their venue | Middle value | |
 |---|---|---|
-| Emulator alone, a write without the app | 1,114 ms | So the times below say little about the app |
-| Save a change while everybody watches | 529–585 ms | |
-| A colleague sees it | 1,084–1,120 ms | |
-| 80 people save in the same moment, nobody watches | 150–237 ms | 960 changes, 0 errors, nothing lost |
+| Emulator alone, a write without the app | 984 ms | So the times below say little about the app |
+| Save a change while everybody watches | 741–754 ms | |
+| A colleague sees it | 1,181–1,216 ms | |
+| 80 people save in the same moment, nobody watches | 147–280 ms | 960 changes, 0 errors, nothing lost |
 
 - One change goes to the 16 people who look at that venue, not to the 80 of the organization.
-- 80 people who book **the same** table at once: exactly one gets it. The others wait about 2 s, and some see "no permission"
-  instead of "this table is already taken".
+- 80 people who book **the same** table at once: exactly one gets it, and all others read that the table is already taken.
+  In 725 tries nobody saw "no permission" any more; before it were 82. They still wait about 2 s, because the emulator makes them queue.
 
 On the screen, while the team works:
 
 | | Computer: switch tab | Phone: switch tab | Phone: scroll |
 |---|---|---|---|
-| 300 reservations, 2 changes a second | 27 ms | 198 ms | 35 ms per frame |
-| 1,000 reservations, 8 changes a second | 142 ms | 1.4 s, and most clicks without an answer | 266 ms per frame |
+| 300 reservations, 2 changes a second | 17 ms | 92 ms | 22 ms per frame |
+| 1,000 reservations, 8 changes a second | 26 ms | 7 of 11 taps without an answer | 23 ms per frame, 2 of 5 tries failed |
 
 The limits are 150 ms for a tab and 16.7 ms per frame.
 
@@ -96,17 +98,17 @@ The limits are 150 ms for a tab and 16.7 ms per frame.
 An **estimate**, not a bill. Price: 0.03 US dollars for 100,000 reads
 ([Firestore pricing](https://cloud.google.com/firestore/pricing), Standard edition in us-central1, looked up in December 2026; other regions differ,
 and we have not checked which one ours is). Reads by the security rules, writes, storage and the free quota are left out.
-If the documents that arrive twice are billed twice, add about half.
 
 Assumption: everybody opens the reservations page 20 times a day, 30 days a month, and every time everything is read again.
 
 | | Documents per visit | Reads a month | Per organization | 2,000 of them |
 |---|---|---|---|---|
-| 15 people, 150 reservations a day (M) | 402 | 3.6 million | about 1 dollar | about 2,200 dollars |
-| 50 people, 300 reservations a day (L) | 822 | 24.7 million | about 7 dollars | about 14,800 dollars |
-| 80 people, 1,000 reservations a day (XL) | 2,506 | 120 million | about 36 dollars | about 72,000 dollars |
+| 15 people, 150 reservations a day (M) | 252, was 402 | 2.3 million | about 0.70 dollars | about 1,400 dollars, was 2,200 |
+| 50 people, 300 reservations a day (L) | 522, was 822 | 15.7 million | about 5 dollars | about 9,400 dollars, was 14,800 |
+| 80 people, 1,000 reservations a day (XL) | 1,506, was 2,506 | 72 million | about 22 dollars | about 43,000 dollars, was 72,000 |
 
-So fewer documents per visit is about money as well as speed. Guest names alone are about 300 of the 822 in L.
+Phase 2 saves more than a third, because the name of a guest is no longer a read of its own. Bookings from before the change have no name
+yet, so the saving grows as new ones replace them.
 
 ## Phase 7: 10,000 people at work
 

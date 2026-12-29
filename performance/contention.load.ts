@@ -34,7 +34,7 @@ describe.each(counts)('%i people at once', (count) => {
     const booking = (tableId: string, round: number): CreateServiceReservationInput => {
         const start = Math.ceil(Date.now() / HOUR) * HOUR + 24 * HOUR * (round + 1);
 
-        return {organizationId: r.organizationId, venueId: r.venueId, guestId: 'guest', tableId, status: 'confirmed', guestsCount: 2,
+        return {organizationId: r.organizationId, venueId: r.venueId, guestId: 'guest', guestName: {firstName: 'Guest', lastName: 'Bench'}, tableId, status: 'confirmed', guestsCount: 2,
             serviceDate: new Date(Date.parse(r.today) + (round + 1) * 24 * HOUR).toISOString().slice(0, 10), startsAt: new Date(start).toISOString(),
             endsAt: new Date(start + HOUR).toISOString(), createdBy: r.organizationId, reservedBy: r.organizationId, bookingSource: 'floor'};
     };

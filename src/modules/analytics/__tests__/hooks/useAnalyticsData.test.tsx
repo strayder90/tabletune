@@ -11,14 +11,14 @@ const hooks = vi.hoisted(() => ({
     useReservationsByVenue: vi.fn(),
     useEventsByVenue: vi.fn(),
     useUsersByOrganization: vi.fn(),
-    useGuestsByOrganization: vi.fn(),
+    useBookingGuests: vi.fn(),
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: hooks.useActiveVenue}));
 vi.mock('@/hooks/reservations.hooks', () => ({useReservationsByVenue: hooks.useReservationsByVenue}));
 vi.mock('@/hooks/events.hooks', () => ({useEventsByVenue: hooks.useEventsByVenue}));
 vi.mock('@/hooks/users.hooks', () => ({useUsersByOrganization: hooks.useUsersByOrganization}));
-vi.mock('@/hooks/guests.hooks', () => ({useGuestsByOrganization: hooks.useGuestsByOrganization}));
+vi.mock('@/hooks/guests.hooks', () => ({useBookingGuests: hooks.useBookingGuests}));
 
 const filters: AnalyticsFilters = {
     venueId: 'venue-1',
@@ -145,7 +145,7 @@ describe('useAnalyticsData', () => {
         hooks.useReservationsByVenue.mockReturnValue(queryResult([reservation()]));
         hooks.useEventsByVenue.mockReturnValue(queryResult([event(), event({id: 'event-2', name: 'Saturday', status: 'cancelled'})]));
         hooks.useUsersByOrganization.mockReturnValue(queryResult([user()]));
-        hooks.useGuestsByOrganization.mockReturnValue(queryResult([guest()]));
+        hooks.useBookingGuests.mockReturnValue(queryResult([guest()]));
     });
 
     test('given a resolved tenant, when data loads, then a view model and every event option are produced', () => {
@@ -157,7 +157,7 @@ describe('useAnalyticsData', () => {
         expect(hooks.useReservationsByVenue).toHaveBeenCalledWith('venue-1', 'org-1', range);
         expect(hooks.useEventsByVenue).toHaveBeenCalledWith('venue-1', 'org-1');
         expect(hooks.useUsersByOrganization).toHaveBeenCalledWith('org-1');
-        expect(hooks.useGuestsByOrganization).toHaveBeenCalledWith('org-1');
+        expect(hooks.useBookingGuests).toHaveBeenLastCalledWith('org-1', [expect.objectContaining({guestId: 'guest-1'})]);
 
         // THEN a model is built and event options include all venue events, regardless of status
         expect(result.current.venueName).toBe('Main Room');
@@ -199,7 +199,7 @@ describe('useAnalyticsData', () => {
         expect(hooks.useReservationsByVenue).toHaveBeenCalledWith(null, null, null);
         expect(hooks.useEventsByVenue).toHaveBeenCalledWith(null, null);
         expect(hooks.useUsersByOrganization).toHaveBeenCalledWith(null);
-        expect(hooks.useGuestsByOrganization).toHaveBeenCalledWith(null);
+        expect(hooks.useBookingGuests).toHaveBeenCalledWith(null, undefined);
         expect(result.current.viewModel).toBeNull();
     });
 
@@ -245,7 +245,7 @@ describe('useAnalyticsData', () => {
         expect(hooks.useReservationsByVenue).toHaveBeenCalledWith('venue-2', 'org-2', range);
         expect(hooks.useEventsByVenue).toHaveBeenCalledWith('venue-2', 'org-2');
         expect(hooks.useUsersByOrganization).toHaveBeenCalledWith('org-2');
-        expect(hooks.useGuestsByOrganization).toHaveBeenCalledWith('org-2');
+        expect(hooks.useBookingGuests).toHaveBeenLastCalledWith('org-2', expect.any(Array));
 
         // THEN the venue name, event options and roster owner come from that same scope
         expect(result.current.venueName).toBe('Rooftop');
@@ -267,7 +267,7 @@ describe('useAnalyticsData', () => {
         hooks.useReservationsByVenue.mockReturnValue(queryResult([], {isError: true, error, refetch: reservationsRefetch}));
         hooks.useEventsByVenue.mockReturnValue(queryResult([], {refetch: eventsRefetch}));
         hooks.useUsersByOrganization.mockReturnValue(queryResult([], {refetch: usersRefetch}));
-        hooks.useGuestsByOrganization.mockReturnValue(queryResult([], {
+        hooks.useBookingGuests.mockReturnValue(queryResult([], {
             isError: true,
             error: guestsRefetchError,
             refetch: guestsRefetch,
@@ -316,7 +316,7 @@ describe('useAnalyticsData', () => {
 
     test('given an in-flight guest read, when the hook renders, then the whole report stays in loading', () => {
         // GIVEN only the guest query is still loading
-        hooks.useGuestsByOrganization.mockReturnValue(queryResult(undefined, {isLoading: true}));
+        hooks.useBookingGuests.mockReturnValue(queryResult(undefined, {isLoading: true}));
 
         // WHEN the hook renders
         const {result} = renderHook(() => useAnalyticsData(filters, range, scope));
@@ -329,7 +329,7 @@ describe('useAnalyticsData', () => {
     test('given a failed guest read, when the hook renders, then the guest error is surfaced', () => {
         // GIVEN every other query succeeded but the org guest roster failed
         const guestError = new Error('guest roster denied');
-        hooks.useGuestsByOrganization.mockReturnValue(queryResult(undefined, {isError: true, error: guestError}));
+        hooks.useBookingGuests.mockReturnValue(queryResult(undefined, {isError: true, error: guestError}));
 
         // WHEN the hook renders
         const {result} = renderHook(() => useAnalyticsData(filters, range, scope));
@@ -342,14 +342,14 @@ describe('useAnalyticsData', () => {
 
     test('given a settled empty guest roster, when the hook renders, then guest sections degrade safely', () => {
         // GIVEN reservations with guest IDs but no org roster payload
-        hooks.useGuestsByOrganization.mockReturnValue(queryResult(undefined));
+        hooks.useBookingGuests.mockReturnValue(queryResult(undefined));
 
         // WHEN the hook renders
         const {result} = renderHook(() => useAnalyticsData(filters, range, scope));
 
-        // THEN no guest is ranked and no frequency bucket is produced with an empty roster
+        // THEN no guest is ranked, while how often they came needs no profile
         expect(result.current.viewModel?.topGuests).toEqual([]);
-        expect(result.current.viewModel?.guestFrequency).toEqual([]);
+        expect(result.current.viewModel?.guestFrequency.map(({key, count}) => [key, count])).toEqual([['repeat', 0], ['oneTime', 1]]);
     });
 
     test('given a venue owner outside venueIds, when data loads, then the owner reaches the staff chart and team rows', () => {

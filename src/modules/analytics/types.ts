@@ -1,6 +1,6 @@
 import type React from 'react';
 
-import type {AppUser, Event, GuestProfile, Reservation} from '@/types/firestore';
+import type {AppUser, BookingGuest, Event, GuestProfile, Reservation} from '@/types/firestore';
 
 /** Date-range presets supported by the analytics filter bar. */
 export type AnalyticsPresetKey = 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth' | 'custom';
@@ -37,9 +37,12 @@ export interface AnalyticsSource {
     reservations: Reservation[];
     events: Event[];
     users: AppUser[];
-    /** Org-scoped guest roster; reservations remain scoped to the active venue. */
-    guests: GuestProfile[];
+    /** Whoever can be among the top guests; nobody else is named in a report. */
+    guests: AnalyticsGuest[];
 }
+
+/** A guest from before bookings carried names can have an email only. */
+export type AnalyticsGuest = BookingGuest & Partial<Pick<GuestProfile, 'email'>>;
 
 export interface AnalyticsTrendPoint {
     date: string;

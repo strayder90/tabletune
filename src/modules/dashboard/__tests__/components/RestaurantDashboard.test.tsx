@@ -96,7 +96,7 @@ describe('RestaurantDashboard', () => {
         mocks.can.mockReturnValue(allowed);
         render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
 
-        expect(mocks.guests).toHaveBeenLastCalledWith(organizationId, expect.any(Array));
+        expect(mocks.guests).toHaveBeenLastCalledWith(organizationId, expect.any(Array), expect.any(Array));
     });
 
     test('counts only physically seated tables as occupied', () => {

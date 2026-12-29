@@ -35,19 +35,19 @@ function describeAccess(organization: Organization, access: OrganizationAccess, 
     return daysAgo === 0 ? 'Ended today' : `Ended ${countDays(daysAgo)} ago`;
 }
 
-/** Joins every organization with its owner and its payments, the newest customer first. */
+/** Joins every organization with its owner and its payments as far as those are loaded, the newest customer first. */
 export function toCustomers(
-    organizations: readonly Organization[], owners: readonly AppUser[], payments: readonly CustomerPayments[] | undefined, now: Date = new Date()
+    organizations: readonly Organization[], owners: readonly AppUser[], payments: readonly CustomerPayments[], now: Date = new Date()
 ): Customer[] {
     // People write their own profile, so its email can be anything. It must not break the page for everybody.
     const ownersById = new Map(owners.map((owner) => [owner.id, typeof owner.email === 'string' ? owner : {...owner, email: ''}]));
-    const paymentsById = new Map(payments?.map(({id, entries}) => [id, entries]));
+    const paymentsById = new Map(payments.map(({id, entries}) => [id, entries]));
 
     return organizations.toSorted((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')).map((organization) => {
         const owner = ownersById.get(organization.ownerId);
         const access = getOrganizationAccess(organization, now);
         const {plan, requestedPlan} = organization;
-        const ownPayments = payments && (paymentsById.get(organization.id) ?? []);
+        const ownPayments = paymentsById.get(organization.id);
 
         return {
             organization, owner, access,

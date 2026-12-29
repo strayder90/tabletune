@@ -1,18 +1,20 @@
 import {Button, Typography} from '@mui/material';
 
+import {useGuestProfiles} from '@/hooks/guests.hooks';
 import DetailsDialog from '@modules/app/components/DetailsDialog';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
 import TableReservationCard from '@modules/reservations/schedule/components/TableReservationCard';
 import {detailCloseButtonSx} from '@modules/reservations/styles/reservationDetails.styles';
 import {formButtonSx} from '@utils/mui/formButtonSx';
-import type {GuestProfile, ScheduleReservation} from '@/types/firestore';
+import type {BookingGuest, ScheduleReservation} from '@/types/firestore';
 
 interface TableReservationsDialogProps {
     tableLabel: string;
     bookings: ScheduleReservation[];
     /** What guests come for when that is not the business of the page. */
     bookedFor?: (booking: ScheduleReservation) => string | undefined;
-    guests: GuestProfile[];
+    /** The names, until the profiles with the phone numbers are here. */
+    guests: BookingGuest[];
     timeZone: string;
     canUpdate: boolean;
     pending: boolean;
@@ -32,6 +34,8 @@ function TableReservationsDialog({
     tableLabel, bookings, bookedFor, guests, timeZone, canUpdate, pending, error, errorRevision, onErrorClose, onEdit, onCheckIn, onFree,
     onAdd, onClose,
 }: TableReservationsDialogProps) {
+    const {data: profiles} = useGuestProfiles(bookings[0]?.organizationId, bookings);
+
     return (
         <DetailsDialog
             open
@@ -49,6 +53,7 @@ function TableReservationsDialog({
             {!bookings.length && <Typography variant='body2' color='text.secondary'>No active reservations for this service date.</Typography>}
             {bookings.map((booking) => (
                 <TableReservationCard key={booking.id} booking={booking} guest={guests.find(({id}) => id === booking.guestId)}
+                    phoneNumber={profiles?.find(({id}) => id === booking.guestId)?.phoneNumber}
                     purpose={bookedFor?.(booking)} timeZone={timeZone} canUpdate={canUpdate} pending={pending}
                     onEdit={() => onEdit(booking.id)} onCheckIn={() => onCheckIn(booking.id)} onFree={() => onFree(booking)} />
             ))}

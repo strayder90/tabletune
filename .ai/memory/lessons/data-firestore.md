@@ -116,6 +116,7 @@
 ### 2026-12-26 — Live data instead of polling
 
 - **A listener without a connection reports Firestore's memory, which can be an empty list (2026-12-26):** `services/liveReads.ts` skips every snapshot with `fromCache` and listens with `includeMetadataChanges`, or the moment the connection has caught up would go unnoticed.
-- **A slow read can overwrite a newer pushed value (2026-12-26):** with a listener and a plain read on the same key, the read must return the listener's value if there is one. See `readOrLatest` in `hooks/liveQuery.ts`.
+- **A slow read can overwrite a newer pushed value (2026-12-26):** with a listener and a plain read on the same key, the read must return the listener's value if there is one. See `latestOrRead` in `hooks/liveQuery.ts`.
+- **`permission-denied` can mean "too late" (2026-12-29):** when two people book one table at once, the rules refuse the second write, because the lock's `revision` moved on. `writeReservationAtomically` looks again when that revision changed. A test that only counted refusals hid this for months: check the error code.
 - **Live data resets open forms (2026-12-26):** effects keyed on the record object, and `values` in React Hook Form, wiped what somebody was typing as soon as a colleague saved the same record. Compare ids and keep dirty fields.
 - **`query()` and `onSnapshot()` can throw at once (2026-12-26):** inside an effect that takes the whole page down, so `liveReads.ts` reports it as an ordinary error.

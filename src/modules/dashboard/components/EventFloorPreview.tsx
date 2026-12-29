@@ -11,7 +11,7 @@ import {DEFAULT_STATUS_COLORS} from '@modules/floorEditor/utils/tableUtils';
 import {findTablesBySearch} from '@modules/floorEditor/utils/tableSearch';
 import {countFloorStatuses, TABLE_STATUS_LABELS, visibleAcrossLevels} from '@modules/dashboard/utils/dashboardOverview';
 import {describeFoundTables} from '@modules/dashboard/utils/describeFoundTables';
-import type {GuestProfile, TableStatus} from '@/types/firestore';
+import type {BookingGuest, TableStatus} from '@/types/firestore';
 import {floorAtLevel, tablesAtLevel, type FloorLevel} from '@/utils/floorLevels';
 import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 
@@ -22,7 +22,7 @@ export const PREVIEW_MAX_HEIGHT = 600;
 /** From this width of the card on, its title, search, floor switch and button fit in one row. */
 const WIDE_HEADER_MIN_WIDTH = 740;
 
-const NO_GUESTS: GuestProfile[] = [];
+const NO_GUESTS: BookingGuest[] = [];
 
 const LEGEND_STATUSES: TableStatus[] = ['free', 'reserved', 'occupied'];
 

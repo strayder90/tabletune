@@ -6,7 +6,7 @@
 
 ## Live data
 
-- Events (`useEventsByVenue`), floor maps (`useFloorMap`, both paths), reservations (`useReservationsByEvent`) and tables (`useTablesByFloorMap`) are live through `useLiveQuery`: a change by anybody shows at once. Guests are read once each through `useBookingGuests`; a new booking brings its guest along.
+- Events (`useEventsByVenue`), floor maps (`useFloorMap`, both paths), reservations (`useReservationsByEvent`) and tables (`useTablesByFloorMap`) are live through `useLiveQuery`: a change by anybody shows at once. Guest names come with the bookings (`guestName`, through `useBookingGuests`); a profile is read only for a booking without a name.
 - The legacy `eventFloorMaps` query (`useEventFloorMap`) is not live: a snapshot never changes.
 - `Dashboard.tsx` calls `useReservationsByEvent` itself too. Both share one listener.
 - `DASHBOARD_TICK_MS = 30_000` (`src/modules/dashboard/utils/dashboardOverview.ts`) only redraws relative times, such as "5m ago". It reads nothing.

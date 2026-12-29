@@ -9,7 +9,6 @@ import {createWrapper, createTestContext} from './testUtils';
 import {
     useGuest,
     useBookingGuests,
-    useGuestsByOrganization,
     useGuestByPhone,
     useCreateGuest,
     useFindOrCreateGuest,
@@ -38,7 +37,6 @@ vi.mock('@tanstack/react-query', async (importOriginal) => {
 
 vi.mock('@/services/guests', () => ({
     getGuest: vi.fn(),
-    getGuestsByOrganization: vi.fn(),
     getGuestsByIds: vi.fn(),
     getGuestByPhone: vi.fn(),
     createGuest: vi.fn(),
@@ -137,69 +135,6 @@ describe('useGuest', () => {
     });
 });
 
-describe('useGuestsByOrganization', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-        capturedUseQueryOptions.length = 0;
-    });
-
-    test('returns guests when service resolves', async () => {
-        vi.mocked(guestService.getGuestsByOrganization).mockResolvedValue(mockGuests);
-
-        const {result} = renderHook(() => useGuestsByOrganization('org-1'), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.isSuccess).toBe(true));
-        expect(result.current.data).toEqual(mockGuests);
-        expect(guestService.getGuestsByOrganization).toHaveBeenCalledWith('org-1');
-    });
-
-    test('returns empty array when service returns empty', async () => {
-        vi.mocked(guestService.getGuestsByOrganization).mockResolvedValue([]);
-
-        const {result} = renderHook(() => useGuestsByOrganization('org-1'), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.isSuccess).toBe(true));
-        expect(result.current.data).toEqual([]);
-    });
-
-    test('shows loading state initially', () => {
-        vi.mocked(guestService.getGuestsByOrganization).mockReturnValue(new Promise(() => {}));
-
-        const {result} = renderHook(() => useGuestsByOrganization('org-1'), {wrapper: createWrapper()});
-
-        expect(result.current.isLoading).toBe(true);
-    });
-
-    test('shows error state on rejection', async () => {
-        const testError = new FirestoreServiceError('firestore/permission-denied', 'No permission');
-        vi.mocked(guestService.getGuestsByOrganization).mockRejectedValue(testError);
-
-        const {result} = renderHook(() => useGuestsByOrganization('org-1'), {wrapper: createWrapper()});
-
-        await waitFor(() => expect(result.current.isError).toBe(true));
-        expect(result.current.error).toBeInstanceOf(FirestoreServiceError);
-        expect(result.current.error?.code).toBe('firestore/permission-denied');
-    });
-
-    test('is disabled when orgId is null', () => {
-        vi.mocked(guestService.getGuestsByOrganization).mockResolvedValue(mockGuests);
-
-        const {result} = renderHook(() => useGuestsByOrganization(null), {wrapper: createWrapper()});
-
-        expect(result.current.isLoading).toBe(false);
-        expect(guestService.getGuestsByOrganization).not.toHaveBeenCalled();
-    });
-
-    test('is disabled when orgId is undefined', () => {
-        vi.mocked(guestService.getGuestsByOrganization).mockResolvedValue(mockGuests);
-
-        const {result} = renderHook(() => useGuestsByOrganization(undefined), {wrapper: createWrapper()});
-
-        expect(result.current.isLoading).toBe(false);
-        expect(guestService.getGuestsByOrganization).not.toHaveBeenCalled();
-    });
-});
-
 describe('useBookingGuests', () => {
     const guest = (id: string): GuestProfile => ({...mockGuest, id});
     const bookings = (...ids: string[]) => ids.map((guestId) => ({guestId}));
@@ -218,7 +153,6 @@ describe('useBookingGuests', () => {
         rerender({ids: ['a', 'b', 'c']});
         // The names already on screen stay while the new guest is loading.
         expect(result.current.data).toHaveLength(2);
-        expect(result.current.isPlaceholderData).toBe(true);
         await waitFor(() => expect(result.current.data?.map(({id}) => id)).toEqual(['a', 'b', 'c']));
         expect(guestService.getGuestsByIds).toHaveBeenLastCalledWith('org-1', ['c']);
     });
@@ -235,6 +169,27 @@ describe('useBookingGuests', () => {
         await waitFor(() => expect(result.current.guests.data?.find(({id}) => id === 'a')?.firstName).toBe('Renamed'));
         expect(guestService.getGuestsByIds).toHaveBeenLastCalledWith('org-1', ['a']);
         expect(result.current.guests.data).toHaveLength(2);
+    });
+
+    test('takes the names from the bookings and reads only the guests of those without one', async () => {
+        const named = [{guestId: 'a', guestName: {firstName: 'Ana', lastName: 'Kos'}}];
+        const older = bookings('b');
+        const {result} = renderHook(() => useBookingGuests('org-1', named, older), {wrapper: createWrapper()});
+
+        expect(result.current.data).toEqual([{id: 'a', firstName: 'Ana', lastName: 'Kos'}]);
+        await waitFor(() => expect(result.current.data).toHaveLength(2));
+        expect(guestService.getGuestsByIds).toHaveBeenCalledExactlyOnceWith('org-1', ['b']);
+    });
+
+    test('shows the name of the booking saved last when two name one guest differently', () => {
+        const list = [
+            {guestId: 'a', guestName: {firstName: 'New', lastName: 'Name'}, updatedAt: '2026-12-29T12:00:00Z'},
+            {guestId: 'a', guestName: {firstName: 'Old', lastName: 'Name'}, updatedAt: '2026-12-28T12:00:00Z'},
+        ];
+        const {result} = renderHook(() => useBookingGuests('org-1', list), {wrapper: createWrapper()});
+
+        expect(result.current.data).toEqual([{id: 'a', firstName: 'New', lastName: 'Name'}]);
+        expect(guestService.getGuestsByIds).not.toHaveBeenCalled();
     });
 
     test('reads nothing without bookings', () => {
@@ -407,14 +362,14 @@ describe('useCreateGuest', () => {
 
     test('invalidates guest queries on success', async () => {
         vi.mocked(guestService.createGuest).mockResolvedValue('new-id');
-        vi.mocked(guestService.getGuestsByOrganization).mockResolvedValue(mockGuests);
+        vi.mocked(guestService.getGuestsByIds).mockResolvedValue(mockGuests);
 
         const {queryClient, Wrapper} = createTestContext();
 
         // Prime the cache with a guests query
         await queryClient.fetchQuery({
             queryKey: ['guest_profiles', 'organization', 'org-1'],
-            queryFn: () => guestService.getGuestsByOrganization('org-1'),
+            queryFn: () => guestService.getGuestsByIds('org-1', ['guest-1']),
         });
 
         expect(queryClient.getQueryData(['guest_profiles', 'organization', 'org-1'])).toEqual(mockGuests);
@@ -449,10 +404,11 @@ describe('useUpdateGuest', () => {
         const {result} = renderHook(() => useUpdateGuest(), {wrapper: createWrapper()});
 
         await act(async () => {
-            await result.current.mutateAsync({guestId: 'guest-1', data: {firstName: 'Updated'}});
+            await result.current.mutateAsync({guestId: 'guest-1', data: {firstName: 'Updated'}, editedBookingId: 'booking-1'});
         });
 
-        expect(guestService.updateGuest).toHaveBeenCalledWith('guest-1', {firstName: 'Updated'});
+        // The booking that is being saved gets its name from that save.
+        expect(guestService.updateGuest).toHaveBeenCalledWith('guest-1', {firstName: 'Updated'}, 'booking-1');
     });
 
     test('propagates service error', async () => {
@@ -479,7 +435,7 @@ describe('useUpdateGuest', () => {
     test('invalidates detail and all queries on success', async () => {
         vi.mocked(guestService.updateGuest).mockResolvedValue(undefined);
         vi.mocked(guestService.getGuest).mockResolvedValue(mockGuest);
-        vi.mocked(guestService.getGuestsByOrganization).mockResolvedValue(mockGuests);
+        vi.mocked(guestService.getGuestsByIds).mockResolvedValue(mockGuests);
 
         const {queryClient, Wrapper} = createTestContext();
 
@@ -490,7 +446,7 @@ describe('useUpdateGuest', () => {
         });
         await queryClient.fetchQuery({
             queryKey: ['guest_profiles', 'organization', 'org-1'],
-            queryFn: () => guestService.getGuestsByOrganization('org-1'),
+            queryFn: () => guestService.getGuestsByIds('org-1', ['guest-1']),
         });
 
         expect(queryClient.getQueryData(['guest_profiles', 'guest-1'])).toEqual(mockGuest);
@@ -551,14 +507,14 @@ describe('useDeleteGuest', () => {
 
     test('invalidates all guest queries on success', async () => {
         vi.mocked(guestService.deleteGuest).mockResolvedValue(undefined);
-        vi.mocked(guestService.getGuestsByOrganization).mockResolvedValue(mockGuests);
+        vi.mocked(guestService.getGuestsByIds).mockResolvedValue(mockGuests);
 
         const {queryClient, Wrapper} = createTestContext();
 
         // Prime cache
         await queryClient.fetchQuery({
             queryKey: ['guest_profiles', 'organization', 'org-1'],
-            queryFn: () => guestService.getGuestsByOrganization('org-1'),
+            queryFn: () => guestService.getGuestsByIds('org-1', ['guest-1']),
         });
 
         expect(queryClient.getQueryData(['guest_profiles', 'organization', 'org-1'])).toEqual(mockGuests);
@@ -630,14 +586,14 @@ describe('useFindOrCreateGuest', () => {
 
     test('invalidates all guest queries on success', async () => {
         vi.mocked(guestService.findOrCreateGuest).mockResolvedValue('guest-id');
-        vi.mocked(guestService.getGuestsByOrganization).mockResolvedValue([]);
+        vi.mocked(guestService.getGuestsByIds).mockResolvedValue([]);
 
         const {queryClient, Wrapper} = createTestContext();
 
         // Prime cache
         await queryClient.fetchQuery({
             queryKey: ['guest_profiles', 'organization', 'org-1'],
-            queryFn: () => guestService.getGuestsByOrganization('org-1'),
+            queryFn: () => guestService.getGuestsByIds('org-1', ['guest-1']),
         });
 
         // Run mutation

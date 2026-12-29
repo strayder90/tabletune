@@ -1,3 +1,5 @@
+import {instantToVenueParts} from '@/utils/venue-time';
+
 export type ScheduleView = 'day' | 'week' | 'month';
 
 const MINUTE_MS = 60_000;
@@ -57,9 +59,7 @@ export function scheduleBlockPosition(start: number, end: number, windowStart: n
 }
 
 export function formatScheduleTime(instant: number, timeZone: string): string {
-    return new Intl.DateTimeFormat('en-GB', {
-        timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-    }).format(instant);
+    return instantToVenueParts(new Date(instant).toISOString(), timeZone).time;
 }
 
 export function formatScheduleDate(date: string, options: Intl.DateTimeFormatOptions): string {
