@@ -88,7 +88,7 @@ function EventSelector({
                             <Typography
                                 variant='caption'
                                 sx={{
-                                    color: 'rgba(255,255,255,0.35)',
+                                    color: ({palette}) => palette.mode === 'light' ? palette.text.secondary : 'rgba(255,255,255,0.35)',
                                     fontWeight: 400,
                                 }}
                             >
@@ -151,7 +151,7 @@ function EventSelector({
                                 <Typography
                                     variant='caption'
                                     sx={{
-                                        color: 'rgba(255,255,255,0.35)',
+                                        color: ({palette}) => palette.mode === 'light' ? palette.text.secondary : 'rgba(255,255,255,0.35)',
                                         fontWeight: 400,
                                         whiteSpace: 'nowrap',
                                     }}

@@ -7,7 +7,6 @@ import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined';
 import {Box, Stack, Typography} from '@mui/material';
 
 import type {ActivityRowProps, DashboardActivityTone} from '@modules/dashboard/types';
-import {themePalette} from '@utils/mui';
 import {ACCENT_BLUE, ACCENT_ORANGE, ACCENT_PURPLE} from '@utils/mui/colorTokens';
 import {formatRelativeTime} from '@modules/dashboard/utils/dashboardOverview';
 
@@ -38,7 +37,7 @@ const TONE_CONFIG: Record<DashboardActivityTone, ActivityToneConfig> = {
     muted: {
         icon: HistoryOutlined,
         tintBg: 'rgba(148, 163, 184, 0.12)',
-        iconColor: themePalette.textMuted,
+        iconColor: 'textMuted',
     },
 };
 

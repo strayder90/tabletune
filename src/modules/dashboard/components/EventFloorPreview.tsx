@@ -1,5 +1,5 @@
 import React, {useMemo} from 'react';
-import {Box, Divider, Paper, Stack, Typography} from '@mui/material';
+import {Box, Divider, Paper, Stack, Typography, useTheme} from '@mui/material';
 import MapOutlined from '@mui/icons-material/MapOutlined';
 
 import type {EventFloorPreviewProps, FloorStatusCounts} from '@modules/dashboard/types';
@@ -38,6 +38,7 @@ function EventFloorPreview({floorMap: map, tables: allTables, statusMap, booking
     const scale = containerSize.width > 0 && hasValidDimensions
         ? Math.min(MAX_ZOOM, containerSize.width / canvasWidth, PREVIEW_MAX_HEIGHT / canvasHeight)
         : 0;
+    const light = useTheme().palette.mode === 'light';
     const counts = countFloorStatuses(tables, statusMap, canvasWidth, canvasHeight);
 
     const [search, setSearch] = React.useState('');
@@ -77,7 +78,7 @@ function EventFloorPreview({floorMap: map, tables: allTables, statusMap, booking
                         fullWidth={containerSize.width < WIDE_HEADER_MIN_WIDTH} />}
                     onOpenFloor={onOpenFloor && (() => onOpenFloor(level))}
                 />
-                <Divider sx={{borderColor: 'rgba(255, 255, 255, 0.08)'}} />
+                <Divider sx={{borderColor: 'glassBorder'}} />
 
                 {!floorMap || !hasValidDimensions ? (
                     <FloorMapNotice />
@@ -96,7 +97,7 @@ function EventFloorPreview({floorMap: map, tables: allTables, statusMap, booking
                             minWidth: 0,
                         }}
                     >
-                        <FloorDrawing floorMap={floorMap} tables={tables} statusMap={statusMap} scale={scale}
+                        <FloorDrawing floorMap={floorMap} tables={tables} statusMap={light ? undefined : statusMap} scale={scale}
                             highlightedTableIds={foundTables.map(({id}) => id)}
                             sx={{mx: 'auto'}}/>
                     </Box>

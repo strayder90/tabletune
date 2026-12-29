@@ -2,7 +2,7 @@ import React, {useCallback, useRef, useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {
     Box, IconButton, Menu, MenuItem, ListItemIcon, ListItemText,
-    Stack, Typography,
+    Stack, Typography, useTheme,
 } from '@mui/material';
 import AccessTimeRounded from '@mui/icons-material/AccessTimeRounded';
 import CalendarTodayRounded from '@mui/icons-material/CalendarTodayRounded';
@@ -82,7 +82,11 @@ function TableCard({table, eventId, floorMapSnapshotId, showMenu = true, onCardC
         setTimeout(() => { menuClickGuard.current = false; }, 0);
     }, []);
 
-    const {label: statusLabel, color: statusColor} = STATUS_DISPLAY[statusOverride ?? 'free'];
+    const {palette} = useTheme();
+    const status = statusOverride ?? 'free';
+    const {label: statusLabel, color} = STATUS_DISPLAY[status];
+    const statusColor = palette.mode === 'dark' ? color :
+        {free: palette.text.secondary, reserved: palette.info.dark, occupied: palette.warning.dark}[status];
     const shorthandMatch = /^T(\d+)$/i.exec(table.label);
     const presentationLabel = shorthandMatch
         ? `Table ${shorthandMatch[1]}`

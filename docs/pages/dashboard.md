@@ -338,7 +338,9 @@ All venue staff who need to monitor and manage table and event operations for th
   anchored and rotate around that corner. The preview uses explicit round diameter when present and rotated
   bounds for centering and visibility. Dimensions from `getTableDimensions` are scaled by `scale`.
   Seats use the shared `getTableSeats` geometry and chair surface colors, with a bench for VIP booths. The tabletop
-  uses the editor surface gradient. Tables are colored by status from `DEFAULT_STATUS_COLORS` — free = gray stroke, reserved =
+  uses the editor surface gradient. In [light mode](../stack/theme.md) every table keeps its editor outline.
+  Search descriptions and the legend still use live reservation statuses. In dark mode, `DEFAULT_STATUS_COLORS`
+  supplies the outlines — free = gray stroke, reserved =
   blue stroke, occupied = orange stroke (dark fill, light label text); borders use **CSS longhands only**
   (`border-width`/`border-style`/`border-color`, no `border` shorthand — a shorthand under a responsive media rule
   resets border-color to `currentColor`), with status-based widths matching the floor page: free = 2px, active = 3px,
@@ -467,7 +469,7 @@ All venue staff who need to monitor and manage table and event operations for th
    unassigned); occupancy is `round(booked/total*100)` and `0` with no tables on the canvas; VIP counts only
    canvas-visible `vip_booth` tables in `reserved`/`occupied` status
 7. **Table status default:** Tables absent from the status map are treated as `free` (affects occupancy, VIP count,
-   legend counts, and preview coloring). Bookings that gave their table back count as free, on both tabs; see
+   legend counts, and dark-mode preview outlines). Bookings that gave their table back count as free, on both tabs; see
    [Which mode applies](restaurant-schedule.md#which-mode-applies)
 8. **Activity feed:** Newest-first by status-derived activity time (state-change statuses `checked_in`/`waiting`/
    `arrived`/assigned-later → `updatedAt`, created → `createdAt`), tie-broken by `updatedAt`, capped at **50**

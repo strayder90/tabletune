@@ -72,7 +72,7 @@ function LibrarySidebar({floorMapId, onPlaceTable, canCreateTable = true, canUpd
                                 event.dataTransfer.effectAllowed = 'copy';
                             }} onClick={() => onPlaceTable({shape, capacity, width, height})}
                             sx={{cursor: 'grab', flexDirection: 'column', borderRadius: 1.25, border: 1, borderColor: 'borderPrimary',
-                                background: 'linear-gradient(145deg,#222A38,#151A24)', py: 1.25, gap: 0.7,
+                                background: ({palette}) => palette.mode === 'light' ? palette.background.default : 'linear-gradient(145deg,#222A38,#151A24)', py: 1.25, gap: 0.7,
                                 '&:hover': {borderColor: 'primary.main'}, '&:focus-visible': {outline: '2px solid #5B8CFF'}}}>
                             <TableThumbnail shape={shape} size={80}/>
                             <Typography variant='body2' sx={{fontWeight: 500}}>{label}</Typography>

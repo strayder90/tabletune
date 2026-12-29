@@ -2,35 +2,29 @@
 
 ## Overview
 
-Table Tune uses a custom dark MUI theme with 13 augmented palette tokens for dashboard-specific colors. The theme is built with `createTheme` and extended via module augmentation.
+Table Tune starts in dark mode. The centered icons in the sidebar footer switch the theme and log out.
+The sun switches to Cloud & Cobalt light mode and the moon restores dark mode. Each button has a tooltip
+and an accessible name. The theme changes across public and protected pages.
 
 ## Files
 
 | File                              | Role                                                        |
 |-----------------------------------|-------------------------------------------------------------|
-| `src/utils/mui/theme.ts`          | Theme definition + augmentation + exported `themePalette`   |
+| `src/utils/mui/theme.ts`          | Dark `theme`, `lightTheme`, shared palette types and legacy `themePalette` |
+| `src/utils/mui/themeMode.ts`      | Toggle context and browser storage helpers |
 | `src/utils/mui/ThemeProvider.tsx` | React component wrapping `MuiThemeProvider` + `CssBaseline` |
 | `src/utils/mui/index.ts`          | Barrel exports: `theme`, `themePalette`, `ThemeProvider`    |
 | `src/utils/mui/types.ts`          | `ThemeProviderProps` type                                   |
 
 ## Theme Provider
 
-File: `src/utils/mui/ThemeProvider.tsx`
+`ThemeProvider` sits between `QueryProvider` and `BrowserRouter` in `main.tsx`. It reads
+`tabletune.theme` from local storage on mount. Only `light` opts into light mode. If storage is unavailable,
+the toggle still works until the app reloads. The preference belongs to the browser and applies across accounts.
+`CssBaseline` follows the active MUI palette.
 
-```typescript
-function ThemeProvider({children}: ThemeProviderProps): React.JSX.Element {
-    return (
-        <MuiThemeProvider theme={theme}>
-            <CssBaseline />
-            {children}
-        </MuiThemeProvider>
-    );
-}
-ThemeProvider.displayName = 'ThemeProvider';
-```
-
-- Wraps `MuiThemeProvider` and applies `CssBaseline` (CSS reset + dark background)
-- Positioned in `main.tsx` between `QueryProvider` and `BrowserRouter`
+Cloud & Cobalt uses `#F5F7FC` for the page, white for paper, `#182230` for text, `#5B8CFF` for primary
+and `#8B5CF6` for secondary. Buttons and links use deeper shades for legibility.
 
 ## Module Augmentation
 
@@ -58,7 +52,7 @@ declare module '@mui/material/styles' {
 }
 ```
 
-### Custom tokens reference
+### Dark theme token examples
 
 | Token                    | Value                                       | Usage                               |
 |--------------------------|---------------------------------------------|-------------------------------------|
@@ -106,8 +100,8 @@ Available breakpoints: `xs` (<600px), `sm` (600–899px), `md` (900–1199px), `
 
 ## Adding New Tokens
 
-1. Add to the `declare module '@mui/material/styles'` block (both `Palette` and `PaletteOptions`)
-2. Add the value in `createTheme({ palette: { ... } })`
+1. Add the field to `CustomPaletteTokens` for both `Palette` and `PaletteOptions`.
+2. Provide values for both themes.
 3. Optionally add to `themePalette` if backward compatibility is needed
 4. Use via `theme.palette.yourToken` or `sx={{ color: 'yourToken' }}`
 
@@ -117,7 +111,8 @@ Available breakpoints: `xs` (<600px), `sm` (600–899px), `md` (900–1199px), `
 ```typescript
 export const themePalette = { backgroundApp: '#12161F', ... };
 ```
-Use this for contexts where the theme object isn't available (e.g., CSS-in-JS outside MUI).
+This legacy object holds fixed dark values. For UI that follows the switch, read the active palette through
+`useTheme()`, `sx` or `styled()`.
 
 ## Rules
 

@@ -2,18 +2,14 @@ import type {ReactNode} from 'react';
 import {Button, IconButton, Stack, Tooltip, Typography} from '@mui/material';
 import OpenInFullRounded from '@mui/icons-material/OpenInFullRounded';
 
+import {raisedActionSx} from '@utils/mui/formButtonSx';
 import ExpandingSearch from '@modules/app/components/ExpandingSearch';
 import SearchInput from '@modules/app/components/SearchInput';
 import {roundIconButtonSx} from '@utils/mui/roundIconButtonSx';
 
 const openButtonSx = {
     color: 'common.white',
-    background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-    boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-    '&:hover': {
-        background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-        boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-    },
+    ...raisedActionSx,
 };
 
 interface FloorPreviewHeaderProps {

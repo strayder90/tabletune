@@ -2,6 +2,7 @@ import {Box, Button, InputAdornment, MenuItem, TextField, Typography, useTheme} 
 import Add from '@mui/icons-material/Add';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 
+import {raisedActionSx} from '@utils/mui/formButtonSx';
 import {sheetNativeSelectStyles} from '@utils/mui/sheetNativeSelectStyles';
 import type {StaffFiltersProps} from '@modules/staff/types';
 import {STAFF_ROLE_LABELS} from '@modules/staff/types';
@@ -244,12 +245,7 @@ function StaffFilters({
                             fontWeight: 600,
                             borderRadius: 1.5,
                             px: 2.5,
-                            background: 'linear-gradient(135deg, #5B8CFF 0%, #7C5CFC 100%)',
-                            boxShadow: '0 4px 16px rgba(91, 140, 255, 0.25)',
-                            '&:hover': {
-                                background: 'linear-gradient(135deg, #4A7AE8 0%, #6B4BEB 100%)',
-                                boxShadow: '0 6px 20px rgba(91, 140, 255, 0.35)',
-                            },
+                            ...raisedActionSx,
                             textTransform: 'none',
                         }}
                     >

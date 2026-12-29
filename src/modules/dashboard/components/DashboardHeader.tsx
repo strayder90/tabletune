@@ -33,7 +33,7 @@ function DashboardHeader({
                 borderColor: 'glassBorder',
                 background: `linear-gradient(155deg, ${palette.backgroundSurfaceLight} 0%, ${palette.backgroundSurface} 75%)`,
                 backdropFilter: 'blur(6px)',
-                boxShadow: '0 18px 34px rgba(0, 0, 0, 0.35)',
+                boxShadow: palette.mode === 'light' ? '0 4px 16px rgba(28, 54, 105, 0.07)' : '0 18px 34px rgba(0, 0, 0, 0.35)',
             })}
         >
             <Stack

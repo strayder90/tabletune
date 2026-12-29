@@ -77,7 +77,7 @@ function PillTabs<Value extends string>({label: groupLabel, tabs, value: current
                         >
                             <Icon
                                 sx={{
-                                    fontSize: {xs: 20, sm: 24}, flexShrink: 0, color: disabled ? 'inherit' : selected ? 'common.white' : iconColor,
+                                    fontSize: {xs: 20, sm: 24}, flexShrink: 0, color: disabled ? 'inherit' : selected ? (palette.mode === 'light' ? 'primary.dark' : 'common.white') : iconColor,
                                     transition: 'color 280ms', [TIGHT]: {display: 'none'},
                                     // A phone has no room for three icons beside a count.
                                     ...(!isPair && {display: {xs: 'none', sm: 'block'}}),

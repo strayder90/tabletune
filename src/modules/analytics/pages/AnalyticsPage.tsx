@@ -238,8 +238,8 @@ function AnalyticsPage(): React.JSX.Element {
                                 maxHeight: 'min(92dvh, calc(100dvh - 12px))',
                                 display: 'flex',
                                 flexDirection: 'column',
-                                boxShadow: '0 -12px 48px rgba(0,0,0,0.6)',
-                                borderTop: '1px solid rgba(255,255,255,0.06)',
+                                boxShadow: ({palette}) => palette.mode === 'light' ? '0 -8px 32px rgba(24,34,48,0.12)' : '0 -12px 48px rgba(0,0,0,0.6)',
+                                borderTop: ({palette}) => palette.mode === 'light' ? `1px solid ${palette.divider}` : '1px solid rgba(255,255,255,0.06)',
                                 overflow: 'hidden',
                             },
                         },
@@ -247,7 +247,7 @@ function AnalyticsPage(): React.JSX.Element {
                 >
                     <Box sx={{px: 2.5, pt: 2, pb: 2, flexShrink: 0, backgroundColor: 'backgroundSurface'}}>
                         <Box sx={{display: 'flex', justifyContent: 'center', mb: 1.5}}>
-                            <Box sx={{width: 48, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.2)'}} />
+                            <Box sx={{width: 48, height: 5, borderRadius: 3, backgroundColor: ({palette}) => palette.mode === 'light' ? palette.borderLight : 'rgba(255,255,255,0.2)'}} />
                         </Box>
                         <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
                             <Box>

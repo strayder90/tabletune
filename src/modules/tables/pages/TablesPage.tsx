@@ -265,9 +265,10 @@ function TablesPage(): React.JSX.Element {
                             <Stack spacing={1.5}>
                                 {processedEvents.map((event) => {
                                     const statusStyle = getEventStatusStyle(event.status);
-                                    const statusTextColor = statusStyle.dot;
+                                    const statusTextColor = theme.palette.mode === 'light' ? 'text.primary' : statusStyle.dot;
                                     const {dateStr, timeStr, venueName, hasFloorMap, floorMapName} =
                                         getEventTableDetails(event, venueNameMap, floorMapNameMap);
+                                    const mapColor = hasFloorMap ? 'statusActive' : 'statusDisabled';
 
                                     return (
                                         <Box
@@ -344,8 +345,8 @@ function TablesPage(): React.JSX.Element {
                                                     px: 1.25, py: 0.4, borderRadius: 1.5,
                                                     bgcolor: hasFloorMap ? 'rgba(76, 175, 80, 0.12)' : 'rgba(158, 158, 158, 0.10)',
                                                 }}>
-                                                    <MapOutlined sx={{fontSize: 12, color: hasFloorMap ? '#4CAF50' : '#9E9E9E'}} />
-                                                    <Typography variant='caption' sx={{fontWeight: 600, fontSize: '0.65rem', color: hasFloorMap ? '#4CAF50' : '#9E9E9E', textTransform: 'uppercase', lineHeight: 1}}>
+                                                    <MapOutlined sx={{fontSize: 12, color: mapColor}} />
+                                                    <Typography variant='caption' sx={{fontWeight: 600, fontSize: '0.65rem', color: mapColor, textTransform: 'uppercase', lineHeight: 1}}>
                                                         {floorMapName}
                                                     </Typography>
                                                 </Box>

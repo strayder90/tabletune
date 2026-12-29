@@ -24,8 +24,6 @@ import {floorOrder} from '@/utils/floorOrder';
 /** How far the highlight sticks out around a table. */
 const HIGHLIGHT_REACH = 5;
 
-const ALL_FREE: Record<string, TableStatus> = {};
-
 interface FloorDrawingProps {
     /** One floor: use `floorAtLevel` and `tablesAtLevel` for a map with two. */
     floorMap: FloorMap;
@@ -41,7 +39,7 @@ interface FloorDrawingProps {
 }
 
 /** A still picture of a floor in plain HTML, for places that don't need the interactive canvas. */
-function FloorDrawing({floorMap, tables, statusMap = ALL_FREE, scale, showLabels = true, highlightedTableIds, sx = {}}: FloorDrawingProps) {
+function FloorDrawing({floorMap, tables, statusMap, scale, showLabels = true, highlightedTableIds, sx = {}}: FloorDrawingProps) {
     const {canvasWidth, canvasHeight} = floorMap;
     const boxHeight = canvasHeight * scale;
     const structures = floorMap.structureElements;
@@ -82,7 +80,7 @@ function FloorDrawing({floorMap, tables, statusMap = ALL_FREE, scale, showLabels
         const visibleTables = getOnFloorMapTables(tables, canvasWidth, canvasHeight);
 
         for (const table of visibleTables) {
-            const status = statusMap[table.id] ?? 'free';
+            const status = statusMap?.[table.id] ?? 'free';
             const colors = DEFAULT_STATUS_COLORS[status];
             const dimensions = getTableDimensions(table.shape, table.capacity, table.width, table.height, table.diameter);
             const isRound = table.shape === 'round';
@@ -198,7 +196,7 @@ function FloorDrawing({floorMap, tables, statusMap = ALL_FREE, scale, showLabels
                         justifyContent: 'center',
                     }}
                 >
-                    {showLabels && <Typography variant='body2' sx={{color: 'text.disabled'}}>
+                    {showLabels && <Typography variant='body2' sx={{color: ({palette}) => palette.mode === 'light' ? palette.getContrastText(floorMap.backgroundColor || palette.background.paper) : palette.text.disabled}}>
                         {'No tables on this floor map'}
                     </Typography>}
                 </Box>
@@ -235,9 +233,11 @@ function FloorDrawing({floorMap, tables, statusMap = ALL_FREE, scale, showLabels
                                 top: table.top,
                                 width: table.width,
                                 height: table.height,
-                                borderWidth: table.borderWidth,
+                                borderWidth: ({palette}) => palette.mode === 'light' && !statusMap
+                                    ? Math.max(1, TABLE_SURFACE.strokeWidth * scale) : table.borderWidth,
                                 borderStyle: 'solid',
-                                borderColor: table.colors.stroke,
+                                borderColor: ({palette}) => palette.mode === 'light' && !statusMap
+                                    ? TABLE_SURFACE.stroke : table.colors.stroke,
                                 backgroundColor: table.colors.fill,
                                 backgroundImage: `linear-gradient(${TABLE_SURFACE.top}, ${TABLE_SURFACE.bottom})`,
                                 boxShadow: `0 ${3 * scale}px ${5 * scale}px rgba(4,9,18,0.6)`,

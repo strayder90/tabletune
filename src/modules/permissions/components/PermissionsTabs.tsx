@@ -43,7 +43,7 @@ function PermissionsTabs({value, onChange}: PermissionsTabsProps): React.JSX.Ele
                 },
                 '& .MuiTabs-scrollButtons': {
                     width: 24,
-                    color: 'rgba(255,255,255,0.3)',
+                    color: ({palette}) => palette.mode === 'light' ? palette.text.secondary : 'rgba(255,255,255,0.3)',
                     '&.Mui-disabled': {
                         opacity: 0,
                         width: 0,

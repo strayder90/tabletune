@@ -109,7 +109,7 @@ export const TableLayoutPanel = memo(function TableLayoutPanel({tables, allTable
             </> : <Typography variant='caption' color='text.secondary'>
                 {selectedId ? `Source: ${tables.find(({id}) => id === selectedId)?.label ?? 'Selected table'}` : 'Select a table on the canvas as the source.'}
             </Typography>}
-            {open && 'error' in plan && <Typography variant='body2' color='error.light'>{plan.error}</Typography>}
+            {open && 'error' in plan && <Typography variant='body2' sx={{color: ({palette}) => palette.mode === 'light' ? palette.error.dark : palette.error.light}}>{plan.error}</Typography>}
             <Box sx={{display: 'flex', gap: 1}}>
                 <Button variant='outlined' onClick={() => setOpen(false)}>Cancel</Button>
                 <Button variant='contained' disabled={!allowed || !hasChanges} onClick={() => {

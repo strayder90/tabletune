@@ -1,18 +1,20 @@
+import type {Theme} from '@mui/material/styles';
+
 export const panelPaperSx = {
     width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
-    background: 'none', bgcolor: 'background.paper', color: 'text.primary', borderRadius: 0, borderLeft: '1px solid #343d4b',
+    background: 'none', bgcolor: 'background.paper', color: 'text.primary', borderRadius: 0, borderLeft: ({palette}: Theme) => '1px solid ' + (palette.mode === 'light' ? palette.divider : '#343d4b'),
     overflow: 'hidden', boxShadow: 'none',
     '& .MuiOutlinedInput-root': {bgcolor: 'background.default', borderRadius: 1.25},
-    '& .MuiOutlinedInput-notchedOutline': {borderColor: '#495363'},
-    '& .MuiInputLabel-root': {color: '#aeb8c7'},
+    '& .MuiOutlinedInput-notchedOutline': {borderColor: ({palette}: Theme) => palette.mode === 'light' ? palette.borderLight : '#495363'},
+    '& .MuiInputLabel-root': {color: ({palette}: Theme) => palette.mode === 'light' ? palette.text.secondary : '#aeb8c7'},
 } as const;
 
 export const panelHeaderSx = {
     display: 'flex', alignItems: 'center', gap: 1.5, px: 1.5,
-    borderBottom: '1px solid #343d4b',
+    borderBottom: ({palette}: Theme) => '1px solid ' + (palette.mode === 'light' ? palette.divider : '#343d4b'),
     '& .MuiTabs-root': {width: '100%', minHeight: 44},
-    '& .MuiTab-root': {minHeight: 44, textTransform: 'none', fontWeight: 600, color: '#aeb8c7'},
-    '& .Mui-selected': {color: '#f3f5fa !important'},
+    '& .MuiTab-root': {minHeight: 44, textTransform: 'none', fontWeight: 600, color: ({palette}: Theme) => palette.mode === 'light' ? palette.text.secondary : '#aeb8c7'},
+    '& .Mui-selected': {color: ({palette}: Theme) => palette.mode === 'light' ? palette.primary.dark + ' !important' : '#f3f5fa !important'},
     '& .MuiTabs-indicator': {backgroundColor: '#5974ff', height: 3},
 } as const;
 
@@ -24,7 +26,7 @@ export const panelContentSx = {
 } as const;
 
 export const sectionLabelSx = {
-    fontWeight: 700, fontSize: '0.95rem', color: '#eef2f8', display: 'block', mb: 1.5,
+    fontWeight: 700, fontSize: '0.95rem', color: ({palette}: Theme) => palette.mode === 'light' ? palette.text.primary : '#eef2f8', display: 'block', mb: 1.5,
 } as const;
 
 export const deleteButtonSx = {flexBasis: '100%', minWidth: 0} as const;
