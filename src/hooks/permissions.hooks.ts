@@ -8,7 +8,7 @@ import {permissionKeys} from '@/hooks/queryKeys';
 import {useRole} from '@/hooks/roles.hooks';
 import {useUser} from '@/hooks/users.hooks';
 import {hasCapability as hasCapabilityFlag, hasPermission} from '@/utils/permission';
-import {isAccountOff} from '@/utils/roleUtils';
+import {isAccountOff, isMainOwner as isMainOwnerOf} from '@/utils/roleUtils';
 import {selectAuthInitialized, selectIsAuthenticated, selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import type {CapabilityKey, CrudResourceKey, Permission, Role, UserRole} from '@/types/firestore';
@@ -90,6 +90,8 @@ export interface PermissionGate {
      * `can` and `hasCapability` always return true.
      */
     isBypass: boolean;
+    /** True only for the owner who registered the organization. A second owner passes `isBypass`, but not this. */
+    isMainOwner: boolean;
     /**
      * The caller's coarse `users.role` level, or `null` while the profile is
      * absent/unreadable.
@@ -148,6 +150,7 @@ export function usePermissionGate(): PermissionGate {
 
     const isOff = isAccountOff(profile);
     const isBypass = !isOff && profile?.role !== undefined && BYPASS_ROLES.includes(profile.role);
+    const isMainOwner = isBypass && isMainOwnerOf(profile);
     const userRole: UserRole | null = profile?.role ?? null;
 
     // Role read — skipped for bypass users (their role is not a document) and
@@ -224,7 +227,7 @@ export function usePermissionGate(): PermissionGate {
     );
 
     return useMemo<PermissionGate>(
-        () => ({isReady, isError, retry, isBypass, userRole, can, hasCapability}),
-        [isReady, isError, retry, isBypass, userRole, can, hasCapability]
+        () => ({isReady, isError, retry, isBypass, isMainOwner, userRole, can, hasCapability}),
+        [isReady, isError, retry, isBypass, isMainOwner, userRole, can, hasCapability]
     );
 }

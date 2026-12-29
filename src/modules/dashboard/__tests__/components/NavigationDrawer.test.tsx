@@ -279,6 +279,29 @@ describe('NavigationDrawer', () => {
         expect(support).toHaveAttribute('aria-current', 'page');
     });
 
+    test('offers Pricing right above Contact Support to the main owner, and opens it with one click', () => {
+        mockUsePermissionGate.mockReturnValue(createPermissionGate({isBypass: true, isMainOwner: true, userRole: 'venue_owner'}));
+        const onClose = vi.fn();
+        renderDrawer(true, onClose);
+        const rows = screen.getAllByRole('button').map((button) => button.textContent);
+
+        expect(rows.indexOf('Contact Support')).toBe(rows.indexOf('Pricing') + 1);
+        fireEvent.click(screen.getByRole('button', {name: 'Pricing'}));
+        expect(onClose).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('button', {name: 'Pricing'})).toHaveAttribute('aria-current', 'page');
+    });
+
+    test.each([
+        ['a second owner', {isBypass: true, userRole: 'venue_owner'}],
+        ['a manager with every permission', {userRole: 'manager'}],
+    ] as const)('does not show Pricing to %s', (_who, gate) => {
+        mockUsePermissionGate.mockReturnValue(createPermissionGate(gate));
+        renderDrawer();
+
+        expect(screen.queryByText('Pricing')).not.toBeInTheDocument();
+        expect(screen.getByText('Contact Support')).toBeInTheDocument();
+    });
+
     test('shows all section items', () => {
         renderDrawer(true, vi.fn());
 

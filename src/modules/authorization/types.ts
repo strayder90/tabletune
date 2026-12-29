@@ -46,6 +46,8 @@ export interface PermissionGuardProps {
      * top of the resolved answer.
      */
     any?: PermissionExpression[];
+    /** Only the owner who registered the organization gets in. Used instead of `resource`, `capability` and `any`. */
+    mainOwnerOnly?: boolean;
     /**
      * Optional allow-list of `users.role` levels, ANDed on top of the
      * `resource` / `capability` check. Omit it to gate on the bitmask alone.

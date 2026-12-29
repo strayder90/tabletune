@@ -226,6 +226,7 @@ shell. Page-specific header values:
 | Surface              | Prop / shape                                              | Semantics                                                                 |
 |----------------------|-----------------------------------------------------------|---------------------------------------------------------------------------|
 | `PermissionGuard`    | `any?: PermissionExpression[]`                             | OR over the array; an empty array renders nothing                          |
+| `PermissionGuard`    | `mainOwnerOnly`                                            | Only the owner who registered the organization (`isMainOwner`), not a second owner. Used for `/pricing` |
 | `NavItemGate`        | `{kind:'any'; gates}` via the `anyGate()` helper          | OR over `gates`; `isNavGateSatisfied` mirrors the guard exactly            |
 
 - **Why it exists:** one page can legitimately have two audiences whose access is expressed in different parts of the

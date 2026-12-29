@@ -25,7 +25,7 @@ test('in the last week the owner is warned and led to the plans, and the team he
     await expect(page.getByText('Free trial: 5 days left')).toBeVisible();
     await page.getByRole('button', {name: 'Close menu'}).click();
     await page.getByRole('link', {name: 'See plans'}).click();
-    await page.waitForURL('**/admin/settings/pricing');
+    await page.waitForURL('**/pricing');
     await expect(page.getByText('(5 days left)')).toBeVisible();
 
     await signInMember(theirs, await restaurant.addMember({kind: 'manager'}));
@@ -122,7 +122,7 @@ test('a paused owner can reach account and pricing but reservations stay locked 
     await expect(owner.getByRole('link', {name: 'Write to us'})).toHaveAttribute('href', /^mailto:/);
     await owner.getByRole('link', {name: 'Account'}).click();
     await expect(owner.getByRole('heading', {name: 'Account', exact: true})).toBeVisible();
-    await owner.goto('/admin/settings/pricing');
+    await owner.goto('/pricing');
     await expect(owner.getByRole('heading', {name: 'Pricing', exact: true})).toBeVisible();
     await details.getByRole('button', {name: 'Turn on'}).click();
     const resume = page.getByRole('dialog', {name: `Turn on ${restaurant.groupName}?`});

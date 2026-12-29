@@ -1,11 +1,12 @@
-# Page: Settings — Pricing
+# Page: Pricing
 
 The owner compares three plans, paid by the month or by the year, requests one and reviews current usage.
 
 | Property | Value |
 |---|---|
-| **URL** | `/admin/settings/pricing` |
-| **Access** | Owner only: `PermissionGuard` with `roles.manage` and the `venue_owner` allow-list. The Settings card has the same gate |
+| **URL** | `/pricing`. The old `/admin/settings/pricing` and `/admin/settings/billing` lead here |
+| **Access** | Only the main owner, who registered the organization: `PermissionGuard mainOwnerOnly`. Everybody else, also a second owner, gets "No access" |
+| **Entry** | **Pricing** in the [navigation drawer](navigation-drawer.md), right above Contact Support, and **See plans** in the trial notice |
 | **Page** | `src/modules/settings/pages/BillingPage.tsx` |
 
 ## What works today, and what doesn't
@@ -18,7 +19,7 @@ The owner compares three plans, paid by the month or by the year, requests one a
   ([Administration](administration.md)). Activating unlocks the whole team at once and has no end date.
 - **PayPal is not connected.** It is shown as "Coming soon"; payment is agreed outside the app. No subscription, payment
   method or invoice is stored. TableTune notes who paid in [Administration](administration.md#payments); the owner doesn't see it.
-- Only the main owner can request a plan, as the rules demand. A second owner is told so. An organization without a record
+- Only the main owner can request a plan, as the rules demand, so only they see the page. An organization without a record
   gets **Write to us** instead, which opens the [support form](support.md) with the chosen plan and price already mentioned.
 - **One field holds the period.** `billingPeriod` (`monthly` when missing) belongs to the requested plan while a request waits, else
   to the current plan. So the price of the current plan is hidden while a request waits.

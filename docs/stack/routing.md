@@ -50,7 +50,7 @@ target is itself gated, so a redirect would loop. A denied route renders an inli
 - `/floor-maps*` sits **outside** `DashboardGuard` (a first-time owner still needs to build a floor map).
 - `/admin/settings{,/account,/security,/general}` are ungated siblings inside `DashboardGuard → DashboardLayout`
   (self-service); `/admin/venue` replace-redirects to `/admin/settings`.
-- Only venue owners can open `/admin/settings/pricing`. The old `/admin/settings/billing` link redirects owners to Pricing.
+- Only the main owner can open `/pricing` (`PermissionGuard mainOwnerOnly`). `/admin/settings/pricing` and `/admin/settings/billing` redirect there.
 - Dialog URLs are sibling routes under their `PermissionGuard` groups (e.g. the event-floor
   `operations/events/:eventId/floors/:floorId/tables/:tableId/{add,details,edit}` routes), not in-page state.
 

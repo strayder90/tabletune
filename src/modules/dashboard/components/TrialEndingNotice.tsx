@@ -16,7 +16,7 @@ function TrialEndingNotice() {
     if (hasRequest) return <AppBanner severity='info'>We have your request for a plan and will turn it on for your whole team.</AppBanner>;
 
     return (
-        <AppBanner severity='warning' action={<BannerLinkButton to='/admin/settings/pricing' capability='roles.manage'>See plans</BannerLinkButton>}>
+        <AppBanner severity='warning' action={<BannerLinkButton to='/pricing' capability='roles.manage'>See plans</BannerLinkButton>}>
             <AlertTitle>{days > 0 ? `Your free trial ends in ${countDays(days)}` : 'Your free trial has ended'}</AlertTitle>
             {days > 0 ? 'Choose a plan to keep using TableTune.' : `TableTune locks at ${LOCK_TIME}. Choose a plan to go on.`}
         </AppBanner>

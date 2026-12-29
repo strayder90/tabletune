@@ -19,8 +19,8 @@ import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
 import BarChartIcon from '@mui/icons-material/BarChart';
 import BookOnlineIcon from '@mui/icons-material/BookOnline';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
-import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
+import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import EventIcon from '@mui/icons-material/Event';
 import ExpandLessRounded from '@mui/icons-material/ExpandLessRounded';
@@ -37,6 +37,7 @@ import TableRestaurantIcon from '@mui/icons-material/TableRestaurant';
 import LightModeRounded from '@mui/icons-material/LightModeRounded';
 import DarkModeRounded from '@mui/icons-material/DarkModeRounded';
 
+import DrawerPageLink from '@modules/dashboard/components/DrawerPageLink';
 import LanguageSelect from '@modules/dashboard/components/LanguageSelect';
 import TrialStatus from '@modules/dashboard/components/TrialStatus';
 import {DrawerFooterBox, DrawerHeaderBox, DrawerSection, DrawerSectionHeader} from '@modules/dashboard/styles/NavigationDrawer.styles';
@@ -113,6 +114,7 @@ const ADMIN_SECTIONS: NavSection[] = [
     },
 ];
 
+const PRICING_PATH = '/pricing';
 const SUPPORT_PATH = '/support';
 
 function getIconForNavItem(item: NavItem): React.JSX.Element {
@@ -182,7 +184,6 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
     const {canOpenSchedule} = useReservationMode();
     const isAdmin = permissions.isBypass && isSuperAdmin(permissions.userRole);
     const sections = isAdmin ? ADMIN_SECTIONS : NAV_SECTIONS;
-    const isSupportOpen = isActiveNavPath(SUPPORT_PATH, location.pathname);
 
     // Permission-filtered navigation. A section whose items are ALL filtered
     // out is dropped entirely — an orphaned section title with nothing under
@@ -342,17 +343,12 @@ function NavigationDrawer({open, onClose}: NavigationDrawerProps): React.JSX.Ele
                     </Collapse>
                 </DrawerSection>
             ))}
-                {!isAdmin && <DrawerSection>
-                    <DrawerSectionHeader
-                        aria-current={isSupportOpen ? 'page' : undefined}
-                        onClick={() => handleNavClick(SUPPORT_PATH)}
-                        sx={{bgcolor: isSupportOpen ? 'action.selected' : undefined}}
-                    >
-                        <SupportAgentOutlined sx={{color: 'primary.light'}} />
-                        Contact Support
-                        <ChevronRightRounded sx={{ml: 'auto', color: 'text.secondary'}} />
-                    </DrawerSectionHeader>
-                </DrawerSection>}
+                {permissions.isMainOwner && (
+                    <DrawerPageLink label='Pricing' Icon={CreditCardOutlined} isOpen={isActiveNavPath(PRICING_PATH, location.pathname)} onClick={() => handleNavClick(PRICING_PATH)} />
+                )}
+                {!isAdmin && (
+                    <DrawerPageLink label='Contact Support' Icon={SupportAgentOutlined} isOpen={isActiveNavPath(SUPPORT_PATH, location.pathname)} onClick={() => handleNavClick(SUPPORT_PATH)} />
+                )}
             </Box>
 
             <DrawerFooterBox>

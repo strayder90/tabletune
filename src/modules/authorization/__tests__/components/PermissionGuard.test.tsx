@@ -60,6 +60,18 @@ describe('PermissionGuard', () => {
         });
     });
 
+    test('opens a page for the main owner to nobody else, not even to a second owner', () => {
+        mockUsePermissionGate.mockReturnValue(allowAllGate({isBypass: true, isMainOwner: true, userRole: 'venue_owner'}));
+        const {unmount} = renderGuard({mainOwnerOnly: true});
+        expect(screen.getByText('Protected Content')).toBeInTheDocument();
+        unmount();
+
+        mockUsePermissionGate.mockReturnValue(allowAllGate({isBypass: true, userRole: 'venue_owner'}));
+        renderGuard({mainOwnerOnly: true});
+        expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
+        expect(screen.getByText('No access')).toBeInTheDocument();
+    });
+
     // ── Row 1: auth not initialized ──
 
     test('shows a loader and nothing of the page while auth has not initialized', () => {

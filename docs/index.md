@@ -280,7 +280,7 @@ src/
 | `/admin/settings/account` | Settings — Account | Yes | AuthorizationGuard → DashboardGuard (self-service, ungated) |
 | `/admin/settings/security` | Settings — Security | Yes | AuthorizationGuard → DashboardGuard (self-service, ungated) |
 | `/admin/settings/general` | Settings — General | Yes | AuthorizationGuard → DashboardGuard (self-service, ungated) |
-| `/admin/settings/pricing` | Settings — Pricing | Yes | … + `roles.manage` capability **and** `venue_owner` allow-list (owner only) |
+| `/pricing` | Pricing | Yes | … + `PermissionGuard mainOwnerOnly` (the owner who registered the organization) |
 | `/support` | Contact Support | Yes | AuthorizationGuard → DashboardGuard (ungated) |
 | `/support/message` | Contact Support — form | Yes | AuthorizationGuard → DashboardGuard (ungated) |
 | `/administration/requests`, `…/:requestId/approve`, `…/:organizationId/plan` | Administration | Yes | AuthorizationGuard → AdministrationGuard (`super_admin`) |
@@ -351,7 +351,7 @@ npm run typecheck:prod # tsc --noEmit
 | Settings — Account   | `/admin/settings/account` | [Settings — Account](pages/settings-account.md)                                            |
 | Settings — Security  | `/admin/settings/security` | [Settings — Security](pages/settings-security.md)                                         |
 | Settings — General   | `/admin/settings/general` | [Settings — General](pages/settings-general.md)                                            |
-| Settings — Pricing   | `/admin/settings/pricing` | [Settings — Pricing](pages/settings-billing.md)                                            |
+| Pricing              | `/pricing`               | [Pricing](pages/settings-billing.md)                                                       |
 | Contact Support      | `/support`               | [Contact Support](pages/support.md)                                                         |
 | Lessons Learned      | —                        | [Lessons Learned](../.ai/memory/lessons-learned.md) — Mistakes and fixes to avoid repeating |
 | Navigation Drawer    | —                        | [Navigation Drawer](pages/navigation-drawer.md)                                             |

@@ -8,17 +8,17 @@ const ROLES = [
     {
         kind: 'manager',
         menu: ['dashboard', 'venues', 'floor-maps', 'events', 'tables', 'reservations', 'schedule', 'staff', 'roles', 'settings', 'analytics'],
-        closed: ['/venues/add', '/admin/settings/pricing'],
+        closed: ['/venues/add', '/pricing'],
     },
     {
         kind: 'hostess',
         menu: ['dashboard', 'events', 'reservations', 'schedule', 'staff', 'settings'],
-        closed: ['/venues', '/floor-maps', '/operations/tables', '/operations/events/add', '/admin/roles', '/analytics', '/admin/settings/pricing'],
+        closed: ['/venues', '/floor-maps', '/operations/tables', '/operations/events/add', '/admin/roles', '/analytics', '/pricing'],
     },
     {
         kind: 'staff',
         menu: ['dashboard', 'events', 'reservations', 'schedule', 'settings'],
-        closed: ['/venues', '/floor-maps', '/operations/tables', '/operations/events/add', '/admin/staff', '/admin/roles', '/analytics', '/admin/settings/pricing'],
+        closed: ['/venues', '/floor-maps', '/operations/tables', '/operations/events/add', '/admin/staff', '/admin/roles', '/analytics', '/pricing'],
     },
 ] as const;
 
@@ -26,6 +26,8 @@ for (const {kind, menu, closed} of ROLES) {
     test(`a ${kind} is offered only what the role allows, and typed addresses do not get further`, async ({page, restaurant}) => {
         await signInMember(page, await restaurant.addMember({kind}));
         expect(await menuEntries(page)).toEqual(menu);
+        await expect(page.getByRole('button', {name: 'Contact Support'})).toBeVisible();
+        await expect(page.getByRole('button', {name: 'Pricing'})).toHaveCount(0);
 
         for (const path of closed) {
             await page.goto(path);

@@ -5,7 +5,7 @@
 ## Purpose
 
 The Settings hub (`/admin/settings`) is the entry point for self-service account configuration. It presents a **card
-catalogue** of four cards — **Account**, **Security**, **General** and, for the owner, **Pricing** — each navigating to a
+catalogue** of three cards — **Account**, **Security** and **General** — each navigating to a
 dedicated sub-page. On mobile (<600px) the cards stack **one per row** so every title, description, and meta line stays
 fully readable.
 
@@ -15,10 +15,9 @@ and no dialogs. Each card links to a sibling sub-route under the same `Dashboard
 > **Ungated entry, self-service destinations.** The hub route and the Account, Security and General sub-routes are **ungated**
 > beyond the standard auth + dashboard stack — every operator who can open the dashboard (owner, manager, hostess,
 > staff) may open the hub and manage their **own** account. There is no permission bit to check for a self-service
-> surface, so these three cards carry no gate. **Pricing** is the exception: only the owner sees the card and may open the
-> page.
+> surface, so these three cards carry no gate. Pricing is not a setting: it has [its own page](settings-billing.md).
 
-**Route configuration:** `src/modules/routes.tsx` (`admin/settings` + its four sibling sub-routes under
+**Route configuration:** `src/modules/routes.tsx` (`admin/settings` + its three sibling sub-routes under
 `DashboardGuard` → `DashboardLayout`)
 
 ---
@@ -27,13 +26,13 @@ and no dialogs. Each card links to a sibling sub-route under the same `Dashboard
 
 | Property   | Value                                                                                     |
 |------------|-------------------------------------------------------------------------------------------|
-| **URLs**   | `/admin/settings` (hub) · `/admin/settings/account` · `/admin/settings/security` · `/admin/settings/general` · `/admin/settings/pricing` |
+| **URLs**   | `/admin/settings` (hub) · `/admin/settings/account` · `/admin/settings/security` · `/admin/settings/general` |
 | **Guard**  | `AuthorizationGuard` + `DashboardGuard` — venue-existence gate first (`hasVenues === null` → spinner, or ErrorState + retry on first-run query failure); redirects to `/onboarding` when no venue is selected and onboarding is incomplete, otherwise to `/venues`. Org-assigned staff (`manager` / `hostess` / `staff`) skip the owner-centric gate and are admitted directly |
-| **Permission** | **None** for the hub, Account, Security and General, so every dashboard user (incl. hostess/staff) can manage their own account. **Pricing:** `roles.manage` with the `venue_owner` allow-list, which only an owner passes |
+| **Permission** | **None** for the hub, Account, Security and General, so every dashboard user (incl. hostess/staff) can manage their own account |
 | **Layout** | `DashboardLayout` (provides `DrawerContextProvider`, renders the `NavigationDrawer`) |
 | **Nav**    | Dashboard drawer → Administration → **Settings** (visible to all roles — no gate)          |
 
-The five URLs are **siblings** inside the `DashboardGuard → DashboardLayout` group, i.e. outside the `dashboard.view`
+The four URLs are **siblings** inside the `DashboardGuard → DashboardLayout` group, i.e. outside the `dashboard.view`
 guarded group. `/admin/venue` is retained as a redirect to `/admin/settings` (see
 [Redirect from `/admin/venue`](#redirect-from-adminvenue)).
 
@@ -42,17 +41,15 @@ guarded group. `/admin/venue` is retained as a redirect to `/admin/settings` (se
 ## Card Catalogue
 
 `SETTINGS_CATEGORIES` (`src/modules/settings/constants/settingsCategories.ts`) is the single source of truth for the
-catalogue order, copy, icons, accents, and destinations. It exports four entries:
+catalogue order, copy, icons, accents, and destinations. It exports three entries:
 
 | Card         | Destination                 | Gate        | Accent   |
 |--------------|-----------------------------|-------------|----------|
 | Account      | `/admin/settings/account`   | none        | `blue`   |
 | Security     | `/admin/settings/security`  | none (navigable — not the static strip) | `orange` |
 | General      | `/admin/settings/general`   | none        | `purple` |
-| Pricing      | `/admin/settings/pricing`   | owner only (`roles.manage` + `venue_owner`) | `green` |
 
-- All four cards are **navigable**. Pricing goes through the per-card gate (see [Business Rules](#business-rules)) and is
-  described in [Settings — Pricing](settings-billing.md).
+- All three cards are **navigable**.
 - The **General** card is the former "Coming soon" placeholder, now a live, navigable card.
 
 ### Parked categories (commented out, preserved)
@@ -121,16 +118,15 @@ All shipped cards are **navigable**. An entry with `fullWidth` takes the whole r
 ### Accent tokens
 
 Accents resolve through the existing theme palette (`resolveAccent` in `styles/Settings.styles.ts`); no new palette
-tokens were introduced. The shipped catalogue uses four:
+tokens were introduced. The shipped catalogue uses three:
 
 | Token    | Theme source   | Used by           |
 |----------|----------------|-------------------|
 | `orange` | `accentOrange` | Security          |
 | `blue`   | `accentBlue`   | Account           |
 | `purple` | `accentPurple` | General           |
-| `green`  | `accentGreen`  | Pricing           |
 
-`pink` (`roleHostess`), `cyan` (`info.main`), and `gold` (`goldAccent`) remain defined in the
+`green` (`accentGreen`), `pink` (`roleHostess`), `cyan` (`info.main`), and `gold` (`goldAccent`) remain defined in the
 token vocabulary and are used only by the parked entries. Accents are **UI-only** and carry no permission meaning.
 
 ---
@@ -158,11 +154,11 @@ token vocabulary and are used only by the parked entries. Accents are **UI-only*
    server interaction is `usePermissionGate()`'s cached role document (used for card visibility) — never Redux.
 2. **Cards are filtered by their gate.** `SETTINGS_CATEGORIES` filters through `isSettingsGateSatisfied`
    fail-closed: an unresolved role hides gated cards, a settled gate read that fails surfaces a retryable `ErrorState`,
-   and a card with no `gate` is always visible. Pricing is the only shipped card with a gate.
-3. **The other cards are self-service and ungated.** Account, Security, and General are visible to every operator who
+   and a card with no `gate` is always visible. No shipped card has a gate.
+3. **The cards are self-service and ungated.** Account, Security, and General are visible to every operator who
    can open the dashboard, matching their ungated routes.
-4. **Navigable cards link to real destinations** — `/admin/settings/account`, `/admin/settings/security`,
-   `/admin/settings/general` and `/admin/settings/pricing`. Cards with **no `to`** (coming-soon placeholders) are never navigable.
+4. **Navigable cards link to real destinations** — `/admin/settings/account`, `/admin/settings/security` and
+   `/admin/settings/general`. Cards with **no `to`** (coming-soon placeholders) are never navigable.
 5. **The route is ungated** so no dashboard role can be locked out of the settings surface.
 6. **Back uses browser history** (`navigate(-1)`), matching the shell pattern of other admin pages.
 7. **The sub-routes are siblings of the hub**, not nested children — they live directly under

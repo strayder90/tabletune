@@ -67,7 +67,7 @@
   `/administration` (`AdministrationGuard`). Suite: `scripts/rules-tests/organizations-rules.test.mjs`.
 - **Phase 2 — in-app role-based UI gating is implemented (SHIPPED).** `usePermissionGate()`
   (`src/hooks/permissions.hooks.ts`) resolves the chain `selectUser(uid) → useUser(uid) → useRole(profile.roleId)` and
-  exposes `{isReady, isBypass, can, hasCapability}`; the role document is server state cached under `['roles',
+  exposes `{isReady, isBypass, isMainOwner, can, hasCapability}`; the role document is server state cached under `['roles',
   roleId]`, never Redux. `PermissionGuard` gates routes (`src/modules/authorization/components/PermissionGuard.tsx`)
   and `Can` gates controls (`…/Can.tsx`); both are **fail-closed** (unresolved role → spinner / hidden, never granted)
   and treat `super_admin` + `venue_owner` as bypass. Route coverage: venues (READ / CREATE / UPDATE), floors

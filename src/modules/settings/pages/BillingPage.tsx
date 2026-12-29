@@ -11,7 +11,7 @@ import type {BillingPlan} from '@modules/settings/types';
 import {findPlan, getBillingPeriod} from '@modules/settings/utils/billing';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
-import {useOrganization, useOwnedOrganization} from '@/hooks/organizations.hooks';
+import {useOrganization} from '@/hooks/organizations.hooks';
 import {useUser} from '@/hooks/users.hooks';
 import type {BillingPeriod} from '@/types/firestore';
 
@@ -20,7 +20,6 @@ function BillingPage(): React.JSX.Element {
     const profile = useUser(authUser?.uid);
     const organizationId = profile.data?.organizationId;
     const organization = useOrganization(organizationId);
-    const ownedOrganization = useOwnedOrganization();
     const usage = usePlanUsage(organizationId);
     const [chosen, setChosen] = useState<BillingPlan>();
     const [chosenPeriod, setChosenPeriod] = useState<BillingPeriod>();
@@ -32,6 +31,7 @@ function BillingPage(): React.JSX.Element {
         <SettingsPageLayout
             wide
             title='Pricing'
+            backTo='/dashboard'
             helper='Compare plans, request the one you want and review your usage.'
             isLoading={profile.isLoading || organization.isLoading}
             hasError={profile.isError || !profile.data || organization.isError}
@@ -43,7 +43,7 @@ function BillingPage(): React.JSX.Element {
         >
             <BillingPeriodSwitch value={period} onChange={setChosenPeriod} />
             <PlanCards period={period} selectedId={plan.id} onSelect={setChosen} />
-            <PaymentSection plan={plan} period={period} usage={usage} organization={organization.data ?? null} isMainOwner={Boolean(ownedOrganization)} />
+            <PaymentSection plan={plan} period={period} usage={usage} organization={organization.data ?? null} />
             <CurrentBilling organization={organization.data ?? null} plan={plan} usage={usage} />
         </SettingsPageLayout>
     );
