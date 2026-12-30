@@ -722,6 +722,7 @@ limitations.
 | 32 | `operations_feed`  | By venue + status, recent first            | `venueId` ASC, `status` ASC, `createdAt` DESC                     |
 | 33 | `reservations`     | By venue and time of creation (Reports)    | `organizationId` ASC, `venueId` ASC, `createdAt` ASC              |
 | 34 | `supportMessages`  | By topic, new first, then most recent      | `topic` ASC, `status` DESC, `createdAt` DESC                      |
+| 35 | `reservations`     | The same, event bookings only (Reports)    | `organizationId` ASC, `venueId` ASC, `createdAt` ASC, `eventId` ASC |
 
 The list also has the two service-date indexes described in
 [Indexes and Queries](../codebase/05-data-model/indexes-and-queries.md). The JSON file is the source of truth; deploy with

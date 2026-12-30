@@ -1,5 +1,6 @@
 # Page: Analytics & Reports
 
+> Changed 2026-12-30: long periods are read month by month, restaurant bookings stay in the database, and days follow the time zone of the venue. See [Phase 6](../performance/phase-6-results.md).
 > Last verified: 2026-11-24 — new `/analytics` page, `analytics.view` capability, drawer entry, additive Guests section, full-width trend dates, an unheaded but accessible Guests region, page-local role-aware Venue scoping, compact filter controls aligned with `/operations/reservations`, a venue roster that includes the selected venue's active owner by UID, and the standard shared-shell header back arrow plus a single mobile-gated four-section bottom bar. Desktop list filters now open themed MUI menus; the mobile bottom sheet keeps its native touch pickers.
 > 2026-11-29 additive check: Team performance search now has the shared `Clear search` end adornment on both viewports; page reset on search change is unchanged and no field/control count changed.
 
@@ -41,7 +42,7 @@ The header is exactly **"Analytics & Reports"** with the subtitle
 
 `useAnalyticsData` composes existing reads only: `useActiveVenue()` supplies the role-aware venue list and resolution
 flags, while the page-local Venue filter selects one of those venues as the **scope**. Its `id`/`organizationId` drive
-`useReservationsByVenue(venueId, organizationId, period)` (only bookings created in the period), `useEventsByVenue(venueId, organizationId)`,
+`useReservationsByVenue(venueId, organizationId, period)` (only event bookings created in the period, and of each only the fields a report needs), `useEventsByVenue(venueId, organizationId)`,
 `useUsersByOrganization(organizationId)` and `useBookingGuests(organizationId, bookings)` for the bookings of the 15 most frequent guests; its `ownerId` is passed to
 `buildAnalyticsViewModel` so owners with empty `venueIds` are included by UID without any additional query.
 `useAnalyticsFilters` owns the filter state and `buildAnalyticsViewModel` derives the entire view model in memory. The
@@ -57,9 +58,18 @@ scope for the guest charts comes solely from the venue-scoped reservations joine
 are scoped to the selected venue, and both guest charts consume the same already date/event-filtered reservation
 set used by the rest of the report. Every section, including the guest charts and roster, follows that scope.
 
-Date selection is applied **client-side after fetching the venue's reservations** — there is no date-range Firestore
-query and no server-side aggregation. The volume of data read therefore grows with the venue's reservation history;
-this is an accepted MVP limitation, not a hidden index or function.
+The database selects the bookings: by organization, venue, time of creation, and `eventId >= ''`, which leaves out restaurant
+bookings, because those have no event. So a report reads exactly the bookings it counts, whatever else the venue has. This needs the
+index `organizationId, venueId, createdAt, eventId`. Until it is deployed and built, `getReservationsByVenue` asks without the event, and
+the app leaves the restaurant bookings out itself. Without any index it reads all bookings of the venue for every month and picks the days
+itself. The numbers are the same each time, it only takes longer and reads more.
+
+A period that touches several calendar months is asked for month by month, four at a time (`readMonths` in
+`src/hooks/reservations.hooks.ts`). Every month is kept for 5 minutes, so another period, or Retry after a lost connection, reads only the
+months that are missing. When one month fails, the whole report shows its error: a part of a year must never look like all of it.
+
+There are no saved totals and no server-side aggregation. The guest charts need every booking of the period, and a year of a very large club
+is about 17,000 of them. What saved totals would take is in [Phase 6](../performance/phase-6-results.md#a-proposal-saved-totals).
 
 ## Page Sections
 
@@ -101,25 +111,25 @@ card/table responsive display rules; no new field, button test id, placeholder, 
 | Venue (first control) | One entry per role-aware venue from `useActiveVenue().venues` (default: the currently active venue); **no "All venues"** | Page-local single-select; re-scopes every analytics read, event options and the mapper to that venue's `id`/`organizationId`/`ownerId` without changing global active venue or navigating. A global active-venue change resets it to the new active venue |
 | Date range | `thisWeek`, `lastWeek`, `thisMonth`, `lastMonth`, `custom` | On first load (and after a real tenant switch) the page defaults to **`This week`** (`thisWeek`) in both desktop and mobile filter layouts. Custom Start/End defaults are still initialized to **today / tomorrow** (local day) so switching to `custom` starts from a convenient range; those custom defaults are not shown until `custom` is selected. ISO-week presets use the `isoWeek` plugin extended **locally** in `analyticsDates.ts` (not registered globally). Presets end today; last-week/last-month cover the whole prior period |
 | Event | `all` (default) plus **every** event of the selected venue, regardless of status or date | Selecting an event restricts **every** derived section — summary, trend, staff, event chart, team rows, and guest charts. Changing Venue resets Event to `all` but preserves the date range |
-| Custom range | start + end `YYYY-MM-DD` (MUI X DatePicker UI) | Missing, malformed, impossible, or reversed dates produce `null`, inline validation (`AppBanner`, severity `error`, test id `analytics-range-error`), and **no queries** |
+| Custom range | start + end `YYYY-MM-DD` (MUI X DatePicker UI) | Missing, malformed, impossible, or reversed dates, and more than ten years, produce `null`, inline validation (`AppBanner`, severity `error`, test id `analytics-range-error`), and **no queries** |
 
 All ranges are inclusive at both ends. An invalid/incomplete custom range renders
-"Enter a valid start date, end date, and ordering." as an error alert and suppresses the underlying reads. Only a true tenant change
+"Enter a valid start and end date, in this order and at most ten years apart." as an error alert and suppresses the underlying reads. Only a true tenant change
 (active venue `id` or `organizationId`) resets every filter (back to default **This week**; custom Start/End defaults remain today/tomorrow for a later `custom` switch); the first resolution of a previously unresolved tenant
 defaults the Venue filter without discarding user input.
 
 ### Date semantics
 
-Day boundaries follow the **browser's local timezone** — there is no venue timezone field to apply. Presets anchor on
-local `startOf('day')`, and `dayCount = end.diff(start, 'day') + 1`. Dayjs compensates for local UTC-offset changes, so a
-range spanning a DST clock change still produces the correct inclusive day count and one zero-filled trend point per
-calendar day.
+Day boundaries follow the **time zone of the selected venue** (`Venue.timeZone`); a venue without one uses the zone of the device. So
+two people in different countries see the same report. `createDayFinder` works out when each day of the period begins, and a booking counts
+on the day in which it was made: days of 23 or 25 hours, and countries that change their clocks at midnight, are covered by tests. These are calendar days and not
+working days: a booking written down at 01:00 counts on the new day, also while the evening before is still open.
 
 ## Aggregation Rules
 
 Implemented by `buildAnalyticsViewModel` in `src/modules/analytics/utils/analyticsAggregations.ts`:
 
-- **Count basis:** `Reservation.createdAt` (ISO string → browser-local date), inclusive of both range ends. The
+- **Count basis:** `Reservation.createdAt` (ISO string → day in the time zone of the venue), inclusive of both range ends. The
   reservation's own `date` field is **not** used.
 - **Attribution identity:** `Reservation.reservedBy` (the "Reserved by" user the reservation belongs to), **not**
   `createdBy` (the immutable UID of whoever created the document). The Users chart, *Top Creator* card, and team rows
@@ -142,8 +152,8 @@ Implemented by `buildAnalyticsViewModel` in `src/modules/analytics/utils/analyti
 
 Guest aggregation is added by `buildGuestAnalytics` in
 `src/modules/analytics/utils/analyticsGuestAggregations.ts`, called from `buildAnalyticsViewModel` over the same
-filtered reservations — all statuses (including cancelled), counted by `Reservation.createdAt` in the browser's local
-timezone, never `Reservation.date`. Let **T** be that filtered reservation count; every guest chart uses it as its
+filtered reservations — all statuses (including cancelled), counted by `Reservation.createdAt` in the time zone of
+the venue, never `Reservation.date`. Let **T** be that filtered reservation count; every guest chart uses it as its
 reservation denominator unless noted below.
 
 - **Guest identity:** trimmed `Reservation.guestId` (guarded against missing/non-string legacy values). The name
@@ -201,7 +211,7 @@ A selected venue that is no longer in the role-aware list (a stale `venueId`) re
 
 - `src/modules/analytics/pages/AnalyticsPage.tsx` (`AnalyticsPage`) — state orchestration and exact header copy.
 - `src/modules/analytics/hooks/useAnalyticsFilters.ts` (`useAnalyticsFilters`) — page-local `venueId`, filter state and range error.
-- `src/modules/analytics/utils/analyticsDates.ts` (`resolveAnalyticsDateRange`, `toDateKey`) — preset/custom range.
+- `src/modules/analytics/utils/analyticsDates.ts` (`resolveAnalyticsDateRange`, `createDayFinder`) — preset/custom range, and the day of a booking.
 - `src/modules/analytics/hooks/useAnalyticsData.ts` (`useAnalyticsData`) — composes the four queries from the third
   `scope` argument (`AnalyticsVenueScope`), independent of the globally active venue. `useActiveVenue`
   (`src/hooks/useActiveVenue.ts`) supplies the role-aware venue descriptors (`id`, `name`, `organizationId`, `ownerId`)

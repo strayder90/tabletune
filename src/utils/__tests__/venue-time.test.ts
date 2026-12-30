@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'vitest';
 
 import type {Venue} from '@/types/firestore';
-import {addLocalDays, defaultServiceHours, getServiceDayWindow, getServicePeriods, getVenueOperatingStatus, getVenueServiceDate, getVenueTimeGap, getVenueToday, instantToVenueParts, resolveVenueTimeZone, venueLocalToInstant} from '@/utils/venue-time';
+import {addLocalDays, defaultServiceHours, getServiceDayWindow, getServicePeriods, getVenueOperatingStatus, getVenueServiceDate, getStartOfDay, getVenueTimeGap, getVenueToday, instantToVenueParts, resolveVenueTimeZone, splitIntoMonths, venueLocalToInstant} from '@/utils/venue-time';
 
 const venue: Venue = {
     id: 'v', organizationId: 'o', name: 'Restaurant', type: 'restaurant', address: '', ownerId: 'u',
@@ -11,6 +11,19 @@ const venue: Venue = {
 };
 
 describe('venue time', () => {
+    test('a day begins at one o\'clock where the clocks go forward at midnight', () => {
+        expect(getStartOfDay('2026-04-24', 'Africa/Cairo')).toBe('2026-04-23T22:00:00.000Z');
+        expect(getStartOfDay('2026-04-25', 'Africa/Cairo')).toBe('2026-04-24T21:00:00.000Z');
+    });
+
+    test('a period in months leaves no day out and has none twice', () => {
+        expect(splitIntoMonths({start: '2027-12-30', end: '2028-03-01'})).toEqual([
+            {start: '2027-12-30', end: '2027-12-31'}, {start: '2028-01-01', end: '2028-01-31'},
+            {start: '2028-02-01', end: '2028-02-29'}, {start: '2028-03-01', end: '2028-03-01'},
+        ]);
+        expect(splitIntoMonths({start: '2028-02-03', end: '2028-02-29'})).toEqual([{start: '2028-02-03', end: '2028-02-29'}]);
+    });
+
     test('uses 08:00–23:00 every day when hours are missing and preserves custom closures', () => {
         const hours = defaultServiceHours();
         expect(Object.values(hours)).toHaveLength(7);

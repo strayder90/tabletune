@@ -327,28 +327,53 @@ describe('reservations service', () => {
     describe('getReservationsByVenue', () => {
         const created = {start: '2026-06-01', end: '2026-06-30'};
 
-        test('asks for the given days and leaves restaurant bookings out', async () => {
-            const bookings = [
-                {id: 'service-1', bookingType: 'service', venueId},
-                {id: 'event-1', eventId, venueId},
-            ];
-            firestoreModuleMocks.getDocsMock.mockResolvedValue({
-                docs: bookings.map((booking) => ({id: booking.id, data: () => booking})),
-            });
+        test('asks for event bookings alone, made on these days in the calendar of the venue', async () => {
+            const booking = {eventId, venueId, guestId: 'g1', reservedBy: 'u1', notes: 'Window seat'};
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [{id: 'event-1', data: () => booking}]});
 
-            expect((await getReservationsByVenue(venueId, 'org-1', created)).map((booking) => booking.id)).toEqual(['event-1']);
-            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('organizationId', '==', 'org-1');
-            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('venueId', '==', venueId);
-            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('createdAt', '>=', new Date(2026, 5, 1));
-            expect(firestoreModuleMocks.whereMock).toHaveBeenCalledWith('createdAt', '<=', new Date(2026, 5, 30, 23, 59, 59, 999));
+            // Only what a report needs is kept: a year of bookings stays in memory.
+            expect(await getReservationsByVenue(venueId, 'org-1', {...created, timeZone: 'Asia/Tokyo'}))
+                .toEqual([{id: 'event-1', eventId, guestId: 'g1', reservedBy: 'u1'}]);
+            expect(new Set(firestoreModuleMocks.whereMock.mock.calls)).toEqual(new Set([
+                ['organizationId', '==', 'org-1'],
+                ['venueId', '==', venueId],
+                ['createdAt', '>=', new Date('2026-05-31T15:00:00Z')],
+                ['createdAt', '<', new Date('2026-06-30T15:00:00Z')],
+                ['eventId', '>=', ''],
+            ]));
         });
 
-        test('reads the whole list while the index is not deployed yet', async () => {
-            firestoreModuleMocks.getDocsMock
-                .mockRejectedValueOnce({code: 'failed-precondition', message: 'The query requires an index.'})
-                .mockResolvedValueOnce({docs: [{id: 'event-1', data: () => ({eventId, venueId})}]});
+        test('asks for more than it needs while an index is not deployed yet, and leaves restaurant bookings out itself', async () => {
+            const missing = {code: 'failed-precondition', message: 'The query requires an index.'};
+            const docs = [
+                {id: 'service-1', bookingType: 'service', venueId, createdAt: '2026-06-10T12:00:00Z'},
+                {id: 'event-1', eventId, venueId, createdAt: '2026-06-10T12:00:00Z'},
+            ].map((item) => ({id: item.id, data: () => item}));
 
+            firestoreModuleMocks.getDocsMock.mockRejectedValueOnce(missing).mockResolvedValueOnce({docs});
             await expect(getReservationsByVenue(venueId, 'org-1', created)).resolves.toMatchObject([{id: 'event-1'}]);
+
+            firestoreModuleMocks.getDocsMock.mockRejectedValueOnce(missing).mockRejectedValueOnce(missing).mockResolvedValueOnce({docs});
+            await expect(getReservationsByVenue(venueId, 'org-1', created)).resolves.toMatchObject([{id: 'event-1'}]);
+            expect(firestoreModuleMocks.getDocsMock).toHaveBeenCalledTimes(5);
+        });
+
+        test('gives every booking to one month only, also while no index is there and the whole list is read for each', async () => {
+            const docs = [
+                {id: 'last of May', eventId, createdAt: '2026-05-31T14:59:59Z'},
+                {id: 'first of June', eventId, createdAt: '2026-05-31T15:00:00Z'},
+                {id: 'last of June', eventId, createdAt: '2026-06-30T14:59:59Z'},
+                {id: 'first of July', eventId, createdAt: '2026-06-30T15:00:00Z'},
+            ].map((item) => ({id: item.id, data: () => item}));
+            const idsOf = async (start: string, end: string) => {
+                const missing = {code: 'failed-precondition', message: 'The query requires an index.'};
+                firestoreModuleMocks.getDocsMock.mockRejectedValueOnce(missing).mockRejectedValueOnce(missing).mockResolvedValueOnce({docs});
+
+                return (await getReservationsByVenue(venueId, 'org-1', {start, end, timeZone: 'Asia/Tokyo'})).map(({id}) => id);
+            };
+
+            expect(await idsOf('2026-05-01', '2026-05-31')).toEqual(['last of May']);
+            expect(await idsOf('2026-06-01', '2026-06-30')).toEqual(['first of June', 'last of June']);
         });
 
         test('returns reservations for the venue', async () => {

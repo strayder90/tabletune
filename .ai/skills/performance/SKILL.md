@@ -6,7 +6,7 @@ description: Measuring and improving the speed of Table Tune. Use when something
 # Performance
 
 The limits and what may be claimed are in `.ai/rules/performance-rules.md`. How the numbers come about is in
-`docs/performance/methodology.md`, what is slow now in `docs/performance/phase-3-results.md` to `docs/performance/phase-5-results.md`, and what to do about it, in order, in
+`docs/performance/methodology.md`, what is slow now in `docs/performance/phase-7-results.md`, with the earlier phases beside it, and what to do about it, in order, in
 `docs/performance/optimization-roadmap.md`.
 
 ## Improve something
@@ -37,6 +37,8 @@ npm run perf:desktop      # pages and actions at S and L; perf:mobile is the sam
 npm run perf:firestore    # database queries, and Administration with up to 2,000 customers
 npm run perf:load         # two browsers, and many people who book at once
 npm run perf:scale        # a team of 80, and one organization among 2,000 complete ones
+npm run perf:reports      # reports over a week and up to three years
+npm run perf:workday      # people at work in growing steps; checks that nothing is lost, doubled or leaked
 npm run perf:bundle       # size of the download
 npm run perf:verify       # everything, shorter; fails while a limit is missed or something became slower
 npm run perf:baseline     # everything at S, M, L and XL; more than an hour

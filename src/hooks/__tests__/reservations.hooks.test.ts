@@ -281,6 +281,35 @@ describe('useReservationsByVenue', () => {
         mockUseEventsByVenue.mockReturnValue({data: undefined, isLoading: false, isSuccess: false});
     });
 
+    test('a year is read month by month, and a second try asks only for the months that are missing', async () => {
+        const year = {start: '2025-12-15', end: '2026-12-10', timeZone: 'Europe/Paris'};
+        const read = vi.mocked(reservationService.getReservationsByVenue);
+        const monthsRead = () => read.mock.calls.map(([, , {start, end}]) => `${start} ${end}`);
+        let isOffline = true;
+
+        read.mockImplementation(async (_venue, _organization, {start}) => {
+            if (isOffline && start === '2026-05-01') throw new FirestoreServiceError('firestore/unavailable', 'Offline');
+
+            return [{...mockReservation, id: start}];
+        });
+        const {result} = renderHook(() => useReservationsByVenue('venue-1', 'org-1', year), {wrapper: createWrapper()});
+
+        // Never a part of a year that looks like all of it.
+        await waitFor(() => expect(result.current.isError).toBe(true));
+        expect(result.current.data).toBeUndefined();
+        const before = monthsRead();
+
+        isOffline = false;
+        read.mockClear();
+        await act(() => result.current.refetch());
+        await waitFor(() => expect(result.current.data).toHaveLength(13));
+        expect(monthsRead()).not.toContain('2025-12-15 2025-12-31');
+        expect(monthsRead()).toContain('2026-05-01 2026-05-31');
+        expect(monthsRead()).toContain('2026-12-01 2026-12-10');
+        expect(new Set([...before, ...monthsRead()]).size).toBe(13);
+        expect(read.mock.calls.every(([, , {timeZone}]) => timeZone === 'Europe/Paris')).toBe(true);
+    });
+
     test('returns reservations when service resolves', async () => {
         vi.mocked(reservationService.getReservationsByVenue).mockResolvedValue(mockReservations);
 

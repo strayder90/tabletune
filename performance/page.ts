@@ -262,9 +262,12 @@ export class Stopwatch {
         if (phoneNetwork) await this.cdp.send('Network.emulateNetworkConditions', {offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1});
     }
 
-    /** Measures from the first event of the action until everything is painted. */
-    async act(name: string, metric: Metric, action: () => Promise<unknown>, sights: Sight[]): Promise<void> {
+    /** Measures from the first event of the action until everything is painted. `countsWork` also says what was read and calculated for it. */
+    async act(name: string, metric: Metric, action: () => Promise<unknown>, sights: Sight[], countsWork = false): Promise<void> {
         let response: number | null = null;
+        const work = () => this.page.evaluate(() => ({...window.probes}));
+        const before = countsWork ? await work() : null;
+
 
         const isDone = await this.keep(name, metric, async () => {
             if (await this.expect(sights)) throw new Error('Already on the screen before the action');
@@ -274,7 +277,10 @@ export class Stopwatch {
             if (startedAt === null) throw new Error('The action caused no event');
             response = respondedAt;
 
-            return {value: at - startedAt};
+            if (!before) return {value: at - startedAt};
+            const after = await work();
+
+            return {value: at - startedAt, diagnostics: Object.fromEntries(['docs', 'reads', 'renderMs', 'blockingMs'].map((key) => [key, after[key]! - before[key]!]))};
         });
 
         if (!isDone || response === null || this.isWarmingUp) return;

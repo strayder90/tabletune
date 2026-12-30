@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 
 import {ANALYTICS_ALL_EVENTS} from '@modules/analytics/types';
-import {toDateKey} from '@modules/analytics/utils/analyticsDates';
+import {createDayFinder} from '@modules/analytics/utils/analyticsDates';
 import {buildGuestAnalytics} from '@modules/analytics/utils/analyticsGuestAggregations';
 import type {
     AnalyticsDateRange,
@@ -13,7 +13,7 @@ import type {
     AnalyticsTrendPoint,
     AnalyticsViewModel,
 } from '@modules/analytics/types';
-import type {AppUser, Reservation} from '@/types/firestore';
+import type {AppUser, ReportBooking} from '@/types/firestore';
 
 const UNKNOWN_LABEL = 'Unknown';
 const UNKNOWN_EVENT_LABEL = 'Unknown event';
@@ -41,15 +41,18 @@ function compareCounts(
     return a.label.localeCompare(b.label) || a.uid.localeCompare(b.uid);
 }
 
-/** The bookings a report is about: made within the range, and for the chosen event. */
-export function selectReservations(reservations: readonly Reservation[], range: AnalyticsDateRange, eventId: string): Reservation[] {
-    return reservations.filter((reservation) => {
-        const createdOn = toDateKey(reservation.createdAt);
+/** The bookings a report is about, made within the range and for the chosen event, each with the day it was made. */
+function selectWithDays(reservations: readonly ReportBooking[], range: AnalyticsDateRange, eventId: string): [ReportBooking, number][] {
+    const dayOf = createDayFinder(range);
 
-        return createdOn >= range.start
-            && createdOn <= range.end
-            && (eventId === ANALYTICS_ALL_EVENTS || reservation.eventId === eventId);
-    });
+    return reservations
+        .filter((reservation) => eventId === ANALYTICS_ALL_EVENTS || reservation.eventId === eventId)
+        .map((reservation): [ReportBooking, number] => [reservation, dayOf(reservation.createdAt)])
+        .filter(([, day]) => day >= 0);
+}
+
+export function selectReservations(reservations: readonly ReportBooking[], range: AnalyticsDateRange, eventId: string): ReportBooking[] {
+    return selectWithDays(reservations, range, eventId).map(([reservation]) => reservation);
 }
 
 /**
@@ -81,19 +84,17 @@ export function buildAnalyticsViewModel(
     }
 
     const eventLabels = new Map(source.events.map((event) => [event.id, event.name]));
-    const reservations = selectReservations(source.reservations, range, eventId);
+    const selected = selectWithDays(source.reservations, range, eventId);
+    const reservations = selected.map(([reservation]) => reservation);
 
     const total = reservations.length;
 
-    const countsByDay = new Map<string, number>();
+    const countsByDay = new Array<number>(range.dayCount).fill(0);
     const staffCounts = new Map<string, number>();
     const eventCounts = new Map<string, number>();
 
-    for (const reservation of reservations) {
-        // One parse per matching reservation feeds every derived section. The
-        // zero-filled trend below is then a Map lookup per day, not a re-scan.
-        const createdOn = toDateKey(reservation.createdAt);
-        countsByDay.set(createdOn, (countsByDay.get(createdOn) ?? 0) + 1);
+    for (const [reservation, day] of selected) {
+        countsByDay[day]! += 1;
 
         // Legacy documents can predate `reservedBy` entirely; treat a missing
         // reservation owner as the existing empty-UID (Unknown) bucket, never as a crash.
@@ -110,7 +111,7 @@ export function buildAnalyticsViewModel(
         trend.push({
             date,
             label: dayjs(date).format('MMM D'),
-            count: countsByDay.get(date) ?? 0,
+            count: countsByDay[day]!,
         });
     }
 

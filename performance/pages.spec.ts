@@ -213,7 +213,11 @@ test.describe('actions', () => {
         };
         const waiting = db.doc(`reservations/${r.organizationId}-r19`);
 
+        // Nobody reloads the app every few seconds. Without a pause this browser gets slower with every round, and the numbers would be about that.
+        const pause = () => page.waitForTimeout(3_000);
+
         await repeat(samples, async () => {
+            await pause();
             await page.goto(FLOOR);
             await watch.wait([settled, {drawnTable: downstairs[0]}]);
             await watch.act('switch floor level', 'operation', () => page.getByRole('button', {name: 'Floor 2'}).click(), [{drawnTable: upstairs[0]}]);
@@ -221,6 +225,7 @@ test.describe('actions', () => {
             await watch.wait([{drawnTable: downstairs[0]}]);
             await watch.act('open a table', 'modal', () => press(downstairs[0]!), [{css: DIALOG, text: 'Table T1[^]*Smith'}]);
 
+            await pause();
             await page.goto(LIST);
             await watch.wait([settled, guest]);
             await page.getByRole('button', {name: / Waiting$/}).click();

@@ -1,6 +1,7 @@
 import dayjs from 'dayjs';
 import isoWeek from 'dayjs/plugin/isoWeek';
 
+import {addLocalDays, getStartOfDay, getVenueToday, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {AnalyticsDateRange, AnalyticsFilters} from '@modules/analytics/types';
 
 // Extended here rather than at app bootstrap: only analytics uses ISO weeks.
@@ -8,9 +9,32 @@ dayjs.extend(isoWeek);
 
 const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Formats any supported date input as the browser-local `YYYY-MM-DD` key. */
-export function toDateKey(value: string | Date): string {
-    return dayjs(value).format('YYYY-MM-DD');
+/** Longer than any report needs. While a year is typed it passes through the year 202, which would be a report of 1,800 years. */
+const MOST_DAYS = 3_660;
+
+/**
+ * Finds the day of a range on which something was made, counted from zero, or -1 outside of it. Works out when each day of
+ * the venue begins once, so that a booking costs a few comparisons and not a calculation with time zones.
+ */
+export function createDayFinder({start, dayCount, timeZone: configured}: AnalyticsDateRange): (createdAt: string) => number {
+    const {timeZone} = resolveVenueTimeZone(configured);
+    // One more than there are days: the last one ends where the next begins.
+    const begins = Array.from({length: dayCount + 1}, (_, day) => getStartOfDay(addLocalDays(start, day), timeZone));
+
+    return (createdAt) => {
+        if (typeof createdAt !== 'string' || !(createdAt >= begins[0]! && createdAt < begins[dayCount]!)) return -1;
+        let low = 0;
+        let high = dayCount;
+
+        while (high - low > 1) {
+            const middle = (low + high) >> 1;
+
+            if (createdAt >= begins[middle]!) low = middle;
+            else high = middle;
+        }
+
+        return low;
+    };
 }
 
 function isValidDateKey(value: string): boolean {
@@ -26,14 +50,15 @@ function isValidDateKey(value: string): boolean {
 /**
  * Resolves the active filter preset into a zero-fillable, inclusive date range.
  *
- * Returns `null` for an invalid/incomplete custom range so callers can render
+ * "Today" is the one of the venue. Returns `null` for an invalid/incomplete custom range so callers can render
  * inline validation and suppress every query.
  */
 export function resolveAnalyticsDateRange(
     filters: AnalyticsFilters,
-    now: string | Date = new Date()
+    now: Date = new Date(),
+    timeZone?: string
 ): AnalyticsDateRange | null {
-    const today = dayjs(now).startOf('day');
+    const today = dayjs(getVenueToday(resolveVenueTimeZone(timeZone).timeZone, now));
     let start;
     let end;
 
@@ -62,7 +87,7 @@ export function resolveAnalyticsDateRange(
             start = dayjs(filters.customStart).startOf('day');
             end = dayjs(filters.customEnd).startOf('day');
 
-            if (end.isBefore(start, 'day')) {
+            if (end.isBefore(start, 'day') || end.diff(start, 'day') >= MOST_DAYS) {
                 return null;
             }
 
@@ -79,5 +104,6 @@ export function resolveAnalyticsDateRange(
         start: startDate,
         end: endDate,
         dayCount: end.diff(start, 'day') + 1,
+        timeZone,
     };
 }

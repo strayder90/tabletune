@@ -89,6 +89,8 @@ services:
       PERF_ORGS: ${PERF_ORGS:-}
       PERF_CLIENTS: ${PERF_CLIENTS:-}
       PERF_PARTS: ${PERF_PARTS:-}
+      PERF_PEOPLE: ${PERF_PEOPLE:-}
+      PERF_SECONDS: ${PERF_SECONDS:-}
     volumes:
       - ./performance:/usr/src/app/performance:ro
       - ./vitest.config.ts:/usr/src/app/vitest.config.ts:ro

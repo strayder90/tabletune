@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
-import {resolveAnalyticsDateRange, toDateKey} from '@modules/analytics/utils/analyticsDates';
+import {createDayFinder, resolveAnalyticsDateRange} from '@modules/analytics/utils/analyticsDates';
 import type {AnalyticsFilters} from '@modules/analytics/types';
 
 function filters(overrides: Partial<AnalyticsFilters> = {}): AnalyticsFilters {
@@ -23,12 +23,32 @@ describe('analyticsDates', () => {
         vi.unstubAllEnvs();
     });
 
-    test('given an ISO timestamp, when formatted, then the browser-local calendar date is returned', () => {
-        // GIVEN a timestamp whose UTC date differs from its local date
-        // WHEN it is converted to an analytics date key
-        // THEN the local calendar date is used
-        expect(toDateKey('2026-11-21T23:30:00Z')).toBe('2026-11-21');
-        expect(toDateKey(new Date('2026-11-21T12:00:00Z'))).toBe('2026-11-21');
+    test('a booking counts on the day it had in the venue, whatever the zone of the device', () => {
+        const dayOf = createDayFinder({start: '2026-11-20', end: '2026-11-22', dayCount: 3, timeZone: 'Asia/Tokyo'});
+
+        expect(dayOf('2026-11-19T14:59:59.999Z')).toBe(-1);
+        expect(dayOf('2026-11-19T15:00:00.000Z')).toBe(0);
+        expect(dayOf('2026-11-21T14:59:59.999Z')).toBe(1);
+        expect(dayOf('2026-11-22T14:59:59.999Z')).toBe(2);
+        expect(dayOf('2026-11-22T15:00:00.000Z')).toBe(-1);
+        expect(dayOf('not-a-date')).toBe(-1);
+    });
+
+    test.each([
+        ['23 hours', '2026-03-29', '2026-03-28T23:00:00.000Z', '2026-03-29T21:59:59.999Z'],
+        ['25 hours', '2026-10-25', '2026-10-24T22:00:00.000Z', '2026-10-25T22:59:59.999Z'],
+    ])('a day of %s is still one day', (_, start, first, last) => {
+        const dayOf = createDayFinder({start, end: start, dayCount: 1, timeZone: 'Europe/Paris'});
+
+        expect([first, last].map(dayOf)).toEqual([0, 0]);
+        expect([Date.parse(first) - 1, Date.parse(last) + 1].map((time) => dayOf(new Date(time).toISOString()))).toEqual([-1, -1]);
+    });
+
+    test('today is the day in the venue', () => {
+        const now = new Date('2026-11-30T22:00:00Z');
+
+        expect(resolveAnalyticsDateRange(filters({preset: 'thisMonth'}), now)).toMatchObject({start: '2026-11-01', end: '2026-11-30'});
+        expect(resolveAnalyticsDateRange(filters({preset: 'thisMonth'}), now, 'Asia/Tokyo')).toMatchObject({start: '2026-12-01', end: '2026-12-01'});
     });
 
     test('given this week, when the range is resolved, then it runs from Monday to today', () => {
@@ -83,6 +103,7 @@ describe('analyticsDates', () => {
         ['missing start', {customStart: '', customEnd: '2026-11-12'}],
         ['malformed end', {customStart: '2026-11-10', customEnd: '11/12/2026'}],
         ['impossible date', {customStart: '2026-02-30', customEnd: '2026-03-02'}],
+        ['year that is still being typed', {customStart: '0202-11-10', customEnd: '2026-11-12'}],
         ['reversed range', {customStart: '2026-11-12', customEnd: '2026-11-10'}],
     ])('given an invalid custom range (%s), when resolved, then null is returned', (_label, custom) => {
         // GIVEN an incomplete or invalid custom range

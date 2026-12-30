@@ -679,6 +679,18 @@ export interface Reservation {
     createdBy: string;
 }
 
+/** What a report needs to know of an event booking. A year of them stays in memory, so the rest is left out. */
+export type ReportBooking = Pick<Reservation, 'id' | 'eventId' | 'guestId' | 'guestName' | 'reservedBy' | 'createdAt' | 'updatedAt'>;
+
+/** Whole days in the calendar of a venue, both included. */
+export interface VenueDays {
+    /** `YYYY-MM-DD`. */
+    start: string;
+    end: string;
+    /** Missing on older venues, which use the time zone of the device. */
+    timeZone?: string;
+}
+
 /** Restaurant bookings share the reservations collection with event bookings. */
 export interface ServiceReservation extends Omit<Reservation, 'eventId' | 'bookingType' | 'date' | 'time'> {
     bookingType: 'service';

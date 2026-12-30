@@ -43,7 +43,7 @@ export interface ActiveVenue {
     /** Re-runs the ACTIVE venue list read — the retry for a `venuesError`. */
     refetchVenues: () => void;
     /** Role-aware venues (owned for owners, assigned for team members) with full doc scope fields. */
-    venues: {id: string; name: string; organizationId: string; ownerId: string}[];
+    venues: {id: string; name: string; organizationId: string; ownerId: string; timeZone?: string}[];
 }
 
 export function useActiveVenue(): ActiveVenue {
@@ -68,7 +68,7 @@ export function useActiveVenue(): ActiveVenue {
         [isStaff, assigned, owned]
     );
     // The same list between renders, so that pages can depend on it.
-    const scopes = useMemo(() => venues.map(({id, name, organizationId, ownerId}) => ({id, name, organizationId, ownerId})), [venues]);
+    const scopes = useMemo(() => venues.map(({id, name, organizationId, ownerId, timeZone}) => ({id, name, organizationId, ownerId, timeZone})), [venues]);
     const isLoading = isStaff ? assignedLoading : ownedLoading;
     const venuesError = Boolean(profileQuery.isError || (isStaff ? assignedError : ownedError));
 
