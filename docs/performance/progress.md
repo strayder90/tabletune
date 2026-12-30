@@ -91,6 +91,7 @@ The rows of one phase were measured together, so a page can owe its new time to 
 | 29 Dec 2026 | The canvas knows its size and fits the floor before it draws it first | same | same | Phone L, together with the row above: floor map 1,267 → 899 ms |
 | 29 Dec 2026 | The floor preview draws all chairs of a table as one picture | same | same | Phone L: elements of the dashboard 2,636 → 941, list of floor maps 692 → 419 ms |
 | 30 Dec 2026 | Reports leave restaurant bookings in the database and read month by month | `20261230T095841Z` | `20261230T103003Z` | A year of a very large club: no answer in 30 s → 15 s, on a phone 23 s |
+| 30 Dec 2026 | The deployed app reports how long real users wait, see [Speed for real users](real-users.md) | | built twice | Start 331 → 332 KiB, all JavaScript 1,032 → 1,044 KiB |
 
 ## Why browser tests failed now and then
 

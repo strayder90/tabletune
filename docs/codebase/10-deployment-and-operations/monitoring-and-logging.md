@@ -13,7 +13,8 @@ There is no Sentry, Datadog, or other remote logging SDK in source. Error handli
 | Service error normalization | Implemented |
 | Global error modal and inline states | Implemented |
 | Permission-denied notification | Implemented |
-| Remote telemetry | ABSENT |
+| Remote error reporting | ABSENT |
+| Speed for real users | Implemented with Firebase Performance Monitoring, see [Speed for real users](../../performance/real-users.md) |
 | Firebase Analytics SDK init | Not found |
 
 ## Architecture
@@ -43,10 +44,10 @@ Error handling is shared by [Shared App Shell](../../features/shared-page-shell.
 
 ## Important Considerations
 
-- No remote observability means production failures are not centrally collected; diagnosis relies on user reports and local reproduction.
+- Only waiting times are reported. Production failures are not centrally collected; diagnosis relies on user reports and local reproduction.
 - A configured measurement identifier does not imply active analytics.
 - Rules are emulator-verified in CI-style local runs, not monitored at runtime.
-- Adding a telemetry SDK would require new configuration and secret handling.
+- An error reporting SDK would require new configuration and secret handling.
 
 ## Related Documentation
 
@@ -57,6 +58,6 @@ Error handling is shared by [Shared App Shell](../../features/shared-page-shell.
 ## Documentation Status
 
 > **Status:** Implemented
-> **Scope covered:** Local error handling and confirmed absence of remote telemetry.
+> **Scope covered:** Local error handling, speed reports and confirmed absence of remote error reporting.
 > **Verified against:** `src/services/errors.ts` (`FirestoreServiceError`), `src/modules/app/components/GlobalErrorModal.tsx` (`GlobalErrorModal`)
-> **Not covered / gaps:** Remote monitoring is ABSENT.
+> **Not covered / gaps:** Remote error reporting is ABSENT.

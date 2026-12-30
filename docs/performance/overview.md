@@ -10,6 +10,7 @@ How fast Table Tune is, how we know, and what comes next.
 | How far have we come? | [Progress](progress.md) |
 | How fast does it have to be? | [Budgets](budgets.md) |
 | How many venues, guests and customers can it hold? | [Scalability](scalability.md) |
+| How long do real users wait? | [Speed for real users](real-users.md) |
 | How is it measured, and what do the numbers not say? | [Methodology](methodology.md) |
 
 For agents: the skill `.ai/skills/performance/SKILL.md` and the rules `.ai/rules/performance-rules.md`.

@@ -38,7 +38,7 @@ Firebase wiring depends on the keys in [environment configuration](environment-c
 - Hardened rules are local/emulator-verified but not confirmed deployed to the live project, and no CI step deploys rules/indexes — the highest operational risk recorded.
 - Older documentation citing 18 indexes is stale; the authoritative count is 32.
 - Rule backups are explicitly historical ("do not deploy").
-- Firebase Storage, Cloud Messaging/Analytics SDK init, and remote monitoring are absent.
+- Firebase Storage and Cloud Messaging/Analytics SDK init are absent. Of remote monitoring there are only [speed reports](../../performance/real-users.md).
 
 ## Related Documentation
 - [Hosting and domains](hosting-and-domains.md)

@@ -107,6 +107,8 @@ export default defineConfig({
                             name: 'vendor',
                             test: /[\\/]node_modules[\\/](react-dom|react-router-dom)[\\/]/,
                         },
+                        // Before the group below, which is part of the start: this one is fetched after it, see services/speedReports.ts.
+                        {name: 'speed', test: /[\\/]node_modules[\\/](firebase[\\/]performance|@firebase[\\/](performance|installations|remote-config))[\\/]/},
                         {
                             name: 'firebase',
                             test: /[\\/]node_modules[\\/]firebase[\\/]/,

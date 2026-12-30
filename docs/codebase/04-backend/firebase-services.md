@@ -11,6 +11,7 @@ Describes Firebase SDK initialization and which Firebase products are actually u
 | Authentication, email and password | Implemented | `initializeAuth` in `src/firebase/firebase.ts` |
 | Cloud Firestore | Implemented | `getFirestore` in `src/firebase/firebase.ts` |
 | Storage | Absent, future only | No `firebase/storage` import found |
+| Performance Monitoring | Used by the deployed app only | `src/services/speedReports.ts`, see [Speed for real users](../../performance/real-users.md) |
 | Cloud Messaging / Analytics | Configured only | `measurementId` present; no SDK init found |
 
 ## Architecture
