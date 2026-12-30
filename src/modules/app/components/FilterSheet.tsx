@@ -12,6 +12,9 @@ interface FilterSheetProps {
     testId: string;
     open: boolean;
     onClose: () => void;
+    closeLabel?: string;
+    /** For a list with a search, also over a dialog: it keeps its full height, so that few results do not end up behind the keyboard. */
+    tall?: boolean;
     children: ReactNode;
 }
 
@@ -23,21 +26,22 @@ const bodySx = {
 function noop() {}
 
 /** Sheet that slides up with the filters of a page on phones, opened by `MobileFilterButton`. */
-function FilterSheet({title, testId, open, onClose, children}: FilterSheetProps) {
+function FilterSheet({title, testId, open, onClose, closeLabel = 'Close filters', tall = false, children}: FilterSheetProps) {
     const titleId = useId();
-    const slotProps = useFilterSheetSlotProps(testId, titleId);
+    const slotProps = useFilterSheetSlotProps(testId, titleId, tall);
     // The closed sheet stays on the page to slide up. Its fields wait until somebody needs them: a date field alone takes a phone longer than a list.
     const [wasOpened, setWasOpened] = useState(open);
 
     if (open && !wasOpened) setWasOpened(true);
 
     return (
-        <SwipeableDrawer anchor='bottom' disableDiscovery disableSwipeToOpen open={open} onClose={onClose} onOpen={noop} slotProps={slotProps}>
+        <SwipeableDrawer anchor='bottom' disableDiscovery disableSwipeToOpen open={open} onClose={onClose} onOpen={noop} slotProps={slotProps}
+            sx={tall ? {zIndex: 'modal'} : undefined}>
             <Box sx={{bgcolor: 'backgroundSurface', px: 2.5, pt: 2, pb: 2, flexShrink: 0}}>
                 <Box aria-hidden sx={{width: 48, height: 5, mx: 'auto', mb: 1.5, borderRadius: 1, bgcolor: 'divider'}} />
                 <Stack direction='row' sx={{justifyContent: 'space-between', alignItems: 'flex-start'}}>
                     <Typography id={titleId} variant='h6' sx={{fontWeight: 700}}>{title}</Typography>
-                    <IconButton aria-label='Close filters' onClick={onClose} sx={{color: 'text.secondary', mt: -0.5, minWidth: 44, minHeight: 44}}>
+                    <IconButton aria-label={closeLabel} onClick={onClose} sx={{color: 'text.secondary', mt: -0.5, minWidth: 44, minHeight: 44}}>
                         <CloseRounded />
                     </IconButton>
                 </Stack>

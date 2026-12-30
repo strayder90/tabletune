@@ -74,6 +74,42 @@ test('a hostess looks for a guest and at another day in the filters of the floor
     await expect(page.getByRole('dialog', {name: 'Table T1'})).toContainText('Ada Guest');
 });
 
+test('a hostess finds one of many booked guests without the keyboard in the way, and gives them the table', async ({page, restaurant}) => {
+    for (let i = 1; i <= 14; i++) await restaurant.book(`Walkin Number${i}`, {tableId: null, startsIn: i / 60});
+    await restaurant.book('Zoe Late', {tableId: null, startsIn: 1});
+    await signInMember(page, await restaurant.addMember({kind: 'hostess'}));
+    await page.goto('/operations/reservations/floor');
+    await openTheTable(page);
+    const form = page.getByRole('dialog', {name: 'New Reservation'});
+
+    await form.getByRole('switch', {name: 'Add scheduled reservation'}).tap();
+    await form.getByRole('button', {name: 'Choose guest'}).tap();
+    const guests = page.getByRole('dialog', {name: 'Choose guest'});
+    const search = guests.getByPlaceholder('Search scheduled reservations');
+
+    await expect(guests.getByRole('option').nth(7)).toBeInViewport({ratio: 1});
+    await expect(search).not.toBeFocused();
+    await guests.getByRole('option').first().tap();
+    await expect(guests).toBeHidden();
+    // It was the wrong one: only the guest who is chosen last gets the table.
+    await form.getByRole('button', {name: /^Walkin Number1 .*Change$/}).tap();
+    await search.fill('zoe');
+    await expect(guests.getByRole('option')).toHaveCount(1);
+    // The keyboard takes the lower half of the screen.
+    await expect.poll(async () => {
+        const found = await guests.getByRole('option').boundingBox();
+
+        return found ? found.y + found.height : Infinity;
+    }).toBeLessThan(400);
+    await guests.getByRole('option').tap();
+    await expect(guests).toBeHidden();
+    await expect(form.getByRole('button', {name: /^Zoe Late.*Change$/})).toBeVisible();
+    await form.getByRole('button', {name: 'Create'}).tap();
+    await expect(form).toBeHidden();
+    const seated = (await restaurant.stored('reservations')).filter((reservation) => reservation.tableId);
+    expect(seated).toEqual([expect.objectContaining({tableId: restaurant.tableId, guestName: {firstName: 'Zoe', lastName: 'Late'}})]);
+});
+
 test('a hostess finds the table of a guest on the overview', async ({page, restaurant}) => {
     await page.setViewportSize({width: 344, height: 882});
     await restaurant.addTable('T2');

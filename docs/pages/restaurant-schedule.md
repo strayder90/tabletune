@@ -312,8 +312,10 @@ shows Add scheduled reservation only when a booking of that work date still has 
 guests of the event of that evening when it uses this floor (`seatableEvent`; an event that starts after midnight belongs to the
 evening before, `getEventNight`). The switch opens a searchable Guest name selector with
 these bookings, earliest first and under the headings Day to day and Event when there are both (`useSeatableReservations`). Their profiles are read once the switch is on, and nobody can be chosen before that: the form compares
-with the profile it was filled from, or it would erase a phone number it never showed. Options display guest
-name, time and guest count separated by hyphens. An event guest stays a guest of the event, so the form shows Time without Ends
+with the profile it was filled from, or it would erase a phone number it never showed. Options display the guest
+name with the time and guest count below it; the search looks in all three. On phones a **Choose guest** button, which
+shows the chosen guest afterwards, opens the list as a sheet over the form (`ScheduledGuestSheet`): it opens without the keyboard, which would cover a dropdown, and keeps its height, so that the results stay
+right below the search while somebody types. Scrolling the list puts the keyboard away. An event guest stays a guest of the event, so the form shows Time without Ends
 and saves the event booking; the restaurant floor shows that table from two hours before the event. The selector needs UPDATE. Assignment updates
 the existing booking atomically and rejects bookings already assigned elsewhere. Create and Save submit new and existing bookings respectively.
 The selected booking must remain eligible for the venue and work date. Save requires a change from
