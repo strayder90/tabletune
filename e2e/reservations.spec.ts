@@ -96,6 +96,39 @@ test('a waiting party is not given a table that is too small for it', async ({pa
     expect(await restaurant.stored('reservations')).toEqual([expect.objectContaining({status: 'waiting', tableId: null})]);
 });
 
+test('a reserved table shows who booked it, and can be freed for the guests who wait', async ({page, restaurant}) => {
+    await restaurant.book('Ada Guest');
+    await restaurant.book('Wanda Waiting', {status: 'waiting', tableId: null});
+    await signIn(page, restaurant);
+    await page.goto(LIST);
+    await page.getByRole('button', {name: '1 Waiting'}).click();
+    await row(page, 'Wanda Waiting').click();
+    await page.getByRole('dialog', {name: 'Reservation Details'}).getByRole('button', {name: 'Assign table'}).click();
+    await openTheTable(page);
+    const table = page.getByRole('dialog', {name: 'Table T1'});
+
+    await expect(table).toContainText('Ada Guest');
+    await expect(table).toContainText(/This table is taken at \d\d:\d\d\. Choose another table or free this one\./);
+    await table.getByRole('button', {name: 'Free'}).click();
+    await expect(page.getByText('Reservation moved to Waiting.')).toBeVisible();
+    await expect(table).toBeHidden();
+
+    const question = page.getByRole('dialog', {name: 'Assign Table'});
+
+    await clickTheTable(page, question);
+    await expect(question).toContainText('Wanda Waiting');
+    await question.getByRole('button', {name: 'Assign'}).click();
+    await expect(page.getByText('Table assigned.')).toBeVisible();
+    expect(await restaurant.stored('reservations')).toEqual(expect.arrayContaining([
+        expect.objectContaining({guestName: {firstName: 'Ada', lastName: 'Guest'}, status: 'waiting', tableId: null}),
+        expect.objectContaining({guestName: {firstName: 'Wanda', lastName: 'Waiting'}, status: 'confirmed', tableId: restaurant.tableId}),
+    ]));
+
+    // Back leads to the list, not to an assignment that is done.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/operations\/reservations(\?|$)/);
+});
+
 test('one table takes several reservations a day, each checked in or freed from its own card', async ({page, restaurant}) => {
     await restaurant.book('Ada Guest');
     await restaurant.book('Bob Later', {startsIn: 3});

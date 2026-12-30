@@ -31,13 +31,10 @@ import CreateFloorMapDialog from '@modules/floors/components/CreateFloorMapDialo
 import RenameFloorMapDialog from '@modules/floors/components/RenameFloorMapDialog';
 import DeleteFloorMapDialog from '@modules/floors/components/DeleteFloorMapDialog';
 import Can from '@modules/authorization/components/Can';
-import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
+import {SNACKBAR_ABOVE_NAV_SX} from '@utils/layout/constants';
 import {PermissionAction} from '@/utils/permission';
 import type {FloorMap} from '@/types/firestore';
 import type {CreateFloorMapFormValues} from '@modules/floors/types';
-
-/** Keeps messages above the bottom navigation on phones. */
-const snackbarSx = {bottom: {xs: MOBILE_NAV_LIFT, sm: 24}};
 
 function FloorMapsPage(): React.JSX.Element {
     const closeRouteDialog = useCloseRouteDialog('/floor-maps');
@@ -312,7 +309,7 @@ function FloorMapsPage(): React.JSX.Element {
                 autoHideDuration={4000}
                 onClose={clearSuccessMessage}
                 anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
-                sx={snackbarSx}
+                sx={SNACKBAR_ABOVE_NAV_SX}
             >
                 <AppBanner
                     onClose={clearSuccessMessage}
@@ -329,7 +326,7 @@ function FloorMapsPage(): React.JSX.Element {
                 autoHideDuration={6000}
                 onClose={clearSetActiveError}
                 anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
-                sx={snackbarSx}
+                sx={SNACKBAR_ABOVE_NAV_SX}
             >
                 <AppBanner
                     onClose={clearSetActiveError}

@@ -92,7 +92,8 @@ export function usePageBefore(pathname: string): string | null {
     return (previous !== undefined && history?.entries.get(previous)?.pathname) || null;
 }
 
-export function useCloseRouteDialog(fallback: string, replaceWhenUnknown: boolean = false) {
+/** `state` is for a fallback that replaces the dialog. The page behind the dialog still has its own. */
+export function useCloseRouteDialog(fallback: string, replaceWhenUnknown: boolean = false, state?: unknown) {
     const navigate = useNavigate();
     const history = useRouteHistory();
 
@@ -102,7 +103,7 @@ export function useCloseRouteDialog(fallback: string, replaceWhenUnknown: boolea
         const previous = typeof index === 'number' ? history?.previousPath(index, pathname) : undefined;
 
         if (previous !== undefined) navigate(previous - index);
-        else if (history || replaceWhenUnknown) navigate(fallback, {replace: true});
+        else if (history || replaceWhenUnknown) navigate(fallback, {replace: true, state});
         else navigate(fallback);
-    }, [fallback, history, navigate, replaceWhenUnknown]);
+    }, [fallback, history, navigate, replaceWhenUnknown, state]);
 }
