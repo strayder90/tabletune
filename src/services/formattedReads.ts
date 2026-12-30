@@ -8,7 +8,7 @@ export async function readFormattedDocument<T>(reference: () => DocumentReferenc
     try {
         const snapshot = await getDoc(reference());
 
-        return snapshot.exists() ? formatDocumentDates({id: snapshot.id, ...snapshot.data()}) as T : null;
+        return snapshot.exists() ? formatDocumentDates({...snapshot.data(), id: snapshot.id}) as T : null;
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, errorContext);
     }
@@ -32,7 +32,7 @@ export async function readFormattedDocuments<T>(query: () => Query, errorContext
     try {
         const snapshot = await getDocs(query());
 
-        return snapshot.docs.map((item) => formatDocumentDates({id: item.id, ...item.data()}) as T);
+        return snapshot.docs.map((item) => formatDocumentDates({...item.data(), id: item.id}) as T);
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, errorContext);
     }

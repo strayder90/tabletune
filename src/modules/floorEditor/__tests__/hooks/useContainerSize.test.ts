@@ -43,6 +43,23 @@ describe('useContainerSize', () => {
         expect(typeof result.current.ref).toBe('function');
     });
 
+    test('keeps canvas measurements stable through unrelated renders and publishes actual resizes', () => {
+        const {result, rerender} = renderHook(() => useContainerSize());
+        const element = document.createElement('div');
+        const resize = (width: number) => act(() => resizeObserverCallback(
+            [{contentRect: {width, height: 600}} as ResizeObserverEntry], null as unknown as ResizeObserver));
+
+        act(() => result.current.ref(element));
+        resize(900);
+        const before = result.current;
+
+        rerender();
+        resize(900);
+        expect(result.current).toBe(before);
+        resize(700);
+        expect(result.current.width).toBe(700);
+    });
+
     test('creates ResizeObserver and observes element when ref callback is called with element', () => {
         const element = document.createElement('div');
         const {result} = renderHook(() => useContainerSize());

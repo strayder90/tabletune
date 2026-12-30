@@ -1,5 +1,5 @@
 import {memo} from 'react';
-import {alpha, Box, ButtonBase, Stack, Typography} from '@mui/material';
+import {alpha, ButtonBase} from '@mui/material';
 import GroupRounded from '@mui/icons-material/GroupRounded';
 import TableRestaurantOutlined from '@mui/icons-material/TableRestaurantOutlined';
 
@@ -31,23 +31,31 @@ function ScheduleReservationRow({row: {reservation, guestName, time, tableLabel}
             sx={{
                 width: '100%', gap: 1.5, py: 1.25, pl: 2, pr: 1.5, textAlign: 'left', borderRadius: '14px', border: 1, borderColor: 'borderPrimary',
                 bgcolor: 'glassBackground', boxShadow: `inset 4px 0 0 ${color}`, transition: 'border-color 200ms ease, background-color 200ms ease',
+                // Skip layout and paint far off screen. Remember the actual height of wrapped rows once seen.
+                contentVisibility: 'auto', containIntrinsicBlockSize: 'auto 48px',
                 '&:hover, &:focus-visible': {borderColor: color, bgcolor: alpha(color, 0.1)},
+                '& .time': {typography: 'body1', width: 46, flexShrink: 0, fontWeight: 700},
+                '& .guest': {display: 'flex', flexDirection: 'column', gap: 0.5, flex: 1, minWidth: 0},
+                '& .name': {typography: 'body1', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'},
+                '& .details': {display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5},
+                '& .missing-table': {color: 'warning.main'},
+                '@media (max-width: 345px)': {'& .noun': {display: 'none'}},
             }}
         >
-            <Typography sx={{width: 46, flexShrink: 0, fontWeight: 700}}>{time}</Typography>
-            <Stack spacing={0.5} sx={{flex: 1, minWidth: 0}}>
-                <Typography noWrap sx={{fontWeight: 600}}>{guestName}</Typography>
-                <Stack direction='row' useFlexGap sx={{flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5}}>
+            <span className='time'>{time}</span>
+            <span className='guest'>
+                <span className='name'>{guestName}</span>
+                <span className='details'>
                     <CardMeta Icon={GroupRounded}>
                         {/* The smallest phones have no room for the word; without it guests and table stay on one line. */}
-                        {guestsCount}<Box component='span' sx={{'@media (max-width: 345px)': {display: 'none'}}}> {noun}</Box>
+                        {guestsCount}<span className='noun'> {noun}</span>
                     </CardMeta>
                     {showTable && <CardMeta Icon={TableRestaurantOutlined}>
-                        {tableLabel ?? <Box component='span' sx={{color: 'warning.main'}}>No table</Box>}
+                        {tableLabel ?? <span className='missing-table'>No table</span>}
                     </CardMeta>}
                     {tag && <ReservationTagChip tag={tag} />}
-                </Stack>
-            </Stack>
+                </span>
+            </span>
             <ReservationStatusPill status={status} bookingType={bookingType} />
         </ButtonBase>
     );

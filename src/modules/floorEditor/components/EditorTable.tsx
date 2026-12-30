@@ -1,4 +1,4 @@
-import {useLayoutEffect, useMemo, useRef, type RefObject} from 'react';
+import {useLayoutEffect, useRef, type RefObject} from 'react';
 import {Shape, Transformer} from 'react-konva';
 import type Konva from 'konva';
 
@@ -70,15 +70,13 @@ export interface TableShadow {
 // Room for the shadow around the chairs.
 const MARGIN = 14;
 
-/**
- * Everything under the tabletop: the chairs and the shadow the tabletop throws on them.
- *
- * One shape per table. A floor of 150 tables would otherwise draw 700 more objects on every frame.
- */
-export function TableSeats({width, height, table, shadow}: Size & Pick<TableShapeProps, 'table'> & {shadow: TableShadow}) {
-    const {shape, capacity} = table;
-    const {color, blur, offsetY} = shadow;
-    const seats = useMemo(() => getTableSeats({shape, capacity}, width, height), [shape, capacity, width, height]);
+// Tables of the same size share both the drawing and the geometry needed
+// to place it. Limit the cache because resizing a table creates new sizes.
+const layouts = new Map<string, ReturnType<typeof seatLayout>>();
+const MAX_LAYOUTS = 128;
+
+function seatLayout({shape, capacity}: Pick<TableShapeProps['table'], 'shape' | 'capacity'>, width: number, height: number) {
+    const seats = getTableSeats({shape, capacity}, width, height);
     const top = shape === 'round' ? {x: -width / 2, y: -height / 2, width, height} : {x: 0, y: 0, width, height};
     const bounds = seats.length ? seatBounds(seats) : top;
     const left = Math.min(bounds.x, top.x) - MARGIN;
@@ -87,8 +85,31 @@ export function TableSeats({width, height, table, shadow}: Size & Pick<TableShap
         width: Math.max(bounds.x + bounds.width, top.x + width) + MARGIN - left,
         height: Math.max(bounds.y + bounds.height, top.y + height) + MARGIN - upper};
 
+    return {seats, bounds, area};
+}
+
+/**
+ * Everything under the tabletop: the chairs and the shadow the tabletop throws on them.
+ *
+ * One shape per table. A floor of 150 tables would otherwise draw 700 more objects on every frame.
+ */
+export function TableSeats({width, height, table, shadow}: Size & Pick<TableShapeProps, 'table'> & {shadow: TableShadow}) {
+    const {shape, capacity} = table;
+    const {color, blur, offsetY} = shadow;
+    const key = [shape, capacity, width, height].join();
+    let layout = layouts.get(key);
+
+    if (!layout) {
+        layout = seatLayout(table, width, height);
+
+        if (layouts.size >= MAX_LAYOUTS) layouts.delete(layouts.keys().next().value!);
+        layouts.set(key, layout);
+    }
+
+    const {seats, bounds, area} = layout;
+
     return <Shape name='table-seats' {...bounds} listening={false} sceneFunc={({_context}) => drawSprite(_context,
-        ['table', shape, capacity, width, height, color].join(), area, (context, scale) => {
+        ['table', key, color, blur, offsetY].join(), area, (context, scale) => {
             context.translate(-bounds.x, -bounds.y);
             drawSeats(context, seats);
             context.shadowColor = color;

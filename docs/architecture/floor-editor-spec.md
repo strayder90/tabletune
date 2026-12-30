@@ -802,7 +802,7 @@ module structure.
 | `src/modules/floorEditor/components/GridLayer.tsx`         | Dot grid (40px spacing) + dashed room boundary + dynamic background color                                                                          |
 | `src/modules/floorEditor/components/LibrarySidebar.tsx`    | 180px left sidebar with 3 collapsible sections (Tools, Tables, Venue Features)                                                                     |
 | `src/modules/floorEditor/components/StatusBar.tsx`         | 28px bottom status bar — cursor position and relative zoom percentage                                                                              |
-| `src/modules/floorEditor/components/TableLayer.tsx`        | Fetches and renders all tables from Firestore for a floor map                                                                                      |
+| `src/modules/floorEditor/components/TableLayer.tsx`        | Renders supplied layout or draft tables, including an empty list. Subscribes to live tables only when neither is supplied. |
 | `src/modules/floorEditor/components/TableShape.tsx`        | Single table as Konva Group (shape + label-only text with verticalAlign='middle'; static blue editor selection ring or red event-floor ring with pulsing body overlay — capacity is stored but not rendered on canvas) |
 | `src/modules/floorEditor/components/PropertiesPanel.tsx`   | Right sidebar (280px, always visible) — Floor Settings + Element Properties                                                                        |
 | `src/modules/floorEditor/hooks/useCanvasZoom.ts`           | Zoom/pan state management, mouse wheel handler, programmatic zoom controls (zoomIn, zoomOut, fitToScreen, setZoom)                                 |

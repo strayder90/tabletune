@@ -45,11 +45,14 @@ function TableLayer({
     panBoundsConfig,
     tableStatusOverride,
 }: TableLayerProps): React.JSX.Element | null {
-    const query = useTablesByFloorMap(venueId, floorMapId);
     const draft = useDraftTables();
-    const tables = layoutTables ?? draft ?? query.data;
-    const isLoading = !layoutTables && !draft && query.isLoading;
-    const isError = !layoutTables && !draft && query.isError;
+    // A caller-supplied level or snapshot is authoritative, even if it is empty.
+    // Do not subscribe to a second copy of the live floor underneath it.
+    const supplied = layoutTables ?? draft;
+    const query = useTablesByFloorMap(venueId, supplied ? undefined : floorMapId);
+    const tables = supplied ?? query.data;
+    const isLoading = !supplied && query.isLoading;
+    const isError = !supplied && query.isError;
     const updateTable = useUpdateTable();
     const queryClient = useQueryClient();
 

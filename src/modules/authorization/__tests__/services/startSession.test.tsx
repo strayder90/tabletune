@@ -84,6 +84,34 @@ test('a team member gets only the venues they were given', async () => {
     expect(mocks.owned).not.toHaveBeenCalled();
 });
 
+test('reuses owned venue documents only within the current organization and preserves newer detail', async () => {
+    const own = {id: 'main', organizationId: 'org', ownerId: first.uid};
+
+    mocks.read.mockResolvedValue({role: 'venue_owner', organizationId: 'org'});
+    mocks.owned.mockResolvedValue([own, {...own, id: 'existing'}, {...own, id: 'other', organizationId: 'foreign'}, {...own, id: 'wrong', ownerId: 'other'}]);
+    client.setQueryData(venueKeys.detail('existing'), null);
+    notify(first);
+
+    await waitFor(() => expect(client.getQueryData(venueKeys.detail('main'))).toEqual(own));
+    expect(client.getQueryState(venueKeys.detail('main'))?.dataUpdatedAt).toBe(client.getQueryState(venueKeys.byOwner(first.uid))?.dataUpdatedAt);
+    expect(client.getQueryData(venueKeys.detail('existing'))).toBeNull();
+    expect(client.getQueryData(venueKeys.detail('other'))).toBeUndefined();
+    expect(client.getQueryData(venueKeys.detail('wrong'))).toBeUndefined();
+});
+
+test('a late venue response cannot populate the next session', async () => {
+    const deferred = Promise.withResolvers<{id: string; organizationId: string}[]>();
+
+    mocks.read.mockResolvedValueOnce({role: 'hostess', organizationId: 'org', venueIds: ['main']});
+    mocks.assigned.mockReturnValueOnce(deferred.promise);
+    notify(first);
+    await waitFor(() => expect(mocks.assigned).toHaveBeenCalled());
+    notify(null);
+    deferred.resolve([{id: 'main', organizationId: 'org'}]);
+    await new Promise(resolve => { setTimeout(resolve, 0); });
+    expect(client.getQueryData(venueKeys.detail('main'))).toBeUndefined();
+});
+
 test('somebody who signs out before the profile arrives starts no venue read', async () => {
     let finish!: (profile: {role: string}) => void;
 

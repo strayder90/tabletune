@@ -10,11 +10,10 @@ vi.mock('firebase/firestore', () => mocks);
 type Report = (snapshot: unknown) => void;
 
 const TIME = {toDate: () => new Date('2026-06-10T12:00:00Z')};
-const document = (id: string) => ({id, exists: () => true, data: () => ({name: id, updatedAt: TIME}), metadata: {fromCache: false}});
-/** A list in which the documents named in `changed` are new or different, and all of them when nothing is said. */
-const listOf = (ids: string[], fromCache = false, changed = ids, removed: string[] = []) => ({
+const document = (id: string) => ({id, exists: () => true, data: () => ({id: 'conflicting-field', name: id, updatedAt: TIME}), metadata: {fromCache: false}});
+const listOf = (ids: string[], fromCache = false, moves: [string, number, number][] = []) => ({
     docs: ids.map(document), metadata: {fromCache},
-    docChanges: () => [...changed.map((id) => ({type: 'modified', doc: document(id)})), ...removed.map((id) => ({type: 'removed', doc: document(id)}))],
+    docChanges: () => moves.map(([id, oldIndex, newIndex]) => ({doc: document(id), oldIndex, newIndex})),
 });
 
 describe('live reads', () => {
@@ -44,14 +43,25 @@ describe('live reads', () => {
     test('works through the changed documents only, also those that came while the connection was lost', () => {
         watchList()(onValue, onError);
         reportTo(0)(listOf(['T1', 'T2', 'T3']));
-        reportTo(0)(listOf(['T1', 'T2', 'T3', 'T4'], true, ['T4']));
-        reportTo(0)(listOf(['T4', 'T1', 'T2'], false, ['T2'], ['T3']));
+        reportTo(0)(listOf(['T1', 'T2', 'T3', 'T4'], true, [['T4', -1, 3]]));
+        reportTo(0)(listOf(['T4', 'T1', 'T2'], false, [['T3', 2, -1], ['T4', 2, 0], ['T2', 2, 2]]));
 
         const [[before], [after]] = onValue.mock.calls;
 
         expect(after.map(({id}: {id: string}) => id)).toEqual(['T4', 'T1', 'T2']);
+        expect(before.map(({id}: {id: string}) => id)).toEqual(['T1', 'T2', 'T3']);
         expect(after[1]).toBe(before[0]);
         expect(after[2]).not.toBe(before[1]);
+    });
+
+    test('keeps offline changes private until the server confirms the list with metadata alone', () => {
+        watchList()(onValue, onError);
+        reportTo(0)(listOf(['old'], true));
+        reportTo(0)(listOf(['T1']));
+        reportTo(0)(listOf(['T2'], true, [['T1', 0, -1], ['T2', -1, 0]]));
+        expect(onValue).toHaveBeenCalledTimes(1);
+        reportTo(0)(listOf(['T2']));
+        expect(onValue).toHaveBeenLastCalledWith([expect.objectContaining({id: 'T2'})]);
     });
 
     test('reports a document that was deleted as missing', () => {

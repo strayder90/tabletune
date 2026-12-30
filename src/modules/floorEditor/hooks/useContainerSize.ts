@@ -1,4 +1,4 @@
-import React, {useState, useCallback, useEffect, useRef} from 'react';
+import React, {useState, useCallback, useEffect, useMemo, useRef} from 'react';
 
 import type {ContainerSize} from '@modules/floorEditor/types';
 
@@ -83,5 +83,7 @@ export function useContainerSize(): MeasuredContainer {
         }, ms + SETTLE_MS);
     }, []);
 
-    return {width: size.width, height: size.height, held: size.held, ref, holdWidth};
+    // Zoom and pan handlers depend on this object. Replacing it when a dialog
+    // opens would make the memoized canvas reconcile the entire floor again.
+    return useMemo(() => ({...size, ref, holdWidth}), [size, ref, holdWidth]);
 }

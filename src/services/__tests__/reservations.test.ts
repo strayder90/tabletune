@@ -343,6 +343,18 @@ describe('reservations service', () => {
             ]));
         });
 
+        test('projects report timestamps and keeps the document identity even with a legacy id field', async () => {
+            const timestamp = {toDate: () => new Date('2026-06-02T10:00:00Z')};
+
+            firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [{id: 'actual', data: () => ({
+                id: 'legacy', eventId, createdAt: timestamp, updatedAt: timestamp, notes: 'private',
+            })}]});
+
+            expect(await getReservationsByVenue(venueId, 'org-1', created)).toEqual([
+                {id: 'actual', eventId, createdAt: '2026-06-02T10:00:00.000Z', updatedAt: '2026-06-02T10:00:00.000Z'},
+            ]);
+        });
+
         test('asks for more than it needs while an index is not deployed yet, and leaves restaurant bookings out itself', async () => {
             const missing = {code: 'failed-precondition', message: 'The query requires an index.'};
             const docs = [

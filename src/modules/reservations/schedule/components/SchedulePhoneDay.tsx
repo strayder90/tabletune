@@ -10,7 +10,7 @@ import ScheduleReservationRow from '@modules/reservations/schedule/components/Sc
 import type {ScheduleTable} from '@modules/reservations/schedule/types';
 import {formatScheduleTime} from '@modules/reservations/schedule/utils/scheduleLayout';
 import {useGrowingList} from '@/hooks/useGrowingList';
-import {buildScheduleRows, isStillExpected} from '@modules/reservations/schedule/utils/scheduleRows';
+import {buildScheduleRows, isStillExpected, type ScheduleRow} from '@modules/reservations/schedule/utils/scheduleRows';
 import type {BookingGuest, ScheduleReservation} from '@/types/firestore';
 
 interface SchedulePhoneDayProps {
@@ -43,14 +43,38 @@ function SchedulePhoneDay({
     // The day whose earlier guests are shown, so another day starts folded again.
     const [expandedDate, setExpandedDate] = useState<string | null>(null);
     const day = useMemo(() => buildScheduleRows(reservations, guests, tables, timeZone), [reservations, guests, tables, timeZone]);
-    const rows = day.filter(({reservation}) => !matchedIds || matchedIds.has(reservation.id));
-    // A search shows everything it finds in the list itself.
-    const unassigned = matchedIds ? [] : rows.filter(({reservation}) => unassignedIds.has(reservation.id));
-    const placed = rows.filter((row) => !unassigned.includes(row));
-    const earlier = placed.filter((row) => !isStillExpected(row, now));
     const showsEarlier = Boolean(matchedIds) || expandedDate === date;
-    const shown = showsEarlier ? placed : placed.filter((row) => !earlier.includes(row));
-    const firstUpcoming = shown.find(({startsAt}) => startsAt !== undefined && startsAt > now);
+    // Growing the visible list should not repartition the whole day on every batch.
+    const {shown, unassigned, earlier, firstUpcoming, guestsCount} = useMemo(() => {
+        const shown: ScheduleRow[] = [];
+        const unassigned: ScheduleRow[] = [];
+        let earlier = 0;
+        let guestsCount = 0;
+
+        for (const row of day) {
+            const {id} = row.reservation;
+
+            guestsCount += row.reservation.guestsCount;
+
+            // A search includes earlier guests and those without tables in the main list.
+            if (matchedIds) {
+                if (matchedIds.has(id)) shown.push(row);
+            } else if (unassignedIds.has(id)) {
+                unassigned.push(row);
+            } else if (isStillExpected(row, now)) {
+                shown.push(row);
+            } else {
+                earlier++;
+
+                if (showsEarlier) shown.push(row);
+            }
+        }
+
+        const firstUpcoming = shown.find(({startsAt}) => startsAt !== undefined && startsAt > now);
+
+        return {shown, unassigned, earlier, firstUpcoming, guestsCount};
+    }, [day, matchedIds, unassignedIds, now, showsEarlier]);
+    const drawnUnassigned = useGrowingList(unassigned, date);
     const drawn = useGrowingList(shown, `${date} ${showsEarlier}`);
     const total = countLabel(reservations.length, 'reservation');
 
@@ -60,7 +84,7 @@ function SchedulePhoneDay({
                 <FormSection collapsible detached title='Needs a table' description={countLabel(unassigned.length, 'reservation')} Icon={PendingActionsRounded}>
                     <Stack component='ul' aria-label='Reservations without a table' tabIndex={0} spacing={1}
                         sx={{m: 0, p: 0, listStyle: 'none', maxHeight: 300, overflowY: 'auto', scrollbarWidth: 'none'}}>
-                        {unassigned.map((row) => (
+                        {drawnUnassigned.map((row) => (
                             <li key={row.reservation.id}>
                                 <ScheduleReservationRow row={row} showTable={false} onOpen={onOpenUnassigned} />
                             </li>
@@ -73,17 +97,16 @@ function SchedulePhoneDay({
                     <Box sx={{minWidth: 0}}>
                         <Typography component='h2' noWrap sx={{fontSize: '1rem', fontWeight: 700}}>{dateLabel}</Typography>
                         <Typography role='status' variant='body2' noWrap sx={{color: 'text.secondary'}}>
-                            {matchedIds ? `${rows.length} of ${total}`
-                                : `${total} · ${countLabel(reservations.reduce((sum, {guestsCount}) => sum + guestsCount, 0), 'guest')}`}
+                            {matchedIds ? `${shown.length} of ${total}` : `${total} · ${countLabel(guestsCount, 'guest')}`}
                         </Typography>
                     </Box>
                     {(matchedIds || onToday) && <Button onClick={matchedIds ? onClearSearch : onToday} sx={{minHeight: 44, flexShrink: 0, textTransform: 'none'}}>
                         {matchedIds ? 'Clear search' : 'Today'}
                     </Button>}
                 </Stack>
-                {earlier.length > 0 && !matchedIds && (
+                {earlier > 0 && (
                     <Button onClick={() => setExpandedDate(showsEarlier ? null : date)} aria-expanded={showsEarlier} sx={{minHeight: 44, textTransform: 'none'}}>
-                        {showsEarlier ? 'Hide earlier' : `Show ${earlier.length} seated or earlier`}
+                        {showsEarlier ? 'Hide earlier' : `Show ${earlier} seated or earlier`}
                     </Button>
                 )}
                 {drawn.map((row) => {
@@ -96,7 +119,7 @@ function SchedulePhoneDay({
                         <ScheduleReservationRow row={row} onOpen={unassignedIds.has(id) ? onOpenUnassigned : onOpen} />
                     </Fragment>;
                 })}
-                {shown.length === 0 && (rows.length === 0 ? (
+                {shown.length === 0 && (matchedIds || day.length === 0 ? (
                     <Box sx={{py: 3}}>
                         <EmptyListMessage
                             icon={matchedIds ? <SearchOffRounded sx={{fontSize: 48, color: 'textMuted'}} /> : <EventBusyRounded sx={{fontSize: 48, color: 'textMuted'}} />}

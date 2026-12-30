@@ -42,6 +42,8 @@ status filter and the summary cards. From top to bottom:
 
 A day can have hundreds of reservations. The first 15 are drawn at once and the rest right after, in portions (`useGrowingList`), so the
 day shows sooner and a tap is answered meanwhile. After a live change only the rows that changed are drawn again.
+Phones skip the desktop grid calculations. The list groups bookings before drawing the batches, so adding a batch
+does not require another pass over the day. The browser can skip painting rows far outside the viewport.
 
 The permissions below apply here as well.
 
