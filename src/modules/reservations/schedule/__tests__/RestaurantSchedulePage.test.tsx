@@ -747,6 +747,18 @@ describe('RestaurantSchedulePage', () => {
         }
     });
 
+    test('opens the booking editor on a phone without needing a grid or a floor map', () => {
+        const viewport = asPhone();
+        try {
+            mocks.floor.mockReturnValue({data: null});
+            render(<ScheduleTestApp />);
+            fireEvent.click(screen.getByRole('button', {name: 'Add Reservation'}));
+            expect(screen.getByText('Editor open')).toBeInTheDocument();
+        } finally {
+            viewport.mockRestore();
+        }
+    });
+
     test('filters the phone list by guest and keeps the filters open while another date loads', () => {
         const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
         const viewport = asPhone();

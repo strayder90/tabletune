@@ -46,9 +46,10 @@ target is itself gated, so a redirect would loop. A denied route renders an inli
   The guards still control mounting. Each mount keeps the same component even if the preload finishes during rendering
   (`utils/preloadable.tsx`). It brings its own loader and does without `lazy` and `Suspense`: after such a loader React waits 300 ms before
   it shows the page, even if the code came after 20.
-- `preloadOtherPages` fetches the menu and the other pages, one at a time and only while the browser is idle. `TabletuneRouter` starts it
-  two seconds after the session is confirmed. A tap then opens the page without a loader. The floor editor and the administration
-  pages are left out, because few people open them. **A new page belongs in that list.**
+- Two seconds after sign-in, `TabletuneRouter` starts `preloadOtherPages`. It fetches the menu and other pages one at
+  a time during idle periods, starting with the bottom bar destinations and finishing with analytics. It stops scheduling
+  imports on sign-out or when the browser reports Data Saver, slow 2G, 2G or 3G. The floor editor and administration
+  pages load when requested.
 - `index.html` holds a loader that looks like `LoadingSpinner`. It is on the screen until React draws for the first time.
 - `DashboardLayout` provides `DrawerContext` and renders `<Outlet />`. It calls `useActiveVenue` on mount so staff
   can resolve their active venue even when a guard shows **No access** and the menu stays closed.

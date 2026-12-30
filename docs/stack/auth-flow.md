@@ -55,6 +55,9 @@ Firestore read starts before Firebase has answered; `e2e/login.spec.ts` holds th
 ### startSession (`src/modules/authorization/services/startSession.ts`)
 - Listens to the store. When the person changes, it closes the live listeners and empties the query cache before the next page renders
 - Its reads use the same query keys as `useUser` and `useVenuesQuery`, so the guards find them and start none of their own
+- A successful venue list can fill missing `useVenue` cache entries with the original read time. The profile must still
+  match, the list must remain valid, and each venue must belong to the same organization and be owned by or assigned
+  to the signed-in person. Existing detail entries stay untouched.
 
 ### PageLoader (`src/modules/app/components/PageLoader.tsx`)
 - What `PersistGate`, the guards and the page code show while they wait: the spinner, and the heading on `/dashboard` and `/venues`

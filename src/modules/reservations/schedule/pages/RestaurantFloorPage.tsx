@@ -14,6 +14,7 @@ import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useReservationAccess} from '@/hooks/useReservationAccess';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {useReservationMode} from '@/hooks/useReservationMode';
+import {useHasOpened} from '@/hooks/useHasOpened';
 import {useStableCallback} from '@/hooks/useStableCallback';
 import {useEventHolds, useServiceHolds} from '@/hooks/useTableHolds';
 import {eventBookingDefaults, formatVenueTime, getBookingArrival, getEventNight, isGuestPresent} from '@/utils/operations';
@@ -88,6 +89,8 @@ function RestaurantFloorPage() {
     // Saving can take a booking off its table, and live data shows that before the form is done with it.
     const [savedBooking, setSavedBooking] = useState<{reservation: ServiceReservation; openedAt: string} | null>(null);
     const [checkInTarget, setCheckInTarget] = useState<{id: string; guestName: string; tableLabel: string} | null>(null);
+    const mountCheckIn = useHasOpened(!!checkInTarget);
+    const mountNotice = useHasOpened(!!tableNotice);
     useEffect(() => {
         if (!notice) return;
 
@@ -146,16 +149,16 @@ function RestaurantFloorPage() {
     const highlightedTableId = requestedHighlight && (statusMap[requestedHighlight] === 'reserved' || statusMap[requestedHighlight] === 'occupied')
         ? requestedHighlight : undefined;
     // The list of a table names the event guests of that evening all day, so nobody gives their time away.
-    const eveningBookings = tableEvent && getEventNight(tableEvent, hours) === date ? eventPlan : [];
-    const tableBookings = [...(date === today ? keptNow : heldBookings), ...eveningBookings]
+    const eveningBookings = tableId && tableEvent && getEventNight(tableEvent, hours) === date ? eventPlan : [];
+    const tableBookings = action !== 'details' ? [] : [...(date === today ? keptNow : heldBookings), ...eveningBookings]
         .filter((item) => item.tableId === tableId && ACTIVE_RESERVATION_STATUSES.includes(item.status))
         .sort((a, b) => getBookingArrival(a, hours, tableEvent) - getBookingArrival(b, hours, tableEvent));
     const {canCreate, canUpdate, canDelete, canAssign} = useReservationAccess();
     const canOpenSchedule = can('schedule', PermissionAction.READ);
     const failed = venue.isError || floor.isError || tables.isError || bookings.isError;
     const loading = venue.isLoading || floor.isLoading || (Boolean(floor.data) && tables.isLoading) || bookings.isLoading;
-    const selectedTable = tables.data?.find((table) => table.id === tableId);
-    const editing = knownBookings.find((item) => item.id === reservationId && item.tableId === tableId)
+    const selectedTable = tableId ? tables.data?.find((table) => table.id === tableId) : undefined;
+    const editing = (reservationId ? knownBookings.find((item) => item.id === reservationId && item.tableId === tableId) : undefined)
         ?? (savedBooking?.openedAt === location.key ? savedBooking.reservation : undefined);
     const validFloor = !floor.data || (floor.data.venueId === active.id && floor.data.organizationId === active.organizationId);
     const editedEventBooking = eventForm && canUpdate && action === 'details' && eventForm.openedAt === location.key ? eventForm.reservation : null;
@@ -366,17 +369,25 @@ function RestaurantFloorPage() {
         }
     }
 
+    // Keep the toolbar in place as live bookings arrive and dialogs open.
+    const goBack = useStableCallback(() => routeState?.fromRestaurantList ? navigate('/operations/reservations?mode=restaurant')
+        : existing || routeState?.fromRestaurantSchedule ? returnToSchedule() : navigate('/dashboard'));
+    const changeLevel = useStableCallback(setLevel);
+    const twoLevels = Boolean(floor.data?.secondLevel);
+    const header = useMemo(() => (
+        <FloorPlanPageHeader title='Restaurant floor' description={assignmentMode ? 'Select a table for this reservation.' : 'Select a table to view or add a reservation.'}
+            onBack={goBack} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0}
+            actions={<Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap'}}>
+                {/* Under the date on phones, before it on wider screens. */}
+                {twoLevels && <Box sx={{order: {xs: 1, sm: 0}}}><FloorLevelSwitch level={level} onChange={changeLevel}/></Box>}
+                {!existing && <FloorDateControls date={date} onChange={changeWorkingDate}
+                    schedulePath={canOpenSchedule ? `/operations/schedule${twoLevels ? `?level=${level}` : ''}` : undefined} />}
+            </Stack>} />
+    ), [assignmentMode, goBack, fitToScreen, toggleDrawer, twoLevels, level, changeLevel, existing, date, changeWorkingDate, canOpenSchedule]);
+
     return (
         <FloorPlanPageShell>
-            <FloorPlanPageHeader title='Restaurant floor' description={assignmentMode ? 'Select a table for this reservation.' : 'Select a table to view or add a reservation.'}
-                onBack={() => routeState?.fromRestaurantList ? navigate('/operations/reservations?mode=restaurant')
-                    : existing || routeState?.fromRestaurantSchedule ? returnToSchedule() : navigate('/dashboard')} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0}
-                actions={<Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap'}}>
-                    {/* Under the date on phones, before it on wider screens. */}
-                    {floor.data?.secondLevel && <Box sx={{order: {xs: 1, sm: 0}}}><FloorLevelSwitch level={level} onChange={setLevel}/></Box>}
-                    {!existing && <FloorDateControls date={date} onChange={changeWorkingDate}
-                        schedulePath={canOpenSchedule ? `/operations/schedule${floor.data?.secondLevel ? `?level=${level}` : ''}` : undefined} />}
-                </Stack>} />
+            {header}
             {assignmentPromptId && dismissedAssignmentPrompt !== assignmentPromptId && <Container maxWidth='lg' sx={BANNER_SX}>
                 <PageInfoBanner onClose={() => setDismissedAssignmentPrompt(assignmentPromptId)}>
                     Please assign the selected reservation to a free table
@@ -390,7 +401,7 @@ function RestaurantFloorPage() {
             {notice && <Container maxWidth='lg' sx={BANNER_SX}>
                 <SuccessBanner message={notice} onClose={() => setNotice('')} />
             </Container>}
-            <FloorPlanNotice message={tableNotice} onClose={() => setTableNotice(null)} />
+            {mountNotice && <FloorPlanNotice message={tableNotice} onClose={() => setTableNotice(null)} />}
             {browsingOtherDate && <Container maxWidth='lg' sx={BANNER_SX}>
                 <PageInfoBanner>
                     <Stack direction={{xs: 'column', sm: 'row'}} spacing={1} sx={{alignItems: {sm: 'center'}, justifyContent: 'space-between'}}>
@@ -456,10 +467,10 @@ function RestaurantFloorPage() {
                 until={assignedUntil ? formatVenueTime(assignedUntil, {timeZone}) : undefined}
                 pending={update.isPending} onCancel={() => setSelectedAssignTable(null)}
                 onConfirm={() => { void confirmExistingAssignment(); }} />}
-            <CheckInReservationConfirmation open={!!checkInTarget} guestName={checkInTarget?.guestName ?? ''}
+            {mountCheckIn && <CheckInReservationConfirmation open={!!checkInTarget} guestName={checkInTarget?.guestName ?? ''}
                 tableLabel={checkInTarget?.tableLabel ?? ''} pending={update.isPending} error={checkInTarget ? error : ''}
                 onCancel={() => { setCheckInTarget(null); setError(''); }}
-                onConfirm={() => { if (checkInTarget && !update.isPending && canUpdate) void checkIn(checkInTarget.id); }} />
+                onConfirm={() => { if (checkInTarget && !update.isPending && canUpdate) void checkIn(checkInTarget.id); }} />}
         </FloorPlanPageShell>
     );
 }

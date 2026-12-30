@@ -16,6 +16,7 @@ import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/erro
 import {writeReservationAtomically} from '@/services/reservation-transactions';
 import type {AssignScheduledScope} from '@/services/reservation-transactions';
 import {ACTIVE_RESERVATION_STATUSES, withoutUnclaimedTable} from '@/services/reservation-availability';
+import {timestampToDateString} from '@/utils/date-utils';
 import {addLocalDays, getStartOfDay, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {
     GuestName,
@@ -152,24 +153,44 @@ export async function getReservationsByVenue(venueId: string, organizationId: st
     const from = new Date(getStartOfDay(created.start, timeZone));
     const until = new Date(getStartOfDay(addLocalDays(created.end, 1), timeZone));
     const madeInPeriod = [where('createdAt', '>=', from), where('createdAt', '<', until)];
-    const read = (...filters: QueryConstraint[]) => readFormattedDocuments<ScheduleReservation>(() => query(
-        collection(db, COLLECTION_NAME),
-        where('organizationId', '==', organizationId),
-        where('venueId', '==', venueId),
-        ...filters
-    ), `Failed to get reservations for venue ${venueId}`);
-    // Until an index is deployed and built, more is read than needed. A long report asks once for every month, so an answer
-    // must never hold bookings of other days: they would count once for each month.
-    const reservations = await read(...madeInPeriod, where('eventId', '>=', ''))
+    const read = async (...filters: QueryConstraint[]): Promise<ReportBooking[]> => {
+        try {
+            const snapshot = await getDocs(query(
+                collection(db, COLLECTION_NAME),
+                where('organizationId', '==', organizationId),
+                where('venueId', '==', venueId),
+                ...filters
+            ));
+            const result: ReportBooking[] = [];
+
+            // Project at the read boundary, without allocating full formatted bookings for a year of history.
+            for (const item of snapshot.docs) {
+                const row = item.data();
+
+                if (row.bookingType === 'service') continue;
+                const createdAt = timestampToDateString(row.createdAt);
+
+                if (!filters.length) {
+                    const made = createdAt && new Date(createdAt);
+
+                    if (!made || !(made >= from && made < until)) continue;
+                }
+
+                const {eventId, guestId, guestName, reservedBy} = row;
+
+                result.push({id: item.id, eventId, guestId, guestName, reservedBy, createdAt: createdAt ?? undefined,
+                    updatedAt: timestampToDateString(row.updatedAt) ?? undefined} as ReportBooking);
+            }
+
+            return result;
+        } catch (error: unknown) {
+            throw mapToFirestoreServiceError(error, `Failed to get reservations for venue ${venueId}`);
+        }
+    };
+
+    return read(...madeInPeriod, where('eventId', '>=', ''))
         .catch(onlyWithoutIndex(() => read(...madeInPeriod)))
-        .catch(onlyWithoutIndex(async () => (await read()).filter(({createdAt}) => {
-            const made = new Date(createdAt);
-
-            return made >= from && made < until;
-        })));
-
-    return reservations.filter(isEventBooking).map(({id, eventId, guestId, guestName, reservedBy, createdAt, updatedAt}) =>
-        ({id, eventId, guestId, guestName, reservedBy, createdAt, updatedAt}));
+        .catch(onlyWithoutIndex(() => read()));
 }
 
 /** A second way to ask, for when the first one has no index yet. Every other error stays one. */

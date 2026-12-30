@@ -23,6 +23,9 @@ test('starts today with late and coming guests, and shows the others on request'
 
     fireEvent.click(screen.getByRole('button', {name: 'Show 2 seated or earlier'}));
     expect(names()).toEqual(['Missed', 'Seated', 'Late', 'Next']);
+    expect(screen.getByRole('status')).toHaveTextContent('5 reservations · 10 guests');
+    fireEvent.click(screen.getByRole('button', {name: 'Hide earlier'}));
+    expect(names()).toEqual(['Late', 'Next']);
 });
 
 test('keeps guests without a table folded away in their own list', () => {
@@ -38,6 +41,7 @@ test('shows everything a search finds right in the list, also earlier guests and
     renderDay(Date.parse('2026-06-10T20:00:00Z'), new Set(['Seated', 'Waiting']), onOpenUnassigned);
 
     expect(names()).toEqual(['Seated', 'Waiting']);
+    expect(screen.getByRole('status')).toHaveTextContent('2 of 5 reservations');
     expect(screen.queryByText('Needs a table')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', {name: /^Waiting/}));

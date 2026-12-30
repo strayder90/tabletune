@@ -6,7 +6,7 @@ import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useReservationsByVenue} from '@/hooks/reservations.hooks';
 import {useUsersByOrganization} from '@/hooks/users.hooks';
 import type {FirestoreServiceError} from '@/services/errors';
-import {buildAnalyticsViewModel, selectReservations} from '@modules/analytics/utils/analyticsAggregations';
+import {buildAnalyticsViewModel, selectReportDays} from '@modules/analytics/utils/analyticsAggregations';
 import {selectTopGuestBookings} from '@modules/analytics/utils/analyticsGuestAggregations';
 import type {
     AnalyticsDateRange,
@@ -55,10 +55,11 @@ export function useAnalyticsData(
     const reservationsQuery = useReservationsByVenue(venueId, organizationId, range);
     const eventsQuery = useEventsByVenue(venueId, organizationId);
     const usersQuery = useUsersByOrganization(organizationId);
-    const topGuestBookings = useMemo(
-        () => reservationsQuery.data && range ? selectTopGuestBookings(selectReservations(reservationsQuery.data, range, filters.eventId)) : undefined,
+    const selected = useMemo(
+        () => reservationsQuery.data && range ? selectReportDays(reservationsQuery.data, range, filters.eventId) : undefined,
         [reservationsQuery.data, range, filters.eventId]
     );
+    const topGuestBookings = useMemo(() => selected && selectTopGuestBookings(selected.map(([booking]) => booking)), [selected]);
     const guestsQuery = useBookingGuests(organizationId, topGuestBookings);
 
     const isLoading = venue.isLoading || (canLoad && (
@@ -95,7 +96,8 @@ export function useAnalyticsData(
             scope.id,
             range,
             filters.eventId,
-            scope.ownerId
+            scope.ownerId,
+            selected
         );
     }, [
         canLoad,
@@ -104,6 +106,7 @@ export function useAnalyticsData(
         isLoading,
         isError,
         reservationsQuery.data,
+        selected,
         eventsQuery.data,
         usersQuery.data,
         guestsQuery.data,

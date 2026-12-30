@@ -164,35 +164,47 @@ function RestaurantSchedulePage() {
     const activeTables = activeEvent ? [] : allTables;
     const guests = guestQuery.data ?? [];
     const guestsById = new Map(guests.map((guest) => [guest.id, guest]));
-    const filtered = reservations.filter((item) => {
-        if (filters.status === 'all') return true;
+    // On a phone the query has already been narrowed to one date. Only the desktop grid
+    // needs positions, editable blocks, table filters and a time range.
+    const dayReservations = view === 'day' ? reservations : reservations.filter((item) => dateOf(item) === date);
+    const filtered = filters.status === 'all' ? reservations : reservations.filter((item) => {
         const status = item.status === 'checked_in' ? 'occupied' : ACTIVE_RESERVATION_STATUSES.includes(item.status) ? 'reserved' : 'free';
 
         return status === filters.status;
     });
-    const day = filtered.filter((item) => dateOf(item) === date);
-    const eventWindow = activeEvent && date === eventDate ? getEventWindow(activeEvent, mode.hours) : null;
+    const day = view === 'day' ? filtered : filtered.filter((item) => dateOf(item) === date);
+    const eventWindow = !isPhone && activeEvent && date === eventDate ? getEventWindow(activeEvent, mode.hours) : null;
     // The other business uses the same tables, so its bookings show too.
-    const otherBookings = activeEvent ? eventWindow ? getDayToDayBlocks(dayToDayHolds, guests, now, canMove) : []
+    const otherBookings = isPhone ? [] : activeEvent ? eventWindow ? getDayToDayBlocks(dayToDayHolds, guests, now, canMove) : []
         : getEventBlocks((reservationsQuery.data ?? []).filter((item): item is Reservation => item.bookingType !== 'service' && eventNight(item.eventId) === date),
             events.data ?? [], guests, mode.hours, now);
-    const bookings = getScheduleBookings(day, guests, configuredZone && canMove, timeZone, {venue: mode.hours, now})
-        .map((booking) => ({...booking, editable: booking.editable && tables.some((table) => table.id === booking.tableId)}));
-    const bookedTableIds = new Set([
-        ...otherBookings,
-        ...reservations.filter((item) => dateOf(item) === date && ACTIVE_RESERVATION_STATUSES.includes(item.status) &&
-            (date < serviceToday || keepsTable(item, mode.hours, now, activeEvent))),
-    ].map((item) => item.tableId));
+    const levelIds = new Set(tables.map((table) => table.id));
+    const bookings = isPhone ? [] : getScheduleBookings(day, guests, configuredZone && canMove, timeZone, {venue: mode.hours, now})
+        .map((booking) => ({...booking, editable: booking.editable && Boolean(booking.tableId && levelIds.has(booking.tableId))}));
     const shownOthers = otherBookings.filter((item) => filters.status === 'all' || filters.status === (item.status === 'checked_in' ? 'occupied' : 'reserved'));
-    const visibleTables = filters.status === 'free' ? tables.filter((table) => !bookedTableIds.has(table.id))
-        : filters.status === 'all' ? tables : tables.filter((table) => [...day, ...shownOthers].some((item) => item.tableId === table.id));
+    let visibleTables = tables;
+
+    if (filters.status === 'free') {
+        const held = dayReservations.filter((item) => ACTIVE_RESERVATION_STATUSES.includes(item.status) &&
+            (date < serviceToday || keepsTable(item, mode.hours, now, activeEvent)));
+        const bookedTableIds = new Set([...otherBookings, ...held].map((item) => item.tableId));
+
+        visibleTables = tables.filter((table) => !bookedTableIds.has(table.id));
+    } else if (filters.status !== 'all') {
+        const matchingIds = new Set([...day, ...shownOthers].map((item) => item.tableId));
+
+        visibleTables = tables.filter((table) => matchingIds.has(table.id));
+    }
+
     const tableIds = new Set(allTables.map((table) => table.id));
     const isUnassignedEvent = (item: ScheduleReservation) => item.bookingType !== 'service' &&
         !item.tableId && ACTIVE_RESERVATION_STATUSES.includes(item.status);
-    const unplacedEvents = day.filter((item) => item.bookingType !== 'service' && !isUnassignedEvent(item) &&
-        (!item.tableId || !tableIds.has(item.tableId) || !bookings.some((booking) => booking.id === item.id)));
-    const unplaced = reservations.filter((item) => dateOf(item) === date && ACTIVE_RESERVATION_STATUSES.includes(item.status) &&
-        (item.bookingType === 'service' ? !item.tableId || !tableIds.has(item.tableId) : isUnassignedEvent(item))).map((item) => ({
+    const bookingIds = new Set(bookings.map((item) => item.id));
+    const unplacedEvents = isPhone ? [] : day.filter((item) => item.bookingType !== 'service' && !isUnassignedEvent(item) &&
+        (!item.tableId || !tableIds.has(item.tableId) || !bookingIds.has(item.id)));
+    const unassigned = dayReservations.filter((item) => ACTIVE_RESERVATION_STATUSES.includes(item.status) &&
+        (item.bookingType === 'service' ? !item.tableId || !tableIds.has(item.tableId) : isUnassignedEvent(item)));
+    const unplaced = isPhone ? [] : unassigned.map((item) => ({
             id: item.id,
             guestName: guestDisplayName(guestsById.get(item.guestId)),
             time: item.bookingType === 'service'
@@ -205,12 +217,9 @@ function RestaurantSchedulePage() {
     const otherLevelIds = new Set(tablesAtLevel(allTables, otherLevel).map((table) => table.id));
     const otherLevelMatches = hasSecondLevel ? bookings.filter((booking) => matchedIds.has(booking.id) && booking.tableId && otherLevelIds.has(booking.tableId)).length : 0;
     const matchedDates = new Set(reservations.filter((item) => matchedIds.has(item.id)).map(dateOf));
-    const windowRange = venue ? getScheduleWindow({...venue, timeZone}, date, day, timeZone, eventWindow, otherBookings) : null;
-    const serviceWindow = venue ? getServiceDayWindowOrNull({...venue, timeZone}, date) : null;
-    // The cards below the grid and their dialogs ignore the status filter of the grid.
-    const dayReservations = reservations.filter((item) => dateOf(item) === date);
-    const defaultStart = windowRange ? defaultBookingStart(serviceWindow, date, timeZone, now) : null;
-    const metrics = getScheduleMetrics(dayReservations, allTables, otherBookings);
+    const windowRange = !isPhone && venue ? getScheduleWindow({...venue, timeZone}, date, day, timeZone, eventWindow, otherBookings) : null;
+    const serviceWindow = isAdding && venue ? getServiceDayWindowOrNull({...venue, timeZone}, date) : null;
+    const defaultStart = isAdding ? defaultBookingStart(serviceWindow, date, timeZone, now) : null;
     const dateLabel = formatScheduleDate(date, {weekday: 'long', day: 'numeric', month: 'short', year: 'numeric'});
     const canCreate = configuredZone && Boolean(active.id && active.organizationId && user?.uid) &&
         permissions.can('schedule', PermissionAction.CREATE);
@@ -394,7 +403,7 @@ function RestaurantSchedulePage() {
                                 {notices}
                                 {floorMapNotice}
                                 <SchedulePhoneDay date={date} dateLabel={dateLabel} now={isCurrentDay ? now : NaN} reservations={dayReservations}
-                                    unassignedIds={new Set(unplaced.map(({id}) => id))} matchedIds={guestSearch.trim() ? matchedIds : undefined}
+                                    unassignedIds={new Set(unassigned.map(({id}) => id))} matchedIds={guestSearch.trim() ? matchedIds : undefined}
                                     guests={guests} tables={allTables} timeZone={timeZone} onClearSearch={() => setGuestSearch('')}
                                     onToday={date === defaultDate ? undefined : () => { setSelectedDate(null); setMessage(null); }}
                                     onOpen={canUpdate ? setDetailId : undefined}
@@ -455,7 +464,7 @@ function RestaurantSchedulePage() {
                                             onSelect={(next) => { selectDate(next); setView('day'); }} />}
                                     </Stack>
                                 </Box>
-                                <ScheduleSummary metrics={metrics} operatingStatus={getVenueOperatingStatus({...venue, timeZone}, new Date(now))}
+                                <ScheduleSummary metrics={getScheduleMetrics(dayReservations, allTables, otherBookings)} operatingStatus={getVenueOperatingStatus({...venue, timeZone}, new Date(now))}
                                     floorId={floor.data?.id} date={date} level={hasSecondLevel ? level : undefined}
                                     eventFloorPath={activeEvent?.floorMapSnapshotId ? `/operations/events/${activeEvent.id}/floors/${activeEvent.floorMapSnapshotId}${hasSecondLevel ? `?level=${level}` : ''}` : undefined}
                                     floorUnavailable={Boolean(activeEvent && !activeEvent.floorMapSnapshotId)}
@@ -485,7 +494,7 @@ function RestaurantSchedulePage() {
                                     permissionResource='schedule' {...eventBookingDefaults(activeEvent)} onClose={() => setAddingToEvent(null)}
                                     onSaved={() => setMessage({severity: 'success', text: 'Reservation created.'})} />
                             )}
-                            {!activeEvent && isAdding && canCreate && active.id && active.organizationId && user?.uid && windowRange && (
+                            {!activeEvent && isAdding && canCreate && active.id && active.organizationId && user?.uid && (
                                 <ScheduleReservationEditor organizationId={active.organizationId} venueId={active.id} userId={user.uid}
                                     serviceDate={date} timeZone={timeZone} serviceHours={venue?.serviceHours} defaultTime={defaultStart ?? '08:00'}
                                     tables={activeTables} operators={operators} onClose={() => setIsAdding(false)}

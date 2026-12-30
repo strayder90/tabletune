@@ -23,7 +23,8 @@ const statusLabel = ({status, bookingType}: ScheduleReservation) => reservationS
 
 /** The day's reservations in the order the guests arrive. */
 export function buildScheduleRows(reservations: ScheduleReservation[], guests: BookingGuest[], tables: ScheduleTable[], timeZone: string): ScheduleRow[] {
-    const arrivals = new Map(getScheduleBookings(reservations, guests, false, timeZone).map((booking) => [booking.id, booking.startsAt]));
+    // The grid normally labels each booking. Here names are resolved below, including guests without a valid arrival.
+    const arrivals = new Map(getScheduleBookings(reservations, [], false, timeZone).map((booking) => [booking.id, booking.startsAt]));
     const names = new Map(guests.map((guest) => [guest.id, guestDisplayName(guest)]));
     const labels = new Map(tables.map((table) => [table.id, table.label]));
     // A booking without a usable time goes last.

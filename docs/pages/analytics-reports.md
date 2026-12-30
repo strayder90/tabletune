@@ -45,6 +45,8 @@ flags, while the page-local Venue filter selects one of those venues as the **sc
 `useReservationsByVenue(venueId, organizationId, period)` (only event bookings created in the period, and of each only the fields a report needs), `useEventsByVenue(venueId, organizationId)`,
 `useUsersByOrganization(organizationId)` and `useBookingGuests(organizationId, bookings)` for the bookings of the 15 most frequent guests; its `ownerId` is passed to
 `buildAnalyticsViewModel` so owners with empty `venueIds` are included by UID without any additional query.
+The reservation service keeps only the report fields as it reads each document. `selectReportDays` pairs each matching
+booking with its day once, then the guest ranking and report totals share that selection.
 `useAnalyticsFilters` owns the filter state and `buildAnalyticsViewModel` derives the entire view model in memory. The
 page performs no writes. Changing the Venue filter re-scopes **all** analytics data only: it never dispatches a global
 active-venue change and never navigates. The list comes from `useActiveVenue().venues` — owned venues for `venue_owner`,

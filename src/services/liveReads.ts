@@ -20,7 +20,7 @@ const isFromServer = ({metadata}: {metadata: SnapshotMetadata}): boolean => !met
 
 /** A change made on this device shows before the server has given it a time, so that time is estimated. */
 function toFormatted<T>(snapshot: DocumentSnapshot): T {
-    return formatDocumentDates({id: snapshot.id, ...snapshot.data({serverTimestamps: 'estimate'})}) as T;
+    return formatDocumentDates({...snapshot.data({serverTimestamps: 'estimate'}), id: snapshot.id}) as T;
 }
 
 /** A listener that cannot even start is reported like any other failure, because nobody can catch it where it is started. */
@@ -45,16 +45,30 @@ export function watchFormattedDocument<T>(reference: () => DocumentReference, er
 /** One change in a list of hundreds works through that one document. The others stay the same objects, so nothing that shows them is drawn again. */
 export function watchFormattedDocuments<T>(query: () => Query, errorContext: string): Watch<T[]> {
     return (onValue, onError) => start((onRefused) => {
-        const formatted = new Map<string, T>();
+        let rows: T[] | undefined;
 
         return onSnapshot(query(), WITH_METADATA, (snapshot) => {
-            // Also for an answer that is skipped, because the next one tells only what changed since.
-            for (const {type, doc} of snapshot.docChanges(WITH_METADATA)) {
-                if (type === 'removed') formatted.delete(doc.id);
-                else formatted.set(doc.id, toFormatted<T>(doc));
+            if (!rows) {
+                // Start with the first authoritative order. No need to decode cached rows or build a second list of changes.
+                if (!isFromServer(snapshot)) return;
+                rows = snapshot.docs.map(toFormatted<T>);
+            } else {
+                // Indices apply in sequence, even across a disconnect. Never splice an array already given to React.
+                const changes = snapshot.docChanges(WITH_METADATA);
+
+                if (changes.length) rows = rows.slice();
+
+                for (const {doc, oldIndex, newIndex} of changes) {
+                    if (oldIndex === newIndex) rows[newIndex] = toFormatted<T>(doc);
+                    else {
+                        if (oldIndex !== -1) rows.splice(oldIndex, 1);
+
+                        if (newIndex !== -1) rows.splice(newIndex, 0, toFormatted<T>(doc));
+                    }
+                }
             }
 
-            if (isFromServer(snapshot)) onValue(snapshot.docs.map(({id}) => formatted.get(id)!));
+            if (isFromServer(snapshot)) onValue(rows);
         }, onRefused);
     }, errorContext, onError);
 }

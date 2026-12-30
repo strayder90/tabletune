@@ -13,6 +13,32 @@ at the same time. The first brief said 5,000 customers and more; the owner of th
 | 6. Analytics and reports | Done on 30 December 2026; a year of a very large club opens, but takes 15 s with the emulator. [Results](phase-6-results.md) |
 | 7. Load test and readiness for production | Local part done on 30 December 2026. 10,000 people at once: **NOT YET VERIFIED**, the [test in the cloud](cloud-load-test.md) waits for the owner. [Results](phase-7-results.md) |
 
+## Phase 8 mobile L check
+
+The local emulator run `20261230T164531Z-mobile` used `PERF_SIZES=L npm run perf:mobile` on develop at
+`58f10204` with the Phase 8 edits. Compare directly with `20261230T103003Z-baseline` (`f2f67e2f` with source changes).
+The generated report's automatic comparison uses an older baseline. The intervening commits include reservation sorting,
+monitoring, caching and a benchmark correction that waits for the dashboard before starting actions. This comparison
+cannot isolate any one edit.
+
+| Direct load, warm cache, 4× CPU slowdown | Median ms before → after | p95 ms before → after | Max ms before → after |
+|---|---|---|---|
+| Dashboard | 898 → 903 | 1040 → 963 | 1202 → 981 |
+| Reservations | 894 → 936 | 1180 → 1004 | 1186 → 1009 |
+| Schedule | 919 → 955 | 1064 → 999 | 1124 → 1010 |
+| Floor map | 1078 → 1117 | 1206 → 1188 | 1328 → 1195 |
+| Weekly analytics | 799 → 789 | 907 → 850 | 951 → 875 |
+
+**FAILED** the 500 ms page budget in all 100 samples in both runs. Twelve of the new samples finished under
+800 ms, up from eleven. No median timing change reached both 20% and 35 ms. In-app navigation to the schedule
+took 476 ms on first opening and 110 ms on return, previously 428 and 106 ms.
+
+Reusing authorized venue documents removed one plain read on each of the first four pages. Listener volume stayed
+at 452–462 documents. The schedule now skips desktop grid calculations on phones and showed zero median layout shift
+instead of 0.02. Deferring the closed analytics filter reduced the median element count from 815 to 708.
+Measure individual changes against the same commit before attributing any timing gain. Production phone latency
+remains unverified.
+
 ## Mobile startup
 
 The shared MUI bundle loaded controls that the first page did not use. Splitting by entry point, loading the drawer

@@ -104,7 +104,28 @@ describe('the code that is fetched while somebody looks at the first page', () =
         await preloadOtherPages();
 
         expect(loaded.slice(0, 4).toSorted()).toEqual(['Dashboard', 'EventsPage', 'NavigationDrawer', 'ReservationsPage']);
+        expect(loaded).toContain('FloorMapsPage');
+        expect(loaded.at(-1)).toBe('AnalyticsPage');
         expect(new Set(loaded).size).toBe(loaded.length);
+    });
+
+    test.each([{saveData: true}, {effectiveType: '3g'}])('avoids background downloads with %j', async connection => {
+        vi.stubGlobal('navigator', {connection});
+        try {
+            await preloadOtherPages();
+            expect(loaded).toEqual([]);
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
+    test('logout stops outstanding speculative loads', async () => {
+        const controller = new AbortController();
+        const loading = preloadOtherPages(controller.signal);
+
+        controller.abort();
+        await loading;
+        expect(loaded).toEqual([]);
     });
 
     test('a lost connection ends it quietly', async () => {

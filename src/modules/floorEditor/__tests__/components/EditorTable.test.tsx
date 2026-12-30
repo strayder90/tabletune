@@ -79,6 +79,12 @@ describe('table handles', () => {
         expect(drawn()).toBe(4);
         expect(handles.seats.x).toBeCloseTo(-43);
         expect(handles.seats.width).toBeCloseTo(86);
+        rerender(<TableSeats table={{...table, capacity: 8}} width={60} height={60} shadow={shadow}/>);
+        expect(drawn()).toBe(8);
+        rerender(<TableSeats table={{...table, id: 'T2'}} width={60} height={60} shadow={shadow}/>);
+        expect(drawn()).toBe(4);
+        rerender(<TableSeats table={table} width={100} height={100} shadow={shadow}/>);
+        expect(handles.seats.width).toBeCloseTo(126);
         rerender(<TableSeats table={{...table, shape: 'rectangle', capacity: 6}} width={100} height={50} shadow={shadow}/>);
         expect(drawn()).toBe(6);
         expect(handles.seats.x).toBeCloseTo(-13);

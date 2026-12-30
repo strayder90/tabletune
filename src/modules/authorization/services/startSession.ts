@@ -8,20 +8,39 @@ import {initializeAuthState, teardownAuthStateListener} from '@redux/authenticat
 import {saveSignInHint} from '@redux/authentication/signInHint';
 import type {store} from '@redux/store';
 import type {AuthenticationState} from '@redux/authentication/types';
-import type {AppUser} from '@/types/firestore';
+import type {AppUser, Venue} from '@/types/firestore';
 import {isStaffRole} from '@utils/roleUtils';
 
 /** Side by side with the organization. The same reads as `useVenuesQuery`, which finds them here instead of starting its own. */
-function loadVenues(client: QueryClient, uid: string): void {
+async function loadVenues(client: QueryClient, uid: string): Promise<void> {
     // Nothing is left of it when somebody else took over meanwhile.
     const profile = client.getQueryData<AppUser | null>(userKeys.detail(uid));
 
-    if (profile?.role === 'venue_owner') {
-        void client.prefetchQuery({queryKey: venueKeys.byOwner(uid), queryFn: () => getVenuesByOwner(uid)});
-    } else if (isStaffRole(profile?.role) && profile?.venueIds?.length) {
-        const {venueIds} = profile;
+    if (!profile) return;
 
-        void client.prefetchQuery({queryKey: venueKeys.byIds(venueIds), queryFn: () => getVenuesByIds(venueIds)});
+    const {role, venueIds, organizationId} = profile;
+    const source = role === 'venue_owner'
+        ? {queryKey: venueKeys.byOwner(uid), queryFn: () => getVenuesByOwner(uid)}
+        : isStaffRole(role) && venueIds?.length
+            ? {queryKey: venueKeys.byIds(venueIds), queryFn: () => getVenuesByIds(venueIds)}
+            : null;
+
+    if (!source) return;
+
+    await client.prefetchQuery<Venue[]>(source);
+
+    // Reuse only full documents from the current profile's successful list. Never revive a cleared or invalidated result.
+    const list = client.getQueryState<Venue[]>(source.queryKey);
+
+    if (!organizationId || client.getQueryData(userKeys.detail(uid)) !== profile || list?.status !== 'success' || list.isInvalidated) return;
+
+    for (const venue of list.data ?? []) {
+        if (!venue.id || venue.organizationId !== organizationId) continue;
+
+        if (role === 'venue_owner' ? venue.ownerId !== uid : !venueIds?.includes(venue.id)) continue;
+        const key = venueKeys.detail(venue.id);
+
+        if (!client.getQueryState(key)) client.setQueryData(key, venue, {updatedAt: list.dataUpdatedAt});
     }
 }
 
@@ -51,7 +70,7 @@ export function startSession(appStore: typeof store, client: QueryClient): () =>
 
         // The guards share this request through useUser and decide which pages may open.
         if (uid) {
-            void client.prefetchQuery({queryKey: userKeys.detail(uid), queryFn: () => getUser(uid)}).then(() => { loadVenues(client, uid); });
+            void client.prefetchQuery({queryKey: userKeys.detail(uid), queryFn: () => getUser(uid)}).then(() => loadVenues(client, uid));
         }
     });
 

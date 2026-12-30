@@ -15,6 +15,7 @@ import KeyboardArrowDownRoundedIcon from '@mui/icons-material/KeyboardArrowDownR
 import CloseRoundedIcon from '@mui/icons-material/CloseRounded';
 import {useNavigate} from 'react-router-dom';
 
+import {useHasOpened} from '@/hooks/useHasOpened';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
@@ -57,6 +58,7 @@ function AnalyticsPage(): React.JSX.Element {
 
     const [filtersSheetOpen, setFiltersSheetOpen] = useState(false);
 
+    const mountFilters = useHasOpened(filtersSheetOpen);
     const openFiltersSheet = useCallback(() => {
         setFiltersSheetOpen(true);
     }, []);
@@ -217,7 +219,7 @@ function AnalyticsPage(): React.JSX.Element {
                 </PageScrollArea>
 
                 {/* Mobile Filters Bottom Sheet - auto apply */}
-                {isMobile && (
+                {isMobile && mountFilters && (
                 <SwipeableDrawer
                     anchor='bottom'
                     disableDiscovery

@@ -19,9 +19,13 @@ function TabletuneRouter(): React.JSX.Element {
     useEffect(() => {
         if (!isSignedIn) return;
 
-        const timer = setTimeout(() => void preloadOtherPages(), PRELOAD_AFTER_MS);
+        const controller = new AbortController();
+        const timer = setTimeout(() => void preloadOtherPages(controller.signal), PRELOAD_AFTER_MS);
 
-        return () => clearTimeout(timer);
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
     }, [isSignedIn]);
 
     return (

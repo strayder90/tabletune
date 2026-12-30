@@ -29,6 +29,10 @@ test('an old saved login cannot start Firestore reads while Firebase is still ch
         }));
     });
 
+    // Close the authenticated dashboard before counting requests. Its outstanding listener traffic can
+    // overlap navigation. The browser keeps the same Firebase session and the stale persisted login.
+    await page.goto('about:blank');
+
     let release!: () => void;
     const pending = new Promise<void>(resolve => { release = resolve; });
     const reads: string[] = [];

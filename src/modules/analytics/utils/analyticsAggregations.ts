@@ -42,17 +42,18 @@ function compareCounts(
 }
 
 /** The bookings a report is about, made within the range and for the chosen event, each with the day it was made. */
-function selectWithDays(reservations: readonly ReportBooking[], range: AnalyticsDateRange, eventId: string): [ReportBooking, number][] {
+export function selectReportDays(reservations: readonly ReportBooking[], range: AnalyticsDateRange, eventId: string) {
     const dayOf = createDayFinder(range);
+    const selected: [ReportBooking, number][] = [];
 
-    return reservations
-        .filter((reservation) => eventId === ANALYTICS_ALL_EVENTS || reservation.eventId === eventId)
-        .map((reservation): [ReportBooking, number] => [reservation, dayOf(reservation.createdAt)])
-        .filter(([, day]) => day >= 0);
-}
+    for (const reservation of reservations) {
+        if (eventId !== ANALYTICS_ALL_EVENTS && reservation.eventId !== eventId) continue;
+        const day = dayOf(reservation.createdAt);
 
-export function selectReservations(reservations: readonly ReportBooking[], range: AnalyticsDateRange, eventId: string): ReportBooking[] {
-    return selectWithDays(reservations, range, eventId).map(([reservation]) => reservation);
+        if (day >= 0) selected.push([reservation, day]);
+    }
+
+    return selected;
 }
 
 /**
@@ -67,7 +68,8 @@ export function buildAnalyticsViewModel(
     venueId: string,
     range: AnalyticsDateRange,
     eventId: string,
-    ownerId: string
+    ownerId: string,
+    selected: [ReportBooking, number][] = selectReportDays(source.reservations, range, eventId)
 ): AnalyticsViewModel {
     const ownerUid = ownerId.trim();
     const roster = new Map<string, AppUser>();
@@ -84,7 +86,6 @@ export function buildAnalyticsViewModel(
     }
 
     const eventLabels = new Map(source.events.map((event) => [event.id, event.name]));
-    const selected = selectWithDays(source.reservations, range, eventId);
     const reservations = selected.map(([reservation]) => reservation);
 
     const total = reservations.length;

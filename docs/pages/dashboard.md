@@ -280,8 +280,9 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ### Floor Preview (`EventFloorPreview`)
 
-- Both dashboards load the preview through `lazyFloorPreview.tsx` when they render it. An inline spinner
-  occupies the preview area while the drawing and search controls load.
+- Once a venue is selected and `floorPreview.view` is granted, Dashboard preloads `lazyFloorPreview.tsx`'s drawing
+  and search controls alongside the floor and bookings. Both dashboards show an inline spinner if the preview
+  needs to render before the code arrives.
 - When a saved event layout includes `canvasData`, `useDashboardOverview` loads the snapshot validator
   and waits for it before showing the layout. Other dashboards skip that download.
 - The event dashboard and restaurant dashboard share a read-only floor preview. The event view uses saved

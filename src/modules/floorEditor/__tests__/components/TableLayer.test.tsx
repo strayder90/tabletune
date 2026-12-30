@@ -158,6 +158,17 @@ describe('TableLayer', () => {
         expect(mockUseTablesByFloorMap).toHaveBeenCalledWith('venue-1', 'floor-map-001');
     });
 
+    test('an empty supplied level does not load or display live tables from another level', () => {
+        const props = {floorMapId: 'floor-map-001', venueId: 'venue-1', gridStep: 8, panBoundsConfig: DEFAULT_PAN_BOUNDS};
+        const {rerender} = render(<TableLayer {...props} layoutTables={[]} />);
+
+        expect(mockUseTablesByFloorMap).toHaveBeenLastCalledWith('venue-1', undefined);
+        expect(screen.queryAllByTestId('konva-group')).toHaveLength(0);
+        rerender(<TableLayer {...props} />);
+        expect(mockUseTablesByFloorMap).toHaveBeenLastCalledWith('venue-1', 'floor-map-001');
+        expect(screen.getAllByTestId('konva-group')).toHaveLength(mockTables.length);
+    });
+
     test('renders a Layer element when tables are loaded', () => {
         render(<TableLayer floorMapId='floor-map-001' venueId='venue-1' gridStep={8} panBoundsConfig={DEFAULT_PAN_BOUNDS} />);
 

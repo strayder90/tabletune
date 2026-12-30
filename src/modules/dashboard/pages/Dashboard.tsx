@@ -75,6 +75,11 @@ function Dashboard(): React.JSX.Element {
     // The floor preview is the selected venue's read-only floor map — gated
     // independently so a role can see the feed without the map (or vice versa).
     const canViewFloorPreview = hasCapability('floorPreview.view');
+    // Load the drawing code alongside the floor and bookings, only after the permission check.
+    useEffect(() => {
+        if (venueId && canViewFloorPreview) void EventFloorPreview.preload().catch(() => undefined);
+    }, [venueId, canViewFloorPreview]);
+
     const canViewReservations = can('reservations', PermissionAction.READ) || can('schedule', PermissionAction.READ);
 
     // Same query key as the overview chain's reservation query — TanStack

@@ -88,11 +88,15 @@ const OTHER_PAGES = [
 ];
 
 /** Fetches the code of the pages somebody may open next, so that a tap leads to them without a loader. */
-export async function preloadOtherPages(): Promise<void> {
+export async function preloadOtherPages(signal?: AbortSignal): Promise<void> {
+    const connection = (navigator as Navigator & {connection?: {saveData?: boolean; effectiveType?: string}}).connection;
+
     try {
         for (const page of OTHER_PAGES) {
             // One at a time and only between other work, or a slower phone would stutter.
             await whenIdle();
+
+            if (signal?.aborted || connection?.saveData || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '')) return;
             await page.preload();
         }
     } catch {
