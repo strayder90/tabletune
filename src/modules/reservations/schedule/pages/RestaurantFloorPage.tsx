@@ -19,11 +19,10 @@ import {useStableCallback} from '@/hooks/useStableCallback';
 import {useEventHolds, useServiceHolds} from '@/hooks/useTableHolds';
 import {eventBookingDefaults, formatVenueTime, getBookingArrival, getEventNight, isGuestPresent} from '@/utils/operations';
 import {PermissionAction} from '@/utils/permission';
-import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 import {floorAtLevel, tablesAtLevel} from '@/utils/floorLevels';
 import {useOperationalFloorLevel} from '@modules/floorEditor/hooks/useOperationalFloorLevel';
 import {getCurrentWorkDate, resolveVenueTimeZone} from '@/utils/venue-time';
-import type {Reservation, ReservationStatus, ScheduleReservation, ServiceReservation, TableStatus} from '@/types/firestore';
+import type {BookingGuest, Reservation, ReservationStatus, ScheduleReservation, ServiceReservation, Table, TableStatus} from '@/types/firestore';
 import {ACTIVE_RESERVATION_STATUSES, getFreeUntil, getNextFreeTime, getTakenTimes} from '@/services/reservation-availability';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import SuccessBanner from '@modules/app/components/SuccessBanner';
@@ -34,25 +33,31 @@ import FloorPlanPageShell from '@modules/floorEditor/components/FloorPlanPageShe
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import FloorPlanNotice from '@modules/floorEditor/components/FloorPlanNotice';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
+import FloorFilters from '@modules/floorEditor/components/FloorFilters';
 import FloorLoader from '@modules/floorEditor/components/FloorLoader';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
+import {useTableSearch} from '@modules/floorEditor/hooks/useTableSearch';
 import {resolveEventFloor} from '@modules/floorEditor/utils/eventZoneSnapshot';
 import {ROOM_WIDTH, ROOM_HEIGHT} from '@modules/floorEditor/utils/gridUtils';
 import {DEFAULT_GRID_STEP} from '@modules/floorEditor/utils/snapUtils';
 import {deriveTableStatusMap} from '@modules/floorEditor/utils/tableUtils';
 import {guestDisplayName} from '@modules/reservations/schedule/utils/scheduleData';
 import FloorDateControls from '@modules/reservations/schedule/components/FloorDateControls';
+import OpenScheduleLink from '@modules/reservations/schedule/components/OpenScheduleLink';
 import RestaurantBookingDialog from '@modules/reservations/schedule/components/RestaurantBookingDialog';
 import TableReservationsDialog from '@modules/reservations/schedule/components/TableReservationsDialog';
 import type {RestaurantExistingAssignment} from '@modules/reservations/schedule/types';
 import AssignTableConfirmation from '@modules/reservations/components/AssignTableConfirmation';
 import CheckInReservationConfirmation from '@modules/reservations/components/CheckInReservationConfirmation';
 import {fitStayAtTable, getClosingTime, getSeatingTime} from '@modules/reservations/schedule/utils/bookingTimes';
-import {shiftScheduleDate} from '@modules/reservations/schedule/utils/scheduleLayout';
+import {formatScheduleDate, shiftScheduleDate} from '@modules/reservations/schedule/utils/scheduleLayout';
 
 /** Messages sit close to the header and keep clear of the map below. */
 const BANNER_SX = {pt: 1, pb: 1.5, flexShrink: 0};
+
+const NO_TABLES: Table[] = [];
+const NO_GUESTS: BookingGuest[] = [];
 
 function RestaurantFloorPage() {
     const {floorId, tableId, reservationId} = useParams<{floorId?: string; tableId?: string; reservationId?: string}>();
@@ -154,10 +159,10 @@ function RestaurantFloorPage() {
     const highlightedTableId = requestedHighlight && (statusMap[requestedHighlight] === 'reserved' || statusMap[requestedHighlight] === 'occupied')
         ? requestedHighlight : undefined;
     // The list of a table names the event guests of that evening all day, so nobody gives their time away.
-    const getEveningBookings = () => tableEvent && getEventNight(tableEvent, hours) === date ? eventPlan : [];
-    const eveningBookings = tableId ? getEveningBookings() : [];
-    const getTableBookings = (id: string) => [...dayBookings, ...getEveningBookings()]
-        .filter((item) => item.tableId === id && ACTIVE_RESERVATION_STATUSES.includes(item.status));
+    const eveningBookings = useMemo(() => tableEvent && getEventNight(tableEvent, hours) === date ? eventPlan : [], [tableEvent, hours, date, eventPlan]);
+    const activeBookings = useMemo(() => [...dayBookings, ...eveningBookings].filter((item) => ACTIVE_RESERVATION_STATUSES.includes(item.status)),
+        [dayBookings, eveningBookings]);
+    const getTableBookings = (id: string) => activeBookings.filter((item) => item.tableId === id);
     const tableBookings = action !== 'details' || !tableId ? [] : getTableBookings(tableId)
         .sort((a, b) => getBookingArrival(a, hours, tableEvent) - getBookingArrival(b, hours, tableEvent));
     const {canCreate, canUpdate, canDelete, canAssign} = useReservationAccess();
@@ -396,16 +401,23 @@ function RestaurantFloorPage() {
         : existing || routeState?.fromRestaurantSchedule ? returnToSchedule() : navigate('/dashboard'));
     const changeLevel = useStableCallback(setLevel);
     const twoLevels = Boolean(floor.data?.secondLevel);
+    const {query, search: searchTables, foundTableIds} = useTableSearch({tables: tables.data ?? NO_TABLES, bookings: activeBookings,
+        guests: guests.data ?? NO_GUESTS, level, onLevelChange: setLevel, fitToScreen});
+    const nothingFound = foundTableIds?.length === 0;
+    // The date is in the filters, so another day than today is named on the page. Without the venue it is not known which day is today.
+    const otherDay = !existing && venue.data && date !== today ? formatScheduleDate(date, {weekday: 'short', day: 'numeric', month: 'short'}) : undefined;
     const header = useMemo(() => (
-        <FloorPlanPageHeader title='Restaurant floor' description={assignmentMode ? 'Select a table for this reservation.' : 'Select a table to view or add a reservation.'}
+        <FloorPlanPageHeader title='Restaurant floor'
+            description={otherDay ? <Box component='span' sx={{color: 'warning.main', fontWeight: 700}}>Showing {otherDay}</Box>
+                : assignmentMode ? 'Select a table for this reservation.' : 'Select a table to view or add a reservation.'}
             onBack={goBack} onRecenter={fitToScreen} onOpenMenu={toggleDrawer} dividerSpacing={0}
-            actions={<Stack direction='row' spacing={1} useFlexGap sx={{alignItems: 'center', justifyContent: 'flex-end', flexWrap: 'wrap'}}>
-                {/* Under the date on phones, before it on wider screens. */}
-                {twoLevels && <Box sx={{order: {xs: 1, sm: 0}}}><FloorLevelSwitch level={level} onChange={changeLevel}/></Box>}
-                {!existing && <FloorDateControls date={date} onChange={changeWorkingDate}
-                    schedulePath={canOpenSchedule ? `/operations/schedule${twoLevels ? `?level=${level}` : ''}` : undefined} />}
+            actions={<Stack direction='row' spacing={1} sx={{alignItems: 'center', width: {xs: '100%', sm: 'auto'}}}>
+                <FloorFilters search={query} onSearch={searchTables} nothingFound={nothingFound} levels={twoLevels ? {level, onChange: changeLevel} : undefined}>
+                    {!existing && <FloorDateControls date={date} onChange={changeWorkingDate} />}
+                </FloorFilters>
+                {!existing && canOpenSchedule && <OpenScheduleLink to={`/operations/schedule${twoLevels ? `?level=${level}` : ''}`} date={date} />}
             </Stack>} />
-    ), [assignmentMode, goBack, fitToScreen, toggleDrawer, twoLevels, level, changeLevel, existing, date, changeWorkingDate, canOpenSchedule]);
+    ), [query, searchTables, nothingFound, otherDay, assignmentMode, goBack, fitToScreen, toggleDrawer, twoLevels, level, changeLevel, existing, date, changeWorkingDate, canOpenSchedule]);
 
     return (
         <FloorPlanPageShell>
@@ -456,7 +468,7 @@ function RestaurantFloorPage() {
                                 gridStep={currentFloor?.gridStep ?? DEFAULT_GRID_STEP} canvasContainerRef={containerSize.ref}
                                 containerWidth={containerSize.width} containerHeight={containerSize.height}
                                 showGrid={false} previewMode tableClickable interactive={false}
-                                highlightedTableId={highlightedTableId} highlightSelectedTable={false}
+                                highlightedTableId={foundTableIds ? undefined : highlightedTableId} highlightedTableIds={foundTableIds} highlightSelectedTable={false}
                                 backgroundColor={currentFloor?.backgroundColor ?? '#333333'}
                                 roomWidth={roomWidth} roomHeight={roomHeight} onTableClick={onTableClick} tableStatusOverride={statusMap} />
                         )}

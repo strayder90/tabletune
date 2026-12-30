@@ -247,12 +247,23 @@ matching blocks and period cards without hiding other bookings. The day grid scr
 to the first visible match. On two-floor maps a notice counts matches on the other floor and offers to show it.
 Switching floors, dates or views keeps the search. Conflict messages use the shared error banner treatment with a red left border.
 The exact table-conflict message dismisses after five seconds. Repeated conflicts restart the timer and other errors
-remain visible. Normal floor date arrows shift the working date and query; assignment mode hides date controls.
+remain visible. The date arrows in the filters of the floor shift the working date and query; assignment mode hides date controls.
 `ScheduleGrid` fills its panel to the bottom: the hours of a short event or working day are stretched, a long day keeps 1.5 px per
 minute and scrolls. It sorts columns with a numeric-aware label collator and preserves input order for equal labels.
 The toolbar displays dates as `Dec 24, 2026` and the shared editor as `DD/MM/YYYY`; both pass `YYYY-MM-DD` to state and persistence.
 Mouse pointer capture pans empty grid surfaces on both axes. Booking controls, touch gestures and native scrolling remain available.
 The scroll region hides browser scrollbars and is focusable with a visible keyboard focus indicator.
+
+## Filters of the restaurant floor
+
+`RestaurantFloorPage` keeps its controls behind the **Filters** button (`FloorFilters`): the search, Today, Working date with its day
+arrows (`FloorDateControls`), and Floor 1 / Floor 2 on a map with two floors. The way to the scheduler stays in the header
+(`OpenScheduleLink`). Phones get a sheet, wider screens a popup under the button. The fields are drawn when it opens for the first
+time, because a date field is slow to draw. On any other day than today the line under the title names the shown day (“Showing Thu,
+Jan 15”), because the date itself is only visible while the filters are open.
+
+The search works as on the [event floor](event-floor.md), among the guests who have a table on the shown day, including those of the
+event that evening. While it is filled in, it replaces the highlight of a link. During assignment the filters have no date.
 
 ## Assignment rules on the floor
 

@@ -563,6 +563,7 @@ describe('EventFloorPage', () => {
         });
 
         function searchFor(text: string) {
+            fireEvent.click(screen.getByRole('button', {name: 'Filters'}));
             fireEvent.change(screen.getByPlaceholderText('Search for guests...'), {target: {value: text}});
 
             return MockFloorCanvas.mock.calls.at(-1)?.[0].highlightedTableIds;

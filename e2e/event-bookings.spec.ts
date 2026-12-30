@@ -31,6 +31,26 @@ test('a table booked for an event counts as taken there and stays free for the r
     await expect(page.getByRole('dialog', {name: 'New Reservation'})).toBeVisible();
 });
 
+test('the filters of an event floor find a guest, and the map can be used again as soon as they close', async ({page, restaurant}) => {
+    const eventId = await restaurant.addEvent({name: 'Jazz night', startsIn: 24});
+
+    await restaurant.book('Eve Guest', {eventId, startsIn: 24});
+    await signIn(page, restaurant);
+    await page.goto(`/operations/events/${eventId}/floors/${restaurant.floorId}`);
+    await page.getByRole('button', {name: 'Filters', exact: true}).click();
+    const filters = page.getByRole('dialog', {name: 'Floor Filters'});
+    const search = filters.getByPlaceholder('Search for guests...');
+
+    await search.fill('nobody');
+    await expect(filters.getByText('No table found')).toBeVisible();
+    await search.fill('eve');
+    await expect(filters.getByText('No table found')).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(filters).toBeHidden();
+    await openTheTable(page);
+    await expect(page.getByRole('dialog')).toContainText('Eve Guest');
+});
+
 test('guests of the restaurant and of an event cannot be given the same table at the same time', async ({page, restaurant}) => {
     const eventId = await restaurant.addEvent({name: 'Jazz night', startsIn: -1});
 
