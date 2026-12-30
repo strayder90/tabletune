@@ -93,7 +93,8 @@ the page, the window or the connection does not help. Only stopping each listene
 
 So the longer a run took, the slower saving became, until it did not end within 30 seconds. The benchmarks now stop the listeners of a page
 before they leave it (`stopListeningBeforeLeaving` in `page.ts`). Reads that still run cannot be stopped: after 20 visits to the schedule of L,
-saving a new booking took 17 seconds instead of a fraction of one. So `pages.spec.ts` measures saving first, on fresh emulators, and moving between pages last. Browser tests in `e2e/` do not, but they are short.
+saving a new booking took 17 seconds instead of a fraction of one. Leaving the dashboard of XL while it still read made every later save 0.1 s
+slower, so a test waits for a page before it leaves it. `pages.spec.ts` measures saving first, on fresh emulators, and moving between pages last. Browser tests in `e2e/` do not, but they are short.
 
 For the same reason the times of 80 people with an open list say more about the emulator than about TableTune. That is why the report has a
 row for **a write without the app** next to them: only what is above it belongs to TableTune.

@@ -81,19 +81,21 @@ Everybody changes something every 5 minutes, but all together at least twice a s
 | A year of reports of a very large club | 15 s, phone 23 s | 0.5 s | See [Phase 6](phase-6-results.md) |
 | Customers, 2,000 | 0.41 s, slowest 0.51 | 0.5 s | No |
 
-### Saving in a restaurant of size XL became slower in Phase 5
+### Saving in a restaurant of size XL seemed slower since Phase 5: a fault of the test
 
-1,000 bookings a day, on a computer, middle of 5 samples in milliseconds. The same benchmark on older versions, one after the other on the same day:
+An earlier version of this page said that Phase 5 made saving 0.1 s slower. **That was wrong. The app never became slower.** Since Phase 5 the
+dashboard starts to read its bookings earlier. The test left it at exactly that moment, the emulator went on with those 2,000 bookings, and every
+later write waited for it. 1,000 bookings a day, on a computer, middle of 4 samples in milliseconds:
 
-| | Phase 3 | Phase 4 | Before Phase 5 | **Phase 5** (`e0343356`) | Now |
-|---|---|---|---|---|---|
-| Create a booking | 333 | 328 | 333 | **449** | 463 |
-| Change a booking | 276 | 266 | 278 | **378** | 416 |
-| Delete a booking | 261 | 257 | 259 | **345** | 369 |
-| Check in | 416 | 405 | 388 | **520** | 523 |
+| | Before Phase 5 | Phase 5, as measured | Phase 5, test waits for the dashboard |
+|---|---|---|---|
+| Create a booking | 342 | 479 | **339** |
+| Change a booking | 278 | 414 | **276** |
+| Delete a booking | 293 | 382 | **276** |
+| Check in | 418 | 557 | **402** |
 
-So it comes from that change and not from Phase 6. With 300 bookings a day the difference is at most 10%. The reason inside the change is **not found yet**. The change
-replaced React's `Suspense` around the pages, which made every page open faster.
+The app is the same in the last two columns, and it read and drew the same for each save in all three. `pages.spec.ts` and `busy.spec.ts` now wait.
+The XL times for saving in every report between Phase 5 and 30 December 2026 are too high for this reason.
 
 ## Not covered by any test
 

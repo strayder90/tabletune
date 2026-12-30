@@ -7,7 +7,7 @@ import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useEventsByVenue} from '@/hooks/events.hooks';
 import {useOperationsTab} from '@/hooks/useOperationsTab';
 import {useReservationMode} from '@/hooks/useReservationMode';
-import {getEventPhase} from '@/utils/operations';
+import {getEventPhase, sortByArrival} from '@/utils/operations';
 import {useBookingGuests, useGuestProfiles} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useServiceReservations} from '@/hooks/reservations.hooks';
 import {useVenue} from '@/hooks/venues.hooks';
@@ -17,7 +17,7 @@ import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {setReservationTab, type OperationsTab} from '@redux/reservations/ReservationsSlice';
 import {selectReservationTab} from '@redux/reservations/reservationsSelectors';
-import type {BookingGuest} from '@/types/firestore';
+import type {BookingGuest, ScheduleReservation} from '@/types/firestore';
 import type {TabType, ReservationDisplayData, StatsData} from '@modules/reservations/types';
 import {buildReservationDisplayData} from '@modules/reservations/types';
 
@@ -243,11 +243,14 @@ export function useReservationsPage() {
         isGeneralMode ? serviceReservations : eventReservations);
 
     // Build display data
+    const selectedEvent = events?.find((event) => event.id === selectedEventId);
+    const sortedReservations = useMemo<ScheduleReservation[]>(
+        () => sortByArrival<ScheduleReservation>((isGeneralMode ? serviceReservations : eventReservations) ?? [], hours, selectedEvent),
+        [isGeneralMode, serviceReservations, eventReservations, hours, selectedEvent]
+    );
     const allDisplayData = useMemo<ReservationDisplayData[]>(() => {
-        const items = isGeneralMode ? serviceReservations : eventReservations;
-
-        return (items ?? []).map((r) => buildReservationDisplayData(r, guestLookup, userLookup, tableLookup, timeZone));
-    }, [isGeneralMode, serviceReservations, eventReservations, guestLookup, userLookup, tableLookup, timeZone]);
+        return sortedReservations.map((r) => buildReservationDisplayData(r, guestLookup, userLookup, tableLookup, timeZone));
+    }, [sortedReservations, guestLookup, userLookup, tableLookup, timeZone]);
 
     // Filter by tab
     const tabFiltered = useMemo<ReservationDisplayData[]>(() => {

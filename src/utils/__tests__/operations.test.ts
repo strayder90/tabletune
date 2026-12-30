@@ -4,7 +4,7 @@ import {openEveryDay} from '@/testing/eventTimes';
 import type {Event, Reservation, ServiceReservation} from '@/types/firestore';
 import {
     describeEventHours, describeService, findEventHoursProblem, getBookingArrival, getEventPhase, getEventWindow, getServicePhase, getTableRelease,
-    hasOpenedSince, isEventOnWorkDay, selectCancelledEvent, selectCurrentEvent, selectTableEvent, getEventNight, getEventStartDate, suggestEventEndTime,
+    hasOpenedSince, isEventOnWorkDay, selectCancelledEvent, selectCurrentEvent, selectTableEvent, getEventNight, getEventStartDate, sortByArrival, suggestEventEndTime,
 } from '@/utils/operations';
 
 const venue = {dayToDayBusiness: true, timeZone: 'UTC', serviceHours: openEveryDay('08:00', '16:00')};
@@ -121,6 +121,18 @@ describe('how long a booking keeps its table', () => {
 
         expect(getBookingArrival(guest('22:30'), venue, moved)).toBe(at('2026-07-20T21:00'));
     });
+});
+
+test('guests who come at the same time stand in the order they booked, and a booking without a time goes last', () => {
+    const booking = (id: string, startsAt: string, createdAt: string) => ({id, startsAt, createdAt, bookingType: 'service'}) as ServiceReservation;
+    const sorted = sortByArrival([
+        booking('no time', '', '2026-06-01T08:00:00Z'),
+        booking('booked second', '2026-06-10T19:00:00Z', '2026-06-02T08:00:00Z'),
+        booking('booked first', '2026-06-10T19:00:00Z', '2026-06-01T08:00:00Z'),
+        booking('earlier', '2026-06-10T18:00:00Z', '2026-06-03T08:00:00Z'),
+    ], venue);
+
+    expect(sorted.map(({id}) => id)).toEqual(['earlier', 'booked first', 'booked second', 'no time']);
 });
 
 describe('the end of an event', () => {

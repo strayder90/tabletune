@@ -29,3 +29,12 @@ What the owner of the product asked for. `performance/metrics.ts` is what the be
 - Limits are never raised to get a pass, and slow samples are never left out.
 - The limit for one file counts the uncompressed size, like Vite's own warning. That is the strict reading.
 - A dialog counts as open when its content is painted, and as closed when it is gone, including the animation.
+
+## On every pull request
+
+The build job in CI compares the download with the sizes in `scripts/ci/download-size.json` and shows both in the quality report. It fails when the start
+of the app grows by more than 8 KiB or the whole app by more than 20 KiB, and when one of them crosses its limit.
+
+- First load the new code only where it is needed. If everybody should download it, raise the size in that file in the same pull request.
+- When the app became smaller, lower the size, or the next one may grow unseen.
+- By hand: `npm run build -- --manifest && npm run check:download`. `perf:bundle` reads about 5 KiB less, because it builds for the emulators.

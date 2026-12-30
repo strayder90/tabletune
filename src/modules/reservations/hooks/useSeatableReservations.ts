@@ -4,7 +4,7 @@ import {useGuestProfiles} from '@/hooks/guests.hooks';
 import {useReservationsByEvent, useServiceReservations} from '@/hooks/reservations.hooks';
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 import type {Event, GuestProfile, ScheduleReservation} from '@/types/firestore';
-import {getBookingArrival} from '@/utils/operations';
+import {sortByArrival} from '@/utils/operations';
 
 interface SeatableReservationsParams {
     enabled: boolean;
@@ -32,12 +32,9 @@ export function useSeatableReservations({
             ...(serviceDate ? service.data ?? [] : []).filter((item) => item.serviceDate === serviceDate),
             ...(eventId ? booked.data ?? [] : []),
         ];
-        const arrival = (item: ScheduleReservation) => getBookingArrival(item, {timeZone}, event);
 
-        return all
-            .filter((item) => item.organizationId === organizationId && item.venueId === venueId && !item.tableId &&
-                ACTIVE_RESERVATION_STATUSES.includes(item.status))
-            .sort((a, b) => arrival(a) - arrival(b) || a.createdAt.localeCompare(b.createdAt));
+        return sortByArrival(all.filter((item) => item.organizationId === organizationId && item.venueId === venueId && !item.tableId &&
+            ACTIVE_RESERVATION_STATUSES.includes(item.status)), {timeZone}, event);
     }, [service.data, booked.data, serviceDate, eventId, organizationId, venueId, timeZone, event]);
 
     const guests = useGuestProfiles(organizationId, choosing ? reservations : undefined);

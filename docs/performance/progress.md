@@ -92,6 +92,10 @@ The rows of one phase were measured together, so a page can owe its new time to 
 | 29 Dec 2026 | The floor preview draws all chairs of a table as one picture | same | same | Phone L: elements of the dashboard 2,636 → 941, list of floor maps 692 → 419 ms |
 | 30 Dec 2026 | Reports leave restaurant bookings in the database and read month by month | `20261230T095841Z` | `20261230T103003Z` | A year of a very large club: no answer in 30 s → 15 s, on a phone 23 s |
 | 30 Dec 2026 | The deployed app reports how long real users wait, see [Speed for real users](real-users.md) | | built twice | Start 331 → 332 KiB, all JavaScript 1,032 → 1,044 KiB |
+| 30 Dec 2026 | Browsers keep the files of the app for 30 days instead of an hour, see [Hosting](../codebase/02-infrastructure/hosting-and-domains.md) | | tried in the hosting emulator | Not measured: it helps visits before the app is installed on the device |
+| 30 Dec 2026 | The test waits for the dashboard before it leaves it. The app did not change | short runs, see [Phase 7](phase-7-results.md) | same | XL: create 479 → 339 ms, which is what it always took |
+| 30 Dec 2026 | Everything after Phase 7 together: sorted list, speed reports, caching. Stopped by the owner after an hour, so it is **not** saved as the baseline: S, M and L are complete, XL and reports partly, many people at once is missing | `20261230T103003Z` | `20261230T150902Z`, XL actions `20261230T161425Z` | 449 of 452 numbers unchanged, none slower; saving in XL as in the row above |
+| 30 Dec 2026 | Every pull request checks the size of the download | | | See [Budgets](budgets.md#on-every-pull-request) |
 
 ## Why browser tests failed now and then
 

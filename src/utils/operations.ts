@@ -339,6 +339,22 @@ export function getBookingArrival(booking: ScheduleReservation, venue: VenueHour
     }
 }
 
+/** Earliest guests first, and whoever booked first when they come at the same time. A booking without a usable time goes last. */
+export function sortByArrival<Booking extends ScheduleReservation>(bookings: Booking[], venue: VenueHours, event?: EventTimes | null): Booking[] {
+    // Worked out once for each booking, because a time in the zone of the venue is slow to find.
+    const times = new Map(bookings.map((booking) => {
+        const arrival = getBookingArrival(booking, venue, event);
+
+        return [booking, {arrival: Number.isNaN(arrival) ? Infinity : arrival, booked: Date.parse(booking.createdAt) || 0}];
+    }));
+
+    return [...bookings].sort((a, b) => {
+        const [first, second] = [times.get(a)!, times.get(b)!];
+
+        return first.arrival === second.arrival ? first.booked - second.booked : first.arrival - second.arrival;
+    });
+}
+
 /**
  * When a booking loses its table if nobody frees it earlier. In day to day that is one hour after the time of guests who did
  * not check in, and the next opening for those who did. The guests of an event keep theirs until the venue closes.

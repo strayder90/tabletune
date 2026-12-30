@@ -44,6 +44,7 @@
     "docs:drift": "node scripts/docs-drift.mjs",
     "check:changes": "node scripts/ai/check-changes.mjs",
     "check:ai-setup": "node scripts/ai/check-setup.mjs",
+    "check:download": "node scripts/ci/download-size.mjs",
     "quality:dupes": "fallow dupes",
     "quality:dupes:target": "fallow dupes --threshold 2.99 --summary",
     "quality:dead-code:ci": "fallow dead-code --baseline scripts/ci/dead-code-baseline.json --fail-on-issues",
