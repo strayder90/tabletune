@@ -326,7 +326,8 @@ away from the floor view.
    reservation (Reserved → `confirmed`, Occupied → `checked_in`) instead of making a new one. It needs UPDATE, and is refused
    when the guest got a table in the meantime (`assignScheduled`). Turning the switch off brings back what was typed.
    A day-to-day guest stays a day-to-day booking; changing the time moves its end along (`moveServiceBooking`).
-   The switch and search are `ScheduledReservationField`, shared with the restaurant form
+   The switch and search are `ScheduledReservationField`, shared with the restaurant form. On phones the list opens in a sheet
+   (`ScheduledGuestSheet`), see [the restaurant schedule](restaurant-schedule.md)
 8. **Check In write:** Check In calls `useUpdateReservation` → `{status: 'checked_in'}`, then navigates back to the
    plain floor route. Query invalidation re-derives table status, so the canvas stroke flips from blue (reserved) to
    orange (occupied) automatically. The modal closes only on success; a failed check-in keeps it open and shows the reason.

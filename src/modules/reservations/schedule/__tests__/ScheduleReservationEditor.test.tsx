@@ -313,8 +313,8 @@ describe('ScheduleReservationEditor', () => {
         expect(screen.queryByLabelText(/First Name/)).not.toBeInTheDocument();
         fireEvent.change(screen.getByRole('combobox', {name: 'Guest name'}), {target: {value: 'Alex'}});
         expect((await screen.findAllByRole('option')).map((option) => option.textContent))
-            .toEqual(['Alex Smith - 12:00 - 2 guests', 'Alex Smith - 12:30 - 3 guests']);
-        fireEvent.click(screen.getByRole('option', {name: 'Alex Smith - 12:00 - 2 guests'}));
+            .toEqual(['Alex Smith12:00 · 2 guests', 'Alex Smith12:30 · 3 guests']);
+        fireEvent.click(screen.getByRole('option', {name: /^Alex Smith.*12:00/}));
         expect(screen.queryByLabelText(/First Name/)).not.toBeInTheDocument();
         expect(screen.getByLabelText('Phone Number')).toHaveValue('+15551234567');
         expect(screen.getByRole('button', {name: 'Create'})).toBeEnabled();
@@ -349,7 +349,7 @@ describe('ScheduleReservationEditor', () => {
             openList();
 
             expect(screen.getAllByRole('option').map((option) => option.textContent))
-                .toEqual(['Alex Smith - 12:00 - 2 guests', 'Alex Smith - 21:30 - 6 guests']);
+                .toEqual(['Alex Smith12:00 · 2 guests', 'Alex Smith21:30 · 6 guests']);
             expect(screen.getByText('Day to day')).toBeInTheDocument();
             expect(screen.getByText('Event')).toBeInTheDocument();
 

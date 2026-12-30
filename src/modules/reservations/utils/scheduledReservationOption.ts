@@ -3,6 +3,10 @@ import {instantToVenueParts} from '@/utils/venue-time';
 
 export interface ScheduledReservationOption {
     id: string;
+    name: string;
+    /** Time and number of guests, which tell two guests of the same name apart. */
+    details: string;
+    /** Everything in one line: what the field shows and the search looks in. */
     label: string;
     /** What the guest is booked for; shown as a heading once the list holds both kinds. */
     group: string;
@@ -22,9 +26,13 @@ export function toScheduledReservationOption(
     const name = guest ? `${guest.firstName} ${guest.lastName}`.trim() : 'Guest';
     const {time} = bookingDateTime(booking, timeZone);
 
+    const party = `${booking.guestsCount} ${booking.guestsCount === 1 ? 'guest' : 'guests'}`;
+
     return {
         id: booking.id,
-        label: `${name} - ${time} - ${booking.guestsCount} ${booking.guestsCount === 1 ? 'guest' : 'guests'}`,
+        name,
+        details: `${time} · ${party}`,
+        label: `${name} - ${time} - ${party}`,
         group: booking.bookingType === 'service' ? 'Day to day' : 'Event',
     };
 }

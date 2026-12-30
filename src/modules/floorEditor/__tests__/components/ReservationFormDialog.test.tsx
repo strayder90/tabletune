@@ -361,7 +361,7 @@ describe('ReservationFormDialog', () => {
         const openAdd = () => renderDialog({existingReservation: undefined});
         const offer = (...data: Reservation[]) => mockUseReservationsByEvent.mockReturnValue({data});
 
-        async function choose(name: string): Promise<void> {
+        async function choose(name: RegExp): Promise<void> {
             fireEvent.click(screen.getByRole('switch', {name: switchName}));
             fireEvent.mouseDown(screen.getByRole('combobox', {name: /Guest name/}));
             fireEvent.click(await screen.findByRole('option', {name}));
@@ -410,7 +410,7 @@ describe('ReservationFormDialog', () => {
             fireEvent.mouseDown(screen.getByRole('combobox', {name: /Guest name/}));
             const options = await screen.findAllByRole('option');
 
-            expect(options.map((option) => option.textContent)).toEqual(['Ada Lovelace - 18:00 - 1 guest', 'Ada Lovelace - 19:30 - 4 guests']);
+            expect(options.map((option) => option.textContent)).toEqual(['Ada Lovelace18:00 · 1 guest', 'Ada Lovelace19:30 · 4 guests']);
             fireEvent.click(options[1]!);
             fireEvent.change(screen.getByLabelText(/^Phone Number$/), {target: {value: '+1-555-0199'}});
             await clickCreate();
@@ -440,7 +440,7 @@ describe('ReservationFormDialog', () => {
             fireEvent.mouseDown(screen.getByRole('combobox', {name: /Guest name/}));
 
             expect((await screen.findAllByRole('option')).map((option) => option.textContent))
-                .toEqual(['Ada Lovelace - 18:15 - 2 guests', 'Ada Lovelace - 19:30 - 4 guests']);
+                .toEqual(['Ada Lovelace18:15 · 2 guests', 'Ada Lovelace19:30 · 4 guests']);
             expect(screen.getByText('Event')).toBeInTheDocument();
 
             fireEvent.click(screen.getByRole('option', {name: /18:15/}));
@@ -461,7 +461,7 @@ describe('ReservationFormDialog', () => {
             offer(waitingGuest);
             openAdd();
             fireEvent.change(screen.getByLabelText(/First Name/), {target: {value: 'Grace'}});
-            await choose('Ada Lovelace - 19:30 - 4 guests');
+            await choose(/^Ada Lovelace.*19:30/);
             expect(screen.getByLabelText(/^Guests/)).toHaveValue(4);
 
             fireEvent.click(screen.getByRole('switch', {name: switchName}));
@@ -475,7 +475,7 @@ describe('ReservationFormDialog', () => {
             mockUpdateReservationMutateAsync.mockRejectedValue(new Error('This scheduled reservation is no longer available for assignment.'));
             offer(waitingGuest);
             const {rerender} = openAdd();
-            await choose('Ada Lovelace - 19:30 - 4 guests');
+            await choose(/^Ada Lovelace.*19:30/);
             await clickCreate();
 
             expect(await screen.findByText(/no longer available/)).toBeInTheDocument();
