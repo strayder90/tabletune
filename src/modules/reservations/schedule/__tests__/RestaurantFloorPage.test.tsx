@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
     query: vi.fn(),
     canvas: vi.fn(),
     highlight: vi.fn(),
+    found: vi.fn(),
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({
@@ -67,10 +68,12 @@ vi.mock('@modules/floorEditor/hooks/useFloorMapViewport', () => ({
     useFloorMapViewport: () => ({viewport: {}, containerSize: {ref: vi.fn(), width: 800, height: 600}, fitToScreen: vi.fn()}),
 }));
 vi.mock('@modules/floorEditor/components/FloorCanvas', () => ({
-    default: (props: {layoutTables?: {id: string}[]; onTableClick: (id: string) => void; tableStatusOverride: Record<string, string>; highlightedTableId?: string; highlightSelectedTable?: boolean}) => {
+    default: (props: {layoutTables?: {id: string}[]; onTableClick: (id: string) => void; tableStatusOverride: Record<string, string>; highlightedTableId?: string;
+        highlightedTableIds?: string[]; highlightSelectedTable?: boolean}) => {
         mocks.layout(props.layoutTables?.map(({id}) => id));
         mocks.canvas(props.tableStatusOverride);
         mocks.highlight(props.highlightedTableId, props.highlightSelectedTable);
+        mocks.found(props.highlightedTableIds);
 
         return <button onClick={() => props.onTableClick('table')}>Select table</button>;
     },
@@ -114,6 +117,8 @@ function renderFloor(initialPath: Entry = '/operations/reservations/floor/floor'
     </MemoryRouter></LocalizationProvider>);
 }
 
+const openFilters = () => fireEvent.click(screen.getByRole('button', {name: 'Filters'}));
+
 describe('RestaurantFloorPage', () => {
     beforeEach(() => {
         mocks.dual = false;
@@ -147,12 +152,13 @@ describe('RestaurantFloorPage', () => {
         mocks.dual = true;
         renderFloor('/operations/reservations/floor/floor?date=2026-01-15&highlight=upper');
         expect(mocks.layout).toHaveBeenLastCalledWith(['upper']);
+        openFilters();
         fireEvent.click(screen.getByRole('button', {name: 'Floor 1'}));
         expect(mocks.layout).toHaveBeenLastCalledWith(['table']);
         expect(screen.getByTestId('location')).toHaveTextContent('date=2026-01-15');
         fireEvent.click(screen.getByRole('button', {name: 'Floor 2'}));
         expect(mocks.layout).toHaveBeenLastCalledWith(['upper']);
-        expect(screen.getByRole('link', {name: 'Open schedule'})).toHaveAttribute('href', expect.stringContaining('level=2'));
+        expect(screen.getByRole('link', {name: 'Open schedule', hidden: true})).toHaveAttribute('href', expect.stringContaining('level=2'));
     });
 
     test('keeps the drawing of the active floor on the screen when a table opens and closes', () => {
@@ -204,25 +210,76 @@ describe('RestaurantFloorPage', () => {
         }
     });
 
-    test('shows header controls in order and returns to today', () => {
+    test('returns to today from the filters, and to the schedule from the header', () => {
         renderFloor('/operations/reservations/floor/floor?date=2026-01-15');
-
-        const today = screen.getByRole('button', {name: 'Today'});
-        const schedule = screen.getByRole('link', {name: 'Open schedule'});
-        const dateLabel = screen.getByText('Working date');
-        expect(screen.getByRole('separator').compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(today.compareDocumentPosition(dateLabel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(dateLabel.compareDocumentPosition(schedule) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        fireEvent.click(today);
+        openFilters();
+        fireEvent.click(screen.getByRole('button', {name: 'Today'}));
         expect(screen.getByTestId('location')).toHaveTextContent('/operations/reservations/floor/floor');
         expect(screen.getByTestId('location')).not.toHaveTextContent('?date=');
-        fireEvent.click(schedule);
+        fireEvent.click(screen.getByRole('link', {name: 'Open schedule', hidden: true}));
         expect(screen.getByText('Schedule destination')).toBeInTheDocument();
+    });
+
+    test('names the shown day on the page, unless it is today', () => {
+        vi.setSystemTime(Date.parse('2026-01-14T12:00:00Z'));
+        renderFloor('/operations/reservations/floor/floor?date=2026-01-15');
+        expect(screen.getByText('Showing Thu, Jan 15')).toBeInTheDocument();
+        openFilters();
+        fireEvent.click(screen.getByRole('button', {name: 'Previous day'}));
+        expect(screen.getByTestId('location')).toHaveTextContent('?date=2026-01-14');
+        expect(screen.queryByText(/^Showing/)).not.toBeInTheDocument();
+    });
+
+    describe('search', () => {
+        const day = '2026-01-15';
+        const booking = {id: 'booking', bookingType: 'service', tableId: 'upper', guestId: 'guest', serviceDate: day, status: 'confirmed', guestsCount: 2,
+            startsAt: `${day}T12:00:00Z`, endsAt: `${day}T13:00:00Z`};
+        const searchFor = (text: string) => fireEvent.change(screen.getByPlaceholderText('Search for guests...'), {target: {value: text}});
+
+        test('finds the table of a guest on the other floor, in place of the one a link pointed at', () => {
+            mocks.dual = true;
+            mocks.bookings = [booking, {...booking, id: 'linked', tableId: 'table', guestId: 'other'}];
+            renderFloor(`/operations/reservations/floor/floor?date=${day}&highlight=table`);
+            expect(mocks.highlight).toHaveBeenLastCalledWith('table', false);
+            openFilters();
+            searchFor('alex');
+            expect(mocks.found).toHaveBeenLastCalledWith(['upper']);
+            expect(mocks.highlight).toHaveBeenLastCalledWith(undefined, false);
+            expect(mocks.layout).toHaveBeenLastCalledWith(['upper']);
+
+            searchFor('nobody');
+            expect(screen.getByRole('status')).toHaveTextContent('No table found');
+            searchFor('');
+            expect(screen.getByRole('status')).toBeEmptyDOMElement();
+            expect(mocks.found).toHaveBeenLastCalledWith(undefined);
+        });
+
+        test('looks only at the guests of the shown day', () => {
+            mocks.bookings = [{...booking, tableId: 'table'}];
+            renderFloor(`/operations/reservations/floor/floor?date=${day}`);
+            openFilters();
+            searchFor('alex');
+            expect(mocks.found).toHaveBeenLastCalledWith(['table']);
+            fireEvent.click(screen.getByRole('button', {name: 'Next day'}));
+            expect(mocks.found).toHaveBeenLastCalledWith([]);
+        });
+
+        test('finds the guests of the event tonight before their table is taken', () => {
+            const party = {id: 'party', eventId: 'event', tableId: 'table', guestId: 'guest', status: 'confirmed', guestsCount: 3, date: day, time: '21:00'};
+
+            mocks.event = {id: 'event', name: 'Neon Night', status: 'confirmed', startDate: `${day}T20:30:00`, endDate: '2026-01-16T03:00:00'};
+            mocks.eventHolds = {bookings: [], planned: [party]};
+            vi.setSystemTime(Date.parse(`${day}T12:00:00Z`));
+            renderFloor();
+            openFilters();
+            searchFor('alex');
+            expect(mocks.found).toHaveBeenLastCalledWith(['table']);
+        });
     });
 
     test('navigates to the selected working date', () => {
         renderFloor('/operations/reservations/floor/floor?date=2026-01-15');
-
+        openFilters();
         fireEvent.click(screen.getByRole('button', {name: /choose date/i}));
         fireEvent.click(screen.getByRole('gridcell', {name: '16'}));
 
@@ -231,6 +288,7 @@ describe('RestaurantFloorPage', () => {
 
     test('shifts working dates and reloads the matching day of reservations', () => {
         renderFloor('/operations/reservations/floor/floor?date=2026-01-31');
+        openFilters();
         fireEvent.click(screen.getByRole('button', {name: 'Next day'}));
         expect(screen.getByTestId('location')).toHaveTextContent('?date=2026-02-01');
         expect(mocks.query).toHaveBeenLastCalledWith('org', 'venue', '2026-02-01', '2026-02-01',
@@ -462,7 +520,8 @@ describe('RestaurantFloorPage', () => {
         expect(mocks.update).toHaveBeenLastCalledWith({reservationId: 'booking', data: {tableId: 'table', status: 'confirmed'},
             assignExisting: {organizationId: 'org', venueId: 'venue', originalTableId: null}});
         expect(screen.getByTestId('location')).not.toHaveTextContent('highlight=');
-        await waitFor(() => expect(screen.getByRole('button', {name: 'Today'})).toBeEnabled());
+        openFilters();
+        expect(screen.getByRole('button', {name: 'Today'})).toBeInTheDocument();
     });
 
     test.each([['confirmed', 'reserved'], ['checked_in', 'occupied']])(
@@ -623,6 +682,7 @@ describe('RestaurantFloorPage', () => {
         renderFloor('/operations/reservations/floor/floor?date=2026-01-15&highlight=table');
         expect(mocks.canvas).toHaveBeenLastCalledWith({});
         expect(mocks.highlight).toHaveBeenLastCalledWith(undefined, false);
+        openFilters();
         fireEvent.click(screen.getByRole('button', {name: 'Next day'}));
         expect(mocks.canvas).toHaveBeenLastCalledWith({table: 'occupied'});
         fireEvent.click(screen.getByRole('button', {name: 'Previous day'}));
@@ -673,7 +733,7 @@ describe('RestaurantFloorPage', () => {
         expect(screen.queryByText('Assign Table')).not.toBeInTheDocument();
     });
 
-    test('returns to the date of the reservation from another date, without date controls', () => {
+    test('returns to the date of the reservation from another date, without date controls', async () => {
         const state = {restaurantExistingAssignment: {
             floorId: 'floor', venueId: 'venue', organizationId: 'org', reservationId: 'booking', originalTableId: null, date: '2026-01-15'}};
         mocks.bookings = [{id: 'booking', bookingType: 'service', organizationId: 'org', venueId: 'venue', tableId: null,
@@ -681,14 +741,17 @@ describe('RestaurantFloorPage', () => {
         renderFloor({pathname: '/operations/reservations/floor/floor', search: '?date=2026-01-16', state});
         expect(screen.getByTestId('location')).toHaveTextContent('?date=2026-01-16');
         expect(screen.getByTestId('location-state')).toHaveTextContent('2026-01-15');
+        expect(screen.getByText('Return to the reservation date to assign a table.')).toBeInTheDocument();
+        openFilters();
+        expect(screen.getByPlaceholderText('Search for guests...')).toBeInTheDocument();
         expect(screen.queryByRole('button', {name: 'Today'})).not.toBeInTheDocument();
         expect(screen.queryByText('Working date')).not.toBeInTheDocument();
-        expect(screen.getByText('Return to the reservation date to assign a table.')).toBeInTheDocument();
+        fireEvent.keyDown(screen.getByRole('dialog', {name: 'Floor Filters'}), {key: 'Escape'});
         fireEvent.click(screen.getByText('Select table'));
         expect(screen.queryByText('Assign Table')).not.toBeInTheDocument();
         expect(screen.queryByText('Schedule destination')).not.toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('button', {name: 'Return to reservation date'}));
+        fireEvent.click(await screen.findByRole('button', {name: 'Return to reservation date'}));
         expect(screen.getByTestId('location')).toHaveTextContent('?date=2026-01-15');
         fireEvent.click(screen.getByText('Select table'));
         expect(screen.getByText('Assign Table')).toBeInTheDocument();

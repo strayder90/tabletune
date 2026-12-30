@@ -168,9 +168,14 @@ Standard sticky header using the app-wide pattern. Always visible in all states 
 - Same as desktop minus burger icon (hidden)
 - Recenter button remains accessible
 
-**Search:** a field on the left of Floor 1 / Floor 2, by guest or table name (`findTablesBySearch`). The tables it finds get the
+**Filters:** the search and, on a map with two floors, Floor 1 / Floor 2 are behind the **Filters** button (`FloorFilters`, shared with
+the [restaurant floor](restaurant-schedule.md#filters-of-the-restaurant-floor)). Phones get the `FilterSheet` of the other pages. From `sm` up a
+popup opens under the button and leaves the map in view.
+
+**Search:** by guest or table name (`useTableSearch`, `findTablesBySearch`). The tables it finds get the
 blinking highlight and the map zooms out to show them. When the match is only on the other floor, the page switches to it.
-A full table name finds just that table; the start of one counts only when no guest matches. It stays filled in when a table is opened.
+A full table name finds just that table; the start of one counts only when no guest matches. It stays filled in when the filters close or a table is opened. Without a match
+the filters say “No table found”.
 
 **Data-testid:** removed (old `event-floor-header` Paper header replaced)
 

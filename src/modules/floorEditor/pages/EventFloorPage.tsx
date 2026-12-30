@@ -1,12 +1,10 @@
 import React, {useMemo, useCallback, useEffect, useState} from 'react';
 import {useLocation, useNavigate, useParams, useSearchParams} from 'react-router-dom';
-import {Box, Button, Stack, Typography} from '@mui/material';
+import {Box, Button, Typography} from '@mui/material';
 import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 
 import {raisedActionSx} from '@utils/mui/formButtonSx';
-import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
-import SearchInput from '@modules/app/components/SearchInput';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import {useEvent} from '@/hooks/events.hooks';
@@ -27,18 +25,18 @@ import RestaurantBookingDialog from '@modules/reservations/schedule/components/R
 import TableReservationsDialog from '@modules/reservations/schedule/components/TableReservationsDialog';
 import {buildReservationDisplayData, type ReservationDisplayData} from '@modules/reservations/types';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
+import FloorFilters from '@modules/floorEditor/components/FloorFilters';
 import FloorLoader from '@modules/floorEditor/components/FloorLoader';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import {useAutoCreateFloorMap} from '@modules/floorEditor/hooks/useAutoCreateFloorMap';
 import {useFloorMapViewport} from '@modules/floorEditor/hooks/useFloorMapViewport';
 import {useResolveFloorMapId} from '@modules/floorEditor/hooks/useResolveFloorMapId';
+import {useTableSearch} from '@modules/floorEditor/hooks/useTableSearch';
 import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout';
 import {resolveEventFloor} from '@modules/floorEditor/utils/eventZoneSnapshot';
-import {findTablesBySearch} from '@modules/floorEditor/utils/tableSearch';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
-import {tablesAtLevel} from '@/utils/floorLevels';
 import {eventBookingDefaults} from '@/utils/operations';
 import {resolveVenueTimeZone} from '@/utils/venue-time';
 
@@ -133,23 +131,11 @@ function EventFloorPage(): React.JSX.Element {
     );
 
     // ── Search ──
-    const [search, setSearch] = useState('');
-    const findTables = (query: string) => findTablesBySearch(allTables, [
-        ...reservations.filter((item) => ACTIVE_RESERVATION_STATUSES.includes(item.status)), ...dayToDayHolds,
-    ], guests, query);
-    const foundTables = findTables(search);
-
-    function handleSearch(query: string) {
-        setSearch(query);
-        const found = findTables(query);
-
-        if (!found.length) return;
-
-        if (!tablesAtLevel(found, level).length) setLevel(level === 1 ? 2 : 1);
-
-        // A match can be outside the part of the map that is zoomed in on.
-        fitToScreen();
-    }
+    const activeBookings = useMemo(
+        () => [...reservations.filter((item) => ACTIVE_RESERVATION_STATUSES.includes(item.status)), ...dayToDayHolds],
+        [reservations, dayToDayHolds]
+    );
+    const {query, search, foundTableIds} = useTableSearch({tables: allTables, bookings: activeBookings, guests, level, onLevelChange: setLevel, fitToScreen});
 
     // ── URL-derived reservation state ──
     // The route encodes the selected table + modal action, so this page becomes
@@ -445,18 +431,11 @@ function EventFloorPage(): React.JSX.Element {
                         showGrid={false}
                         previewMode
                         tableClickable
-                        selectedTableId={search.trim() ? undefined : selectedTableId}
-                        highlightedTableIds={foundTables.map((table) => table.id)}
+                        selectedTableId={foundTableIds ? undefined : selectedTableId}
+                        highlightedTableIds={foundTableIds}
                         onTableClick={handleTableClick}
                         tableStatusOverride={tableStatusOverride}
                     />
-                    {search.trim() && !foundTables.length && (
-                        <Typography role='status' variant='body2' sx={{
-                            position: 'absolute', top: 12, left: 0, right: 0, px: 2, textAlign: 'center', color: 'text.secondary', pointerEvents: 'none',
-                        }}>
-                            No table found
-                        </Typography>
-                    )}
                 </Box>
 
                 {/* Reservation form dialog — URL-driven (add | edit) */}
@@ -548,11 +527,8 @@ function EventFloorPage(): React.JSX.Element {
                     onOpenMenu={toggleDrawer}
                     dividerSpacing={2}
                     actions={showsFloor && (
-                        <Stack direction='row' sx={{alignItems: 'center', gap: 1.5, width: {xs: '100%', sm: 'auto'}}}>
-                            <SearchInput dense value={search} onChange={handleSearch} placeholder='Search for guests...'
-                                sx={{flex: {xs: 1, sm: 'none'}, minWidth: 0, width: {sm: 220}}} />
-                            {hasSecondLevel && <FloorLevelSwitch level={level} onChange={setLevel}/>}
-                        </Stack>
+                        <FloorFilters search={query} onSearch={search} nothingFound={foundTableIds?.length === 0}
+                            levels={hasSecondLevel ? {level, onChange: setLevel} : undefined} />
                     )}
                 />
 

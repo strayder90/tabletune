@@ -7,7 +7,7 @@ import HeaderBackButton from '@modules/app/components/HeaderBackButton';
 
 interface FloorPlanPageHeaderProps {
     title: string;
-    description: string;
+    description: ReactNode;
     onBack: () => void;
     onRecenter: () => void;
     onOpenMenu: () => void;

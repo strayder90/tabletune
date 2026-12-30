@@ -43,6 +43,37 @@ test('the message about a taken table is not hidden by the bar at the bottom', a
     await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
+test('a hostess looks for a guest and at another day in the filters of the floor', async ({page, restaurant}) => {
+    await restaurant.book('Ada Guest');
+    await signInMember(page, await restaurant.addMember({kind: 'hostess'}));
+    await page.goto('/operations/reservations/floor');
+    const filters = page.getByRole('dialog', {name: 'Floor Filters'});
+    const openFilters = () => page.getByRole('button', {name: 'Filters', exact: true}).click();
+    const closeFilters = async () => {
+        await filters.getByRole('button', {name: 'Close filters'}).click();
+        await expect(filters).toBeHidden();
+    };
+
+    await openFilters();
+    await filters.getByPlaceholder('Search for guests...').fill('nobody');
+    await expect(filters.getByText('No table found')).toBeVisible();
+    await filters.getByPlaceholder('Search for guests...').fill('ada');
+    await expect(filters.getByText('No table found')).toBeHidden();
+    await filters.getByRole('button', {name: 'Next day'}).click();
+    await closeFilters();
+    await expect(page.getByText(/^Showing /)).toBeVisible();
+    await openTheTable(page);
+    await page.getByRole('dialog', {name: 'New Reservation'}).getByRole('button', {name: 'Cancel'}).click();
+    await expect(page.getByRole('dialog', {name: 'New Reservation'})).toBeHidden();
+
+    await openFilters();
+    await filters.getByRole('button', {name: 'Today'}).click();
+    await closeFilters();
+    await expect(page.getByText(/^Showing /)).toBeHidden();
+    await clickTheTable(page, page.getByRole('dialog', {name: 'Table T1'}));
+    await expect(page.getByRole('dialog', {name: 'Table T1'})).toContainText('Ada Guest');
+});
+
 test('a hostess finds the table of a guest on the overview', async ({page, restaurant}) => {
     await page.setViewportSize({width: 344, height: 882});
     await restaurant.addTable('T2');

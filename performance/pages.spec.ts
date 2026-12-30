@@ -223,9 +223,12 @@ test.describe('actions', () => {
             await pause();
             await page.goto(FLOOR);
             await watch.wait([settled, {drawnTable: downstairs[0]}]);
+            await page.getByRole('button', {name: 'Filters', exact: true}).click();
             await watch.act('switch floor level', 'operation', () => page.getByRole('button', {name: 'Floor 2'}).click(), [{drawnTable: upstairs[0]}]);
             await page.getByRole('button', {name: 'Floor 1'}).click();
             await watch.wait([{drawnTable: downstairs[0]}]);
+            await page.keyboard.press('Escape');
+            await expect(dialog).toHaveCount(0);
             await watch.act('open a table', 'modal', () => press(downstairs[0]!), [{css: DIALOG, text: 'Table T1[^]*Smith'}]);
 
             await pause();
