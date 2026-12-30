@@ -1,6 +1,6 @@
 import type {Locator, Page} from '@playwright/test';
 
-import {expect, fillInGuest, floorPlan, openTheTable, signInMember, test} from './restaurant';
+import {clickTheTable, expect, fillInGuest, floorPlan, openTheTable, signInMember, test} from './restaurant';
 
 test.use({viewport: {width: 390, height: 844}, hasTouch: true, isMobile: true});
 
@@ -23,6 +23,24 @@ test('a hostess books and checks in a guest with the bar at the bottom of a phon
     await page.getByRole('dialog', {name: 'Reservation Details'}).getByRole('button', {name: 'Check', exact: true}).click();
     await page.getByRole('dialog').getByRole('button', {name: /Check/}).last().click();
     await expect.poll(async () => (await restaurant.stored('reservations')).map(({status}) => status)).toEqual(['checked_in']);
+});
+
+test('the message about a taken table is not hidden by the bar at the bottom', async ({page, restaurant}) => {
+    await restaurant.book('Ada Guest', {status: 'checked_in'});
+    await restaurant.book('Wanda Waiting', {status: 'waiting', tableId: null});
+    await signInMember(page, await restaurant.addMember({kind: 'hostess'}));
+    await page.goto('/operations/reservations?mode=restaurant');
+    await page.getByRole('button', {name: '1 Waiting'}).click();
+    await page.getByTestId('reservation-card').filter({hasText: 'Wanda Waiting'}).click();
+    await page.getByRole('dialog', {name: 'Reservation Details'}).getByRole('button', {name: 'Assign table'}).click();
+    const message = page.getByRole('alert').filter({hasText: 'Table has a different reservation assigned.'});
+
+    await clickTheTable(page, message);
+    // It slides in, and goes away by itself. Tapping again brings it back.
+    const [banner, bar] = [await message.boundingBox(), await page.locator('.MuiBottomNavigation-root').boundingBox()];
+
+    expect(banner!.y + banner!.height).toBeLessThan(bar!.y);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('a hostess finds the table of a guest on the overview', async ({page, restaurant}) => {

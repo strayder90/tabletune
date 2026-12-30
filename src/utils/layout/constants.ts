@@ -17,6 +17,9 @@ export const MOBILE_NAV_LIFT_FALLBACK: string = `${MOBILE_NAV_HEIGHT + 16}px`;
 export const MOBILE_NAV_LIFT: string =
     `max(${MOBILE_NAV_LIFT_FALLBACK}, calc(${MOBILE_NAV_HEIGHT}px + env(safe-area-inset-bottom)))`;
 
+/** Where a `Snackbar` at the bottom of the screen goes, so that the bottom nav does not cover it. */
+export const SNACKBAR_ABOVE_NAV_SX = {bottom: {xs: MOBILE_NAV_LIFT, sm: 24}};
+
 /**
  * xs content height for full-bleed floor pages, which end exactly where the
  * bottom nav starts. The breathing room in MOBILE_NAV_LIFT would show here as an

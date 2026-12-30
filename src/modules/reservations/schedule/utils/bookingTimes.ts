@@ -108,18 +108,25 @@ export function moveServiceBooking(
     };
 }
 
+/** When guests who are given a table sit down: now if they are late today. A booking of an earlier day keeps its own times. */
+export function getSeatingTime(booking: Pick<ServiceReservation, 'startsAt' | 'status'>, now: number): number {
+    const planned = Date.parse(booking.startsAt);
+    const isLate = !isGuestPresent(booking) && now > planned && now < planned + DAY_MS;
+
+    return isLate ? Math.max(planned, Math.floor(now / 60_000) * 60_000) : planned;
+}
+
 /**
  * The times of a booking that is given a table: from now on when its own time has begun, and only until the next guests need
- * the table or the venue closes. `null` when somebody has the table at that moment.
+ * the table or the venue closes. `until` is when those guests come, if that is the same day. `null` when somebody has the table
+ * at that moment.
  */
 export function fitStayAtTable(
     booking: Pick<ServiceReservation, 'startsAt' | 'endsAt' | 'status'>, taken: TimeSpan[], now: number, closes: ClosingTime | null
 ): {changes: Pick<UpdateServiceReservationInput, 'startsAt' | 'endsAt'>; until: number | null} | null {
     const planned = Date.parse(booking.startsAt);
     const plannedEnd = getServiceBookingEnd(booking);
-    // Guests who are late today sit down now. A booking of an earlier day keeps its own times.
-    const isLate = !isGuestPresent(booking) && now > planned && now < planned + DAY_MS;
-    const start = isLate ? Math.max(planned, Math.floor(now / 60_000) * 60_000) : planned;
+    const start = getSeatingTime(booking, now);
 
     if (getNextFreeTime(taken, start) !== start) return null;
 
@@ -133,7 +140,8 @@ export function fitStayAtTable(
             ...(start === planned ? {} : {startsAt: new Date(start).toISOString()}),
             ...(end === plannedEnd ? {} : {endsAt: new Date(end).toISOString()}),
         },
-        until: end === nextGuests ? end : null,
+        // Without opening hours nobody knows where the day ends, so only guests who cut the stay short count.
+        until: end === nextGuests || (closing !== Infinity && nextGuests < closing) ? nextGuests : null,
     };
 }
 

@@ -1,6 +1,6 @@
 import type {Locator, Page} from '@playwright/test';
 
-import {expect, fillInGuest, openTheTable, signIn, signInMember, test} from './restaurant';
+import {clickTheTable, expect, fillInGuest, openTheTable, signIn, signInMember, test} from './restaurant';
 
 const column = (page: Page, table: string) => page.getByRole('group', {name: `${table} schedule`});
 
@@ -30,6 +30,34 @@ test('a guest added in the scheduler waits there until somebody gives them a tab
     await page.goto('/operations/schedule');
     await expect(column(page, 'T1').getByRole('button', {name: /^Ada Guest, 3 guests/})).toBeVisible();
     await expect(page.getByRole('button', {name: 'Assign reservations'})).toHaveCount(0);
+});
+
+test('the scheduler still knows who needs a table after another booking was freed in its form', async ({page, restaurant}) => {
+    await restaurant.book('Ada Guest');
+    await restaurant.book('Wanda Waiting', {status: 'waiting', tableId: null});
+    await signIn(page, restaurant);
+    await page.goto('/operations/schedule');
+    await page.getByRole('button', {name: 'Assign reservations'}).click();
+    await page.getByRole('dialog', {name: 'Assign reservations'}).getByRole('button', {name: /^Wanda Waiting - /}).click();
+    await page.getByRole('dialog', {name: 'Reservation Details'}).getByRole('button', {name: 'Assign table'}).click();
+    await openTheTable(page);
+    await page.getByRole('dialog', {name: 'Table T1'}).getByRole('button', {name: 'Edit'}).click();
+    const form = page.getByRole('dialog', {name: 'Edit Reservation'});
+
+    await form.getByRole('combobox', {name: 'Status'}).click();
+    await page.getByRole('option', {name: 'Free'}).click();
+    await form.getByRole('button', {name: 'Save'}).click();
+    await expect(page.getByText('Reservation updated.')).toBeVisible();
+    await expect(form).toBeHidden();
+
+    const question = page.getByRole('dialog', {name: 'Assign Table'});
+
+    await clickTheTable(page, question);
+    await expect(question).toContainText('Wanda Waiting');
+    await question.getByRole('button', {name: 'Assign'}).click();
+    await expect(page.getByText('Table assigned.')).toBeVisible();
+    await page.getByRole('button', {name: 'Back', exact: true}).click();
+    await expect(column(page, 'T1').getByRole('button', {name: /^Wanda Waiting/})).toBeVisible();
 });
 
 test('every day of the scheduler shows its own bookings and totals', async ({page, restaurant}) => {

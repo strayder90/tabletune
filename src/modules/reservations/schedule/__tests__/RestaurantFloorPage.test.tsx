@@ -5,6 +5,7 @@ import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 
 import RestaurantFloorPage from '@modules/reservations/schedule/pages/RestaurantFloorPage';
+import {PermissionAction} from '@/utils/permission';
 
 const mocks = vi.hoisted(() => ({
     dual: false,
@@ -465,7 +466,7 @@ describe('RestaurantFloorPage', () => {
     });
 
     test.each([['confirmed', 'reserved'], ['checked_in', 'occupied']])(
-        'blocks an existing assignment to a table that is %s at that time, and shortens it before the next guests', (status, tableStatus) => {
+        'offers a table that is %s later, and says how long the guests can stay', (status, tableStatus) => {
         mocks.bookings = [{id: 'booking', bookingType: 'service', organizationId: 'org', venueId: 'venue', tableId: null,
             serviceDate: '2026-01-15', status: 'waiting', guestsCount: 2, startsAt: '2026-01-15T12:00:00Z', endsAt: '2026-01-15T13:00:00Z'},
         {id: 'later', bookingType: 'service', tableId: 'table', serviceDate: '2026-01-15', status,
@@ -480,20 +481,108 @@ describe('RestaurantFloorPage', () => {
         expect(mocks.canvas).toHaveBeenLastCalledWith({table: tableStatus, other: 'reserved'});
         fireEvent.click(screen.getByText('Select table'));
         expect(screen.getByText('Assign Table')).toBeInTheDocument();
+        expect(screen.getByText('The table is booked again, so they can stay until 15:00.')).toBeInTheDocument();
         unmount();
 
         mocks.bookings = mocks.bookings.map((item) => item.id === 'later' ? {...item, startsAt: '2026-01-15T12:30:00Z'} : item);
-        const shortened = renderFloor(entry);
-        fireEvent.click(screen.getByText('Select table'));
-        expect(screen.getByText('The table is booked again, so they can stay until 12:30.')).toBeInTheDocument();
-        shortened.unmount();
-
-        mocks.bookings = mocks.bookings.map((item) => item.id === 'later' ? {...item, startsAt: '2026-01-15T11:30:00Z'} : item);
         renderFloor(entry);
         fireEvent.click(screen.getByText('Select table'));
-        expect(screen.getByText('Table has a different reservation assigned.')).toBeInTheDocument();
-        expect(screen.queryByText('Assign Table')).not.toBeInTheDocument();
-        expect(mocks.update).not.toHaveBeenCalled();
+        expect(screen.getByText('The table is booked again, so they can stay until 12:30.')).toBeInTheDocument();
+    });
+
+    describe('while guests from the scheduler wait for a table that others have at that time', () => {
+        const day = '2026-01-15';
+        const service = (id: string, extra = {}) => ({id, bookingType: 'service', organizationId: 'org', venueId: 'venue', tableId: 'table', guestId: 'guest',
+            serviceDate: day, status: 'confirmed', guestsCount: 2, startsAt: `${day}T11:30:00Z`, endsAt: `${day}T13:30:00Z`, ...extra});
+        const waiting = service('booking', {tableId: null, guestId: 'other', status: 'waiting', startsAt: `${day}T12:00:00Z`, endsAt: `${day}T13:00:00Z`});
+        const instruction = 'Please assign the selected reservation to a free table';
+        const taken = 'Table has a different reservation assigned.';
+        const openAssignment = (date = day) => renderFloor({pathname: '/operations/reservations/floor/floor', search: `?date=${date}`, state: {
+            restaurantExistingAssignment: {floorId: 'floor', venueId: 'venue', organizationId: 'org', reservationId: 'booking', originalTableId: null, date},
+        }});
+        const selectTable = () => fireEvent.click(screen.getByText('Select table'));
+
+        test.each([
+            ['Free', [], 'Free'],
+            ['Edit', ['Edit'], 'Save as Free'],
+        ])('shows who booked it, and still knows the waiting guests once it is freed with %s', async (_, steps, finish) => {
+            mocks.bookings = [waiting, service('reserved')];
+            openAssignment();
+            selectTable();
+            expect(screen.getByText('Table Table 1')).toBeInTheDocument();
+            expect(screen.getByText('Alex Smith')).toBeInTheDocument();
+            expect(screen.getByText('This table is taken at 12:00. Choose another table or free this one.')).toBeInTheDocument();
+            expect(screen.queryByText(taken)).not.toBeInTheDocument();
+
+            steps.forEach((name) => fireEvent.click(screen.getByRole('button', {name})));
+            mocks.bookings = [waiting];
+            fireEvent.click(screen.getByRole('button', {name: finish}));
+            await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/\/floor\/floor\?date=2026-01-15$/));
+            expect(screen.getByText(instruction)).toBeInTheDocument();
+            await waitFor(() => expect(screen.queryByText('Table Table 1')).not.toBeInTheDocument());
+            selectTable();
+            expect(screen.getByText('Assign Table')).toBeInTheDocument();
+        });
+
+        test('keeps them when a colleague frees the table while its booking is being edited', async () => {
+            mocks.bookings = [waiting, service('reserved')];
+            openAssignment();
+            selectTable();
+            mocks.bookings = [waiting];
+            fireEvent.click(screen.getByRole('button', {name: 'Edit'}));
+
+            expect(await screen.findByText(/This table or reservation is unavailable/)).toBeInTheDocument();
+            expect(screen.getByText(instruction)).toBeInTheDocument();
+        });
+
+        test('leaves guests who sit there alone', () => {
+            mocks.bookings = [waiting, service('seated', {status: 'checked_in'})];
+            openAssignment();
+            selectTable();
+            expect(screen.getByText(taken)).toBeInTheDocument();
+            expect(screen.queryByText('Table Table 1')).not.toBeInTheDocument();
+        });
+
+        test('shows the guests of the event tonight, although the table still looks free', () => {
+            mocks.event = {id: 'event', name: 'Neon Night', status: 'confirmed', startDate: `${day}T20:30:00`, endDate: '2026-01-16T03:00:00'};
+            mocks.eventHolds = {bookings: [], planned: [{id: 'party', eventId: 'event', tableId: 'table', guestId: 'guest', status: 'confirmed', guestsCount: 3,
+                date: day, time: '21:00'}]};
+            mocks.bookings = [{...waiting, startsAt: `${day}T21:30:00Z`, endsAt: `${day}T22:30:00Z`}];
+            vi.setSystemTime(Date.parse(`${day}T12:00:00Z`));
+            openAssignment();
+            expect(mocks.canvas).toHaveBeenLastCalledWith({});
+            selectTable();
+            expect(screen.getByText('Neon Night')).toBeInTheDocument();
+            expect(screen.getByText(/This table is taken at 21:30/)).toBeInTheDocument();
+        });
+
+        test('only says that the table is taken when its guests belong to another day', () => {
+            mocks.bookings = [{...waiting, startsAt: `${day}T00:30:00Z`, endsAt: `${day}T01:30:00Z`},
+                service('evening before', {serviceDate: '2026-01-14', startsAt: '2026-01-14T23:00:00Z', endsAt: `${day}T01:00:00Z`})];
+            openAssignment();
+            selectTable();
+            expect(screen.getByText(taken)).toBeInTheDocument();
+            expect(screen.queryByText('Table Table 1')).not.toBeInTheDocument();
+        });
+
+        test.each([
+            ['the table is too small for them', 6, true],
+            ['the user may only assign tables', 2, false],
+        ])('does not suggest to free it when %s', (_, guestsCount, mayUpdate) => {
+            mocks.can.mockImplementation((resource: string, action: number) => mayUpdate || (resource === 'schedule' && action === PermissionAction.CREATE));
+            mocks.bookings = [{...waiting, guestsCount}, service('reserved')];
+            openAssignment();
+            selectTable();
+            expect(screen.getByText('This table is taken at 12:00. Choose another table.')).toBeInTheDocument();
+        });
+
+        test('books the table once more by the times of that day alone', () => {
+            mocks.bookings = [waiting, service('reserved'), service('evening before', {serviceDate: '2026-01-14', startsAt: '2026-01-14T18:00:00Z', endsAt: '2026-01-14T20:00:00Z'})];
+            openAssignment();
+            selectTable();
+            fireEvent.click(screen.getByRole('button', {name: 'Add reservation'}));
+            expect(mocks.form).toHaveBeenLastCalledWith([{start: Date.parse(`${day}T11:30:00Z`), end: Date.parse(`${day}T13:30:00Z`)}]);
+        });
     });
 
     test('highlights only the requested table while preserving its reservation status in view mode', () => {
@@ -569,26 +658,6 @@ describe('RestaurantFloorPage', () => {
         expect(screen.getByTestId('location')).toHaveTextContent('/operations/reservations/floor/floor?date=2026-01-15');
         expect(screen.getByTestId('location')).not.toHaveTextContent('highlight=');
         expect(mocks.highlight).toHaveBeenLastCalledWith(undefined, false);
-    });
-
-    test('does not confirm an existing assignment without update access or for a conflicting table', () => {
-        mocks.bookings = [{id: 'booking', bookingType: 'service', organizationId: 'org', venueId: 'venue', tableId: null,
-            serviceDate: '2026-01-15', status: 'waiting', guestsCount: 2,
-            startsAt: '2026-01-15T12:00:00Z', endsAt: '2026-01-15T13:00:00Z'},
-        {id: 'other', bookingType: 'service', tableId: 'table', serviceDate: '2026-01-15', status: 'confirmed',
-            startsAt: '2026-01-15T11:30:00Z', endsAt: '2026-01-15T13:30:00Z'}];
-        const state = {restaurantExistingAssignment: {floorId: 'floor', venueId: 'venue', organizationId: 'org',
-            reservationId: 'booking', originalTableId: null, date: '2026-01-15'}};
-        const view = renderFloor({pathname: '/operations/reservations/floor/floor', search: '?date=2026-01-15', state});
-        fireEvent.click(screen.getByText('Select table'));
-        expect(screen.getByText('Table has a different reservation assigned.')).toBeInTheDocument();
-        view.unmount();
-        mocks.can.mockReturnValue(false);
-        renderFloor({pathname: '/operations/reservations/floor/floor', search: '?date=2026-01-15', state});
-        fireEvent.click(screen.getByText('Select table'));
-        expect(screen.getByText('You do not have permission to assign this reservation.')).toBeInTheDocument();
-        expect(screen.queryByText('Assign Table')).not.toBeInTheDocument();
-        expect(mocks.update).not.toHaveBeenCalled();
     });
 
     test('does not assign a reservation to the table it already has', () => {

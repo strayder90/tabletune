@@ -23,6 +23,16 @@ describe('guests who are seated late', () => {
     });
 });
 
+test.each([
+    ['names the next guests of the day, although the stay ends before they come', '2026-06-10T22:00:00.000Z', true],
+    ['says nothing about the guests of the next day', '2026-06-11T12:00:00.000Z', false],
+])('a table for guests who are on time %s', (_, startsAt, isNamed) => {
+    const next = {start: Date.parse(startsAt), end: Date.parse(startsAt) + 3_600_000};
+
+    expect(fitStayAtTable(booking, [next], Date.parse(at('18:00')), getClosingTime(venue, '2026-06-10')))
+        .toEqual({changes: {}, until: isNamed ? next.start : null});
+});
+
 describe('a booking that is moved to another time', () => {
     test('keeps its length up to closing time', () => {
         expect(moveServiceBooking(booking, '2026-06-10', '20:00', venue)).toMatchObject({startsAt: at('20:00'), endsAt: at('22:00')});

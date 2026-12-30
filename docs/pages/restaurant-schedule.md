@@ -257,9 +257,17 @@ The scroll region hides browser scrollbars and is focusable with a visible keybo
 ## Assignment rules on the floor
 
 During assignment, the floor displays the normal service-date statuses and checks date conflicts separately.
-Existing-reservation assignment accepts every table that is free when the guests need it. Otherwise
-`FloorPlanNotice` shows “Table has a different reservation assigned.” When other guests need the table before the stay would end, the
-question names the time until which it is free, and Ends moves there. Guests who are late today get the table from now on (`fitStayAtTable`). Draft assignment
+Existing-reservation assignment accepts every table that is free when the guests need it, also one that is reserved for another time:
+the question then names the time at which the next guests of that day come, and Ends moves there when the stay would last longer.
+Guests who are late today get the table from now on (`fitStayAtTable`). A table that is taken at that time:
+
+- **Only booked** (the event of tonight included): opens `TableReservationsDialog` with its bookings and a warning with the time. A
+  booking can be freed, edited or checked in there. Closing it in any way returns to the assignment, whether it came from the
+  reservations list or the scheduler; it goes back in the browser history, so that Back never leads to an assignment that is done.
+- **Occupied**, or taken by a booking of another day: `FloorPlanNotice` shows “Table has a different reservation assigned.” On
+  phones it stands above the bottom nav (`SNACKBAR_ABOVE_NAV_SX`).
+
+The event floor has its own page and shows the notice for reserved tables too. Draft assignment
 continues checking the work date and excludes the current reservation. Event assignment distinguishes its
 own table from another booking.
 Assignment mode shows a dismissible `PageInfoBanner` beneath the floor header until assignment completes. It has no

@@ -58,8 +58,8 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
 - The schedule editor's Table action is available when editing an existing reservation and opens the restaurant floor
   for the draft's working date. The new reservation form hides this action.
   Select a table to return to the draft, or use Back to return unchanged. The floor displays the day's table statuses
-  and checks the draft's work date and capacity. Selecting a conflicting reserved or occupied table shows the
-  floor notice “Table has a different reservation assigned.” Create or Save commits the booking and table together,
+  and checks the draft's work date and capacity. Selecting a table that is taken at that time follows the
+  [assignment rules on the floor](restaurant-schedule.md#assignment-rules-on-the-floor). Create or Save commits the booking and table together,
   with conflict checks. The reservation's own table is not treated as a conflict.
 - The **Assign reservations** button opens a searchable list of unassigned and other-floor restaurant reservations for the selected day.
   Each option shows the guest name, time and guest count separated by hyphens.
@@ -68,8 +68,9 @@ views. Reservation documents are also the source for [Analytics & Reports](analy
   The list includes entries regardless of the status filter or guest search. Select an entry to open its details. Operators with update access
   can use the table action to open the restaurant floor, choose a table and confirm with Assign. After success the
   floor stays open with a success banner and the reserved border. Cancel keeps the floor open, and errors leave the booking unchanged.
-  A table that is taken at the time of the reservation shows the notice “Table has a different reservation assigned.” When it is
-  needed again before the stay would end, the confirmation names that time and the reservation ends there.
+  A table that is reserved at the time of the reservation opens with its bookings, where one can be freed. An occupied one shows
+  the notice “Table has a different reservation assigned.” When a free table is booked again later that day, the confirmation
+  names that time, and the reservation ends there if it would last longer.
   The assignment floor displays “Please assign the selected reservation to a free table” until assignment succeeds
   or the instruction is dismissed. Starts and Ends close after selecting an hour or minute on desktop. Reopen to
   change the other part. On mobile, select the hour and then the minutes on the clock.

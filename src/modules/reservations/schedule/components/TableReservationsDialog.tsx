@@ -1,6 +1,7 @@
 import {Button, Typography} from '@mui/material';
 
 import {useGuestProfiles} from '@/hooks/guests.hooks';
+import AppBanner from '@modules/app/components/AppBanner';
 import DetailsDialog from '@modules/app/components/DetailsDialog';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
 import TableReservationCard from '@modules/reservations/schedule/components/TableReservationCard';
@@ -18,6 +19,8 @@ interface TableReservationsDialogProps {
     timeZone: string;
     canUpdate: boolean;
     pending: boolean;
+    /** Why the table opened although it was picked for other guests. */
+    warning?: string;
     error: string;
     errorRevision: number;
     onErrorClose: () => void;
@@ -31,7 +34,7 @@ interface TableReservationsDialogProps {
 
 /** Everything booked at one table, in the order the guests come. */
 function TableReservationsDialog({
-    tableLabel, bookings, bookedFor, guests, timeZone, canUpdate, pending, error, errorRevision, onErrorClose, onEdit, onCheckIn, onFree,
+    tableLabel, bookings, bookedFor, guests, timeZone, canUpdate, pending, warning, error, errorRevision, onErrorClose, onEdit, onCheckIn, onFree,
     onAdd, onClose,
 }: TableReservationsDialogProps) {
     const {data: profiles} = useGuestProfiles(bookings[0]?.organizationId, bookings);
@@ -50,6 +53,7 @@ function TableReservationsDialog({
             )}
         >
             {error && <ErrorBanner message={error} onClose={onErrorClose} resetKey={errorRevision} />}
+            {warning && <AppBanner severity='warning'>{warning}</AppBanner>}
             {!bookings.length && <Typography variant='body2' color='text.secondary'>No active reservations for this service date.</Typography>}
             {bookings.map((booking) => (
                 <TableReservationCard key={booking.id} booking={booking} guest={guests.find(({id}) => id === booking.guestId)}

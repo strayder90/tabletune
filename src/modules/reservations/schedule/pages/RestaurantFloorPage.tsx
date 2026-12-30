@@ -29,6 +29,7 @@ import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import SuccessBanner from '@modules/app/components/SuccessBanner';
 import ErrorBanner, {TABLE_CONFLICT_MESSAGE} from '@modules/app/components/ErrorBanner';
 import PageInfoBanner from '@modules/app/components/PageInfoBanner';
+import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import FloorPlanPageShell from '@modules/floorEditor/components/FloorPlanPageShell';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import FloorPlanNotice from '@modules/floorEditor/components/FloorPlanNotice';
@@ -47,7 +48,7 @@ import TableReservationsDialog from '@modules/reservations/schedule/components/T
 import type {RestaurantExistingAssignment} from '@modules/reservations/schedule/types';
 import AssignTableConfirmation from '@modules/reservations/components/AssignTableConfirmation';
 import CheckInReservationConfirmation from '@modules/reservations/components/CheckInReservationConfirmation';
-import {fitStayAtTable, getClosingTime} from '@modules/reservations/schedule/utils/bookingTimes';
+import {fitStayAtTable, getClosingTime, getSeatingTime} from '@modules/reservations/schedule/utils/bookingTimes';
 import {shiftScheduleDate} from '@modules/reservations/schedule/utils/scheduleLayout';
 
 /** Messages sit close to the header and keep clear of the map below. */
@@ -60,6 +61,8 @@ function RestaurantFloorPage() {
     const routeState = location.state as {restaurantExistingAssignment?: RestaurantExistingAssignment;
         fromRestaurantSchedule?: boolean; fromRestaurantList?: boolean; restaurantCheckInReservationId?: string} | null;
     const existing = routeState?.restaurantExistingAssignment;
+    // Where the floor was opened from, and the guests who still need a table, stay known while a table is open.
+    const keptState = existing || routeState?.fromRestaurantList || routeState?.fromRestaurantSchedule ? routeState : null;
     const action = location.pathname.split('/').at(-1);
     const active = useActiveVenue();
     const venue = useVenue(active.id);
@@ -112,6 +115,7 @@ function RestaurantFloorPage() {
     const search = `?date=${encodeURIComponent(date)}${floor.data?.secondLevel ? `&level=${level}` : ''}`;
     const viewSearch = requestedHighlight ? `${search}&highlight=${encodeURIComponent(requestedHighlight)}` : search;
     const floorPath = `/operations/reservations/floor/${floor.data?.id ?? floorId ?? ''}`;
+    const returnToAssignment = useCloseRouteDialog(`${floorPath}${viewSearch}`, true, keptState);
     const assignmentMode = Boolean(existing && existing.floorId === floorId && existing.venueId === active.id &&
         existing.organizationId === active.organizationId);
     const assignmentPromptId = assignmentMode ? existing?.reservationId : undefined;
@@ -139,8 +143,9 @@ function RestaurantFloorPage() {
     const keptNow = useServiceHolds(knownBookings);
     const heldBookings = useMemo(() => date === today ? [...keptNow, ...eventBookings] : knownBookings.filter((item) => item.serviceDate === date),
         [keptNow, eventBookings, knownBookings, date, today]);
+    const dayBookings = date === today ? keptNow : heldBookings;
     /** When a table is taken on the shown day, whichever side booked it. */
-    const takenTimes = (id: string) => getTakenTimes([...(assignmentMode ? bookings.data ?? [] : date === today ? keptNow : heldBookings), ...eventPlan]
+    const takenTimes = (id: string, booked: ScheduleReservation[] = dayBookings) => getTakenTimes([...booked, ...eventPlan]
         .filter((item) => item.tableId === id && item.id !== existingBooking?.id), hours, now, tableEvent);
     const roomWidth = currentFloor?.canvasWidth ?? ROOM_WIDTH;
     const roomHeight = currentFloor?.canvasHeight ?? ROOM_HEIGHT;
@@ -149,9 +154,11 @@ function RestaurantFloorPage() {
     const highlightedTableId = requestedHighlight && (statusMap[requestedHighlight] === 'reserved' || statusMap[requestedHighlight] === 'occupied')
         ? requestedHighlight : undefined;
     // The list of a table names the event guests of that evening all day, so nobody gives their time away.
-    const eveningBookings = tableId && tableEvent && getEventNight(tableEvent, hours) === date ? eventPlan : [];
-    const tableBookings = action !== 'details' ? [] : [...(date === today ? keptNow : heldBookings), ...eveningBookings]
-        .filter((item) => item.tableId === tableId && ACTIVE_RESERVATION_STATUSES.includes(item.status))
+    const getEveningBookings = () => tableEvent && getEventNight(tableEvent, hours) === date ? eventPlan : [];
+    const eveningBookings = tableId ? getEveningBookings() : [];
+    const getTableBookings = (id: string) => [...dayBookings, ...getEveningBookings()]
+        .filter((item) => item.tableId === id && ACTIVE_RESERVATION_STATUSES.includes(item.status));
+    const tableBookings = action !== 'details' || !tableId ? [] : getTableBookings(tableId)
         .sort((a, b) => getBookingArrival(a, hours, tableEvent) - getBookingArrival(b, hours, tableEvent));
     const {canCreate, canUpdate, canDelete, canAssign} = useReservationAccess();
     const canOpenSchedule = can('schedule', PermissionAction.READ);
@@ -176,33 +183,40 @@ function RestaurantFloorPage() {
 
         if (!selectedTable || (action === 'add' && !canCreate) || (action === 'edit' && (!canUpdate || !editing))) {
             setError('This table or reservation is unavailable, or you do not have permission to change it.');
-            navigate(`${floorPath}${search}`, {replace: true});
+            navigate(`${floorPath}${search}`, {replace: true, state: keptState});
         }
-    }, [loading, failed, floor.data, validFloor, tableId, selectedTable, action, canCreate, canUpdate, editing, navigate, floorPath, search]);
+    }, [loading, failed, floor.data, validFloor, tableId, selectedTable, action, canCreate, canUpdate, editing, navigate, floorPath, search, keptState]);
 
     const assignedUntil = selectedAssignTable && existingBooking?.bookingType === 'service'
         ? fitStay(existingBooking, selectedAssignTable.id)?.until : null;
+    const conflict = action === 'details' && selectedTable && existingBooking?.bookingType === 'service' && !fitStay(existingBooking, selectedTable.id)
+        ? `This table is taken at ${formatVenueTime(getSeatingTime(existingBooking, now), {timeZone})}. Choose another table${
+            canUpdate && selectedTable.capacity >= existingBooking.guestsCount ? ' or free this one' : ''}.` : undefined;
 
+    /** Looks at the days around too: a stay can pass midnight. */
     function fitStay(booking: ServiceReservation, atTable: string) {
-        return fitStayAtTable(booking, takenTimes(atTable), now, getClosingTime({...venue.data, timeZone}, booking.serviceDate));
+        return fitStayAtTable(booking, takenTimes(atTable, bookings.data), now, getClosingTime({...venue.data, timeZone}, booking.serviceDate));
     }
 
     function closeTable() {
         setError('');
-        navigate(`${floorPath}${viewSearch}`, {replace: true, state: routeState?.fromRestaurantList || routeState?.fromRestaurantSchedule ? routeState : null});
+
+        // Goes back instead of adding a page, or Back would lead to this assignment again once it is done.
+        if (existing) returnToAssignment();
+        else navigate(`${floorPath}${viewSearch}`, {replace: true, state: keptState});
     }
 
     function finishBooking(status: ReservationStatus) {
         setNotice(reservationId ? 'Reservation updated.' : 'Reservation created.');
 
-        if (status !== 'completed') {
+        if (existing || status !== 'completed') {
             closeTable();
 
             return;
         }
 
         setError('');
-        navigate(`${floorPath}${search}`, {replace: true, state: routeState?.fromRestaurantSchedule ? {fromRestaurantSchedule: true} : null});
+        navigate(`${floorPath}${search}`, {replace: true, state: keptState});
     }
 
     function editBooking(id: string) {
@@ -218,7 +232,7 @@ function RestaurantFloorPage() {
 
     function openTable(id: string, suffix: string) {
         setError('');
-        navigate(`${floorPath}/tables/${id}/${suffix}${viewSearch}`, {state: routeState?.fromRestaurantList || routeState?.fromRestaurantSchedule ? routeState : null});
+        navigate(`${floorPath}/tables/${id}/${suffix}${viewSearch}`, {state: keptState});
     }
 
     function returnToSchedule() {
@@ -303,6 +317,14 @@ function RestaurantFloorPage() {
             }
 
             if (!fitStay(existingBooking, id)) {
+                // Guests who sit there stay. Who only booked the table can still be moved.
+                if (statusMap[id] !== 'occupied' && getTableBookings(id).length) {
+                    setTableNotice(null);
+                    openTable(id, 'details');
+
+                    return;
+                }
+
                 setError('');
                 setTableNotice('Table has a different reservation assigned.');
 
@@ -442,7 +464,7 @@ function RestaurantFloorPage() {
             {action === 'details' && !loading && !failed && selectedTable && validFloor && !editedEventBooking && (
                 <TableReservationsDialog tableLabel={selectedTable.label} bookings={tableBookings} guests={guests.data ?? []}
                     bookedFor={(booking) => booking.bookingType === 'service' ? undefined : tableEvent?.name}
-                    timeZone={timeZone} canUpdate={canUpdate} pending={update.isPending || free.isPending}
+                    timeZone={timeZone} canUpdate={canUpdate} pending={update.isPending || free.isPending} warning={conflict}
                     error={error} errorRevision={errorRevision} onErrorClose={() => setError('')}
                     onEdit={editBooking} onCheckIn={(id) => { void checkIn(id); }} onFree={(booking) => { void freeBooking(booking); }}
                     onAdd={canCreate && !isGoneForToday ? () => openTable(selectedTable.id, 'add') : undefined} onClose={closeTable} />
