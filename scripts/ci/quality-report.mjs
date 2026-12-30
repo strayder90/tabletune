@@ -59,7 +59,9 @@ function describeDuplication() {
     return ['### Duplication', '', `${formatPercent(stats.duplication_percentage)} of the code is duplicated (${stats.duplicated_lines} lines).`, ''];
 }
 
-const report = ['## Quality report', '', ...describeChecks(JSON.parse(process.env.CHECKS || '{}'))];
+const checks = JSON.parse(process.env.CHECKS || '{}');
+// The build job measures it and passes the finished table on.
+const report = ['## Quality report', '', ...describeChecks(checks), ...(checks.build?.outputs?.size ? [checks.build.outputs.size] : [])];
 let passed = true;
 
 if (existsSync('coverage/coverage-final.json')) {

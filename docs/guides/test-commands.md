@@ -26,6 +26,7 @@ All commands are defined in the root `package.json`. Vitest drives unit and comp
 | `check:changes` | `node scripts/ai/check-changes.mjs` | Everything that is quick, for what changed since the last commit. Needs the app container. See [AI harness](ai-harness.md) |
 | `check:ai-setup` | `node scripts/ai/check-setup.mjs` | Skills that cannot be loaded, and instructions that name a missing file. `-- --fix` repairs the links |
 | `quality:dead-code:ci` | `fallow dead-code --baseline scripts/ci/dead-code-baseline.json --fail-on-issues` | Fail on unused code outside the committed list |
+| `check:download` | `node scripts/ci/download-size.mjs` | Whether customers download clearly more than agreed. Needs `npm run build -- --manifest` first. See [Budgets](../performance/budgets.md#on-every-pull-request) |
 | `quality:dupes` | `fallow dupes` | Report code duplication across the project |
 | `quality:dupes:ci` | `fallow dupes --baseline fallow-baselines/dupes.json --fail-on-issues` | Fail on clone groups outside the committed baseline |
 

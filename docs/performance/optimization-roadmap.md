@@ -25,7 +25,7 @@ Phase 2. Solved since then: 1, 2, 4, 6 and 9. Better, but not under the limit: 3
 
 Seen on the way, about use and not speed, for the owner to decide:
 
-- The list of reservations is not in order of time. It follows the internal ids, so a new booking can appear on any page of the list.
+- Repaired on 30 December 2026: the list of reservations followed the internal ids. Now the earliest guests come first.
 - Repaired in Phase 3: whoever edited a booking on page 2 of the list was back on page 1 after saving.
 
 ## Phase 2
@@ -69,15 +69,14 @@ and what still misses its limit is listed.
 ### Next, if wanted
 
 1. The [test in the cloud](cloud-load-test.md), the only way to know about 10,000 people. About 6 to 15 dollars for one run, proposed budget 50.
-2. Find out why [saving in XL](phase-7-results.md#saving-in-a-restaurant-of-size-xl-became-slower-in-phase-5) became 0.1 s slower in Phase 5.
-3. Look at a year of reports with real Firestore, then decide about saved totals.
+2. Look at a year of reports with real Firestore, then decide about saved totals.
 
-## A check on every pull request: a proposal
+## Checks
 
-Not applied, because the CI files are protected.
+The first one runs since 30 December 2026. The weekly one is a proposal.
 
 | When | What | Blocks a merge? |
 |---|---|---|
-| Every pull request | `npm run perf:bundle`, about 2 minutes | Only when the download grows. The limit itself is missed today |
+| Every pull request | `npm run check:download` after the build: seconds. See [Budgets](budgets.md#on-every-pull-request) | When the download clearly grows. The limit itself is missed today |
 | Once a week, or by hand | `npm run perf:verify`, with the report as an attachment | No. Computers in the cloud are too uneven for milliseconds |
 | Before the end of a phase | `npm run perf:baseline` on the same computer as before | The owner decides with the report |

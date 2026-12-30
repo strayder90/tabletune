@@ -23,7 +23,7 @@ Vite configuration adds manual chunks for `vendor`, `mui`, `firebase`, and `redu
 
 - `scripts/generate-build-info.mjs` emits version, commit, branch and build date, and runs before both `build` and `start`.
 - `vite.config.ts` sets `maximumFileSizeToCacheInBytes` to 4 MiB for Workbox caching.
-- `firebase.json` declares hosting targets `production` and `staging`, both with `public: 'dist'` and rewrite `**` to `/index.html`.
+- `firebase.json` declares hosting targets `production` and `staging`, both with `public: 'dist'` and a rewrite of everything but `/assets` to `/index.html`.
 - `.firebaserc` maps `production` to the live project and `staging` to the staging project.
 - The Settings page shows `VITE_APP_VERSION`. Local builds have none and show nothing; their build info falls back to the `package.json` version.
 - `npm run preview` serves the built bundle locally with `vite preview`.

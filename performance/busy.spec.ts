@@ -30,6 +30,8 @@ for (const {label, daily, perSecond, device} of cases) {
         await submitLogin(page, r.email, r.password);
         await venueChoice(page, isPhone).click();
         await arriveAtWork(page);
+        // Left while it still reads, the dashboard goes on reading in the emulator, which slows down every later change.
+        await watch.wait([settled, {css: '[aria-label^="Floor preview"]'}]);
         await page.goto(LIST);
         await watch.wait([settled, {css: item, text: 'Smith\\d'}]);
         const stop = changeSteadily(r, daily, perSecond);

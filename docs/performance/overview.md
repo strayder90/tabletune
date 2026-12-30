@@ -76,5 +76,5 @@ are compared with, and `performance/baseline.md`, the whole report. Do that only
 | `busy.spec.ts` | A screen on which a team of 80 keeps changing things |
 | `platform.spec.ts` | One organization among 2,000 complete ones |
 | `queries.load.ts`, `contention.load.ts`, `team.load.ts`, `clients.ts` | Database without a browser |
-| `bundle.ts`, `report.ts`, `record.ts`, `repeat.ts` | Download size, reports, doing parts of a run again |
+| `bundle.ts`, `download.ts`, `report.ts`, `record.ts`, `repeat.ts` | Download size, reports, doing parts of a run again |
 | `vite.config.ts` | The isolated build, with counters for reads, listeners and drawing |

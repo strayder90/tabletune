@@ -556,6 +556,8 @@ and the page returns to the status-filtered list.
   across a page boundary, with no empty-slice flash and no effect-based page reset.
 - Both viewports paginate at 10 items: the mobile `ReservationCard` stack and the desktop `ReservationTable` render only
   the slice `(safePage - 1) * 10` → `safePage * 10`. Status `StatCards` remain filters and are not paginated.
+- Order: the guests who arrive first come first, and among those of the same time whoever booked first (`sortByArrival` in
+  `utils/operations.ts`). Guests of an event who come after midnight stand behind those of the evening. This holds for every status card and for the search.
 - The shared `ListPagination` sits inside the existing `PageScrollArea`, after the mobile/desktop branch: "Showing 1–10 of 23
   reservations" from 600px, and the page buttons (`aria-label='Reservation pagination'`, 44px on phones, 36px above) only when
   there is more than one page.

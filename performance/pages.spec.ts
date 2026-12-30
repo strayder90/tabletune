@@ -41,11 +41,12 @@ const repeat = async (times: number, action: (round: number) => Promise<void>) =
 };
 
 /**
- * The list of the day is not in order of time, so a new booking can be on any of its pages. In a large restaurant the
+ * The list of the day is in order of time, so a new booking can be on any of its pages. In a large restaurant the
  * names of the guests come in later than their bookings, so one look at every page is not enough.
  */
 async function turnToPageOf(name: string): Promise<void> {
-    const found = page.locator(ITEM).filter({hasText: name});
+    // The whole name, or Smith190 would do for Smith19.
+    const found = page.locator(ITEM).filter({has: page.getByText(new RegExp(name + '$'))});
     const next = page.getByRole('button', {name: 'Go to next page'});
 
     await watch.wait([settled, {css: ITEM, text: 'Waiting'}, {css: ITEM, text: 'Pending', gone: true}]);
@@ -79,6 +80,8 @@ test.beforeAll(async ({browser}) => {
     watch.isWarmingUp = false;
     await venueChoice(page, isPhone).click();
     await arriveAtWork(page);
+    // Left while it still reads, the dashboard goes on reading in the emulator, and every later write waits for that.
+    await watch.wait(overview());
 });
 
 test('login', async ({browser}) => {
@@ -229,7 +232,8 @@ test.describe('actions', () => {
             await page.goto(LIST);
             await watch.wait([settled, guest]);
             await page.getByRole('button', {name: / Waiting$/}).click();
-            await page.locator(ITEM).filter({hasText: 'Smith19'}).first().click();
+            await turnToPageOf('Smith19');
+            await page.locator(ITEM).filter({has: page.getByText(/Smith19$/)}).first().click();
             await dialog.getByRole('button', {name: 'Assign table'}).click();
             await watch.wait([settled, {drawnTable: r.freeTable}, {css: DIALOG, gone: true}]);
             await press(r.freeTable);

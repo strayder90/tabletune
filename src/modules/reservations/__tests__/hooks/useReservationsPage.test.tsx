@@ -425,6 +425,30 @@ describe('useReservationsPage', () => {
         expect(result.current.isGeneralMode).toBe(true);
     });
 
+    test('lists the guests of the day in the order they arrive', () => {
+        const base = {...mockReservation, bookingType: 'service', serviceDate: today};
+
+        mockUseServiceReservations.mockReturnValue(queryResult({data: [
+            {...base, id: 'late', startsAt: `${today}T21:00:00Z`},
+            {...base, id: 'lunch', startsAt: `${today}T12:00:00Z`},
+            {...base, id: 'dinner', startsAt: `${today}T18:30:00Z`},
+        ]}));
+        const {result} = renderHook(() => useReservationsPage(), {wrapper: restaurantWrapper});
+
+        expect(result.current.searchedData.map(({id}) => id)).toEqual(['lunch', 'dinner', 'late']);
+    });
+
+    test('lists guests who come to an event after midnight behind those of the evening', () => {
+        const party = makeEvent({id: 'party', startDate: `${future}T21:00:00`, endDate: '2099-01-02T04:00:00'});
+        const base = {...mockReservation, eventId: 'party', date: future};
+
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [party]}));
+        mockUseReservationsByEvent.mockReturnValue(queryResult({data: [{...base, id: 'after', time: '00:30'}, {...base, id: 'evening', time: '22:00'}]}));
+        const {result} = renderHook(() => useReservationsPage(), {wrapper: eventWrapper('party')});
+
+        expect(result.current.searchedData.map(({id}) => id)).toEqual(['evening', 'after']);
+    });
+
     test('hides the guests of the day before while another day is loading, without reloading the page', () => {
         mockUseServiceReservations.mockReturnValue({...queryResult({data: [mockReservation]}), isPlaceholderData: true});
         const {result} = renderHook(() => useReservationsPage(), {wrapper: restaurantWrapper});

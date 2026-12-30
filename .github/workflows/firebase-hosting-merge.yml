@@ -210,11 +210,16 @@ jobs:
     name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs:
+      size: ${{ steps.download.outputs.size }}
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
       - name: Build application
-        run: npm run build
+        run: npm run build -- --manifest
+      - name: Check how much customers download
+        id: download
+        run: npm run check:download
 
   docker-build:
     name: Docker build

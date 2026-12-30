@@ -8,15 +8,18 @@ Firebase Hosting serves the `dist` directory through two targets, `production` a
 
 | Target | Project | Public directory | Rewrite |
 |---|---|---|---|
-| `production` | `tabletuneio` (default) | `dist` | `**` → `/index.html` |
-| `staging` | `tabletuneio-staging` | `dist` | `**` → `/index.html` |
+| `production` | `tabletuneio` (default) | `dist` | everything but `/assets` → `/index.html` |
+| `staging` | `tabletuneio-staging` | `dist` | everything but `/assets` → `/index.html` |
 
 ## Architecture
 `firebase.json` defines the hosting targets and their shared `dist` source and SPA rewrite; `.firebaserc` maps target names to project IDs and sets the default project. The deploy workflow selects the target explicitly (staging on push to `develop`; staging or production on manual dispatch). See [CI/CD pipelines](ci-cd-pipelines.md) and [firebase configuration](firebase-configuration.md).
 
 ## Implementation Details
 - Both hosting targets use the same `public: "dist"` directory produced by `npm run build`.
-- The `** → /index.html` rewrite is required for React Router client-side routing to work on deep links.
+- The rewrite to `/index.html` is required for React Router client-side routing to work on deep links.
+- Browsers keep files in `/assets` for 30 days. That is safe because the name of such a file changes with its content. Everything else keeps the hour that Firebase gives it.
+- `/assets` is left out of the rewrite. Otherwise a file that a new version removed would come back as the start page, and the browser would keep that for 30 days.
+- Not a year, as is common: in the hosting emulator "not found" gets the same header, so after going back to an older version a browser could miss a file for that long.
 - `.firebaserc` sets `tabletuneio` as the default project and maps `production`/`staging` targets.
 - No `functions` key exists in `firebase.json`, so Hosting has no rewrite to a backend function.
 - Custom domains and DNS records are not present in the tracked config; any live domain setup is external to this repository and not verified here.
