@@ -21,10 +21,17 @@ function build() {
     return {
         run, mode: process.env.PERF_MODE ?? 'unknown', commit: process.env.PERF_COMMIT ?? 'unknown', node: process.version, cpu: `${cpus().length} × ${cpus()[0]?.model}`,
         loadAfter: loadavg()[0], broken, repeated, budgets, comparedWith: baseline.run,
+        steps: existsSync(dir + 'steps.jsonl') ? readFileSync(dir + 'steps.jsonl', 'utf8').trim().split('\n').map((line): Record<string, number> => JSON.parse(line)) : [],
         rows: summarize(samples).map((row) => ({...row, ...compare(row, baseline.rows[row.name]), work: work[row.name] ?? {}})),
         reasons: [...new Set(samples.filter(({error}) => error).map(({name, reason}) => `${name}: ${reason ?? 'unknown'}`))],
     };
 }
+
+/** What a growing number of people did and broke, from workday.load.ts. Times are in the rows, these are counts. */
+const STEPS: Record<string, string> = {people: 'People', organizations: 'Organizations', lists: 'Open lists', notLoggedIn: 'Not logged in', brokenLists: 'Broken lists', changes: 'Changes',
+    savedPerSecond: 'Saved per second', failed: 'Failed or not seen', retries: 'Tried again', lost: 'Lost', late: 'Answered too late, but saved', twice: 'Saved twice', outdatedScreens: 'Outdated screens',
+    notBackOnline: 'Not back online', seenByStrangers: 'Seen by strangers', documentsOnOpening: 'Documents on opening', documentsWhileWorking: 'Documents while working',
+    memoryMiB: 'Memory MiB', freeMiB: 'Free MiB', processorPercent: 'Processor %'};
 
 type Report = ReturnType<typeof build>;
 type Row = Report['rows'][number];
@@ -64,8 +71,10 @@ const text = [
     `- ${report.comparedWith ? `${slower.length} got clearly slower than the baseline ${report.comparedWith}.` : 'There is no baseline to compare with yet.'}`,
     `- ${report.broken.length ? `INCOMPLETE. These parts broke off: ${report.broken.join(', ')}.` : 'Every part ran to its end.'}`,
     ...(report.repeated?.length ? [`- These parts were measured again later, because they broke off or were wrong at first: ${report.repeated.join(', ')}.`] : []),
-    `- App version ${report.commit}. Local emulators on ${report.cpu}, Node ${report.node}. Milliseconds unless noted. Not a measurement of production.`,
+    `- App version ${report.commit}. ${report.mode === 'cloud' ? 'A test project in the cloud, seen from' : 'Local emulators on'} ${report.cpu}, Node ${report.node}. Milliseconds unless noted. Not a measurement of production.`,
     '- A dash means too few samples for that percentile, or nothing to compare with. 10,000 people at work at the same time: NOT YET VERIFIED.',
+    ...(report.steps?.length ? ['', '## People at work', '', ...table(['What', ...report.steps.map(({people, withLists}) => `${people} ${withLists ? 'with open lists' : 'who only save'}`)],
+        Object.entries(STEPS).slice(1).map(([key, label]) => [label, ...report.steps.map((step) => number(step[key]))]))] : []),
     ...Object.entries(Object.groupBy(report.rows, groupOf)).flatMap(([name, rows]) => describe(name, rows!)),
     ...(report.reasons.length ? ['', '## Errors and timeouts', '', ...report.reasons.map((reason) => `- \`${reason.replaceAll('`', '\'').replaceAll(/\s+/g, ' ')}\``)] : []),
 ].join('\n') + '\n';

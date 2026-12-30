@@ -1,7 +1,7 @@
 # Scalability
 
 What happens when a restaurant, a team or the number of customers grows. Measured on 29 December 2026, after Phase 2, with
-local emulators, so read the times as growth and not as production. Phase 3 changed little on a computer; the numbers of the phone are from after it.
+local emulators, so read the times as growth and not as production. The pages are faster since then, see [Phase 7](phase-7-results.md); how they grow is the same.
 How it was before: [Phase 3](phase-3-results.md), [Phase 2](phase-2-results.md) and [Baseline](baseline.md). The plan is **2,000 organizations with 15, 50 or 80 people**, about 100,000 people in total.
 
 ## The short answer
@@ -13,7 +13,7 @@ How it was before: [Phase 3](phase-3-results.md), [Phase 2](phase-2-results.md) 
 | Reservations in one day | **Computer: yes. Phone: only up to a few hundred** | 1,000 a day: the list takes 0.8 s on a computer and 1.8 s on a phone, the schedule 1.0 and 1.9 s |
 | Guests in the guest book | **Yes** | No page loads the guest book any more. With 100,000 guests Analytics opens in 0.8 s |
 | A team of 80 on one evening | No lost or double bookings | 960 changes in 3 rounds, none lost. The times are mostly the emulator's |
-| 10,000 people at work at once | **NOT YET VERIFIED** | Needs a separate Firebase project, see Phase 7 below |
+| 10,000 people at work at once | **NOT YET VERIFIED** | Prepared as a [test in the cloud](cloud-load-test.md), see Phase 7 below |
 
 ## The datasets
 
@@ -119,13 +119,8 @@ yet, so the saving grows as new ones replace them.
 
 ## Phase 7: 10,000 people at work
 
-One computer cannot show this, because the people, the app and the database would share it. The plan, **not started and not approved**:
+One computer cannot show this, because the people, the app and the database share it. What it could show on 30 December 2026: with 10 to 2,500 people nothing was
+lost, doubled or shown to strangers, and the emulator gives up at 100 people with open lists. See [Phase 7](phase-7-results.md#people-at-work).
 
-1. A separate Firebase project only for tests, never `tabletuneio`. It costs money: agree a budget and an alert first.
-2. The data of `platform.spec.ts`: 2,000 organizations and 100,000 people.
-3. Simulated people from several machines: 100, then 1,000, then 10,000 at work, each with about 5 open lists and one change every 5 minutes. That is
-   about 33 changes and, with 16 viewers each, about 530 updates a second.
-4. Look at the time to save, the time until a colleague sees it, refusals, and the reads that are billed.
-5. Stop at the first step that misses a limit, repair it, and repeat that step.
-
+The test in a separate Firebase project is written, **not started and not approved**: steps, cost and what counts as passed are in [Load test in the cloud](cloud-load-test.md).
 The 10,000 are an assumption: one person in ten.

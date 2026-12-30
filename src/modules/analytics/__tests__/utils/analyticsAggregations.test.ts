@@ -78,6 +78,33 @@ function source(overrides: Partial<AnalyticsSource> = {}): AnalyticsSource {
 }
 
 describe('buildAnalyticsViewModel', () => {
+    test('four years of bookings add up to what counting them one by one gives', () => {
+        const timeZone = 'America/New_York';
+        const calendar = new Intl.DateTimeFormat('en-CA', {timeZone, year: 'numeric', month: '2-digit', day: '2-digit'});
+        const first = Date.parse('2022-12-20T03:17:00Z');
+        // One every 11 hours and 7 minutes, so that they fall on every hour of the day, on both sides of midnight.
+        const reservations = Array.from({length: 3_300}, (_, i) => makeReservation({
+            id: 'r-' + i, eventId: 'event-' + i % 60, guestId: 'guest-' + i % 700, reservedBy: 'u-' + i % 9, status: i % 5 ? 'completed' : 'cancelled',
+            createdAt: new Date(first + i * 667 * 60_000).toISOString(),
+        }));
+        const years: AnalyticsDateRange = {start: '2023-01-01', end: '2026-12-31', dayCount: 1_461, timeZone};
+        const expected = reservations.map((booking) => ({...booking, day: calendar.format(new Date(booking.createdAt))}))
+            .filter(({day}) => day >= years.start && day <= years.end);
+        const countOf = (matches: (booking: (typeof expected)[number]) => boolean) => expected.filter(matches).length;
+
+        const model = buildAnalyticsViewModel(source({reservations, users: Array.from({length: 7}, (_, i) => makeUser({id: 'u-' + i, firstName: 'Member' + i}))}),
+            'venue-1', years, 'all', '');
+
+        expect(model.summary.totalReservations).toBe(expected.length);
+        expect(model.trend).toHaveLength(1_461);
+        expect(model.trend.filter(({date, count}) => count !== countOf(({day}) => day === date))).toEqual([]);
+        expect(model.byStaff).toHaveLength(9);
+        expect(model.byStaff.filter(({uid, count}) => count !== countOf(({reservedBy}) => reservedBy === uid))).toEqual([]);
+        expect(model.byEvent).toHaveLength(60);
+        expect(model.byEvent.filter(({eventId, count}) => count !== countOf((booking) => booking.eventId === eventId))).toEqual([]);
+        expect(model.guestFrequency.map(({count}) => count).reduce((sum, count) => sum + count)).toBe(new Set(expected.map(({guestId}) => guestId)).size);
+    });
+
     test('given reservations in range, when aggregated, then all statuses count by createdAt and the trend is zero-filled', () => {
         // GIVEN one active user, one event, and four reservations including a cancelled one
         const reservations: Reservation[] = [

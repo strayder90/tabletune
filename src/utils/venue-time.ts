@@ -106,6 +106,30 @@ export function venueLocalToInstant(
     return instant;
 }
 
+/** The moment a day begins. Some countries set their clocks forward at midnight, so that day starts at one o'clock. */
+export function getStartOfDay(date: string, timeZone: string): string {
+    try {
+        return venueLocalToInstant(date, '00:00', timeZone, 'earlier');
+    } catch {
+        return venueLocalToInstant(date, '01:00', timeZone, 'earlier');
+    }
+}
+
+/** A long period in calendar months; the first and the last one can be shorter. */
+export function splitIntoMonths<T extends {start: string; end: string}>(days: T): T[] {
+    const months: T[] = [];
+
+    for (let start = days.start; start <= days.end;) {
+        const [year, month] = dateParts(start);
+        const next = new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
+
+        months.push({...days, start, end: next > days.end ? days.end : addLocalDays(next, -1)});
+        start = next;
+    }
+
+    return months;
+}
+
 function findInstant(
     date: string,
     time: string,

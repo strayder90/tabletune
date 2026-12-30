@@ -183,7 +183,7 @@ describe('AnalyticsPage', () => {
 
         // THEN the filter hook receives both tenant IDs so it can reset on a switch
         expect(page.useActiveVenue).toHaveBeenCalledTimes(1);
-        expect(page.useAnalyticsFilters).toHaveBeenCalledWith('venue-1', 'org-1');
+        expect(page.useAnalyticsFilters).toHaveBeenCalledWith('venue-1', 'org-1', expect.arrayContaining([expect.objectContaining({id: 'venue-1'})]));
     });
 
     test('given a successful load, when rendered, then the exact heading and all analytics sections appear', () => {

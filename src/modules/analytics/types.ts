@@ -1,6 +1,6 @@
 import type React from 'react';
 
-import type {AppUser, BookingGuest, Event, GuestProfile, Reservation} from '@/types/firestore';
+import type {AppUser, BookingGuest, Event, GuestProfile, ReportBooking, VenueDays} from '@/types/firestore';
 
 /** Date-range presets supported by the analytics filter bar. */
 export type AnalyticsPresetKey = 'thisWeek' | 'lastWeek' | 'thisMonth' | 'lastMonth' | 'custom';
@@ -23,18 +23,17 @@ export interface AnalyticsVenueScope {
     name: string;
     organizationId: string;
     ownerId: string;
+    timeZone?: string;
 }
 
-/** Inclusive browser-local date range. `dayCount` is the number of filled days. */
-export interface AnalyticsDateRange {
-    start: string;
-    end: string;
+/** `dayCount` is the number of filled days. */
+export interface AnalyticsDateRange extends VenueDays {
     dayCount: number;
 }
 
 /** Raw reads composed by `useAnalyticsData`. */
 export interface AnalyticsSource {
-    reservations: Reservation[];
+    reservations: ReportBooking[];
     events: Event[];
     users: AppUser[];
     /** Whoever can be among the top guests; nobody else is named in a report. */

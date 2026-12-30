@@ -7,7 +7,9 @@ import type {AssignScheduledScope} from '@/services/reservation-transactions';
 import {withoutUnclaimedTable} from '@/services/reservation-availability';
 import {FirestoreServiceError} from '@/services/errors';
 import type {
+    ReportBooking,
     Reservation,
+    VenueDays,
     CreateReservationInput,
     UpdateReservationInput,
     ReservationStatus,
@@ -25,6 +27,11 @@ import {useNow} from '@/hooks/useNow';
 import {useEventsByVenue, useEventsByOrganization, useEvent} from '@/hooks/events.hooks';
 import {useEventVisibility} from '@/hooks/useEventVisibility';
 import {filterItemsOfVisibleEvents} from '@/utils/eventVisibility';
+import {splitIntoMonths} from '@/utils/venue-time';
+
+/** Enough to keep the connection busy, few enough that each month arrives within the time limit of a read. */
+const MONTHS_AT_ONCE = 4;
+const REPORT_FRESH_MS = 5 * 60_000;
 
 interface UpdateReservationVariables {
     reservationId: string;
@@ -253,17 +260,39 @@ export function useReservationsByEvents(eventIds: readonly string[], organizatio
 export function useReservationsByVenue(
     venueId: string | undefined | null,
     organizationId: string | undefined | null,
-    created: {start: string; end: string} | null
-): UseQueryResult<Reservation[], FirestoreServiceError> {
+    created: VenueDays | null
+): UseQueryResult<ReportBooking[], FirestoreServiceError> {
+    const client = useQueryClient();
     const {hidesDrafts} = useEventVisibility();
-    const eventsQuery = useEventsByVenue(venueId, organizationId);
+    const {isSuccess, data: events} = useEventsByVenue(venueId, organizationId);
 
-    return useQuery<Reservation[], FirestoreServiceError>({
+    return useQuery<ReportBooking[], FirestoreServiceError>({
         queryKey: reservationKeys.byVenue(venueId!, organizationId!, created ?? {start: '', end: ''}),
-        queryFn: () => reservationService.getReservationsByVenue(venueId!, organizationId!, created!),
+        queryFn: () => readMonths(client, venueId!, organizationId!, created!),
         enabled: !!venueId && !!organizationId && !!created,
-        select: (reservations) => filterItemsOfVisibleEvents(reservations, hidesDrafts, eventsQuery),
+        // A new function would go through thousands of bookings on every render of the page.
+        select: useCallback((bookings: ReportBooking[]) => filterItemsOfVisibleEvents(bookings, hidesDrafts, {isSuccess, data: events}),
+            [hidesDrafts, isSuccess, events]),
     });
+}
+
+/**
+ * Asks for a long period month by month. Each one has the time limit of a read to itself, and is kept: another period, or
+ * a second try after a lost connection, asks only for the months that are missing.
+ */
+async function readMonths(client: QueryClient, venueId: string, organizationId: string, created: VenueDays): Promise<ReportBooking[]> {
+    const months = splitIntoMonths(created);
+    const bookings: ReportBooking[][] = [];
+
+    for (let next = 0; next < months.length; next += MONTHS_AT_ONCE) {
+        bookings.push(...await Promise.all(months.slice(next, next + MONTHS_AT_ONCE).map((month) => client.fetchQuery({
+            queryKey: reservationKeys.byVenueMonth(venueId, organizationId, month),
+            queryFn: () => reservationService.getReservationsByVenue(venueId, organizationId, month),
+            staleTime: REPORT_FRESH_MS,
+        }))));
+    }
+
+    return bookings.flat();
 }
 
 /**

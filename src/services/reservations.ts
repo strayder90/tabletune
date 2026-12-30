@@ -16,10 +16,12 @@ import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/erro
 import {writeReservationAtomically} from '@/services/reservation-transactions';
 import type {AssignScheduledScope} from '@/services/reservation-transactions';
 import {ACTIVE_RESERVATION_STATUSES, withoutUnclaimedTable} from '@/services/reservation-availability';
-import {addLocalDays} from '@/utils/venue-time';
+import {addLocalDays, getStartOfDay, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {
     GuestName,
+    ReportBooking,
     Reservation,
+    VenueDays,
     CreateReservationInput,
     UpdateReservationInput,
     ReservationStatus,
@@ -140,34 +142,43 @@ export async function findReservedTable(tableIds: string[], organizationId: stri
 }
 
 /**
- * Event bookings of a venue that were made on the given days, both included, in the browser's time zone.
+ * Event bookings of a venue that were made on the given days. Restaurant bookings have no event, so the database leaves
+ * them out: a busy restaurant has hundreds of thousands a year, and no report counts them.
  *
  * The `organizationId` filter is MANDATORY: the security rules deny a list without it.
  */
-export async function getReservationsByVenue(
-    venueId: string, organizationId: string, created: {start: string; end: string}
-): Promise<Reservation[]> {
-    const read = (...period: QueryConstraint[]) => readFormattedDocuments<ScheduleReservation>(() => query(
+export async function getReservationsByVenue(venueId: string, organizationId: string, created: VenueDays): Promise<ReportBooking[]> {
+    const {timeZone} = resolveVenueTimeZone(created.timeZone);
+    const from = new Date(getStartOfDay(created.start, timeZone));
+    const until = new Date(getStartOfDay(addLocalDays(created.end, 1), timeZone));
+    const madeInPeriod = [where('createdAt', '>=', from), where('createdAt', '<', until)];
+    const read = (...filters: QueryConstraint[]) => readFormattedDocuments<ScheduleReservation>(() => query(
         collection(db, COLLECTION_NAME),
         where('organizationId', '==', organizationId),
         where('venueId', '==', venueId),
-        ...period
+        ...filters
     ), `Failed to get reservations for venue ${venueId}`);
-    let reservations: ScheduleReservation[];
+    // Until an index is deployed and built, more is read than needed. A long report asks once for every month, so an answer
+    // must never hold bookings of other days: they would count once for each month.
+    const reservations = await read(...madeInPeriod, where('eventId', '>=', ''))
+        .catch(onlyWithoutIndex(() => read(...madeInPeriod)))
+        .catch(onlyWithoutIndex(async () => (await read()).filter(({createdAt}) => {
+            const made = new Date(createdAt);
 
-    try {
-        reservations = await read(
-            where('createdAt', '>=', new Date(`${created.start}T00:00:00`)),
-            where('createdAt', '<=', new Date(`${created.end}T23:59:59.999`))
-        );
-    } catch (error) {
-        // Until the index is deployed the whole list has to do; reports pick the days themselves.
+            return made >= from && made < until;
+        })));
+
+    return reservations.filter(isEventBooking).map(({id, eventId, guestId, guestName, reservedBy, createdAt, updatedAt}) =>
+        ({id, eventId, guestId, guestName, reservedBy, createdAt, updatedAt}));
+}
+
+/** A second way to ask, for when the first one has no index yet. Every other error stays one. */
+function onlyWithoutIndex<T>(askAgain: () => Promise<T>): (error: unknown) => Promise<T> {
+    return async (error) => {
         if (!isMissingIndex(error)) throw error;
 
-        reservations = await read();
-    }
-
-    return reservations.filter(isEventBooking);
+        return askAgain();
+    };
 }
 
 /**

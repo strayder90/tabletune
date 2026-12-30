@@ -46,7 +46,7 @@ function AnalyticsPage(): React.JSX.Element {
         setEvent,
         setCustomStart,
         setCustomEnd,
-    } = useAnalyticsFilters(activeVenue.id, activeVenue.organizationId);
+    } = useAnalyticsFilters(activeVenue.id, activeVenue.organizationId, activeVenue.venues);
     const selectedVenue = activeVenue.venues.find((venue) => venue.id === filters.venueId) ?? null;
     const {isLoading, isError, error, retry, tenantUnresolved, eventOptions, viewModel} = useAnalyticsData(
         filters,

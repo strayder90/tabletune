@@ -1,4 +1,4 @@
-import type {SupportTopic} from '@/types/firestore';
+import type {SupportTopic, VenueDays} from '@/types/firestore';
 
 export const tableKeys = {
     all: ['tables'] as const,
@@ -62,8 +62,10 @@ export const guestKeys = {
 
 export const reservationKeys = {
     all: ['reservations'] as const,
-    byVenue: (venueId: string, organizationId: string, created: {start: string; end: string}) =>
-        [...reservationKeys.all, 'venue', venueId, organizationId, created.start, created.end] as const,
+    byVenue: (venueId: string, organizationId: string, created: VenueDays) =>
+        [...reservationKeys.all, 'venue', venueId, organizationId, created.start, created.end, created.timeZone ?? null] as const,
+    byVenueMonth: (venueId: string, organizationId: string, month: VenueDays) =>
+        [...reservationKeys.byVenue(venueId, organizationId, month), 'month'] as const,
     service: (organizationId: string, venueId: string, from: string, through: string) =>
         [...reservationKeys.all, 'service', organizationId, venueId, from, through] as const,
     schedule: (organizationId: string, venueId: string, from: string, through: string) =>

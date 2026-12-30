@@ -4,7 +4,7 @@ import type {
     AnalyticsGuestFrequencyDatum,
     AnalyticsTopGuestDatum,
 } from '@modules/analytics/types';
-import type {Reservation} from '@/types/firestore';
+import type {ReportBooking} from '@/types/firestore';
 
 const UNKNOWN_GUEST_LABEL = 'Unknown guest';
 const REPEAT_LABEL = 'Repeat';
@@ -82,11 +82,11 @@ function buildFrequency(counts: Map<string, number>): AnalyticsGuestFrequencyDat
     ];
 }
 
-function guestIdOf({guestId}: Reservation): string {
+function guestIdOf({guestId}: ReportBooking): string {
     return typeof guestId === 'string' ? guestId.trim() : '';
 }
 
-function countByGuest(reservations: readonly Reservation[]): Map<string, number> {
+function countByGuest(reservations: readonly ReportBooking[]): Map<string, number> {
     const counts = new Map<string, number>();
 
     for (const reservation of reservations) {
@@ -99,7 +99,7 @@ function countByGuest(reservations: readonly Reservation[]): Map<string, number>
 }
 
 /** The bookings of the most frequent guests, the only ones a report names. A guest book of thousands stays unread. */
-export function selectTopGuestBookings(reservations: readonly Reservation[]): Reservation[] {
+export function selectTopGuestBookings(reservations: readonly ReportBooking[]): ReportBooking[] {
     const names = new Map(reservations.map((item) => [guestIdOf(item), item.guestName]));
     const label = (id: string) => `${names.get(id)?.firstName ?? ''} ${names.get(id)?.lastName ?? ''}`;
     const candidates = new Set([...countByGuest(reservations)]
@@ -116,7 +116,7 @@ export function selectTopGuestBookings(reservations: readonly Reservation[]): Re
  * The caller owns tenant, date and event scoping. This mapper never re-filters,
  * never reads `Reservation.date`/`Reservation.tag`, and does no I/O.
  */
-export function buildGuestAnalytics(reservations: Reservation[], guests: AnalyticsGuest[]): AnalyticsGuestAnalytics {
+export function buildGuestAnalytics(reservations: ReportBooking[], guests: AnalyticsGuest[]): AnalyticsGuestAnalytics {
     const guestsById = new Map<string, AnalyticsGuest>();
 
     for (const guest of guests) {

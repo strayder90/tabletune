@@ -1,7 +1,9 @@
-import {getFirestore, Timestamp, type DocumentReference} from 'firebase-admin/firestore';
+import {getFirestore, Timestamp} from 'firebase-admin/firestore';
 
 import {openRestaurant, type Admin, type Restaurant} from '../e2e/organization';
 import {DECOR_TYPES, type DecorElement, type ReservationStatus} from '@/types/firestore';
+
+import {writeAll} from './write';
 
 /** `daily` counts today's reservations and `history` the days before that, with ten reservations each. */
 export const sizes = {
@@ -17,25 +19,6 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const HISTORY_PER_DAY = 10;
 const FIRST_NAMES = ['Ada', 'Bruno', 'Clara', 'David', 'Elena', 'Filip', 'Greta', 'Hugo', 'Ivana', 'Jonas'];
-
-/** Writes many documents. Several batches travel at once, because the emulator answers each of them slowly. */
-export async function writeAll(count: number, toDocument: (index: number) => [DocumentReference, FirebaseFirestore.DocumentData]): Promise<void> {
-    const db = getFirestore();
-    const size = 400;
-    let next = 0;
-    const work = async () => {
-        while (next < count) {
-            const start = next;
-            const batch = db.batch();
-
-            next += size;
-            for (let i = start; i < Math.min(start + size, count); i++) batch.set(...toDocument(i));
-            await batch.commit();
-        }
-    };
-
-    await Promise.all(Array.from({length: 6}, work));
-}
 
 /** Guest 12 of every dataset is "Clara Smith12", so a benchmark knows whom to look for. */
 const guestName = (index: number) => ({firstName: FIRST_NAMES[index % FIRST_NAMES.length]!, lastName: 'Smith' + index});
@@ -164,6 +147,46 @@ async function seedReservations({organizationId, venueId, today}: Restaurant, bo
     await writeAll(entries.length, (i) => [db.doc('reservationTableLocks/' + entries[i]![0]), {
         organizationId, venueId, revision: 1, lastReservationId: Object.keys(entries[i]![1]).at(-1)!, entries: entries[i]![1],
     }]);
+}
+
+/** Years of reports: an event every week that 333 parties booked in the four weeks before it, and restaurant bookings, which no report counts. */
+export const REPORTS = {weeks: 156, perEvent: 333, guests: 5_000, team: 30, serviceDays: 365, servicePerDay: 100};
+
+/** Answers how many event bookings were made on each day, by its number counted back from today. */
+export async function seedYearsOfEvents(r: Restaurant): Promise<Map<number, number>> {
+    const db = getFirestore();
+    const {organizationId, venueId} = r;
+    const {weeks, perEvent, guests, team, serviceDays, servicePerDay} = REPORTS;
+    const noon = new Date().setUTCHours(12, 0, 0, 0);
+    const members = await Promise.all(Array.from({length: team}, (_, i) => r.addMember({kind: 'hostess', firstName: 'Member' + i})));
+    const events: string[] = [];
+    const perDay = new Map<number, number>();
+
+    for (let week = 0; week < weeks; week++) events.push(await r.addEvent({name: 'Night ' + week, startsIn: -week * 7 * 24, status: week ? 'completed' : 'confirmed'}));
+    await writeAll(weeks * perEvent, (i) => {
+        const week = Math.floor(i / perEvent);
+        const daysAgo = week * 7 + i % 28;
+        const madeAt = Timestamp.fromMillis(noon - daysAgo * DAY);
+
+        perDay.set(daysAgo, (perDay.get(daysAgo) ?? 0) + 1);
+
+        return [db.doc(`reservations/${organizationId}-y${i}`), {
+            organizationId, venueId, eventId: events[week]!, date: new Date(noon - week * 7 * DAY).toISOString().slice(0, 10), time: '21:00', guestId: `${organizationId}-g${i * 7 % guests}`,
+            guestName: guestName(i * 7 % guests), guestsCount: 2 + i % 3, tableId: null, status: i % 9 ? 'completed' : 'cancelled', reservedBy: members[i % team]!.id, createdBy: organizationId,
+            deposit: 0, depositCurrency: '', tag: null, notes: '', createdAt: madeAt, updatedAt: madeAt,
+        }];
+    });
+    await writeAll(serviceDays * servicePerDay, (i) => {
+        const madeAt = Timestamp.fromMillis(noon - i % serviceDays * DAY);
+
+        return [db.doc(`reservations/${organizationId}-s${i}`), {
+            organizationId, venueId, serviceDate: madeAt.toDate().toISOString().slice(0, 10), guestId: `${organizationId}-g${i % guests}`, guestName: guestName(i % guests), guestsCount: 2,
+            tableId: null, status: 'completed', bookingType: 'service', bookingSource: 'floor', eventId: null, startsAt: madeAt, endsAt: madeAt, reservedBy: organizationId,
+            createdBy: organizationId, deposit: 0, depositCurrency: '', tag: null, notes: '', createdAt: madeAt, updatedAt: madeAt,
+        }];
+    });
+
+    return perDay;
 }
 
 /** Customers of TableTune: a third on trial, some paused, some asking for a plan, the rest with a year of payments. */

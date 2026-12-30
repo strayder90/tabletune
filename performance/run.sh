@@ -25,13 +25,15 @@ if [ "$mode" = repeat ]; then
 fi
 
 case "$mode" in
-  baseline) parts='bundle queries customers pages live load team busy platform'; sizes='S M L XL' ;;
-  verify) parts='bundle queries customers pages live load team busy platform'; sizes='S L'; : "${PERF_ORGS:=100,2000}" ;;
+  baseline) parts='bundle queries customers pages reports live load team workday admins busy platform'; sizes='S M L XL' ;;
+  verify) parts='bundle queries customers pages reports live load team workday admins busy platform'; sizes='S L'; : "${PERF_ORGS:=100,2000}" ;;
   desktop|mobile) parts='pages'; sizes='S L' ;;
   firestore) parts='queries customers'; sizes='S M L XL' ;;
   customers) parts='customers'; sizes='' ;;
   scale) parts='team busy platform'; sizes='' ;;
+  workday) parts='workday admins'; sizes='' ;;
   load) parts='live load'; sizes='' ;;
+  reports) parts='reports'; sizes='' ;;
   bundle) parts='bundle'; sizes='' ;;
   *) echo "Unknown benchmark: $mode" >&2; exit 2 ;;
 esac
@@ -63,9 +65,9 @@ wants() { case " $parts " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 # Nothing is measured yet, so these may share the processor.
 tsc -p performance & check=$!
-vitest run --config performance/vitest.config.ts metrics.test --reporter=dot & unit=$!
+vitest run --config performance/vitest.config.ts performance/metrics.test.ts performance/target.test.ts --reporter=dot & unit=$!
 app=''
-if wants pages || wants customers || wants live || wants busy || wants platform; then
+if wants pages || wants reports || wants customers || wants live || wants busy || wants platform; then
   NODE_ENV=production vite build --config performance/vite.config.ts --mode production --logLevel error --outDir node_modules/.cache/perf-app & app=$!
 fi
 if wants bundle && [ -z "$only" ]; then
@@ -96,9 +98,12 @@ if wants pages; then
   done
   export PERF_SAMPLES="$wanted"
 fi
+if wants reports; then for profile in $profiles; do PERF_PROFILE=$profile browser "reports-$profile" reports.spec; done; fi
 if wants live; then browser live live.spec; fi
 if wants load; then no_browser load contention.load; fi
 if wants team; then no_browser team team.load; fi
+if wants workday; then for part in workday workday-saving; do no_browser "$part" workday.load; done; fi
+if wants admins; then no_browser admins administration.load; fi
 if wants busy; then browser busy busy.spec; fi
 if wants platform; then
   PERF_ORGS=0 browser platform-alone platform.spec

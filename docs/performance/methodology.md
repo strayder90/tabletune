@@ -49,13 +49,17 @@ Administration is measured with 100, 500, 1,000 and 2,000 customers, each with a
 TableTune is planned for, decided by the owner of the product on 28 December 2026. A customer is an **organization**, not a person. Every
 number of customers gets an emulator of its own.
 
-Three more tests are about people:
+Reports have a venue of their own: 156 weekly events with 333 bookings each, 51,948 in three years, and 36,500 restaurant bookings that a report has to leave out.
+
+More tests are about people:
 
 | Test | What happens |
 |---|---|
 | `team.load.ts` | 80 people, the largest plan, in 5 venues with 1,000 reservations today. All have their list open while 20 of them take a guest from booking to leaving, one after another. Then all 80 do that at the same moment, three times, and nobody's work may be lost |
 | `platform.spec.ts` | An organization of size L is visited alone, and again among 2,000 complete ones with 15, 50 or 80 people each, about 100,000 together. Its pages may not read more documents than before |
 | `busy.spec.ts` | A desktop and a phone switch tabs and scroll the list of a venue while others change it. Busy: 300 reservations and two changes a second, so each of 80 people changes something every 40 seconds. Extreme: 1,000 reservations and eight changes a second |
+| `workday.load.ts` | People in organizations of 16, half restaurants and half clubs, keep four lists open and work through the services of the app. Each changes something every 5 minutes, but there are never fewer than 2 changes a second. Afterwards everybody loses the connection at once and comes back, and the stored bookings are compared with what was saved: lost, doubled, outdated on a screen, or visible to a stranger. The number of people grows step by step until more than 5 of 100 changes fail or the computer runs out of memory. It runs a second time without open lists, because those are what the emulator gives up on first |
+| `administration.load.ts` | Five administrators and 2,000 customers: extend a trial, turn on a plan, pause, record payments, and the same request approved by several at once |
 
 The people of the 2,000 organizations exist in the database but are **not** at work. See [Scalability](scalability.md) for what that leaves open.
 

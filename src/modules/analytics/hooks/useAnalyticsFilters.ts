@@ -1,7 +1,7 @@
 import {useCallback, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import dayjs from 'dayjs';
 
-import type {AnalyticsDateRange, AnalyticsFilters, AnalyticsPresetKey} from '@modules/analytics/types';
+import type {AnalyticsDateRange, AnalyticsFilters, AnalyticsPresetKey, AnalyticsVenueScope} from '@modules/analytics/types';
 import {resolveAnalyticsDateRange} from '@modules/analytics/utils/analyticsDates';
 
 export interface UseAnalyticsFiltersResult {
@@ -28,17 +28,22 @@ function createInitialFilters(venueId?: string): AnalyticsFilters {
     };
 }
 
-const CUSTOM_RANGE_ERROR = 'Enter a valid start date, end date, and ordering.';
+const NO_VENUES: readonly AnalyticsVenueScope[] = [];
+const CUSTOM_RANGE_ERROR = 'Enter a valid start and end date, in this order and at most ten years apart.';
 
 /**
  * Owns filter state and the derived date range for the analytics page.
  *
  * `venueId` is a page-local scope: changing it re-scopes the report without
- * changing the globally active venue. Only a REAL tenant switch (the active
+ * changing the globally active venue. The days are those of that venue's calendar. Only a REAL tenant switch (the active
  * venue id or organization changing) resets every filter — a selection made
  * for one tenant must never silently filter another tenant's report.
  */
-export function useAnalyticsFilters(venueId?: string, organizationId?: string): UseAnalyticsFiltersResult {
+export function useAnalyticsFilters(
+    venueId?: string,
+    organizationId?: string,
+    venues: readonly Pick<AnalyticsVenueScope, 'id' | 'timeZone'>[] = NO_VENUES
+): UseAnalyticsFiltersResult {
     const [filters, setFilters] = useState<AnalyticsFilters>(() => createInitialFilters());
     const previousTenantRef = useRef<string | null>(null);
 
@@ -63,7 +68,8 @@ export function useAnalyticsFilters(venueId?: string, organizationId?: string): 
         }
     }, [venueId, organizationId]);
 
-    const range = useMemo(() => resolveAnalyticsDateRange(filters), [filters]);
+    const timeZone = venues.find(({id}) => id === filters.venueId)?.timeZone;
+    const range = useMemo(() => resolveAnalyticsDateRange(filters, new Date(), timeZone), [filters, timeZone]);
     const rangeError = filters.preset === 'custom' && !range ? CUSTOM_RANGE_ERROR : null;
 
     const setVenue = useCallback((nextVenueId: string) => {

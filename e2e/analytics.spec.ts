@@ -32,3 +32,30 @@ test('the report counts the event bookings of the team and follows its filters',
     await choose(page, 'Date range', 'Last week');
     await expect(total).toHaveText('0');
 });
+
+test('a report over a year counts every event booking of the period, and no restaurant bookings', async ({page, restaurant}) => {
+    const DAY = 24;
+    const jazz = await restaurant.addEvent({name: 'Jazz night'});
+    const old = await restaurant.addEvent({name: 'Old party', startsIn: -300 * DAY, status: 'completed'});
+
+    await restaurant.book('Eve Night', {eventId: jazz});
+    await restaurant.book('Fay Autumn', {eventId: old, createdIn: -100 * DAY, status: 'cancelled'});
+    await restaurant.book('Gus Spring', {eventId: old, createdIn: -310 * DAY, status: 'completed'});
+    await restaurant.book('Hal Before', {eventId: old, createdIn: -400 * DAY});
+    await restaurant.book('Ida Dinner', {createdIn: -100 * DAY});
+    await signIn(page, restaurant);
+    await page.goto('/analytics');
+    const total = page.getByTestId('analytics-total-value');
+
+    await expect(total).toHaveText('1');
+    await choose(page, 'Date range', 'Custom range');
+    const year = page.getByRole('group', {name: 'Start date'}).getByRole('spinbutton', {name: 'Year'});
+
+    // One year back, then two.
+    await year.press('ArrowDown');
+    await expect(total).toHaveText('3');
+    await year.press('ArrowDown');
+    await expect(total).toHaveText('4');
+    await choose(page, 'Event', 'Jazz night');
+    await expect(total).toHaveText('1');
+});

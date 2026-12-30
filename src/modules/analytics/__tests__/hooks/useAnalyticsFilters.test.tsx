@@ -3,6 +3,8 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {useAnalyticsFilters} from '@modules/analytics/hooks/useAnalyticsFilters';
 
+const VENUES = [{id: 'paris', timeZone: 'Europe/Paris'}, {id: 'tokyo', timeZone: 'Asia/Tokyo'}];
+
 type TenantProps = {venueId?: string; organizationId?: string};
 
 function renderTenantFilters(initialProps: TenantProps) {
@@ -36,6 +38,21 @@ describe('useAnalyticsFilters', () => {
         expect(result.current.rangeError).toBeNull();
     });
 
+    test('the report starts and ends with the days of the chosen venue, not of the device', () => {
+        vi.useFakeTimers({now: new Date('2026-11-30T22:00:00Z')});
+
+        try {
+            const {result} = renderHook(() => useAnalyticsFilters('paris', 'org-1', VENUES));
+            act(() => result.current.setPreset('thisMonth'));
+            expect(result.current.range).toMatchObject({start: '2026-11-01', end: '2026-11-30', timeZone: 'Europe/Paris'});
+
+            act(() => result.current.setVenue('tokyo'));
+            expect(result.current.range).toMatchObject({start: '2026-12-01', end: '2026-12-01', timeZone: 'Asia/Tokyo'});
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
     test('given an incomplete custom range, when dates are cleared, then the range is suppressed with an inline error', () => {
         // GIVEN a custom range selected by the user
         const {result} = renderHook(() => useAnalyticsFilters());
@@ -49,7 +66,7 @@ describe('useAnalyticsFilters', () => {
 
         // THEN no range is produced and the page can show an inline validation message
         expect(result.current.range).toBeNull();
-        expect(result.current.rangeError).toBe('Enter a valid start date, end date, and ordering.');
+        expect(result.current.rangeError).toBe('Enter a valid start and end date, in this order and at most ten years apart.');
     });
 
     test('given a valid custom range, when both dates are entered, then the range resolves and the error clears', () => {

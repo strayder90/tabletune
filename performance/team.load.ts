@@ -7,8 +7,8 @@ import type {CreateServiceReservationInput} from '@/types/firestore';
 
 import {connect, type Client} from './clients';
 import {openRestaurant, type Restaurant} from '../e2e/organization';
-import {writeAll} from './fixtures';
 import {record} from './record';
+import {writeAll} from './write';
 
 vi.mock('@/firebase/firebase', async () => (await import('./clients')).firebaseOfCurrentPerson);
 vi.mock('firebase/firestore', async (original) => (await import('./clients')).countTransactions(await original()));

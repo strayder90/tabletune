@@ -8,8 +8,8 @@ import {FirestoreServiceError} from '@/services/errors';
 import type {CreateServiceReservationInput} from '@/types/firestore';
 
 import {connect, type Client} from './clients';
-import {writeAll} from './fixtures';
 import {record} from './record';
+import {writeAll} from './write';
 
 vi.mock('@/firebase/firebase', async () => (await import('./clients')).firebaseOfCurrentPerson);
 vi.mock('firebase/firestore', async (original) => (await import('./clients')).countTransactions(await original()));
@@ -86,6 +86,33 @@ describe.each(counts)('%i people at once', (count) => {
 
     test('each book a table of their own', async () => {
         for (let round = 0; round < rounds; round++) await rush('book different tables', round, (index) => tableOf(1 + index % 99));
+    });
+
+    test('each give the same table to a guest of their own, and one guest gets it', async () => {
+        const round = rounds;
+        const waiting = await Promise.all(people.map((person) => person.as(() => writeReservationAtomically({create: {...booking(tableOf(0), round), tableId: null, status: 'waiting'}}))));
+        const answers = await Promise.all(people.map((person, index) => timed(() => person.as(() => writeReservationAtomically({id: waiting[index]!, changes: {tableId: tableOf(0), status: 'confirmed'}})))));
+
+        for (const {outcome, value} of answers) {
+            if (outcome.status === 'rejected') expect(outcome.reason).toMatchObject({code: 'reservation/table-conflict'});
+            record({name: `${count} people: give one table to different guests`, metric: 'operation', value});
+        }
+        expect(answers.filter(({outcome}) => outcome.status === 'fulfilled')).toHaveLength(1);
+        // Whoever was too late still waits, with nothing changed.
+        const stored = (await r.stored('reservations')).filter(({id}) => waiting.includes(id));
+
+        expect(stored.filter(({tableId, status}) => tableId === tableOf(0) && status === 'confirmed')).toHaveLength(1);
+        expect(stored.filter(({tableId, status}) => tableId === null && status === 'waiting')).toHaveLength(count - 1);
+    });
+
+    test('a booking for a table that is sent twice at the same moment is stored once', async () => {
+        const mine = (index: number) => ({...booking(tableOf(1 + index % 99), rounds + 1), notes: 'Sent twice ' + index});
+
+        await Promise.all(people.slice(0, 99).map((person, index) => person.as(() => Promise.allSettled([1, 2].map(() => writeReservationAtomically({create: mine(index)}))))));
+        const notes = (await r.stored('reservations')).map((stored) => String(stored.notes)).filter((note) => note.startsWith('Sent twice'));
+
+        expect(notes).toHaveLength(Math.min(count, 99));
+        expect(new Set(notes).size).toBe(notes.length);
     });
 
     test('all see a table change', async () => {
