@@ -1,6 +1,6 @@
 import React, {useEffect, useMemo, useReducer} from 'react';
 import {Link} from 'react-router-dom';
-import {AlertTitle, Box, IconButton, Stack, Tooltip, Typography, useMediaQuery, useTheme} from '@mui/material';
+import {AlertTitle, Box, Button, IconButton, Stack, Tooltip, Typography, useMediaQuery, useTheme} from '@mui/material';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
 import EventOutlined from '@mui/icons-material/EventOutlined';
@@ -23,7 +23,7 @@ import TrialEndingNotice from '@modules/dashboard/components/TrialEndingNotice';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
 import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOverview';
 import {formatOperationsDate, getGreeting} from '@modules/dashboard/utils/dashboardEvents';
-import {computeLiveStatusRows, DASHBOARD_TICK_MS} from '@modules/dashboard/utils/dashboardOverview';
+import {computeLiveStatusRows, DASHBOARD_TICK_MS, hideUnknown} from '@modules/dashboard/utils/dashboardOverview';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
@@ -59,6 +59,8 @@ function Dashboard(): React.JSX.Element {
         guests,
         isLoading,
         isError,
+        unknown,
+        retry,
     } = useDashboardOverview();
 
     const hasActiveEvent = activeEvent !== null;
@@ -80,6 +82,9 @@ function Dashboard(): React.JSX.Element {
         if (venueId && canViewFloorPreview) void EventFloorPreview.preload().catch(() => undefined);
     }, [venueId, canViewFloorPreview]);
 
+    // A floor drawn from incomplete answers would show taken tables as free.
+    const showsFloor = canViewFloorPreview && !unknown.tables;
+
     const canViewReservations = can('reservations', PermissionAction.READ) || can('schedule', PermissionAction.READ);
 
     // Same query key as the overview chain's reservation query — TanStack
@@ -87,9 +92,9 @@ function Dashboard(): React.JSX.Element {
     // expose raw reservations, so the card subscribes here instead.
     const {data: reservationsData} = useReservationsByEvent(activeEvent?.id, activeEvent?.organizationId);
     const liveStatusRows = useMemo(
-        () => computeLiveStatusRows(activeEvent, tables, statusMap, reservationsData ?? [],
-            floorMap?.canvasWidth ?? 0, floorMap?.canvasHeight ?? 0, floorMap?.secondLevel),
-        [activeEvent, tables, statusMap, reservationsData, floorMap]
+        () => hideUnknown(computeLiveStatusRows(activeEvent, tables, statusMap, reservationsData ?? [],
+            floorMap?.canvasWidth ?? 0, floorMap?.canvasHeight ?? 0, floorMap?.secondLevel), unknown),
+        [activeEvent, tables, statusMap, reservationsData, floorMap, unknown]
     );
 
     // Re-render every 30s so the relative times in the feed stay right while nothing else changes.
@@ -190,20 +195,20 @@ function Dashboard(): React.JSX.Element {
                         </Box>
                     ) : <OverviewHeading />}
 
-                    {isLoading ? (
-                        showRestaurant ? <RestaurantDashboard isUndecided /> : <LoadingSpinner />
-                    ) : (
+                    {isLoading ? !showRestaurant && <LoadingSpinner /> : (
                         <>
-                            {!hasActiveEvent && !showRestaurant ? (
+                            {!hasActiveEvent && !showRestaurant && !isError ? (
                                 <AppBanner severity='info' action={<BannerLinkButton to='/operations/events' resource='events'>Events</BannerLinkButton>}>
                                     <AlertTitle>No upcoming event</AlertTitle>
                                     Add an event or confirm a draft to see its operations here.
                                 </AppBanner>
                             ) : null}
 
-                            {isError ? (
+                            {/* The day of the restaurant says by itself what is missing. */}
+                            {isError && !showRestaurant ? (
                                 <AppBanner
                                     severity='error'
+                                    action={<Button color='inherit' onClick={retry}>Retry</Button>}
                                 >
                                     Failed to load dashboard data.
                                 </AppBanner>
@@ -246,7 +251,7 @@ function Dashboard(): React.JSX.Element {
                                         The floor wrapper is rendered only for roles carrying
                                         `floorPreview.view`; the gate is fail-closed while the role
                                         resolves, which merely skips the section. */}
-                                    {canViewFloorPreview ? (
+                                    {showsFloor ? (
                                         <Box
                                             data-testid='dashboard-floor-preview'
                                             // Column 1 when the feed shares the row; the whole row when it does not.
@@ -290,19 +295,19 @@ function Dashboard(): React.JSX.Element {
                                         dashboard is unaffected. It spans both columns only when the floor
                                         preview is hidden (no orphan cell); with both visible it carries no
                                         `gridColumn` rule so auto-placement lands it at r2c2. */}
-                                    {canViewActivityLogs ? (
+                                    {canViewActivityLogs && !unknown.bookings ? (
                                         <Box
                                             data-testid='dashboard-recent-activity'
                                             sx={[
                                                 {order: {lg: 1}, minWidth: 0, alignSelf: 'stretch'},
-                                                !canViewFloorPreview && {gridColumn: '1 / -1'},
+                                                !showsFloor && {gridColumn: '1 / -1'},
                                             ]}
                                         >
                                             <RecentActivityCard activityItems={feedItems}/>
                                         </Box>
                                     ) : null}
                                 </Box>
-                            ) : showRestaurant ? <RestaurantDashboard /> : (
+                            ) : showRestaurant || isError ? null : (
                                 <Box
                                     sx={{
                                         display: 'flex',
@@ -340,6 +345,8 @@ function Dashboard(): React.JSX.Element {
                             )}
                         </>
                     )}
+                    {/* One place for both states: mounted anew after a failure it would ask again, load again and so never stop. */}
+                    {showRestaurant && <RestaurantDashboard isUndecided={isLoading} />}
                 </Stack>
             </Stack>
         </DashboardRoot>

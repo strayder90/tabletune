@@ -6,10 +6,15 @@
 
 ## Live data
 
-- Events (`useOperationalEvents`: confirmed and cancelled ones), floor maps (`useFloorMap`, both paths), reservations (`useReservationsByEvent`) and tables (`useTablesByFloorMap`) are live through `useLiveQuery`: a change by anybody shows at once. Guest names come with the bookings (`guestName`, through `useBookingGuests`); a profile is read only for a booking without a name.
+- Events (`useCurrentEvents`: those that started in the last three days or start later, without drafts), floor maps (`useFloorMap`, both paths), reservations (`useReservationsByEvent`) and tables (`useTablesByFloorMap`) are live through `useLiveQuery`: a change by anybody shows at once. Guest names come with the bookings (`guestName`, through `useBookingGuests`); a profile is read only for a booking without a name.
 - The legacy `eventFloorMaps` query (`useEventFloorMap`) is not live: a snapshot never changes.
 - `Dashboard.tsx` calls `useReservationsByEvent` itself too. Both share one listener.
 - `DASHBOARD_TICK_MS = 30_000` (`src/modules/dashboard/utils/dashboardOverview.ts`) only redraws relative times, such as "5m ago". It reads nothing.
+
+## When something is not known
+
+- `useDashboardOverview` returns `unknown: {bookings, tables}` and `retry`. A read that failed is unknown, never empty: its numbers are a dash (`hideUnknown`), there is no floor preview without the tables' bookings, and no feed without the bookings.
+- The restaurant side does the same when the events or the bookings of tonight's event are missing. Its own bookings and guests stay on the screen.
 
 ## Layout Grid (Dashboard.tsx)
 

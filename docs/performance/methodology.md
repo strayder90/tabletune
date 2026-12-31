@@ -45,6 +45,22 @@ The same size always gives the same data, apart from ids and today's date.
 | Team | 5 | 20 | 50 | 80 |
 | Events | 2 | 12 | 52 | 156 |
 
+### Two kinds of data
+
+`PERF_FIXTURE_PROFILE` chooses what is in it. The numbers in the table above are the same for both.
+
+| | `legacy`, the default | `realistic` |
+|---|---|---|
+| Guests | Smith0, Smith1 and so on, all with an email address and none with a phone number | Bosnian, Croatian, Serbian, German and English names with their own letters. 40% without a phone number, most without an email address |
+| Bookings | 2 to 4 guests, no notes, all taken by the owner | 1 to 12 guests, notes, tags, every status, taken by several people of the team |
+| Events that are over | All `completed` | Most still `confirmed`, because nobody closes them. Some cancelled, two later ones, one of them a draft |
+| Venues of the events | All at the first one | Spread over all venues |
+| Ids | Long, and alike for the first 44 characters | 20 random characters, as Firestore makes them |
+
+**Every number before Phase 9.1, the baseline and the limits come from `legacy`, so it never changes.** `realistic` shows costs that `legacy` hides, such as
+old events and names of the team. Long ids that are alike take the library longer to compare, so pages open faster with `realistic`: that is
+the data, not the app. Compare only runs with the same kind of data. The report names it, and `perf:report -- --save` refuses anything but `legacy`.
+
 Administration is measured with 100, 500, 1,000 and 2,000 customers, each with an owner, some with payments and requests. 2,000 is the number
 TableTune is planned for, decided by the owner of the product on 28 December 2026. A customer is an **organization**, not a person. Every
 number of customers gets an emulator of its own.

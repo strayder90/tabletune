@@ -2,7 +2,6 @@ import {
     collection,
     addDoc,
     doc,
-    documentId,
     updateDoc,
     deleteDoc,
     query,
@@ -12,8 +11,8 @@ import {
 import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {readFirstFormattedDocument, readFormattedDocument, readFormattedDocuments, splitForInFilter} from '@/services/formattedReads';
-import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
+import {readFirstFormattedDocument, readFormattedDocument, readFormattedDocumentsByIds} from '@/services/formattedReads';
+import {mapToFirestoreServiceError} from '@/services/errors';
 import {renameGuestOnBookings} from '@/services/reservations';
 import type {
     GuestProfile,
@@ -44,22 +43,7 @@ export async function getGuest(guestId: string): Promise<GuestProfile | null> {
 
 /** The given guests of the organization, in no particular order. Ids without a profile are left out. */
 export async function getGuestsByIds(orgId: string, guestIds: readonly string[]): Promise<GuestProfile[]> {
-    const parts = await Promise.all(splitForInFilter(guestIds).map(async (ids) => {
-        try {
-            return await readFormattedDocuments<GuestProfile>(() => query(
-                collection(db, COLLECTION_NAME),
-                where('organizationId', '==', orgId),
-                where(documentId(), 'in', ids)
-            ), `Failed to get guests for organization ${orgId}`);
-        } catch (error) {
-            // The rules refuse the whole question when one of the guests was deleted, but answer it for each alone.
-            if (!(error instanceof FirestoreServiceError) || !error.code.endsWith('permission-denied')) throw error;
-
-            return Promise.all(ids.map(getGuest));
-        }
-    }));
-
-    return parts.flat().filter((guest) => guest !== null);
+    return readFormattedDocumentsByIds(COLLECTION_NAME, orgId, guestIds, getGuest, `Failed to get guests for organization ${orgId}`);
 }
 
 /**

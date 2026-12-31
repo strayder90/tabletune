@@ -51,10 +51,16 @@ vi.mock('@modules/dashboard/hooks/useDashboardOverview', () => ({
     useDashboardOverview: mockUseDashboardOverview,
 }));
 
-vi.mock('@modules/dashboard/components/RestaurantDashboard', () => ({
-    default: ({isUndecided}: {isUndecided?: boolean}) => isUndecided ? <div role='progressbar' />
-        : <div data-testid='restaurant-dashboard'>Restaurant service</div>,
-}));
+const mountRestaurant = vi.hoisted(() => vi.fn());
+vi.mock('@modules/dashboard/components/RestaurantDashboard', async () => {
+    const {useEffect} = await import('react');
+
+    return {default: function RestaurantDashboard({isUndecided}: {isUndecided?: boolean}) {
+        useEffect(() => { mountRestaurant(); }, []);
+
+        return isUndecided ? <div role='progressbar' /> : <div data-testid='restaurant-dashboard'>Restaurant service</div>;
+    }};
+});
 
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => ({
@@ -118,6 +124,8 @@ const emptyOverview: UseDashboardOverviewResult = {
     guests: [],
     isLoading: false,
     isError: false,
+    unknown: {bookings: false, tables: false},
+    retry: vi.fn(),
 };
 
 const activeOverview: UseDashboardOverviewResult = {
@@ -992,12 +1000,54 @@ describe('Dashboard', () => {
         expect(screen.getByTestId('dashboard-feed-header-mobile')).toBeInTheDocument();
     });
 
+    test.each([
+        ['the day-to-day guests', {bookings: false, tables: true}, true],
+        ['the guests of the event', {bookings: true, tables: true}, false],
+    ])('draws no floor without %s, because taken tables would look free', (_, unknown, showsActivity) => {
+        mockUseDashboardOverview.mockReturnValue({...activeOverview, isError: true, unknown});
+
+        renderDashboard();
+
+        expect(screen.queryByTestId('dashboard-floor-preview')).not.toBeInTheDocument();
+        expect(within(screen.getByTestId('dashboard-live-status')).getByText('Tables Occupied').parentElement).toHaveTextContent('—');
+        expect(screen.queryAllByTestId('dashboard-recent-activity')).toHaveLength(showsActivity ? 1 : 0);
+        expect(screen.getByRole('button', {name: 'Retry'})).toBeInTheDocument();
+    });
+
+    test('leaves it to the day of the restaurant to say what is missing there', () => {
+        mockUseDashboardOverview.mockReturnValue({...emptyOverview, isError: true, unknown: {bookings: true, tables: true}});
+
+        renderDashboard();
+
+        expect(screen.getByTestId('restaurant-dashboard')).toBeInTheDocument();
+        expect(screen.queryByText('Failed to load dashboard data.')).not.toBeInTheDocument();
+    });
+
+    // Mounted anew after a failure, it would ask for the event again and put the page back into loading, over and over.
+    test('keeps the day of the restaurant in place while the page goes from loading to a failure', () => {
+        mountRestaurant.mockClear();
+        mockUseDashboardOverview.mockReturnValue({...emptyOverview, isLoading: true});
+        const {rerender} = renderDashboard();
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        mockUseDashboardOverview.mockReturnValue({...emptyOverview, isError: true, unknown: {bookings: true, tables: true}});
+        rerender(renderDashboardUi());
+        expect(screen.getByTestId('restaurant-dashboard')).toBeInTheDocument();
+        expect(mountRestaurant).toHaveBeenCalledOnce();
+    });
+
     test('renders an error alert when the overview fails to load', () => {
-        mockUseDashboardOverview.mockReturnValue({...emptyOverview, isError: true});
+        const retry = vi.fn();
+
+        mockUseDashboardOverview.mockReturnValue({...emptyOverview, dayToDayBusiness: false, isError: true, unknown: {bookings: true, tables: true}, retry});
 
         renderDashboard();
 
         expect(screen.getByText('Failed to load dashboard data.')).toBeInTheDocument();
+        // Nobody knows whether there is an event, so the page must not say that there is none.
+        expect(screen.queryByText(/No upcoming event/)).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+        expect(retry).toHaveBeenCalledOnce();
 
         // Header stays intact alongside the error alert
         expect(screen.getAllByText('Overview').length).toBeGreaterThanOrEqual(1);

@@ -58,7 +58,7 @@ change by anybody at once. `read` is the `get*` service function and `watch` the
   `src/hooks/liveSources.ts`, which the hooks use too: the page finds the listener and opens none of its own.
 
 **Live:** `useTablesByVenue`, `useTablesByFloorMap`, `useFloorMap`, `useFloorMapsByVenue`, `useActiveFloorMap`,
-`useEvent`, `useEventsByVenue`, `useOperationalEvents`, `useReservation`, `useReservationsByEvent`, `useReservationsByEvents`,
+`useEvent`, `useEventsByVenue`, `useCurrentEvents`, `useReservation`, `useReservationsByEvent`, `useReservationsByEvents`,
 `useServiceReservations`, `useScheduleReservations`.
 **Not live:** guest profiles (their names are on the bookings, so a new name still shows at once), users, roles, venues, activity logs, analytics
 (`useReservationsByVenue`) and the immutable `eventFloorMaps`.

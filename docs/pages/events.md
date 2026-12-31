@@ -373,6 +373,7 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 | `getEvent(id)`                   | `Event \| null`   | Doc ID lookup                                                 |
 | `getEventsByVenue(venueId)`      | `Event[]`         | All events for venue                                          |
 | `getEventsByOrganization(orgId)` | `Event[]`         | All events for org                                            |
+| `getCurrentEvents(orgId)`        | `Event[]`         | Started in the last three days, or later. `watchCurrentEvents` listens |
 | `createEvent(data)`              | `string` (new ID) | Auto-ID via `addDoc`; new fields default to `null`/`'public'` |
 | `updateEvent(id, data)`          | `void`            | Partial update                                                |
 | `deleteEvent(id)`                | `void`            | Also deletes its reservations and saved floor                 |
@@ -383,13 +384,22 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 |--------------------------------|----------|---------------------------|--------------------|-------------------------------------------|
 | `useEvent`                     | Query    | `eventId`                 | `Event \| null`    | —                                         |
 | `useEventsByVenue`             | Query    | `venueId, organizationId, options?` | `Event[]`   | —                                         |
-| `useOperationalEvents`         | Query    | `venueId, organizationId` | `Event[]`          | —                                         |
+| `useCurrentEvents`             | Query    | `venueId, organizationId` | `Event[]`          | —                                         |
+| `useKnownEvents`               | Query    | `venueId, organizationId, ids, {withDrafts}` | `Event[]` | —                              |
 | `useEventsByOrganization`      | Query    | `orgId`                   | `Event[]`          | —                                         |
 | `useCreateEvent`               | Mutation | `CreateEventInput`        | `string`           | `eventKeys.all`                           |
 | `useCreateEventWithSnapshot`   | Mutation | `{eventData, floorMapId}` | `string`           | `eventKeys.all` + `eventFloorMapKeys.all` |
 | `useUpdateEvent`               | Mutation | `{eventId, data}`         | `void`             | `eventKeys.detail` + `all`                |
 | `useDeleteEvent`               | Mutation | `eventId`                 | `void`             | `eventKeys`, `eventFloorMapKeys`, `reservationKeys` |
 | `useEventsCrud` (module-level) | State    | (none)                    | `EventsCrudReturn` | Manages dialog state + triggers mutations |
+
+**Which list a page uses.** The dashboard, the Scheduler, the Reservations page and the restaurant floor use `useCurrentEvents`. Nobody
+closes an event that is over, so a list by status would grow for years; this one holds the last three days and everything to come,
+whatever its status. Three days cover an event that runs through the night, the guests who still have its tables, and every time
+zone. A page that names an older event (a link, a booking of the shown day) reads that one by its id with `useKnownEvents`.
+An id that is no event, or one of another organization, counts like a deleted event: the page opens without it and says nothing.
+The list covers the whole organization, because that is the query with an index; the hook keeps the events of the venue.
+The Events page, analytics and the reservation form still read all events.
 
 ## Validation (Zod Schema)
 

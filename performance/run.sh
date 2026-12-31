@@ -14,6 +14,7 @@ fi
 
 PERF_RUN="$(date -u +%Y%m%dT%H%M%SZ)-$mode"
 only="${PERF_PARTS:-}"
+case "${PERF_FIXTURE_PROFILE:-legacy}" in legacy|realistic) ;; *) echo 'PERF_FIXTURE_PROFILE is legacy or realistic' >&2; exit 2 ;; esac
 if [ "$mode" = repeat ]; then
   # Does the parts of an earlier run again that broke off, or that PERF_PARTS names, and leaves the rest of its numbers as they are.
   PERF_RUN="${2:?Name the run, such as 20260101T120000Z-baseline}"
@@ -35,6 +36,7 @@ case "$mode" in
   load) parts='live load'; sizes='' ;;
   reports) parts='reports'; sizes='' ;;
   bundle) parts='bundle'; sizes='' ;;
+  slow) parts='slow'; sizes='L XL' ;;
   *) echo "Unknown benchmark: $mode" >&2; exit 2 ;;
 esac
 sizes="$(echo "${PERF_SIZES:-$sizes}" | tr ',' ' ')"
@@ -65,9 +67,9 @@ wants() { case " $parts " in *" $1 "*) return 0 ;; *) return 1 ;; esac; }
 
 # Nothing is measured yet, so these may share the processor.
 tsc -p performance & check=$!
-vitest run --config performance/vitest.config.ts performance/metrics.test.ts performance/target.test.ts --reporter=dot & unit=$!
+vitest run --config performance/vitest.config.ts performance/metrics.test.ts performance/target.test.ts performance/realistic.test.ts --reporter=dot & unit=$!
 app=''
-if wants pages || wants reports || wants customers || wants live || wants busy || wants platform; then
+if wants pages || wants slow || wants reports || wants customers || wants live || wants busy || wants platform; then
   NODE_ENV=production vite build --config performance/vite.config.ts --mode production --logLevel error --outDir node_modules/.cache/perf-app & app=$!
 fi
 if wants bundle && [ -z "$only" ]; then
@@ -108,6 +110,16 @@ if wants busy; then browser busy busy.spec; fi
 if wants platform; then
   PERF_ORGS=0 browser platform-alone platform.spec
   PERF_ORGS="${customers##* }" browser platform platform.spec
+fi
+
+if wants slow; then
+  for size in $sizes; do PERF_SIZE=$size browser "slow-$size" slow.spec; done
+  # What people end up looking at, not times to compare, so it is no part of the report.
+  printf '| Size | Connection | What somebody does | What they see in the end |\n|---|---|---|---|\n' > "$out/slow.md"
+  grep -h '^| ' "$out"/slow-*.log >> "$out/slow.md"
+  cat "$out/slow.md"
+  [ -z "$broken" ]
+  exit
 fi
 
 PERF_BROKEN="$broken" node performance/report.ts "$PERF_RUN"

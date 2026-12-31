@@ -99,9 +99,9 @@ vi.mock('@modules/floorEditor/hooks/useAutoCreateFloorMap', () => ({
     useAutoCreateFloorMap: (...args: unknown[]) => mockUseAutoCreateFloorMap(...args),
 }));
 
-const mockHolds = vi.hoisted((): {current: unknown[]} => ({current: []}));
+const mockHolds = vi.hoisted((): {current: unknown[]; state: {isLoading?: boolean; isError?: boolean; refetch?: () => void}} => ({current: [], state: {}}));
 vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
-    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useDayToDayHolds: () => mockHolds.current,
+    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useDayToDayHolds: () => ({bookings: mockHolds.current, ...mockHolds.state}),
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'venue-1', organizationId: 'org-1', timeZone: 'UTC'})}));
@@ -1067,8 +1067,7 @@ describe('EventFloorPage', () => {
 
         const {rerender} = render(renderTree());
 
-        // Loading — activeReservation undefined → detail closed (no flash)
-        expect(MockReservationDetailModal.mock.calls.at(-1)?.[0].open).toBe(false);
+        expect(MockReservationDetailModal).not.toHaveBeenCalled();
 
         mockUseReservationsByEvent.mockReturnValue({
             data: [makeReservation('res-pending', 'pending')],
@@ -1082,6 +1081,32 @@ describe('EventFloorPage', () => {
         expect(openProps.reservation.id).toBe('res-pending');
     });
 
+    test.each(['of the event', 'day-to-day'])('shows no floor without the %s bookings, because taken tables would look free', (missing) => {
+        const refetch = vi.fn();
+        const answer = (state: {isLoading?: boolean; isError?: boolean}) => {
+            if (missing === 'day-to-day') mockHolds.state = {...state, refetch};
+            else mockUseReservationsByEvent.mockReturnValue({data: undefined, isLoading: false, isError: false, refetch, ...state});
+        };
+
+        try {
+            mockFloorMapReady();
+            answer({isLoading: true});
+            const {unmount} = render(renderTree());
+
+            expect(screen.queryByTestId('mock-floor-canvas')).not.toBeInTheDocument();
+            unmount();
+
+            answer({isError: true});
+            render(renderTree());
+            expect(screen.queryByTestId('mock-floor-canvas')).not.toBeInTheDocument();
+            expect(screen.getByText(/Unable to load the bookings/)).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+            expect(refetch).toHaveBeenCalledOnce();
+        } finally {
+            mockHolds.state = {};
+        }
+    });
+
     test('deep-link edit path: form stays closed while reservations load, then opens', () => {
         mockReservationFormDialogEnabled.current = true;
         mockFloorMapReady();
@@ -1091,8 +1116,7 @@ describe('EventFloorPage', () => {
 
         const {rerender} = render(renderTree());
 
-        // action==='edit' but no activeReservation yet → form closed
-        expect(MockReservationFormDialog.mock.calls.at(-1)?.[0].open).toBe(false);
+        expect(MockReservationFormDialog).not.toHaveBeenCalled();
 
         mockUseReservationsByEvent.mockReturnValue({
             data: [makeReservation('res-arrived', 'arrived')],
@@ -1106,14 +1130,18 @@ describe('EventFloorPage', () => {
         expect(formProps.existingReservation).toMatchObject({id: 'res-arrived'});
     });
 
-    test('add path opens form immediately even while reservations load (no guard needed)', () => {
+    test('add path opens the form once the bookings say whether the table is free', () => {
         mockReservationFormDialogEnabled.current = true;
         mockFloorMapReady();
         mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001', tableId: 'table-001'});
         mockUseLocation.mockReturnValue({pathname: `${PLAIN_PATHNAME}/tables/table-001/add`});
         mockUseReservationsByEvent.mockReturnValue({data: [], isLoading: true, isError: false});
 
-        render(renderTree());
+        const {rerender} = render(renderTree());
+
+        expect(MockReservationFormDialog).not.toHaveBeenCalled();
+        mockUseReservationsByEvent.mockReturnValue({data: [], isLoading: false, isError: false});
+        rerender(renderTree());
 
         expect(MockReservationFormDialog.mock.calls.at(-1)?.[0].open).toBe(true);
     });

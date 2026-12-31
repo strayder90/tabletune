@@ -81,3 +81,8 @@ function isFirebaseLikeError(error: unknown): error is { code: string; message: 
         typeof (error as Record<string, unknown>).code === 'string'
     );
 }
+
+/** Composite indexes are unavailable until the Firestore deployment finishes. */
+export function isMissingIndex(error: unknown): boolean {
+    return error instanceof FirestoreServiceError && ['failed-precondition', 'firestore/failed-precondition'].includes(error.code);
+}

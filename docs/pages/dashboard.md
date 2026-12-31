@@ -69,7 +69,7 @@ All venue staff who need to monitor and manage table and event operations for th
 
   ```
   useActiveVenue (venueId)
-    → useOperationalEvents(venueId, organizationId)   # confirmed and cancelled events only
+    → useCurrentEvents(venueId, organizationId)   # started in the last three days or later, no drafts
     → selectActiveEvent (activeEvent | null)
     → floor map dual-path resolution:
         legacy:  useEventFloorMap(floorMapSnapshotId)   # NOT live — a snapshot never changes
@@ -91,8 +91,8 @@ All venue staff who need to monitor and manage table and event operations for th
   `isLoading` is the OR of all seven sources (venue, events, both floor-map paths, reservations, tables) — legacy-path
   queries resolve fast, so they never delay the spinner. `isError` excludes the two legacy `eventFloorMaps`-chain
   queries (one of the two floor-map paths is a guaranteed-miss, so a permission failure there must not surface a
-  permanent error when the direct snapshot path renders fine): it is the OR of events, direct floor-map, tables, and
-  reservations. The guests query is **excluded from both flags** — a slow or failed guest fetch must never block or
+  permanent error when the direct snapshot path renders fine): it is the OR of events, direct floor-map, tables,
+  reservations and the day-to-day guests on the same floor (`useDayToDayHolds`). The guests query is **excluded from both flags** — a slow or failed guest fetch must never block or
   error the dashboard shell; missing guest profiles just degrade to "Unknown" in the feed.
 
 - **Hooks:** `useDashboardActions` (logout + error state), `useDrawer` (menu drawer state), `useMemo`-cached `now`
@@ -107,7 +107,7 @@ All venue staff who need to monitor and manage table and event operations for th
 ### Dependencies
 
 - `useDashboardOverview` — query chain above; returns `{venueId, activeEvent, metrics, feedItems, floorMap, tables,
-  statusMap, isLoading, isError}`
+  statusMap, isLoading, isError, unknown, retry}`
 - `dashboardOverview.ts` — pure utils: `selectActiveEvent`, `computeDashboardMetrics`, `buildActivityFeed`,
   `classifyActivity`, `getActivityTime`, `countFloorStatuses`, `formatRelativeTime`, `ACTIVE_RESERVATION_STATUSES`,
   `TABLE_STATUS_LABELS`
@@ -164,9 +164,15 @@ All venue staff who need to monitor and manage table and event operations for th
 
 ### Error Alert
 
-- While `isError` (events, direct floor-map, tables, or reservations query failed — legacy `eventFloorMaps`-path
-  errors are excluded): red `AppBanner` "Failed to load dashboard data." (`borderRadius: 2`, `error.main` border) rendered
-  below the header row, alongside the no-active-event banner if applicable
+- While `isError` (events, direct floor-map, tables, reservations or day-to-day guests failed — legacy `eventFloorMaps`-path
+  errors are excluded): red `AppBanner` "Failed to load dashboard data." with **Retry**, which asks again only for what failed
+- **What is not known is never shown as free or as zero.** Numbers that need the missing data are a dash, and the floor preview
+  is left out until every booking that can hold a table is there: event bookings and day-to-day guests. "No upcoming event"
+  only shows when the events have really answered
+- On the Day to day side the same holds for tonight's event: "The floor is not up to date", with Retry. The restaurant's own
+  bookings and expected guests don't depend on the event, so they stay
+- `RestaurantDashboard` has one place in the page for loading, success and failure. Mounted anew after a failure it would ask
+  again, which loads again, which takes it down again: an endless spinner
 
 ### No-event banner
 
@@ -462,10 +468,10 @@ All venue staff who need to monitor and manage table and event operations for th
    active (desktop header-row copy + mobile grid copy). `RecentActivityCard` and `EventFloorPreview` also require their
    independent capability gates (`activityLogs.view` / `floorPreview.view`) — see Permissions above
 2. **Loading gate:** While any query in the `useDashboardOverview` chain is loading, only the plain heading and the centered spinner render
-3. **Error alert:** A red "Failed to load dashboard data." alert shows when the events, direct floor-map, tables, or
-   reservations query errors. Errors from the two legacy `eventFloorMaps`-chain queries are excluded (best-effort
+3. **Error alert:** A red "Failed to load dashboard data." alert with Retry shows when the events, direct floor-map, tables,
+   reservations or day-to-day guests fail. Errors from the two legacy `eventFloorMaps`-chain queries are excluded (best-effort
    fallback path — one of the two floor-map queries is a guaranteed-miss, so a permission failure there must not
-   surface a permanent error). The alert does not block the no-active-event banner or empty state
+   surface a permanent error). Without the events there is neither a no-active-event banner nor an empty state
 4. **Event selection:** `selectCurrentEvent` (`src/utils/operations.ts`) picks the confirmed event that runs now, otherwise the
    next one. `activeEvent` is `null` while the Day to day tab is selected
 5. **Floor map resolution:** The legacy snapshot path (`useEventFloorMap` → `originalFloorMapId` → `useFloorMap`) is
@@ -502,8 +508,8 @@ All venue staff who need to monitor and manage table and event operations for th
 ## Edge Cases
 
 - **Loading:** Spinner shown until every query in the chain settles
-- **Query error:** Red "Failed to load dashboard data." alert (events / direct floor-map / tables / reservations
-  queries only — legacy eventFloorMaps-path errors are suppressed); empty-state sections still behave normally
+- **Query error:** Red "Failed to load dashboard data." alert with Retry (events / direct floor-map / tables / reservations /
+  day-to-day guests — legacy eventFloorMaps-path errors are suppressed); a dash instead of unknown numbers and no floor preview
 - **No active event (event-only venue or no venue):** Info banner + centered empty state shown; metric cards, Recent Activity card, floor preview,
   and the Live Operations Feed heading are all hidden
 - **Device in another timezone than the venue:** `VenueTimeNotice` shows both times, with a link to the venue form

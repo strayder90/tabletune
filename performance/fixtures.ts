@@ -3,6 +3,7 @@ import {getFirestore, Timestamp} from 'firebase-admin/firestore';
 import {openRestaurant, type Admin, type Restaurant} from '../e2e/organization';
 import {DECOR_TYPES, type DecorElement, type ReservationStatus} from '@/types/firestore';
 
+import {ANY_GUEST, bookingDetails, chooseProfile, contactOf, eventAt, guestNameOf, idOf} from './realistic';
 import {writeAll} from './write';
 
 /** `daily` counts today's reservations and `history` the days before that, with ten reservations each. */
@@ -21,7 +22,12 @@ const HISTORY_PER_DAY = 10;
 const FIRST_NAMES = ['Ada', 'Bruno', 'Clara', 'David', 'Elena', 'Filip', 'Greta', 'Hugo', 'Ivana', 'Jonas'];
 
 /** Guest 12 of every dataset is "Clara Smith12", so a benchmark knows whom to look for. */
-const guestName = (index: number) => ({firstName: FIRST_NAMES[index % FIRST_NAMES.length]!, lastName: 'Smith' + index});
+const legacyName = (index: number) => ({firstName: FIRST_NAMES[index % FIRST_NAMES.length]!, lastName: 'Smith' + index});
+const isRealistic = chooseProfile() === 'realistic';
+const guestName = isRealistic ? guestNameOf : legacyName;
+/** Ids of the old profile share 44 characters, which makes the Firestore library compare them slowly. */
+const nameId = (organizationId: string, kind: 'g' | 'r' | 'e' | 't', index: number) =>
+    isRealistic ? idOf(organizationId, kind, index) : `${organizationId}-${kind}${index}`;
 
 function decorate(tables: readonly string[], {decor, zones}: {decor: number; zones: number}): DecorElement[] {
     const kinds = DECOR_TYPES.filter((type) => type !== 'zone');
@@ -40,9 +46,19 @@ export interface Dataset extends Restaurant {
     levels: [string[], string[]];
     /** A table downstairs that nobody has booked. */
     freeTable: string;
+    /** How many bookings of today were not cancelled. */
+    expected: number;
+    /** Finds any guest on a page. */
+    anyGuest: string;
+    /** Finds anybody of the team on a page. */
+    anyMember: string;
+    /** What somebody types to find this guest, and nobody else. */
+    guest: (index: number) => string;
+    /** The booking of guest 19 waits for a table. */
+    waitingId: string;
 }
 
-/** One organization of a given size. The same size always gives the same data, apart from ids and today's date. */
+/** One organization of a given size and `PERF_FIXTURE_PROFILE`. Both together always give the same data, apart from ids and today's date. */
 export async function seed(size: Size, changes: Partial<Scale> = {}): Promise<Dataset> {
     const scale = {...sizes[size], ...changes};
     const r = await openRestaurant();
@@ -57,9 +73,15 @@ export async function seed(size: Size, changes: Partial<Scale> = {}): Promise<Da
     await db.doc('organizations/' + organizationId).update({plan: size === 'XL' ? 'enterprise' : 'pro'});
     const kinds = ['manager', 'hostess', 'staff'] as const;
 
-    await Promise.all(Array.from({length: scale.users - 1}, (_, i) => r.addMember(i === 3 ? {custom: {}} : {kind: kinds[i % kinds.length], firstName: 'Member' + i})));
+    const members = await Promise.all(Array.from({length: scale.users - 1}, (_, i) => {
+        const name = isRealistic ? guestNameOf(i * 5 + 3) : {firstName: 'Member' + i};
 
-    const tables = Array.from({length: scale.tables - venues.length + 1}, (_, i) => i ? `${organizationId}-t${i}` : r.tableId);
+        return r.addMember(i === 3 ? {custom: {}} : {kind: kinds[i % kinds.length], ...name});
+    }));
+    // Managers and hostesses take the bookings, and the owner helps out.
+    const takers = isRealistic ? [...members.filter((_, i) => i % 3 !== 2 && i !== 3).slice(0, 7).map(({id}) => id), organizationId] : [organizationId];
+
+    const tables = Array.from({length: scale.tables - venues.length + 1}, (_, i) => i ? nameId(organizationId, 't', i) : r.tableId);
     const upstairs = Math.ceil(tables.length / 2);
     const layout = {canvasWidth: 2_400, canvasHeight: 1_800, gridStep: 20, backgroundColor: '#ffffff'};
 
@@ -73,16 +95,19 @@ export async function seed(size: Size, changes: Partial<Scale> = {}): Promise<Da
     const floor = db.doc('floorMaps/' + floorId);
 
     await floor.update({...layout, secondLevel: layout, decorElements: decorate(tables, scale)});
-    const nextEvent = await seedEvents(r, scale.events);
+    const nextEvent = isRealistic ? await seedVariedEvents(r, scale.events, venues) : await seedEvents(r, scale.events);
     await writeAll(scale.guests, (i) => {
-        return [db.doc(`guestProfiles/${organizationId}-g${i}`), {organizationId, ...guestName(i), phoneNumber: null, email: `guest${i}@example.test`,
-            tags: i % 10 ? [] : ['VIP'], notes: '', ...dates}];
+        const contact = isRealistic ? contactOf(i) : {phoneNumber: null, email: `guest${i}@example.test`, tags: i % 10 ? [] : ['VIP'], notes: ''};
+
+        return [db.doc('guestProfiles/' + nameId(organizationId, 'g', i)), {organizationId, ...guestName(i), ...contact, ...dates}];
     });
     const freeTable = tables[upstairs - 1]!;
 
-    await seedReservations(r, tables.filter((id) => id !== freeTable), scale, nextEvent);
+    const expected = await seedReservations(r, tables.filter((id) => id !== freeTable), scale, nextEvent, takers);
 
-    return {...r, levels: [tables.slice(0, upstairs), tables.slice(upstairs)], freeTable};
+    return {...r, levels: [tables.slice(0, upstairs), tables.slice(upstairs)], freeTable, expected,
+        anyGuest: isRealistic ? `(?:${ANY_GUEST})` : 'Smith\\d', anyMember: isRealistic ? `(?:${ANY_GUEST})` : 'Member',
+        guest: (index) => isRealistic ? Object.values(guestNameOf(index)).join(' ') : 'Smith' + index, waitingId: nameId(organizationId, 'r', 19)};
 }
 
 /** One a week: one comes the day after tomorrow, the others are over. The latest of those keep the floor as it was, like events made by older versions. */
@@ -106,14 +131,27 @@ async function seedEvents(r: Restaurant, count: number): Promise<string> {
     return next;
 }
 
-/** Today's restaurant bookings, those of earlier days, and bookings for the next event, which are what the reports count. */
-async function seedReservations({organizationId, venueId, today}: Restaurant, booked: string[], {daily, guests, history}: Scale, eventId: string): Promise<void> {
+/** Like `seedEvents`, but at all venues, with some still to come and most of the others never closed. */
+async function seedVariedEvents(r: Restaurant, count: number, venues: string[]): Promise<string> {
+    const events = Array.from({length: count}, (_, i) => eventAt(i, count, venues.length));
+    const ids: string[] = [];
+
+    for (const {name, weeksAgo, status, venue} of events) {
+        ids.push(await r.addEvent({name, status, venueId: venues[venue], floorId: r.floorId, startsIn: 48 - weeksAgo * 7 * 24}));
+    }
+
+    return ids[0]!;
+}
+
+/** Today's restaurant bookings, those of earlier days, and bookings for the next event, which are what the reports count. Answers how many of today's are active. */
+async function seedReservations({organizationId, venueId, today}: Restaurant, booked: string[], {daily, guests, history}: Scale, eventId: string, takers: string[]): Promise<number> {
     const db = getFirestore();
     const hour = Math.floor(Date.now() / HOUR) * HOUR;
     const locks = new Map<string, Record<string, object>>();
+    let expected = daily;
 
     await writeAll(daily + history * HISTORY_PER_DAY, (i) => {
-        const id = `${organizationId}-r${i}`;
+        const id = nameId(organizationId, 'r', i);
         const days = i < daily ? 0 : 1 + Math.floor((i - daily) / HISTORY_PER_DAY);
         const isWaiting = !days && i % 20 === 19;
         const round = days ? 0 : Math.floor(i / booked.length);
@@ -121,24 +159,28 @@ async function seedReservations({organizationId, venueId, today}: Restaurant, bo
         const start = hour - days * DAY + round * 2 * HOUR;
         const end = start + 1.5 * HOUR;
         // Guests of the first round are seated. Nobody who is still expected may lose the table while the benchmark runs.
-        const status: ReservationStatus = days ? 'completed' : isWaiting ? 'waiting' : round ? 'confirmed' : 'checked_in';
+        const usual: ReservationStatus = days ? 'completed' : isWaiting ? 'waiting' : round ? 'confirmed' : 'checked_in';
+        const details = isRealistic ? bookingDetails(i, {days, round, isWaiting}, takers)
+            : {status: usual, guestsCount: 2 + i % 3, notes: '', reservedBy: organizationId, tag: null, keepsTable: Boolean(tableId && !days)};
+        const {status, keepsTable, reservedBy, ...others} = details;
         const serviceDate = new Date(Date.parse(today) - days * DAY).toISOString().slice(0, 10);
 
-        if (tableId && !days) {
+        if (!days && status === 'cancelled') expected -= 1;
+        if (tableId && keepsTable) {
             locks.set(tableId, {...locks.get(tableId), [id]: {kind: 'service', eventId: null, start, end, serviceDate, status}});
         }
 
         return [db.doc('reservations/' + id), {
-            organizationId, venueId, serviceDate, guestId: `${organizationId}-g${i % guests}`, guestName: guestName(i % guests), guestsCount: 2 + i % 3, tableId: days ? null : tableId, status,
+            organizationId, venueId, serviceDate, guestId: nameId(organizationId, 'g', i % guests), guestName: guestName(i % guests), ...others, tableId: keepsTable ? tableId : null, status,
             bookingType: 'service', bookingSource: 'floor', eventId: null, startsAt: Timestamp.fromMillis(start), endsAt: Timestamp.fromMillis(end),
-            reservedBy: organizationId, createdBy: organizationId, deposit: 0, depositCurrency: '', tag: null, notes: '',
+            reservedBy, createdBy: reservedBy, deposit: 0, depositCurrency: '',
             createdAt: Timestamp.fromMillis(start - DAY), updatedAt: Timestamp.fromMillis(start - DAY),
         }];
     });
     const eventDay = (await db.doc('events/' + eventId).get()).get('startDate') as string;
 
-    await writeAll(Math.ceil(daily / 3), (i) => [db.doc(`reservations/${organizationId}-e${i}`), {
-        organizationId, venueId, eventId, date: eventDay.slice(0, 10), time: eventDay.slice(11, 16), guestId: `${organizationId}-g${i % guests}`,
+    await writeAll(Math.ceil(daily / 3), (i) => [db.doc('reservations/' + nameId(organizationId, 'e', i)), {
+        organizationId, venueId, eventId, date: eventDay.slice(0, 10), time: eventDay.slice(11, 16), guestId: nameId(organizationId, 'g', i % guests),
         guestName: guestName(i % guests), guestsCount: 2 + i % 3, tableId: null, status: 'waiting', reservedBy: organizationId, createdBy: organizationId, deposit: 0, depositCurrency: '',
         tag: null, notes: '', createdAt: Timestamp.now(), updatedAt: Timestamp.now(),
     }]);
@@ -147,6 +189,8 @@ async function seedReservations({organizationId, venueId, today}: Restaurant, bo
     await writeAll(entries.length, (i) => [db.doc('reservationTableLocks/' + entries[i]![0]), {
         organizationId, venueId, revision: 1, lastReservationId: Object.keys(entries[i]![1]).at(-1)!, entries: entries[i]![1],
     }]);
+
+    return expected;
 }
 
 /** Years of reports: an event every week that 333 parties booked in the four weeks before it, and restaurant bookings, which no report counts. */

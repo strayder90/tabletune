@@ -91,6 +91,7 @@ services:
       PERF_PARTS: ${PERF_PARTS:-}
       PERF_PEOPLE: ${PERF_PEOPLE:-}
       PERF_SECONDS: ${PERF_SECONDS:-}
+      PERF_FIXTURE_PROFILE: ${PERF_FIXTURE_PROFILE:-}
     volumes:
       - ./performance:/usr/src/app/performance:ro
       - ./vitest.config.ts:/usr/src/app/vitest.config.ts:ro

@@ -19,7 +19,7 @@ function build() {
     const work = diagnose(samples);
 
     return {
-        run, mode: process.env.PERF_MODE ?? 'unknown', commit: process.env.PERF_COMMIT ?? 'unknown', node: process.version, cpu: `${cpus().length} × ${cpus()[0]?.model}`,
+        run, mode: process.env.PERF_MODE ?? 'unknown', commit: process.env.PERF_COMMIT ?? 'unknown', fixtures: process.env.PERF_FIXTURE_PROFILE || 'legacy', node: process.version, cpu: `${cpus().length} × ${cpus()[0]?.model}`,
         loadAfter: loadavg()[0], broken, repeated, budgets, comparedWith: baseline.run,
         steps: existsSync(dir + 'steps.jsonl') ? readFileSync(dir + 'steps.jsonl', 'utf8').trim().split('\n').map((line): Record<string, number> => JSON.parse(line)) : [],
         rows: summarize(samples).map((row) => ({...row, ...compare(row, baseline.rows[row.name]), work: work[row.name] ?? {}})),
@@ -72,6 +72,7 @@ const text = [
     `- ${report.broken.length ? `INCOMPLETE. These parts broke off: ${report.broken.join(', ')}.` : 'Every part ran to its end.'}`,
     ...(report.repeated?.length ? [`- These parts were measured again later, because they broke off or were wrong at first: ${report.repeated.join(', ')}.`] : []),
     `- App version ${report.commit}. ${report.mode === 'cloud' ? 'A test project in the cloud, seen from' : 'Local emulators on'} ${report.cpu}, Node ${report.node}. Milliseconds unless noted. Not a measurement of production.`,
+    ...(report.fixtures === 'realistic' ? ['- Measured with the realistic data. The baseline has the older data, so the last two columns compare two kinds of data and say nothing about the app.'] : []),
     '- A dash means too few samples for that percentile, or nothing to compare with. 10,000 people at work at the same time: NOT YET VERIFIED.',
     ...(report.steps?.length ? ['', '## People at work', '', ...table(['What', ...report.steps.map(({people, withLists}) => `${people} ${withLists ? 'with open lists' : 'who only save'}`)],
         Object.entries(STEPS).slice(1).map(([key, label]) => [label, ...report.steps.map((step) => number(step[key]))]))] : []),
@@ -85,6 +86,7 @@ if (isFresh) {
 }
 if (isSaving) {
     if (report.broken.length) throw new Error('An incomplete run cannot become the baseline');
+    if (report.fixtures === 'realistic') throw new Error('The baseline is made of the older data');
     const rows = Object.fromEntries(report.rows.map(({name, metric, count, p50, p95, max, passed}) => [name, {metric, count, p50, p95, max, passed}]));
 
     writeFileSync(BASELINE, JSON.stringify({run: report.run, commit: report.commit, rows} satisfies Baseline, null, 1) + '\n');

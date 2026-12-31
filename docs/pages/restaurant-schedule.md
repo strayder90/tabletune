@@ -80,6 +80,8 @@ gives them another table. Their time stays the same. Event blocks on the Day to 
 closing time, also when that is after midnight. Each tab opens on its own date, and switching leaves both sets of records unchanged. Guests of an event who are booked for the date before or after it show on the date of the event (`reservationDate`), so an event that starts after midnight also has those who come before. Event blocks open details and can be dragged to change the stored local date, time and table.
 The table transaction rejects another reservation assigned to that event's table, regardless of time. The floor action opens
 the corresponding event or restaurant floor.
+On a large screen the Event tab waits for the day-to-day guests too, and shows the error with Retry when they cannot be read. Without them their
+tables would look free. The list of a phone shows bookings and no free tables, so it does not wait.
 On the Event tab, Add Reservation opens the event form in place, with the selected work date and event.
 
 ## Restaurant floor
@@ -177,6 +179,7 @@ of any kind, also writes that down. Checking the guests in gives them their old 
 clock says; choosing a tab removes them. `ReservationScheduleGuard` allows the restaurant floor whenever Day to day operations
 is on, also during an event, and does not wait for the events of such a venue. The floor waits for them itself, and for the bookings
 of the event: until both are known it shows the loader, and if they cannot be read the error with Retry. So no table of an event ever looks free.
+Both pages ask only for events from the last three days on (`useKnownEvents`, see [Events](events.md)), and one by one for older events that a link or a booking names.
 
 A new floor booking saves as pending, appears in the list's Pending card and uses the same service document for the scheduler
 and floor status. Existing confirmed bookings also appear in Pending. The restaurant list filters by `serviceDate` before

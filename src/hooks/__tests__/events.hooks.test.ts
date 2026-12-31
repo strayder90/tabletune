@@ -8,6 +8,8 @@ import {
     useEvent,
     useEventsByVenue,
     useEventsByOrganization,
+    useCurrentEvents,
+    useKnownEvents,
     useCreateEvent,
     useCreateEventWithSnapshot,
     useUpdateEvent,
@@ -26,6 +28,8 @@ const refusedWatch = vi.hoisted(() => (_onValue: unknown, onRefused: () => void)
 vi.mock('@/services/events', () => ({
     watchEvent: () => refusedWatch,
     watchEventsByVenue: () => refusedWatch,
+    watchCurrentEvents: () => refusedWatch,
+    getCurrentEvents: vi.fn(),
     getEvent: vi.fn(),
     getEventsByVenue: vi.fn(),
     getEventsByOrganization: vi.fn(),
@@ -89,6 +93,107 @@ const mockEvents = [
 ];
 
 // ── Query Hooks ──
+
+describe('the current events', () => {
+    const tonight = {...mockEvent, id: 'tonight'};
+    const next = {...mockEvent, id: 'next-door', venueId: 'venue-2'};
+    const old = {...mockEvent, id: 'old', status: 'completed'} as Event;
+    const known = (ids: string[], options?: {withDrafts: boolean}) => renderHook(() => useKnownEvents('venue-1', 'org-1', ids, options), {wrapper: createWrapper()}).result;
+    const names = (events: Event[] | undefined) => events?.map(({id}) => id);
+
+    beforeEach(() => {
+        vi.resetAllMocks();
+        mockUseUser.mockReturnValue({data: null});
+        vi.mocked(eventService.getCurrentEvents).mockResolvedValue([tonight, {...tonight, id: 'plan', status: 'draft'} as Event, next]);
+    });
+
+    test('are those of the venue without drafts, and another venue needs no new list', async () => {
+        const {result, rerender} = renderHook(({venue}) => useCurrentEvents(venue, 'org-1'), {wrapper: createWrapper(), initialProps: {venue: 'venue-1'}});
+
+        await waitFor(() => expect(names(result.current.data)).toEqual(['tonight']));
+        rerender({venue: 'venue-2'});
+        expect(names(result.current.data)).toEqual(['next-door']);
+        expect(eventService.getCurrentEvents).toHaveBeenCalledExactlyOnceWith('org-1');
+    });
+
+    test('wait for a venue', () => {
+        const {result} = renderHook(() => useCurrentEvents(null, 'org-1'), {wrapper: createWrapper()});
+
+        expect(result.current.data).toBeUndefined();
+        expect(eventService.getCurrentEvents).not.toHaveBeenCalled();
+    });
+
+    test('are joined by the older ones that somebody names, and only those are read', async () => {
+        const answers: Record<string, Event | null> = {old, gone: null, plan: {...old, status: 'draft'} as Event, elsewhere: {...old, venueId: 'venue-2'} as Event,
+            foreign: {...old, organizationId: 'org-2'} as Event};
+
+        vi.mocked(eventService.getEvent).mockImplementation(async (id) => answers[id] ?? null);
+        const result = known(['tonight', 'old', 'old', 'gone', 'plan', 'elsewhere', 'foreign']);
+
+        await waitFor(() => expect(names(result.current.data)).toEqual(['tonight', 'old']));
+        expect(vi.mocked(eventService.getEvent).mock.calls.flat().sort()).toEqual(['elsewhere', 'foreign', 'gone', 'old', 'plan']);
+        expect(result.current).toMatchObject({isLoading: false, isError: false});
+    });
+
+    test('include a draft only for people who may see drafts', async () => {
+        vi.mocked(eventService.getEvent).mockResolvedValue({...old, status: 'draft'} as Event);
+        const manager = known(['old'], {withDrafts: true});
+
+        await waitFor(() => expect(names(manager.current.data)).toEqual(['tonight', 'old']));
+        mockUseUser.mockReturnValue({data: {role: 'hostess'}});
+        const hostess = known(['old'], {withDrafts: true});
+
+        await waitFor(() => expect(names(hostess.current.data)).toEqual(['tonight']));
+    });
+
+    test('are not complete before the older ones are there, and say so when one of them fails', async () => {
+        let fail!: (error: Error) => void;
+        vi.mocked(eventService.getEvent).mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+        const result = known(['old']);
+
+        await waitFor(() => expect(eventService.getEvent).toHaveBeenCalled());
+        expect(result.current).toMatchObject({data: undefined, isLoading: true, isError: false});
+        fail(new FirestoreServiceError('unavailable', 'Offline'));
+        await waitFor(() => expect(result.current).toMatchObject({data: undefined, isLoading: false, isError: true, error: {code: 'unavailable'}}));
+
+        vi.mocked(eventService.getEvent).mockResolvedValue(old);
+        act(() => result.current.refetch());
+        await waitFor(() => expect(names(result.current.data)).toEqual(['tonight', 'old']));
+        expect(result.current.isError).toBe(false);
+    });
+
+    test.each(['permission-denied', 'invalid-argument'])('do without one that an address names but the rules or Firestore refuse (%s)', async (code) => {
+        vi.mocked(eventService.getEvent).mockImplementation((id) => id === 'old' ? Promise.resolve(old) : Promise.reject(new FirestoreServiceError(code, 'No')));
+        const result = known(['theirs', 'old']);
+
+        await waitFor(() => expect(names(result.current.data)).toEqual(['tonight', 'old']));
+        expect(result.current).toMatchObject({isLoading: false, isError: false, error: null});
+    });
+
+    test('a retry repeats what failed, and not the older ones that are there', async () => {
+        vi.mocked(eventService.getEvent).mockImplementation((id) => id === 'old' ? Promise.resolve(old) : Promise.reject(new FirestoreServiceError('unavailable', 'Offline')));
+        const result = known(['old', 'lost']);
+
+        await waitFor(() => expect(result.current.isError).toBe(true));
+        vi.mocked(eventService.getEvent).mockReset().mockResolvedValue({...old, id: 'lost'});
+        vi.mocked(eventService.getCurrentEvents).mockClear();
+        act(() => result.current.refetch());
+        await waitFor(() => expect(names(result.current.data)).toEqual(['tonight', 'lost', 'old']));
+        expect(eventService.getEvent).toHaveBeenCalledExactlyOnceWith('lost');
+        expect(eventService.getCurrentEvents).not.toHaveBeenCalled();
+    });
+
+    test('a retry asks for the current ones when those failed', async () => {
+        vi.mocked(eventService.getCurrentEvents).mockRejectedValueOnce(new FirestoreServiceError('unavailable', 'Offline'));
+        const result = known(['old']);
+
+        await waitFor(() => expect(result.current).toMatchObject({data: undefined, isError: true, isLoading: false, error: {code: 'unavailable'}}));
+        expect(eventService.getEvent).not.toHaveBeenCalled();
+        vi.mocked(eventService.getEvent).mockResolvedValue(old);
+        act(() => result.current.refetch());
+        await waitFor(() => expect(names(result.current.data)).toEqual(['tonight', 'old']));
+    });
+});
 
 describe('useEvent', () => {
     beforeEach(() => {

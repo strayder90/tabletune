@@ -5,6 +5,7 @@ import ArrowBackRoundedIcon from '@mui/icons-material/ArrowBackRounded';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 
 import {raisedActionSx} from '@utils/mui/formButtonSx';
+import AppBanner from '@modules/app/components/AppBanner';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import FloorPlanPageHeader from '@modules/floorEditor/components/FloorPlanPageHeader';
 import {useEvent} from '@/hooks/events.hooks';
@@ -36,6 +37,7 @@ import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout'
 import {resolveEventFloor} from '@modules/floorEditor/utils/eventZoneSnapshot';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
+import {joinQueries} from '@/utils/react-query/joinQueries';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import {eventBookingDefaults} from '@/utils/operations';
 import {resolveVenueTimeZone} from '@/utils/venue-time';
@@ -94,16 +96,19 @@ function EventFloorPage(): React.JSX.Element {
     // ── Event & reservation data ──
     const organizationId = eventForFloor?.organizationId ?? floorMap?.organizationId ?? '';
 
+    const reservationsQuery = useReservationsByEvent(eventId, organizationId);
     const {
         data: eventReservations,
         isPending: reservationsPending,
         isSuccess: reservationsLoaded,
         isError: reservationsFailed,
-    } = useReservationsByEvent(eventId, organizationId);
+    } = reservationsQuery;
 
     const {timeZone} = resolveVenueTimeZone(useActiveVenue().timeZone);
     const reservations = useHeldReservations(eventForFloor, eventReservations);
-    const dayToDayHolds = useDayToDayHolds(eventForFloor);
+    const dayToDay = useDayToDayHolds(eventForFloor);
+    const dayToDayHolds = dayToDay.bookings;
+    const bookings = joinQueries([reservationsQuery, dayToDay]);
     const tableStatusOverride = useTableStatusMap(reservations, dayToDayHolds);
 
     // ── Reservation detail modal (reserved tables) ──
@@ -342,13 +347,14 @@ function EventFloorPage(): React.JSX.Element {
     const isLoading = eventLoading
         || snapshotLoading
         || floorMapQuery.isLoading
+        || bookings.isLoading
         || queryResult.isLoading;
 
     // A snapshot carries its own layout, so it does not need the floor map it was made from.
     const layoutFailed = floorMapQuery.isError && !floorMap && !canvasData;
 
     const hasFailed = queryResult.isError || isCreateError || layoutFailed;
-    const showsFloor = !isLoading && !hasFailed && !isCreating && !!floorMapId;
+    const showsFloor = !isLoading && !hasFailed && !bookings.isError && !isCreating && !!floorMapId;
 
     function renderContent(): React.ReactNode {
         if (isLoading) {
@@ -360,6 +366,17 @@ function EventFloorPage(): React.JSX.Element {
             return (
                 <Box sx={{display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', p: 3}}>
                     <Typography color='error'>Failed to load floor plan</Typography>
+                </Box>
+            );
+        }
+
+        // Without all bookings the floor would show taken tables as free.
+        if (bookings.isError) {
+            return (
+                <Box sx={{p: 2}}>
+                    <AppBanner severity='error' action={<Button color='inherit' onClick={bookings.refetch}>Retry</Button>}>
+                        Unable to load the bookings of this event.
+                    </AppBanner>
                 </Box>
             );
         }

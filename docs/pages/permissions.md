@@ -90,7 +90,7 @@ Firestore (roles, permissions)
 - **`usePermissions()`** — fetches the whole `permissions` collection (the 11-doc catalog) and sorts by id with
   `localeCompare` (client-side; no `orderBy`, so no composite index). It feeds the Permissions stat card; the
   Permissions tab itself renders from the shipped `DEFAULT_PERMISSIONS_CATALOG` constant.
-- **`useRoleSeed()`** — mounted by the app-wide `RoleSeedBootstrap` (once nothing has been loading for 2 seconds)
+- **`useRoleSeed()`** — mounted by the app-wide `RoleSeedBootstrap` (once nothing has been loading for 2 seconds; data that is refused again and again does not hold it up)
   and by this page (at once); runs after auth init for
   admin-role holders only (`venue_owner | manager | super_admin` — `SEEDABLE_ROLES`), once per authenticated uid
   (uid-keyed one-shot; retries on the next mount on failure). Seeding order is **permissions first, then the org's

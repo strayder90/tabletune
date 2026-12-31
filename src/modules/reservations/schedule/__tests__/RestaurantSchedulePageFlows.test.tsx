@@ -7,7 +7,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
-import {allEventsOf, onlyOperational} from '@/testing/eventQueries';
+import {withoutDrafts} from '@/testing/eventQueries';
 import {eventTimes, openEveryDay} from '@/testing/eventTimes';
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
 
@@ -25,7 +25,7 @@ vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => mocks.venue}));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => mocks.floor, useFloorMap: () => mocks.floor}));
 vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: () => mocks.tables}));
 vi.mock('@/hooks/events.hooks', () => ({
-    useEventsByVenue: (venueId: unknown) => allEventsOf(venueId, mocks.events), useOperationalEvents: () => onlyOperational(mocks.events),
+    useCurrentEvents: () => withoutDrafts(mocks.events), useKnownEvents: () => mocks.events,
 }));
 vi.mock('@/hooks/eventFloorMaps.hooks', () => ({useEventFloorMap: () => mocks.eventFloor}));
 vi.mock('@/hooks/guests.hooks', () => ({useBookingGuests: () => mocks.guests, useGuest: () => ({data: null})}));
@@ -34,7 +34,8 @@ vi.mock('@/hooks/users.hooks', () => ({useUser: () => ({data: {id: 'owner', firs
 
     return organizationId ? mocks.users : {};
 }}));
-vi.mock('@/hooks/reservations.hooks', () => ({useScheduleReservations: () => mocks.bookings,
+vi.mock('@/hooks/reservations.hooks', async (importOriginal) => ({
+    bookedEventIds: (await importOriginal<typeof import('@/hooks/reservations.hooks')>()).bookedEventIds, useScheduleReservations: () => mocks.bookings,
     useUpdateServiceReservation: () => ({mutateAsync: mocks.update}), useUpdateReservation: () => ({mutateAsync: mocks.update})}));
 vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({isReady: true, hasCapability: () => true,
     can: (resource: string) => !mocks.denied.includes(resource)})}));
@@ -101,15 +102,15 @@ afterEach(() => {
 
 describe('when something is missing', () => {
     test('offers another try when the bookings cannot be loaded, for everything the page needs', () => {
-        const refetch = vi.fn();
+        mocks.bookings = {isError: true};
+        const needed = [mocks.venue, mocks.floor, mocks.tables, mocks.guests, mocks.events, mocks.bookings];
 
-        for (const query of [mocks.venue, mocks.floor, mocks.tables, mocks.guests, mocks.events]) query.refetch = refetch;
-        mocks.bookings = {isError: true, refetch};
+        for (const query of needed) query.refetch = vi.fn();
         open();
         expect(screen.getByRole('alert')).toHaveTextContent('Unable to load the restaurant schedule.');
         expect(screen.queryByRole('button', {name: 'Add Reservation'})).not.toBeInTheDocument();
         press('Retry');
-        expect(refetch).toHaveBeenCalledTimes(6);
+        for (const {refetch} of needed) expect(refetch).toHaveBeenCalled();
     });
 
     test('asks for a venue when there is none', () => {

@@ -18,6 +18,7 @@ import {useEventZoneLayout} from '@modules/floorEditor/hooks/useEventZoneLayout'
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
+import {joinQueries} from '@/utils/react-query/joinQueries';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import {FirestoreServiceError} from '@/services/errors';
 import {describeDayToDayHold, getBookingArrival} from '@/utils/operations';
@@ -58,11 +59,13 @@ function AssignTablePage(): React.JSX.Element {
     const {tables, canvasProps, hasSecondLevel, level, setLevel} = useEventZoneLayout(
         eventFloorMap?.canvasData, venueId, floorMapId, floorMapData, liveTables, reservation?.tableId);
 
-    const {data: eventReservations} = useReservationsByEvent(eventId, organizationId);
-    const existingReservations = useHeldReservations(event, eventReservations);
+    const eventReservations = useReservationsByEvent(eventId, organizationId);
+    const existingReservations = useHeldReservations(event, eventReservations.data);
     // Only guests who are still there when these come are in the way.
     const arrival = reservation && event ? getBookingArrival(reservation, activeVenue, event) : undefined;
-    const dayToDayHolds = useDayToDayHolds(event, arrival);
+    const dayToDay = useDayToDayHolds(event, arrival);
+    const dayToDayHolds = dayToDay.bookings;
+    const bookings = joinQueries([eventReservations, dayToDay]);
     const tableStatusOverride = useTableStatusMap(existingReservations, dayToDayHolds);
 
     const {data: guestProfile} = useGuest(reservation?.guestId);
@@ -71,7 +74,7 @@ function AssignTablePage(): React.JSX.Element {
 
     const {roomWidth, roomHeight, gridStep} = canvasProps;
 
-    const isLoading = reservationLoading || eventLoading || snapshotLoading || tablesLoading;
+    const isLoading = reservationLoading || eventLoading || snapshotLoading || tablesLoading || bookings.isLoading;
     const hasFloorMap = Boolean(floorMapSnapshotId);
 
     // ── Floor canvas state ──
@@ -166,6 +169,14 @@ function AssignTablePage(): React.JSX.Element {
                 actionLabel={scheduleDate ? 'Back to Scheduler' : 'Back to Reservations'}
                 onAction={handleBack}
             />
+        );
+    }
+
+    // A floor without all bookings would show taken tables as free.
+    if (bookings.isError) {
+        return (
+            <PageLoadError title='Unable to load the bookings' description='Without them nobody can say which tables are free. Please try again.'
+                onAction={bookings.refetch} />
         );
     }
 

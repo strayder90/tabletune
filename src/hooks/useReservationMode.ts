@@ -1,7 +1,7 @@
 import {useMemo} from 'react';
 
 import {useActiveVenue} from '@/hooks/useActiveVenue';
-import {useOperationalEvents} from '@/hooks/events.hooks';
+import {useCurrentEvents} from '@/hooks/events.hooks';
 import {useNow} from '@/hooks/useNow';
 import {useStableCallback} from '@/hooks/useStableCallback';
 import {getServicePhase, hasOpenedSince, selectCancelledEvent, selectCurrentEvent, selectTableEvent, type VenueHours} from '@/utils/operations';
@@ -12,7 +12,7 @@ import {getServicePhase, hasOpenedSince, selectCancelledEvent, selectCurrentEven
  */
 export function useReservationMode() {
     const venue = useActiveVenue();
-    const events = useOperationalEvents(venue.id, venue.organizationId);
+    const events = useCurrentEvents(venue.id, venue.organizationId);
     const now = useNow();
     const {dayToDayBusiness, timeZone, serviceHours} = venue;
     const hours = useMemo<VenueHours>(() => ({dayToDayBusiness, timeZone, serviceHours}), [dayToDayBusiness, timeZone, serviceHours]);

@@ -1,6 +1,8 @@
+import {collection, documentId, query, where} from 'firebase/firestore';
 import type {DocumentReference, Query} from 'firebase/firestore';
 
-import {mapToFirestoreServiceError} from '@/services/errors';
+import {db} from '@/firebase/firebase';
+import {FirestoreServiceError, isMissingIndex, mapToFirestoreServiceError} from '@/services/errors';
 import {getDoc, getDocs} from '@/services/timedReads';
 import {formatDocumentDates} from '@/utils/date-utils';
 
@@ -36,4 +38,37 @@ export async function readFormattedDocuments<T>(query: () => Query, errorContext
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, errorContext);
     }
+}
+
+/** A second way to ask, for when the first one has no index yet. Every other error stays one. */
+export function onlyWithoutIndex<T>(askAgain: () => Promise<T>): (error: unknown) => Promise<T> {
+    return async (error) => {
+        if (!isMissingIndex(error)) throw error;
+
+        return askAgain();
+    };
+}
+
+/**
+ * The given documents of an organization, in no particular order. Ids without a document are left out.
+ * `readOne` is for when the rules refuse the whole question, as they do when one of the documents was deleted.
+ */
+export async function readFormattedDocumentsByIds<T>(
+    collectionName: string, organizationId: string, ids: readonly string[], readOne: (id: string) => Promise<T | null>, errorContext: string
+): Promise<T[]> {
+    const parts = await Promise.all(splitForInFilter(ids).map(async (some) => {
+        try {
+            return await readFormattedDocuments<T>(() => query(
+                collection(db, collectionName),
+                where('organizationId', '==', organizationId),
+                where(documentId(), 'in', some)
+            ), errorContext);
+        } catch (error) {
+            if (!(error instanceof FirestoreServiceError) || !error.code.endsWith('permission-denied')) throw error;
+
+            return Promise.all(some.map(readOne));
+        }
+    }));
+
+    return parts.flat().filter((item) => item !== null);
 }

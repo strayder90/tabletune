@@ -111,6 +111,7 @@ export interface Restaurant extends Account {
     addVenue: (name: string, options?: {dayToDayBusiness?: boolean}) => Promise<{venueId: string; floorId: string; tableId: string}>;
     addTable: (label: string, options?: {capacity?: number; positionX?: number; positionY?: number}) => Promise<string>;
     addEvent: (options?: EventOptions) => Promise<string>;
+    cancelEvent: (eventId: string) => Promise<void>;
     book: (guest: string, options?: BookingOptions) => Promise<string>;
     /** Deletes everything the test left behind. */
     close: () => Promise<void>;
@@ -230,6 +231,8 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
 
             return event.id;
         },
+
+        cancelEvent: async (eventId) => { await db.doc(`events/${eventId}`).update({status: 'cancelled', updatedAt: Timestamp.now()}); },
 
         book: async (guest, {status = 'confirmed', tableId: at = tableId, guestsCount = 2, startsIn = 0, lasts = 2, createdIn = 0, eventId, phoneNumber, takenBy = organizationId, guestId = randomUUID()} = {}) => {
             const reservation = db.collection('reservations').doc();

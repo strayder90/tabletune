@@ -20,6 +20,7 @@ import {useReservationsByEvent, useUpdateReservation} from '@/hooks/reservations
 import {ACTIVE_RESERVATION_STATUSES} from '@/services/reservation-availability';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
+import {joinQueries} from '@/utils/react-query/joinQueries';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import ReservationMapPanel from '@modules/floorEditor/components/ReservationMapPanel';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
@@ -46,12 +47,15 @@ function ReservationFloorPlanPage(): React.JSX.Element {
     const {floorMapId, canvasData} = resolveEventFloor({floorId, snapshotId: floorMapSnapshotId, snapshot: eventFloorMap});
 
     const {data: liveTables, isLoading: tablesLoading} = useTablesByFloorMap(venueId, floorMapId);
-    const {data: reservations} = useReservationsByEvent(eventId, organizationId);
+    const eventReservations = useReservationsByEvent(eventId, organizationId);
+    const reservations = eventReservations.data;
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
     const {tables, canvasProps, hasSecondLevel, level, setLevel} = useEventZoneLayout(
         canvasData, venueId, floorMapId, floorMapData, liveTables, highlightTableId);
 
-    const dayToDayHolds = useDayToDayHolds(event);
+    const dayToDay = useDayToDayHolds(event);
+    const dayToDayHolds = dayToDay.bookings;
+    const bookings = joinQueries([eventReservations, dayToDay]);
     const heldReservations = useHeldReservations(event, reservations);
     const tableStatusOverride = useTableStatusMap(heldReservations, dayToDayHolds);
     const {roomWidth, roomHeight, gridStep} = canvasProps;
@@ -73,7 +77,7 @@ function ReservationFloorPlanPage(): React.JSX.Element {
         setTableSelection({selected: highlightTableId, card: highlightTableId});
     }, [highlightTableId]);
 
-    const isLoading = eventLoading || floorMapLoading || tablesLoading;
+    const isLoading = eventLoading || floorMapLoading || tablesLoading || bookings.isLoading;
     const hasFloorMap = Boolean(floorMapSnapshotId);
 
     // ── Floor canvas state ──
@@ -157,6 +161,14 @@ function ReservationFloorPlanPage(): React.JSX.Element {
                 actionLabel='Back to Reservations'
                 onAction={handleBack}
             />
+        );
+    }
+
+    // A floor without all bookings would show taken tables as free.
+    if (bookings.isError) {
+        return (
+            <PageLoadError title='Unable to load the bookings' description='Without them nobody can say which tables are free. Please try again.'
+                onAction={bookings.refetch} />
         );
     }
 

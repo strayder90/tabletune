@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/services/users', () => ({getUser: mocks.read}));
 vi.mock('@/services/venues', () => ({getVenuesByOwner: mocks.owned, getVenuesByIds: mocks.assigned}));
 vi.mock('@/services/roles', () => ({getRole: mocks.role}));
-vi.mock('@/services/events', () => ({getOperationalEvents: vi.fn(), watchOperationalEvents: mocks.events}));
+vi.mock('@/services/events', () => ({getCurrentEvents: vi.fn(), watchCurrentEvents: mocks.events}));
 vi.mock('@/services/floorMaps', () => ({getActiveFloorMap: vi.fn(), watchActiveFloorMap: mocks.floorMap}));
 vi.mock('@/services/tables', () => ({getTablesByFloorMap: vi.fn(), watchTablesByFloorMap: mocks.tables}));
 vi.mock('@modules/authorization/services/authService', () => ({
@@ -195,14 +195,14 @@ describe('the data of the first page', () => {
     test.each(['/dashboard', '/operations/schedule', '/operations/reservations/floor/floor'])('is asked for before %s is on the screen', async (path) => {
         await openAt(path);
 
-        expect(client.getQueryData(eventKeys.operational('main', 'org'))).toEqual([{id: 'party'}]);
+        expect(client.getQueryData(eventKeys.current('org'))).toEqual([{id: 'party'}]);
         expect(client.getQueryData(floorMapKeys.active('main', 'org'))).toEqual({id: 'floor'});
         expect(client.getQueryData(tableKeys.byFloorMap('main', 'floor'))).toEqual([{id: 't1'}]);
     });
 
     test('leaves out the floor where no page shows it, and for a venue that only has events', async () => {
         await openAt('/operations/reservations');
-        expect(mocks.events).toHaveBeenCalledExactlyOnceWith('main', 'org');
+        expect(mocks.events).toHaveBeenCalledExactlyOnceWith('org');
 
         notify(null);
         mocks.owned.mockResolvedValue([{...main, dayToDayBusiness: false}]);
@@ -241,7 +241,23 @@ describe('the data of the first page', () => {
 
         expect(mocks.tables).not.toHaveBeenCalled();
         expect(leave).toHaveBeenCalledTimes(2);
-        expect(client.getQueryData(eventKeys.operational('main', 'org'))).toBeUndefined();
+        expect(client.getQueryData(eventKeys.current('org'))).toBeUndefined();
+    });
+
+    test('leaves out the tables of a venue that somebody left while its floor was loading', async () => {
+        let findFloor!: (floorMap: {id: string}) => void;
+
+        mocks.floorMap.mockImplementation(() => (report: typeof findFloor) => {
+            findFloor = report;
+
+            return leave;
+        });
+        await openAt('/dashboard');
+        store.dispatch({type: 'venue/selectVenue', payload: 'second'});
+        findFloor({id: 'floor'});
+        await settle();
+
+        expect(mocks.tables).not.toHaveBeenCalled();
     });
 
     test('is not asked for when somebody signs out while their venues load', async () => {

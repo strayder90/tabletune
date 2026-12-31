@@ -307,7 +307,7 @@ Edit there opens the restaurant form.
 
 The details modal is fed by `buildReservationDisplayData(reservation, guestLookup, userLookup, tableLookup)` exactly as
 `EventFloorPage` feeds it: a guest **profile** map (the page's card/search map holds display names, not profiles), a
-creator-name map from `useUsersByOrganization`, and a table-label map. `onEdit` / `onCheckIn` are supplied **only** when
+creator-name map from `useUsersByIds` (only the people who took the shown bookings, not the whole team), and a table-label map. `onEdit` / `onCheckIn` are supplied **only** when
 `canUpdateReservation` — withholding the callbacks removes the buttons rather than rendering them dead, so a read-only
 viewer gets a genuinely view-only modal. `hideFloorPlanAction` is passed because the assign / view-on-floor action
 navigates to UPDATE-gated routes.

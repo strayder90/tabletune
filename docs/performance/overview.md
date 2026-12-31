@@ -4,7 +4,7 @@ How fast Table Tune is, how we know, and what comes next.
 
 | Question | Read |
 |---|---|
-| What is slow now, and what did the last phases change? | [Phase 9](phase-9-results.md) for phones, [Phase 7](phase-7-results.md) and [Phase 6](phase-6-results.md), before them [Phase 5](phase-5-results.md), [Phase 4](phase-4-results.md), [Phase 3](phase-3-results.md) and [Phase 2](phase-2-results.md) |
+| What is slow now, and what did the last phases change? | [Phase 9.1](phase-9.1-results.md) and [Phase 9](phase-9-results.md) for phones, [Phase 7](phase-7-results.md) and [Phase 6](phase-6-results.md), before them [Phase 5](phase-5-results.md), [Phase 4](phase-4-results.md), [Phase 3](phase-3-results.md) and [Phase 2](phase-2-results.md) |
 | How slow was it at the start? | [Baseline](baseline.md) |
 | What do we do about it, and in which order? | [Optimization roadmap](optimization-roadmap.md) |
 | How far have we come? | [Progress](progress.md) |
@@ -35,13 +35,14 @@ npm run perf:verify
 | `npm run perf:scale` | A team of 80 at work, and one organization among 2,000 complete ones | 80 people; 2,000 organizations with about 100,000 people |
 | `npm run perf:reports` | Reports over a week and up to three years | One venue with 88,000 bookings |
 | `npm run perf:workday` | People at work: saving, a colleague's screen, lost connection, login, and a check that nothing is lost or doubled | 10 people and up, until this computer gives up. `PERF_PEOPLE=10,50`, `PERF_SECONDS=30` |
+| `npm run perf:slow` | What somebody ends up looking at who taps on, reloads or loses the connection while a page loads over slow 4G. **Fails** when a loader never ends | L, XL |
 | `npm run perf:cloud` | The same in a Firebase project made for it. **Costs money**, see [the plan](cloud-load-test.md) | Up to 10,000 people |
 | `npm run perf:bundle` | The size of the download | |
 | `npm run perf:repeat -- <run>` | The parts of a run that broke off, again and into the same report. `PERF_PARTS='desktop-L mobile-L-actions'` adds parts by name | Those of the run |
 | `npm run perf:report` | Shows the last report again, or the one you name: `npm run perf:report -- <run>` | |
 
 These make a run smaller or larger: `PERF_SIZES=S,XL`, `PERF_SAMPLES=5`, `PERF_ORGS=100,1000`, `PERF_CLIENTS=15,80`, for example
-`PERF_SIZES=M PERF_SAMPLES=5 npm run perf:desktop`. `PERF_PARTS=desktop-L-actions npm run perf:baseline` runs that part alone;
+`PERF_SIZES=M PERF_SAMPLES=5 npm run perf:desktop`. `PERF_FIXTURE_PROFILE=realistic` takes [other data](methodology.md#two-kinds-of-data). `PERF_PARTS=desktop-L-actions npm run perf:baseline` runs that part alone;
 the names of the parts are those of the logs of a run.
 
 Every run has a folder in `.performance/`, which git ignores: `report.md` to read, `report.json` for tools, `samples.jsonl` with

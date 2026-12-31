@@ -1,9 +1,9 @@
 import {useMemo} from 'react';
 
 import {useActiveVenue} from '@/hooks/useActiveVenue';
-import {useEvent} from '@/hooks/events.hooks';
 import {useNow} from '@/hooks/useNow';
 import {useReservationsByEvent, useScheduleReservations} from '@/hooks/reservations.hooks';
+import {useVenue} from '@/hooks/venues.hooks';
 import {isTableTaken, keepsTable} from '@/services/reservation-availability';
 import type {Event, Reservation, ScheduleReservation, ServiceReservation} from '@/types/firestore';
 import {DEFAULT_STAY_MS, getEventTableEnd, getEventWindow, type VenueHours} from '@/utils/operations';
@@ -18,9 +18,31 @@ function useVenueHours(): VenueHours {
     return useMemo(() => ({dayToDayBusiness, timeZone, serviceHours}), [dayToDayBusiness, timeZone, serviceHours]);
 }
 
+/**
+ * The venue of the event, which need not be the one somebody works in: Back can lead to an event of another venue, and the
+ * list of venues can fail to load. Its hours decide which guests keep a table, so nothing is known before it is.
+ */
+function useEventVenue(event: Event | null | undefined) {
+    const active = useActiveVenue();
+    const activeHours = useVenueHours();
+    const isElsewhere = Boolean(event) && event!.venueId !== active.id;
+    const isListSettled = active.venuesResolved || active.venuesError;
+    const {data: own, isLoading, isError, refetch} = useVenue(isElsewhere && isListSettled ? event!.venueId : null);
+    const ownHours = useMemo<VenueHours>(
+        () => ({dayToDayBusiness: own?.dayToDayBusiness, timeZone: own?.timeZone, serviceHours: own?.serviceHours}), [own]
+    );
+
+    return {
+        hours: isElsewhere ? ownHours : activeHours,
+        isLoading: isElsewhere && (!isListSettled || isLoading),
+        isError: isElsewhere && isError,
+        refetch,
+    };
+}
+
 /** The bookings of an event that still keep their table. An event that is over shows all of them, as a record. */
 export function useHeldReservations(event: Event | null | undefined, reservations: Reservation[] | undefined): Reservation[] {
-    const venue = useVenueHours();
+    const {hours: venue} = useEventVenue(event);
     const now = useNow();
     const window = useMemo(() => event ? getEventWindow(event, venue) : null, [event, venue]);
 
@@ -31,24 +53,39 @@ export function useHeldReservations(event: Event | null | undefined, reservation
     }, [event, reservations, window, venue, now]);
 }
 
+interface DayToDayHolds {
+    bookings: ServiceReservation[];
+    /** Until these bookings are known, a table of day-to-day guests would look free. */
+    isLoading: boolean;
+    isError: boolean;
+    refetch: () => void;
+}
+
 /** Day-to-day bookings that take a table away from the guests of the event: from all of them, or from those who come at `arrival`. */
-export function useDayToDayHolds(event: Event | null | undefined, arrival?: number): ServiceReservation[] {
-    const {id, organizationId, dayToDayBusiness} = useActiveVenue();
-    const venue = useVenueHours();
+export function useDayToDayHolds(event: Event | null | undefined, arrival?: number): DayToDayHolds {
+    const place = useEventVenue(event);
+    const venue = place.hours;
     const now = useNow();
     const window = useMemo(() => event ? getEventWindow(event, venue) : null, [event, venue]);
     const date = window ? event!.startDate.slice(0, 10) : '';
-    const enabled = Boolean(window && dayToDayBusiness && event?.venueId === id && now < window.end);
-    const {data} = useScheduleReservations(organizationId, id, date && addLocalDays(date, -1), date && addLocalDays(date, 1),
+    const enabled = Boolean(window && venue.dayToDayBusiness && now < window.end);
+    const {data, isLoading, isError, refetch} = useScheduleReservations(event?.organizationId, event?.venueId, date && addLocalDays(date, -1), date && addLocalDays(date, 1),
         {enabled, context: {kind: 'service'}});
 
-    return useMemo(() => {
+    const bookings = useMemo(() => {
         if (!enabled || !window) return [];
 
         const wanted = {kind: 'event' as const, eventId: event!.id, start: Math.max(arrival ?? window.start, now), end: getEventTableEnd(event!, venue)};
 
         return (data ?? []).filter((item): item is ServiceReservation => item.bookingType === 'service' && isTableTaken(item, wanted, venue, now));
     }, [enabled, window, event, arrival, data, venue, now]);
+
+    return {
+        bookings,
+        isLoading: place.isLoading || (enabled && isLoading),
+        isError: place.isError || (enabled && isError),
+        refetch: () => { void (place.isError ? place.refetch() : refetch()); },
+    };
 }
 
 /** Day-to-day bookings that keep a table right now, including guests who have been there since the evening before. */
@@ -80,18 +117,12 @@ export function useEventHolds(event: Event | null | undefined): EventHolds {
     const window = useMemo(() => event ? getEventWindow(event, venue) : null, [event, venue]);
     const enabled = Boolean(window && now > window.start - DAY_MS && now < getEventTableEnd(event!, venue)!);
     const eventId = enabled ? event?.id : null;
-    const {data, isError: areBookingsRefused, refetch: refetchBookings} = useReservationsByEvent(eventId, event?.organizationId);
-    // For people who don't see drafts, the bookings wait for this read. Without it they never come, and nothing else would say so.
-    const {isError: isEventRefused, refetch: refetchEvent} = useEvent(eventId);
-    const isError = enabled && data === undefined && (areBookingsRefused || isEventRefused);
+    const {data, isError, refetch} = useReservationsByEvent(eventId, event?.organizationId);
     const holds = useMemo(() => {
         const planned = enabled ? (data ?? []).filter((item) => keepsTable(item, venue, now, event)) : NO_BOOKINGS;
 
         return {bookings: window && now > window.start - DEFAULT_STAY_MS ? planned : NO_BOOKINGS, planned};
     }, [enabled, data, event, window, venue, now]);
 
-    return {
-        ...holds, isError, isLoading: enabled && data === undefined && !isError,
-        refetch: () => { void (isEventRefused ? refetchEvent() : refetchBookings()); },
-    };
+    return {...holds, isError: enabled && isError, isLoading: enabled && data === undefined && !isError, refetch: () => { void refetch(); }};
 }

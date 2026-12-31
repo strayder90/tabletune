@@ -21,8 +21,7 @@ import {useActiveFloorMap, useFloorMap} from '@/hooks/floorMaps.hooks';
 import {tablesAtLevel, type FloorLevel} from '@/utils/floorLevels';
 import {useOperationalFloorLevel} from '@modules/floorEditor/hooks/useOperationalFloorLevel';
 import {readEventZoneSnapshot} from '@modules/floorEditor/utils/eventZoneSnapshot';
-import {useEventsByVenue, useOperationalEvents} from '@/hooks/events.hooks';
-import {useEventVisibility} from '@/hooks/useEventVisibility';
+import {useKnownEvents} from '@/hooks/events.hooks';
 import {useOperationsTab} from '@/hooks/useOperationsTab';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {useStableCallback} from '@/hooks/useStableCallback';
@@ -32,7 +31,7 @@ import {useEventFloorMap} from '@/hooks/eventFloorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
-import {useScheduleReservations, useUpdateReservation, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
+import {bookedEventIds, useScheduleReservations, useUpdateReservation, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -151,19 +150,15 @@ function RestaurantSchedulePage() {
         {enabled: mode.isResolved && !mode.error,
             context: activeEvent ? {kind: 'event', eventId: activeEvent.id} : isServiceList ? {kind: 'service'} : undefined});
     const dateOf = (item: ScheduleReservation) => reservationDate(item, activeEvent);
-    const {hidesDrafts} = useEventVisibility();
-    const currentEvents = useOperationalEvents(active.id, active.organizationId);
-    // A draft can have guests as well, and the grid shows managers their tables. Who doesn't see drafts gets no booking before all events are known.
-    const needsAllEvents = !isPhone && !activeEvent && (hidesDrafts || (reservationsQuery.data ?? []).some((item) =>
-        item.bookingType !== 'service' && !currentEvents.data?.some(({id}) => id === item.eventId)));
-    const allEvents = useEventsByVenue(needsAllEvents ? active.id : null, active.organizationId);
-    const events = needsAllEvents ? allEvents : currentEvents;
+    // Only the grid shows the tables of events beside the restaurant's own, also of one that is long over or still a draft.
+    const events = useKnownEvents(active.id, active.organizationId, isPhone || activeEvent ? [] : bookedEventIds(reservationsQuery.data ?? []), {withDrafts: true});
     const eventNight = (id: string) => {
         const event = events.data?.find((item) => item.id === id);
 
         return event ? getEventNight(event, mode.hours) : null;
     };
-    const dayToDayHolds = useDayToDayHolds(activeEvent);
+    const dayToDay = useDayToDayHolds(activeEvent);
+    const dayToDayHolds = dayToDay.bookings;
     const guestQuery = useBookingGuests(active.organizationId, reservationsQuery.data, dayToDayHolds);
     const reservations = (reservationsQuery.data ?? []).filter((item) => isScheduleVisible(item) && dates.includes(dateOf(item)) &&
         (activeEvent ? item.bookingType !== 'service' && item.eventId === activeEvent.id : item.bookingType === 'service'));
@@ -366,9 +361,11 @@ function RestaurantSchedulePage() {
     }
 
     const loading = active.isLoading || (Boolean(active.id) && (!mode.isResolved && !mode.error || (activeEvent && eventFloor.isLoading) ||
-        venueQuery.isLoading || (!activeEvent && floor.isLoading) || tableQuery.isLoading || reservationsQuery.isLoading || events.isLoading || guestQuery.isLoading));
+        venueQuery.isLoading || (!activeEvent && floor.isLoading) || tableQuery.isLoading || reservationsQuery.isLoading || events.isLoading || guestQuery.isLoading ||
+        // The list of a phone doesn't show them, and in the grid their tables would look free.
+        (!isPhone && dayToDay.isLoading)));
     const failed = mode.error || venueQuery.isError || (!activeEvent && floor.isError) || tableQuery.isError ||
-        reservationsQuery.isError || events.isError || guestQuery.isError;
+        reservationsQuery.isError || events.isError || guestQuery.isError || (!isPhone && dayToDay.isError);
     // The tabs and the filter sheet stay while other bookings load: a highlight can slide across and the sheet stays open.
     const showsTabs = Boolean(venue) && mode.isResolved && !failed;
 
@@ -404,8 +401,9 @@ function RestaurantSchedulePage() {
                             void tableQuery.refetch();
                             void guestQuery.refetch();
                             void reservationsQuery.refetch();
+                            events.refetch();
 
-                            if (needsAllEvents) void allEvents.refetch();
+                            if (dayToDay.isError) dayToDay.refetch();
                         }}>Retry</Button>}>Unable to load the restaurant schedule.</AppBanner>
                     ) : !venue ? (
                         <AppBanner severity='info'>Select a venue to view its schedule.</AppBanner>

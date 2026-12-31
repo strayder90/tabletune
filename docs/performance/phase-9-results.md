@@ -96,7 +96,7 @@ Several actions that Phase 9 did not touch are also 5 to 15% faster here. So a p
 |---|---|---|---|
 | 9.1 Side by side | Every question waited for the page | As soon as Firebase has confirmed the person and their venues are read, the app asks for the events, the floor and its tables. The role of a team member is read beside the venues | One wait less. Together with 9.2, versions in turn: 38 to 76 ms |
 | 9.1 Saving | Venue, event, table and lock read one after the other | Read together, in the same transaction, checked in the same order | Two waits less. Many people who save at once: unchanged |
-| 9.2 Events | All events of the venue, also those of last year | Only confirmed and cancelled ones, wherever only tonight counts. Lists of events still have all | 51 documents less, and it no longer grows with the years |
+| 9.2 Events | All events of the venue, also those of last year | Only confirmed and cancelled ones, wherever only tonight counts. Lists of events still have all | 51 documents less, and it no longer grows with the years (wrong: it did wherever nobody closes past events, corrected in [Phase 9.1](phase-9.1-results.md)) |
 | 9.2 Schedule on a phone | Also asked for tomorrow and for event bookings, which only the computer shows | Only the day itself | One live list less |
 | 9.3 Staff list | Read with the schedule and the event floor | Read when a window needs it | 50 documents less |
 | 9.3 Default roles | Checked while the first page loads | Checked once nothing has been loading for 2 seconds | 13 documents less at the start |

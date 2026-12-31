@@ -66,11 +66,14 @@ and what still misses its limit is listed.
 | 6. Analytics and reports, **done** | Only event bookings, read month by month ([results](phase-6-results.md)). Totals kept in the database are [a proposal](phase-6-results.md#a-proposal-saved-totals) | A year of XL opens |
 | 7. Load test and readiness, **local part done** | [Results](phase-7-results.md). Still open: [10,000 people at work](cloud-load-test.md) in a separate project | Proof for 2,000 organizations |
 | 9. Pages on a phone, **done**, goal missed | Ask before the page is there, ask for less, read in one go ([results](phase-9-results.md)) | L under 0.5 s on a phone |
+| 9.1 Hardening, **code done**, last measurements open | Pages that stay as fast when a venue has years of events, no free table while something is unknown, fewer people read ([results](phase-9.1-results.md)) | Nothing slower than Phase 9 |
 
 ### Next, if wanted
 
 1. The [test in the cloud](cloud-load-test.md), the only way to know about 10,000 people. About 6 to 15 dollars for one run, proposed budget 50.
 2. Look at a year of reports with real Firestore, then decide about saved totals.
+3. Leave yesterday's finished bookings out of the dashboard and the restaurant floor. It needs a new index for the status and saves little on a normal day.
+4. Try a slow phone against real Firestore, to see whether tapping on while a large answer arrives makes it start again as the emulator does ([results](phase-9.1-results.md#slow-connections)).
 
 ## Checks
 
