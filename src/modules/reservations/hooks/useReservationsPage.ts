@@ -4,7 +4,7 @@ import {useMediaQuery, useTheme} from '@mui/material';
 
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
-import {useEventsByVenue, useOperationalEvents} from '@/hooks/events.hooks';
+import {useKnownEvents} from '@/hooks/events.hooks';
 import {useOperationsTab} from '@/hooks/useOperationsTab';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {getEventPhase, sortByArrival} from '@/utils/operations';
@@ -13,7 +13,7 @@ import {useReservationsByEvent, useServiceReservations} from '@/hooks/reservatio
 import {useVenue} from '@/hooks/venues.hooks';
 import {getCurrentWorkDate, resolveVenueTimeZone} from '@/utils/venue-time';
 import {useTablesByVenue} from '@/hooks/tables.hooks';
-import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
+import {useUser, useUsersByIds} from '@/hooks/users.hooks';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {setReservationTab, type OperationsTab} from '@redux/reservations/ReservationsSlice';
 import {selectReservationTab} from '@redux/reservations/reservationsSelectors';
@@ -23,6 +23,8 @@ import {buildReservationDisplayData} from '@modules/reservations/types';
 
 /** Three digits or more, written the way people write phone numbers. */
 const PHONE_SEARCH = /^\+?(?:[\s()/.-]*\d){3,}[\s()/.-]*$/;
+
+const NO_RESERVATIONS: ScheduleReservation[] = [];
 
 export function useReservationsPage() {
     const navigate = useNavigate();
@@ -84,17 +86,9 @@ export function useReservationsPage() {
     const isRestaurantLink = searchParams.get('mode') === 'restaurant';
 
     // Queries
-    const currentEvents = useOperationalEvents(venueId, orgId);
-    // The restaurant's day needs no other events. The event half can also list a completed one, and a link can lead to it.
-    const needsAllEvents = mode.isResolved && !(hasDayToDay && (isRestaurantLink || (!requestedEventId && operations.tab === 'day')));
-    const allEvents = useEventsByVenue(needsAllEvents ? venueId : null, orgId);
-    const isLinkKnown = !requestedEventId || isRestaurantLink || allEvents.data !== undefined
-        || Boolean(currentEvents.data?.some(({id}) => id === requestedEventId));
-    // Nobody waits for the completed ones, except to find out whether the linked event exists.
-    const events = isLinkKnown ? allEvents.data ?? currentEvents.data : undefined;
-    const eventsError = currentEvents.error ?? allEvents.error;
-    const isEventsError = currentEvents.isError || allEvents.isError;
-    const isLoadingEvents = currentEvents.isLoading || (events === undefined && allEvents.isLoading);
+    // Only a link leads to an event that is long over. The restaurant's day needs none.
+    const {data: events, error: eventsError, isError: isEventsError, isLoading: isLoadingEvents, refetch: refetchEvents} =
+        useKnownEvents(venueId, orgId, requestedEventId && !isRestaurantLink ? [requestedEventId] : []);
 
     // Only events that are running or still to come can be chosen.
     const activeEvents = useMemo(
@@ -132,10 +126,10 @@ export function useReservationsPage() {
     // Auto-select invariant is preserved: this only clears a stale id, it
     // never force-selects anything.
     useEffect(() => {
-        if (requestedEventId && allEvents.data && !allEvents.data.some((e) => e.id === requestedEventId)) {
+        if (requestedEventId && !isRestaurantLink && events && !events.some((e) => e.id === requestedEventId)) {
             setSelectedEventId(null);
         }
-    }, [requestedEventId, allEvents.data, setSelectedEventId]);
+    }, [requestedEventId, isRestaurantLink, events, setSelectedEventId]);
 
     // Whether the "Select event" dropdown should be shown at all
     const hasActiveEvent = Boolean(activeEvent);
@@ -195,8 +189,11 @@ export function useReservationsPage() {
     // Build guest lookup map
     const guestLookup = useMemo(() => new Map<string, BookingGuest>((guests ?? []).map((guest) => [guest.id, guest])), [guests]);
 
-    // Users for creator name lookup
-    const {data: users} = useUsersByOrganization(orgId);
+    // Every booking names who took it, and those are a few of the team. The owner is known already.
+    const takenBy = useMemo(() => ((isGeneralMode ? serviceReservations : eventReservations) ?? NO_RESERVATIONS)
+        .flatMap(({reservedBy, createdBy}) => reservedBy || createdBy || []).filter((id) => id !== ownerId),
+    [isGeneralMode, serviceReservations, eventReservations, ownerId]);
+    const {data: users} = useUsersByIds(orgId, takenBy);
     const {data: owner} = useUser(ownerId);
 
     const userLookup = useMemo<Map<string, string>>(() => {
@@ -347,11 +344,8 @@ export function useReservationsPage() {
             return;
         }
 
-        void currentEvents.refetch();
-
-        if (needsAllEvents) void allEvents.refetch();
-
-        refetchReservations();
+        refetchEvents();
+        void refetchReservations();
     };
 
     return {

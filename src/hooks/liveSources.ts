@@ -8,11 +8,19 @@ import type {Event, FloorMap, Table} from '@/types/firestore';
 /** The same source for a page and for whoever opens it before the page is there, so that both share one listener. */
 type Source<T> = Omit<LiveSource<T>, 'enabled'>;
 
-export function operationalEventsSource(venueId: string, organizationId: string): Source<Event[]> {
+export function currentEventsSource(organizationId: string): Source<Event[]> {
     return {
-        queryKey: eventKeys.operational(venueId, organizationId),
-        read: () => eventService.getOperationalEvents(venueId, organizationId),
-        watch: eventService.watchOperationalEvents(venueId, organizationId),
+        queryKey: eventKeys.current(organizationId),
+        read: () => eventService.getCurrentEvents(organizationId),
+        watch: eventService.watchCurrentEvents(organizationId),
+    };
+}
+
+export function eventSource(eventId: string): Source<Event | null> {
+    return {
+        queryKey: eventKeys.detail(eventId),
+        read: () => eventService.getEvent(eventId),
+        watch: eventService.watchEvent(eventId),
     };
 }
 

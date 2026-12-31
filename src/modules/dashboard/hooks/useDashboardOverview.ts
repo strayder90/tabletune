@@ -9,12 +9,15 @@ import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
 import {useOperationsTab} from '@/hooks/useOperationsTab';
 import {useReservationMode} from '@/hooks/useReservationMode';
+import {useStableCallback} from '@/hooks/useStableCallback';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
+import {joinQueries} from '@/utils/react-query/joinQueries';
 import type {UseDashboardOverviewResult} from '@modules/dashboard/types';
 import {
     ACTIVE_RESERVATION_STATUSES,
     buildActivityFeed,
     computeDashboardMetrics,
+    hideUnknown,
 } from '@modules/dashboard/utils/dashboardOverview';
 
 // The snapshot validator includes the editor's file schemas. Fetch it only for a saved event layout.
@@ -91,7 +94,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     // reservations; venueId scopes the tables-by-floor-map query.
     const reservationsQuery = useReservationsByEvent(activeEvent?.id, activeEvent?.organizationId);
     const tablesQuery = useTablesByFloorMap(venueId, floorMapId);
-    const dayToDayHolds = useDayToDayHolds(activeEvent);
+    const {bookings: dayToDayHolds, ...dayToDay} = useDayToDayHolds(activeEvent);
     const heldReservations = useHeldReservations(activeEvent, reservationsQuery.data);
     const statusMap = useTableStatusMap(heldReservations, dayToDayHolds);
 
@@ -104,6 +107,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
         || (Boolean(canvasData) && !reader)
         || snapshotFloorMapQuery.isLoading
         || reservationsQuery.isLoading
+        || dayToDay.isLoading
         || tablesQuery.isLoading;
 
     // Legacy-path errors are excluded: the dual-path floor resolution always has
@@ -113,7 +117,15 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     const isError = mode.error
         || directFloorMapQuery.isError
         || tablesQuery.isError
+        || dayToDay.isError
         || reservationsQuery.isError;
+    // Without all bookings that take a table away, nobody can say which tables are free.
+    const unknown = useMemo(() => ({bookings: mode.error || reservationsQuery.isError, tables: isError}), [mode.error, reservationsQuery.isError, isError]);
+    const retry = useStableCallback(() => {
+        if (mode.error) mode.retry();
+
+        joinQueries([directFloorMapQuery, tablesQuery, dayToDay, reservationsQuery]).refetch();
+    });
 
     const reservations = useMemo(() => reservationsQuery.data ?? [], [reservationsQuery.data]);
     const tables = useMemo(() => snapshot?.tables ?? tablesQuery.data ?? [], [snapshot, tablesQuery.data]);
@@ -128,8 +140,8 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
     );
 
     const metrics = useMemo(
-        () => computeDashboardMetrics(tables, statusMap, reservations, floorMap?.canvasWidth ?? 0, floorMap?.canvasHeight ?? 0, floorMap?.secondLevel),
-        [tables, statusMap, reservations, floorMap]
+        () => hideUnknown(computeDashboardMetrics(tables, statusMap, reservations, floorMap?.canvasWidth ?? 0, floorMap?.canvasHeight ?? 0, floorMap?.secondLevel), unknown),
+        [tables, statusMap, reservations, floorMap, unknown]
     );
 
     const bookings = useMemo(
@@ -157,5 +169,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
         guests: guestsQuery.data ?? [],
         isLoading,
         isError,
+        unknown,
+        retry,
     };
 }

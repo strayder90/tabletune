@@ -9,6 +9,7 @@ import {createWrapper, createTestContext} from './testUtils';
 import {
     useUser,
     useUsersByOrganization,
+    useUsersByIds,
     useCreateUser,
     useCreateUserAccount,
     useUpdateUser,
@@ -18,6 +19,7 @@ import {
 vi.mock('@/services/users', () => ({
     getUser: vi.fn(),
     getUsersByOrganization: vi.fn(),
+    getUsersByIds: vi.fn(),
     createUser: vi.fn(),
     createUserIfAbsent: vi.fn(),
     createUserAccount: vi.fn(),
@@ -72,6 +74,64 @@ const updateInput: UpdateAppUserInput = {
 };
 
 // ── Tests ──
+
+describe('useUsersByIds', () => {
+    const [maria, john] = mockUsers as [AppUser, AppUser];
+    const names = (users: AppUser[] | undefined) => users?.map(({firstName}) => firstName);
+
+    beforeEach(() => {
+        vi.resetAllMocks();
+        vi.mocked(userService.getUsersByIds).mockImplementation(async (_organization, ids) => mockUsers.filter(({id}) => ids.includes(id)));
+    });
+
+    test('reads each of the given people once, whatever their order', async () => {
+        const {Wrapper} = createTestContext();
+        const {result, rerender} = renderHook(({ids}) => useUsersByIds('org-1', ids), {wrapper: Wrapper, initialProps: {ids: ['user-2', 'user-1', 'user-2']}});
+
+        await waitFor(() => expect(names(result.current.data)).toEqual(['Maria', 'John']));
+        rerender({ids: ['user-1', 'user-2']});
+        expect(userService.getUsersByIds).toHaveBeenCalledExactlyOnceWith('org-1', ['user-1', 'user-2']);
+    });
+
+    test('keeps the names of before while a new one is read, but never those of another organization', async () => {
+        const {Wrapper} = createTestContext();
+        const {result, rerender} = renderHook(({organization, ids}) => useUsersByIds(organization, ids),
+            {wrapper: Wrapper, initialProps: {organization: 'org-1', ids: ['user-1']}});
+
+        await waitFor(() => expect(names(result.current.data)).toEqual(['Maria']));
+        rerender({organization: 'org-1', ids: ['user-1', 'user-2']});
+        expect(names(result.current.data)).toEqual(['Maria']);
+        await waitFor(() => expect(names(result.current.data)).toEqual(['Maria', 'John']));
+        rerender({organization: 'org-2', ids: ['user-3']});
+        expect(result.current.data).toBeUndefined();
+    });
+
+    test('takes who is known from the team that is loaded, unless somebody changed it since', async () => {
+        const {queryClient, Wrapper} = createTestContext();
+        const read = (ids: string[]) => renderHook(() => useUsersByIds('org-1', ids), {wrapper: Wrapper}).result;
+
+        queryClient.setQueryData(['users', 'organization', 'org-1'], [maria]);
+        const one = read(['user-1']);
+
+        await waitFor(() => expect(names(one.current.data)).toEqual(['Maria']));
+        expect(userService.getUsersByIds).not.toHaveBeenCalled();
+
+        const both = read(['user-1', 'user-2']);
+
+        await waitFor(() => expect(names(both.current.data)).toEqual(['Maria', 'John']));
+        expect(userService.getUsersByIds).toHaveBeenCalledExactlyOnceWith('org-1', ['user-2']);
+
+        vi.mocked(userService.getUsersByIds).mockResolvedValue([{...maria, firstName: 'Mia'}, john]);
+        await act(() => queryClient.invalidateQueries({queryKey: ['users', 'organization', 'org-1']}));
+        await waitFor(() => expect(names(one.current.data)).toEqual(['Mia', 'John']));
+    });
+
+    test('reads nobody without an organization or without people', () => {
+        renderHook(() => useUsersByIds(undefined, ['user-1']), {wrapper: createWrapper()});
+        renderHook(() => useUsersByIds('org-1', []), {wrapper: createWrapper()});
+        expect(userService.getUsersByIds).not.toHaveBeenCalled();
+    });
+});
 
 describe('useUser', () => {
     beforeEach(() => {

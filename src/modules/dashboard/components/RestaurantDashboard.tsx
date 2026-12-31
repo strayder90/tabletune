@@ -1,5 +1,5 @@
 import {useMemo} from 'react';
-import {AlertTitle, Box, Stack} from '@mui/material';
+import {AlertTitle, Box, Button, Stack} from '@mui/material';
 import {useNavigate} from 'react-router-dom';
 
 import AppBanner from '@modules/app/components/AppBanner';
@@ -15,6 +15,7 @@ import {PermissionAction} from '@/utils/permission';
 import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {useEventHolds, useServiceHolds} from '@/hooks/useTableHolds';
+import {joinQueries} from '@/utils/react-query/joinQueries';
 import {addLocalDays, getCurrentWorkDate, getVenueOperatingStatus, resolveVenueTimeZone} from '@/utils/venue-time';
 import type {TableStatus} from '@/types/firestore';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
@@ -35,8 +36,12 @@ function RestaurantDashboard({isUndecided = false}: RestaurantDashboardProps) {
     const floor = useActiveFloorMap(id, organizationId);
     const tables = useTablesByFloorMap(id, floor.data?.id);
     const {hasCapability, can} = usePermissionGate();
-    const {tableEvent, now} = useReservationMode();
-    const {bookings: eventBookings, isLoading: areEventBookingsLoading, isError: areEventBookingsMissing} = useEventHolds(tableEvent);
+    const mode = useReservationMode();
+    const {tableEvent, now} = mode;
+    const eventHolds = useEventHolds(tableEvent);
+    const {bookings: eventBookings} = eventHolds;
+    // Without tonight's event and its guests nobody can say which tables are free. The bookings of the restaurant are right all the same.
+    const isFloorUnknown = mode.error || eventHolds.isError;
 
     const {timeZone} = resolveVenueTimeZone(venue.data?.timeZone);
     const date = getCurrentWorkDate(venue.data, now);
@@ -60,23 +65,38 @@ function RestaurantDashboard({isUndecided = false}: RestaurantDashboardProps) {
     const metrics: DashboardMetricCard[] = [
         {id: 'reservations', label: 'Reservations', value: String(active.length), description: 'Active reservations', tone: 'primary'},
         {id: 'guests', label: 'Expected Guests', value: String(active.reduce((sum, item) => sum + item.guestsCount, 0)), description: 'Guest count', tone: 'gold'},
-        {id: 'occupancy', label: 'Table Occupancy', value: floorTables.length ? `${Math.round(seated / floorTables.length * 100)}%` : '—', description: `${seated} physically seated`, tone: 'success'},
+        {id: 'occupancy', label: 'Table Occupancy', tone: 'success',
+            value: floorTables.length && !isFloorUnknown ? `${Math.round(seated / floorTables.length * 100)}%` : '—',
+            description: isFloorUnknown ? 'Not known right now' : `${seated} physically seated`},
         {id: 'status', label: 'Venue Status', value: venue.data ? statusLabels[operatingStatus] : '—',
             valueColor: statusColors[operatingStatus], description: 'Service hours', tone: 'warning'},
     ];
 
     if (isUndecided) return <LoadingSpinner />;
 
-    if (venue.isError || floor.isError || tables.isError || reservations.isError || areEventBookingsMissing) {
-        return <AppBanner severity='error'>Unable to load restaurant dashboard data.</AppBanner>;
+    const own = joinQueries([venue, floor, tables, reservations]);
+
+    function retry() {
+        own.refetch();
+
+        if (mode.error) mode.retry();
+        else if (eventHolds.isError) eventHolds.refetch();
     }
 
-    if (venue.isLoading || floor.isLoading || (floor.data && tables.isLoading) || reservations.isLoading || areEventBookingsLoading) {
-        return <LoadingSpinner />;
-    }
+    const retryButton = <Button color='inherit' onClick={retry}>Retry</Button>;
+
+    if (own.isError) return <AppBanner severity='error' action={retryButton}>Unable to load restaurant dashboard data.</AppBanner>;
+
+    if (own.isLoading || eventHolds.isLoading) return <LoadingSpinner />;
 
     return (
         <Stack spacing={2} data-testid='restaurant-dashboard'>
+            {isFloorUnknown && (
+                <AppBanner severity='error' action={retryButton}>
+                    <AlertTitle>The floor is not up to date</AlertTitle>
+                    Tonight&#39;s event could not be loaded, so nobody can say which tables are free.
+                </AppBanner>
+            )}
             {floor.data === null ? (
                 <AppBanner severity='info' action={<BannerLinkButton to='/floor-maps' resource='floors'>Floors</BannerLinkButton>}>
                     <AlertTitle>No active floor</AlertTitle>
@@ -87,7 +107,7 @@ function RestaurantDashboard({isUndecided = false}: RestaurantDashboardProps) {
                     {metrics.map((metric) => <DashboardStatCard key={metric.id} metric={metric} />)}
                 </Box>
             )}
-            {hasCapability('floorPreview.view') && floor.data && (
+            {hasCapability('floorPreview.view') && floor.data && !isFloorUnknown && (
                 <EventFloorPreview floorMap={floor.data} tables={floorTables} statusMap={statusMap}
                     bookings={bookings} guests={canViewReservations ? guests.data ?? [] : undefined}
                     onOpenFloor={canViewReservations ? (level) => navigate(`/operations/reservations/floor/${floor.data!.id}${level === 2 ? '?level=2' : ''}`) : undefined} />

@@ -1,11 +1,12 @@
-import {useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
+import {useCallback, useMemo} from 'react';
+import {hashKey, useQueries, useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
 import type {UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
 import * as eventService from '@/services/events';
-import {FirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, isFirestoreServiceError, isPermissionDeniedError} from '@/services/errors';
 import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
-import {useLiveQuery} from '@/hooks/liveQuery';
-import {operationalEventsSource} from '@/hooks/liveSources';
+import {useLiveQuery, useLiveSources} from '@/hooks/liveQuery';
+import {currentEventsSource, eventSource} from '@/hooks/liveSources';
 import {eventKeys, eventFloorMapKeys, reservationKeys} from '@/hooks/queryKeys';
 import {useEventVisibility} from '@/hooks/useEventVisibility';
 import {filterVisibleEvents, hideDraftEvent} from '@/utils/eventVisibility';
@@ -21,9 +22,7 @@ export function useEvent(eventId: string | undefined | null): UseQueryResult<Eve
     const {isResolved} = useEventVisibility();
 
     return useLiveQuery<Event | null>({
-        queryKey: eventKeys.detail(eventId!),
-        read: () => eventService.getEvent(eventId!),
-        watch: eventService.watchEvent(eventId!),
+        ...eventSource(eventId!),
         enabled: !!eventId && isResolved,
         select: hideDraftEvent,
     });
@@ -62,16 +61,82 @@ export function useEventsByVenue(
 }
 
 /**
- * The confirmed and cancelled events of a venue: everything that decides what it does now and next.
- * Live: a change by anybody shows at once.
+ * The events of a venue from the last days on, without drafts: everything that decides what it does now and next.
+ * Live: a change by anybody shows at once. All venues of the organization share one list, so another venue needs no new one.
  *
- * Not the whole list: drafts and completed events are missing. Pages that show or look up events take `useEventsByVenue`.
+ * Older events are missing. For one that a booking or a link names take `useKnownEvents`, for the whole list `useEventsByVenue`.
  */
-export function useOperationalEvents(
+export function useCurrentEvents(
     venueId: string | undefined | null,
     organizationId: string | undefined | null
 ): UseQueryResult<Event[], FirestoreServiceError> {
-    return useLiveQuery<Event[]>({...operationalEventsSource(venueId!, organizationId!), enabled: !!venueId && !!organizationId});
+    return useLiveQuery<Event[]>({
+        ...currentEventsSource(organizationId!),
+        enabled: !!venueId && !!organizationId,
+        // A new function would be run again on every render of the page.
+        select: useCallback((events: Event[]) => filterVisibleEvents(events.filter((event) => event.venueId === venueId), false), [venueId]),
+    });
+}
+
+interface KnownEvents {
+    /** Missing until all of them are known. */
+    data: Event[] | undefined;
+    isLoading: boolean;
+    isError: boolean;
+    error: FirestoreServiceError | null;
+    refetch: () => void;
+}
+
+/** An address can name anything. What is no event, or belongs to another organization, is as good as a deleted one: asking again would not help. */
+const isNoEventOfOurs = (error: Error | null) => isPermissionDeniedError(error) || (isFirestoreServiceError(error) && error.code === 'invalid-argument');
+
+function joinEvents(results: readonly {data?: Event | null; error: Error | null}[]) {
+    const relevant = results.filter(({error}) => !isNoEventOfOurs(error));
+
+    return {
+        found: relevant.flatMap(({data}) => data ?? []),
+        isSettled: relevant.every(({data}) => data !== undefined),
+        error: relevant.find(({error}) => error)?.error as FirestoreServiceError | undefined ?? null,
+    };
+}
+
+/**
+ * The current events of a venue and those with the given ids, which can be long over. Each of these is read by itself, so give only
+ * the few that a link or the bookings on the screen name. Deleted events and those of another venue are left out, and so are drafts,
+ * unless `withDrafts` asks for them on behalf of somebody who may see them.
+ */
+export function useKnownEvents(
+    venueId: string | undefined | null,
+    organizationId: string | undefined | null,
+    ids: readonly string[],
+    {withDrafts = false}: {withDrafts?: boolean} = {}
+): KnownEvents {
+    const client = useQueryClient();
+    const {hidesDrafts, isResolved} = useEventVisibility();
+    const {data: current, isLoading, error, isError, refetch} = useCurrentEvents(venueId, organizationId);
+    const olderIds = current ? [...new Set(ids)].filter((id) => !current.some((event) => event.id === id)).sort() : [];
+    const sources = useLiveSources(olderIds.map((id) => ({...eventSource(id), enabled: true})));
+    const older = useQueries({queries: sources.map((source) => ({...source, select: withDrafts && isResolved && !hidesDrafts ? undefined : hideDraftEvent, meta: {showsRefusalItself: true}})), combine: joinEvents});
+    const data = useMemo(() => current && older.isSettled
+        ? [...current, ...older.found.filter((event) => event.venueId === venueId && event.organizationId === organizationId)]
+        : undefined, [current, older, venueId, organizationId]);
+
+    return {
+        data,
+        isLoading: isLoading || (current !== undefined && !older.isSettled && !older.error),
+        isError: isError || older.error !== null,
+        error: error ?? older.error,
+        // Only what failed, and without a second request when the page asks for its current events as well.
+        refetch: () => {
+            if (isError) void refetch({cancelRefetch: false});
+
+            if (older.error) {
+                const hashes = new Set(olderIds.map((id) => hashKey(eventKeys.detail(id))));
+
+                void client.refetchQueries({predicate: ({queryHash, state}) => state.status === 'error' && hashes.has(queryHash)});
+            }
+        },
+    };
 }
 
 /**

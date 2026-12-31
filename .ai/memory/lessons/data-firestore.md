@@ -120,3 +120,11 @@
 - **`permission-denied` can mean "too late" (2026-12-29):** when two people book one table at once, the rules refuse the second write, because the lock's `revision` moved on. `writeReservationAtomically` looks again when that revision changed. A test that only counted refusals hid this for months: check the error code.
 - **Live data resets open forms (2026-12-26):** effects keyed on the record object, and `values` in React Hook Form, wiped what somebody was typing as soon as a colleague saved the same record. Compare ids and keep dirty fields.
 - **`query()` and `onSnapshot()` can throw at once (2026-12-26):** inside an effect that takes the whole page down, so `liveReads.ts` reports it as an ordinary error.
+
+### 2026-12-31 — Phase 9.1, hardening after the start got faster
+
+- **A filter by status is no limit when nobody changes the status (2026-12-31):** the list of "confirmed and cancelled" events was meant to stay short, but nobody closes an event that is over. With 1,000 old ones the dashboard took 2.1 s instead of 0.7. Limit by date, and let the benchmark data have the status that customers really leave behind.
+- **`enabled: false` must not answer "known" (2026-12-31):** `useDayToDayHolds` was switched off while the venue was unknown or another one, and said "no guests, not loading, no error", so tables looked free. A hook that decides about availability reports loading until everything it depends on is known.
+- **One component in two places of a page is mounted twice (2026-12-31):** the dashboard drew its restaurant half in the loading branch and again in the normal one. When a read failed, mounting it anew asked again, which put the page back to loading: an endless spinner with two requests a second.
+- **What a page does not need waits for quiet, not for a clock (2026-12-31):** the default roles and the code of other pages started two seconds after the login, which on slow 4G is in the middle of the bookings. Both now wait until nothing has been loading for a moment (`QUIET_MS`).
+- **The emulator always reports 7 bytes as still on the way (2026-12-31):** the Firebase library therefore takes a slow large answer for a dead connection as soon as a page asks something new, and starts it again. Don't repair that in the app, and don't call it a fault of production.

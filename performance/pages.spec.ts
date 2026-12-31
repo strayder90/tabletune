@@ -21,8 +21,6 @@ const LIST = '/operations/reservations?mode=restaurant';
 const FLOOR = '/operations/reservations/floor';
 const ITEM = isPhone ? '[data-testid=reservation-card]' : 'tbody tr';
 const DIALOG = '[role=dialog]';
-const guest: Sight = {css: ITEM, text: 'Smith\\d'};
-const booking: Sight = {css: isPhone ? '[aria-label="Reservations of the day"] button' : '[aria-label$=" schedule"] button', text: 'Smith\\d'};
 const settled: Sight = {settled: true};
 
 if (!Object.hasOwn(sizes, size)) throw new Error('Unknown dataset ' + size);
@@ -32,8 +30,10 @@ test.describe.configure({mode: 'serial'});
 let r: Dataset;
 let page: Page;
 let watch: Stopwatch;
+let guest: Sight;
+let booking: Sight;
 
-const overview = (): Sight[] => [settled, {css: 'h4', text: `^${sizes[size].daily}$`}, {css: '[aria-label^="Floor preview"]'}];
+const overview = (): Sight[] => [settled, {css: 'h4', text: `^${r.expected}$`}, {css: '[aria-label^="Floor preview"]'}];
 const card = (label: string, count: number): Sight => ({css: 'button', text: `^${count}\\s*${label}`});
 const countOf = async (label: string) => parseInt(await page.locator('button').filter({hasText: new RegExp(`^\\d+\\s*${label}`)}).first().innerText(), 10);
 const repeat = async (times: number, action: (round: number) => Promise<void>) => {
@@ -74,6 +74,8 @@ async function logIn(on: Page, stopwatch: Stopwatch): Promise<void> {
 
 test.beforeAll(async ({browser}) => {
     r = await seed(size);
+    guest = {css: ITEM, text: r.anyGuest};
+    booking = {css: isPhone ? '[aria-label="Reservations of the day"] button' : '[aria-label$=" schedule"] button', text: r.anyGuest};
     [page, watch] = await openDevice(browser);
     watch.isWarmingUp = true;
     await logIn(page, watch);
@@ -103,7 +105,7 @@ test('page loads', async () => {
         ['analytics', '/analytics', [settled, {css: 'h6', text: 'Team Performance'}, {css: '.MuiChartsSurface-root'}]],
         ['events', '/operations/events', [settled, {css: '*', text: '^No event is running now$'}]],
         ['tables', '/operations/tables', [settled, {css: 'td, p, h6', text: 'Night 0'}]],
-        ['staff', '/admin/staff', [settled, {css: 'td, p, h6', text: 'Member'}]],
+        ['staff', '/admin/staff', [settled, {css: 'td, p, h6', text: r.anyMember}]],
         ['settings', '/admin/settings/account', [settled, {css: 'p', text: 'Venue Owner'}]],
     ];
 
@@ -179,6 +181,8 @@ test.describe('actions', () => {
 
     test('looking up reservations', async () => {
         const search = page.getByRole('textbox', {name: 'Search reservations...'});
+        const sought = r.guest(29);
+        const others = `^(?![^]*${sought})`;
 
         await page.goto(LIST);
         await watch.wait([settled, guest]);
@@ -188,11 +192,11 @@ test.describe('actions', () => {
             // On a phone the search is in a sheet, and the list behind it follows at once.
             if (isPhone) await page.getByRole('button', {name: 'Filters'}).first().click();
             await search.focus();
-            await watch.act('search a guest', 'search', () => page.keyboard.insertText('Smith29'), [{css: ITEM, text: 'Smith29'}, {css: ITEM, text: '^(?![^]*Smith29)', gone: true}]);
+            await watch.act('search a guest', 'search', () => page.keyboard.insertText(sought), [{css: ITEM, text: sought}, {css: ITEM, text: others, gone: true}]);
             await search.fill('');
             if (isPhone) await page.keyboard.press('Escape');
-            await watch.wait([{css: ITEM, text: '^(?![^]*Smith29)'}, {css: '[data-testid=reservations-filters-sheet]', gone: true}]);
-            await watch.act('open details', 'modal', () => page.locator(ITEM).first().click(), [{css: DIALOG, text: 'Reservation Details[^]*Smith'}]);
+            await watch.wait([{css: ITEM, text: others}, {css: '[data-testid=reservations-filters-sheet]', gone: true}]);
+            await watch.act('open details', 'modal', () => page.locator(ITEM).first().click(), [{css: DIALOG, text: `Reservation Details[^]*${r.anyGuest}`}]);
             await watch.act('close details', 'modal', () => page.getByRole('button', {name: 'Dismiss details'}).click(), [{css: DIALOG, gone: true}]);
             await watch.act('open row menu', 'dropdown', () => page.getByRole('button', {name: /^Actions for/}).first().click(), [{css: '[role=menu]'}]);
             await page.keyboard.press('Escape');
@@ -214,7 +218,7 @@ test.describe('actions', () => {
 
             await (isPhone ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
         };
-        const waiting = db.doc(`reservations/${r.organizationId}-r19`);
+        const waiting = db.doc('reservations/' + r.waitingId);
 
         // Nobody reloads the app every few seconds. Without a pause this browser gets slower with every round, and the numbers would be about that.
         const pause = () => page.waitForTimeout(3_000);
@@ -231,14 +235,14 @@ test.describe('actions', () => {
             await expect(dialog).toHaveCount(0);
             // On a computer the filters fade out over the floor and take a click that comes too early.
             await expect(page.locator('.MuiPopover-root')).toHaveCount(0);
-            await watch.act('open a table', 'modal', () => press(downstairs[0]!), [{css: DIALOG, text: 'Table T1[^]*Smith'}]);
+            await watch.act('open a table', 'modal', () => press(downstairs[0]!), [{css: DIALOG, text: `Table T1[^]*${r.anyGuest}`}]);
 
             await pause();
             await page.goto(LIST);
             await watch.wait([settled, guest]);
             await page.getByRole('button', {name: / Waiting$/}).click();
-            await turnToPageOf('Smith19');
-            await page.locator(ITEM).filter({has: page.getByText(/Smith19$/)}).first().click();
+            await turnToPageOf(r.guest(19));
+            await page.locator(ITEM).filter({has: page.getByText(new RegExp(r.guest(19) + '$'))}).first().click();
             await dialog.getByRole('button', {name: 'Assign table'}).click();
             await watch.wait([settled, {drawnTable: r.freeTable}, {css: DIALOG, gone: true}]);
             await press(r.freeTable);

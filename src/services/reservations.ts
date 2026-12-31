@@ -8,11 +8,11 @@ import {
 import type {DocumentReference, Query, QueryConstraint} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {readFormattedDocument, readFormattedDocuments, splitForInFilter} from '@/services/formattedReads';
+import {onlyWithoutIndex, readFormattedDocument, readFormattedDocuments, splitForInFilter} from '@/services/formattedReads';
 import {mapWatch, watchBoth, watchFormattedDocument, watchFormattedDocuments} from '@/services/liveReads';
 import type {Watch} from '@/services/liveReads';
 import {getDocs} from '@/services/timedReads';
-import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, isMissingIndex, mapToFirestoreServiceError} from '@/services/errors';
 import {writeReservationAtomically} from '@/services/reservation-transactions';
 import type {AssignScheduledScope} from '@/services/reservation-transactions';
 import {ACTIVE_RESERVATION_STATUSES, withoutUnclaimedTable} from '@/services/reservation-availability';
@@ -193,15 +193,6 @@ export async function getReservationsByVenue(venueId: string, organizationId: st
         .catch(onlyWithoutIndex(() => read()));
 }
 
-/** A second way to ask, for when the first one has no index yet. Every other error stays one. */
-function onlyWithoutIndex<T>(askAgain: () => Promise<T>): (error: unknown) => Promise<T> {
-    return async (error) => {
-        if (!isMissingIndex(error)) throw error;
-
-        return askAgain();
-    };
-}
-
 /**
  * Retrieves all reservations for a given guest profile.
  *
@@ -242,11 +233,6 @@ export async function renameGuestOnBookings(guestId: string, organizationId: str
             await writeReservationAtomically({id, changes: {guestName}});
         } catch { /* The others still get the name. */ }
     }
-}
-
-/** Composite indexes are unavailable until the Firestore deployment finishes. */
-function isMissingIndex(error: unknown): boolean {
-    return error instanceof FirestoreServiceError && ['failed-precondition', 'firestore/failed-precondition'].includes(error.code);
 }
 
 /** Refusals whose own message already tells staff what is wrong. */

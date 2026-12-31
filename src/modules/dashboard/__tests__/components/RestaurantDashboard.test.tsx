@@ -7,14 +7,14 @@ import RestaurantDashboard from '@modules/dashboard/components/RestaurantDashboa
 const today = new Date().toISOString().slice(0, 10);
 /** Seated an hour ago for the normal two hours. */
 const startsAt = new Date(Date.now() - 3_600_000).toISOString();
-const mocks = vi.hoisted(() => ({eventHolds: vi.fn(), reservations: vi.fn(), operatingStatus: vi.fn(), floor: vi.fn(), can: vi.fn(), guests: vi.fn(), preview: false}));
+const mocks = vi.hoisted(() => ({mode: {} as {error?: boolean; retry?: () => void}, holds: {} as {isLoading?: boolean; isError?: boolean; refetch?: () => void}, eventHolds: vi.fn(), reservations: vi.fn(), operatingStatus: vi.fn(), floor: vi.fn(), can: vi.fn(), guests: vi.fn(), preview: false}));
 vi.mock('@/utils/venue-time', async (importOriginal) => ({
     ...await importOriginal<typeof import('@/utils/venue-time')>(),
     getVenueOperatingStatus: mocks.operatingStatus,
 }));
-vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: () => ({activeEvent: null, now: Date.now()})}));
+vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: () => ({activeEvent: null, now: Date.now(), ...mocks.mode})}));
 vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
-    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useEventHolds: () => ({bookings: mocks.eventHolds(), planned: [], startsAt: null}),
+    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useEventHolds: () => ({bookings: mocks.eventHolds(), planned: [], startsAt: null, ...mocks.holds}),
 }));
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organizationId: 'o'})}));
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => ({data: {active: true, timeZone: 'UTC'}})}));
@@ -35,6 +35,8 @@ vi.mock('@modules/dashboard/components/DashboardStatCard', () => ({
 describe('RestaurantDashboard', () => {
     beforeEach(() => {
         mocks.preview = false;
+        mocks.mode = {};
+        mocks.holds = {};
         mocks.eventHolds.mockReturnValue([]);
         mocks.can.mockReturnValue(true);
         mocks.guests.mockReturnValue({data: []});
@@ -135,6 +137,61 @@ describe('RestaurantDashboard', () => {
         mocks.reservations.mockReturnValue({data: [{...seated, status: 'completed', tableId: null}]});
         rerender(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
         expect(screen.getByText('Table Occupancy 0%')).toBeInTheDocument();
+    });
+
+    describe('when tonight is not known', () => {
+        const retry = vi.fn();
+        const show = () => render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
+
+        beforeEach(() => {
+            retry.mockReset();
+            mocks.preview = true;
+        });
+
+        test.each([
+            ['nobody knows whether there is an event', () => { mocks.mode = {error: true, retry}; }, () => { mocks.mode = {}; }],
+            ['the guests of the event are missing', () => { mocks.holds = {isError: true, refetch: retry}; }, () => { mocks.holds = {}; }],
+        ])('shows no table as free while %s, and the floor again after a retry', async (_, fail, recover) => {
+            fail();
+            const {rerender} = show();
+
+            expect(screen.getByRole('alert')).toHaveTextContent('nobody can say which tables are free');
+            expect(screen.queryByText('Open Floor Map')).not.toBeInTheDocument();
+            expect(screen.getByText('Table Occupancy —')).toHaveAttribute('data-description', 'Not known right now');
+            // The bookings of the restaurant itself are complete.
+            expect(screen.getByText('Reservations 2')).toBeInTheDocument();
+            expect(screen.getByText('Expected Guests 5')).toBeInTheDocument();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+            expect(retry).toHaveBeenCalledOnce();
+            // Another failure changes nothing.
+            rerender(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
+            expect(screen.queryByText('Open Floor Map')).not.toBeInTheDocument();
+
+            recover();
+            rerender(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
+            expect(await screen.findByText('Open Floor Map')).toBeInTheDocument();
+            expect(screen.getByText('Table Occupancy 50%')).toBeInTheDocument();
+            expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        });
+
+        test('waits for the guests of the event before it shows a floor', () => {
+            mocks.holds = {isLoading: true};
+            show();
+
+            expect(screen.getByRole('progressbar')).toBeInTheDocument();
+            expect(screen.queryByText('Open Floor Map')).not.toBeInTheDocument();
+        });
+
+        test('shows no numbers at all without the bookings of the restaurant, and asks for them again', () => {
+            mocks.reservations.mockReturnValue({data: undefined, isError: true, refetch: retry});
+            show();
+
+            expect(screen.getByRole('alert')).toHaveTextContent('Unable to load restaurant dashboard data.');
+            expect(screen.queryByText(/Expected Guests/)).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+            expect(retry).toHaveBeenCalledOnce();
+        });
     });
 
     test('counts tables that the event already took', () => {

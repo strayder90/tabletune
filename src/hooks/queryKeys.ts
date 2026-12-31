@@ -18,6 +18,7 @@ export const userKeys = {
     all: ['users'] as const,
     owners: ['users', 'owners'] as const,
     byOrganization: (orgId: string) => [...userKeys.all, 'organization', orgId] as const,
+    byIds: (orgId: string, userIds: readonly string[]) => [...userKeys.byOrganization(orgId), 'ids', userIds] as const,
     detail: (userId: string) => [...userKeys.all, userId] as const,
 };
 
@@ -39,8 +40,8 @@ export const eventKeys = {
     all: ['events'] as const,
     byVenue: (venueId: string, organizationId: string) => [...eventKeys.all, 'venue', venueId, organizationId] as const,
     byVenueWithStatus: (venueId: string, status: string, organizationId: string) => [...eventKeys.byVenue(venueId, organizationId), status] as const,
-    operational: (venueId: string, organizationId: string) => [...eventKeys.byVenue(venueId, organizationId), 'operational'] as const,
     byOrganization: (orgId: string) => [...eventKeys.all, 'org', orgId] as const,
+    current: (orgId: string) => [...eventKeys.byOrganization(orgId), 'current'] as const,
     active: (venueId: string, organizationId: string) => [...eventKeys.byVenue(venueId, organizationId), 'active'] as const,
     detail: (eventId: string) => [...eventKeys.all, eventId] as const,
 };

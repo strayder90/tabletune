@@ -1,4 +1,4 @@
-import {useCallback} from 'react';
+import {useCallback, useMemo} from 'react';
 import {keepPreviousData, useQueries, useQuery, useMutation, useQueryClient} from '@tanstack/react-query';
 import type {QueryClient, UseQueryResult, UseMutationResult} from '@tanstack/react-query';
 
@@ -24,7 +24,7 @@ import {useLiveQuery, useLiveSources} from '@/hooks/liveQuery';
 import type {LiveSource} from '@/hooks/liveQuery';
 import {reservationKeys} from '@/hooks/queryKeys';
 import {useNow} from '@/hooks/useNow';
-import {useEventsByVenue, useEventsByOrganization, useEvent, useOperationalEvents} from '@/hooks/events.hooks';
+import {useEventsByVenue, useEventsByOrganization, useEvent, useKnownEvents} from '@/hooks/events.hooks';
 import {useEventVisibility} from '@/hooks/useEventVisibility';
 import {filterItemsOfVisibleEvents} from '@/utils/eventVisibility';
 import {splitIntoMonths} from '@/utils/venue-time';
@@ -66,6 +66,12 @@ export function useServiceReservations(
     });
 }
 
+
+/** The events that bookings belong to, each once. */
+export function bookedEventIds(bookings: readonly ScheduleReservation[]): string[] {
+    return [...new Set(bookings.flatMap((booking) => booking.bookingType !== 'service' && booking.eventId ? booking.eventId : []))];
+}
+
 type ScheduleContext = {kind: 'service'} | {kind: 'event'; eventId: string};
 
 /** Where the schedule gets its bookings from: one event, the restaurant alone, or both together. */
@@ -105,26 +111,38 @@ export function useScheduleReservations(
     const kind = options?.context?.kind;
     // Only people who don't see drafts need the events here, and a restaurant booking never belongs to one.
     const needsEvents = hidesDrafts && kind !== 'service';
-    // One event is always the current one, which the page has loaded already. Any other day can show a completed event.
-    const currentEvents = useOperationalEvents(needsEvents && kind === 'event' ? venueId : null, organizationId);
-    const allEvents = useEventsByVenue(needsEvents && kind !== 'event' ? venueId : null, organizationId);
-    const {data: visibleEvents, isSuccess: areEventsKnown} = kind === 'event' ? currentEvents : allEvents;
-    const now = useNow();
-    const select = useCallback((bookings: ScheduleReservation[]) => {
-        const visibleIds = new Set((visibleEvents ?? []).map((event) => event.id));
-
-        return (!hidesDrafts ? bookings : bookings.filter(
-            (booking) => booking.bookingType === 'service' || (areEventsKnown && visibleIds.has(booking.eventId))
-        )).map((booking) => withoutUnclaimedTable(booking, now));
-    }, [hidesDrafts, visibleEvents, areEventsKnown, now]);
-
-    return useLiveQuery({
+    const source: LiveSource<ScheduleReservation[]> = {
         queryKey: [...reservationKeys.schedule(organizationId!, venueId!, fromServiceDate, throughServiceDate),
             kind ?? 'all', options?.context?.kind === 'event' ? options.context.eventId : null],
         ...scheduleSource(organizationId!, venueId!, fromServiceDate, throughServiceDate, options?.context),
         enabled: !!organizationId && !!venueId && !!fromServiceDate && !!throughServiceDate && options?.enabled !== false,
-        select,
-    });
+    };
+    // The bookings name the few events to look up. A venue has years of others.
+    const {data: bookings} = useLiveQuery({...source, enabled: source.enabled && needsEvents});
+    const eventIds = useMemo(() => bookedEventIds(bookings ?? []), [bookings]);
+    const events = useKnownEvents(needsEvents ? venueId : null, organizationId, eventIds);
+    const visibleEvents = events.data;
+    const now = useNow();
+    const select = useCallback((all: ScheduleReservation[]) => {
+        const visibleIds = new Set((visibleEvents ?? []).map((event) => event.id));
+
+        return (!hidesDrafts ? all : all.filter(
+            (booking) => booking.bookingType === 'service' || visibleIds.has(booking.eventId)
+        )).map((booking) => withoutUnclaimedTable(booking, now));
+    }, [hidesDrafts, visibleEvents, now]);
+    const reservations = useLiveQuery({...source, select});
+
+    if (!needsEvents || !source.enabled) return reservations;
+
+    // Until the events are known some bookings are left out, and their tables would look free.
+    return {
+        ...reservations, isLoading: reservations.isLoading || events.isLoading, isError: reservations.isError || events.isError,
+        refetch: () => {
+            events.refetch();
+
+            return reservations.refetch();
+        },
+    } as UseQueryResult<ScheduleReservation[], FirestoreServiceError>;
 }
 
 export function useCreateServiceReservation(): UseMutationResult<string, FirestoreServiceError, CreateServiceReservationInput> {
@@ -200,8 +218,7 @@ export function useReservationsByEvent(
 ): UseQueryResult<Reservation[], FirestoreServiceError> {
     const eventQuery = useEvent(eventId);
     const {hidesDrafts} = useEventVisibility();
-
-    return useLiveQuery<Reservation[]>({
+    const reservations = useLiveQuery<Reservation[]>({
         queryKey: reservationKeys.byEvent(eventId!, organizationId!),
         read: () => reservationService.getReservationsByEvent(eventId!, organizationId!),
         watch: reservationService.watchReservationsByEvent(eventId!, organizationId!),
@@ -212,6 +229,13 @@ export function useReservationsByEvent(
                 : reservations
         ),
     });
+
+    // For people who don't see drafts the bookings wait for the event. If that fails they never come, and nothing else would say so.
+    if (!hidesDrafts || !eventId || !organizationId || eventQuery.isSuccess) return reservations;
+
+    return {
+        ...reservations, isLoading: eventQuery.isLoading, isError: eventQuery.isError, error: eventQuery.error, refetch: eventQuery.refetch,
+    } as unknown as UseQueryResult<Reservation[], FirestoreServiceError>;
 }
 
 /**

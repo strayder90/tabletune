@@ -6,27 +6,33 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {HideBottomBarContext} from '@modules/dashboard/hooks/useHiddenBottomBar';
-import {allEventsOf, onlyOperational} from '@/testing/eventQueries';
+import {withoutDrafts} from '@/testing/eventQueries';
 import {eventTimes, openEveryDay} from '@/testing/eventTimes';
 import {PermissionAction} from '@/utils/permission';
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
 
 const render = (ui: ReactElement) => renderPlain(ui, {wrapper: ThemeProvider});
 
-const mocks = vi.hoisted(() => ({schedule: vi.fn(), update: vi.fn(), updateEvent: vi.fn(), venue: vi.fn(), tables: vi.fn(), guests: vi.fn(), events: vi.fn(), eventFloor: vi.fn(), dayToDay: vi.fn(), floor: vi.fn(), can: vi.fn(),
+const mocks = vi.hoisted(() => ({askedEvents: vi.fn(), schedule: vi.fn(), update: vi.fn(), updateEvent: vi.fn(), venue: vi.fn(), tables: vi.fn(), guests: vi.fn(), events: vi.fn(), eventFloor: vi.fn(), dayToDay: vi.fn(), floor: vi.fn(), can: vi.fn(),
     hours: undefined as unknown}));
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organizationId: 'o', ownerId: 'owner', venuesResolved: true, timeZone: 'UTC',
     dayToDayBusiness: mocks.dayToDay(), serviceHours: mocks.hours})}));
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => mocks.venue()}));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => mocks.floor(), useFloorMap: () => mocks.floor()}));
-vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: (_venue: string, floor: string | null) => ({data: mocks.tables(floor)})}));
+vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: (_venue: string, floor: string | null) => ({data: mocks.tables(floor), refetch: vi.fn()})}));
 vi.mock('@/hooks/events.hooks', () => ({
-    useEventsByVenue: (venueId: unknown) => allEventsOf(venueId, mocks.events()), useOperationalEvents: () => onlyOperational(mocks.events()),
+    useCurrentEvents: () => withoutDrafts(mocks.events()),
+    useKnownEvents: (_venue: string, _organization: string, ids: string[], options?: {withDrafts?: boolean}) => {
+        mocks.askedEvents(ids);
+
+        return options?.withDrafts ? mocks.events() : withoutDrafts(mocks.events());
+    },
 }));
 vi.mock('@/hooks/eventFloorMaps.hooks', () => ({useEventFloorMap: () => mocks.eventFloor()}));
-vi.mock('@/hooks/guests.hooks', () => ({useBookingGuests: () => ({data: mocks.guests()}), useGuest: () => ({data: null})}));
+vi.mock('@/hooks/guests.hooks', () => ({useBookingGuests: () => ({data: mocks.guests(), refetch: vi.fn()}), useGuest: () => ({data: null})}));
 vi.mock('@/hooks/users.hooks', () => ({useUser: () => ({}), useUsersByOrganization: () => ({data: []})}));
-vi.mock('@/hooks/reservations.hooks', () => ({
+vi.mock('@/hooks/reservations.hooks', async (importOriginal) => ({
+    bookedEventIds: (await importOriginal<typeof import('@/hooks/reservations.hooks')>()).bookedEventIds,
     useScheduleReservations: (...args: unknown[]) => mocks.schedule(...args), useUpdateServiceReservation: () => ({mutateAsync: mocks.update}),
     useUpdateReservation: () => ({mutateAsync: mocks.updateEvent}),
 }));
@@ -146,6 +152,8 @@ describe('RestaurantSchedulePage', () => {
                 guestsCount: 2, status: 'confirmed'}]});
             render(<ScheduleTestApp />);
             expect(screen.getByTestId('grid-bookings').textContent).toBe('wedding-guest (Wedding)');
+            // Only the events of these bookings are looked up, not all that the venue ever had.
+            expect(mocks.askedEvents).toHaveBeenLastCalledWith(['draft']);
         } finally {
             clock.mockRestore();
         }
@@ -257,6 +265,39 @@ describe('RestaurantSchedulePage', () => {
             expect(eventTab).toHaveAttribute('aria-pressed', 'true');
         } finally {
             vi.useRealTimers();
+        }
+    });
+
+    test('shows no table beside a running event before its day-to-day guests are known, but lists the bookings on a phone', () => {
+        const refetch = vi.fn(), noFetch = {refetch: vi.fn()};
+        const answer = (dayToDay: object) => mocks.schedule.mockImplementation((...args: unknown[]) =>
+            (args[4] as {context?: {kind: string}})?.context?.kind === 'service' ? {refetch, ...dayToDay} : {data: [], isLoading: false, isError: false, ...noFetch});
+
+        mocks.venue.mockReturnValue({data: {id: 'v', name: 'Venue', active: true, timeZone: 'UTC'}, ...noFetch});
+        mocks.floor.mockReturnValue({data: {id: 'f'}, ...noFetch});
+        vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T21:30:00Z'));
+        mocks.events.mockReturnValue({data: [{id: 'party', name: 'Party', venueId: 'v', status: 'confirmed', floorMapSnapshotId: 'f',
+            startDate: '2026-06-10T21:00:00', endDate: '2026-06-11T03:00:00'}], ...noFetch});
+
+        try {
+            answer({data: undefined, isLoading: true, isError: false});
+            const {unmount, rerender} = render(<ScheduleTestApp />);
+
+            expect(screen.getByRole('progressbar')).toBeInTheDocument();
+            answer({data: undefined, isLoading: false, isError: true});
+            rerender(<ScheduleTestApp key='failed' />);
+            expect(screen.getByRole('alert')).toHaveTextContent('Unable to load the restaurant schedule.');
+            expect(screen.queryByTestId('grid-tables')).not.toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+            expect(refetch).toHaveBeenCalledOnce();
+            unmount();
+
+            asPhone();
+            render(<ScheduleTestApp />);
+            expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+            expect(screen.queryByText('Unable to load the restaurant schedule.')).not.toBeInTheDocument();
+        } finally {
+            vi.restoreAllMocks();
         }
     });
 

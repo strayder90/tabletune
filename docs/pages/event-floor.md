@@ -126,8 +126,11 @@ of floor maps is disabled — floor maps must be created manually through Venue 
 ### Outputs
 
 - **No Redux actions:** This page does not dispatch any Redux actions
-- **Canvas rendering:** Canvas renders immediately with local state only — tables/reservations load asynchronously via
-  TanStack Query and the canvas is not gated on them
+- **Canvas rendering:** The canvas keeps its own state, and is drawn once the tables and all bookings are there
+- **Bookings first:** the page shows the floor once the event's bookings and the day-to-day guests are there. When one of them
+  fails, it shows "Unable to load the bookings of this event." with Retry instead of tables that look free
+- **The venue of the event decides:** its hours and its day-to-day guests count, also when somebody has another venue chosen and
+  comes here by Back or a link. While that venue is unknown, no floor is shown
 - **Modal display data:** `useBookingGuests` (only the guests of the shown reservations) + `useUsersByOrganization` populate guest/user lookups for
   `buildReservationDisplayData` (memoized per selected reservation). Both queries are excluded from the page loading
   gate, so display degrades to "Unknown"/"—" until they settle
@@ -353,7 +356,7 @@ away from the floor view.
   opens — but shows the waiting state ("Not assigned" table value, orange), no Check In button, and the left
   floor-plan/assign action stays hidden via `hideFloorPlanAction`
 - **Guests/users not yet loaded:** `useBookingGuests`/`useUsersByOrganization` are excluded from the page loading
-  gate — the canvas renders immediately and modal display degrades to "Unknown"/"—" until they settle
+  gate — the canvas does not wait for them and modal display degrades to "Unknown"/"—" until they settle
 
 ### Table-click edge cases
 

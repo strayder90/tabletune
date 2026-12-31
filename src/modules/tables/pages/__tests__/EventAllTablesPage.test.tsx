@@ -59,9 +59,9 @@ vi.mock('@modules/floorEditor/hooks/useCanvasZoom', async () => {
     };
 });
 
-const mockHolds = vi.hoisted((): {current: unknown[]} => ({current: []}));
+const mockHolds = vi.hoisted((): {current: unknown[]; state: {isLoading?: boolean; isError?: boolean; refetch?: () => void}} => ({current: [], state: {}}));
 vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
-    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useDayToDayHolds: () => mockHolds.current,
+    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useDayToDayHolds: () => ({bookings: mockHolds.current, ...mockHolds.state}),
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'venue-1', organizationId: 'org-1', timeZone: 'UTC'})}));
@@ -155,6 +155,7 @@ vi.mock('@/hooks/tables.hooks', () => ({
 
 vi.mock('@/hooks/venues.hooks', () => ({
     useVenuesByOwner: mockUseVenuesByOwner,
+    useVenue: () => ({data: undefined, isLoading: false, isError: false}),
 }));
 
 vi.mock('@/hooks/eventFloorMaps.hooks', () => ({
@@ -577,6 +578,31 @@ describe('EventAllTablesPage', () => {
         const {container} = renderComponent();
         expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
         expect(screen.getByText('Summer Party')).toBeInTheDocument();
+    });
+
+    test.each(['of the event', 'day-to-day'])('shows no floor without the %s bookings, because taken tables would look free', (missing) => {
+        const refetch = vi.fn();
+        const answer = (state: {isLoading?: boolean; isError?: boolean}) => {
+            if (missing === 'day-to-day') mockHolds.state = {...state, refetch};
+            else mockUseReservationsByEvent.mockReturnValue({data: undefined, isLoading: false, isError: false, refetch, ...state});
+        };
+
+        try {
+            answer({isLoading: true});
+            const {unmount} = renderComponent();
+
+            expect(screen.queryByTestId('FloorCanvas')).not.toBeInTheDocument();
+            unmount();
+
+            answer({isError: true});
+            renderComponent();
+            expect(screen.queryByTestId('FloorCanvas')).not.toBeInTheDocument();
+            expect(screen.getByText(/Unable to load the bookings/)).toBeInTheDocument();
+            fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+            expect(refetch).toHaveBeenCalledOnce();
+        } finally {
+            mockHolds.state = {};
+        }
     });
 
     // ── Error state ──

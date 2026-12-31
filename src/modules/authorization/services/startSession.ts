@@ -1,7 +1,7 @@
 import type {QueryClient} from '@tanstack/react-query';
 
 import {closeLiveQueries, openLiveQuery} from '@/hooks/liveQuery';
-import {activeFloorMapSource, floorMapTablesSource, operationalEventsSource} from '@/hooks/liveSources';
+import {activeFloorMapSource, currentEventsSource, floorMapTablesSource} from '@/hooks/liveSources';
 import {roleKeys, userKeys, venueKeys} from '@/hooks/queryKeys';
 import {getRole} from '@/services/roles';
 import {getUser} from '@/services/users';
@@ -61,16 +61,16 @@ async function loadVenues(client: QueryClient, uid: string): Promise<Venue[]> {
  *
  * The venue of the last visit counts only if it is among the ones this person may work in. Otherwise the page finds out itself.
  */
-async function openOperations(client: QueryClient, venue: Venue | undefined, isStillSignedIn: () => boolean): Promise<void> {
+async function openOperations(client: QueryClient, venue: Venue | undefined, isStillAt: (venue: Venue) => boolean): Promise<void> {
     if (!venue) return;
 
-    void openLiveQuery(client, operationalEventsSource(venue.id, venue.organizationId));
+    void openLiveQuery(client, currentEventsSource(venue.organizationId));
 
     if (!venue.dayToDayBusiness || !SHOWS_FLOOR.test(window.location.pathname)) return;
 
     const floorMap = await openLiveQuery(client, activeFloorMapSource(venue.id, venue.organizationId));
 
-    if (floorMap && isStillSignedIn()) void openLiveQuery(client, floorMapTablesSource(venue.id, floorMap.id));
+    if (floorMap && isStillAt(venue)) void openLiveQuery(client, floorMapTablesSource(venue.id, floorMap.id));
 }
 
 /** The role decides which pages somebody may open. Owners have none: they may open all of them. */
@@ -108,6 +108,7 @@ export function startSession(appStore: typeof store, client: QueryClient): () =>
         // The guards share this request through useUser and decide which pages may open.
         if (uid) {
             const isStillSignedIn = () => appStore.getState().authentication.user?.uid === uid;
+            const isStillAt = ({id}: Venue) => isStillSignedIn() && selectSelectedVenueId(appStore.getState()) === id;
 
             void client.prefetchQuery({queryKey: userKeys.detail(uid), queryFn: () => getUser(uid)})
                 .then(() => {
@@ -118,7 +119,7 @@ export function startSession(appStore: typeof store, client: QueryClient): () =>
                 .then((venues) => {
                     const selectedId = selectSelectedVenueId(appStore.getState());
 
-                    if (isStillSignedIn()) return openOperations(client, venues.find(({id}) => id === selectedId), isStillSignedIn);
+                    if (isStillSignedIn()) return openOperations(client, venues.find(({id}) => id === selectedId), isStillAt);
                 });
         }
     });

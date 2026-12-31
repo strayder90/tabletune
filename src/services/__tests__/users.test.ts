@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {
     getUser,
     getUsersByOrganization,
+    getUsersByIds,
     createUser,
     createUserAccount,
     updateUser,
@@ -42,6 +43,7 @@ const fetchMock = vi.fn();
 
 vi.mock('firebase/firestore', () => ({
     doc: firestoreModuleMocks.docMock,
+    documentId: () => '__name__',
     getDoc: firestoreModuleMocks.getDocMock,
     getDocsFromServer: firestoreModuleMocks.getDocsMock,
     setDoc: firestoreModuleMocks.setDocMock,
@@ -131,6 +133,15 @@ describe('users service', () => {
                 code: 'firestore/permission-denied',
             });
         });
+    });
+
+    test('getUsersByIds asks for the given people within the organization, and leaves out who is gone', async () => {
+        firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [{id: 'maria', data: () => ({firstName: 'Maria'})}]});
+
+        await expect(getUsersByIds('org-1', ['maria', 'gone'])).resolves.toMatchObject([{id: 'maria', firstName: 'Maria'}]);
+        expect(firestoreModuleMocks.whereMock.mock.calls).toEqual(expect.arrayContaining([
+            ['organizationId', '==', 'org-1'], ['__name__', 'in', ['maria', 'gone']],
+        ]));
     });
 
     describe('getUsersByOrganization', () => {

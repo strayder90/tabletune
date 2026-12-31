@@ -7,7 +7,8 @@ import {useDashboardOverview} from '@modules/dashboard/hooks/useDashboardOvervie
 const mockUseActiveVenue = vi.hoisted(() => vi.fn());
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockDayToDayHolds = vi.hoisted(() => [{id: 'dinner'}]);
-const mockUseOperationalEvents = vi.hoisted(() => vi.fn());
+const mockDayToDay = vi.hoisted((): {state: {isLoading?: boolean; isError?: boolean; refetch?: () => void}} => ({state: {}}));
+const mockUseCurrentEvents = vi.hoisted(() => vi.fn());
 const mockUseFloorMap = vi.hoisted(() => vi.fn());
 const mockUseEventFloorMap = vi.hoisted(() => vi.fn());
 const mockUseReservationsByEvent = vi.hoisted(() => vi.fn());
@@ -15,12 +16,13 @@ const mockUseTablesByFloorMap = vi.hoisted(() => vi.fn());
 const mockUseTableStatusMap = vi.hoisted(() => vi.fn());
 const mockUseBookingGuests = vi.hoisted(() => vi.fn());
 
+vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => ({data: undefined, isLoading: false, isError: false})}));
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: (...args: unknown[]) => mockUseActiveVenue(...args),
 }));
 
 vi.mock('@/hooks/events.hooks', () => ({
-    useOperationalEvents: (...args: unknown[]) => mockUseOperationalEvents(...args),
+    useCurrentEvents: (...args: unknown[]) => mockUseCurrentEvents(...args),
 }));
 
 vi.mock('@/hooks/floorMaps.hooks', () => ({
@@ -44,7 +46,7 @@ vi.mock('@/hooks/useTableStatusMap', () => ({
 }));
 
 vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
-    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useDayToDayHolds: () => mockDayToDayHolds,
+    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useDayToDayHolds: () => ({bookings: mockDayToDayHolds, isLoading: false, isError: false, refetch: vi.fn(), ...mockDayToDay.state}),
 }));
 
 vi.mock('@redux/hooks', () => ({useAppSelector: mockUseAppSelector, useAppDispatch: () => vi.fn()}));
@@ -161,7 +163,7 @@ describe('useDashboardOverview', () => {
         const upper = {id: 'upper', label: 'T5', level: 2, shape: 'round', capacity: 4, positionX: 120,
             positionY: 100, width: 80, height: 80, rotation: 0};
 
-        mockUseOperationalEvents.mockReturnValue(query([activeEvent]));
+        mockUseCurrentEvents.mockReturnValue(query([activeEvent]));
         mockUseFloorMap.mockReturnValue(query(null));
         mockUseEventFloorMap.mockReturnValue(query({originalFloorMapId: floorMap.id, venueId: activeEvent.venueId,
             organizationId: activeEvent.organizationId, createdAt: activeEvent.createdAt,
@@ -178,7 +180,7 @@ describe('useDashboardOverview', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockUseActiveVenue.mockReturnValue({id: 'venue-1', organizationId: 'org-1', isLoading: false, venuesResolved: true, timeZone: 'UTC'});
-        mockUseOperationalEvents.mockReturnValue(query<Event[]>([]));
+        mockUseCurrentEvents.mockReturnValue(query<Event[]>([]));
         mockUseFloorMap.mockReturnValue(query<FloorMap | null>(null));
         mockUseEventFloorMap.mockReturnValue(query<{originalFloorMapId: string} | null>(null));
         mockUseReservationsByEvent.mockReturnValue(query<Reservation[]>([]));
@@ -211,20 +213,61 @@ describe('useDashboardOverview', () => {
     });
 
     test('ORs loading when a downstream query is still loading', () => {
-        mockUseOperationalEvents.mockReturnValue(query<Event[]>([activeEvent]));
+        mockUseCurrentEvents.mockReturnValue(query<Event[]>([activeEvent]));
         mockUseReservationsByEvent.mockReturnValue(query<Reservation[]>([], true));
         const {result} = renderHook(() => useDashboardOverview());
         expect(result.current.isLoading).toBe(true);
     });
 
+    describe('without a part of the bookings', () => {
+        const refetch = vi.fn();
+        const values = () => {
+            const {result} = renderHook(() => useDashboardOverview());
+
+            result.current.retry();
+
+            return {...result.current, metrics: result.current.metrics.map(({value}) => value)};
+        };
+
+        beforeEach(() => {
+            refetch.mockReset();
+            mockUseCurrentEvents.mockReturnValue(query<Event[]>([activeEvent]));
+        });
+
+        afterEach(() => { mockDayToDay.state = {}; });
+
+        test('waits for the day-to-day guests, who can have a table of the event', () => {
+            mockDayToDay.state = {isLoading: true};
+            expect(values().isLoading).toBe(true);
+        });
+
+        test('says nothing about the tables when the day-to-day guests are missing, and tries again', () => {
+            mockDayToDay.state = {isError: true, refetch};
+            expect(values()).toMatchObject({isError: true, unknown: {bookings: false, tables: true}, metrics: ['0', '0', '—', '—']});
+            expect(refetch).toHaveBeenCalledOnce();
+        });
+
+        test('says nothing about guests or tables when those of the event are missing, and tries again', () => {
+            mockUseReservationsByEvent.mockReturnValue({...query<Reservation[] | undefined>(undefined, false, true), refetch});
+            expect(values()).toMatchObject({isError: true, unknown: {bookings: true, tables: true}, metrics: ['—', '—', '—', '—']});
+            expect(refetch).toHaveBeenCalledOnce();
+        });
+
+        test('asks for the events again when nobody knows whether there is one tonight', () => {
+            mockUseCurrentEvents.mockReturnValue({...query<Event[] | undefined>(undefined, false, true), refetch});
+            expect(values()).toMatchObject({isError: true, isLoading: false, activeEvent: null, unknown: {bookings: true, tables: true}});
+            expect(refetch).toHaveBeenCalledOnce();
+        });
+    });
+
     test('ORs error across queries', () => {
-        mockUseOperationalEvents.mockReturnValue(query<Event[]>([], false, true));
+        mockUseCurrentEvents.mockReturnValue(query<Event[]>([], false, true));
         const {result} = renderHook(() => useDashboardOverview());
         expect(result.current.isError).toBe(true);
     });
 
     test('ignores legacy-path errors when the direct floor map path renders', () => {
-        mockUseOperationalEvents.mockReturnValue(query<Event[]>([activeEvent]));
+        mockUseCurrentEvents.mockReturnValue(query<Event[]>([activeEvent]));
         // Legacy eventFloorMaps snapshot query fails (permission denied)…
         mockUseEventFloorMap.mockReturnValue(query(null, false, true));
         // …but the direct floor map snapshot renders fine.
@@ -237,7 +280,7 @@ describe('useDashboardOverview', () => {
     });
 
     test('surfaces errors from the primary floor map query', () => {
-        mockUseOperationalEvents.mockReturnValue(query<Event[]>([activeEvent]));
+        mockUseCurrentEvents.mockReturnValue(query<Event[]>([activeEvent]));
         mockUseEventFloorMap.mockReturnValue(query(null));
         mockUseFloorMap.mockReturnValue(query<FloorMap | null>(null, false, true));
 
@@ -247,7 +290,7 @@ describe('useDashboardOverview', () => {
     });
 
     test('treats a cancelled active event as no active event', () => {
-        mockUseOperationalEvents.mockReturnValue(query<Event[]>([{...activeEvent, status: 'cancelled'}]));
+        mockUseCurrentEvents.mockReturnValue(query<Event[]>([{...activeEvent, status: 'cancelled'}]));
         const {result} = renderHook(() => useDashboardOverview());
 
         expect(result.current.activeEvent).toBeNull();
@@ -257,7 +300,7 @@ describe('useDashboardOverview', () => {
     });
 
     test('resolves the full chain for an active event with a snapshot link', async () => {
-        mockUseOperationalEvents.mockReturnValue(query<Event[]>([activeEvent]));
+        mockUseCurrentEvents.mockReturnValue(query<Event[]>([activeEvent]));
         mockUseEventFloorMap.mockReturnValue(
             query({id: 'snap-1', eventId: 'evt-1', venueId: 'venue-1', organizationId: 'org-1',
                 originalFloorMapId: 'map-orig', originalFloorMapVersion: 1, canvasData: '{}',
@@ -294,7 +337,7 @@ describe('useDashboardOverview', () => {
         expect(result.current.isError).toBe(false);
 
         expect(mockUseEventFloorMap).toHaveBeenCalledWith('snap-1');
-        expect(mockUseOperationalEvents).toHaveBeenCalledWith('venue-1', 'org-1');
+        expect(mockUseCurrentEvents).toHaveBeenCalledWith('venue-1', 'org-1');
         expect(mockUseFloorMap).toHaveBeenCalledWith('snap-1');
         expect(mockUseFloorMap).toHaveBeenCalledWith('map-orig');
         expect(mockUseReservationsByEvent).toHaveBeenCalledWith('evt-1', 'org-1');
@@ -319,7 +362,7 @@ describe('useDashboardOverview', () => {
     });
 
     test('guests loading does not block the dashboard (isolation)', () => {
-        mockUseOperationalEvents.mockReturnValue(query<Event[]>([activeEvent]));
+        mockUseCurrentEvents.mockReturnValue(query<Event[]>([activeEvent]));
         mockUseBookingGuests.mockReturnValue(query<GuestProfile[]>([], true));
         const {result} = renderHook(() => useDashboardOverview());
 
@@ -327,7 +370,7 @@ describe('useDashboardOverview', () => {
     });
 
     test('guests error does not surface as a dashboard error (isolation)', () => {
-        mockUseOperationalEvents.mockReturnValue(query<Event[]>([activeEvent]));
+        mockUseCurrentEvents.mockReturnValue(query<Event[]>([activeEvent]));
         mockUseBookingGuests.mockReturnValue(query<GuestProfile[]>([], false, true));
         const {result} = renderHook(() => useDashboardOverview());
 
@@ -335,7 +378,7 @@ describe('useDashboardOverview', () => {
     });
 
     test('feed recomputes when guests data changes', () => {
-        mockUseOperationalEvents.mockReturnValue(query<Event[]>([activeEvent]));
+        mockUseCurrentEvents.mockReturnValue(query<Event[]>([activeEvent]));
         mockUseReservationsByEvent.mockReturnValue(query([makeReservation({id: 'r-1'})]));
         let guests: GuestProfile[] = [];
         mockUseBookingGuests.mockReturnValue(query(guests));
@@ -352,7 +395,7 @@ describe('useDashboardOverview', () => {
     });
 
     test('falls back to empty arrays when reservations/tables/guests have no data yet', () => {
-        mockUseOperationalEvents.mockReturnValue(query<Event[]>([activeEvent]));
+        mockUseCurrentEvents.mockReturnValue(query<Event[]>([activeEvent]));
         // Queries without data (still loading, pre-hydration) → ?? [] fallbacks
         mockUseReservationsByEvent.mockReturnValue({data: undefined, isLoading: false, isError: false});
         mockUseTablesByFloorMap.mockReturnValue({data: undefined, isLoading: false, isError: false});
@@ -368,7 +411,7 @@ describe('useDashboardOverview', () => {
     });
 
     test('falls back to the direct floor map when no snapshot link exists', () => {
-        mockUseOperationalEvents.mockReturnValue(query<Event[]>([activeEvent]));
+        mockUseCurrentEvents.mockReturnValue(query<Event[]>([activeEvent]));
         mockUseEventFloorMap.mockReturnValue(query(null));
         mockUseFloorMap.mockImplementation((mapId: string | null | undefined) =>
             mapId === 'snap-1' ? query<FloorMap | null>(floorMap) : query<FloorMap | null>(null)
@@ -381,7 +424,7 @@ describe('useDashboardOverview', () => {
     });
 
     test('counts tables that dinner guests still keep as taken for the event', () => {
-        mockUseOperationalEvents.mockReturnValue(query<Event[]>([activeEvent]));
+        mockUseCurrentEvents.mockReturnValue(query<Event[]>([activeEvent]));
         renderHook(() => useDashboardOverview());
 
         expect(mockUseTableStatusMap).toHaveBeenLastCalledWith([], mockDayToDayHolds);
@@ -393,7 +436,7 @@ describe('useDashboardOverview', () => {
 
         beforeEach(() => {
             vi.setSystemTime(noonToday());
-            mockUseOperationalEvents.mockReturnValue(query<Event[]>([{...activeEvent, ...eventTimes(9)}]));
+            mockUseCurrentEvents.mockReturnValue(query<Event[]>([{...activeEvent, ...eventTimes(9)}]));
         });
 
         afterEach(() => {
@@ -420,7 +463,7 @@ describe('useDashboardOverview', () => {
 
         test('stays on the day to day when tonight is cancelled, even with the next event picked elsewhere', () => {
             mockUseActiveVenue.mockReturnValue(venue('11:00'));
-            mockUseOperationalEvents.mockReturnValue(query([{...activeEvent, ...eventTimes(4), status: 'cancelled'}, {...activeEvent, id: 'next', ...eventTimes(48)}]));
+            mockUseCurrentEvents.mockReturnValue(query([{...activeEvent, ...eventTimes(4), status: 'cancelled'}, {...activeEvent, id: 'next', ...eventTimes(48)}]));
             mockUseAppSelector.mockReturnValue({phase: `venue-1:${new Date().toISOString().slice(0, 10)}:day:cancelled`, tab: 'event'});
             const {result} = renderHook(() => useDashboardOverview());
 
@@ -434,10 +477,10 @@ describe('useDashboardOverview', () => {
         mockUseActiveVenue.mockImplementation(() => ({id: venueId, organizationId: 'org-1', isLoading: false}));
 
         const {rerender} = renderHook(() => useDashboardOverview());
-        expect(mockUseOperationalEvents).toHaveBeenLastCalledWith('venue-1', 'org-1');
+        expect(mockUseCurrentEvents).toHaveBeenLastCalledWith('venue-1', 'org-1');
 
         venueId = 'venue-2';
         rerender();
-        expect(mockUseOperationalEvents).toHaveBeenLastCalledWith('venue-2', 'org-1');
+        expect(mockUseCurrentEvents).toHaveBeenLastCalledWith('venue-2', 'org-1');
     });
 });

@@ -110,6 +110,9 @@ export interface UseDashboardOverviewResult {
     guests: BookingGuest[];
     isLoading: boolean;
     isError: boolean;
+    /** What nobody can say because a read failed. */
+    unknown: {bookings: boolean; tables: boolean};
+    retry: () => void;
 }
 
 export interface UseDashboardActionsResult {

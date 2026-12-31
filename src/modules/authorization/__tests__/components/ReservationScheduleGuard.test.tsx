@@ -8,7 +8,7 @@ import ReservationScheduleGuard from '@modules/authorization/components/Reservat
 const mocks = vi.hoisted(() => ({venue: vi.fn(), events: vi.fn(), retry: vi.fn(), can: vi.fn()}));
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => mocks.venue()}));
 vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({can: mocks.can})}));
-vi.mock('@/hooks/events.hooks', () => ({useOperationalEvents: () => mocks.events()}));
+vi.mock('@/hooks/events.hooks', () => ({useCurrentEvents: () => mocks.events()}));
 
 function TestRoutes({path = '/schedule'}: {path?: string}) {
     return <MemoryRouter initialEntries={[path]}><Routes>

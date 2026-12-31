@@ -2,7 +2,7 @@ import {collection, doc, setDoc, updateDoc, deleteDoc, query, where, serverTimes
 import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
+import {readFormattedDocument, readFormattedDocuments, readFormattedDocumentsByIds} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {deleteAuthAccount, emailInUseError, signUpWithIdentityToolkit} from '@/services/identityToolkit';
 import {toStoredLogin} from '@/utils/teamLogin';
@@ -33,6 +33,11 @@ export async function getUsersByOrganization(orgId: string): Promise<AppUser[]> 
         collection(db, COLLECTION_NAME),
         where('organizationId', '==', orgId)
     ), `Failed to get users for organization ${orgId}`);
+}
+
+/** The given people of the organization, in no particular order. Whoever is gone is left out. */
+export async function getUsersByIds(orgId: string, userIds: readonly string[]): Promise<AppUser[]> {
+    return readFormattedDocumentsByIds(COLLECTION_NAME, orgId, userIds, getUser, `Failed to get some users of organization ${orgId}`);
 }
 
 /** The owners of all organizations. Only for the admin of TableTune; the rules refuse anybody else. */

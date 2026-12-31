@@ -66,6 +66,28 @@ test('the cards, the search and the date each show the right guests', async ({pa
     await expect(guests).toContainText('Tom Tomorrow');
 });
 
+test('every booking names who took it, and a team member who took none is not even asked for', async ({page, restaurant}) => {
+    const [mia, , gone] = [await restaurant.addMember({kind: 'hostess'}), await restaurant.addMember({firstName: 'Nora', lastName: 'Notasked'}), {id: 'left-long-ago'}];
+    const people: string[] = [];
+
+    await restaurant.book('Ada Guest', {takenBy: mia.id});
+    await restaurant.book('Ben Guest', {status: 'waiting', tableId: null});
+    await restaurant.book('Carl Guest', {status: 'waiting', tableId: null, takenBy: gone.id});
+    await signIn(page, restaurant);
+    page.on('request', (request) => people.push(...decodeURIComponent(request.postData() ?? '').split('"addTarget"').filter((question) => question.includes('"collectionId":"users"'))));
+    await page.goto(LIST);
+    await page.getByRole('button', {name: '3 Total'}).click();
+    await expect(row(page, 'Ada Guest')).toContainText('Mia Member');
+    await expect(row(page, 'Ben Guest')).toContainText('Olga Owner');
+    // Whoever left the team has no name any more. The booking stays.
+    await expect(row(page, 'Carl Guest')).toContainText('—');
+
+    await row(page, 'Ada Guest').click();
+    await expect(page.getByRole('dialog', {name: 'Reservation Details'})).toContainText('Mia Member');
+    expect(people.length).toBeGreaterThan(0);
+    for (const question of people) expect(question).toContain(mia.id);
+});
+
 test('a table that its guests have left can be given to the next ones', async ({page, restaurant}) => {
     await restaurant.book('Ada Guest', {status: 'checked_in'});
     await signIn(page, restaurant);

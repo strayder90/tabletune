@@ -239,7 +239,7 @@ export function selectCurrentEvent(events: Event[] | undefined, venue: VenueHour
 export function selectTableEvent(events: Event[] | undefined, venue: VenueHours, now: number): Event | null {
     const {event: current, isLive} = selectCurrentEvent(events, venue, now);
     const ended = (events ?? []).filter((event) => event.status === 'confirmed' && getEventPhase(event, venue, now) === 'past' &&
-        now < (getEventTableEnd(event, venue) ?? 0)).at(-1);
+        now < (getEventTableEnd(event, venue) ?? 0)).sort((a, b) => a.startDate.localeCompare(b.startDate)).at(-1);
 
     if (!ended || isLive) return current;
 

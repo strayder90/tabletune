@@ -262,6 +262,13 @@ describe('the event whose guests have the tables', () => {
         expect(found([early, tomorrow], '2026-06-11T00:00')).toBe('tomorrow');
     });
 
+    test('is the later one when two have ended, whatever their order', () => {
+        const noon = {...early, id: 'noon', startDate: '2026-06-10T11:00:00', endDate: '2026-06-10T13:00:00'} as Event;
+
+        expect(found([noon, early], '2026-06-10T21:00')).toBe('early');
+        expect(found([early, noon], '2026-06-10T21:00')).toBe('early');
+    });
+
     test('is the next one of the same evening once the first is over', () => {
         expect(found([early, late], '2026-06-10T21:00')).toBe('late');
     });

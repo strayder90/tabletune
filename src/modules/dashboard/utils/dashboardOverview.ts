@@ -29,6 +29,18 @@ export const ACTIVE_RESERVATION_STATUSES: ReservationStatus[] = [
     'waiting',
 ];
 
+/** Metrics and live status rows that count bookings, and those that say which tables are taken. */
+const COUNTS_BOOKINGS = ['metric-reservations', 'metric-guests', 'arrived-reservations', 'walk-ins', 'waiting-list'];
+const COUNTS_TABLES = ['metric-occupancy', 'metric-vip', 'vip-occupied', 'tables-occupied'];
+
+/** Shows a dash instead of a number that was counted from an incomplete answer. */
+export function hideUnknown<T extends {id: string; value: string; progress?: number}>(items: T[], unknown: {bookings: boolean; tables: boolean}): T[] {
+    if (!unknown.bookings && !unknown.tables) return items;
+
+    return items.map((item) => (unknown.bookings && COUNTS_BOOKINGS.includes(item.id)) || (unknown.tables && COUNTS_TABLES.includes(item.id))
+        ? {...item, value: '—', progress: undefined} : item);
+}
+
 const RESERVED_OR_OCCUPIED: TableStatus[] = ['reserved', 'occupied'];
 
 const RESERVATION_STATUS_LABELS: Record<ReservationStatus, string> = {

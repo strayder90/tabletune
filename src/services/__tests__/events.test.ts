@@ -1,9 +1,9 @@
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {
     getEvent,
     getEventsByVenue,
-    getOperationalEvents,
+    getCurrentEvents,
     getEventsByOrganization,
     createEvent,
     updateEvent,
@@ -120,13 +120,32 @@ describe('events service', () => {
         });
     });
 
-    test('getOperationalEvents leaves drafts and completed events on the server, within the organization', async () => {
-        firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [{id: 'e1', data: () => ({name: 'Party', status: 'confirmed'})}]});
+    describe('getCurrentEvents', () => {
+        const party = {docs: [{id: 'e1', data: () => ({name: 'Party', status: 'confirmed'})}]};
 
-        await expect(getOperationalEvents(venueId, orgId)).resolves.toMatchObject([{id: 'e1', name: 'Party'}]);
-        expect(firestoreModuleMocks.whereMock.mock.calls).toEqual(expect.arrayContaining([
-            ['venueId', '==', venueId], ['organizationId', '==', orgId], ['status', 'in', ['confirmed', 'cancelled']],
-        ]));
+        afterEach(() => vi.useRealTimers());
+
+        // Whoever takes the start date away makes every page read years of old events again.
+        test('leaves the years before on the server, within the organization', async () => {
+            vi.useFakeTimers({now: Date.parse('2026-03-02T00:30:00Z')});
+            firestoreModuleMocks.getDocsMock.mockResolvedValue(party);
+
+            await expect(getCurrentEvents(orgId)).resolves.toMatchObject([{id: 'e1', name: 'Party'}]);
+            expect(firestoreModuleMocks.whereMock.mock.calls).toEqual([['organizationId', '==', orgId], ['startDate', '>=', '2026-02-27']]);
+            // The order of the index in firestore.indexes.json. The other one would need an index of its own.
+            expect(firestoreModuleMocks.orderByMock).toHaveBeenCalledExactlyOnceWith('startDate', 'desc');
+        });
+
+        test('takes all events of the organization while the index is being built, but hides no other error', async () => {
+            firestoreModuleMocks.getDocsMock.mockRejectedValueOnce({code: 'failed-precondition', message: 'The query requires an index.'})
+                .mockResolvedValueOnce(party);
+            await expect(getCurrentEvents(orgId)).resolves.toMatchObject([{id: 'e1'}]);
+            expect(firestoreModuleMocks.whereMock).toHaveBeenLastCalledWith('organizationId', '==', orgId);
+
+            firestoreModuleMocks.getDocsMock.mockClear().mockRejectedValueOnce({code: 'permission-denied', message: 'No.'});
+            await expect(getCurrentEvents(orgId)).rejects.toThrow(FirestoreServiceError);
+            expect(firestoreModuleMocks.getDocsMock).toHaveBeenCalledOnce();
+        });
     });
 
     describe('getEventsByVenue', () => {

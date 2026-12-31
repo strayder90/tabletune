@@ -88,7 +88,7 @@ geometry come from the [event snapshot](event-floor.md) when available.
 | Event              | `useEvent(eventId)`                                          | Venue/org, floor-map snapshot, display name                |
 | Floor map snapshot | `useEventFloorMap(event.floorMapSnapshotId)`                 | Resolves `floorMapId` (`originalFloorMapId` preferred)     |
 | Tables             | `readEventZoneSnapshot` or `useTablesByFloorMap(venueId, floorMapId)` | Table cards and canvas shapes on the selected level |
-| Reservations       | `useReservationsByEvent(eventId, organizationId)`            | Derived table status + reservation/guest lookups           |
+| Reservations       | `useReservationsByEvent(eventId, organizationId)`, `useDayToDayHolds` | Derived table status + reservation/guest lookups. The page waits for both; a failure shows Retry, never free tables |
 | Guests / users     | `useBookingGuests`, `useUsersByOrganization`                 | Detail-modal guest profiles and creator names              |
 | Table status       | `useTableStatusMap(reservations)`                            | Per-event status derived from active reservations          |
 

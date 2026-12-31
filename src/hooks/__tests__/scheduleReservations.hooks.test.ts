@@ -10,8 +10,7 @@ import {createTestContext, createWrapper} from './testUtils';
 
 const mocks = vi.hoisted(() => ({
     byEvent: vi.fn(), service: vi.fn(), schedule: vi.fn(), update: vi.fn(),
-    visibility: {hidesDrafts: false}, events: {data: undefined as {id: string}[] | undefined, isSuccess: false},
-    currentEvents: {data: undefined as {id: string}[] | undefined, isSuccess: false},
+    visibility: {hidesDrafts: false}, knownEvents: vi.fn(),
 }));
 
 /** Without a listener, so that these tests are about the plain reads. */
@@ -28,7 +27,7 @@ vi.mock('@/services/reservations', () => ({
     watchScheduleReservations: () => refusedWatch,
 }));
 vi.mock('@/hooks/events.hooks', () => ({
-    useEventsByVenue: (venueId: unknown) => venueId ? mocks.events : {data: undefined, isSuccess: false}, useOperationalEvents: () => mocks.currentEvents,
+    useKnownEvents: (...args: unknown[]) => mocks.knownEvents(...args),
 }));
 vi.mock('@/hooks/useEventVisibility', () => ({useEventVisibility: () => mocks.visibility}));
 
@@ -36,12 +35,14 @@ const days = ['2026-06-10', '2026-06-11'] as const;
 const lunch = {id: 'lunch', bookingType: 'service', venueId: 'venue', serviceDate: days[0]} as ServiceReservation;
 const party = {id: 'party', venueId: 'venue', eventId: 'event', date: days[0], time: '21:00'} as Reservation;
 
+const unknownEvents = {data: undefined, isLoading: true, isError: false, refetch: vi.fn()};
+const onlyParty = {...unknownEvents, data: [{id: 'event'}], isLoading: false};
+
 describe('the restaurant schedule', () => {
     beforeEach(() => {
         vi.resetAllMocks();
         mocks.visibility = {hidesDrafts: false};
-        mocks.events = {data: undefined, isSuccess: false};
-        mocks.currentEvents = {data: undefined, isSuccess: false};
+        mocks.knownEvents.mockReturnValue(unknownEvents);
         mocks.schedule.mockResolvedValue([lunch, party]);
         mocks.service.mockResolvedValue([lunch]);
     });
@@ -73,20 +74,43 @@ describe('the restaurant schedule', () => {
         const loading = schedule();
 
         await waitFor(() => expect(loading.current.data).toEqual([lunch]));
-        mocks.events = {data: [{id: 'event'}], isSuccess: true};
+        // A table of the party would look free, so the list counts as loading.
+        expect(loading.current.isLoading).toBe(true);
+        // Only the events that these bookings name are looked up.
+        expect(mocks.knownEvents).toHaveBeenLastCalledWith('venue', 'org', ['event', 'draft']);
+        mocks.knownEvents.mockReturnValue(onlyParty);
         const loaded = schedule();
 
-        await waitFor(() => expect(loaded.current.data).toEqual([lunch, party]));
+        await waitFor(() => expect(loaded.current).toMatchObject({data: [lunch, party], isLoading: false}));
     });
 
-    test('shows staff the bookings of the restaurant and of tonight without waiting for all events', async () => {
+    test('tells staff when the events of the bookings are missing, and asks again for them', async () => {
+        const refetch = vi.fn();
+
         mocks.visibility = {hidesDrafts: true};
-        mocks.currentEvents = {data: [{id: 'event'}], isSuccess: true};
-        mocks.byEvent.mockResolvedValue([party]);
+        mocks.knownEvents.mockReturnValue({...unknownEvents, isLoading: false, isError: true, refetch});
+        const result = schedule();
+
+        await waitFor(() => expect(result.current).toMatchObject({data: [lunch], isError: true}));
+        await act(async () => { await result.current.refetch(); });
+        expect(refetch).toHaveBeenCalledOnce();
+        expect(mocks.schedule).toHaveBeenCalledTimes(2);
+    });
+
+    test('shows staff the bookings of the restaurant without any event', async () => {
+        mocks.visibility = {hidesDrafts: true};
         const restaurant = schedule({context: {kind: 'service'}});
+
+        await waitFor(() => expect(restaurant.current).toMatchObject({data: [lunch], isLoading: false}));
+        expect(mocks.knownEvents).toHaveBeenLastCalledWith(null, 'org', []);
+    });
+
+    test('shows staff the bookings of tonight', async () => {
+        mocks.visibility = {hidesDrafts: true};
+        mocks.knownEvents.mockReturnValue(onlyParty);
+        mocks.byEvent.mockResolvedValue([party]);
         const tonight = schedule({context: {kind: 'event', eventId: 'event'}});
 
-        await waitFor(() => expect(restaurant.current.data).toEqual([lunch]));
         await waitFor(() => expect(tonight.current.data).toEqual([party]));
     });
 

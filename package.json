@@ -16,6 +16,7 @@
     "perf:customers": "sh performance/run.sh customers",
     "perf:reports": "sh performance/run.sh reports",
     "perf:bundle": "sh performance/run.sh bundle",
+    "perf:slow": "sh performance/run.sh slow",
     "perf:scale": "sh performance/run.sh scale",
     "perf:workday": "sh performance/run.sh workday",
     "perf:cloud": "sh performance/cloud.sh",

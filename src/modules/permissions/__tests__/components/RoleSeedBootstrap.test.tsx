@@ -61,6 +61,20 @@ test('waits again when the next page starts loading in between', async () => {
     expect(mocks.seed).toHaveBeenCalled();
 });
 
+test('a page whose data is refused again and again does not keep the default roles away', async () => {
+    const refused = () => client.fetchQuery({queryKey: ['bookings'], queryFn: () => Promise.reject(new Error('refused')), retry: 1, retryDelay: 1000}).catch(() => undefined);
+    // A refused list is asked for again every half a minute, for as long as the page is open.
+    const again = setInterval(() => void refused(), 30_000);
+
+    void refused();
+    render(app());
+    await pass(2500);
+    expect(mocks.seed).not.toHaveBeenCalled();
+    await pass(1000);
+    expect(mocks.seed).toHaveBeenCalled();
+    clearInterval(again);
+});
+
 test('does nothing for somebody who signed out, and starts over for the next person', async () => {
     const {rerender} = render(app());
 

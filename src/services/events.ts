@@ -5,18 +5,20 @@ import {
     updateDoc,
     query,
     where,
+    orderBy,
     serverTimestamp,
 } from 'firebase/firestore';
 import type {DocumentReference, Query} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {deleteEventWithContents} from '@/services/cascadeDelete';
-import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
+import {onlyWithoutIndex, readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {watchFormattedDocument, watchFormattedDocuments} from '@/services/liveReads';
 import type {Watch} from '@/services/liveReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {getDoc} from '@/services/timedReads';
-import type {Event, EventStatus, CreateEventInput, UpdateEventInput} from '@/types/firestore';
+import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
+import {addLocalDays} from '@/utils/venue-time';
 
 export {createEventWithSnapshot} from '@/services/eventFloorMaps';
 
@@ -34,12 +36,24 @@ function venueEventsQuery(venueId: string, organizationId: string): Query {
     );
 }
 
-/** Every status with a say in what a venue does now or next. A draft is not announced yet, and a completed event is over. */
-const OPERATIONAL_STATUSES: EventStatus[] = ['confirmed', 'cancelled'];
+/**
+ * How many days back an event can still have a say. It starts at the end of its date at the latest, lasts a day at most, and its guests
+ * keep their tables until the venue closes. The date here is the one in Greenwich, which can be a day ahead of the one at the venue.
+ */
+const CURRENT_EVENT_DAYS = 3;
 
-/** Only equality filters, so it runs on the indexes that exist. */
-function operationalEventsQuery(venueId: string, organizationId: string): Query {
-    return query(venueEventsQuery(venueId, organizationId), where('status', 'in', OPERATIONAL_STATUSES));
+/**
+ * Everything of the last days and everything still to come, whatever its status: nobody closes an event that is over, so a venue
+ * collects confirmed ones for years. The start moves only when somebody asks anew. A page that stays open for long just knows a few
+ * more old events.
+ *
+ * For the whole organization and in this order, because that is the index that exists.
+ */
+function currentEventsQuery(organizationId: string): Query {
+    const since = addLocalDays(new Date().toISOString().slice(0, 10), -CURRENT_EVENT_DAYS);
+
+    return query(collection(db, COLLECTION_NAME), where('organizationId', '==', organizationId),
+        where('startDate', '>=', since), orderBy('startDate', 'desc'));
 }
 
 /**
@@ -74,14 +88,15 @@ export function watchEventsByVenue(venueId: string, organizationId: string): Wat
     return watchFormattedDocuments<Event>(() => venueEventsQuery(venueId, organizationId), `Failed to follow events for venue ${venueId}`);
 }
 
-/** The events that decide what the venue does now, see `useReservationMode`. A venue keeps years of others. */
-export async function getOperationalEvents(venueId: string, organizationId: string): Promise<Event[]> {
-    return readFormattedDocuments<Event>(() => operationalEventsQuery(venueId, organizationId), `Failed to get current events for venue ${venueId}`);
+/** The events that decide what the venues of an organization do now and next, see `useReservationMode`. Drafts are among them. */
+export async function getCurrentEvents(organizationId: string): Promise<Event[]> {
+    return readFormattedDocuments<Event>(() => currentEventsQuery(organizationId), `Failed to get current events for organization ${organizationId}`)
+        .catch(onlyWithoutIndex(() => getEventsByOrganization(organizationId)));
 }
 
-/** Follows what `getOperationalEvents` reads. */
-export function watchOperationalEvents(venueId: string, organizationId: string): Watch<Event[]> {
-    return watchFormattedDocuments<Event>(() => operationalEventsQuery(venueId, organizationId), `Failed to follow current events for venue ${venueId}`);
+/** Follows what `getCurrentEvents` reads. */
+export function watchCurrentEvents(organizationId: string): Watch<Event[]> {
+    return watchFormattedDocuments<Event>(() => currentEventsQuery(organizationId), `Failed to follow current events for organization ${organizationId}`);
 }
 
 /**

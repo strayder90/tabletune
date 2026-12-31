@@ -40,6 +40,28 @@ export function useUsersByOrganization(orgId: string | undefined | null): UseQue
 }
 
 /**
+ * The given people, for a list that only names who did something. A team can have many more, and nobody waits for all of them.
+ * Whoever was named before stays while a new name is read, and a team that is loaded already is not asked for again.
+ */
+export function useUsersByIds(orgId: string | undefined | null, userIds: readonly string[]): UseQueryResult<AppUser[], FirestoreServiceError> {
+    const client = useQueryClient();
+    const ids = [...new Set(userIds)].sort();
+
+    return useQuery<AppUser[], FirestoreServiceError>({
+        queryKey: userKeys.byIds(orgId!, ids),
+        queryFn: async () => {
+            const team = client.getQueryState<AppUser[]>(userKeys.byOrganization(orgId!));
+            const known = team?.data && !team.isInvalidated ? team.data.filter(({id}) => ids.includes(id)) : [];
+            const unknown = ids.filter((id) => !known.some((person) => person.id === id));
+
+            return unknown.length ? [...known, ...await userService.getUsersByIds(orgId!, unknown)] : known;
+        },
+        enabled: !!orgId && ids.length > 0,
+        placeholderData: (previous, previousQuery) => previousQuery?.queryKey[2] === orgId ? previous : undefined,
+    });
+}
+
+/**
  * Creates a new user with a manually set document ID (Firebase Auth UID).
  *
  * Invalidates the organization users query on success.

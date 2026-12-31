@@ -44,6 +44,7 @@ import {FloorLevelSwitch} from '@/components/FloorLevelSwitch';
 import {getOnFloorMapTables} from '@modules/floorEditor/utils/tableUtils';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
 import {useDayToDayHolds, useHeldReservations} from '@/hooks/useTableHolds';
+import {joinQueries} from '@/utils/react-query/joinQueries';
 import {useTableStatusMap} from '@/hooks/useTableStatusMap';
 import {eventBookingDefaults, isGuestPresent} from '@/utils/operations';
 import {instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
@@ -147,7 +148,8 @@ function EventAllTablesPage(): React.JSX.Element {
     const floorMapId = eventFloorMap?.originalFloorMapId ?? floorMapSnapshotId;
 
     const {data: liveTables, isLoading: tablesLoading} = useTablesByFloorMap(event?.venueId ?? '', floorMapId);
-    const {data: eventReservations} = useReservationsByEvent(eventId, event?.organizationId ?? '');
+    const reservationsQuery = useReservationsByEvent(eventId, event?.organizationId ?? '');
+    const eventReservations = reservationsQuery.data;
     const {data: floorMapData, isLoading: floorMapDataLoading} = useFloorMap(floorMapId);
     const {tables = NO_TABLES, canvasProps, hasSecondLevel, level, setLevel} = useEventZoneLayout(
         eventFloorMap?.canvasData, event?.venueId ?? '', floorMapId, floorMapData, liveTables);
@@ -160,7 +162,9 @@ function EventAllTablesPage(): React.JSX.Element {
     // Derive per-event table status from reservations (not from table doc)
     const {timeZone} = resolveVenueTimeZone(useActiveVenue().timeZone);
     const reservations = useHeldReservations(event, eventReservations);
-    const dayToDayHolds = useDayToDayHolds(event);
+    const dayToDay = useDayToDayHolds(event);
+    const dayToDayHolds = dayToDay.bookings;
+    const bookings = joinQueries([reservationsQuery, dayToDay]);
     const tableStatusOverride = useTableStatusMap(reservations, dayToDayHolds);
 
     // Resolve org ID for guest lookup
@@ -264,7 +268,7 @@ function EventAllTablesPage(): React.JSX.Element {
     // Page-local presentation state for the Table List tab only.
     const [page, setPage] = useState(1);
 
-    const isLoading = eventLoading || floorMapLoading || tablesLoading;
+    const isLoading = eventLoading || floorMapLoading || tablesLoading || bookings.isLoading;
     const hasFloorMap = Boolean(floorMapSnapshotId);
 
     // ── Tab state ──
@@ -542,6 +546,14 @@ function EventAllTablesPage(): React.JSX.Element {
                 actionLabel='Back to Events'
                 onAction={handleBack}
             />
+        );
+    }
+
+    // A floor without all bookings would show taken tables as free.
+    if (bookings.isError) {
+        return (
+            <PageLoadError title='Unable to load the bookings' description='Without them nobody can say which tables are free. Please try again.'
+                onAction={bookings.refetch} />
         );
     }
 
