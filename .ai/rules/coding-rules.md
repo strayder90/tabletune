@@ -49,5 +49,5 @@
 - **No redundant type annotations** — let TypeScript infer simple locals.
 
 ## Testing
-- New or changed **behaviour** must be tested; styling, static content and plain presentational components must not. There is no per-file test or coverage quota. See `.ai/rules/testing-rules.md`.
+- Follow `.ai/rules/implementation-gate.md` and `.ai/rules/testing-rules.md` for every implementation.
 - Test files live in `__tests__/` directories mirroring the source structure.

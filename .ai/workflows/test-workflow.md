@@ -13,8 +13,8 @@ docker exec -w /usr/src/app react_app npx vitest run          # all tests
 
 ## Adding Tests
 
-1. Decide what is worth testing with `.ai/rules/testing-rules.md`. Not every file needs a test.
+1. Apply `.ai/rules/implementation-gate.md` and `.ai/rules/testing-rules.md`. Map every changed journey to a Playwright spec.
 2. Extend the existing test file if there is one. Otherwise use the `__tests__/` directory the surrounding code already
    uses, mirroring the source structure: `services/authService.ts` → `__tests__/services/authService.test.ts`.
 3. Write the tests with the patterns in `.ai/skills/testing/SKILL.md` (Firebase mocking, providers, TanStack Query).
-4. Check that each new test can fail, then run the affected tests.
+4. Verify each test detects a real failure. Run the affected tests and the coverage checks in `docs/guides/test-commands.md`.

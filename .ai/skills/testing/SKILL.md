@@ -1,6 +1,6 @@
 ---
 name: testing
-description: How to write tests in Table Tune - Vitest + React Testing Library (mocks, wrappers, permission gates, queries) and Playwright browser tests in e2e/. Use when adding or changing a test, or a user flow that may need a browser test.
+description: Plan meaningful tests for every implementation, enforce changed-line coverage and verify every changed user journey in Playwright.
 ---
 
 # Testing Skill
@@ -147,6 +147,10 @@ The matchers are already registered in `src/testing/setup.ts`.
 - `matchMedia` is mocked to mobile, and hidden responsive copies stay in the DOM. Scope with `within()` or test ids.
 
 ## Browser tests (Playwright)
+
+Follow `.ai/rules/implementation-gate.md`. For example, have a hostess assign a reservation, verify a colleague sees
+the assigned table, then verify the assignment survives reload. For a denied action verify that the original state
+survives. Seeing the form or a success toast alone does not establish either outcome.
 
 When a flow needs one is in `.ai/rules/testing-rules.md`. They live in `e2e/<feature>.spec.ts` and run the real app against
 local emulators. Import `test` and `expect` from `./restaurant`, never from `@playwright/test`: ours also blocks every

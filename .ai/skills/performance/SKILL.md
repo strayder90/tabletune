@@ -1,6 +1,6 @@
 ---
 name: performance
-description: Measuring and improving the speed of Table Tune. Use when something is slow, before and after an optimization, when adding a page, list, query or listener that grows with the data, or when a speed limit or benchmark changes.
+description: Plan the performance of every implementation before editing. Measure affected paths and check for regressions before review.
 ---
 
 # Performance
@@ -8,6 +8,9 @@ description: Measuring and improving the speed of Table Tune. Use when something
 The limits and what may be claimed are in `.ai/rules/performance-rules.md`. How the numbers come about is in
 `docs/performance/methodology.md`, what is slow now in `docs/performance/phase-9-results.md`, with the earlier phases beside it, and what to do about it, in order, in
 `docs/performance/optimization-roadmap.md`.
+
+Apply `.ai/rules/implementation-gate.md` before editing. For a new flow, compare the cost of the closest existing flow
+and add a representative fixture. If there is no prior equivalent, report the measured budget and mark the baseline N/A.
 
 ## Improve something
 

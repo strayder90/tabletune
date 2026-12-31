@@ -1,5 +1,15 @@
 /** How much of the changed code the tests run. */
 
+/** Match the application sources instrumented by vitest.config.ts. */
+export function isCoveredSource(file) {
+    return /^src\/.*\.tsx?$/.test(file) && !/^src\/(config|testing)\/|\/__tests__\/|\.d\.ts$/.test(file);
+}
+
+/** Compare unrounded counts. A large tested file must never mask a small untested one. */
+export function passesChangedCoverage({files, missing}) {
+    return !missing.length && files.every(({total, missed}) => missed.length * 10 < total);
+}
+
 /** True or false for every line that starts a statement: did a test run it? */
 function readLineHits({statementMap, s}) {
     const hits = new Map();
@@ -17,9 +27,14 @@ function readLineHits({statementMap, s}) {
  */
 export function measureChangedCoverage(changed, coverage) {
     const files = [];
+    const missing = [];
 
     for (const [file, lines] of changed) {
-        if (!coverage[file]) continue;
+        if (!lines.size || !isCoveredSource(file)) continue;
+        if (!coverage[file]) {
+            missing.push(file);
+            continue;
+        }
         const hits = readLineHits(coverage[file]);
         const testable = [...lines].filter((line) => hits.has(line));
         const missed = testable.filter((line) => !hits.get(line));
@@ -29,5 +44,5 @@ export function measureChangedCoverage(changed, coverage) {
     const total = files.reduce((sum, file) => sum + file.total, 0);
     const covered = total - files.reduce((sum, {missed}) => sum + missed.length, 0);
 
-    return {files, total, covered, percent: total === 0 ? 100 : (100 * covered) / total};
+    return {files, missing, total, covered, percent: total === 0 ? null : (100 * covered) / total};
 }

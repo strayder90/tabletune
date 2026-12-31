@@ -836,7 +836,7 @@ module structure.
 
 5. **All imports must use path aliases** (no relative imports). Follow the existing pattern using `@/` for source files.
 
-6. **New or changed behaviour MUST be tested**, per `.ai/rules/testing-rules.md`; there is no per-file test or coverage quota.
+6. **New or changed behaviour MUST be tested**, per `.ai/rules/testing-rules.md`. Each instrumented file requires over 90% coverage of changed executable lines.
    Follow the existing test patterns in `src/modules/floorEditor/__tests__/`.
 
 7. **TanStack Query for all Firestore reads/writes**. Never use raw Firestore SDK calls in components. Always go through

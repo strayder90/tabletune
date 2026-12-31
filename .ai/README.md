@@ -7,6 +7,8 @@ memories hold session state and pointers, never copies.
 
 ## How do I do it? Load a skill
 
+Every implementation starts with `.ai/rules/implementation-gate.md`.
+
 | Task | Skill |
 |---|---|
 | Page, component, dialog, styling, responsive, accessibility | `ui` |

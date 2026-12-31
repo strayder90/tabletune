@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {afterEach, beforeEach, test} from 'node:test';
 
-import {checkPaths, checkSkills} from '../check-setup.mjs';
+import {checkGate, checkPaths, checkSkills} from '../check-setup.mjs';
 
 const LINK = '.claude/skills/forms';
 let root;
@@ -17,6 +17,21 @@ beforeEach(() => {
 });
 
 afterEach(() => rmSync(root, {recursive: true, force: true}));
+
+test('requires the implementation rule to reach both agent entry points, the pipeline and review', () => {
+    const gate = '.ai/rules/implementation-gate.md';
+
+    assert.deepEqual(checkGate(root), [`Missing mandatory rule ${gate}`]);
+    mkdirSync(join(root, '.ai/rules'));
+    mkdirSync(join(root, '.ai/orchestration'));
+    writeFileSync(join(root, gate), 'Required checks');
+    for (const file of ['AGENTS.md', 'CLAUDE.md', '.ai/orchestration/pipeline.md', '.ai/rules/review-rubric.md']) {
+        writeFileSync(join(root, file), `Read ${gate}`);
+    }
+    assert.deepEqual(checkGate(root), []);
+    writeFileSync(join(root, 'CLAUDE.md'), 'Old rules');
+    assert.deepEqual(checkGate(root), [`CLAUDE.md must reference ${gate}`]);
+});
 
 test('finds the text file that Git leaves in place of a link, and repairs it', () => {
     writeFileSync(join(root, LINK), '../../.ai/skills/forms');

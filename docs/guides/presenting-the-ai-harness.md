@@ -66,7 +66,7 @@ It works because it shows both sides: the AI made real mistakes, one layer of ch
 | 5,724 unit tests, 109 browser tests | The full local run of 30 December, see `docs/performance/phase-7-results.md`. About 90 more, which need a test database, run on GitHub |
 | 10 skills, 8 files of lessons from past mistakes | `.ai/skills/`, `.ai/memory/lessons/` |
 | About 3 seconds until a broken rule is reported | Measured with the demo above |
-| At least 90% of changed lines must be tested | Enforced on GitHub |
+| Over 90% of changed executable lines per instrumented file must be tested | Enforced on GitHub |
 
 **Do not claim:** "twice as fast", "saves X hours" or "no more bugs". You never measured a before and after, and one question would show it. "I have not
 measured that yet, a trial would" is a strong answer.

@@ -4,6 +4,10 @@ Multi-tenant SaaS for hospitality venues: reservations, tables, floor plans, eve
 rooms, under pressure, so favour speed, clarity and large touch targets. React single-page app; Firebase (Auth +
 Firestore) is the only backend. MVP mindset: build what was asked, with no speculative abstractions.
 
+**Mandatory for every implementation, including small fixes.** Read `.ai/rules/implementation-gate.md` before editing.
+Plan performance first, prove over 90% changed-line coverage per app file and cover every changed user journey with
+meaningful Playwright assertions. Reviewers require the same evidence before approval.
+
 ## Hard rules
 
 1. **Git is the user's job.** Never run commands that change git state: `add`, `commit`, `push`, `pull`, `fetch`,
@@ -220,10 +224,7 @@ Copy the pattern in `src/services/venues.ts` and `src/hooks/venues.hooks.ts`.
 - **Don't** test styling, static text, constants, plain presentational components, library behaviour or your own mocks,
   and don't repeat at one level what another already proves. If nothing is worth testing, say so in one line.
 - Every bug fix gets a regression test that fails without the fix.
-- **A new or changed user flow gets a Playwright test in `e2e/`** when it must work before every release and involves several
-  pages, several people, permissions or the browser itself (connection, reload, phone). Otherwise say in one line why not.
-- No per-file coverage target. CI fails below 90%, for the whole app and for the changed lines. Never write filler for
-  coverage or lower a limit.
+- Follow `.ai/rules/implementation-gate.md` for Playwright and coverage. `check:changes` alone cannot verify them.
 - Many older tests break these rules; don't copy them, and don't delete them without asking.
 
 Mechanics:

@@ -33,6 +33,10 @@ The hook only rewrites shell calls. The dedicated read/search tools bypass it â€
 `rtk read <file>`, `rtk grep <pattern> .`, and `rtk ls <dir>` when you want condensed
 output from those instead. `rtk read <file> -l aggressive` gives signatures only.
 
+**Mandatory for every implementation, including small fixes.** Read `.ai/rules/implementation-gate.md` before editing.
+Plan performance first, prove over 90% changed-line coverage per app file and cover every changed user journey with
+meaningful Playwright assertions. Reviewers require the same evidence before approval.
+
 ## Routing work
 
 - **Unless you are the `orchestrator` or were called by it,** send project work (features, fixes, refactors, docs, config)
@@ -50,7 +54,7 @@ output from those instead. `rtk read <file> -l aggressive` gives signatures only
 Read what the task needs, not everything that might help.
 
 1. Structure or "where is it": `graphify query "<question>"`, then `grep`. Confirm in source, as the graph can lag.
-2. Conventions: load the one skill that fits. Its description is already in your context.
+2. Load the relevant feature skill alongside performance and testing for implementation work.
 3. Behaviour of a feature: `docs/pages/<feature>.md`. Search large pages instead of reading them whole.
 4. Past mistakes: search `.ai/memory/lessons/` by keyword. Never read those files whole.
 5. Anything else: `.ai/README.md` maps questions to files. `docs/archive/` is history; don't use it as a source.
@@ -84,11 +88,7 @@ Persist, TanStack Query 5, React Hook Form 7 + Zod 4, Firebase 13, Vitest 5 + Re
    each unit one job (SOLID), split what grows too large, use a pattern only where it fits, and remove what your change
    made useless. Rules: `.ai/rules/design-patterns.md`.
 4. **Mobile first.** Every layout works on phone, tablet and desktop; tables become cards on phones.
-5. **Meaningful tests only.** New or changed behaviour is tested and every bug fix has a regression test. Don't test
-   styling, static text, constants, plain presentational components, library behaviour or mocks, and don't write tests for
-   coverage. If nothing is worth testing, say why in one line. A user flow that must work before every release and spans
-   several pages, people or permissions, or depends on the browser itself, also gets a Playwright test in `e2e/`. See
-   `.ai/rules/testing-rules.md`.
+5. **Meaningful tests only.** Follow `.ai/rules/testing-rules.md`. Every fix needs a regression test.
 
 ## Non-negotiable
 

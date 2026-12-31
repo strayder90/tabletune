@@ -2,7 +2,7 @@
 
 ## CI application checks
 
-The [CI workflow](../../.github/workflows/firebase-hosting-merge.yml) runs the Vitest suite in six `Application UI tests` jobs at the same time, and the Firestore rules, booking transactions and migration scripts in `Firestore rules and scripts`. Four `End-to-end tests` jobs use the app in a real browser. `Coverage and quality report` joins the coverage of all Vitest jobs and fails below 90%, for the whole app and for the changed lines. See [CI/CD pipelines](../codebase/02-infrastructure/ci-cd-pipelines.md) for all jobs and [test commands](../guides/test-commands.md) for running them.
+The [CI workflow](../../.github/workflows/firebase-hosting-merge.yml) runs the Vitest suite in six `Application UI tests` jobs at the same time, and the Firestore rules, booking transactions and migration scripts in `Firestore rules and scripts`. Four `End-to-end tests` jobs use the app in a real browser. `Coverage and quality report` requires at least 90% globally and over 90% of changed executable lines in each instrumented file. Playwright must cover every changed user journey. See [CI/CD pipelines](../codebase/02-infrastructure/ci-cd-pipelines.md) for all jobs and [test commands](../guides/test-commands.md) for running them.
 
 Deployment requires every check to pass on the triggering commit. Required checks must be selected in repository settings to enforce them before merging.
 
@@ -24,7 +24,7 @@ and returning to the login screen after logout.
 
 ## Coverage
 
-**235 test files on disk (2026-12-13, after adding the reservations route-transition suite)** — counted via `src/**/*.test.{ts,tsx}`. 239 files under `__tests__/` directories — 4 are non-test helpers (`testUtils.ts` and three `types.ts` stubs, including `src/modules/floorEditor/__tests__/types.ts`). Coverage threshold: 90% global (`vitest.config.ts`), with no per-file target. What to test is defined in `.ai/rules/testing-rules.md`; the pattern lists below describe existing suites and are not a template. Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc. The 2026-11-29 historical baseline reported 4505 passing tests across 231 files; 2026-12-12 added two guard suites, and 2026-12-13 added the route-transition suite plus the non-blocking guard rewrites.
+**235 test files on disk (2026-12-13, after adding the reservations route-transition suite)** — counted via `src/**/*.test.{ts,tsx}`. 239 files under `__tests__/` directories — 4 are non-test helpers (`testUtils.ts` and three `types.ts` stubs, including `src/modules/floorEditor/__tests__/types.ts`). Coverage threshold: 90% global (`vitest.config.ts`), with a separate strict threshold for changed lines in each file. What to test is defined in `.ai/rules/testing-rules.md`; the pattern lists below describe existing suites and are not a template. Test-case totals and pass counts are reported by `npm test` at runtime and are not pinned in this doc. The 2026-11-29 historical baseline reported 4505 passing tests across 231 files; 2026-12-12 added two guard suites, and 2026-12-13 added the route-transition suite plus the non-blocking guard rewrites.
 
 ## Test File Organization
 

@@ -30,10 +30,10 @@ export function findBase(sha = process.env.BASE_SHA) {
     return sha && !/^0+$/.test(sha) ? sha : null;
 }
 
-export function readChangedLines(base) {
+export function readChangedLines(base, workingTree = false) {
     const diff = execFileSync(
         'git',
-        ['diff', '--unified=0', '--no-color', '--no-ext-diff', '--diff-filter=ACMR', `${base}...HEAD`, '--', 'src'],
+        ['diff', '--unified=0', '--no-color', '--no-ext-diff', '--diff-filter=ACMR', workingTree ? base : `${base}...HEAD`, '--', 'src'],
         {encoding: 'utf8', maxBuffer: 256 * 1024 * 1024}
     );
 
