@@ -3,6 +3,19 @@
 ## Purpose
 Lists the npm scripts used to run tests, coverage, lint, and type checks. Audience: developers running local or CI verification.
 
+## Mandatory implementation checks
+
+After final app edits run `docker exec -w /usr/src/app tabletune-local-app-1 npm run test:coverage -- --run`
+then `npm run check:coverage` on the host. A cached report can miss test changes. Local Vitest alone can miss paths
+covered only by emulator tests. CI joins the Vitest and emulator shards and compares the PR diff against its base.
+The whole-app floor stays at 90%. Every instrumented file must exceed 90% on its changed executable lines.
+A missing record fails. A change with no executable lines is N/A. A CI run without a comparison commit cannot
+establish changed-line coverage.
+
+For every changed user journey, run the matching Playwright spec with local emulators. Map the journey to the
+test and its observable outcome. Browser coverage is assessed by journey in review. Vitest measures code execution.
+See [mandatory implementation checks](../../.ai/rules/implementation-gate.md).
+
 ## Overview
 All commands are defined in the root `package.json`. Vitest drives unit and component tests, the rules script drives Firestore emulator suites, the migration script runs Node tests for operator scripts, and separate scripts enforce lint, type safety, and documentation drift.
 
@@ -16,6 +29,7 @@ All commands are defined in the root `package.json`. Vitest drives unit and comp
 | `test:e2e` | `tsc -p e2e && npm run test:e2e:build && E2E_BUILT=true firebase emulators:exec --config firebase.emulators.json --project demo-tabletune --only auth,firestore "playwright test $E2E_ARGS"` | The built app in a real browser against local emulators. `E2E_ARGS` goes to Playwright |
 | `test:e2e:build` | `VITE_USE_FIREBASE_EMULATORS=true NODE_ENV=development vite build --mode development --logLevel warn --outDir node_modules/.cache/e2e-app` | The app as `test:e2e` uses it: bundled, but still a development build, the only kind that accepts emulators |
 | `test:coverage` | `vitest --coverage` | Coverage run |
+| `check:coverage` | `node scripts/ai/check-coverage.mjs` | Check changed lines against HEAD, including untracked sources |
 | `test:watch` | `vitest --watch` | Explicit watch mode |
 | `test:rules` | `firebase emulators:exec --project demo-tabletune --only firestore "node scripts/rules-tests/users-rules.test.mjs && node scripts/rules-tests/roles-rules.test.mjs && node scripts/rules-tests/permissions-rules.test.mjs && node scripts/rules-tests/resource-permissions-rules.test.mjs && node scripts/rules-tests/venue-schedule-rules.test.mjs && vitest run --config vitest.emulator.config.ts"` | Five rule suites, then the service tests against the emulator |
 | `test:migrations` | `node --test --experimental-test-coverage --test-coverage-include='scripts/*phone-number*.mjs' --test-coverage-lines=90 --test-coverage-functions=90 --test-coverage-branches=90 scripts/__tests__/*.test.mjs` | Node tests for operator migration scripts and their shared helper |

@@ -16,7 +16,8 @@ findings that matter over many weak ones; skip rows the diff doesn't touch.
 | **Forms** | Validation on blur; Save enabled without changes; server error not in an `ErrorBanner`; title flash on close |
 | **Effects** | Listener or timer not cleaned up; wrong dependencies; state derived in an effect that could be computed |
 | **Types and style** | `any`, `object`, `@ts-ignore`, `React.FC`, `console.*`, hardcoded colours, new relative imports across folders |
-| **Tests** | See `testing-rules.md`: missing test for changed behaviour, no regression test for a fix, user flow without the browser test it needs, filler tests |
+| **Performance** | Unbounded work, unnecessary requests or rendering, missing before/after evidence for an affected hot path |
+| **Tests** | Apply `.ai/rules/implementation-gate.md`. Reject missing changed-file coverage, untested journeys, smoke-only checks and fixes without regression tests |
 | **Duplication** | A shared component, hook or helper already does this |
 
 ## Severity

@@ -55,7 +55,7 @@ flowchart LR
   | `Docker build` | `docker build --target build .`. The image is neither saved nor published. |
 
 - `Coverage and quality report` runs after them, also when one failed. It joins the coverage of all test jobs and fails when
-  the whole app is below 90%, or when tests run less than 90% of the changed lines. Lines without a test are marked in the
+  the whole app is below 90%, or when any instrumented file has 90% or lower changed-line coverage. Lines without a test are marked in the
   diff. The report appears on the workflow run and as one comment on the pull request, which is updated on each push.
 - Changed lines are compared with the base of the pull request. On a branch push they are compared with the last commit whose
   run passed, so untested lines of a failed push still count in the next one.

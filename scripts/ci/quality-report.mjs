@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 /**
- * Writes the quality report shown on the workflow run and on the pull request, and fails when tests run less than
- * 90% of the changed lines.
+ * The workflow and pull request report requires over 90% changed-line coverage in each affected source file.
  *
  * Reads coverage/coverage-summary.json and coverage/coverage-final.json (`npm run test:ci:merge`).
  * Env: BASE_SHA, the commit to compare with; CHECKS, the `needs` context of the workflow as JSON.
@@ -12,9 +11,8 @@ import {appendFileSync, existsSync, readFileSync, writeFileSync} from 'node:fs';
 import {relative} from 'node:path';
 
 import {findBase, readChangedLines, toAnnotation, toRanges} from './changed-lines.mjs';
-import {measureChangedCoverage} from './changed-coverage.mjs';
+import {measureChangedCoverage, passesChangedCoverage} from './changed-coverage.mjs';
 
-const MIN_CHANGED_COVERAGE = 90;
 const MAX_FILES_LISTED = 20;
 
 const readJson = (path) => JSON.parse(readFileSync(path, 'utf8'));
@@ -39,14 +37,16 @@ function describeCoverage({total}) {
 }
 
 function describeChangedCoverage(result, passed) {
-    if (result.total === 0) return ['### Changed code', '', 'No changed line needs a test.', ''];
+    const header = ['### Changed code', '', 'Each file requires more than 90% of its changed executable lines covered.', '',
+        ...result.missing.map((file) => `❌ Missing coverage for \`${file}\``)];
+    if (result.total === 0) return [...header, result.missing.length ? 'Coverage incomplete.' : 'No executable lines changed.', ''];
     const worst = result.files.filter(({missed}) => missed.length > 0).sort((a, b) => b.missed.length - a.missed.length);
     const rows = worst.slice(0, MAX_FILES_LISTED).map(({file, total, missed}) =>
         `| \`${file}\` | ${formatPercent((100 * (total - missed.length)) / total)} | ${toRanges(missed).map(formatRange).join(', ')} |`);
 
     return [
-        '### Changed code', '',
-        `${passed ? '✅' : '❌'} Tests run **${formatPercent(result.percent)}** of the changed lines (${result.covered} of ${result.total}). At least ${MIN_CHANGED_COVERAGE}% is needed.`, '',
+        ...header,
+        `${passed ? '✅' : '❌'} Tests ran **${formatPercent(result.percent)}** of measured changed lines (${result.covered} of ${result.total}).`, '',
         ...(rows.length ? ['| File | Tested | Lines without a test |', '|---|---|---|', ...rows, ''] : []),
         ...(worst.length > MAX_FILES_LISTED ? [`And ${worst.length - MAX_FILES_LISTED} more files.`, ''] : []),
     ];
@@ -72,7 +72,7 @@ if (existsSync('coverage/coverage-final.json')) {
             .map(([path, file]) => [relative(process.cwd(), path), file]));
         const result = measureChangedCoverage(readChangedLines(base), coverage);
 
-        passed = result.percent >= MIN_CHANGED_COVERAGE;
+        passed = passesChangedCoverage(result);
         report.push(...describeChangedCoverage(result, passed));
 
         for (const {file, missed} of result.files) {
@@ -85,6 +85,7 @@ if (existsSync('coverage/coverage-final.json')) {
     }
     report.push(...describeCoverage(readJson('coverage/coverage-summary.json')));
 } else {
+    passed = false;
     report.push('### Coverage', '', 'Not measured, because the tests did not finish.', '');
 }
 report.push(...describeDuplication());
@@ -97,6 +98,6 @@ if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMM
 else console.log(text);
 
 if (!passed) {
-    console.error(`Tests run less than ${MIN_CHANGED_COVERAGE}% of the changed lines. The report lists the lines.`);
+    console.error('Coverage missing or at most 90% of changed executable lines in a file. See the quality report.');
     process.exitCode = 1;
 }

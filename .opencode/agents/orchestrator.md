@@ -35,7 +35,7 @@ Every task prompt contains only:
 
 - the request, summarised, with numbered acceptance criteria
 - affected files (paths, not contents)
-- the skill to load
+- the relevant skills, including performance and testing for implementation work
 - `docs/pages/<feature>.md`, when behaviour changes
 - the previous agent's result, in a few lines
 

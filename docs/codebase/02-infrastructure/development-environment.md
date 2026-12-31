@@ -41,7 +41,7 @@ Local runtime depends on the values described in [environment configuration](env
 
 ## Important Considerations
 - End-to-end tests use Playwright with Chromium. They start their own emulators; see [test commands](../../guides/test-commands.md).
-- CI requires 90% coverage for the whole app and for the changed lines.
+- CI requires 90% coverage for the whole app and more than 90% on changed executable lines in each instrumented file.
 - The test TypeScript config is looser than the app config; test code can compile patterns app code cannot.
 
 ## Related Documentation

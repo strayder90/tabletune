@@ -33,7 +33,7 @@ exists.
 
 1. **Scope**, and what is out of scope
 2. **Assumptions**, and questions only the user can answer
-3. **Acceptance criteria**, numbered and testable
+3. **Acceptance criteria**, including the performance budget and journey cases from `.ai/rules/implementation-gate.md`
 4. **File plan**: each file to add or change, with one line on why
 5. **Data and state flow**, if it changes
 6. **Risks**, including whether the change is sensitive (auth, permissions, rules, data)

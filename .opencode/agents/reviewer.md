@@ -24,8 +24,7 @@ You are the last gate: does the change do what was asked, correctly, without bre
 
 1. **Request:** each acceptance criterion is met, with evidence (code line, test or command). Nothing extra was added.
 2. **Everything in the rubric** that applies to the changed layers.
-3. **Tests** would fail if the behaviour broke, and a bug fix has a regression test. Ask for removal of tests that only
-   check styling, static text or mocks.
+3. **Verify** `.ai/rules/implementation-gate.md` before approval. Check browser outcomes and coverage per changed file.
 4. **Checks were really run.** Re-run the affected tests if results are missing or doubtful, not the whole suite.
 5. **Docs-sync** is `CLEARED` when code changed.
 

@@ -3,6 +3,9 @@
 The single description of how OpenCode's agents work together. `orchestrator` sizes a request and picks a path;
 `.opencode/agents/*.md` define each agent. Claude Code does not use this pipeline (see `CLAUDE.md`).
 
+Every implementation follows `.ai/rules/implementation-gate.md`, including direct and small tasks.
+Send the performance and testing skills alongside the feature skill. The coder plans performance when no planner runs.
+
 ## Paths
 
 | Size | What it looks like | Path |
@@ -32,7 +35,7 @@ and again if a later fix changes behaviour.
 ## What each agent returns
 
 - **planner:** scope, assumptions, numbered acceptance criteria, file plan, risks (including "is it sensitive?")
-- **coder:** summary, files changed, tests with the behaviour each protects (or why none), command results
+- **coder:** changes and evidence from `.ai/rules/implementation-gate.md`, including performance, coverage and journeys
 - **auditor:** findings with location, cause and failure scenario; what was not checked; `CLEAN` or `ISSUES FOUND`
 - **docs-writer:** sync report ending in `CLEARED` or `BLOCKED`
 - **reviewer:** findings, each criterion met or not, `APPROVE` / `APPROVE WITH CHANGES` / `REJECT`
@@ -60,7 +63,7 @@ conversation or a standing list of files.
 
 - A critical or high finding is unresolved, or two fix rounds failed.
 - A sensitive change lacks an audit or a review.
-- Lint, typecheck or relevant tests were not run, or a bug fix has no regression test.
+- A required implementation check failed or is unverified after attempted fixes.
 - Docs-sync is missing or `BLOCKED`.
 - The result differs from the request, or requirements conflict.
 - The next step needs a new dependency, a schema change, a looser security rule, a deploy, or a script with `--apply`.

@@ -13,11 +13,21 @@ import {fileURLToPath} from 'node:url';
 const SKILLS = '.ai/skills';
 const LINKS = '.claude/skills';
 /** What the tools load by themselves, or follow as rules. History and lessons may name files that are gone. */
-const INSTRUCTIONS = ['CLAUDE.md', 'AGENTS.md', '.ai/rules', SKILLS, '.claude/agents'];
+const INSTRUCTIONS = ['CLAUDE.md', 'AGENTS.md', '.ai/rules', SKILLS, '.claude/agents', '.opencode/agents', '.ai/orchestration'];
+const GATE = '.ai/rules/implementation-gate.md';
+const ENTRY_POINTS = ['AGENTS.md', 'CLAUDE.md', '.ai/orchestration/pipeline.md', '.ai/rules/review-rubric.md'];
 /** A path in backticks from the top of the project, without placeholders such as `<feature>` or `*`. */
 const NAMED_PATH = /`((?:src|scripts|docs|e2e|performance|\.ai|\.claude|\.config|\.github|\.opencode)\/[\w./@-]+)`/g;
 
 const isFile = (path) => existsSync(path) && lstatSync(path).isFile();
+
+/** A valid rule is ineffective if the implementer or reviewer no longer loads it. */
+export function checkGate(root) {
+    if (!isFile(join(root, GATE))) return [`Missing mandatory rule ${GATE}`];
+
+    return ENTRY_POINTS.filter((path) => !isFile(join(root, path)) || !readFileSync(join(root, path), 'utf8').includes(GATE))
+        .map((path) => `${path} must reference ${GATE}`);
+}
 
 /** Skills that Claude Code cannot load, each with the reason. */
 export function checkSkills(root, fix = false) {
@@ -64,7 +74,7 @@ export function checkPaths(root) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-    const problems = [...checkSkills(root, process.argv.includes('--fix')), ...checkPaths(root)];
+    const problems = [...checkSkills(root, process.argv.includes('--fix')), ...checkPaths(root), ...checkGate(root)];
 
     for (const problem of problems) console.error(problem);
     console.log(problems.length ? `${problems.length} problem(s) in the AI setup` : 'The AI setup is in order');

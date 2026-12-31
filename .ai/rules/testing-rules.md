@@ -35,18 +35,15 @@ broken."** If you can't, don't write it. A change with no testable behaviour nee
 
 ## Browser tests (Playwright)
 
-Whenever you add or change a user flow, decide whether it needs a browser test. **It does when it must work before every
-release and at least one of these is true:**
+Every new or changed user journey requires a permanent Playwright test in `e2e/`, including single-page actions.
+Extend an existing spec when possible. Use the actual UI and isolated emulators. Act as the intended role and assert
+the business outcome. For writes verify persistence after reload or visibility to another session. Exercise denial,
+failure and retry, concurrency, device-specific interactions and navigation where relevant. A route opening, title
+appearing or button being clickable is insufficient. Verify phone interactions on a phone viewport.
 
-- it runs through several pages, such as making an event and then booking a table for it
-- several people take part, such as a colleague who sees a change at once, or two hosts who want the same table
-- a role, an organization or a login decides what somebody sees or may do, from the page down to the database rules
-- it depends on the browser itself: a lost connection, a reload, the Back button, a phone's screen, dragging on the floor
-
-Otherwise a unit or component test is enough. Then say in one line why no browser test is needed. Keep browser tests few:
-they are slower, so test the flow once and leave its details, such as each validation message, to component tests. Extend
-the spec of that feature before adding a file, and update the specs that your change breaks. How to write one:
-`.ai/skills/testing/SKILL.md`.
+List each changed journey and the spec that proves it. Run the affected specs. Require all journeys covered.
+Pure internal logic without a browser journey needs unit or emulator tests and a short explanation.
+See `.ai/skills/testing/SKILL.md`.
 
 ## Don't write a test for
 
@@ -81,9 +78,10 @@ the spec of that feature before adding a file, and update the specs that your ch
 
 ## Coverage
 
-- There is **no per-file coverage target**. Judge tests by the behaviour they protect.
-- CI fails below 90%, for the whole app (`vitest.config.ts`) and for the lines a change touches. That is a safety net. Never lower it, and never write filler to reach it. If
-  a change trips it, look for untested behaviour; if there is none, tell the user.
+- Vitest keeps its 90% whole-app minimum for lines, branches, statements and functions.
+- Each instrumented source file must exceed 90% on its changed executable lines. Exactly 90% fails.
+  Cover real outcomes, including negative paths. Never write filler, exclude code or weaken the gate.
+- Playwright measures journey completion separately. Follow `.ai/rules/implementation-gate.md` for evidence.
 
 ## Existing tests
 
