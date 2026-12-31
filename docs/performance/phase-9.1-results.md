@@ -1,7 +1,6 @@
 # Phase 9.1: hardening after the start got faster
 
-**Status: the code is finished and tested, the last measurements are missing.** Started on 2026-12-31 from `331cdc55` and paused the same day. Whoever
-continues starts with the table below and with [What is still open](#what-is-still-open).
+**Status: finished** on 2026-12-31, started from `331cdc55`. All numbers and the answers to the questions of the brief are in the [final report](phase-9.1-report.md).
 
 | Stage | State |
 |---|---|
@@ -14,8 +13,8 @@ continues starts with the table below and with [What is still open](#what-is-sti
 | G. Fewer people read on Reservations | Done: 11 documents instead of 54 |
 | H. Listeners, processor time, cold start | Done: one improvement kept, one rejected (see below) |
 | I. All checks and coverage | Done on this computer, see [Checks](#checks). GitHub Actions has not run |
-| J. Before and after | Phone, large venue: done (see below). Computer, other sizes and everyday actions: NOT MEASURED yet |
-| K. Documentation and report | Pages updated. The final report with its tables and the 25 answers is not written |
+| J. Before and after | Done: phone in all sizes, computer in L, everyday actions. It found one slowdown, [repaired](#the-booking-form-slower-and-repaired) |
+| K. Documentation and report | Done |
 
 Rules for measuring: `src/`, `e2e/` and `performance/` are shared with the benchmark container. Change `src/` only after the app of a run has been
 built (the first `==` line), and `e2e/` and `performance/` only after the run has ended. Run nothing else meanwhile.
@@ -202,7 +201,7 @@ styles 65 to 140, React 60 to 85, Konva 50 on the floor. The most expensive func
 | First visit, good line | 0.8 to 1 s | 0.8 s |
 | First visit, slow 4G | 6 to 8 s | 5 s |
 
-## Before and after, so far
+## Before and after, in turn
 
 A phone, large venue. "Before" is `331cdc55`, "now" is the finished code. Old and new in turn in the same browser, 20 rounds, middle value in ms:
 
@@ -251,16 +250,22 @@ On this computer, on 2026-12-31, with the finished code:
 | Check | Result |
 |---|---|
 | Types, lint, copied code, unused code, docs, AI setup | Pass |
-| Unit tests | 5,847 pass |
+| Unit tests | 5,849 pass |
 | Emulator tests, rules, migrations | 96 pass, all rule suites pass, pass |
-| Browser tests | 134 pass |
+| Browser tests | 135 pass |
 | Coverage with the emulator tests | Statements 95.1%, branches 91.6%, functions 94.5%, lines 96.4% |
 | Changed lines | Every file above 90%, the lowest 94% |
 | `test:ci:scripts` | 37 pass, 1 fails: `download-size.test.mjs` does not run on the old Node version of this computer |
 
+## The booking form, slower and repaired
+
+The final measurement showed that the form opened later on a phone, right after a page load: 134 → 182 ms in L, and the same in S and M. Reservations no longer reads the whole
+team, so the form asked for it while it was opening, and the answer drew it a second time. **A short test did not show it, because it left the page open between two rounds.** Only
+the first opening after a page load is affected.
+
+`useHasAppeared` now lets the form ask once it is on the screen. Old code, pushed version and repaired version in turn, 20 rounds: 234, 277, 236 ms.
+Two unit tests and one browser test in `e2e/reservations.spec.ts` keep the order and the full team list.
+
 ## What is still open
 
-1. `PERF_SIZES="S M L XL" npm run perf:mobile`, about half an hour, against `20261231T075444Z-mobile`. It also has the everyday actions.
-2. `PERF_SIZES=L npm run perf:desktop` with the old code and with the new code. The run `20261231T105341Z-desktop` was stopped, don't use it.
-3. The final report: the tables, the answers to the 25 questions, and a line for each kept change in [Progress](progress.md).
-4. After the first push: look at GitHub Actions.
+Nothing in the code. What only the live project can answer is in [the final report](phase-9.1-report.md#18-what-remains).

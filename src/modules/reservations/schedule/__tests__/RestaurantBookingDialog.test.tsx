@@ -6,7 +6,7 @@ import RestaurantBookingDialog from '@modules/reservations/schedule/components/R
 
 const mocks = vi.hoisted(() => ({zone: undefined as string | undefined, user: {uid: 'user'} as {uid: string} | null,
     authInitialized: true, guestLoading: false, guestError: false, venueLoading: false,
-    failed: [] as string[], staff: undefined as unknown[] | undefined,
+    failed: [] as string[], staff: undefined as unknown[] | undefined, askedForTeam: [] as (string | null)[],
     active: {id: 'venue' as string | undefined, organizationId: 'org', ownerId: 'user', isLoading: false, venuesResolved: true, venuesError: false}}));
 
 vi.mock('@/hooks/useActiveVenue', () => ({
@@ -27,7 +27,11 @@ vi.mock('@/hooks/guests.hooks', () => ({
     useGuestProfiles: () => ({data: [], isLoading: mocks.guestLoading, isError: mocks.guestError}),
 }));
 vi.mock('@/hooks/users.hooks', () => ({
-    useUsersByOrganization: () => ({data: mocks.staff, isError: !mocks.staff}),
+    useUsersByOrganization: (organizationId: string | null) => {
+        mocks.askedForTeam.push(organizationId);
+
+        return {data: mocks.staff, isError: !mocks.staff};
+    },
     useUser: () => ({data: {id: 'user', firstName: 'Owner', lastName: 'Name'}}),
 }));
 vi.mock('@redux/hooks', () => ({useAppSelector: (selector: {name: string}) =>
@@ -50,6 +54,7 @@ describe('RestaurantBookingDialog', () => {
         mocks.venueLoading = false;
         mocks.failed = [];
         mocks.staff = undefined;
+        mocks.askedForTeam = [];
         mocks.active = {id: 'venue', organizationId: 'org', ownerId: 'user', isLoading: false, venuesResolved: true, venuesError: false};
     });
 
@@ -66,6 +71,13 @@ describe('RestaurantBookingDialog', () => {
         view.rerender(<RestaurantBookingDialog tableId='table' floorId='floor' serviceDate='2026-06-10' onClose={vi.fn()} />);
         expect(screen.getByText('table 08:00')).toBeInTheDocument();
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    });
+
+    test('asks for the team only once the form is on the screen, so that the answer cannot hold it up', () => {
+        render(<RestaurantBookingDialog onClose={vi.fn()} />);
+
+        expect(mocks.askedForTeam[0]).toBeNull();
+        expect(mocks.askedForTeam.at(-1)).toBe('org');
     });
 
     test('waits for authentication and venue resolution before reporting missing access', () => {

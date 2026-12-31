@@ -1159,6 +1159,17 @@ describe('ReservationFormDialog', () => {
         ));
     });
 
+    test('asks for the team only once it is open and on the screen', () => {
+        const {rerender} = renderDialog({existingReservation: undefined, open: false});
+        const asked = () => mockUseUsersByOrganization.mock.calls.map(([organizationId]) => organizationId as string | null);
+
+        expect(new Set(asked())).toEqual(new Set([null]));
+        mockUseUsersByOrganization.mockClear();
+        rerender(renderDialogJsx({existingReservation: undefined}));
+        expect(asked()[0]).toBeNull();
+        expect(asked().at(-1)).toEqual(expect.any(String));
+    });
+
     test('defaults after the user roster loads without replacing a chosen colleague', async () => {
         mockUseUsersByOrganization.mockReturnValue({data: []});
         const {rerender} = renderDialog({existingReservation: undefined});

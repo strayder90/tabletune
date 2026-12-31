@@ -88,6 +88,22 @@ test('every booking names who took it, and a team member who took none is not ev
     for (const question of people) expect(question).toContain(mia.id);
 });
 
+test('right after a page load a booking can be given to anybody of the team', async ({page, restaurant}) => {
+    await restaurant.addMember({firstName: 'Nora', lastName: 'Newcomer'});
+    await signIn(page, restaurant);
+    await page.goto(LIST);
+    await page.getByRole('button', {name: 'Add Reservation'}).first().click();
+    const form = page.getByRole('dialog');
+
+    await fillInGuest(form, 'Gina');
+    await form.getByRole('combobox', {name: 'Reserved by'}).click();
+    await page.getByRole('option', {name: 'Nora Newcomer'}).click();
+    await form.getByRole('button', {name: 'Create'}).click();
+    await expect(form).toHaveCount(0);
+    await page.getByRole('button', {name: '1 Total'}).click();
+    await expect(row(page, 'Gina Guest')).toContainText('Nora Newcomer');
+});
+
 test('a table that its guests have left can be given to the next ones', async ({page, restaurant}) => {
     await restaurant.book('Ada Guest', {status: 'checked_in'});
     await signIn(page, restaurant);
