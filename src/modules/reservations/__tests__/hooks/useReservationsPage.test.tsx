@@ -8,6 +8,7 @@ import {Provider} from 'react-redux';
 
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import type {Event, Reservation} from '@/types/firestore';
+import {allEventsOf, onlyOperational} from '@/testing/eventQueries';
 import {eventTimes, noonToday, openEveryDay} from '@/testing/eventTimes';
 import reservationsReducer from '@redux/reservations/ReservationsSlice';
 import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPage';
@@ -15,6 +16,8 @@ import {useReservationsPage} from '@modules/reservations/hooks/useReservationsPa
 // ── Mocks ──
 const mockUseActiveVenue = vi.fn();
 const mockUseEventsByVenue = vi.fn();
+/** The question for all events, also the completed ones. Answers with `mockUseEventsByVenue` unless a test says otherwise. */
+const allEventsAsked = vi.fn();
 const mockUseBookingGuests = vi.fn();
 const mockUseGuestProfiles = vi.fn();
 const mockUseReservationsByEvent = vi.fn();
@@ -48,7 +51,8 @@ vi.mock('@/hooks/useActiveVenue', () => ({
 }));
 
 vi.mock('@/hooks/events.hooks', () => ({
-    useEventsByVenue: (...args: unknown[]) => mockUseEventsByVenue(...args),
+    useEventsByVenue: (...args: unknown[]) => allEventsAsked(...args) ?? allEventsOf(args[0], mockUseEventsByVenue(...args)),
+    useOperationalEvents: (...args: unknown[]) => onlyOperational(mockUseEventsByVenue(...args)),
 }));
 
 vi.mock('@/hooks/guests.hooks', () => ({
@@ -181,6 +185,7 @@ function setupDefaultMocks() {
         refetchVenues: mockRefetchVenues,
         venues: [{id: 'venue-1', name: 'Test Venue'}],
     });
+    allEventsAsked.mockReset();
     mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
     mockUseBookingGuests.mockReturnValue(queryResult({data: []}));
     // Read only with an organization, like the real hook.
@@ -403,6 +408,36 @@ describe('useReservationsPage', () => {
         mockUseEventsByVenue.mockReturnValue(queryResult({data: [makeEvent({id: 'active', ...eventTimes()})]}));
         rerender();
         expect(result.current.reservations).toEqual([mockReservation]);
+    });
+
+    test('asks for completed events only where they can be shown', () => {
+        const over = makeEvent({id: 'over', status: 'completed', startDate: '2026-01-01', endDate: '2026-01-02'});
+
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: [over]}));
+        const askedForAll = () => mockUseEventsByVenue.mock.calls.length > 0 && allEventsAsked.mock.calls.some(([venueId]) => venueId);
+
+        renderHook(() => useReservationsPage(), {wrapper});
+        renderHook(() => useReservationsPage(), {wrapper: restaurantWrapper});
+        expect(askedForAll()).toBe(false);
+
+        const {result} = renderHook(() => useReservationsPage(), {wrapper: eventWrapper('over')});
+
+        expect(askedForAll()).toBe(true);
+        expect(result.current).toMatchObject({isGeneralMode: false, selectedEventId: 'over'});
+    });
+
+    test('keeps the event of a link until all events are known', () => {
+        mockUseEventsByVenue.mockReturnValue(queryResult({data: []}));
+        allEventsAsked.mockReturnValue(queryResult({data: undefined, isLoading: true}));
+        const {result, rerender} = renderHook(() => ({page: useReservationsPage(), search: useLocation().search}), {wrapper: eventWrapper('gone')});
+
+        expect(result.current.search).toBe('?eventId=gone');
+        expect(result.current.page.isLoading).toBe(true);
+
+        allEventsAsked.mockReturnValue(undefined);
+        rerender();
+        expect(result.current.search).toBe('');
+        expect(result.current.page.isLoading).toBe(false);
     });
 
     test('filters restaurant cards and search by work date while leaving event mode unchanged', () => {

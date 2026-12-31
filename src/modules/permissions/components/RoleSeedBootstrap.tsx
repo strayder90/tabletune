@@ -1,21 +1,42 @@
-import {useRoleSeed} from '@/modules/permissions/hooks/useRoleSeed';
+import {useEffect, useState} from 'react';
+import {useIsFetching} from '@tanstack/react-query';
 
-/**
- * Seeds the global permission catalog + THIS user's organization default roles
- * (Manager / Hostess / Staff) at app startup.
- *
- * Mounts `useRoleSeed` once app-wide (inside `BrowserRouter`, under both the
- * Redux `Provider` and the TanStack `QueryProvider`). The hook itself is
- * idempotent — org identity from the Firestore profile, admin-role gate,
- * uid-keyed one-shot — so re-mounts and the Roles & Permissions page trigger
- * never double-seed.
- *
- * Mounted once under the router. Session restoration starts before React mounts.
- */
-function RoleSeedBootstrap(): null {
+import {useRoleSeed} from '@/modules/permissions/hooks/useRoleSeed';
+import {selectUser} from '@redux/authentication/authenticationSelectors';
+import {useAppSelector} from '@redux/hooks';
+
+/** No page waits for the default roles: they are there since the first login. */
+const SEED_AFTER_QUIET_MS = 2000;
+
+function RoleSeed(): null {
     useRoleSeed();
 
     return null;
+}
+
+/**
+ * Adds what is missing of the permission catalog and of the organization's default roles (Manager, Hostess, Staff), as soon
+ * as nothing has been loading for a moment. Never by the clock alone: on a slow connection the bookings can take many
+ * seconds, and a question in the middle of a long answer makes the Firestore library give that answer up.
+ *
+ * Mounted once under the router. Whoever signs out in the meantime starts nothing. The Roles & Permissions page seeds at once.
+ */
+function RoleSeedBootstrap() {
+    const uid = useAppSelector(selectUser)?.uid;
+    const isLoading = useIsFetching() > 0;
+    const [seedFor, setSeedFor] = useState<string | null>(null);
+
+    useEffect(() => () => setSeedFor(null), [uid]);
+
+    useEffect(() => {
+        if (!uid || isLoading) return;
+
+        const timer = setTimeout(() => setSeedFor(uid), SEED_AFTER_QUIET_MS);
+
+        return () => clearTimeout(timer);
+    }, [uid, isLoading]);
+
+    return uid && seedFor === uid ? <RoleSeed key={uid} /> : null;
 }
 
 export default RoleSeedBootstrap;

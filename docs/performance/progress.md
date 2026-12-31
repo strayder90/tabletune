@@ -12,6 +12,8 @@ at the same time. The first brief said 5,000 customers and more; the owner of th
 | 5. Dashboard, floor maps and floor editor | Done on 29 December 2026; the dashboard of L on a phone opens in 0.8 s. [Results](phase-5-results.md) |
 | 6. Analytics and reports | Done on 30 December 2026; a year of a very large club opens, but takes 15 s with the emulator. [Results](phase-6-results.md) |
 | 7. Load test and readiness for production | Local part done on 30 December 2026. 10,000 people at once: **NOT YET VERIFIED**, the [test in the cloud](cloud-load-test.md) waits for the owner. [Results](phase-7-results.md) |
+| 8. Less work for each page of a phone | Done on 30 December 2026, see below |
+| 9. Pages on a phone | Done on 31 December 2026; the goal of 0.5 s for a large restaurant is **missed**, its main pages take 0.8 to 1.0 s. [Results](phase-9-results.md) |
 
 ## Phase 8 mobile L check
 
@@ -97,7 +99,7 @@ as well and made the dashboard slower.
 Add a row for every change: what was slow, why, what changed, before and after, and what is still over its limit.
 
 The rows of one phase were measured together, so a page can owe its new time to several of them. What is still over its limit:
-[Phase 7](phase-7-results.md#what-still-misses-its-limit).
+[Phase 9](phase-9-results.md#still-over-the-limit).
 
 | Date | Change | Run before | Run after | Before → after |
 |---|---|---|---|---|
@@ -122,6 +124,10 @@ The rows of one phase were measured together, so a page can owe its new time to 
 | 30 Dec 2026 | The test waits for the dashboard before it leaves it. The app did not change | short runs, see [Phase 7](phase-7-results.md) | same | XL: create 479 → 339 ms, which is what it always took |
 | 30 Dec 2026 | Everything after Phase 7 together: sorted list, speed reports, caching. Stopped by the owner after an hour, so it is **not** saved as the baseline: S, M and L are complete, XL and reports partly, many people at once is missing | `20261230T103003Z` | `20261230T150902Z`, XL actions `20261230T161425Z` | 449 of 452 numbers unchanged, none slower; saving in XL as in the row above |
 | 30 Dec 2026 | Every pull request checks the size of the download | | | See [Budgets](budgets.md#on-every-pull-request) |
+| 31 Dec 2026 | Events, floor and tables are asked for before the page is there; only confirmed and cancelled events; staff list and default roles later | `20261230T222035Z` | `20261230T235942Z` | Phone L: dashboard 881 → 811 ms, schedule 920 → 798. Under the 20% that count as proof. Documents: 480 → 415 and 521 → 405 |
+| 31 Dec 2026 | A booking reads its venue, table and lock together | same | `20261230T230600Z` | Phone L: create 486 → 429 ms, assign 512 → 463. Not proven either |
+| 31 Dec 2026 | The check of the default roles waits until nothing is loading | short runs, see [Phase 9](phase-9-results.md#a-page-that-never-loaded-on-a-slow-connection) | same | Slow connection: pages that never loaded 4 of 24 → 0 of 24 |
+| 31 Dec 2026 | The test waits until the filters have faded out before it opens a table. The app did not change | `20261230T233732Z` | `20261230T235942Z` | Computer L: no answer → 42 ms |
 
 ## Why browser tests failed now and then
 

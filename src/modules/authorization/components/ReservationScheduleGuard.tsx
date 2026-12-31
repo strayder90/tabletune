@@ -16,7 +16,7 @@ function ReservationScheduleGuard() {
 
     if (error) return <AppBanner severity='error' sx={{m: 2}} action={<Button onClick={retry}>Retry</Button>}>Unable to load venue reservation settings.</AppBanner>;
 
-    if (!isResolved) return <LoadingSpinner />;
+    if (!isResolved && !canOpenSchedule) return <LoadingSpinner />;
 
     if (!canOpenSchedule) return <Navigate to={reservationsOrHome} replace />;
 

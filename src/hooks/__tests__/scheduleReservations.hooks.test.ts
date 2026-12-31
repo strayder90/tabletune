@@ -11,6 +11,7 @@ import {createTestContext, createWrapper} from './testUtils';
 const mocks = vi.hoisted(() => ({
     byEvent: vi.fn(), service: vi.fn(), schedule: vi.fn(), update: vi.fn(),
     visibility: {hidesDrafts: false}, events: {data: undefined as {id: string}[] | undefined, isSuccess: false},
+    currentEvents: {data: undefined as {id: string}[] | undefined, isSuccess: false},
 }));
 
 /** Without a listener, so that these tests are about the plain reads. */
@@ -26,7 +27,9 @@ vi.mock('@/services/reservations', () => ({
     watchReservationsByEvent: () => refusedWatch, watchServiceReservations: () => refusedWatch,
     watchScheduleReservations: () => refusedWatch,
 }));
-vi.mock('@/hooks/events.hooks', () => ({useEventsByVenue: () => mocks.events}));
+vi.mock('@/hooks/events.hooks', () => ({
+    useEventsByVenue: (venueId: unknown) => venueId ? mocks.events : {data: undefined, isSuccess: false}, useOperationalEvents: () => mocks.currentEvents,
+}));
 vi.mock('@/hooks/useEventVisibility', () => ({useEventVisibility: () => mocks.visibility}));
 
 const days = ['2026-06-10', '2026-06-11'] as const;
@@ -38,6 +41,7 @@ describe('the restaurant schedule', () => {
         vi.resetAllMocks();
         mocks.visibility = {hidesDrafts: false};
         mocks.events = {data: undefined, isSuccess: false};
+        mocks.currentEvents = {data: undefined, isSuccess: false};
         mocks.schedule.mockResolvedValue([lunch, party]);
         mocks.service.mockResolvedValue([lunch]);
     });
@@ -73,6 +77,17 @@ describe('the restaurant schedule', () => {
         const loaded = schedule();
 
         await waitFor(() => expect(loaded.current.data).toEqual([lunch, party]));
+    });
+
+    test('shows staff the bookings of the restaurant and of tonight without waiting for all events', async () => {
+        mocks.visibility = {hidesDrafts: true};
+        mocks.currentEvents = {data: [{id: 'event'}], isSuccess: true};
+        mocks.byEvent.mockResolvedValue([party]);
+        const restaurant = schedule({context: {kind: 'service'}});
+        const tonight = schedule({context: {kind: 'event', eventId: 'event'}});
+
+        await waitFor(() => expect(restaurant.current.data).toEqual([lunch]));
+        await waitFor(() => expect(tonight.current.data).toEqual([party]));
     });
 
     test('asks for nothing before the venue is known or when it is switched off', () => {

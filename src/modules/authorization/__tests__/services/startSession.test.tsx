@@ -1,18 +1,25 @@
-import {afterEach, beforeEach, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, waitFor} from '@testing-library/react';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 
-import {useLiveQuery} from '@/hooks/liveQuery';
-import {userKeys, venueKeys} from '@/hooks/queryKeys';
+import {closeLiveQueries, useLiveQuery} from '@/hooks/liveQuery';
+import {eventKeys, floorMapKeys, roleKeys, tableKeys, userKeys, venueKeys} from '@/hooks/queryKeys';
 import {startSession} from '@modules/authorization/services/startSession';
 import {readSignInHint} from '@redux/authentication/signInHint';
 import {createAppStore} from '@redux/store';
 import type {User} from '@redux/authentication/types';
 
-const mocks = vi.hoisted(() => ({subscribe: vi.fn(), stop: vi.fn(), read: vi.fn(), owned: vi.fn(), assigned: vi.fn()}));
+const mocks = vi.hoisted(() => ({
+    subscribe: vi.fn(), stop: vi.fn(), read: vi.fn(), owned: vi.fn(), assigned: vi.fn(), role: vi.fn(),
+    events: vi.fn(), floorMap: vi.fn(), tables: vi.fn(),
+}));
 
 vi.mock('@/services/users', () => ({getUser: mocks.read}));
 vi.mock('@/services/venues', () => ({getVenuesByOwner: mocks.owned, getVenuesByIds: mocks.assigned}));
+vi.mock('@/services/roles', () => ({getRole: mocks.role}));
+vi.mock('@/services/events', () => ({getOperationalEvents: vi.fn(), watchOperationalEvents: mocks.events}));
+vi.mock('@/services/floorMaps', () => ({getActiveFloorMap: vi.fn(), watchActiveFloorMap: mocks.floorMap}));
+vi.mock('@/services/tables', () => ({getTablesByFloorMap: vi.fn(), watchTablesByFloorMap: mocks.tables}));
 vi.mock('@modules/authorization/services/authService', () => ({
     subscribeToAuthState: mocks.subscribe,
     mapFirebaseUserToAuthUser: (user: User) => user,
@@ -39,6 +46,7 @@ beforeEach(() => {
 
 afterEach(() => {
     stop();
+    closeLiveQueries(client);
     client.clear();
     localStorage.clear();
 });
@@ -155,6 +163,112 @@ test('closes a live listener at logout even after its last page unmounted', () =
     expect(leave).not.toHaveBeenCalled();
     notify(null);
     expect(leave).toHaveBeenCalledOnce();
+});
+
+describe('the data of the first page', () => {
+    const main = {id: 'main', organizationId: 'org', ownerId: first.uid, dayToDayBusiness: true};
+    const owner = {id: first.uid, role: 'venue_owner', organizationId: 'org'};
+    const leave = vi.fn();
+    const answers = (value: unknown) => () => (report: (value: unknown) => void) => {
+        report(value);
+
+        return leave;
+    };
+    const settle = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+    const openAt = async (path: string, venueId = 'main') => {
+        window.history.replaceState(null, '', path);
+        store.dispatch({type: 'venue/selectVenue', payload: venueId});
+        notify(first);
+        await settle();
+    };
+
+    beforeEach(() => {
+        mocks.read.mockResolvedValue(owner);
+        mocks.owned.mockResolvedValue([main]);
+        mocks.events.mockImplementation(answers([{id: 'party'}]));
+        mocks.floorMap.mockImplementation(answers({id: 'floor'}));
+        mocks.tables.mockImplementation(answers([{id: 't1'}]));
+    });
+
+    afterEach(() => window.history.replaceState(null, '', '/'));
+
+    test.each(['/dashboard', '/operations/schedule', '/operations/reservations/floor/floor'])('is asked for before %s is on the screen', async (path) => {
+        await openAt(path);
+
+        expect(client.getQueryData(eventKeys.operational('main', 'org'))).toEqual([{id: 'party'}]);
+        expect(client.getQueryData(floorMapKeys.active('main', 'org'))).toEqual({id: 'floor'});
+        expect(client.getQueryData(tableKeys.byFloorMap('main', 'floor'))).toEqual([{id: 't1'}]);
+    });
+
+    test('leaves out the floor where no page shows it, and for a venue that only has events', async () => {
+        await openAt('/operations/reservations');
+        expect(mocks.events).toHaveBeenCalledExactlyOnceWith('main', 'org');
+
+        notify(null);
+        mocks.owned.mockResolvedValue([{...main, dayToDayBusiness: false}]);
+        await openAt('/dashboard');
+        expect(mocks.events).toHaveBeenCalledTimes(2);
+        expect(mocks.floorMap).not.toHaveBeenCalled();
+    });
+
+    // The venue of the last visit is on the disk of the device, where anybody can change it, or somebody else used it before.
+    test.each([
+        ['is not theirs', owner, [main], 'foreign'],
+        ['belongs to another organization by now', owner, [{...main, organizationId: 'other'}], 'main'],
+        ['was taken from them', {...owner, role: 'hostess', venueIds: ['second']}, [], 'main'],
+        ['they lost with their account', {...owner, id: 'maria', role: 'hostess', venueIds: ['main'], isActive: false}, [main], 'main'],
+    ])('is not asked for at a venue that %s', async (_case, profile, venues, selected) => {
+        mocks.read.mockResolvedValue(profile);
+        mocks.owned.mockResolvedValue(venues);
+        mocks.assigned.mockResolvedValue(venues);
+        await openAt('/dashboard', selected);
+
+        for (const watch of [mocks.events, mocks.floorMap, mocks.tables]) expect(watch).not.toHaveBeenCalled();
+    });
+
+    test('stops with a logout in between, and nothing of it stays for the next person', async () => {
+        let findFloor!: (floorMap: {id: string}) => void;
+
+        mocks.floorMap.mockImplementation(() => (report: typeof findFloor) => {
+            findFloor = report;
+
+            return leave;
+        });
+        await openAt('/dashboard');
+        findFloor({id: 'floor'});
+        notify(null);
+        await settle();
+
+        expect(mocks.tables).not.toHaveBeenCalled();
+        expect(leave).toHaveBeenCalledTimes(2);
+        expect(client.getQueryData(eventKeys.operational('main', 'org'))).toBeUndefined();
+    });
+
+    test('is not asked for when somebody signs out while their venues load', async () => {
+        const venues = Promise.withResolvers<typeof main[]>();
+
+        mocks.owned.mockReturnValue(venues.promise);
+        await openAt('/dashboard');
+        notify(null);
+        venues.resolve([main]);
+        await settle();
+
+        expect(mocks.events).not.toHaveBeenCalled();
+    });
+});
+
+test('reads the role of a team member side by side with the venues, and none for an owner', async () => {
+    mocks.assigned.mockReturnValue(new Promise(() => undefined));
+    mocks.role.mockResolvedValue({id: 'org:hostess'});
+    mocks.read.mockResolvedValue({role: 'hostess', roleId: 'org:hostess', venueIds: ['venue-1']});
+    notify(first);
+    await waitFor(() => expect(client.getQueryData(roleKeys.detail('org:hostess'))).toEqual({id: 'org:hostess'}));
+
+    mocks.role.mockClear();
+    mocks.read.mockResolvedValue({role: 'venue_owner', roleId: 'org:hostess'});
+    notify({...first, uid: 'owner'});
+    await waitFor(() => expect(mocks.owned).toHaveBeenCalled());
+    expect(mocks.role).not.toHaveBeenCalled();
 });
 
 test('stops the Firebase listener when the entry module is disposed', () => {

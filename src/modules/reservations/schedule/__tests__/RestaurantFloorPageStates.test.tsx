@@ -10,13 +10,13 @@ import RestaurantFloorPage from '@modules/reservations/schedule/pages/Restaurant
 type Query = {data?: unknown; isLoading?: boolean; isError?: boolean; refetch?: () => void};
 
 const mocks = vi.hoisted(() => ({
-    venue: {} as Query, floor: {} as Query, tables: {} as Query, bookings: {} as Query, denied: [] as string[], update: vi.fn(), free: vi.fn(), nav: vi.fn(),
+    venue: {} as Query, floor: {} as Query, tables: {} as Query, bookings: {} as Query, areEventsKnown: true, holds: {} as Omit<Query, 'data'>, denied: [] as string[], update: vi.fn(), free: vi.fn(), nav: vi.fn(),
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'venue', organizationId: 'org'})}));
-vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: () => ({activeEvent: null, tableEvent: null, hours: {timeZone: 'UTC'}, now: Date.now()})}));
+vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: () => ({isResolved: mocks.areEventsKnown, activeEvent: null, tableEvent: null, hours: {timeZone: 'UTC'}, now: Date.now()})}));
 vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
-    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useEventHolds: () => ({bookings: [], planned: []}),
+    ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useEventHolds: () => ({bookings: [], planned: [], ...mocks.holds}),
 }));
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => mocks.venue}));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => mocks.floor, useFloorMap: () => mocks.floor}));
@@ -83,6 +83,8 @@ beforeEach(() => {
     mocks.floor = {data: {id: 'floor', venueId: 'venue', organizationId: 'org', canvasWidth: 800, canvasHeight: 600}};
     mocks.tables = {data: [{id: 'table', label: 'Table 1', capacity: 4}]};
     mocks.bookings = {data: []};
+    mocks.areEventsKnown = true;
+    mocks.holds = {};
     mocks.denied = [];
     mocks.update.mockReset();
     mocks.free.mockReset();
@@ -103,6 +105,27 @@ describe('without a usable floor', () => {
         expect(screen.getByRole('alert')).toHaveTextContent('Unable to load the restaurant floor.');
         press('Retry');
         expect(refetch).toHaveBeenCalledTimes(4);
+    });
+
+    test.each([
+        ['which event runs', () => { mocks.areEventsKnown = false; }],
+        ['which tables its guests have', () => { mocks.holds = {isLoading: true}; }],
+    ])('shows no table as free before it knows %s', (_what, forget) => {
+        forget();
+        open();
+        expect(screen.queryByText('Select table')).not.toBeInTheDocument();
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    });
+
+    test('offers another try when the tables of the event cannot be read', () => {
+        const refetch = vi.fn();
+
+        for (const query of [mocks.venue, mocks.floor, mocks.tables, mocks.bookings]) query.refetch = vi.fn();
+        mocks.holds = {isError: true, refetch};
+        open();
+        expect(screen.queryByText('Select table')).not.toBeInTheDocument();
+        press('Retry');
+        expect(refetch).toHaveBeenCalledOnce();
     });
 
     test('never shows the floor of another venue', () => {

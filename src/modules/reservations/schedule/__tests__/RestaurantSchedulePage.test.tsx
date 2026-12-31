@@ -6,6 +6,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {HideBottomBarContext} from '@modules/dashboard/hooks/useHiddenBottomBar';
+import {allEventsOf, onlyOperational} from '@/testing/eventQueries';
 import {eventTimes, openEveryDay} from '@/testing/eventTimes';
 import {PermissionAction} from '@/utils/permission';
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
@@ -19,7 +20,9 @@ vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organ
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => mocks.venue()}));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => mocks.floor(), useFloorMap: () => mocks.floor()}));
 vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: (_venue: string, floor: string | null) => ({data: mocks.tables(floor)})}));
-vi.mock('@/hooks/events.hooks', () => ({useEventsByVenue: () => mocks.events()}));
+vi.mock('@/hooks/events.hooks', () => ({
+    useEventsByVenue: (venueId: unknown) => allEventsOf(venueId, mocks.events()), useOperationalEvents: () => onlyOperational(mocks.events()),
+}));
 vi.mock('@/hooks/eventFloorMaps.hooks', () => ({useEventFloorMap: () => mocks.eventFloor()}));
 vi.mock('@/hooks/guests.hooks', () => ({useBookingGuests: () => ({data: mocks.guests()}), useGuest: () => ({data: null})}));
 vi.mock('@/hooks/users.hooks', () => ({useUser: () => ({}), useUsersByOrganization: () => ({data: []})}));
@@ -113,6 +116,39 @@ describe('RestaurantSchedulePage', () => {
         mocks.update.mockReset();
         mocks.updateEvent.mockReset();
         mocks.can.mockReset().mockReturnValue(true);
+    });
+
+    test('a phone asks only for the restaurant bookings of the day it lists', () => {
+        const media = asPhone();
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T12:00:00Z'));
+
+        try {
+            render(<ScheduleTestApp />);
+            const asked = mocks.schedule.mock.calls.filter(([, , , , options]) => options.enabled);
+
+            expect(asked.length).toBeGreaterThan(0);
+
+            for (const call of asked) expect(call).toEqual(['o', 'v', '2026-06-10', '2026-06-10', {enabled: true, context: {kind: 'service'}}]);
+        } finally {
+            clock.mockRestore();
+            media.mockRestore();
+        }
+    });
+
+    test('shows a manager the tables that guests of a draft event have', () => {
+        const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-06-10T20:00:00Z'));
+
+        try {
+            mocks.hours = openEveryDay('08:00', '01:00');
+            mocks.events.mockReturnValue({data: [{id: 'draft', name: 'Wedding', venueId: 'v', status: 'draft',
+                startDate: '2026-06-10T18:00:00', endDate: '2026-06-10T23:00:00'}]});
+            mocks.schedule.mockReturnValue({data: [{id: 'wedding-guest', eventId: 'draft', date: '2026-06-10', time: '18:00', tableId: 't', guestId: 'g',
+                guestsCount: 2, status: 'confirmed'}]});
+            render(<ScheduleTestApp />);
+            expect(screen.getByTestId('grid-bookings').textContent).toBe('wedding-guest (Wedding)');
+        } finally {
+            clock.mockRestore();
+        }
     });
 
     test('switches floor columns without treating reservations on the other level as unassigned', () => {

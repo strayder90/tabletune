@@ -7,6 +7,7 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
+import {allEventsOf, onlyOperational} from '@/testing/eventQueries';
 import {eventTimes, openEveryDay} from '@/testing/eventTimes';
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
 
@@ -14,8 +15,8 @@ type Query = {data?: unknown; isLoading?: boolean; isError?: boolean; refetch?: 
 type Move = {id: string; tableId: string; startsAt: number; endsAt: number; arrivalOnly?: boolean};
 
 const mocks = vi.hoisted(() => ({
-    venue: {} as Query, floor: {} as Query, tables: {} as Query, bookings: {} as Query, guests: {} as Query, events: {} as Query,
-    eventFloor: {} as Query, users: {} as Query, hours: undefined as unknown, denied: [] as string[], update: vi.fn(), move: undefined as unknown,
+    venue: {} as Query, floor: {} as Query, tables: {} as Query, bookings: {} as Query, guests: {} as Query, events: {} as Query & {data?: {id: string; status?: string; [field: string]: unknown}[]},
+    eventFloor: {} as Query, users: {} as Query, askForTeam: vi.fn(), hours: undefined as unknown, denied: [] as string[], update: vi.fn(), move: undefined as unknown,
 }));
 
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organizationId: 'o', ownerId: 'owner', venuesResolved: true,
@@ -23,10 +24,16 @@ vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organ
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => mocks.venue}));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => mocks.floor, useFloorMap: () => mocks.floor}));
 vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: () => mocks.tables}));
-vi.mock('@/hooks/events.hooks', () => ({useEventsByVenue: () => mocks.events}));
+vi.mock('@/hooks/events.hooks', () => ({
+    useEventsByVenue: (venueId: unknown) => allEventsOf(venueId, mocks.events), useOperationalEvents: () => onlyOperational(mocks.events),
+}));
 vi.mock('@/hooks/eventFloorMaps.hooks', () => ({useEventFloorMap: () => mocks.eventFloor}));
 vi.mock('@/hooks/guests.hooks', () => ({useBookingGuests: () => mocks.guests, useGuest: () => ({data: null})}));
-vi.mock('@/hooks/users.hooks', () => ({useUser: () => ({data: {id: 'owner', firstName: 'Olga', lastName: 'Owner'}}), useUsersByOrganization: () => mocks.users}));
+vi.mock('@/hooks/users.hooks', () => ({useUser: () => ({data: {id: 'owner', firstName: 'Olga', lastName: 'Owner'}}), useUsersByOrganization: (organizationId: unknown) => {
+    mocks.askForTeam(organizationId);
+
+    return organizationId ? mocks.users : {};
+}}));
 vi.mock('@/hooks/reservations.hooks', () => ({useScheduleReservations: () => mocks.bookings,
     useUpdateServiceReservation: () => ({mutateAsync: mocks.update}), useUpdateReservation: () => ({mutateAsync: mocks.update})}));
 vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({isReady: true, hasCapability: () => true,
@@ -85,6 +92,7 @@ beforeEach(() => {
     mocks.hours = openEveryDay('00:00', '00:00');
     mocks.denied = [];
     mocks.update.mockReset();
+    mocks.askForTeam.mockReset();
 });
 
 afterEach(() => {
@@ -120,6 +128,23 @@ describe('when something is missing', () => {
         expect(screen.getByText('Reservation Details')).toBeInTheDocument();
         expect(screen.queryByRole('button', {name: 'Assign table'})).not.toBeInTheDocument();
     });
+});
+
+test('asks for the names of the team when details open, and says so until they are there', () => {
+    mocks.bookings = {data: [{...booking, reservedBy: 'sam'}]};
+    mocks.users = {isLoading: true};
+    const {unmount} = open();
+
+    expect(mocks.askForTeam).not.toHaveBeenCalledWith('o');
+    press('Booking dinner');
+    expect(mocks.askForTeam).toHaveBeenLastCalledWith('o');
+    expect(within(screen.getByRole('dialog')).getAllByText('Loading…')).toHaveLength(1);
+    unmount();
+
+    mocks.users = {data: [{id: 'sam', firstName: 'Sam', lastName: 'Hill', venueIds: ['v']}]};
+    open();
+    press('Booking dinner');
+    expect(within(screen.getByRole('dialog')).getByText('Sam Hill')).toBeInTheDocument();
 });
 
 describe('moving a booking', () => {

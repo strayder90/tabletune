@@ -162,7 +162,8 @@ function ReservationForm({
     const {data: guestProfile} = useGuest(effectiveReservation?.guestId);
     const updateGuest = useUpdateGuest();
 
-    const {data: users} = useUsersByOrganization(organizationId);
+    // Pages keep this dialog around while it is closed.
+    const {data: users, isLoading: isTeamLoading} = useUsersByOrganization(open ? organizationId : null);
     const {data: venue} = useVenue(venueId);
     const {data: owner} = useUser(venue?.ownerId);
     const venueUsers = useMemo(() => {
@@ -552,7 +553,7 @@ function ReservationForm({
                     {...field}
                     {...fieldState('reservedBy')}
                     disabled={disabled || venueUsers.length === 0}
-                    helperText={errors.reservedBy?.message || (venueUsers.length === 0 ? 'Add team members to enable this field.' : '')}
+                    helperText={errors.reservedBy?.message || (venueUsers.length ? '' : isTeamLoading ? 'Loading the team…' : 'Add team members to enable this field.')}
                 >
                     {venueUsers.map((u) => <MenuItem key={u.id} value={u.id}>{u.firstName} {u.lastName}</MenuItem>)}
                 </FormField>

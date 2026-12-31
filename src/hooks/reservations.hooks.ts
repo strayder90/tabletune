@@ -24,7 +24,7 @@ import {useLiveQuery, useLiveSources} from '@/hooks/liveQuery';
 import type {LiveSource} from '@/hooks/liveQuery';
 import {reservationKeys} from '@/hooks/queryKeys';
 import {useNow} from '@/hooks/useNow';
-import {useEventsByVenue, useEventsByOrganization, useEvent} from '@/hooks/events.hooks';
+import {useEventsByVenue, useEventsByOrganization, useEvent, useOperationalEvents} from '@/hooks/events.hooks';
 import {useEventVisibility} from '@/hooks/useEventVisibility';
 import {filterItemsOfVisibleEvents} from '@/utils/eventVisibility';
 import {splitIntoMonths} from '@/utils/venue-time';
@@ -102,7 +102,13 @@ export function useScheduleReservations(
     fromServiceDate: string, throughServiceDate: string, options?: {enabled?: boolean; context?: ScheduleContext}
 ): UseQueryResult<ScheduleReservation[], FirestoreServiceError> {
     const {hidesDrafts} = useEventVisibility();
-    const {data: visibleEvents, isSuccess: areEventsKnown} = useEventsByVenue(venueId, organizationId);
+    const kind = options?.context?.kind;
+    // Only people who don't see drafts need the events here, and a restaurant booking never belongs to one.
+    const needsEvents = hidesDrafts && kind !== 'service';
+    // One event is always the current one, which the page has loaded already. Any other day can show a completed event.
+    const currentEvents = useOperationalEvents(needsEvents && kind === 'event' ? venueId : null, organizationId);
+    const allEvents = useEventsByVenue(needsEvents && kind !== 'event' ? venueId : null, organizationId);
+    const {data: visibleEvents, isSuccess: areEventsKnown} = kind === 'event' ? currentEvents : allEvents;
     const now = useNow();
     const select = useCallback((bookings: ScheduleReservation[]) => {
         const visibleIds = new Set((visibleEvents ?? []).map((event) => event.id));
@@ -114,7 +120,7 @@ export function useScheduleReservations(
 
     return useLiveQuery({
         queryKey: [...reservationKeys.schedule(organizationId!, venueId!, fromServiceDate, throughServiceDate),
-            options?.context?.kind ?? 'all', options?.context?.kind === 'event' ? options.context.eventId : null],
+            kind ?? 'all', options?.context?.kind === 'event' ? options.context.eventId : null],
         ...scheduleSource(organizationId!, venueId!, fromServiceDate, throughServiceDate, options?.context),
         enabled: !!organizationId && !!venueId && !!fromServiceDate && !!throughServiceDate && options?.enabled !== false,
         select,

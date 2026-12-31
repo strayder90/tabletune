@@ -6,11 +6,11 @@ This page records the operator migration scripts and the runtime seeding of perm
 
 ## Overview
 
-Schema changes are applied by manual `firebase-admin` scripts under `scripts/`, not by CI. At app startup, `RoleSeedBootstrap` seeds the global permission catalog and the current organization's default roles through `useRoleSeed`. Both paths are idempotent.
+Schema changes are applied by manual `firebase-admin` scripts under `scripts/`, not by CI. After sign-in, once nothing has been loading for 2 seconds, `RoleSeedBootstrap` seeds the global permission catalog and the current organization's default roles through `useRoleSeed`. Both paths are idempotent.
 
 | Mechanism | Trigger | Purpose |
 |---|---|---|
-| `RoleSeedBootstrap` / `useRoleSeed` | App start | Seed permissions catalog and org default roles |
+| `RoleSeedBootstrap` / `useRoleSeed` | After sign-in, once the first page has loaded, or when Roles is opened | Seed permissions catalog and org default roles |
 | `scripts/migrate-role-bitmasks.mjs` | Manual | Convert legacy `string[]` permissions to bitmasks |
 | `scripts/migrate-org-roles.mjs` | Manual | Move global role docs to org-owned ids |
 | `scripts/backfill-org-default-roles.mjs` | Manual | Backfill default roles per org |

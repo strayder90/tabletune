@@ -175,7 +175,8 @@ of any kind, also writes that down. Checking the guests in gives them their old 
 
 **Links.** An explicit `eventId` opens that event's bookings and `mode=restaurant` opens restaurant bookings, whatever the
 clock says; choosing a tab removes them. `ReservationScheduleGuard` allows the restaurant floor whenever Day to day operations
-is on, also during an event.
+is on, also during an event, and does not wait for the events of such a venue. The floor waits for them itself, and for the bookings
+of the event: until both are known it shows the loader, and if they cannot be read the error with Retry. So no table of an event ever looks free.
 
 A new floor booking saves as pending, appears in the list's Pending card and uses the same service document for the scheduler
 and floor status. Existing confirmed bookings also appear in Pending. The restaurant list filters by `serviceDate` before

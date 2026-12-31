@@ -90,7 +90,8 @@ Firestore (roles, permissions)
 - **`usePermissions()`** — fetches the whole `permissions` collection (the 11-doc catalog) and sorts by id with
   `localeCompare` (client-side; no `orderBy`, so no composite index). It feeds the Permissions stat card; the
   Permissions tab itself renders from the shipped `DEFAULT_PERMISSIONS_CATALOG` constant.
-- **`useRoleSeed()`** — mounted by the app-wide `RoleSeedBootstrap` and by this page; runs after auth init for
+- **`useRoleSeed()`** — mounted by the app-wide `RoleSeedBootstrap` (once nothing has been loading for 2 seconds)
+  and by this page (at once); runs after auth init for
   admin-role holders only (`venue_owner | manager | super_admin` — `SEEDABLE_ROLES`), once per authenticated uid
   (uid-keyed one-shot; retries on the next mount on failure). Seeding order is **permissions first, then the org's
   default roles** (roles reference permission ids). Both `ensure*` functions are **create-if-absent**: well-shaped
@@ -433,8 +434,8 @@ field — it remains the coarse authorization pivot on `users.role`.
 ## Seed Behavior
 
 - Triggered by `useRoleSeed` (admin roles only: `venue_owner`/`manager`/`super_admin` — `SEEDABLE_ROLES`; uid-keyed
-  one-shot, retry on next mount on failure; waits while the organization is locked) on the first authenticated render — mounted both app-wide
-  (`RoleSeedBootstrap`) and on this page.
+  one-shot, retry on next mount on failure; waits while the organization is locked) — mounted app-wide
+  (`RoleSeedBootstrap`, once nothing has been loading for 2 seconds, never after a logout) and on this page, where it starts at once.
 - Order: `ensurePermissions` **before** `ensureOrgDefaultRoles` (roles reference permission ids).
 - The rules let only a `venue_owner`, a `manager` with an organization, or a `super_admin` add catalog docs.
 - `ensurePermissions` iterates the 12-doc catalog: `getDoc` → if exists, **skip** (never overwrite, no `merge`) →

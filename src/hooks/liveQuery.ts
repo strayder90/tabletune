@@ -93,6 +93,17 @@ function join<T>(client: QueryClient, source: LiveSource<T>): () => void {
     };
 }
 
+/**
+ * Listens before the page that needs it is on screen, and answers with the first report. Nothing comes of a refusal: the
+ * page then asks by itself. Without a page it ends after a minute, like any other listener that nobody watches.
+ */
+export async function openLiveQuery<T>(client: QueryClient, source: Omit<LiveSource<T>, 'enabled'>): Promise<T | undefined> {
+    join(client, {...source, enabled: true})();
+    const first = await getListeners(client).get(hashKey(source.queryKey))?.first;
+
+    return (first as {value: T} | undefined)?.value;
+}
+
 /** Stops listening at once, for when somebody else signs in on this device. */
 export function closeLiveQueries(client: QueryClient): void {
     const listeners = getListeners(client);

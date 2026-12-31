@@ -69,7 +69,7 @@ All venue staff who need to monitor and manage table and event operations for th
 
   ```
   useActiveVenue (venueId)
-    → useEventsByVenue(venueId, organizationId)
+    → useOperationalEvents(venueId, organizationId)   # confirmed and cancelled events only
     → selectActiveEvent (activeEvent | null)
     → floor map dual-path resolution:
         legacy:  useEventFloorMap(floorMapSnapshotId)   # NOT live — a snapshot never changes

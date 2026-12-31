@@ -24,7 +24,7 @@ The Firebase listener is not in this tree: `src/session.ts` starts it before Rea
 
 ### Why this order?
 - **RoleSeedBootstrap sits before PersistGate** (siblings under BrowserRouter) and renders `null`: it seeds missing roles
-  while the app starts.
+  soon after the start, whatever page is open.
 - **QueryProvider** sits inside Redux so queries can read auth state, but outside ThemeProvider/BrowserRouter (no
   dependency on routing or theming). Its DevTools are gated on `import.meta.env.DEV && isDesktop`.
 - **ThemeProvider outside BrowserRouter**: both the auth page and protected routes get theme access. `CssBaseline` applies the active theme background.
@@ -39,7 +39,10 @@ index.html
           → dispatch(initializeAuthState()) → subscribeToAuthState() → onAuthStateChanged
               → login(user) or logout(), then authInitialized = true
           → as soon as Firebase has confirmed who it is:
-              → reads users/{uid}, then the venues of that person (owner: by ownerId, team member: by venueIds)
+              → reads users/{uid}
+              → then side by side: the role of a team member, and the venues of that person (owner: by ownerId, team member: by venueIds)
+              → then, for the venue of the last visit if it is one of these: listens to its events and, on the dashboard,
+                the schedule and the restaurant floor of a day-to-day venue, to the active floor map and its tables
   → main.tsx
       → preloadEntryPage()  ← fetches the code of the page, or of the login form, by the saved hint
       → persistStore(), then React renders → guards → page
@@ -58,6 +61,9 @@ Firestore read starts before Firebase has answered; `e2e/login.spec.ts` holds th
 - A successful venue list can fill missing `useVenue` cache entries with the original read time. The profile must still
   match, the list must remain valid, and each venue must belong to the same organization and be owned by or assigned
   to the signed-in person. Existing detail entries stay untouched.
+- **The saved venue is no permission.** It only picks one of the venues that were just read for this person. An unknown or foreign id, an account
+  that is turned off, or a logout meanwhile: nothing is opened, and the page finds out itself. The guards and the rules decide as before
+- Bookings and guests are never opened here. They come with the page, after its guards
 
 ### PageLoader (`src/modules/app/components/PageLoader.tsx`)
 - What `PersistGate`, the guards and the page code show while they wait: the spinner, and the heading on `/dashboard` and `/venues`
@@ -66,7 +72,10 @@ Firestore read starts before Firebase has answered; `e2e/login.spec.ts` holds th
 ### RoleSeedBootstrap (`src/modules/permissions/components/RoleSeedBootstrap.tsx`)
 - Renders nothing (`null`); before `PersistGate`
 - Seeds the global permission catalog and the signed-in user's organization default roles idempotently (create-if-absent)
-- Decouples role availability from any single page — the seed runs on app boot, not when `/admin/roles` is first opened
+- Decouples role availability from any single page: the seed runs once nothing has been loading for 2 seconds (`SEED_AFTER_QUIET_MS`). `/admin/roles` seeds at once when
+  it is opened earlier. After a logout nothing runs any more
+- **Never start it by the clock alone.** On a slow connection a question in the middle of a long answer makes the Firestore library give that answer up, and with
+  the emulator the bookings then never came: see [Phase 9](../performance/phase-9-results.md#a-page-that-never-loaded-on-a-slow-connection)
 
 ## Login Flow
 

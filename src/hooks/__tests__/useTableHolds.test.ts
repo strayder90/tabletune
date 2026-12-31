@@ -5,9 +5,10 @@ import {useDayToDayHolds, useEventHolds, useHeldReservations, useServiceHolds} f
 import {eventTimes, noonToday, openEveryDay} from '@/testing/eventTimes';
 import type {Event} from '@/types/firestore';
 
-const mocks = vi.hoisted(() => ({venue: vi.fn(), schedule: vi.fn(), byEvent: vi.fn()}));
+const mocks = vi.hoisted(() => ({venue: vi.fn(), schedule: vi.fn(), byEvent: vi.fn(), event: vi.fn()}));
 
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: mocks.venue}));
+vi.mock('@/hooks/events.hooks', () => ({useEvent: mocks.event}));
 vi.mock('@/hooks/reservations.hooks', () => ({useScheduleReservations: mocks.schedule, useReservationsByEvent: mocks.byEvent}));
 
 const venue = {id: 'v', organizationId: 'o', dayToDayBusiness: true, timeZone: 'UTC', serviceHours: openEveryDay('08:00', '23:00')};
@@ -24,6 +25,7 @@ describe('tables shared by the restaurant and the event', () => {
         mocks.venue.mockReturnValue(venue);
         mocks.schedule.mockReset().mockReturnValue({data: []});
         mocks.byEvent.mockReset().mockReturnValue({data: []});
+        mocks.event.mockReset().mockReturnValue({isError: false});
     });
 
     afterEach(() => {
@@ -64,6 +66,29 @@ describe('tables shared by the restaurant and the event', () => {
 
         expect(renderHook(() => useHeldReservations(party(-3), bookings)).result.current).toHaveLength(2);
         expect(renderHook(() => useHeldReservations(party(-5), bookings)).result.current).toHaveLength(2);
+    });
+
+    test('says whether the tables of the event are known, and asks again for what is missing', () => {
+        const again = {bookings: vi.fn(), event: vi.fn()};
+        const holds = (event = party(1)) => renderHook(() => useEventHolds(event)).result.current;
+
+        expect(holds()).toMatchObject({isLoading: false, isError: false});
+        mocks.byEvent.mockReturnValue({data: undefined, isError: false, refetch: again.bookings});
+        expect(holds()).toMatchObject({isLoading: true, isError: false});
+        // Nobody waits for an event that is still days away.
+        expect(holds(party(30))).toMatchObject({isLoading: false, isError: false});
+
+        mocks.byEvent.mockReturnValue({data: undefined, isError: true, refetch: again.bookings});
+        expect(holds()).toMatchObject({isLoading: false, isError: true});
+        holds().refetch();
+        expect(again.bookings).toHaveBeenCalledOnce();
+
+        // Staff who don't see drafts: the bookings are not even asked for before the event has been read.
+        mocks.byEvent.mockReturnValue({data: undefined, isError: false, refetch: again.bookings});
+        mocks.event.mockReturnValue({isError: true, refetch: again.event});
+        expect(holds()).toMatchObject({isLoading: false, isError: true});
+        holds().refetch();
+        expect(again.event).toHaveBeenCalledOnce();
     });
 
     test('a club without a day-to-day business reads no restaurant bookings', () => {

@@ -6,6 +6,7 @@ import {FirestoreServiceError} from '@/services/errors';
 import type {Table, CreateTableInput, UpdateTableInput} from '@/types/firestore';
 
 import {useLiveQuery} from './liveQuery';
+import {floorMapTablesSource} from './liveSources';
 import {tableKeys} from './queryKeys';
 
 export {FirestoreServiceError} from '@/services/errors';
@@ -57,12 +58,7 @@ export function useTablesByFloorMap(
     venueId: string | undefined | null,
     floorMapId: string | undefined | null
 ): UseQueryResult<Table[], FirestoreServiceError> {
-    return useLiveQuery<Table[]>({
-        queryKey: tableKeys.byFloorMap(venueId!, floorMapId!),
-        read: () => tableService.getTablesByFloorMap(venueId!, floorMapId!),
-        watch: tableService.watchTablesByFloorMap(venueId!, floorMapId!),
-        enabled: !!venueId && !!floorMapId,
-    });
+    return useLiveQuery<Table[]>({...floorMapTablesSource(venueId!, floorMapId!), enabled: !!venueId && !!floorMapId});
 }
 
 /**

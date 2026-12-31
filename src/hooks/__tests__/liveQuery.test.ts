@@ -1,7 +1,7 @@
 import {act, renderHook} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
-import {LISTEN_AGAIN_MS, LISTEN_ON_MS, LISTENER_SILENT_MS, useLiveQuery} from '@/hooks/liveQuery';
+import {LISTEN_AGAIN_MS, LISTEN_ON_MS, LISTENER_SILENT_MS, openLiveQuery, useLiveQuery} from '@/hooks/liveQuery';
 import {FirestoreServiceError} from '@/services/errors';
 
 import {createTestContext} from './testUtils';
@@ -53,6 +53,37 @@ describe('a live query', () => {
         await act(() => context.queryClient.invalidateQueries({queryKey}));
         expect(list.result.current.data).toEqual(['Ada', 'Bob']);
         expect(read).not.toHaveBeenCalled();
+    });
+
+    test('a page takes over the listener that was opened for it, and without a page that one ends', async () => {
+        const opened = openLiveQuery(context.queryClient, {queryKey, read, watch});
+
+        await push(['Ada']);
+        await expect(opened).resolves.toEqual(['Ada']);
+        const {result, unmount} = show();
+
+        expect(result.current.data).toEqual(['Ada']);
+        await act(() => vi.advanceTimersByTimeAsync(LISTEN_ON_MS + 1));
+        expect(watch).toHaveBeenCalledOnce();
+        expect(read).not.toHaveBeenCalled();
+        expect(stop).not.toHaveBeenCalled();
+
+        unmount();
+        void openLiveQuery(context.queryClient, {queryKey: ['nobody', 'comes'], read, watch});
+        await act(() => vi.advanceTimersByTimeAsync(LISTEN_ON_MS));
+        expect(stop).toHaveBeenCalledTimes(2);
+    });
+
+    test('nothing comes of a listener that is refused before its page is there: the page asks by itself', async () => {
+        const opened = openLiveQuery(context.queryClient, {queryKey, read, watch});
+
+        refuse(new FirestoreServiceError('permission-denied', 'No'));
+        await expect(opened).resolves.toBeUndefined();
+        const {result} = show();
+
+        await settle();
+        expect(result.current.data).toEqual(['Ada']);
+        expect(read).toHaveBeenCalledOnce();
     });
 
     test('reads by itself when the listener says nothing, and takes whichever answers first', async () => {

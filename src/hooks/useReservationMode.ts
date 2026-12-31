@@ -1,7 +1,7 @@
 import {useMemo} from 'react';
 
 import {useActiveVenue} from '@/hooks/useActiveVenue';
-import {useEventsByVenue} from '@/hooks/events.hooks';
+import {useOperationalEvents} from '@/hooks/events.hooks';
 import {useNow} from '@/hooks/useNow';
 import {useStableCallback} from '@/hooks/useStableCallback';
 import {getServicePhase, hasOpenedSince, selectCancelledEvent, selectCurrentEvent, selectTableEvent, type VenueHours} from '@/utils/operations';
@@ -12,7 +12,7 @@ import {getServicePhase, hasOpenedSince, selectCancelledEvent, selectCurrentEven
  */
 export function useReservationMode() {
     const venue = useActiveVenue();
-    const events = useEventsByVenue(venue.id, venue.organizationId);
+    const events = useOperationalEvents(venue.id, venue.organizationId);
     const now = useNow();
     const {dayToDayBusiness, timeZone, serviceHours} = venue;
     const hours = useMemo<VenueHours>(() => ({dayToDayBusiness, timeZone, serviceHours}), [dayToDayBusiness, timeZone, serviceHours]);
@@ -21,7 +21,8 @@ export function useReservationMode() {
     const tableEvent = useMemo(() => selectTableEvent(events.data, hours, now), [events.data, hours, now]);
     const servicePhase = useMemo(() => getServicePhase(hours, now), [hours, now]);
     const hasOpenedSinceEvent = useMemo(() => isEventLive && activeEvent !== null && hasOpenedSince(activeEvent, hours, now), [isEventLive, activeEvent, hours, now]);
-    const isResolved = venue.venuesResolved && (!venue.id || events.data !== undefined);
+    const isVenueKnown = venue.venuesResolved;
+    const isResolved = isVenueKnown && (!venue.id || events.data !== undefined);
     const error = venue.venuesError || events.isError;
 
     const retry = useStableCallback(() => {
@@ -46,9 +47,10 @@ export function useReservationMode() {
         now,
         isResolved,
         error,
-        canOpenSchedule: isResolved && Boolean(activeEvent || dayToDayBusiness),
+        // A venue that opens every day has a schedule with or without an event, so nobody waits for the events to know that.
+        canOpenSchedule: isVenueKnown && Boolean(dayToDayBusiness || activeEvent),
         retry,
-    }), [venueId, hours, dayToDayBusiness, activeEvent, tableEvent, cancelledEvent, isEventLive, servicePhase, hasOpenedSinceEvent, now, isResolved, error, retry]);
+    }), [venueId, hours, dayToDayBusiness, activeEvent, tableEvent, cancelledEvent, isEventLive, servicePhase, hasOpenedSinceEvent, now, isVenueKnown, isResolved, error, retry]);
 }
 
 export type ReservationMode = ReturnType<typeof useReservationMode>;

@@ -65,6 +65,7 @@ and what still misses its limit is listed.
 | 5. Dashboard, floor maps, editor, **done** | Draw the floor preview with a third of the elements; draw the canvas once and at the right size; no fixed wait before a page ([results](phase-5-results.md)) | Dashboard L under 1 s on a phone |
 | 6. Analytics and reports, **done** | Only event bookings, read month by month ([results](phase-6-results.md)). Totals kept in the database are [a proposal](phase-6-results.md#a-proposal-saved-totals) | A year of XL opens |
 | 7. Load test and readiness, **local part done** | [Results](phase-7-results.md). Still open: [10,000 people at work](cloud-load-test.md) in a separate project | Proof for 2,000 organizations |
+| 9. Pages on a phone, **done**, goal missed | Ask before the page is there, ask for less, read in one go ([results](phase-9-results.md)) | L under 0.5 s on a phone |
 
 ### Next, if wanted
 

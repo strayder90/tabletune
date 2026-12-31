@@ -38,7 +38,7 @@ StrictMode
 - **QueryProvider** is inside Redux so TanStack Query can access auth state (e.g., enable/disable queries based on `isAuthenticated`)
 - **ThemeProvider** is inside QueryProvider so the app has MUI theming; it wraps BrowserRouter so both public (login) and protected (dashboard) pages have theme access
 - **BrowserRouter** is inside ThemeProvider so both public and protected routes are under the same theme
-- **RoleSeedBootstrap** sits before PersistGate and renders null. The Firebase listener starts even earlier, in `src/session.ts`, before React: see [Authentication Flow](../stack/auth-flow.md#startup-flow).
+- **RoleSeedBootstrap** sits before PersistGate, renders null and starts its work once nothing has been loading for 2 seconds. The Firebase listener starts even earlier, in `src/session.ts`, before React: see [Authentication Flow](../stack/auth-flow.md#startup-flow).
 - **Date and time pickers** each mount their own `LocalizationProvider` with `AdapterDayjs` in
   `src/modules/app/components/Pickers.tsx`. Pages without pickers can start before the adapter loads.
 

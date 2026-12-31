@@ -8,7 +8,7 @@ import ReservationScheduleGuard from '@modules/authorization/components/Reservat
 const mocks = vi.hoisted(() => ({venue: vi.fn(), events: vi.fn(), retry: vi.fn(), can: vi.fn()}));
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => mocks.venue()}));
 vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({can: mocks.can})}));
-vi.mock('@/hooks/events.hooks', () => ({useEventsByVenue: () => mocks.events()}));
+vi.mock('@/hooks/events.hooks', () => ({useOperationalEvents: () => mocks.events()}));
 
 function TestRoutes({path = '/schedule'}: {path?: string}) {
     return <MemoryRouter initialEntries={[path]}><Routes>
@@ -72,6 +72,13 @@ describe('ReservationScheduleGuard', () => {
         mocks.venue.mockReturnValue({id: 'venue', organizationId: 'org', venuesResolved: true});
         render(<TestRoutes />);
         expect(screen.getByText('Reservations')).toBeInTheDocument();
+    });
+
+    test('opens the schedule of a venue with day-to-day business before its events are known', () => {
+        mocks.venue.mockReturnValue({id: 'venue', organizationId: 'org', venuesResolved: true, dayToDayBusiness: true});
+        mocks.events.mockReturnValue({data: undefined});
+        render(<TestRoutes />);
+        expect(screen.getByText('Schedule')).toBeInTheDocument();
     });
 
     test('waits for venue and event resolution before deciding', () => {

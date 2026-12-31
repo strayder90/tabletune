@@ -81,10 +81,11 @@ function RestaurantFloorPage() {
     const update = useUpdateServiceReservation();
     const free = useFreeTable();
     const {toggleDrawer} = useDrawer();
-    const {activeEvent, tableEvent, hours, now} = useReservationMode();
+    const {activeEvent, tableEvent, hours, now, isResolved} = useReservationMode();
     const eventFloor = useEventFloorMap(activeEvent?.floorMapSnapshotId);
     const eventFloorId = resolveEventFloor({snapshotId: activeEvent?.floorMapSnapshotId, snapshot: eventFloor.data}).floorMapId;
-    const {bookings: eventBookings, planned: eventPlan} = useEventHolds(tableEvent);
+    const eventHolds = useEventHolds(tableEvent);
+    const {bookings: eventBookings, planned: eventPlan} = eventHolds;
     const [error, setError] = useState('');
     const [errorRevision, setErrorRevision] = useState(0);
     const [selectedAssignTable, setSelectedAssignTable] = useState<{id: string; label: string} | null>(null);
@@ -167,8 +168,9 @@ function RestaurantFloorPage() {
         .sort((a, b) => getBookingArrival(a, hours, tableEvent) - getBookingArrival(b, hours, tableEvent));
     const {canCreate, canUpdate, canDelete, canAssign} = useReservationAccess();
     const canOpenSchedule = can('schedule', PermissionAction.READ);
-    const failed = venue.isError || floor.isError || tables.isError || bookings.isError;
-    const loading = venue.isLoading || floor.isLoading || (Boolean(floor.data) && tables.isLoading) || bookings.isLoading;
+    const failed = venue.isError || floor.isError || tables.isError || bookings.isError || eventHolds.isError;
+    // Without the events and their bookings, a table that guests of tonight's event have would look free.
+    const loading = !isResolved || eventHolds.isLoading || venue.isLoading || floor.isLoading || (Boolean(floor.data) && tables.isLoading) || bookings.isLoading;
     const selectedTable = tableId ? tables.data?.find((table) => table.id === tableId) : undefined;
     const editing = (reservationId ? knownBookings.find((item) => item.id === reservationId && item.tableId === tableId) : undefined)
         ?? (savedBooking?.openedAt === location.key ? savedBooking.reservation : undefined);
@@ -453,6 +455,8 @@ function RestaurantFloorPage() {
                         <Container maxWidth='lg' sx={{pt: 2}}>
                             {failed ? <AppBanner severity='error' action={<Button color='inherit' onClick={() => {
                                 void venue.refetch(); void floor.refetch(); void tables.refetch(); void bookings.refetch();
+
+                                if (eventHolds.isError) eventHolds.refetch();
                             }}>Retry</Button>}>Unable to load the restaurant floor.</AppBanner>
                                 : !validFloor ? <AppBanner severity='error'>This floor does not belong to the selected venue.</AppBanner>
                                     : <AppBanner severity='info' action={<BannerLinkButton to='/floor-maps' resource='floors'>Floors</BannerLinkButton>}>

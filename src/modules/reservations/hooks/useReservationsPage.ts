@@ -4,7 +4,7 @@ import {useMediaQuery, useTheme} from '@mui/material';
 
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
-import {useEventsByVenue} from '@/hooks/events.hooks';
+import {useEventsByVenue, useOperationalEvents} from '@/hooks/events.hooks';
 import {useOperationsTab} from '@/hooks/useOperationsTab';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {getEventPhase, sortByArrival} from '@/utils/operations';
@@ -55,26 +55,11 @@ export function useReservationsPage() {
     // not a loader.
     const isOrgPending = !orgId && !venuesResolved && !venuesError;
 
-    // Queries
-    const {
-        data: events,
-        isLoading: isLoadingEvents,
-        isError: isEventsError,
-        error: eventsError,
-        refetch: refetchEvents,
-    } = useEventsByVenue(venueId, orgId);
-
     const mode = useReservationMode();
     // Guests can wait for a later event long before its day, and this page is where they are listed.
     const operations = useOperationsTab(mode, {plansAhead: true});
     const {setTab: chooseTab} = operations;
     const {hasDayToDay, activeEvent, hours, now} = mode;
-
-    // Only events that are running or still to come can be chosen.
-    const activeEvents = useMemo(
-        () => events?.filter((event) => getEventPhase(event, hours, now) !== 'past') ?? null,
-        [events, hours, now]
-    );
 
     if (!orgId && venueId && !isVenueLoading && import.meta.env.DEV) {
         // eslint-disable-next-line no-console
@@ -96,6 +81,27 @@ export function useReservationsPage() {
     }, [searchParams, setSearchParams]);
 
     const requestedEventId = searchParams.get('eventId');
+    const isRestaurantLink = searchParams.get('mode') === 'restaurant';
+
+    // Queries
+    const currentEvents = useOperationalEvents(venueId, orgId);
+    // The restaurant's day needs no other events. The event half can also list a completed one, and a link can lead to it.
+    const needsAllEvents = mode.isResolved && !(hasDayToDay && (isRestaurantLink || (!requestedEventId && operations.tab === 'day')));
+    const allEvents = useEventsByVenue(needsAllEvents ? venueId : null, orgId);
+    const isLinkKnown = !requestedEventId || isRestaurantLink || allEvents.data !== undefined
+        || Boolean(currentEvents.data?.some(({id}) => id === requestedEventId));
+    // Nobody waits for the completed ones, except to find out whether the linked event exists.
+    const events = isLinkKnown ? allEvents.data ?? currentEvents.data : undefined;
+    const eventsError = currentEvents.error ?? allEvents.error;
+    const isEventsError = currentEvents.isError || allEvents.isError;
+    const isLoadingEvents = currentEvents.isLoading || (events === undefined && allEvents.isLoading);
+
+    // Only events that are running or still to come can be chosen.
+    const activeEvents = useMemo(
+        () => events?.filter((event) => getEventPhase(event, hours, now) !== 'past') ?? null,
+        [events, hours, now]
+    );
+
     const setSelectedEventId = useCallback((id: string | null) => {
         setSearchParams((previous) => {
             const next = new URLSearchParams(previous);
@@ -111,8 +117,7 @@ export function useReservationsPage() {
 
     // A link to one event, or to the restaurant list, wins over the tab the clock picks.
     const linkedEventId = requestedEventId && events?.some((event) => event.id === requestedEventId) ? requestedEventId : null;
-    const isRestaurantLink = searchParams.get('mode') === 'restaurant';
-    const isGeneralMode = hasDayToDay && events !== undefined && (isRestaurantLink || (!linkedEventId && operations.tab === 'day'));
+    const isGeneralMode = hasDayToDay && (isRestaurantLink || (events !== undefined && !linkedEventId && operations.tab === 'day'));
     const selectedEventId = isGeneralMode || events === undefined ? null : linkedEventId ?? activeEvent?.id ?? null;
 
     /** Picking a tab by hand drops whatever the link asked for. */
@@ -127,10 +132,10 @@ export function useReservationsPage() {
     // Auto-select invariant is preserved: this only clears a stale id, it
     // never force-selects anything.
     useEffect(() => {
-        if (requestedEventId && events && !events.some((e) => e.id === requestedEventId)) {
+        if (requestedEventId && allEvents.data && !allEvents.data.some((e) => e.id === requestedEventId)) {
             setSelectedEventId(null);
         }
-    }, [requestedEventId, events, setSelectedEventId]);
+    }, [requestedEventId, allEvents.data, setSelectedEventId]);
 
     // Whether the "Select event" dropdown should be shown at all
     const hasActiveEvent = Boolean(activeEvent);
@@ -342,7 +347,10 @@ export function useReservationsPage() {
             return;
         }
 
-        refetchEvents();
+        void currentEvents.refetch();
+
+        if (needsAllEvents) void allEvents.refetch();
+
         refetchReservations();
     };
 
