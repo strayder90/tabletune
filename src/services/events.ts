@@ -16,7 +16,7 @@ import {watchFormattedDocument, watchFormattedDocuments} from '@/services/liveRe
 import type {Watch} from '@/services/liveReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {getDoc} from '@/services/timedReads';
-import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
+import type {Event, EventStatus, CreateEventInput, UpdateEventInput} from '@/types/firestore';
 
 export {createEventWithSnapshot} from '@/services/eventFloorMaps';
 
@@ -32,6 +32,14 @@ function venueEventsQuery(venueId: string, organizationId: string): Query {
         where('organizationId', '==', organizationId),
         where('venueId', '==', venueId)
     );
+}
+
+/** Every status with a say in what a venue does now or next. A draft is not announced yet, and a completed event is over. */
+const OPERATIONAL_STATUSES: EventStatus[] = ['confirmed', 'cancelled'];
+
+/** Only equality filters, so it runs on the indexes that exist. */
+function operationalEventsQuery(venueId: string, organizationId: string): Query {
+    return query(venueEventsQuery(venueId, organizationId), where('status', 'in', OPERATIONAL_STATUSES));
 }
 
 /**
@@ -64,6 +72,16 @@ export async function getEventsByVenue(venueId: string, organizationId: string):
 /** Follows what `getEventsByVenue` reads. */
 export function watchEventsByVenue(venueId: string, organizationId: string): Watch<Event[]> {
     return watchFormattedDocuments<Event>(() => venueEventsQuery(venueId, organizationId), `Failed to follow events for venue ${venueId}`);
+}
+
+/** The events that decide what the venue does now, see `useReservationMode`. A venue keeps years of others. */
+export async function getOperationalEvents(venueId: string, organizationId: string): Promise<Event[]> {
+    return readFormattedDocuments<Event>(() => operationalEventsQuery(venueId, organizationId), `Failed to get current events for venue ${venueId}`);
+}
+
+/** Follows what `getOperationalEvents` reads. */
+export function watchOperationalEvents(venueId: string, organizationId: string): Watch<Event[]> {
+    return watchFormattedDocuments<Event>(() => operationalEventsQuery(venueId, organizationId), `Failed to follow current events for venue ${venueId}`);
 }
 
 /**

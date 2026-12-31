@@ -66,9 +66,11 @@ interface ReservationDetailModalProps {
     floorMapId?: string;
     /** What the guests came for, when that is not the business of the page: `Day to day` or the name of an event. */
     bookedFor?: string;
+    /** The names of the team are still on their way. */
+    isCreatorLoading?: boolean;
 }
 
-function ReservationDetails({reservation, bookedFor}: {reservation: ReservationDisplayData; bookedFor?: string}) {
+function ReservationDetails({reservation, bookedFor, isCreatorLoading}: Pick<ReservationDetailModalProps, 'bookedFor' | 'isCreatorLoading'> & {reservation: ReservationDisplayData}) {
     const {tag, partySize, notes} = reservation;
     const {data: guest, isLoading} = useGuest(reservation.guestId);
     const contact = (value: string | null | undefined) => isLoading ? 'Loading…' : value || '—';
@@ -99,7 +101,7 @@ function ReservationDetails({reservation, bookedFor}: {reservation: ReservationD
                 <DetailRow label='Status' Icon={CheckCircleOutlined}>
                     <ReservationStatusPill status={reservation.status} bookingType={reservation.bookingType} />
                 </DetailRow>
-                <DetailRow label='Creator' Icon={PersonAddAltOutlined}>{reservation.creatorName}</DetailRow>
+                <DetailRow label='Creator' Icon={PersonAddAltOutlined}>{isCreatorLoading ? 'Loading…' : reservation.creatorName}</DetailRow>
                 <DetailRow label='Created at' Icon={EventAvailableOutlined}>{formatDateTime(reservation.createdAt)}</DetailRow>
             </DetailSection>
 
@@ -131,6 +133,7 @@ function ReservationDetailModal({
     canUpdateReservation = false,
     floorMapId,
     bookedFor,
+    isCreatorLoading,
 }: ReservationDetailModalProps): React.JSX.Element {
 
     const navigate = useNavigate();
@@ -249,7 +252,7 @@ function ReservationDetailModal({
             actions={actions}
         >
             {errorMessage && <ErrorBanner message={errorMessage} onClose={onErrorClose} resetKey={errorRevision} />}
-            <ReservationDetails reservation={reservation} bookedFor={bookedFor} />
+            <ReservationDetails reservation={reservation} bookedFor={bookedFor} isCreatorLoading={isCreatorLoading} />
         </DetailsDialog>
     );
 }

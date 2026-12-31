@@ -38,3 +38,5 @@ The numbers are in `performance/metrics.ts` and explained in `docs/performance/b
 9. New collections, fields, search services and Cloud Functions need the user's approval first.
 10. **Build an `Intl` formatter once and keep it.** Building one takes far longer than using it. One per calculation was 925 of them for each opening of
    the booking form, a third of its time on a phone. For venue times use `utils/venue-time.ts`, which keeps one for each time zone.
+11. **No background work by the clock.** Something that can wait starts when nothing is loading (`useIsFetching()`), like `RoleSeedBootstrap`. A new question in the middle
+   of a large answer makes Firestore give that answer up on a slow connection.

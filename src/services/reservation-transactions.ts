@@ -185,9 +185,33 @@ async function writeOnce(request: WriteRequest, revisions: Map<string, number>):
         const locks = new Map<string, TableLock>();
         const bookingsByTable = new Map<string, ScheduleReservation[]>();
         let venue: Venue | null = null;
+        // None of these needs the answer of another one, so they are asked for together. Below they are looked at in order, and
+        // the first problem is the one that is reported: a later one must not turn up as an unhandled error meanwhile.
+        const ask = (path: string, id: string) => {
+            const answer = transaction.get(doc(db, path, id));
 
-        if (tableIds.length) {
-            const venueSnapshot = await transaction.get(doc(db, 'venues', scope.venueId));
+            answer.catch(() => undefined);
+
+            return answer;
+        };
+        const venueRead = tableIds.length ? ask('venues', scope.venueId) : null;
+        const tableReads = tableIds.map((tableId) => ({tableId, tableRead: ask('tables', tableId), lockRead: ask('reservationTableLocks', tableId)}));
+        // An event booking keeps its table for as long as its event runs, so the event itself decides.
+        const events = new Map<string, Event | null>();
+        const loadEvents = async (bookings: readonly {eventId?: string | null}[]) => {
+            const missing = [...new Set(bookings.map(({eventId}) => eventId))].filter((id): id is string => Boolean(id) && !events.has(id!));
+
+            await Promise.all(missing.map(async (id) => {
+                const eventSnapshot = await ask('events', id);
+                events.set(id, eventSnapshot.exists() ? formatDocumentDates({id, ...eventSnapshot.data()}) as Event : null);
+            }));
+        };
+        const ownEvents = loadEvents([before, after].filter((booking) => booking?.tableId).map((booking) => ({eventId: booking?.eventId})));
+
+        ownEvents.catch(() => undefined);
+
+        if (venueRead) {
+            const venueSnapshot = await venueRead;
 
             if (!venueSnapshot.exists() || venueSnapshot.data().organizationId !== scope.organizationId) {
                 throw new FirestoreServiceError('reservation/invalid-scope', 'Venue does not belong to this organization');
@@ -195,16 +219,6 @@ async function writeOnce(request: WriteRequest, revisions: Map<string, number>):
             venue = {id: venueSnapshot.id, ...venueSnapshot.data()} as Venue;
         }
 
-        // An event booking keeps its table for as long as its event runs, so the event itself decides.
-        const events = new Map<string, Event | null>();
-        const loadEvents = async (bookings: readonly {eventId?: string | null}[]) => {
-            const missing = [...new Set(bookings.map(({eventId}) => eventId))].filter((id): id is string => Boolean(id) && !events.has(id!));
-
-            await Promise.all(missing.map(async (id) => {
-                const eventSnapshot = await transaction.get(doc(db, 'events', id));
-                events.set(id, eventSnapshot.exists() ? formatDocumentDates({id, ...eventSnapshot.data()}) as Event : null);
-            }));
-        };
         const eventOf = (booking: ScheduleReservation) => booking.bookingType === 'service' ? null : events.get(booking.eventId);
         const intervalOf = (booking: ScheduleReservation) => bookingInterval(booking, venue!, eventOf(booking));
         /**
@@ -218,10 +232,10 @@ async function writeOnce(request: WriteRequest, revisions: Map<string, number>):
             return (kind === 'event' || Boolean(serviceDate)) && lastEnd !== null && lastEnd < now - LONG_OVER_MS;
         };
 
-        await loadEvents([before, after].filter((booking) => booking?.tableId).map((booking) => ({eventId: booking?.eventId})));
+        await ownEvents;
 
-        for (const tableId of tableIds) {
-            const table = await transaction.get(doc(db, 'tables', tableId));
+        for (const {tableId, tableRead, lockRead} of tableReads) {
+            const table = await tableRead;
 
             if (!table.exists() || table.data().venueId !== scope.venueId) {
                 throw new FirestoreServiceError('reservation/invalid-table', 'Table does not belong to this venue');
@@ -230,7 +244,7 @@ async function writeOnce(request: WriteRequest, revisions: Map<string, number>):
             if (after?.bookingType === 'service' && after.tableId === tableId && after.guestsCount > table.data().capacity) {
                 throw new FirestoreServiceError('reservation/capacity', 'Guest count exceeds table capacity');
             }
-            const lockSnapshot = await transaction.get(doc(db, 'reservationTableLocks', tableId));
+            const lockSnapshot = await lockRead;
 
             if (lockSnapshot.exists()) {
                 const lock = lockSnapshot.data() as TableLock;

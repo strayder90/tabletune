@@ -1,6 +1,6 @@
 import type {Page} from '@playwright/test';
 
-import {expect, fillInGuest, openTheTable, signIn, test} from './restaurant';
+import {expect, fillInGuest, openTheTable, signIn, signInMember, test} from './restaurant';
 
 const counts = async (page: Page, expected: {reserved: string; available: string}) => {
     await expect(page.getByTestId('table-count-reserved')).toContainText(expected.reserved);
@@ -49,6 +49,21 @@ test('the filters of an event floor find a guest, and the map can be used again 
     await expect(filters).toBeHidden();
     await openTheTable(page);
     await expect(page.getByRole('dialog')).toContainText('Eve Guest');
+});
+
+test('a hostess who opens the restaurant floor during an event never finds a table of its guests free', async ({page, restaurant}) => {
+    const eventId = await restaurant.addEvent({name: 'Jazz night', startsIn: -1});
+
+    await restaurant.book('Eve Guest', {eventId, startsIn: -1});
+    await signInMember(page, await restaurant.addMember({kind: 'hostess'}));
+
+    // The floor, the event and its bookings arrive one after the other, and the first tap comes as soon as there is a floor.
+    for (let visit = 0; visit < 3; visit += 1) {
+        await page.goto('/operations/reservations/floor');
+        await openTheTable(page);
+        await expect(page.getByRole('dialog')).toContainText('Eve Guest');
+        await expect(page.getByRole('dialog', {name: 'New Reservation'})).toBeHidden();
+    }
 });
 
 test('guests of the restaurant and of an event cannot be given the same table at the same time', async ({page, restaurant}) => {

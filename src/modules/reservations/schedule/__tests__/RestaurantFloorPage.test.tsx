@@ -27,7 +27,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => ({id: 'venue', organizationId: 'org'}),
 }));
-vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: () => ({activeEvent: mocks.event, tableEvent: mocks.event, hours: {timeZone: 'UTC'}, now: Date.now()})}));
+vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: () => ({isResolved: true, activeEvent: mocks.event, tableEvent: mocks.event, hours: {timeZone: 'UTC'}, now: Date.now()})}));
 vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
     ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useEventHolds: () => mocks.eventHolds,
 }));

@@ -229,6 +229,8 @@ test.describe('actions', () => {
             await watch.wait([{drawnTable: downstairs[0]}]);
             await page.keyboard.press('Escape');
             await expect(dialog).toHaveCount(0);
+            // On a computer the filters fade out over the floor and take a click that comes too early.
+            await expect(page.locator('.MuiPopover-root')).toHaveCount(0);
             await watch.act('open a table', 'modal', () => press(downstairs[0]!), [{css: DIALOG, text: 'Table T1[^]*Smith'}]);
 
             await pause();

@@ -1,6 +1,7 @@
 import {useMemo} from 'react';
 
 import {useActiveVenue} from '@/hooks/useActiveVenue';
+import {useEvent} from '@/hooks/events.hooks';
 import {useNow} from '@/hooks/useNow';
 import {useReservationsByEvent, useScheduleReservations} from '@/hooks/reservations.hooks';
 import {isTableTaken, keepsTable} from '@/services/reservation-availability';
@@ -66,6 +67,10 @@ interface EventHolds {
     bookings: Reservation[];
     /** Every table booked for the event, from a day before it starts. */
     planned: Reservation[];
+    /** Until these bookings are known, a table of the event would look free. */
+    isLoading: boolean;
+    isError: boolean;
+    refetch: () => void;
 }
 
 /** Bookings of an event (see `selectTableEvent`) on tables that the day-to-day business uses too. */
@@ -74,11 +79,19 @@ export function useEventHolds(event: Event | null | undefined): EventHolds {
     const now = useNow();
     const window = useMemo(() => event ? getEventWindow(event, venue) : null, [event, venue]);
     const enabled = Boolean(window && now > window.start - DAY_MS && now < getEventTableEnd(event!, venue)!);
-    const {data} = useReservationsByEvent(enabled ? event?.id : null, event?.organizationId);
-
-    return useMemo(() => {
+    const eventId = enabled ? event?.id : null;
+    const {data, isError: areBookingsRefused, refetch: refetchBookings} = useReservationsByEvent(eventId, event?.organizationId);
+    // For people who don't see drafts, the bookings wait for this read. Without it they never come, and nothing else would say so.
+    const {isError: isEventRefused, refetch: refetchEvent} = useEvent(eventId);
+    const isError = enabled && data === undefined && (areBookingsRefused || isEventRefused);
+    const holds = useMemo(() => {
         const planned = enabled ? (data ?? []).filter((item) => keepsTable(item, venue, now, event)) : NO_BOOKINGS;
 
         return {bookings: window && now > window.start - DEFAULT_STAY_MS ? planned : NO_BOOKINGS, planned};
     }, [enabled, data, event, window, venue, now]);
+
+    return {
+        ...holds, isError, isLoading: enabled && data === undefined && !isError,
+        refetch: () => { void (isEventRefused ? refetchEvent() : refetchBookings()); },
+    };
 }

@@ -174,7 +174,7 @@ staff assignment.
 **Implications for existing code (status as of the dashboard real-data wiring):**
 
 - **(RESOLVED)** The 6 dummy events in `DB/events/upcomingEvents.ts` — events now come from Firestore via
-  `useActiveVenue` → `useEventsByVenue(venueId, organizationId)`
+  `useActiveVenue` → `useOperationalEvents(venueId, organizationId)`
 - **(RESOLVED)** The dashboard event utility functions (`dashboardEvents.ts`) — the mock data/aggregation functions were
   removed; only greeting/date/weekday formatters remain. Real aggregation lives in
   `src/modules/dashboard/utils/dashboardOverview.ts` (`computeDashboardMetrics`, `buildActivityFeed`,

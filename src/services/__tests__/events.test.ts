@@ -3,6 +3,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {
     getEvent,
     getEventsByVenue,
+    getOperationalEvents,
     getEventsByOrganization,
     createEvent,
     updateEvent,
@@ -117,6 +118,15 @@ describe('events service', () => {
 
             await expect(getEvent(eventId)).rejects.toThrow(FirestoreServiceError);
         });
+    });
+
+    test('getOperationalEvents leaves drafts and completed events on the server, within the organization', async () => {
+        firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [{id: 'e1', data: () => ({name: 'Party', status: 'confirmed'})}]});
+
+        await expect(getOperationalEvents(venueId, orgId)).resolves.toMatchObject([{id: 'e1', name: 'Party'}]);
+        expect(firestoreModuleMocks.whereMock.mock.calls).toEqual(expect.arrayContaining([
+            ['venueId', '==', venueId], ['organizationId', '==', orgId], ['status', 'in', ['confirmed', 'cancelled']],
+        ]));
     });
 
     describe('getEventsByVenue', () => {

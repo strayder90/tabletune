@@ -54,9 +54,11 @@ change by anybody at once. `read` is the `get*` service function and `watch` the
 - A listener stays for 60 seconds after its last viewer leaves.
 - After a refusal the plain `read` is used, and listening starts again after 30 seconds.
 - `closeLiveQueries` stops all listeners when the signed-in user changes (`startSession`).
+- `openLiveQuery(client, source)` opens the same listener before the page is there. `startSession` uses it with the sources in
+  `src/hooks/liveSources.ts`, which the hooks use too: the page finds the listener and opens none of its own.
 
 **Live:** `useTablesByVenue`, `useTablesByFloorMap`, `useFloorMap`, `useFloorMapsByVenue`, `useActiveFloorMap`,
-`useEvent`, `useEventsByVenue`, `useReservation`, `useReservationsByEvent`, `useReservationsByEvents`,
+`useEvent`, `useEventsByVenue`, `useOperationalEvents`, `useReservation`, `useReservationsByEvent`, `useReservationsByEvents`,
 `useServiceReservations`, `useScheduleReservations`.
 **Not live:** guest profiles (their names are on the bookings, so a new name still shows at once), users, roles, venues, activity logs, analytics
 (`useReservationsByVenue`) and the immutable `eventFloorMaps`.

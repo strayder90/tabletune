@@ -6,7 +6,7 @@ description: Measuring and improving the speed of Table Tune. Use when something
 # Performance
 
 The limits and what may be claimed are in `.ai/rules/performance-rules.md`. How the numbers come about is in
-`docs/performance/methodology.md`, what is slow now in `docs/performance/phase-7-results.md`, with the earlier phases beside it, and what to do about it, in order, in
+`docs/performance/methodology.md`, what is slow now in `docs/performance/phase-9-results.md`, with the earlier phases beside it, and what to do about it, in order, in
 `docs/performance/optimization-roadmap.md`.
 
 ## Improve something

@@ -1,37 +1,79 @@
-import {describe, expect, test, vi, beforeEach} from 'vitest';
-import {render} from '@testing-library/react';
+import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
+import {act, render} from '@testing-library/react';
+import {afterEach, beforeEach, expect, test, vi} from 'vitest';
 
 import RoleSeedBootstrap from '@/modules/permissions/components/RoleSeedBootstrap';
 
-const mockUseRoleSeed = vi.hoisted(() => vi.fn());
+const mocks = vi.hoisted(() => ({seed: vi.fn(), user: null as {uid: string} | null}));
 
-vi.mock('@/modules/permissions/hooks/useRoleSeed', () => ({
-    useRoleSeed: () => mockUseRoleSeed(),
-}));
+vi.mock('@/modules/permissions/hooks/useRoleSeed', () => ({useRoleSeed: mocks.seed}));
+vi.mock('@redux/hooks', () => ({useAppSelector: () => mocks.user}));
 
-describe('RoleSeedBootstrap', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-        mockUseRoleSeed.mockReturnValue(undefined);
-    });
+let client: QueryClient;
+const pass = (milliseconds: number) => act(() => vi.advanceTimersByTimeAsync(milliseconds));
+const app = () => <QueryClientProvider client={client}><RoleSeedBootstrap /></QueryClientProvider>;
 
-    test('renders nothing (null component)', () => {
-        const {container} = render(<RoleSeedBootstrap />);
+/** A page that waits for its bookings. Answers with how they arrive. */
+function loadBookings(): () => void {
+    let arrive!: (bookings: string[]) => void;
 
-        expect(mockUseRoleSeed).toHaveBeenCalledTimes(1);
-        expect(container).toBeEmptyDOMElement();
-    });
+    void client.prefetchQuery({queryKey: ['bookings'], queryFn: () => new Promise<string[]>((resolve) => { arrive = resolve; })});
 
-    test('calls useRoleSeed exactly once per mount', () => {
-        const {unmount} = render(<RoleSeedBootstrap />);
+    return () => arrive([]);
+}
 
-        expect(mockUseRoleSeed).toHaveBeenCalledTimes(1);
+beforeEach(() => {
+    vi.useFakeTimers();
+    mocks.seed.mockReset();
+    mocks.user = {uid: 'ada'};
+    client = new QueryClient();
+});
 
-        unmount();
-        render(<RoleSeedBootstrap />);
+afterEach(() => {
+    client.clear();
+    vi.useRealTimers();
+});
 
-        // A fresh mount triggers the seed hook again — the hook's own one-shot
-        // guard keeps re-mounts from double-seeding.
-        expect(mockUseRoleSeed).toHaveBeenCalledTimes(2);
-    });
+test('adds the default roles by itself, once the page has everything', async () => {
+    const arrive = loadBookings();
+
+    render(app());
+    // A slow connection: the bookings alone take half a minute. Anything asked meanwhile would make Firestore start over.
+    await pass(30_000);
+    expect(mocks.seed).not.toHaveBeenCalled();
+
+    arrive();
+    await pass(1999);
+    expect(mocks.seed).not.toHaveBeenCalled();
+    await pass(1);
+    expect(mocks.seed).toHaveBeenCalled();
+});
+
+test('waits again when the next page starts loading in between', async () => {
+    render(app());
+    await pass(1500);
+    const arrive = loadBookings();
+
+    await pass(5000);
+    expect(mocks.seed).not.toHaveBeenCalled();
+    arrive();
+    await pass(2000);
+    expect(mocks.seed).toHaveBeenCalled();
+});
+
+test('does nothing for somebody who signed out, and starts over for the next person', async () => {
+    const {rerender} = render(app());
+
+    await pass(1000);
+    mocks.user = null;
+    rerender(app());
+    await pass(5000);
+    expect(mocks.seed).not.toHaveBeenCalled();
+
+    mocks.user = {uid: 'bob'};
+    rerender(app());
+    await pass(1999);
+    expect(mocks.seed).not.toHaveBeenCalled();
+    await pass(1);
+    expect(mocks.seed).toHaveBeenCalled();
 });

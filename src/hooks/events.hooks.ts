@@ -5,6 +5,7 @@ import * as eventService from '@/services/events';
 import {FirestoreServiceError} from '@/services/errors';
 import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore';
 import {useLiveQuery} from '@/hooks/liveQuery';
+import {operationalEventsSource} from '@/hooks/liveSources';
 import {eventKeys, eventFloorMapKeys, reservationKeys} from '@/hooks/queryKeys';
 import {useEventVisibility} from '@/hooks/useEventVisibility';
 import {filterVisibleEvents, hideDraftEvent} from '@/utils/eventVisibility';
@@ -58,6 +59,19 @@ export function useEventsByVenue(
             options?.includeDraftEvents ? 'events-upcoming' : 'default'
         ),
     });
+}
+
+/**
+ * The confirmed and cancelled events of a venue: everything that decides what it does now and next.
+ * Live: a change by anybody shows at once.
+ *
+ * Not the whole list: drafts and completed events are missing. Pages that show or look up events take `useEventsByVenue`.
+ */
+export function useOperationalEvents(
+    venueId: string | undefined | null,
+    organizationId: string | undefined | null
+): UseQueryResult<Event[], FirestoreServiceError> {
+    return useLiveQuery<Event[]>({...operationalEventsSource(venueId!, organizationId!), enabled: !!venueId && !!organizationId});
 }
 
 /**

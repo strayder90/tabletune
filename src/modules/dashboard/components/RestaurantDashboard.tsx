@@ -36,7 +36,7 @@ function RestaurantDashboard({isUndecided = false}: RestaurantDashboardProps) {
     const tables = useTablesByFloorMap(id, floor.data?.id);
     const {hasCapability, can} = usePermissionGate();
     const {tableEvent, now} = useReservationMode();
-    const {bookings: eventBookings} = useEventHolds(tableEvent);
+    const {bookings: eventBookings, isLoading: areEventBookingsLoading, isError: areEventBookingsMissing} = useEventHolds(tableEvent);
 
     const {timeZone} = resolveVenueTimeZone(venue.data?.timeZone);
     const date = getCurrentWorkDate(venue.data, now);
@@ -67,11 +67,11 @@ function RestaurantDashboard({isUndecided = false}: RestaurantDashboardProps) {
 
     if (isUndecided) return <LoadingSpinner />;
 
-    if (venue.isError || floor.isError || tables.isError || reservations.isError) {
+    if (venue.isError || floor.isError || tables.isError || reservations.isError || areEventBookingsMissing) {
         return <AppBanner severity='error'>Unable to load restaurant dashboard data.</AppBanner>;
     }
 
-    if (venue.isLoading || floor.isLoading || (floor.data && tables.isLoading) || reservations.isLoading) {
+    if (venue.isLoading || floor.isLoading || (floor.data && tables.isLoading) || reservations.isLoading || areEventBookingsLoading) {
         return <LoadingSpinner />;
     }
 

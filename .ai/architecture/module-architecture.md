@@ -110,7 +110,7 @@ directly). The dashboard's `EventFloorPreview` reuses the same helpers for its r
 - Components: `DashboardHeader`, `DashboardStatCard`, `EventFloorPreview`, `LiveOperationsFeedHeader`, `LiveStatusCard`, `RecentActivityCard`, `ActivityRow`, `MobileBottomNav`, `NavigationDrawer`
 - Layout: `DashboardLayout`
 - Utils: `dashboardOverview` (active-event selection, metrics, live-status rows, activity feed, relative time), `dashboardEvents` (greeting/date/weekday formatters only)
-- Data flow: `useDashboardOverview` composes the global query hooks — `useActiveVenue` → `useEventsByVenue` → `selectActiveEvent` → dual-path floor-map resolution (`useEventFloorMap` legacy snapshot → `originalFloorMapId` → `useFloorMap`, with direct `useFloorMap(floorMapSnapshotId)` fallback) → `useReservationsByEvent` → `useTablesByFloorMap` → `useTableStatusMap`. See `.ai/context/dashboard-data-contract.md` for the full live-feed contract (polling, grids, LIVE STATUS rows, activity feed).
+- Data flow: `useDashboardOverview` composes the global query hooks — `useActiveVenue` → `useOperationalEvents` → `selectActiveEvent` → dual-path floor-map resolution (`useEventFloorMap` legacy snapshot → `originalFloorMapId` → `useFloorMap`, with direct `useFloorMap(floorMapSnapshotId)` fallback) → `useReservationsByEvent` → `useTablesByFloorMap` → `useTableStatusMap`. See `.ai/context/dashboard-data-contract.md` for the full live-feed contract (polling, grids, LIVE STATUS rows, activity feed).
 - Tests: present
 - Note: no `services/` or `forms/` — data fetched via global hooks/services
 

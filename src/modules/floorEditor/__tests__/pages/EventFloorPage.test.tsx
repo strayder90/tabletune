@@ -681,6 +681,15 @@ describe('EventFloorPage', () => {
         expect(mockNavigate).toHaveBeenCalledWith(`${PLAIN_PATHNAME}/tables/table-001/add`);
     });
 
+    test('asks for the names of the team only while a table is open', () => {
+        mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001'});
+        mockFloorMapReady();
+        mockUseUsersByOrganization.mockClear();
+        render(renderTree());
+        expect(mockUseUsersByOrganization).toHaveBeenCalled();
+        expect(mockUseUsersByOrganization.mock.calls.every(([organizationId]) => !organizationId)).toBe(true);
+    });
+
     test('reserved table click navigates to /details', async () => {
         mockUseParams.mockReturnValue({eventId: 'test-event-123', floorId: 'active-map-001'});
         mockUseTableStatusMap.mockReturnValue({'table-001': 'reserved'});

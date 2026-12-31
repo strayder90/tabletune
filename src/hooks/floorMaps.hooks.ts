@@ -7,6 +7,7 @@ import {FirestoreServiceError} from '@/services/errors';
 import type {FloorMap, CreateFloorMapInput, UpdateFloorMapInput} from '@/types/firestore';
 
 import {useLiveQuery} from './liveQuery';
+import {activeFloorMapSource} from './liveSources';
 import {floorMapKeys, tableKeys} from './queryKeys';
 
 export {FirestoreServiceError} from '@/services/errors';
@@ -87,12 +88,7 @@ export function useActiveFloorMap(
     venueId: string | undefined | null,
     organizationId: string | undefined | null
 ): UseQueryResult<FloorMap | null, FirestoreServiceError> {
-    return useLiveQuery<FloorMap | null>({
-        queryKey: floorMapKeys.active(venueId!, organizationId!),
-        read: () => floorMapService.getActiveFloorMap(venueId!, organizationId!),
-        watch: floorMapService.watchActiveFloorMap(venueId!, organizationId!),
-        enabled: !!venueId && !!organizationId,
-    });
+    return useLiveQuery<FloorMap | null>({...activeFloorMapSource(venueId!, organizationId!), enabled: !!venueId && !!organizationId});
 }
 
 /**

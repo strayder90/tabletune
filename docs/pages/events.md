@@ -383,6 +383,7 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 |--------------------------------|----------|---------------------------|--------------------|-------------------------------------------|
 | `useEvent`                     | Query    | `eventId`                 | `Event \| null`    | —                                         |
 | `useEventsByVenue`             | Query    | `venueId, organizationId, options?` | `Event[]`   | —                                         |
+| `useOperationalEvents`         | Query    | `venueId, organizationId` | `Event[]`          | —                                         |
 | `useEventsByOrganization`      | Query    | `orgId`                   | `Event[]`          | —                                         |
 | `useCreateEvent`               | Mutation | `CreateEventInput`        | `string`           | `eventKeys.all`                           |
 | `useCreateEventWithSnapshot`   | Mutation | `{eventData, floorMapId}` | `string`           | `eventKeys.all` + `eventFloorMapKeys.all` |

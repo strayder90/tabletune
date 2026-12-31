@@ -107,11 +107,11 @@ function EventFloorPage(): React.JSX.Element {
     const tableStatusOverride = useTableStatusMap(reservations, dayToDayHolds);
 
     // ── Reservation detail modal (reserved tables) ──
-    // Guests/users queries are intentionally excluded from the page isLoading
-    // gate — the canvas renders immediately and display degrades to
-    // "Unknown"/"—" while these load.
+    // The guests are intentionally excluded from the page isLoading gate — the
+    // canvas renders immediately and display degrades to "Unknown" while they
+    // load. Only the details of a table name somebody of the team.
     const {data: guests = []} = useBookingGuests(organizationId, reservations, dayToDayHolds);
-    const {data: users = []} = useUsersByOrganization(organizationId);
+    const {data: users = [], isLoading: isTeamLoading} = useUsersByOrganization(tableId ? organizationId : null);
     const checkInMutation = useUpdateReservation();
     const freeMutation = useFreeTable();
 
@@ -500,6 +500,7 @@ function EventFloorPage(): React.JSX.Element {
                     errorMessage={checkInMutation.error?.message}
                     onErrorClose={checkInMutation.reset}
                     hideFloorPlanAction
+                    isCreatorLoading={isTeamLoading}
                     onEdit={canUpdateReservation ? () => openTableForm('edit') : undefined}
                     onCheckIn={canUpdateReservation && selectedTableStatus !== 'occupied'
                         ? handleCheckIn

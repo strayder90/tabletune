@@ -72,7 +72,7 @@ target is itself gated, so a redirect would loop. A denied route renders an inli
 
 `/operations/reservations/floor/:floorId` and its table action routes use the same guards and open the
 selected venue's operational floor. The floor route without an ID remains available for the active floor.
-The reservation schedule and restaurant floor routes use `ReservationScheduleGuard`. It waits for the selected venue and active event, then allows the schedule when an event is active or Day to day operations is enabled. Restaurant floor links redirect to the schedule while an event is active. The reservation list resolves its mode from the same venue setting and event context.
+The reservation schedule and restaurant floor routes use `ReservationScheduleGuard`. It waits for the selected venue and lets a venue with Day to day operations through at once. Any other venue also waits for its events and needs an active one. Restaurant floor links redirect to the schedule while an event is active. The reservation list resolves its mode from the same venue setting and event context.
 
 Event and reservation direct routes additionally use centralized visibility guards. `EventVisibilityGuard` redirects every
 role away from a `draft` event once the event was read (a failed read shows Retry instead), while `ReservationVisibilityGuard` resolves the linked event before admitting a reservation
