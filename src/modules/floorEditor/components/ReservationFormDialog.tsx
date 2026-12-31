@@ -19,6 +19,7 @@ import GradientAvatar from '@modules/app/components/GradientAvatar';
 import LaterFields from '@modules/app/components/LaterFields';
 import {zodResolver} from '@utils/zodResolver';
 import {useFindOrCreateGuest, useGuest, useUpdateGuest} from '@/hooks/guests.hooks';
+import {useHasAppeared} from '@/hooks/useHasAppeared';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useVenue} from '@/hooks/venues.hooks';
 import {useCreateReservationWithTableAssignment, useUpdateReservation, useDeleteReservation, useMoveReservationToWaitingList, useUpdateServiceReservation} from '@/hooks/reservations.hooks';
@@ -162,8 +163,8 @@ function ReservationForm({
     const {data: guestProfile} = useGuest(effectiveReservation?.guestId);
     const updateGuest = useUpdateGuest();
 
-    // Pages keep this dialog around while it is closed.
-    const {data: users, isLoading: isTeamLoading} = useUsersByOrganization(open ? organizationId : null);
+    // Pages keep this dialog around while it is closed. The lower part names the team, and asking at once would hold up the opening.
+    const {data: users, isLoading: isTeamLoading} = useUsersByOrganization(useHasAppeared(open) ? organizationId : null);
     const {data: venue} = useVenue(venueId);
     const {data: owner} = useUser(venue?.ownerId);
     const venueUsers = useMemo(() => {

@@ -6,6 +6,7 @@ import {useVenue} from '@/hooks/venues.hooks';
 import {useActiveFloorMap} from '@/hooks/floorMaps.hooks';
 import {useTablesByVenue} from '@/hooks/tables.hooks';
 import {useGuestProfiles} from '@/hooks/guests.hooks';
+import {useHasAppeared} from '@/hooks/useHasAppeared';
 import {useUser, useUsersByOrganization} from '@/hooks/users.hooks';
 import {useAppSelector} from '@redux/hooks';
 import {selectAuthInitialized, selectUser} from '@redux/authentication/authenticationSelectors';
@@ -41,7 +42,8 @@ function RestaurantBookingDialog({reservation, tableId, floorId, serviceDate, on
     const floor = useActiveFloorMap(active.id, active.organizationId);
     const tables = useTablesByVenue(active.id);
     const guests = useGuestProfiles(active.organizationId, reservation && [reservation]);
-    const users = useUsersByOrganization(active.organizationId);
+    // Only the lower part names the team. Asked for at once, its answer would draw the form again while it opens.
+    const users = useUsersByOrganization(useHasAppeared() ? active.organizationId : null);
     const owner = useUser(active.ownerId);
     const user = useAppSelector(selectUser);
     const authInitialized = useAppSelector(selectAuthInitialized);

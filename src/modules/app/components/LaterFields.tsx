@@ -1,6 +1,7 @@
-import {useDeferredValue} from 'react';
 import type {ReactNode} from 'react';
 import {Box, Stack} from '@mui/material';
+
+import {useHasAppeared} from '@/hooks/useHasAppeared';
 
 /** One row of fields and the space under it: icon and label (26px), input (44px) and gap (12px). */
 const ROW_HEIGHT = 82;
@@ -18,7 +19,7 @@ interface LaterFieldsProps {
  * Date and time fields are by far the slowest to build, and on a phone the dialog would only open once all of them are done.
  */
 function LaterFields({rows, children}: LaterFieldsProps) {
-    const hasAppeared = useDeferredValue(true, false);
+    const hasAppeared = useHasAppeared();
 
     return hasAppeared ? <Stack spacing={1.5}>{children}</Stack> : <Box sx={{height: rows * ROW_HEIGHT + NOTES_HEIGHT, flexShrink: 0}} />;
 }

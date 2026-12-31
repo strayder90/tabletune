@@ -66,7 +66,7 @@ and what still misses its limit is listed.
 | 6. Analytics and reports, **done** | Only event bookings, read month by month ([results](phase-6-results.md)). Totals kept in the database are [a proposal](phase-6-results.md#a-proposal-saved-totals) | A year of XL opens |
 | 7. Load test and readiness, **local part done** | [Results](phase-7-results.md). Still open: [10,000 people at work](cloud-load-test.md) in a separate project | Proof for 2,000 organizations |
 | 9. Pages on a phone, **done**, goal missed | Ask before the page is there, ask for less, read in one go ([results](phase-9-results.md)) | L under 0.5 s on a phone |
-| 9.1 Hardening, **code done**, last measurements open | Pages that stay as fast when a venue has years of events, no free table while something is unknown, fewer people read ([results](phase-9.1-results.md)) | Nothing slower than Phase 9 |
+| 9.1 Hardening, **done** | Pages that stay as fast when a venue has years of events, no free table while something is unknown, fewer people read ([results](phase-9.1-results.md)) | Nothing slower than Phase 9 |
 
 ### Next, if wanted
 

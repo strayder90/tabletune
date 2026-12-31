@@ -14,6 +14,7 @@ at the same time. The first brief said 5,000 customers and more; the owner of th
 | 7. Load test and readiness for production | Local part done on 30 December 2026. 10,000 people at once: **NOT YET VERIFIED**, the [test in the cloud](cloud-load-test.md) waits for the owner. [Results](phase-7-results.md) |
 | 8. Less work for each page of a phone | Done on 30 December 2026, see below |
 | 9. Pages on a phone | Done on 31 December 2026; the goal of 0.5 s for a large restaurant is **missed**, its main pages take 0.8 to 1.0 s. [Results](phase-9-results.md) |
+| 9.1 Hardening | Done on 31 December 2026; ordinary pages are as fast as before, old events and slow first visits no longer cost what they did, see the [report](phase-9.1-report.md) |
 
 ## Phase 8 mobile L check
 
@@ -128,6 +129,10 @@ The rows of one phase were measured together, so a page can owe its new time to 
 | 31 Dec 2026 | A booking reads its venue, table and lock together | same | `20261230T230600Z` | Phone L: create 486 → 429 ms, assign 512 → 463. Not proven either |
 | 31 Dec 2026 | The check of the default roles waits until nothing is loading | short runs, see [Phase 9](phase-9-results.md#a-page-that-never-loaded-on-a-slow-connection) | same | Slow connection: pages that never loaded 4 of 24 → 0 of 24 |
 | 31 Dec 2026 | The test waits until the filters have faded out before it opens a table. The app did not change | `20261230T233732Z` | `20261230T235942Z` | Computer L: no answer → 42 ms |
+| 31 Dec 2026 | Only events of the last three days and later, instead of all that nobody closed | short runs, see [Phase 9.1](phase-9.1-results.md#old-events-no-longer-slow-anything-down) | same | Phone L with 1,000 old events: dashboard 2,118 → 685 ms |
+| 31 Dec 2026 | The code of other pages waits until nothing is loading | `20261231T075444Z` | `20261231T213524Z` | Phone, first visit, slow 4G: L 8.2 → 6.6 s, XL 16.3 → 12.7 |
+| 31 Dec 2026 | Reservations reads only the people who took a booking | short runs | same | Documents read once, L: 54 → 4 to 11. The time did not change |
+| 31 Dec 2026 | The booking form asks for the team once it is on the screen. The row above had made it slower | short runs | same | Phone L, right after a page load: 277 → 236 ms, before Phase 9.1 234 |
 
 ## Why browser tests failed now and then
 
