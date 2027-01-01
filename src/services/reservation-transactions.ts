@@ -1,4 +1,5 @@
 import {collection, doc, query, runTransaction, serverTimestamp, Timestamp, where} from 'firebase/firestore';
+import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {getDoc, getDocs} from '@/services/timedReads';
@@ -8,7 +9,7 @@ import {
     ACTIVE_RESERVATION_STATUSES, bookingInterval, holdsSameTime, isTableTaken, keepsTable, requestedInterval, withoutUnclaimedTable,
     type TableBookingInterval,
 } from '@/services/reservation-availability';
-import {FirestoreServiceError, mapToFirestoreServiceError, isPermissionDeniedError} from '@/services/errors';
+import {FirestoreServiceError, isConnectionError, isPermissionDeniedError, mapToFirestoreServiceError} from '@/services/errors';
 import {getEventWindow, isGuestPresent} from '@/utils/operations';
 
 type Changes = UpdateReservationInput | UpdateServiceReservationInput;
@@ -23,6 +24,8 @@ interface TableLock {
 
 /** Nobody keeps a table longer than until the next opening, so days later a booking no longer matters to anyone. */
 const LONG_OVER_MS = 3 * 24 * 3_600_000;
+
+const toReservation = (id: string, data: object) => formatDocumentDates({...data, id}) as ScheduleReservation;
 
 function storedFields(data: CreateData | Changes): Record<string, unknown> {
     const result: Record<string, unknown> = {...data};
@@ -75,6 +78,25 @@ export interface AssignScheduledScope {
     eventId?: string;
 }
 
+/** A booking before and after a save. `null` where there is none: before it was made, and after it was deleted. */
+export interface SavedReservation {
+    id: string;
+    before: ScheduleReservation | null;
+    after: ScheduleReservation | null;
+}
+
+const observers = new Set<(saved: SavedReservation) => void>();
+
+/**
+ * Tells about every booking that the database has accepted from this device, before the save itself returns. Hears only of saves
+ * that start from now on: one of somebody who has just signed out is not for the next person. Returns how to stop.
+ */
+export function observeSavedReservations(observer: (saved: SavedReservation) => void): () => void {
+    observers.add(observer);
+
+    return () => { observers.delete(observer); };
+}
+
 type WriteRequest = {create: CreateData} | {id: string; changes: Changes; assignScheduled?: AssignScheduledScope;
     assignExisting?: {organizationId: string; venueId: string; originalTableId: string | null}} | {id: string; free: true} | {id: string; remove: true};
 
@@ -93,6 +115,25 @@ async function hasChangedSince(revisions: ReadonlyMap<string, number>): Promise<
 }
 
 /**
+ * A line that breaks right after the database took a new booking looks like a failure, and trying again would book twice.
+ * Firestore's own second try can also end in a refusal then, because it changes a booking that somebody may only create.
+ * So the database is asked once whether it has the booking. Without an answer the save counts as failed.
+ */
+async function findCreated(ref: DocumentReference, error: unknown): Promise<SavedReservation | null> {
+    const failure = mapToFirestoreServiceError(error, '');
+
+    if (!isConnectionError(failure) && !isPermissionDeniedError(failure)) return null;
+
+    try {
+        const snapshot = await getDoc(ref);
+
+        return snapshot.exists() ? {id: ref.id, before: null, after: toReservation(ref.id, snapshot.data())} : null;
+    } catch {
+        return null;
+    }
+}
+
+/**
  * All table assignments share a lock document. Transactions serialize concurrent
  * changes to the same table, including changes made by the event workflow.
  *
@@ -101,30 +142,44 @@ async function hasChangedSince(revisions: ReadonlyMap<string, number>): Promise<
  * one, or that the table is still free at this time.
  */
 export async function writeReservationAtomically(request: WriteRequest): Promise<string> {
+    const ref = 'create' in request ? doc(collection(db, 'reservations')) : doc(db, 'reservations', request.id);
+    const listening = [...observers];
+
     for (let attempt = 1; ; attempt += 1) {
         const revisions = new Map<string, number>();
 
+        let saved: SavedReservation;
+
         try {
-            return await writeOnce(request, revisions);
+            saved = await writeOnce(ref, request, revisions);
         } catch (error: unknown) {
             const isRefused = isPermissionDeniedError(error) || isPermissionDeniedError(mapToFirestoreServiceError(error, ''));
 
-            if (!isRefused || attempt === MAX_ATTEMPTS || !await hasChangedSince(revisions)) throw error;
+            if (isRefused && attempt < MAX_ATTEMPTS && await hasChangedSince(revisions)) continue;
+            const created = 'create' in request ? await findCreated(ref, error) : null;
+
+            if (!created) throw error;
+            saved = created;
         }
+
+        for (const observer of listening) {
+            try {
+                observer(saved);
+            } catch { /* The booking is made. Reported as failed, it would be made a second time. */ }
+        }
+
+        return saved.id;
     }
 }
 
 /** `revisions` takes down which version of each table this attempt counted on. */
-async function writeOnce(request: WriteRequest, revisions: Map<string, number>): Promise<string> {
-    const ref = 'create' in request ? doc(collection(db, 'reservations')) : doc(db, 'reservations', request.id);
-
+async function writeOnce(ref: DocumentReference, request: WriteRequest, revisions: Map<string, number>): Promise<SavedReservation> {
     return runTransaction(db, async (transaction) => {
         const snapshot = 'create' in request ? null : await transaction.get(ref);
 
         if (snapshot && !snapshot.exists()) throw new FirestoreServiceError('reservation/not-found', 'Reservation not found');
         const now = Date.now();
-        const stored = snapshot?.exists()
-            ? formatDocumentDates({id: ref.id, ...snapshot.data()}) as ScheduleReservation : null;
+        const stored = snapshot?.exists() ? toReservation(ref.id, snapshot.data()) : null;
         // Guests who did not come have lost their table, although nobody wrote that down yet.
         const before = stored && withoutUnclaimedTable(stored, now);
 
@@ -258,7 +313,7 @@ async function writeOnce(request: WriteRequest, revisions: Map<string, number>):
                 const open = Object.keys(lock.entries).filter((id) => !isLongOver(lock.entries[id]!));
                 const snapshots = await Promise.all(open.map((id) => transaction.get(doc(db, 'reservations', id))));
                 const bookings = snapshots.filter((item) => item.exists())
-                    .map((item) => formatDocumentDates({id: item.id, ...item.data()}) as ScheduleReservation)
+                    .map((item) => toReservation(item.id, item.data()))
                     .filter((booking) => booking.tableId === tableId);
 
                 await loadEvents(bookings);
@@ -271,7 +326,7 @@ async function writeOnce(request: WriteRequest, revisions: Map<string, number>):
                     where('organizationId', '==', scope.organizationId), where('venueId', '==', scope.venueId), where('tableId', '==', tableId)));
                 const entries: Record<string, TableBookingInterval> = {};
                 const bookings: ScheduleReservation[] = [];
-                const records = existing.docs.map((item) => formatDocumentDates({id: item.id, ...item.data()}) as ScheduleReservation);
+                const records = existing.docs.map((item) => toReservation(item.id, item.data()));
 
                 await loadEvents(records);
 
@@ -320,18 +375,25 @@ async function writeOnce(request: WriteRequest, revisions: Map<string, number>):
             transaction.set(doc(db, 'reservationTableLocks', tableId), {...lock, revision: lock.revision + 1, lastReservationId: ref.id});
         }
 
+        if ('remove' in operation) {
+            transaction.delete(ref);
+
+            return {id: ref.id, before: stored, after: null};
+        }
+
+        const fields = storedFields('create' in operation ? operation.create : operation.changes);
+        // The server gives the new version its time and does not tell it. Until somebody reads the booking, this is about when it was.
+        const about = new Date(now).toISOString();
+
         if ('create' in operation) {
-            const fields = storedFields(operation.create);
             fields.status ??= 'pending';
 
             if ('serviceDate' in operation.create) fields.bookingType = 'service';
             transaction.set(ref, {...fields, createdAt: serverTimestamp(), updatedAt: serverTimestamp()});
-        } else if ('remove' in operation) {
-            transaction.delete(ref);
         } else {
-            transaction.update(ref, {...storedFields(operation.changes), updatedAt: serverTimestamp()});
+            transaction.update(ref, {...fields, updatedAt: serverTimestamp()});
         }
 
-        return ref.id;
+        return {id: ref.id, before: stored, after: toReservation(ref.id, {createdAt: about, ...stored, ...fields, updatedAt: about})};
     });
 }

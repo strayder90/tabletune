@@ -2,6 +2,9 @@ import {useEffect, useEffectEvent} from 'react';
 import {hashKey, useQuery, useQueryClient} from '@tanstack/react-query';
 import type {QueryClient, QueryKey, UseQueryOptions, UseQueryResult} from '@tanstack/react-query';
 
+import {endSession, getSession, readSinceSaves, withSaves} from '@/hooks/liveSaves';
+import type {Listener} from '@/hooks/liveSaves';
+import type {BookingScope} from '@/hooks/savedBookings';
 import type {FirestoreServiceError} from '@/services/errors';
 import type {Watch} from '@/services/liveReads';
 
@@ -18,41 +21,31 @@ export interface LiveSource<T> {
     read: () => Promise<T>;
     watch: Watch<T>;
     enabled: boolean;
+    /** Named by everything that shows bookings, so that one saved on this device is there before the listener reports it. */
+    bookings?: BookingScope;
 }
 
-interface Listener {
-    viewers: number;
-    /** What the database reported last. Missing until the first answer, and after a refusal. */
-    latest?: {value: unknown};
-    /** Settles with the first report. Holds nothing once listening is refused, so that nobody waits for it. */
-    first: Promise<{value: unknown} | undefined>;
-    closing?: ReturnType<typeof setTimeout>;
-    stop: () => void;
-}
-
-const listenersOf = new WeakMap<QueryClient, Map<string, Listener>>();
-
-function getListeners(client: QueryClient): Map<string, Listener> {
-    const listeners = listenersOf.get(client) ?? new Map<string, Listener>();
-
-    listenersOf.set(client, listeners);
-
-    return listeners;
-}
-
-function listen<T>(client: QueryClient, {queryKey, watch}: LiveSource<T>): Listener {
+function listen<T>(client: QueryClient, {queryKey, watch, bookings}: LiveSource<T>): Listener {
+    const session = getSession(client);
     let settleFirst!: (latest?: {value: unknown}) => void;
-    const listener: Listener = {viewers: 0, stop: () => undefined, first: new Promise((resolve) => { settleFirst = resolve; })};
+    const listener: Listener = {
+        queryKey, bookings, viewers: 0, stop: () => undefined, first: new Promise((resolve) => { settleFirst = resolve; }),
+        // Two listeners can ask the same question. A new one then starts with what the other was told, which can be from before a save.
+        saves: new Map(bookings && [...session.listeners.values()].flatMap(({saves}) => [...saves])), heard: [],
+    };
     let retry: ReturnType<typeof setTimeout>;
 
     function start() {
-        const stop = watch((value) => {
-            listener.latest = {value};
+        const stop = watch((reported) => {
+            if (session.running) listener.heard.push(reported);
+
+            listener.latest = {reported, value: withSaves(listener, reported, listener.latest?.reported)};
             settleFirst(listener.latest);
-            client.setQueryData(queryKey, value);
+            client.setQueryData(queryKey, listener.latest.value);
         }, () => {
             // The plain read now decides what the page shows: it knows a way around a missing index, or reports the error.
             listener.latest = undefined;
+            listener.saves.clear();
             settleFirst();
             listener.first = Promise.resolve(undefined);
             void client.invalidateQueries({queryKey, exact: true}, {cancelRefetch: false});
@@ -72,7 +65,7 @@ function listen<T>(client: QueryClient, {queryKey, watch}: LiveSource<T>): Liste
 
 /** Shares one listener between everybody who shows the same data. Returns how to leave it. */
 function join<T>(client: QueryClient, source: LiveSource<T>): () => void {
-    const listeners = getListeners(client);
+    const {listeners} = getSession(client);
     const hash = hashKey(source.queryKey);
     const listener = listeners.get(hash) ?? listen(client, source);
 
@@ -99,30 +92,29 @@ function join<T>(client: QueryClient, source: LiveSource<T>): () => void {
  */
 export async function openLiveQuery<T>(client: QueryClient, source: Omit<LiveSource<T>, 'enabled'>): Promise<T | undefined> {
     join(client, {...source, enabled: true})();
-    const first = await getListeners(client).get(hashKey(source.queryKey))?.first;
+    const first = await getSession(client).listeners.get(hashKey(source.queryKey))?.first;
 
     return (first as {value: T} | undefined)?.value;
 }
 
 /** Stops listening at once, for when somebody else signs in on this device. */
 export function closeLiveQueries(client: QueryClient): void {
-    const listeners = getListeners(client);
-
-    for (const {stop, closing} of listeners.values()) {
+    for (const {stop, closing} of getSession(client).listeners.values()) {
         clearTimeout(closing);
         stop();
     }
 
-    listeners.clear();
+    endSession(client);
 }
 
 /**
  * Takes the answer of the listener, so that a list is not worked through twice. The plain read is for a listener that is
  * refused or says nothing, and whichever of the two answers first then counts. A slow read never replaces something newer.
  */
-function latestOrRead<T>(client: QueryClient, {queryKey, read}: LiveSource<T>): () => Promise<T> {
+function latestOrRead<T>(client: QueryClient, {queryKey, read: readOnce, bookings}: LiveSource<T>): () => Promise<T> {
     return async () => {
-        const listener = getListeners(client).get(hashKey(queryKey));
+        const read = () => readSinceSaves(client, readOnce, bookings);
+        const listener = getSession(client).listeners.get(hashKey(queryKey));
         const known = () => listener?.latest as {value: T} | undefined;
 
         if (listener && !known()) await settleWithin(listener.first, LISTENER_SILENT_MS);
@@ -158,7 +150,9 @@ export function useLiveSources<T>(sources: readonly LiveSource<T>[]) {
         return () => { for (const leave of leaves) leave(); };
     }, [client, enabledKeys]);
 
-    return sources.map((source) => ({queryKey: source.queryKey, queryFn: latestOrRead(client, source), enabled: source.enabled}));
+    return sources.map((source) => ({
+        queryKey: source.queryKey, queryFn: latestOrRead(client, source), enabled: source.enabled, meta: {bookings: source.bookings},
+    }));
 }
 
 type LiveQueryOptions<T> = LiveSource<T> & Pick<UseQueryOptions<T, FirestoreServiceError>, 'select' | 'placeholderData' | 'meta'>;
@@ -167,5 +161,5 @@ type LiveQueryOptions<T> = LiveSource<T> & Pick<UseQueryOptions<T, FirestoreServ
 export function useLiveQuery<T>({select, placeholderData, meta, ...source}: LiveQueryOptions<T>): UseQueryResult<T, FirestoreServiceError> {
     const [options] = useLiveSources([source]);
 
-    return useQuery<T, FirestoreServiceError>({...options, select, placeholderData, meta});
+    return useQuery<T, FirestoreServiceError>({...options, select, placeholderData, meta: {...meta, ...options.meta}});
 }

@@ -1,15 +1,29 @@
 /// <reference types="node" />
 import {readFile} from 'node:fs/promises';
-import {afterAll, beforeAll, beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi} from 'vitest';
 import {initializeTestEnvironment, assertFails, type RulesTestEnvironment} from '@firebase/rules-unit-testing';
 import {deleteDoc, doc, getDoc, serverTimestamp, setDoc, Timestamp, updateDoc, type Firestore} from 'firebase/firestore';
 
-import {writeReservationAtomically} from '@/services/reservation-transactions';
-import {getServiceReservations, getScheduleReservations, renameGuestOnBookings} from '@/services/reservations';
+import {observeSavedReservations, writeReservationAtomically} from '@/services/reservation-transactions';
+import type {SavedReservation} from '@/services/reservation-transactions';
+import {getReservation, getServiceReservations, getScheduleReservations, renameGuestOnBookings} from '@/services/reservations';
 import type {CreateServiceReservationInput} from '@/types/firestore';
 
-const holder = vi.hoisted(() => ({db: undefined as Firestore | undefined}));
+const holder = vi.hoisted(() => ({db: undefined as Firestore | undefined, losesAnswer: false}));
 vi.mock('@/firebase/firebase', () => ({get db() { return holder.db; }}));
+vi.mock('firebase/firestore', async (importOriginal) => {
+    const original = await importOriginal<typeof import('firebase/firestore')>();
+
+    return {
+        ...original,
+        // Firestore sends a transaction again by itself when the answer to the first one did not arrive.
+        runTransaction: async (...request: Parameters<typeof original.runTransaction>) => {
+            if (holder.losesAnswer) await original.runTransaction(...request);
+
+            return original.runTransaction(...request);
+        },
+    };
+});
 
 const input: CreateServiceReservationInput = {
     organizationId: 'org', venueId: 'venue', guestId: 'guest', guestName: {firstName: 'John', lastName: 'Doe'}, tableId: 'table', status: 'confirmed',
@@ -64,6 +78,81 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
         await writeReservationAtomically({id, changes: {tableId: 'table', status: 'confirmed'},
             assignExisting: {organizationId: 'org', venueId: 'venue', originalTableId: null}});
         expect((await getDoc(doc(holder.db!, 'reservations', id))).data()).toMatchObject({status: 'confirmed', tableId: 'table'});
+    });
+
+    describe('what the pages are told of a save', () => {
+        let told: SavedReservation[];
+        let stop: () => void;
+
+        beforeEach(async () => {
+            await env.withSecurityRulesDisabled((context) => setDoc(doc(context.firestore(), 'events', 'event'), {
+                organizationId: 'org', venueId: 'venue', status: 'confirmed', startDate: '2026-06-10T19:00:00', endDate: '2026-06-10T23:00:00'}));
+            told = [];
+            stop = observeSavedReservations((saved) => { told.push(saved); });
+        });
+        afterEach(() => stop());
+
+        /** Everything but the times of the server, which only a read can tell. */
+        const withoutTimes = (booking: object | null) => booking && {...booking, createdAt: null, updatedAt: null};
+
+        test('is what the database holds after each step, and names the version that was replaced', async () => {
+            const steps: ((id: string) => Promise<string>)[] = [
+                (id) => writeReservationAtomically({id, changes: {tableId: 'other', status: 'confirmed', startsAt: '2026-06-10T12:15:00Z', endsAt: null}}),
+                (id) => writeReservationAtomically({id, changes: {status: 'checked_in', guestsCount: 3, notes: 'Window'}}),
+                (id) => writeReservationAtomically({id, free: true}),
+            ];
+            const eventBooking = {organizationId: 'org', venueId: 'venue', eventId: 'event', tableId: 'table', guestId: 'eve', guestsCount: 2, status: 'confirmed' as const,
+                date: '2026-06-10', time: '19:00', createdBy: 'owner'};
+
+            for (const create of [input, eventBooking]) {
+                const id = await writeReservationAtomically({create: create as typeof input});
+
+                expect(told.at(-1)).toMatchObject({id, before: null});
+
+                // An event booking has no times of its own.
+                for (const step of [() => Promise.resolve(id), ...steps.slice(create === input ? 0 : 2)]) {
+                    const before = await getReservation(id);
+                    const {length} = told;
+
+                    await step(id);
+                    const stored = await getReservation(id);
+                    const saved = told.at(-1)!;
+
+                    expect(withoutTimes(saved.after)).toEqual(withoutTimes(stored));
+
+                    if (told.length === length) continue;
+                    expect(saved.before).toEqual(before);
+                    // This is how a page tells a report of this save from an older one.
+                    expect(stored!.updatedAt > saved.before!.updatedAt).toBe(true);
+                }
+                await writeReservationAtomically({id, remove: true});
+                expect(told.at(-1)).toMatchObject({id, after: null});
+            }
+        });
+
+        test('includes what became of late guests who are changed after they lost their table', async () => {
+            const id = await writeReservationAtomically({create: input});
+
+            vi.setSystemTime(Date.parse('2026-06-10T13:30:00Z'));
+            await writeReservationAtomically({id, changes: {notes: 'Called'}});
+            expect(told.at(-1)!.after).toMatchObject({tableId: null, status: 'waiting', notes: 'Called'});
+            expect(withoutTimes(told.at(-1)!.after)).toEqual(withoutTimes(await getReservation(id)));
+        });
+
+        test('is nothing when the save is refused, and then nothing of it is stored either', async () => {
+            await writeReservationAtomically({create: input});
+            const stranger = env.authenticatedContext('stranger').firestore() as unknown as Firestore;
+            const owner = holder.db;
+
+            await expect(writeReservationAtomically({create: {...input, guestId: 'late'}})).rejects.toMatchObject({code: 'reservation/table-conflict'});
+            await expect(writeReservationAtomically({create: {...input, tableId: 'other', guestsCount: 9}})).rejects.toMatchObject({code: 'reservation/capacity'});
+            holder.db = stranger;
+            await expect(writeReservationAtomically({create: {...input, tableId: 'other'}})).rejects.toThrow();
+            holder.db = owner;
+            expect(told).toHaveLength(1);
+            expect(await getServiceReservations('org', 'venue', input.serviceDate, input.serviceDate)).toHaveLength(1);
+            expect((await getDoc(doc(holder.db!, 'reservationTableLocks', 'other'))).exists()).toBe(false);
+        });
     });
 
     test('gives a table only once when two people book overlapping times in the same moment', async () => {
@@ -192,6 +281,26 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('reservation transactions 
         });
         await expect(writeReservationAtomically({id, changes: {...changes, tableId: 'other'}})).resolves.toBe(id);
         expect((await getDoc(doc(holder.db!, 'reservations', id))).data()?.tableId).toBe('other');
+    });
+
+    test.each(['table', null])('makes one booking when the answer is lost, for somebody who may create but not change it (table: %s)', async (tableId) => {
+        await env.withSecurityRulesDisabled(async (context) => {
+            const db = context.firestore();
+
+            await setDoc(doc(db, 'users', 'taker'), {role: 'staff', roleId: 'taker-role', organizationId: 'org'});
+            await setDoc(doc(db, 'roles', 'taker-role'), {organizationId: 'org', permissions: {reservations: 3}});
+        });
+        holder.db = env.authenticatedContext('taker').firestore() as unknown as Firestore;
+        holder.losesAnswer = true;
+
+        try {
+            const id = await writeReservationAtomically({create: {...input, tableId, status: tableId ? 'confirmed' : 'waiting'}});
+            const stored = await getServiceReservations('org', 'venue', input.serviceDate, input.serviceDate);
+
+            expect(stored.map((booking) => booking.id)).toEqual([id]);
+        } finally {
+            holder.losesAnswer = false;
+        }
     });
 
     test('denies unlocked changes and edits from another organization or read-only role', async () => {

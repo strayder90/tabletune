@@ -492,7 +492,10 @@ describe('RestaurantFloorPage', () => {
         mocks.bookings = [{id: 'booking', bookingType: 'service', organizationId: 'org', venueId: 'venue', tableId: null,
             guestId: 'guest', serviceDate: '2026-01-15', status: 'waiting', guestsCount: 2,
             startsAt: '2026-01-15T12:00:00Z', endsAt: '2026-01-15T13:00:00Z'}];
-        mocks.update.mockRejectedValueOnce(new Error('Table already reserved')).mockResolvedValueOnce(undefined);
+        mocks.update.mockRejectedValueOnce(new Error('Table already reserved')).mockImplementationOnce(async () => {
+            // The bookings of the page know of the saved change before the save returns: see instantTables.test.tsx.
+            mocks.bookings = mocks.bookings.map((booking) => ({...booking, tableId: 'table', status: 'confirmed'}));
+        });
         renderFloor({pathname: '/operations/reservations/floor/floor', search: '?date=2026-01-15', state: {
             restaurantExistingAssignment: {floorId: 'floor', venueId: 'venue', organizationId: 'org',
                 reservationId: 'booking', originalTableId: null, date: '2026-01-15'},

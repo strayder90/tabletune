@@ -22,6 +22,8 @@ import type {
 import {mapWatch} from '@/services/liveReads';
 import {useLiveQuery, useLiveSources} from '@/hooks/liveQuery';
 import type {LiveSource} from '@/hooks/liveQuery';
+import {showingSaved} from '@/hooks/showingSaved';
+import type {BookingScope} from '@/hooks/savedBookings';
 import {reservationKeys} from '@/hooks/queryKeys';
 import {useNow} from '@/hooks/useNow';
 import {useEventsByVenue, useEventsByOrganization, useEvent, useKnownEvents} from '@/hooks/events.hooks';
@@ -45,6 +47,24 @@ function invalidateReservationQueries(client: QueryClient, reservationId: string
     void client.invalidateQueries({queryKey: reservationKeys.all});
 }
 
+const dayOf = (booking: ScheduleReservation) => booking.bookingType === 'service' ? booking.serviceDate : booking.date;
+
+/** The bookings that `getScheduleReservations` finds, restaurant first, or only those of the restaurant. */
+function onVenueDays(organizationId: string, venueId: string, from: string, through: string, kind?: 'service'): BookingScope {
+    return {
+        holds: (booking) => booking.organizationId === organizationId && booking.venueId === venueId &&
+            (!kind || booking.bookingType === kind) && dayOf(booking) >= from && dayOf(booking) <= through,
+        position: (booking) => `${booking.bookingType === 'service' ? 0 : 1} ${dayOf(booking)} ${booking.id}`,
+    };
+}
+
+function ofEvent(eventId: string, organizationId: string): BookingScope {
+    return {
+        holds: (booking) => booking.bookingType !== 'service' && booking.eventId === eventId && booking.organizationId === organizationId,
+        position: ({id}) => id,
+    };
+}
+
 /**
  * Restaurant bookings of the given days. Live: a change by anybody shows at once. `keepPrevious` leaves the previous days
  * in `data`, marked by `isPlaceholderData`, while other days are loading.
@@ -59,6 +79,7 @@ export function useServiceReservations(
         queryKey: reservationKeys.service(organizationId!, venueId!, fromServiceDate, throughServiceDate),
         read: () => reservationService.getServiceReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate),
         watch: reservationService.watchServiceReservations(organizationId!, venueId!, fromServiceDate, throughServiceDate),
+        bookings: onVenueDays(organizationId!, venueId!, fromServiceDate, throughServiceDate, 'service'),
         enabled: !!organizationId && !!venueId && !!fromServiceDate && !!throughServiceDate,
         placeholderData: options?.keepPrevious ? keepPreviousData : undefined,
         // A new function would be run again on every render of the page.
@@ -77,26 +98,32 @@ type ScheduleContext = {kind: 'service'} | {kind: 'event'; eventId: string};
 /** Where the schedule gets its bookings from: one event, the restaurant alone, or both together. */
 function scheduleSource(
     organizationId: string, venueId: string, from: string, through: string, context?: ScheduleContext
-): Pick<LiveSource<ScheduleReservation[]>, 'read' | 'watch'> {
+): Pick<LiveSource<ScheduleReservation[]>, 'read' | 'watch' | 'bookings'> {
     if (context?.kind === 'event') {
-        const onTheseDays = (bookings: Reservation[]): ScheduleReservation[] => bookings.filter((item) => item.venueId === venueId &&
-            item.date.slice(0, 10) >= from && item.date.slice(0, 10) <= through);
+        const isOnTheseDays = (item: Reservation) => item.venueId === venueId && item.date.slice(0, 10) >= from && item.date.slice(0, 10) <= through;
+        const onTheseDays = (bookings: Reservation[]): ScheduleReservation[] => bookings.filter(isOnTheseDays);
+        const {holds, position} = ofEvent(context.eventId, organizationId);
 
         return {
+            bookings: {position, holds: (booking) => holds(booking) && isOnTheseDays(booking as Reservation)},
             read: async () => onTheseDays(await reservationService.getReservationsByEvent(context.eventId, organizationId)),
             watch: mapWatch(reservationService.watchReservationsByEvent(context.eventId, organizationId), onTheseDays),
         };
     }
 
+    const bookings = onVenueDays(organizationId, venueId, from, through, context?.kind);
+
     if (context?.kind === 'service') {
         return {
+            bookings,
             read: () => reservationService.getServiceReservations(organizationId, venueId, from, through),
             watch: mapWatch(reservationService.watchServiceReservations(organizationId, venueId, from, through),
-                (bookings): ScheduleReservation[] => bookings),
+                (found): ScheduleReservation[] => found),
         };
     }
 
     return {
+        bookings,
         read: () => reservationService.getScheduleReservations(organizationId, venueId, from, through),
         watch: reservationService.watchScheduleReservations(organizationId, venueId, from, through),
     };
@@ -150,7 +177,7 @@ export function useCreateServiceReservation(): UseMutationResult<string, Firesto
 
     return useMutation({
         meta: {speedName: 'Save a new booking'},
-        mutationFn: reservationService.createServiceReservation,
+        mutationFn: (data) => showingSaved(client, () => reservationService.createServiceReservation(data)),
         onSuccess: () => { void client.invalidateQueries({queryKey: reservationKeys.all}); },
     });
 }
@@ -163,7 +190,8 @@ export function useUpdateServiceReservation(): UseMutationResult<
 
     return useMutation({
         meta: {speedName: 'Save a changed booking'},
-        mutationFn: ({reservationId, data, assignScheduled, assignExisting}) => reservationService.updateServiceReservation(reservationId, data, assignScheduled, assignExisting),
+        mutationFn: ({reservationId, data, assignScheduled, assignExisting}) => showingSaved(client,
+            () => reservationService.updateServiceReservation(reservationId, data, assignScheduled, assignExisting)),
         onSuccess: (_data, {reservationId}) => invalidateReservationQueries(client, reservationId),
     });
 }
@@ -187,6 +215,7 @@ export function useReservation(
         queryKey: reservationKeys.detail(reservationId!),
         read: () => reservationService.getReservation(reservationId!),
         watch: reservationService.watchReservation(reservationId!),
+        bookings: {holds: ({id}) => id === reservationId, position: ({id}) => id},
         enabled: !!reservationId,
         select: (reservation) => reservation && withoutUnclaimedTable<ScheduleReservation>(reservation, now) as Reservation,
     });
@@ -222,6 +251,7 @@ export function useReservationsByEvent(
         queryKey: reservationKeys.byEvent(eventId!, organizationId!),
         read: () => reservationService.getReservationsByEvent(eventId!, organizationId!),
         watch: reservationService.watchReservationsByEvent(eventId!, organizationId!),
+        bookings: ofEvent(eventId!, organizationId!),
         enabled: !!eventId && !!organizationId && (!hidesDrafts || eventQuery.isSuccess),
         select: (reservations) => (
             hidesDrafts && !eventQuery.data
@@ -278,6 +308,7 @@ export function useReservationsByEvents(eventIds: readonly string[], organizatio
         queryKey: reservationKeys.byEvent(eventId, organizationId!),
         read: () => reservationService.getReservationsByEvent(eventId, organizationId!),
         watch: reservationService.watchReservationsByEvent(eventId, organizationId!),
+        bookings: ofEvent(eventId, organizationId!),
         enabled: !!organizationId,
     })));
 
@@ -368,7 +399,7 @@ export function useCreateReservation(): UseMutationResult<
     return useMutation<string, FirestoreServiceError, CreateReservationInput>({
         meta: {speedName: 'Save a new booking'},
         mutationFn: (data: CreateReservationInput) =>
-            reservationService.createReservation(data),
+            showingSaved(queryClient, () => reservationService.createReservation(data)),
         onSuccess: () => {
             queryClient.invalidateQueries({queryKey: reservationKeys.all});
         },
@@ -395,7 +426,7 @@ export function useCreateReservationWithTableAssignment(): UseMutationResult<
     >({
         meta: {speedName: 'Save a new booking'},
         mutationFn: (data: CreateReservationInput) =>
-            reservationService.createReservationWithTableAssignment(data),
+            showingSaved(queryClient, () => reservationService.createReservationWithTableAssignment(data)),
         onSuccess: (_newReservationId, data) => {
             queryClient.invalidateQueries({queryKey: reservationKeys.all});
             queryClient.invalidateQueries({
@@ -423,9 +454,9 @@ export function useUpdateReservation(): UseMutationResult<
         UpdateReservationVariables
     >({
         meta: {speedName: 'Save a changed booking'},
-        mutationFn: ({reservationId, data, assignScheduled}) => assignScheduled
+        mutationFn: ({reservationId, data, assignScheduled}) => showingSaved(queryClient, () => assignScheduled
             ? reservationService.updateReservation(reservationId, data, assignScheduled)
-            : reservationService.updateReservation(reservationId, data),
+            : reservationService.updateReservation(reservationId, data)),
         onSuccess: (_data, variables) => {
             invalidateReservationQueries(queryClient, variables.reservationId);
         },
@@ -450,7 +481,7 @@ export function useMoveReservationToWaitingList(): UseMutationResult<
     return useMutation<void, FirestoreServiceError, {reservationId: string; extraUpdates?: ExtraReservationUpdates}>({
         meta: {speedName: 'Free a table'},
         mutationFn: ({reservationId, extraUpdates}) =>
-            reservationService.moveReservationToWaitingList(reservationId, extraUpdates),
+            showingSaved(queryClient, () => reservationService.moveReservationToWaitingList(reservationId, extraUpdates)),
         onSuccess: (_data, {reservationId}) => {
             invalidateReservationQueries(queryClient, reservationId);
         },
@@ -463,7 +494,7 @@ export function useFreeTable(): UseMutationResult<void, FirestoreServiceError, s
 
     return useMutation({
         meta: {speedName: 'Free a table'},
-        mutationFn: reservationService.freeTable,
+        mutationFn: (reservationId) => showingSaved(client, () => reservationService.freeTable(reservationId)),
         onSuccess: (_data, reservationId) => invalidateReservationQueries(client, reservationId),
     });
 }
@@ -490,7 +521,7 @@ export function useUpdateReservationWithTableSync(): UseMutationResult<
     >({
         meta: {speedName: 'Change the status of a booking'},
         mutationFn: ({reservationId, status}) =>
-            reservationService.updateReservationWithTableSync(reservationId, status),
+            showingSaved(queryClient, () => reservationService.updateReservationWithTableSync(reservationId, status)),
         onSuccess: (_data, variables) => {
             invalidateReservationQueries(queryClient, variables.reservationId);
         },
@@ -512,7 +543,7 @@ export function useDeleteReservation(): UseMutationResult<
     return useMutation<void, FirestoreServiceError, string>({
         meta: {speedName: 'Delete a booking'},
         mutationFn: (reservationId: string) =>
-            reservationService.deleteReservation(reservationId),
+            showingSaved(queryClient, () => reservationService.deleteReservation(reservationId)),
         onSuccess: () => {
             queryClient.invalidateQueries({queryKey: reservationKeys.all});
         },
