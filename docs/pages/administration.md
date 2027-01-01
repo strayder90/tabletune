@@ -109,6 +109,9 @@ Actions: **Activate plan**, **Extend trial** (adds days; an ended trial continue
 **Decline plan**, **Send password email again** (only before the trial has started), **Mark as paid** (only with a plan, while Pending or Overdue)
 and **Delete**.
 
+The details window has the next steps and **Close** in its footer. With three steps a phone has no room for **Close**, so only the cross closes
+it there. In the table the payment date stands below its status.
+
 A saved change is confirmed by a banner that floats above the page (`NoticeSnackbar`), because the customer's details can
 still be open. A change that fails keeps its window open and shows the reason there. After 20 seconds without an answer
 from the database it counts as failed (`withTimeLimit`).

@@ -243,6 +243,12 @@ describe('AdministrationPage', () => {
         expect(await screen.findByText(message)).toBeInTheDocument();
     });
 
+    test('the button next to the actions closes the details', async () => {
+        open('/administration/customers/Skyline/details');
+        fireEvent.click(within(screen.getByRole('dialog', {name: /Skyline/})).getByRole('button', {name: 'Close'}));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    });
+
     test('takes the last message away when the next change begins', async () => {
         finish(mocks.change.mutate);
         open('/administration/customers/Skyline/details');
