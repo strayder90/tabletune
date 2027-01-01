@@ -12,7 +12,8 @@ The owner compares three plans, paid by the month or by the year, requests one a
 ## What works today, and what doesn't
 
 - Plan prices, limits and features live in `src/modules/settings/constants/billingPlans.ts`.
-- **Limits are shown, not enforced.** Nothing in the app is locked by plan.
+- **Limits are shown, not enforced.** Nothing in the app is locked by plan. [Users](staff.md) shows how many
+  users the plan still has room for.
 - **A plan is requested, not bought.** *Request Pro* opens a form (`RequestPlanDialog`) that asks for the email address for the
   payment details and an optional message, and shows what is sent along. It writes `requestedPlan`, `billingPeriod`,
   `planRequestedAt`, `planContact` and `planMessage`. TableTune sees it live under Requests and activates or declines it

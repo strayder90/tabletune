@@ -424,8 +424,9 @@ field — it remains the coarse authorization pivot on `users.role`.
   [Administration](administration.md).
 - Everyone whose account is on may create a `supportMessages` document in their own name, also after the free trial and
   during a pause. Only `super_admin` reads, changes or deletes them.
-- An owner may only rename their organization, start its trial once (`trialStartedAt == request.time`), or request a
-  plan, with a billing period (`monthly` or `annual`), an email address and a message of at most 2000 characters. The whole team can read the organization document.
+- An owner may only rename their organization, start its trial once (`trialStartedAt == request.time`), request a
+  plan, with a billing period (`monthly` or `annual`), an email address and a message of at most 2000 characters, or request
+  the deletion (`deletionRequestedAt == request.time`, a reason of at most 500 characters) and take that back unless it is paused. The whole team can read the organization document.
 - After the free trial and during a pause the rules refuse every write of the team (`isOrgOpen()`), whatever the role. See
   [Lock](administration.md#lock).
 - `can()` includes that check. The reservation rules look the role up once (`rolePermissions()`) and check the lock

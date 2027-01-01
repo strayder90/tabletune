@@ -64,6 +64,10 @@ test('the cards, the search and the date each show the right guests', async ({pa
     await page.getByRole('button', {name: 'Next work day'}).click();
     await expect(guests).toHaveCount(1);
     await expect(guests).toContainText('Tom Tomorrow');
+
+    await page.getByRole('button', {name: /^Choose date/}).click();
+    await page.getByRole('gridcell', {name: '15', exact: true}).click();
+    await expect(page.getByRole('group', {name: 'Work date'})).toContainText(/15\/\d\d\/\d{4}/);
 });
 
 test('every booking names who took it, and a team member who took none is not even asked for', async ({page, restaurant}) => {
@@ -228,6 +232,20 @@ test('the last guests of the day are booked until closing time and not longer', 
 
     // Noon at the venue is this hour, so closing time is a full hour, eleven hours after it.
     expect(Math.max(...stays)).toBe(Math.floor(Date.now() / 3_600_000) * 3_600_000 + 11 * 3_600_000);
+});
+
+test('only guests who can still be expected are offered for a table', async ({page, restaurant}) => {
+    await restaurant.book('Nora Noshow', {status: 'pending', tableId: null, startsIn: -1.1, lasts: 3});
+    await restaurant.book('Lara Late', {status: 'pending', tableId: null, startsIn: -0.75, lasts: 3});
+    await signIn(page, restaurant);
+    await page.goto('/operations/reservations/floor');
+    await openTheTable(page);
+    const form = page.getByRole('dialog', {name: 'New Reservation'});
+
+    await form.getByRole('switch', {name: /Add scheduled reservation/}).click();
+    await form.getByRole('combobox', {name: /Guest name/}).click();
+    await expect(page.getByRole('option')).toHaveCount(1);
+    await expect(page.getByRole('option')).toContainText('Lara Late');
 });
 
 test('guests who do not come within an hour lose their table and are found under Waiting', async ({page, restaurant}) => {

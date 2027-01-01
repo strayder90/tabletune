@@ -58,6 +58,12 @@ period, monthly or annual, beginning with the one they asked for. Activating or 
 `planRequestedAt`. Declining sets `billingPeriod` back to the period of the last payment, or monthly without one. The address
 and the message stay in the customer's details. A request sent without an address is answered at the owner's email.
 
+**Deletion requests** lists owners who asked for the deletion of their organization on their [Account page](settings-account.md#delete-organization),
+whoever asked first on top, with their reason. Nothing is deleted by itself: **Delete** opens the same window as
+[Delete a customer](#delete-a-customer). **Delete from** is 24 hours after the request, because the owner was promised that long
+to change their mind; the button itself works earlier. If they cancel while the window is open, it says so and can't delete any
+more; `deleteOrganization()` checks that again in the step that pauses the organization, before anything is deleted. The customer's details show the request too.
+
 The slug becomes the ending of the team's logins: with `retro`, the Staff page makes `maria@retro.org`
 (see [Staff](staff.md), rule 6).
 

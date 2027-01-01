@@ -4,6 +4,7 @@ import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import CheckCircleOutlined from '@mui/icons-material/CheckCircleOutlined';
 import ContactMailOutlined from '@mui/icons-material/ContactMailOutlined';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import EuroRounded from '@mui/icons-material/EuroRounded';
@@ -22,8 +23,9 @@ import DetailSection from '@modules/app/components/DetailSection';
 import DetailsDialog from '@modules/app/components/DetailsDialog';
 import GradientAvatar from '@modules/app/components/GradientAvatar';
 import StatusPill from '@modules/app/components/StatusPill';
-import {formatDateMedium} from '@/utils/date-utils';
+import {formatDateMedium, formatDateTime} from '@/utils/date-utils';
 import {getTrialEnd} from '@/utils/organizationAccess';
+import {getDeletionWindow} from '@/utils/organizationDeletion';
 import {getTeamLoginDomain} from '@/utils/teamLogin';
 import {formButtonSx} from '@utils/mui/formButtonSx';
 
@@ -61,7 +63,7 @@ function CustomerDetailsDialog({open, customer, onClose, onAction}: CustomerDeta
     const {palette} = useTheme();
     const colors = useAccessColors();
     const {organization, owner, ownerName, access, accessLabel} = customer;
-    const {plan, billingPeriod, requestedPlan, planContact, planMessage} = organization;
+    const {plan, billingPeriod, requestedPlan, planContact, planMessage, deletionRequestedAt, deletionReason} = organization;
     // Only the menu of the list offers the emails, which have no room here, and deleting, which is never a next step.
     const [leftButton, ...buttons] = getCustomerActions(customer).filter((action) => action !== 'sendPasswordEmail' && action !== 'welcome' && action !== 'delete').map((action) => {
         const {sx, ...look} = {sx: {}, ...buttonLook(action)};
@@ -108,6 +110,12 @@ function CustomerDetailsDialog({open, customer, onClose, onAction}: CustomerDeta
                 <DetailRow label='Trial started' Icon={CalendarMonthOutlined}>{formatDateMedium(organization.trialStartedAt)}</DetailRow>
                 <DetailRow label='Trial ends' Icon={CalendarMonthOutlined}>{formatDateMedium(getTrialEnd(organization))}</DetailRow>
             </DetailSection>
+            {deletionRequestedAt && (
+                <DetailSection divided title='The owner wants it deleted' Icon={DeleteOutlined}>
+                    <DetailRow label='Delete from' Icon={HourglassBottomRounded}>{formatDateTime(getDeletionWindow(deletionRequestedAt).from)}</DetailRow>
+                    {deletionReason && <DetailRow label='Reason' Icon={EditNoteOutlined}>{deletionReason}</DetailRow>}
+                </DetailSection>
+            )}
             <PaymentHistory customer={customer} onRemove={(payment) => onAction(customer, 'removePayment', payment)} />
             <DetailSection divided title='Owner' Icon={PersonOutlined}>
                 <DetailRow label='Name' Icon={PersonOutlined}>{ownerName}</DetailRow>

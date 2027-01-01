@@ -323,7 +323,7 @@ away from the floor view.
    now offers a nullable **Phone Number** field and an optional **Email** on these floor deep links (blank phone
    input stores `null`); routing and permission behavior are unchanged, and both contact fields are stored on
    `guestProfiles`, not on the reservation.
-   While guests of this event, or day-to-day guests of the same evening, still have no table, the form also shows
+   While guests of this event, or day-to-day guests of the same evening who are at most an hour late, still have no table, the form also shows
    **Add scheduled reservation**: a switch with a Guest name search listing all of them, earliest first (name, time, guest
    count) and under the headings Day to day and Event when there are both. Create then gives this table to the existing
    reservation (Reserved → `confirmed`, Occupied → `checked_in`) instead of making a new one. It needs UPDATE, and is refused

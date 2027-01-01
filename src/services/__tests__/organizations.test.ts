@@ -1,19 +1,10 @@
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {
-    getOrganization,
-    activatePlan,
-    declinePlan,
-    extendTrial,
-    markWelcomeSent,
-    pauseOrganization,
-    requestPlan,
-    resumeOrganization,
-    startTrial,
-    updateOrganization,
-    deleteOrganization,
+    activatePlan, cancelDeletion, declinePlan, deleteOrganization, extendTrial, getOrganization, markWelcomeSent, pauseOrganization,
+    requestDeletion, requestPlan, resumeOrganization, startTrial, updateOrganization,
 } from '@/services/organizations';
-import {FirestoreServiceError, UNCONFIRMED_CODE} from '@/services/errors';
+import {CHANGED_MEANWHILE_CODE, FirestoreServiceError, UNCONFIRMED_CODE} from '@/services/errors';
 import {READ_TIMEOUT_MS} from '@/services/timedReads';
 import type {Organization} from '@/types/firestore';
 import type {MockedFirestoreModule, MockedFirebaseInstance} from '@/services/__tests__/types';
@@ -56,9 +47,10 @@ vi.mock('firebase/firestore', () => ({
     orderBy: firestoreModuleMocks.orderByMock,
     serverTimestamp: firestoreModuleMocks.serverTimestampMock,
     writeBatch: firestoreModuleMocks.writeBatchMock,
+    runTransaction,
 }));
 
-const {deleteContents} = vi.hoisted(() => ({deleteContents: vi.fn()}));
+const {deleteContents, runTransaction} = vi.hoisted(() => ({deleteContents: vi.fn(), runTransaction: vi.fn()}));
 
 vi.mock('@/services/cascadeDelete', () => ({deleteOrganizationWithContents: deleteContents}));
 vi.mock('@/firebase/firebase', () => ({
@@ -196,6 +188,17 @@ describe('organizations service', () => {
         });
     });
 
+    test('the deletion is asked for with the time of the server, and taken back without a trace', async () => {
+        firestoreModuleMocks.docMock.mockReturnValue(docRef);
+        firestoreModuleMocks.serverTimestampMock.mockReturnValue('now');
+        firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
+
+        await requestDeletion(orgId, 'We close');
+        expect(firestoreModuleMocks.updateDocMock).toHaveBeenLastCalledWith(docRef, {deletionRequestedAt: 'now', deletionReason: 'We close', updatedAt: 'now'});
+        await cancelDeletion(orgId);
+        expect(firestoreModuleMocks.updateDocMock).toHaveBeenLastCalledWith(docRef, {deletionRequestedAt: null, deletionReason: null, updatedAt: 'now'});
+    });
+
     describe('changes by the admin', () => {
         const written = () => firestoreModuleMocks.updateDocMock.mock.calls[0]![1];
 
@@ -241,23 +244,40 @@ describe('organizations service', () => {
 
     // What is deleted, and what stays, is in cascadeDelete.emulator.test.ts.
     describe('deleteOrganization', () => {
+        const update = vi.fn();
+        const stored = (data: Record<string, unknown>) => runTransaction.mockImplementation(
+            (_db: unknown, work: (transaction: unknown) => Promise<void>) => work({get: async () => ({data: () => data}), update})
+        );
+
         beforeEach(() => {
             firestoreModuleMocks.docMock.mockReturnValue(docRef);
             firestoreModuleMocks.serverTimestampMock.mockReturnValue('now');
         });
 
-        test('stops the team before it deletes anything, so that nothing new is left behind', async () => {
-            firestoreModuleMocks.updateDocMock.mockResolvedValue(undefined);
-            await deleteOrganization(orgId);
+        test.each([
+            ['nobody asked for it', null, null],
+            ['the owner asked for it', '2026-01-01T10:00:00.000Z', 'a timestamp'],
+            ['the owner asks only now', null, 'a timestamp'],
+        ])('stops the team before it deletes anything, when %s', async (_case, seen, now) => {
+            stored({deletionRequestedAt: now});
+            await deleteOrganization({id: orgId, deletionRequestedAt: seen});
 
-            expect(firestoreModuleMocks.updateDocMock).toHaveBeenCalledWith(docRef, {pausedAt: 'now', updatedAt: 'now'});
-            expect(firestoreModuleMocks.updateDocMock.mock.invocationCallOrder[0]).toBeLessThan(deleteContents.mock.invocationCallOrder[0]!);
+            expect(update).toHaveBeenCalledWith(docRef, {pausedAt: 'now', updatedAt: 'now'});
+            expect(update.mock.invocationCallOrder[0]).toBeLessThan(deleteContents.mock.invocationCallOrder[0]!);
+        });
+
+        test('changes nothing when the owner has taken the request back', async () => {
+            stored({deletionRequestedAt: null});
+
+            await expect(deleteOrganization({id: orgId, deletionRequestedAt: '2026-01-01T10:00:00.000Z'})).rejects.toMatchObject({code: CHANGED_MEANWHILE_CODE});
+            expect(update).not.toHaveBeenCalled();
+            expect(deleteContents).not.toHaveBeenCalled();
         });
 
         test('deletes nothing when the team could not be stopped', async () => {
-            firestoreModuleMocks.updateDocMock.mockRejectedValue({code: 'firestore/permission-denied', message: 'No permission.'});
+            runTransaction.mockRejectedValue({code: 'firestore/permission-denied', message: 'No permission.'});
 
-            await expect(deleteOrganization(orgId)).rejects.toThrow(FirestoreServiceError);
+            await expect(deleteOrganization({id: orgId})).rejects.toThrow(FirestoreServiceError);
             expect(deleteContents).not.toHaveBeenCalled();
         });
     });

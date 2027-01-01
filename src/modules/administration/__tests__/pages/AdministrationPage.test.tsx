@@ -9,6 +9,8 @@ import AdministrationPage from '@modules/administration/pages/AdministrationPage
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import {ThemeProvider} from '@utils/mui';
 import type {AppUser, CustomerPayments, Organization} from '@/types/firestore';
+import {formatDateTime} from '@/utils/date-utils';
+import {getDeletionWindow} from '@/utils/organizationDeletion';
 
 const mocks = vi.hoisted(() => {
     const mutation = () => ({mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null as Error | null});
@@ -192,6 +194,58 @@ describe('AdministrationPage', () => {
 
         fireEvent.click(activate);
         expect(screen.getByRole('combobox', {name: /Plan/})).toHaveTextContent('Pro, €1,499 / year');
+    });
+
+    describe('an owner who wants the organization deleted', () => {
+        afterEach(() => { vi.restoreAllMocks(); });
+
+        const leaving = makeOrganization('Skyline', {status: 'active', plan: 'basic', deletionRequestedAt: daysAgo(0), deletionReason: 'We close in May.'});
+        const deleteFrom = formatDateTime(getDeletionWindow(leaving.deletionRequestedAt!).from);
+
+        function startToDelete() {
+            fireEvent.click(screen.getByRole('button', {name: 'Delete Skyline'}));
+            const dialog = within(screen.getByRole('dialog', {name: 'Delete Skyline?'}));
+            fireEvent.change(dialog.getByRole('textbox', {name: /to confirm/}), {target: {value: 'Skyline'}});
+
+            return dialog;
+        }
+
+        test.each([['a phone', true], ['a computer', false]])('is listed on %s, whoever asked first on top, and can be deleted from there', (_device, isPhone) => {
+            const {matchMedia} = window;
+
+            if (isPhone) vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({...matchMedia(query), matches: query.includes('max-width')}));
+            mocks.organizations.mockReturnValue(loaded([leaving, makeOrganization('Earlier', {deletionRequestedAt: daysAgo(1)}), trial]));
+            open();
+
+            expect(screen.getAllByRole('button', {name: /^Delete /}).map((button) => button.getAttribute('aria-label'))).toEqual(['Delete Earlier', 'Delete Skyline']);
+            expect(screen.getByText('We close in May.')).toBeInTheDocument();
+            expect(screen.getByText(new RegExp(deleteFrom))).toBeInTheDocument();
+            expect(screen.queryAllByRole('table').length > 0).toBe(!isPhone);
+            fireEvent.click(startToDelete().getByRole('button', {name: 'Delete'}));
+            expect(mocks.change.mutate).toHaveBeenCalledWith({organization: leaving, change: {kind: 'delete'}}, expect.anything());
+        });
+
+        test('is not deleted any more when they cancel while the window is open', () => {
+            mocks.organizations.mockReturnValue(loaded([leaving]));
+            const view = open();
+            const dialog = startToDelete();
+
+            expect(dialog.getByRole('button', {name: 'Delete'})).toBeEnabled();
+            mocks.organizations.mockReturnValue(loaded([active]));
+            view.rerender(pageAt('/administration/requests'));
+
+            expect(dialog.getByText(/The owner has just cancelled the request/)).toBeInTheDocument();
+            expect(dialog.getByRole('button', {name: 'Delete'})).toBeDisabled();
+        });
+
+        test('shows that in the details of the customer', () => {
+            mocks.organizations.mockReturnValue(loaded([leaving]));
+            open('/administration/customers/Skyline/details');
+            const details = within(screen.getByRole('dialog', {name: /Skyline/}));
+
+            expect(details.getByText('We close in May.')).toBeInTheDocument();
+            expect(details.getByText(deleteFrom)).toBeInTheDocument();
+        });
     });
 
     test('asks before it declines a plan', () => {

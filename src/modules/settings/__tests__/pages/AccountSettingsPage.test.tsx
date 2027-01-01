@@ -1,5 +1,5 @@
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
-import {fireEvent, render, screen} from '@testing-library/react';
+import {cleanup, fireEvent, render, screen} from '@testing-library/react';
 import {MemoryRouter} from 'react-router-dom';
 
 import {ThemeProvider} from '@utils/mui';
@@ -13,6 +13,7 @@ const mockCloseDrawer = vi.fn();
 const mockRefetch = vi.fn();
 const mockUseUser = vi.fn();
 const mockUseOrganization = vi.fn();
+const mockUseOwnedOrganization = vi.fn();
 const mockUseVenuesByIds = vi.fn();
 const mockUseRole = vi.fn();
 
@@ -36,6 +37,9 @@ vi.mock('@/hooks/users.hooks', () => ({
 
 vi.mock('@/hooks/organizations.hooks', () => ({
     useOrganization: (...args: unknown[]) => mockUseOrganization(...args),
+    useOwnedOrganization: () => mockUseOwnedOrganization(),
+    useRequestDeletion: () => ({mutate: vi.fn(), reset: vi.fn(), isPending: false, error: null}),
+    useCancelDeletion: () => ({mutate: vi.fn(), isPending: false, error: null}),
 }));
 
 vi.mock('@/hooks/roles.hooks', () => ({
@@ -101,6 +105,7 @@ describe('AccountSettingsPage', () => {
         vi.clearAllMocks();
         setMatchMedia(false);
         mockUseUser.mockReturnValue({data: baseUser, isLoading: false, isError: false, refetch: mockRefetch});
+        mockUseOwnedOrganization.mockReturnValue(undefined);
         mockUseOrganization.mockReturnValue({data: {name: 'Table Tune Ltd'}});
         mockUseVenuesByIds.mockReturnValue({data: [{id: 'venue-1', name: 'The Ivy'}]});
         mockUseRole.mockReturnValue({data: {name: 'Manager', kind: 'manager'}});
@@ -108,6 +113,16 @@ describe('AccountSettingsPage', () => {
 
     afterEach(() => {
         window.matchMedia = originalMatchMedia;
+    });
+
+    test('only the main owner can ask for the deletion of the organization', () => {
+        renderPage();
+        expect(screen.queryByRole('region', {name: 'Delete organization'})).not.toBeInTheDocument();
+        cleanup();
+
+        mockUseOwnedOrganization.mockReturnValue({id: 'org-1', name: 'Table Tune Ltd'});
+        renderPage();
+        expect(screen.getByRole('region', {name: 'Delete organization'})).toBeInTheDocument();
     });
 
     test('shows the name of a custom role instead of the level it is stored with', () => {

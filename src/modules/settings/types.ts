@@ -90,6 +90,8 @@ export interface SettingsPanelProps {
     title: string;
     helper: string;
     Icon: ComponentType<SvgIconProps>;
+    /** In red, for what cannot be undone. */
+    danger?: boolean;
     children: ReactNode;
 }
 

@@ -2,7 +2,7 @@ import {act, renderHook, waitFor} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {createTestContext, createWrapper} from '@/hooks/__tests__/testUtils';
-import {useOrganization, useRequestPlan, useStartTrial, useTeamLoginDomain, useTrialDaysLeft} from '@/hooks/organizations.hooks';
+import {useCancelDeletion, useOrganization, useRequestDeletion, useRequestPlan, useStartTrial, useTeamLoginDomain, useTrialDaysLeft} from '@/hooks/organizations.hooks';
 import {FirestoreServiceError} from '@/services/errors';
 import type {AppUser, Organization} from '@/types/firestore';
 
@@ -10,6 +10,8 @@ const organizationServiceMocks = vi.hoisted(() => ({
     getOrganizationMock: vi.fn(),
     startTrialMock: vi.fn(),
     requestPlanMock: vi.fn(),
+    requestDeletionMock: vi.fn(),
+    cancelDeletionMock: vi.fn(),
     watchOrganizationMock: vi.fn(),
     getUserMock: vi.fn(),
 }));
@@ -18,6 +20,8 @@ vi.mock('@/services/organizations', () => ({
     getOrganization: organizationServiceMocks.getOrganizationMock,
     startTrial: organizationServiceMocks.startTrialMock,
     requestPlan: organizationServiceMocks.requestPlanMock,
+    requestDeletion: organizationServiceMocks.requestDeletionMock,
+    cancelDeletion: organizationServiceMocks.cancelDeletionMock,
     watchOrganization: () => organizationServiceMocks.watchOrganizationMock,
 }));
 
@@ -300,4 +304,27 @@ describe('useRequestPlan', () => {
         await waitFor(() => expect(result.current.organization?.requestedPlan).toBe('pro'));
         expect(organizationServiceMocks.requestPlanMock).toHaveBeenCalledWith('owner-1', request);
     });
+});
+
+test('the owner asks for the deletion and takes it back, and sees both', async () => {
+    const asked = '2026-01-01T10:00:00.000Z';
+
+    refuseToListen();
+    organizationServiceMocks.requestDeletionMock.mockResolvedValue(undefined);
+    organizationServiceMocks.cancelDeletionMock.mockResolvedValue(undefined);
+    organizationServiceMocks.getOrganizationMock.mockResolvedValue(waiting);
+    const {result} = renderHook(
+        () => ({organization: useOrganization('owner-1').data, request: useRequestDeletion(), cancel: useCancelDeletion()}), {wrapper: createWrapper()}
+    );
+
+    await waitFor(() => expect(result.current.organization).toEqual(waiting));
+    organizationServiceMocks.getOrganizationMock.mockResolvedValue({...waiting, deletionRequestedAt: asked});
+    act(() => result.current.request.mutate({organizationId: 'owner-1', reason: 'We close'}));
+    await waitFor(() => expect(result.current.organization?.deletionRequestedAt).toBe(asked));
+    expect(organizationServiceMocks.requestDeletionMock).toHaveBeenCalledWith('owner-1', 'We close');
+
+    organizationServiceMocks.getOrganizationMock.mockResolvedValue(waiting);
+    act(() => result.current.cancel.mutate({organizationId: 'owner-1'}));
+    await waitFor(() => expect(result.current.organization?.deletionRequestedAt).toBeUndefined());
+    expect(organizationServiceMocks.cancelDeletionMock).toHaveBeenCalledWith('owner-1');
 });

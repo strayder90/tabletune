@@ -34,7 +34,7 @@ export function useScheduledGuests({open, enabled, eventId, organizationId, venu
     const {timeZone} = resolveVenueTimeZone(venue?.timeZone);
     const {data: event} = useEvent(enabled ? eventId : null);
     const seatable = useSeatableReservations({
-        enabled, choosing: active, organizationId, venueId: venue?.id ?? '', timeZone, eventId, event,
+        enabled, choosing: active, organizationId, venueId: venue?.id ?? '', timeZone, eventId, event, chosenId: selected?.id,
         serviceDate: venue?.dayToDayBusiness ? event ? getEventNight(event, venue) : null : null,
     });
     const {reservations, guestOf} = seatable;

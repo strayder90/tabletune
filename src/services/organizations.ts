@@ -1,10 +1,10 @@
-import {collection, doc, getCountFromServer, query, serverTimestamp, updateDoc, where} from 'firebase/firestore';
+import {collection, doc, getCountFromServer, query, runTransaction, serverTimestamp, updateDoc, where} from 'firebase/firestore';
 import type {DocumentData, DocumentReference, UpdateData} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {deleteOrganizationWithContents} from '@/services/cascadeDelete';
 import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
-import {mapToFirestoreServiceError} from '@/services/errors';
+import {ChangedMeanwhileError, mapToFirestoreServiceError} from '@/services/errors';
 import {watchFormattedDocument, watchFormattedDocuments} from '@/services/liveReads';
 import {confirmWrite, withTimeLimit} from '@/services/timedReads';
 import type {Watch} from '@/services/liveReads';
@@ -72,6 +72,15 @@ export async function requestPlan(orgId: string, {plan, period, contact, message
     await save(orgId, request, `Failed to request a plan for organization ${orgId}`);
 }
 
+/** The owner wants the organization gone. It changes nothing yet: TableTune deletes it by hand. */
+export async function requestDeletion(orgId: string, reason: string | null): Promise<void> {
+    await save(orgId, {deletionRequestedAt: serverTimestamp(), deletionReason: reason}, `Failed to request the deletion of organization ${orgId}`);
+}
+
+export async function cancelDeletion(orgId: string): Promise<void> {
+    await save(orgId, {deletionRequestedAt: null, deletionReason: null}, `Failed to cancel the deletion of organization ${orgId}`);
+}
+
 /** Gives full access without an end date. Answers a waiting request, and turns a paused organization on again. */
 export async function activatePlan(orgId: string, plan: PlanId, period: BillingPeriod): Promise<void> {
     await updateOrganization(orgId, {
@@ -123,13 +132,22 @@ export async function countOrganizationUsage(orgId: string): Promise<Organizatio
     }
 }
 
-/** Deletes a customer for good, see `deleteOrganizationWithContents`. The pause keeps the team from adding more meanwhile. */
-export async function deleteOrganization(orgId: string): Promise<void> {
-    await pauseOrganization(orgId);
+/**
+ * Deletes a customer for good, see `deleteOrganizationWithContents`. The pause keeps the team from adding more, and the
+ * owner from taking a request back that is already being carried out. One that was taken back before that stops everything.
+ */
+export async function deleteOrganization({id, deletionRequestedAt}: Pick<Organization, 'id' | 'deletionRequestedAt'>): Promise<void> {
+    const reference = orgDocRef(id);
 
     try {
-        await deleteOrganizationWithContents(orgDocRef(orgId));
+        await confirmWrite(runTransaction(db, async (transaction) => {
+            const current = (await transaction.get(reference)).data();
+
+            if (deletionRequestedAt && !current?.deletionRequestedAt) throw new ChangedMeanwhileError({deletionRequestedAt: null});
+            transaction.update(reference, {pausedAt: serverTimestamp(), updatedAt: serverTimestamp()});
+        }));
+        await deleteOrganizationWithContents(reference);
     } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, `Failed to delete organization ${orgId}`);
+        throw mapToFirestoreServiceError(error, `Failed to delete organization ${id}`);
     }
 }

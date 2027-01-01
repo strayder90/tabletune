@@ -118,6 +118,24 @@ try {
     await deny(updateDoc(own, {name: ''}), 'the owner removes the name');
     await deny(updateDoc(doc(member, 'organizations', OWNER), {name: 'Mine'}), 'a team member renames it');
 
+    console.log('\nThe owner asks for the deletion and takes it back');
+    const askDeletion = (changes = {}, db = owner) => updateDoc(doc(db, 'organizations', OWNER), {deletionRequestedAt: serverTimestamp(), deletionReason: 'We close', updatedAt: serverTimestamp(), ...changes});
+    await deny(askDeletion({deletionRequestedAt: Timestamp.fromMillis(0)}), 'the owner asks in the past');
+    await deny(askDeletion({deletionReason: 'x'.repeat(501)}), 'the owner writes a longer reason than fits');
+    await deny(askDeletion({deletionReason: {hidden: 'field'}}), 'the owner sends a reason that is no text');
+    await deny(askDeletion({pausedAt: null}), 'the owner ends a pause along with the request');
+    await deny(askDeletion({}, member), 'a team member asks for the deletion');
+    await deny(askDeletion({}, as('co-owner')), 'a second owner asks for the deletion');
+    await deny(askDeletion({}, legacy), 'another customer asks for the deletion');
+    await allow(askDeletion({deletionReason: null}), 'the owner asks without a reason');
+    await allow(askDeletion(), 'the owner asks with a reason');
+    await deny(updateDoc(own, {deletionReason: 'Another one'}), 'the owner changes only the reason');
+    await deny(askDeletion({deletionRequestedAt: null, deletionReason: null}), 'the owner takes it back while TableTune already deletes');
+    await given({deletionRequestedAt: Timestamp.now(), deletionReason: 'We close'});
+    await deny(askDeletion({deletionRequestedAt: null, deletionReason: null}, member), 'a team member takes it back');
+    await deny(askDeletion({deletionRequestedAt: null}), 'the owner takes it back but leaves the reason');
+    await allow(askDeletion({deletionRequestedAt: null, deletionReason: null}), 'the owner takes it back');
+
     console.log('\nThe owner asks for a plan, the admin gives it');
     await allow(updateDoc(own, {requestedPlan: 'pro', planRequestedAt: serverTimestamp()}), 'the owner asks for Pro');
     const ask = (changes) => updateDoc(own, {

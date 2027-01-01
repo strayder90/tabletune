@@ -25,6 +25,7 @@ const mockUseDeleteUser = vi.hoisted(() => vi.fn());
 const mockUseRoles = vi.hoisted(() => vi.fn());
 const mockFindDefaultRoleByKind = vi.hoisted(() => vi.fn());
 const mockRefetchVenues = vi.hoisted(() => vi.fn());
+const mockOrganization = vi.hoisted(() => ({data: undefined as {plan: string | null; status: string} | undefined}));
 
 // Most suites assert navigation calls through `mockNavigate`. The dialog-state
 // preservation suite needs the REAL router hooks; this flag switches the mock
@@ -59,6 +60,7 @@ vi.mock('@/hooks/permissions.hooks', () => ({
 }));
 
 vi.mock('@/hooks/organizations.hooks', () => ({
+    useOrganization: () => mockOrganization,
     useTeamLoginDomain: () => ({loginDomain: 'luminus.org', loginDomainError: false}),
 }));
 
@@ -398,6 +400,7 @@ describe('StaffPage', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mockRouter.useRealRouting = false;
+        mockOrganization.data = undefined;
         setupListView();
 
         mockUseAppSelector.mockReturnValue({uid: OWNER_UID});
@@ -445,6 +448,45 @@ describe('StaffPage', () => {
         // Header count is total users in the org; the venue filter scopes the
         // list below (defaulted to the current venue).
         expect(screen.getByText(/6 users/)).toBeInTheDocument();
+    });
+
+    describe('how many users the plan still has room for', () => {
+        function haveUsers(count: number) {
+            mockUseUsersByOrganization.mockReturnValue({
+                data: Array.from({length: count}, (_, index) => ({...mockUsers[0], id: `user-${index}`})), isLoading: false, isError: false,
+            });
+        }
+
+        test.each([
+            ['the plan they have', 'pro', 'active', 12, '12 of 50 users', 'You can add 38 more'],
+            ['the smallest plan during the free trial', null, 'trial', 12, '12 of 15 users', 'You can add 3 more'],
+            ['a full plan', 'basic', 'active', 15, '15 of 15 users', 'All users of the Basic plan are in use'],
+            ['more than the plan includes', 'basic', 'active', 17, '17 of 15 users', '2 more than the Basic plan includes'],
+        ])('compares with %s', (_case, plan, status, count, used, room) => {
+            mockOrganization.data = {plan, status};
+            haveUsers(count);
+            renderComponent();
+
+            expect(screen.getByTestId('user-limit')).toHaveTextContent(used + room);
+            expect(screen.getByRole('meter')).toBeInTheDocument();
+            expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+        });
+
+        test('says nothing without a limit, before the plan is known, and to people who cannot add anybody', () => {
+            const {unmount} = renderComponent();
+            expect(screen.queryByTestId('user-limit')).not.toBeInTheDocument();
+            unmount();
+
+            mockOrganization.data = {plan: null, status: 'active'};
+            const unlimited = renderComponent();
+            expect(screen.queryByTestId('user-limit')).not.toBeInTheDocument();
+            unlimited.unmount();
+
+            mockOrganization.data = {plan: 'pro', status: 'active'};
+            mockGate.revoked.add(`staff:${PermissionAction.CREATE}`);
+            renderComponent();
+            expect(screen.queryByTestId('user-limit')).not.toBeInTheDocument();
+        });
     });
 
     test('renders singular user count when one user', () => {

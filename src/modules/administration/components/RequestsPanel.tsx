@@ -1,5 +1,6 @@
 import type {ReactNode} from 'react';
-import {Box, Stack, Typography, useTheme} from '@mui/material';
+import {Box, Button, Stack, Typography, useTheme} from '@mui/material';
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import EuroRounded from '@mui/icons-material/EuroRounded';
 import HourglassBottomRounded from '@mui/icons-material/HourglassBottomRounded';
@@ -18,11 +19,15 @@ import DataTable from '@modules/app/components/DataTable';
 import EmptyListMessage from '@modules/app/components/EmptyListMessage';
 import StatusPill from '@modules/app/components/StatusPill';
 import type {RegistrationRequest} from '@/types/firestore';
+import {formatDateTime} from '@/utils/date-utils';
+import {getDeletionWindow} from '@/utils/organizationDeletion';
+import {formButtonSx} from '@utils/mui/formButtonSx';
 
 interface RequestsPanelProps {
     isPhone: boolean;
     requests: readonly RegistrationRequest[];
     planRequests: readonly Customer[];
+    deletionRequests: readonly Customer[];
     onApprove: (request: RegistrationRequest) => void;
     onDecline: (request: RegistrationRequest) => void;
     onOpenPlan: (customer: Customer) => void;
@@ -152,15 +157,62 @@ function ChosenPlans({isPhone, planRequests, onOpenPlan, onAction}: Pick<Request
     );
 }
 
+function Deletions({isPhone, deletionRequests, onAction}: Pick<RequestsPanelProps, 'isPhone' | 'deletionRequests' | 'onAction'>) {
+    const {palette} = useTheme();
+    // The owner was promised this long to change their mind.
+    const deleteFrom = ({organization: {deletionRequestedAt}}: Customer) => formatDateTime(getDeletionWindow(deletionRequestedAt!).from);
+    const reason = ({organization: {deletionReason}}: Customer) => deletionReason
+        && <Typography variant='body2' sx={{whiteSpace: 'pre-wrap', overflowWrap: 'anywhere'}}>{deletionReason}</Typography>;
+    const answer = (customer: Customer) => (
+        <Button variant='outlined' color='error' startIcon={<DeleteOutlined />} aria-label={`Delete ${customer.organization.name}`}
+            onClick={() => onAction(customer, 'delete')} sx={{...formButtonSx, px: 1.25}}>
+            Delete
+        </Button>
+    );
+
+    if (!isPhone) {
+        return (
+            <DataTable
+                rows={deletionRequests}
+                getRowKey={({organization}) => organization.id}
+                getRowColor={() => palette.error.main}
+                columns={[
+                    {label: 'Organization', render: ({organization}) => organization.name},
+                    {label: 'Reason', from: 'md', render: reason},
+                    {label: 'Sent', Icon: ScheduleRounded, from: 'md', render: ({organization}) => formatSent(organization.deletionRequestedAt!)},
+                    {label: 'Delete from', Icon: HourglassBottomRounded, render: deleteFrom},
+                    {label: 'Answer', render: answer},
+                ]}
+            />
+        );
+    }
+
+    return (
+        <Stack spacing={1.5}>
+            {deletionRequests.map((customer) => (
+                <CardFrame key={customer.organization.id} accentColor={palette.error.main}>
+                    <CardTitle>{customer.organization.name}</CardTitle>
+                    {reason(customer)}
+                    <Stack spacing={0.75}>
+                        <CardMeta Icon={ScheduleRounded}>{formatSent(customer.organization.deletionRequestedAt!)}</CardMeta>
+                        <CardMeta Icon={HourglassBottomRounded}>Delete from {deleteFrom(customer)}</CardMeta>
+                    </Stack>
+                    {answer(customer)}
+                </CardFrame>
+            ))}
+        </Stack>
+    );
+}
+
 /** Everything that waits for an answer from the admin of TableTune. */
-function RequestsPanel({isPhone, requests, planRequests, onApprove, onDecline, onOpenPlan, onAction}: RequestsPanelProps) {
-    if (requests.length + planRequests.length === 0) {
+function RequestsPanel({isPhone, requests, planRequests, deletionRequests, onApprove, onDecline, onOpenPlan, onAction}: RequestsPanelProps) {
+    if (requests.length + planRequests.length + deletionRequests.length === 0) {
         return (
             <Box sx={{py: 8}}>
                 <EmptyListMessage
                     icon={<InboxOutlined sx={{fontSize: 48, color: 'textMuted'}} />}
                     title='No open requests'
-                    description='New organizations and chosen plans appear here.'
+                    description='New organizations, chosen plans and deletion requests appear here.'
                 />
             </Box>
         );
@@ -176,6 +228,11 @@ function RequestsPanel({isPhone, requests, planRequests, onApprove, onDecline, o
             {planRequests.length > 0 && (
                 <Section title='Chosen plans'>
                     <ChosenPlans isPhone={isPhone} planRequests={planRequests} onOpenPlan={onOpenPlan} onAction={onAction} />
+                </Section>
+            )}
+            {deletionRequests.length > 0 && (
+                <Section title='Deletion requests'>
+                    <Deletions isPhone={isPhone} deletionRequests={deletionRequests} onAction={onAction} />
                 </Section>
             )}
         </Stack>

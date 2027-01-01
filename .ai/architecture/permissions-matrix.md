@@ -63,7 +63,7 @@
   shows `AccountOffScreen`. Updates of `tables`, `events`, `floorMaps` and `guestProfiles` can't change `organizationId` or
   `venueId` (`staysInPlace`), and a venue can't be created without a `users` doc.
 - **Accounts and organizations.** Nobody creates their own `users` doc or an organization; only `super_admin` creates or
-  deletes organizations, and reads or writes `payments`. An owner may only rename, start the trial once, or request a plan. `super_admin` uses only
+  deletes organizations, and reads or writes `payments`. An owner may only rename, start the trial once, request a plan, or request its deletion and take that back. `super_admin` uses only
   `/administration` (`AdministrationGuard`). Suite: `scripts/rules-tests/organizations-rules.test.mjs`.
 - **Phase 2 — in-app role-based UI gating is implemented (SHIPPED).** `usePermissionGate()`
   (`src/hooks/permissions.hooks.ts`) resolves the chain `selectUser(uid) → useUser(uid) → useRole(profile.roleId)` and

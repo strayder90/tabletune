@@ -21,6 +21,9 @@ async function fillInNora(form: Locator, {email, password, role}: {email: string
 test('somebody the owner adds can log in and work with the role they were given', async ({page, secondDevice: theirs, restaurant}) => {
     await signIn(page, restaurant);
     await page.goto('/admin/staff');
+    const room = page.getByTestId('user-limit');
+
+    await expect(room).toContainText('1 of 50 users');
     await page.getByRole('button', {name: 'Add User'}).click();
     const form = newUserForm(page);
 
@@ -34,6 +37,7 @@ test('somebody the owner adds can log in and work with the role they were given'
     await form.getByRole('button', {name: 'Create'}).click();
     await expect(form).toBeHidden();
     await expect(page.getByRole('row', {name: /Nora Newcomer.*Hostess.*Test restaurant.*Active/})).toBeVisible();
+    await expect(room).toContainText('You can add 48 more');
 
     const nora = (await restaurant.stored('users')).find(({firstName}) => firstName === 'Nora')!;
 

@@ -1,7 +1,7 @@
 import {act, fireEvent, render as renderComponent, screen, waitFor} from '@testing-library/react';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {createWrapper} from '@/hooks/__tests__/testUtils';
 import {SLOW_SAVE_MS} from '@/hooks/useLeavableSave';
@@ -224,7 +224,9 @@ describe('ScheduleReservationEditor', () => {
             reservationId: existing.id, data: expect.objectContaining({tag: 'VIP', status: 'completed', tableId: null}),
         })));
     });
+    afterEach(() => { vi.useRealTimers(); });
     beforeEach(() => {
+        vi.useFakeTimers({toFake: ['Date'], now: Date.parse('2026-06-10T11:30:00Z')});
         vi.resetAllMocks();
         mocks.scheduled = [];
         mocks.bookingGuests = {data: props.guests, isLoading: false, isPlaceholderData: false};
@@ -309,6 +311,33 @@ describe('ScheduleReservationEditor', () => {
         open();
         fireEvent.click(switchControl()!);
         expect(screen.getByText('Unable to load scheduled reservations.')).toBeInTheDocument();
+    });
+
+    test('leaves out day-to-day guests an hour after they were due, but keeps the one who is being seated', () => {
+        const due = (id: string, time: string) => ({...existing, id, startsAt: `2026-06-10T${time}:00Z`});
+
+        vi.setSystemTime(Date.parse('2026-06-10T12:59:45Z'));
+        mocks.scheduled = [due('gone', '11:59'), due('late', '12:00'), due('soon', '14:00')];
+        const editor = () => <ScheduleReservationEditor {...props} initialTableId='t' onClose={vi.fn()} />;
+        const view = render(editor());
+        const offered = () => {
+            fireEvent.mouseDown(screen.getByRole('combobox', {name: /Guest name/}));
+
+            return screen.getAllByRole('option').map((option) => option.textContent?.match(/\d\d:\d\d/)?.[0]);
+        };
+
+        fireEvent.click(screen.getByRole('switch', {name: 'Add scheduled reservation'}));
+        expect(offered()).toEqual(['12:00', '14:00']);
+        fireEvent.click(screen.getByRole('option', {name: /12:00/}));
+        vi.setSystemTime(Date.parse('2026-06-10T13:00:00Z'));
+        act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+        expect(screen.getByRole('button', {name: 'Create'})).toBeEnabled();
+
+        // Whoever opens the form now is not offered them any more.
+        view.unmount();
+        render(editor());
+        fireEvent.click(screen.getByRole('switch', {name: 'Add scheduled reservation'}));
+        expect(offered()).toEqual(['14:00']);
     });
 
     test('assigns the selected scheduled booking without creating another', async () => {

@@ -27,7 +27,7 @@ import FullPageError from '@modules/app/components/FullPageError';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useActiveVenue} from '@/hooks/useActiveVenue';
-import {useTeamLoginDomain} from '@/hooks/organizations.hooks';
+import {useOrganization, useTeamLoginDomain} from '@/hooks/organizations.hooks';
 import {useUsersByOrganization, useCreateUserAccount, useUpdateUser, useDeleteUser} from '@/hooks/users.hooks';
 import {useRoles} from '@/hooks/roles.hooks';
 import {usePermissionGate} from '@/hooks/permissions.hooks';
@@ -39,10 +39,12 @@ import {isMainOwner} from '@utils/roleUtils';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import type {CreateStaffInput, CustomRole, StaffMember} from '@modules/staff/types';
 import {getRoleKey, mayAssignRole} from '@modules/staff/utils/staffRole';
+import {getUserLimit} from '@modules/staff/utils/userLimit';
 import StaffCard from '@modules/staff/components/StaffCard';
 import StaffDetailsModal from '@modules/staff/components/StaffDetailsModal';
 import StaffFilters from '@modules/staff/components/StaffFilters';
 import StaffTable from '@modules/staff/components/StaffTable';
+import UserLimitBar from '@modules/staff/components/UserLimitBar';
 import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
 import {toAppError, toShownError} from '@utils/errors/appError';
 import type {ShownError} from '@utils/errors/types';
@@ -79,6 +81,7 @@ function StaffPage(): React.JSX.Element {
         refetch: refetchUsers,
     } = useUsersByOrganization(activeOrganizationId);
     const {loginDomain, loginDomainError} = useTeamLoginDomain(activeOrganizationId);
+    const userLimit = getUserLimit(useOrganization(activeOrganizationId).data);
     const createUser = useCreateUserAccount();
     const updateUser = useUpdateUser();
     const deleteUser = useDeleteUser();
@@ -521,6 +524,7 @@ function StaffPage(): React.JSX.Element {
             {/* Data — cards on mobile, table on desktop/tablet — scrollable */}
             {!usersError && filteredStaff.length > 0 && (
                 <PageScrollArea>
+                    {canCreateStaff && userLimit && <UserLimitBar used={staffMembers.length} {...userLimit} />}
                     {isMobile ? (
                         <Stack spacing={1.5} sx={{mb: 2}}>
                             {pagedStaff.map((member) => (

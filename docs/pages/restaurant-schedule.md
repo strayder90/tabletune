@@ -314,7 +314,8 @@ status colors, blue for reserved and orange for occupied. To book an occupied ta
 Create or Save writes the booking and table together using the existing conflict transaction. The floor fixes the selected table. Its add form
 shows Add scheduled reservation only when a booking of that work date still has no table, wherever it was made. That includes
 guests of the event of that evening when it uses this floor (`seatableEvent`; an event that starts after midnight belongs to the
-evening before, `getEventNight`). The switch opens a searchable Guest name selector with
+evening before, `getEventNight`). Day-to-day guests are left out from one hour after their start (`NO_SHOW_MS`), unless they are
+the ones being seated in this form right now; guests of an event stay. The switch opens a searchable Guest name selector with
 these bookings, earliest first and under the headings Day to day and Event when there are both (`useSeatableReservations`). Their profiles are read once the switch is on, and nobody can be chosen before that: the form compares
 with the profile it was filled from, or it would erase a phone number it never showed. Options display the guest
 name with the time and guest count below it; the search looks in all three. On phones a **Choose guest** button, which

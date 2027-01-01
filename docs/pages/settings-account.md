@@ -70,6 +70,7 @@ PageShell (default shell background)
             ├── AccountProfileForm          (own SettingsPanel — editable: first/last/phone form fields → phoneNumber on Save)
             └── SettingsPanel "Account details"
                 └── AccountOverviewCard     (read-only rows: Email, Role, Organization, Assigned venues)
+            └── OrganizationDeletionCard    (main owner only)
 ```
 
 - **Reading column** — a centred `Grid` item capped at `lg: 6` keeps the form a comfortable line length; no
@@ -124,6 +125,17 @@ PageShell (default shell background)
 - **Submit failure:** an `ErrorBanner` (`toShownError`), above the action bar.
 - **Reset:** clears validation errors and both result alerts and restores the currently rendered profile values; no
   request is sent and the page does not navigate.
+
+## Delete organization
+
+Only the main owner (`useOwnedOrganization()`) sees this red card (`OrganizationDeletionCard`). **Request deletion** takes an
+optional reason of at most 500 characters and asks once more. It writes `deletionRequestedAt` and `deletionReason`; the card then
+shows between which two times we delete (`getDeletionWindow()`, 24 to 48 hours later) and **Keep my organization**, which clears both.
+
+The app has no server, so **nothing is deleted automatically**: TableTune sees the request under Requests in
+[Administration](administration.md) and deletes by hand. Until then everything works as before, and the owner
+can also cancel after the trial has ended. During a pause they can't, because deleting begins with one: the card then asks them to
+write to us. The whole team can read the organization document, so the reason is not secret, but no page shows it to them.
 
 ## Business Rules
 

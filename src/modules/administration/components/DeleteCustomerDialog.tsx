@@ -14,8 +14,10 @@ const CONSEQUENCES = [
 ];
 
 /** Asks for the name, because nothing brings a deleted customer back. */
-function DeleteCustomerDialog({customer: {organization: {name}}, onConfirm, ...dialog}: CustomerActionProps) {
+function DeleteCustomerDialog({customer: {organization: {name, deletionRequestedAt}}, onConfirm, ...dialog}: CustomerActionProps) {
     const [typed, setTyped] = useState('');
+    const [wasAsked] = useState(Boolean(deletionRequestedAt));
+    const isTakenBack = wasAsked && !deletionRequestedAt;
 
     return (
         <ActionDialog
@@ -25,9 +27,10 @@ function DeleteCustomerDialog({customer: {organization: {name}}, onConfirm, ...d
             confirmLabel={dialog.busy ? 'Deleting...' : 'Delete'}
             confirmVariant='outlined'
             confirmColor='error'
-            confirmDisabled={typed.trim() !== name.trim()}
+            confirmDisabled={isTakenBack || typed.trim() !== name.trim()}
             onConfirm={() => onConfirm({kind: 'delete'})}
         >
+            {isTakenBack && <AppBanner severity='error'>The owner has just cancelled the request. Close this window and keep the organization.</AppBanner>}
             <AppBanner severity='warning'>This can&apos;t be undone. To only stop their access, pause them instead.</AppBanner>
             {CONSEQUENCES.map(({title, text}) => (
                 <Box key={title}>

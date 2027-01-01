@@ -7,7 +7,8 @@ import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useAppSelector} from '@redux/hooks';
 import AccountOverviewCard from '@modules/settings/components/AccountOverviewCard';
 import AccountProfileForm from '@modules/settings/components/AccountProfileForm';
-import {useOrganization} from '@/hooks/organizations.hooks';
+import OrganizationDeletionCard from '@modules/settings/components/OrganizationDeletionCard';
+import {useOrganization, useOwnedOrganization} from '@/hooks/organizations.hooks';
 import {useRole} from '@/hooks/roles.hooks';
 import {useVenuesByIds} from '@/hooks/venues.hooks';
 import {useUser} from '@/hooks/users.hooks';
@@ -17,6 +18,7 @@ function AccountSettingsPage(): React.JSX.Element {
     const authUser = useAppSelector(selectUser);
     const {data: profile, isLoading, isError, error, refetch} = useUser(authUser?.uid);
     const {data: organization} = useOrganization(profile?.organizationId);
+    const ownedOrganization = useOwnedOrganization();
     const {data: venues} = useVenuesByIds(profile?.venueIds);
     const {data: role} = useRole(profile?.roleId);
 
@@ -40,6 +42,7 @@ function AccountSettingsPage(): React.JSX.Element {
                             venueNames={venues?.map((venue) => venue.name)}
                         />
                     </SettingsPanel>
+                    {ownedOrganization && <OrganizationDeletionCard organization={ownedOrganization} />}
                 </>
             )}
         </SettingsPageLayout>
