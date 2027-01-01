@@ -4,7 +4,7 @@ import {getApps, initializeApp} from 'firebase-admin/app';
 import {getAuth} from 'firebase-admin/auth';
 import {getFirestore, Timestamp, type DocumentData, type DocumentReference, type Query} from 'firebase-admin/firestore';
 
-import type {CrudPermissionMap, CapabilityMap, EventStatus, PlanId, ReservationStatus, RoleKind} from '@/types/firestore';
+import type {CrudPermissionMap, CapabilityMap, EventStatus, PlanId, ReservationStatus, RoleKind, TableShape} from '@/types/firestore';
 import {DEFAULT_ROLE_KIND_LABELS, DEFAULT_ROLE_KINDS, DEFAULT_ROLE_MASK_BY_KIND, defaultRoleDocId} from '@modules/permissions/constants/roleCatalog';
 import {toStoredLogin} from '@/utils/teamLogin';
 
@@ -110,8 +110,10 @@ export interface Restaurant extends Account {
     addMember: (options?: MemberOptions) => Promise<Account & {roleId: string}>;
     addVenue: (name: string, options?: {dayToDayBusiness?: boolean}) => Promise<{venueId: string; floorId: string; tableId: string}>;
     /** `wasBooked` for a table that somebody had before. For any other the app looks up all its bookings when it is booked first. */
-    addTable: (label: string, options?: {capacity?: number; positionX?: number; positionY?: number; wasBooked?: boolean}) => Promise<string>;
+    addTable: (label: string, options?: {capacity?: number; positionX?: number; positionY?: number; wasBooked?: boolean; shape?: TableShape}) => Promise<string>;
     addEvent: (options?: EventOptions) => Promise<string>;
+    /** An upper floor without tables, on the floor map in use. */
+    addSecondFloor: () => Promise<void>;
     cancelEvent: (eventId: string) => Promise<void>;
     book: (guest: string, options?: BookingOptions) => Promise<string>;
     /** Deletes everything the test left behind. */
@@ -215,10 +217,10 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
             return {...member, roleId};
         },
 
-        addTable: async (label, {capacity = 4, positionX = 80, positionY = 80, wasBooked = false} = {}) => {
+        addTable: async (label, {capacity = 4, positionX = 80, positionY = 80, wasBooked = false, shape = 'square'} = {}) => {
             const table = db.collection('tables').doc();
 
-            await table.set({venueId, floorMapId: floorId, label, capacity, shape: 'square', positionX, positionY, width: 120, height: 120, rotation: 0,
+            await table.set({venueId, floorMapId: floorId, label, capacity, shape, positionX, positionY, width: 120, height: 120, rotation: 0,
                 diameter: null, ...dates()});
 
             if (wasBooked) {
@@ -237,6 +239,10 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
             return event.id;
         },
 
+        addSecondFloor: async () => {
+            await db.doc(`floorMaps/${floorId}`).update({updatedAt: Timestamp.now(), secondLevel: {canvasWidth: ROOM.width, canvasHeight: ROOM.height,
+                gridStep: 20, backgroundColor: '#333333', structureElements: [], decorElements: [], objectOrder: []}});
+        },
         cancelEvent: async (eventId) => { await db.doc(`events/${eventId}`).update({status: 'cancelled', updatedAt: Timestamp.now()}); },
 
         book: async (guest, {status = 'confirmed', tableId: at = tableId, guestsCount = 2, startsIn = 0, lasts = 2, createdIn = 0, eventId, phoneNumber, takenBy = organizationId, guestId = randomUUID()} = {}) => {

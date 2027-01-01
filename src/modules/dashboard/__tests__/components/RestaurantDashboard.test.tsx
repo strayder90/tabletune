@@ -8,11 +8,7 @@ import RestaurantDashboard from '@modules/dashboard/components/RestaurantDashboa
 const today = new Date().toISOString().slice(0, 10);
 /** Seated an hour ago for the normal two hours. */
 const startsAt = new Date(Date.now() - 3_600_000).toISOString();
-const mocks = vi.hoisted(() => ({mode: {} as {error?: boolean; retry?: () => void}, holds: {} as {isLoading?: boolean; isError?: boolean; refetch?: () => void}, eventHolds: vi.fn(), reservations: vi.fn(), operatingStatus: vi.fn(), floor: vi.fn(), can: vi.fn(), guests: vi.fn(), preview: false}));
-vi.mock('@/utils/venue-time', async (importOriginal) => ({
-    ...await importOriginal<typeof import('@/utils/venue-time')>(),
-    getVenueOperatingStatus: mocks.operatingStatus,
-}));
+const mocks = vi.hoisted(() => ({mode: {} as {error?: boolean; retry?: () => void}, holds: {} as {isLoading?: boolean; isError?: boolean; refetch?: () => void}, eventHolds: vi.fn(), reservations: vi.fn(), tables: vi.fn(), floor: vi.fn(), can: vi.fn(), guests: vi.fn(), preview: false}));
 vi.mock('@/hooks/useReservationMode', () => ({useReservationMode: () => ({activeEvent: null, now: Date.now(), ...mocks.mode})}));
 vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
     ...await importOriginal<typeof import('@/hooks/useTableHolds')>(), useEventHolds: () => ({bookings: mocks.eventHolds(), planned: [], startsAt: null, ...mocks.holds}),
@@ -20,7 +16,7 @@ vi.mock('@/hooks/useTableHolds', async (importOriginal) => ({
 vi.mock('@/hooks/useActiveVenue', () => ({useActiveVenue: () => ({id: 'v', organizationId: 'o'})}));
 vi.mock('@/hooks/venues.hooks', () => ({useVenue: () => ({data: {active: true, timeZone: 'UTC'}})}));
 vi.mock('@/hooks/floorMaps.hooks', () => ({useActiveFloorMap: () => ({data: mocks.floor()})}));
-vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: () => ({data: [{id: 't'}, {id: 't2'}]})}));
+vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: () => ({data: mocks.tables()})}));
 vi.mock('@/hooks/reservations.hooks', () => ({useScheduleReservations: () => mocks.reservations()}));
 vi.mock('@/hooks/guests.hooks', () => ({useBookingGuests: (...args: unknown[]) => mocks.guests(...args)}));
 vi.mock('@/hooks/permissions.hooks', () => ({usePermissionGate: () => ({isReady: true, can: mocks.can, hasCapability: () => mocks.preview})}));
@@ -28,8 +24,8 @@ vi.mock('@modules/dashboard/components/EventFloorPreview', () => ({
     default: ({onOpenFloor}: {onOpenFloor: () => void}) => <button onClick={onOpenFloor}>Open Floor Map</button>,
 }));
 vi.mock('@modules/dashboard/components/DashboardStatCard', () => ({
-    default: ({metric}: {metric: {label: string; value: string; description: string; valueColor?: string}}) => (
-        <div data-value-color={metric.valueColor} data-description={metric.description}>{metric.label} {metric.value}</div>
+    default: ({metric}: {metric: {label: string; value: string; description: string}}) => (
+        <div data-description={metric.description}>{metric.label} {metric.value}</div>
     ),
 }));
 
@@ -42,7 +38,7 @@ describe('RestaurantDashboard', () => {
         mocks.can.mockReturnValue(true);
         mocks.guests.mockReturnValue({data: []});
         mocks.floor.mockReturnValue({id: 'f'});
-        mocks.operatingStatus.mockReturnValue('unknown');
+        mocks.tables.mockReturnValue([{id: 't'}, {id: 't2'}]);
         mocks.reservations.mockReturnValue({data: [
             {bookingType: 'service', serviceDate: today, startsAt, tableId: 't', status: 'checked_in', guestsCount: 2},
             {bookingType: 'service', serviceDate: today, startsAt, tableId: 't2', status: 'confirmed', guestsCount: 3},
@@ -50,17 +46,25 @@ describe('RestaurantDashboard', () => {
         ]});
     });
 
-    test.each([
-        ['open', 'Open', 'success.main'],
-        ['closed', 'Closed', 'error.main'],
-        ['closing_soon', 'Closing soon', 'warning.main'],
-        ['unknown', 'Hours not set', null],
-    ])('shows %s venue status with the appropriate value color', (status, label, color) => {
-        mocks.operatingStatus.mockReturnValue(status);
+    test('counts the VIP tables on both floors that are taken, by the restaurant or by tonight’s event', () => {
+        const vip = {shape: 'vip_booth', positionX: 100, positionY: 100, width: 120, height: 120};
+        const service = {bookingType: 'service', serviceDate: today, startsAt, guestsCount: 2};
+
+        mocks.floor.mockReturnValue({id: 'f', canvasWidth: 1000, canvasHeight: 700, secondLevel: {canvasWidth: 1000, canvasHeight: 700}});
+        mocks.tables.mockReturnValue([
+            {...vip, id: 'seated'}, {...vip, id: 'reserved-upstairs', level: 2}, {...vip, id: 'event'}, {...vip, id: 'free'},
+            {...vip, id: 'plain', shape: 'square'}, {...vip, id: 'not-on-the-map', positionX: 5000},
+        ]);
+        mocks.reservations.mockReturnValue({data: [
+            {...service, tableId: 'seated', status: 'checked_in'},
+            {...service, tableId: 'reserved-upstairs', status: 'confirmed', startsAt: new Date(Date.now() - 1_800_000).toISOString()},
+            {...service, tableId: 'plain', status: 'checked_in'}, {...service, tableId: 'not-on-the-map', status: 'checked_in'},
+        ]});
+        mocks.eventHolds.mockReturnValue([{eventId: 'event', tableId: 'event', status: 'checked_in', guestsCount: 3}]);
         render(<MemoryRouter><RestaurantDashboard /></MemoryRouter>);
 
-        const card = screen.getByText(`Venue Status ${label}`);
-        expect(card.getAttribute('data-value-color')).toBe(color);
+        expect(screen.getByText('VIP Tables 3')).toHaveAttribute('data-description', 'Premium tables');
+        expect(screen.queryByText(/Venue Status/)).not.toBeInTheDocument();
     });
 
     test('shows nothing of the day while an event could still turn out to be on', () => {
@@ -159,6 +163,7 @@ describe('RestaurantDashboard', () => {
             expect(screen.getByRole('alert')).toHaveTextContent('nobody can say which tables are free');
             expect(screen.queryByText('Open Floor Map')).not.toBeInTheDocument();
             expect(screen.getByText('Table Occupancy —')).toHaveAttribute('data-description', 'Not known right now');
+            expect(screen.getByText('VIP Tables —')).toBeInTheDocument();
             // The bookings of the restaurant itself are complete.
             expect(screen.getByText('Reservations 2')).toBeInTheDocument();
             expect(screen.getByText('Expected Guests 5')).toBeInTheDocument();

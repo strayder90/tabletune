@@ -16,12 +16,12 @@ import {useBookingGuests} from '@/hooks/guests.hooks';
 import {useReservationMode} from '@/hooks/useReservationMode';
 import {useEventHolds, useServiceHolds} from '@/hooks/useTableHolds';
 import {joinQueries} from '@/utils/react-query/joinQueries';
-import {addLocalDays, getCurrentWorkDate, getVenueOperatingStatus, resolveVenueTimeZone} from '@/utils/venue-time';
+import {addLocalDays, getCurrentWorkDate} from '@/utils/venue-time';
 import type {TableStatus} from '@/types/firestore';
 import DashboardStatCard from '@modules/dashboard/components/DashboardStatCard';
 import EventFloorPreview from '@modules/dashboard/components/lazyFloorPreview';
 import type {DashboardMetricCard} from '@modules/dashboard/types';
-import {ACTIVE_RESERVATION_STATUSES} from '@modules/dashboard/utils/dashboardOverview';
+import {ACTIVE_RESERVATION_STATUSES, hideUnknown, vipTablesMetric, visibleAcrossLevels} from '@modules/dashboard/utils/dashboardOverview';
 import {deriveTableStatusMap} from '@modules/floorEditor/utils/tableUtils';
 import {toAppError} from '@utils/errors/appError';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
@@ -45,7 +45,6 @@ function RestaurantDashboard({isUndecided = false}: RestaurantDashboardProps) {
     // Without tonight's event and its guests nobody can say which tables are free. The bookings of the restaurant are right all the same.
     const isFloorUnknown = mode.error || eventHolds.isError;
 
-    const {timeZone} = resolveVenueTimeZone(venue.data?.timeZone);
     const date = getCurrentWorkDate(venue.data, now);
 
     // Guests from the evening before can still sit at their table.
@@ -61,17 +60,14 @@ function RestaurantDashboard({isUndecided = false}: RestaurantDashboardProps) {
     const guests = useBookingGuests(canViewReservations && hasCapability('floorPreview.view') ? organizationId : null, keptNow, eventBookings);
     const floorTables = tables.data ?? [];
     const seated = floorTables.filter((table) => statusMap[table.id] === 'occupied').length;
-    const operatingStatus = venue.data ? getVenueOperatingStatus({...venue.data, timeZone}, new Date(now)) : 'unknown';
-    const statusLabels = {open: 'Open', closing_soon: 'Closing soon', closed: 'Closed', unknown: 'Hours not set'};
-    const statusColors = {open: 'success.main', closing_soon: 'warning.main', closed: 'error.main', unknown: undefined} as const;
+    const drawnTables = floor.data ? visibleAcrossLevels(floorTables, floor.data.canvasWidth, floor.data.canvasHeight, floor.data.secondLevel) : [];
     const metrics: DashboardMetricCard[] = [
         {id: 'reservations', label: 'Reservations', value: String(active.length), description: 'Active reservations', tone: 'primary'},
         {id: 'guests', label: 'Expected Guests', value: String(active.reduce((sum, item) => sum + item.guestsCount, 0)), description: 'Guest count', tone: 'gold'},
         {id: 'occupancy', label: 'Table Occupancy', tone: 'success',
             value: floorTables.length && !isFloorUnknown ? `${Math.round(seated / floorTables.length * 100)}%` : '—',
             description: isFloorUnknown ? 'Not known right now' : `${seated} physically seated`},
-        {id: 'status', label: 'Venue Status', value: venue.data ? statusLabels[operatingStatus] : '—',
-            valueColor: statusColors[operatingStatus], description: 'Service hours', tone: 'warning'},
+        ...hideUnknown([vipTablesMetric(drawnTables, statusMap)], {bookings: false, tables: isFloorUnknown}),
     ];
 
     if (isUndecided) return <LoadingSpinner />;

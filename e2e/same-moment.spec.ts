@@ -175,6 +175,23 @@ test('two people who activate a floor in the same moment leave exactly one in us
     expect(await inUse()).not.toContain('Terrace');
 });
 
+test('an open menu still does what it says after a colleague put the same floor in use', async ({page, secondDevice: other, restaurant}) => {
+    await signIn(page, restaurant);
+    await signIn(other, restaurant);
+
+    for (const device of [page, other]) {
+        await device.goto('/floor-maps');
+        await device.getByRole('button', {name: 'Actions for Dining Room', exact: true}).click();
+    }
+    await page.getByRole('menuitem', {name: 'Deactivate'}).click();
+    await expect(page.getByText('Floor map status updated')).toBeVisible();
+    // The list behind the menu follows the colleague.
+    await expect(other.getByRole('row', {name: /Dining Room Inactive/, includeHidden: true})).toBeVisible();
+    await other.getByRole('menuitem', {name: 'Deactivate'}).click();
+    await expect(other.getByText('Floor map status updated')).toBeVisible();
+    expect(await restaurant.stored('floorMaps')).toEqual([expect.objectContaining({activeMap: false})]);
+});
+
 test('a save that is refused because the right was taken away stores nothing and keeps what was typed', async ({page, secondDevice: owner, restaurant}) => {
     const hostess = await restaurant.addMember({kind: 'hostess'});
 

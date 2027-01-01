@@ -13,7 +13,6 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import LayersOutlined from '@mui/icons-material/LayersOutlined';
 import MapOutlined from '@mui/icons-material/MapOutlined';
 import PersonOutlined from '@mui/icons-material/PersonOutlined';
-import StarBorder from '@mui/icons-material/StarBorder';
 
 import ActiveStatusPill from '@modules/app/components/ActiveStatusPill';
 import CardMenu from '@modules/app/components/CardMenu';
@@ -22,6 +21,7 @@ import type {DataColumn} from '@modules/app/components/DataTable';
 import ListPagination from '@modules/app/components/ListPagination';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import BackgroundSwatch from '@modules/floors/components/BackgroundSwatch';
+import SetActiveMenuItem from '@modules/floors/components/SetActiveMenuItem';
 import Can from '@modules/authorization/components/Can';
 import {useFloorMapActions} from '@modules/floors/hooks/useFloorMapActions';
 import {PermissionAction} from '@/utils/permission';
@@ -112,10 +112,7 @@ function FloorMapsTable({
                             <EditOutlined sx={{fontSize: 18, mr: 1.5, color: 'primary.main'}} />
                             Edit
                         </MenuItem>
-                        <MenuItem onClick={() => onSetActive(map.id)}>
-                            <StarBorder sx={{fontSize: 18, mr: 1.5, color: 'goldAccent'}} />
-                            {map.activeMap ? 'Deactivate' : 'Activate'}
-                        </MenuItem>
+                        <SetActiveMenuItem isActive={map.activeMap} gap={1.5} onSelect={(isActive) => onSetActive(map.id, isActive)} />
                     </Can>
                     {canDuplicate && (
                         <MenuItem onClick={() => onDuplicate(map)}>

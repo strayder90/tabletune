@@ -22,9 +22,6 @@ export const ACCENT_PURPLE = '#8B5CF6';
 export const FLOOR_MAP_DEFAULT_BG = '#333333';
 export const FLOOR_MAP_INVALID_BG = '#666666';
 
-// ── Gold accent ──
-export const GOLD_ACCENT = '#FFB300';
-
 // ── Status background colors (rgba versions) ──
 export const STATUS_PENDING_BG = 'rgba(255, 167, 38, 0.12)';
 

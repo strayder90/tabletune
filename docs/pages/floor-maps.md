@@ -202,7 +202,7 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 Created and Created By are hidden below 1200px, so the Actions column always fits.
 
 Row action menu handles: **Open in Editor** (navigates to `/floor-maps/floors/{id}/edit`), **Rename** (opens
-`CreateFloorMapDialog` in edit mode), **Activate/Deactivate** (toggles `activeMap`), **Delete** (opens delete dialog).
+`CreateFloorMapDialog` in edit mode), **Activate/Deactivate** (`SetActiveMenuItem`; an open menu keeps what it offered, also when a colleague changes the floor meanwhile), **Delete** (opens delete dialog).
 
 ### Mobile Cards (`MobileFloorMapCard`) — Mobile (<720px)
 

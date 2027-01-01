@@ -63,8 +63,7 @@ function EventFloorPreview({floorMap: map, tables: allTables, statusMap, booking
         if (map?.secondLevel && found.length && !tablesAtLevel(found, level).length) showLevel(level === 1 ? 2 : 1);
     }
 
-    const levelSwitch = map?.secondLevel && <FloorLevelSwitch large level={level} onChange={showLevel}
-        fullWidth={containerSize.width < WIDE_HEADER_MIN_WIDTH} />;
+    const levelSwitch = map?.secondLevel && <FloorLevelSwitch large level={level} onChange={showLevel} />;
 
     return (
         <Paper
@@ -83,9 +82,9 @@ function EventFloorPreview({floorMap: map, tables: allTables, statusMap, booking
                     isWide={containerSize.width >= WIDE_HEADER_MIN_WIDTH}
                     search={drawnTables.length ? {value: search, onChange: handleSearch, placeholder: guests ? 'Search for guests or tables' : 'Search for tables'} : undefined}
                     floorSwitch={rotate && hasValidDimensions ? (
-                        <Stack direction='row' spacing={1} sx={{alignItems: 'center', justifyContent: 'flex-end'}}>
+                        <Stack direction='row' sx={{alignItems: 'center', gap: 1}}>
                             {levelSwitch}
-                            <IconButton aria-label='Rotate floor clockwise' onClick={rotate} sx={roundIconButtonSx}>
+                            <IconButton aria-label='Rotate floor clockwise' onClick={rotate} sx={{...roundIconButtonSx, ml: 'auto'}}>
                                 <RotateRightRounded />
                             </IconButton>
                         </Stack>
