@@ -125,7 +125,7 @@ function changeCustomer(organization: Organization, change: CustomerChange): Pro
         case 'resume': return resumeOrganization(organization.id);
         case 'recordPayment': return recordPayment(organization, change.payment);
         case 'removePayment': return removePayment(organization.id, change.payment.id);
-        case 'delete': return deleteOrganization(organization.id);
+        case 'delete': return deleteOrganization(organization);
         case 'sendPasswordEmail': return sendPasswordEmail(change.email);
     }
 }

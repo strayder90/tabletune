@@ -1,5 +1,5 @@
 import React from 'react';
-import {beforeEach, afterEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, onTestFinished, test, vi} from 'vitest';
 import {act, render as renderComponent, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import dayjs from 'dayjs';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
@@ -509,6 +509,8 @@ describe('ReservationFormDialog', () => {
         });
 
         test('lists the day-to-day guests of that day too and keeps them a day-to-day booking', async () => {
+            vi.useFakeTimers({toFake: ['Date'], now: Date.parse('2026-06-01T18:30:00Z')});
+            onTestFinished(() => { vi.useRealTimers(); });
             mockUpdateServiceReservationMutateAsync.mockReset().mockResolvedValue(undefined);
             mockUseVenue.mockReturnValue({data: {id: 'venue-001', ownerId: 'owner-001', dayToDayBusiness: true, timeZone: 'UTC'}});
             mockUseServiceReservations.mockReturnValue({data: [{

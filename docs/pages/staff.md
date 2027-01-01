@@ -102,6 +102,12 @@ shell. Page-specific header values:
 - **Scroll area:** `PageScrollArea` with the standard mobile-nav bottom reserve; the mobile filter `SwipeableDrawer`
   and dialogs are siblings.
 
+### Room in the plan (`UserLimitBar`)
+
+Above the list, people who may add users see how many the organization has and how many more its plan includes (`getUserLimit()`),
+in orange when none is left. The free trial compares with Basic, as [Pricing](settings-billing.md) does. Without a limit, or while the
+organization is unknown, there is no line. It only informs: nothing stops them from adding more.
+
 ### Filter Bar (`StaffFilters`) — Desktop/Tablet (sm+)
 
 ```

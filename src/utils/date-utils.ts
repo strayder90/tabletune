@@ -40,6 +40,7 @@ export const DATE_FIELDS = new Set([
     'trialStartedAt',
     'pausedAt',
     'planRequestedAt',
+    'deletionRequestedAt',
     'requestedAt',
     'welcomeSentAt',
     'startDate',

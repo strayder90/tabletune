@@ -212,7 +212,7 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('deleting an event, a venu
         test('takes everything of this customer but the payments, and nothing of another one or of the admin', async () => {
             signIn('admin');
             await expect(countOrganizationUsage('org')).resolves.toEqual({venues: 2, users: 4, floorPlans: 2});
-            await deleteOrganization('org');
+            await deleteOrganization({id: 'org'});
 
             expect(await readAll()).toEqual([
                 'activity_logs/neighbour-one', 'guestProfiles/neighbour-one', 'organizations/neighbour', 'payments/neighbour', 'payments/org',
@@ -221,11 +221,19 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('deleting an event, a venu
             ]);
         });
 
+        test('does not begin when the owner has taken the request back', async () => {
+            signIn('admin');
+            const before = await readAll();
+
+            await expect(deleteOrganization({id: 'org', deletionRequestedAt: '2026-01-01T10:00:00.000Z'})).rejects.toMatchObject({code: 'changed-meanwhile'});
+            expect(await readAll()).toEqual(before);
+        });
+
         test('is refused to its owner', async () => {
             signIn('owner');
             const before = await readAll();
 
-            await expect(deleteOrganization('org')).rejects.toMatchObject({code: 'permission-denied'});
+            await expect(deleteOrganization({id: 'org'})).rejects.toMatchObject({code: 'permission-denied'});
             expect(await readAll()).toEqual(before);
         });
     });

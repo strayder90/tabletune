@@ -121,6 +121,9 @@ Fifth sanctioned exception: **dialog-sharing between the `staff` and `venues` mo
 `resolveRoleLabel` from its `constants/` for the Support tab. It also uses
 `@modules/dashboard/hooks/useDrawer` (navigation). `settings` never imports `administration`.
 
+**Plan limits from `settings` in `staff`:** the line above the users (`utils/userLimit.ts`) takes the number of users of a plan from
+`BILLING_PLANS` too. `settings` never imports `staff`.
+
 **Locked page from `settings`:** `routes.tsx` passes `OrganizationLockedPage` to `OrganizationLockGuard`, so `authorization` does
 not import `settings`.
 

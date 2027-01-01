@@ -468,6 +468,15 @@ service cloud.firestore {
         && isMissingOrShortText(after.get('planMessage', null), 2000);
     }
 
+    // Only a wish, which the owner can take back. TableTune deletes by hand, and begins with a pause: from then on it is too late.
+    function asksForDeletion(changed, before, after) {
+      return changed.hasOnly(['deletionRequestedAt', 'deletionReason', 'updatedAt'])
+        && (
+          (after.get('deletionRequestedAt', null) == request.time && isMissingOrShortText(after.get('deletionReason', null), 500))
+          || (after.get('deletionRequestedAt', null) == null && after.get('deletionReason', null) == null && before.get('pausedAt', null) == null)
+        );
+    }
+
     match /organizations/{orgId} {
       allow read: if isSuperAdmin() || isOrgScope(orgId);
       // Made by TableTune when it approves a request. An owner decides nothing
@@ -482,6 +491,7 @@ service cloud.firestore {
             isRenaming(changedFields(), request.resource.data)
             || startsTrial(changedFields(), resource.data, request.resource.data)
             || asksForPlan(changedFields(), request.resource.data)
+            || asksForDeletion(changedFields(), resource.data, request.resource.data)
           )
         );
       allow delete: if isSuperAdmin();

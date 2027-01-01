@@ -76,3 +76,48 @@ test('the owner opens pricing from the menu or an old link, and it warns when th
     await page.getByRole('button', {name: 'Choose Enterprise'}).click();
     await expect(payment).toContainText('Enterprise · €199 per month');
 });
+
+test('the owner asks for the deletion of the organization, TableTune sees it, and the owner takes it back', async ({page, secondDevice: theirs, admin, restaurant}) => {
+    await signIn(page, restaurant);
+    await page.goto('/admin/settings/account');
+    const card = page.getByRole('region', {name: 'Delete organization'});
+
+    await card.getByRole('textbox', {name: 'Reason (optional)'}).fill('We close in May.');
+    await card.getByRole('button', {name: 'Request deletion'}).click();
+    const question = page.getByRole('dialog', {name: `Request the deletion of ${restaurant.groupName}?`});
+
+    await question.getByRole('button', {name: 'Cancel'}).click();
+    await expect(question).toBeHidden();
+    expect((await restaurant.organization())?.deletionRequestedAt).toBeUndefined();
+    await card.getByRole('button', {name: 'Request deletion'}).click();
+    await question.getByRole('button', {name: 'Request deletion'}).click();
+    await expect(card.getByText(`You asked us to delete ${restaurant.groupName}`)).toBeVisible();
+    await page.reload();
+    await expect(card.getByText('Your reason: We close in May.')).toBeVisible();
+
+    await theirs.goto('/');
+    await submitLogin(theirs, admin.email, admin.password);
+    const request = theirs.getByRole('row', {name: new RegExp(restaurant.groupName)});
+
+    await expect(request).toContainText('We close in May.');
+    await request.getByRole('button', {name: `Delete ${restaurant.groupName}`}).click();
+    const deletion = theirs.getByRole('dialog', {name: `Delete ${restaurant.groupName}?`});
+
+    await deletion.getByRole('textbox', {name: /to confirm/}).fill(restaurant.groupName);
+    await expect(deletion.getByRole('button', {name: 'Delete', exact: true})).toBeEnabled();
+
+    await card.getByRole('button', {name: 'Keep my organization'}).click();
+    await expect(card.getByRole('button', {name: 'Request deletion'})).toBeVisible();
+    await expect(deletion.getByText(/The owner has just cancelled the request/)).toBeVisible();
+    await expect(deletion.getByRole('button', {name: 'Delete', exact: true})).toBeDisabled();
+    await deletion.getByRole('button', {name: 'Cancel'}).click();
+    await expect(request).toHaveCount(0);
+    expect(await restaurant.organization()).toMatchObject({name: restaurant.groupName, deletionRequestedAt: null, deletionReason: null});
+});
+
+test('a manager cannot ask for the deletion of the organization', async ({page, restaurant}) => {
+    await signInMember(page, await restaurant.addMember({kind: 'manager'}));
+    await page.goto('/admin/settings/account');
+    await expect(page.getByRole('region', {name: 'Account details'})).toBeVisible();
+    await expect(page.getByRole('region', {name: 'Delete organization'})).toHaveCount(0);
+});

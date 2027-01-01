@@ -1,25 +1,27 @@
 import {alpha, lighten} from '@mui/material/styles';
 import type {Theme} from '@mui/material/styles';
 
-/** Dark panel with a border that runs from blue to purple. */
-export const gradientPanelSx = ({palette}: Theme) => {
-    const {main: blue} = palette.primary;
-    const {main: purple} = palette.secondary;
-
+function panelBetween(palette: Theme['palette'], from: string, to: string) {
     return {
         position: 'relative',
         overflow: 'hidden',
         borderRadius: '22px',
         border: '1.5px solid transparent',
         background: [
-            `radial-gradient(circle at 0% 0%, ${alpha(blue, 0.16)}, transparent 38%) padding-box`,
-            `radial-gradient(circle at 100% 100%, ${alpha(purple, 0.14)}, transparent 45%) padding-box`,
+            `radial-gradient(circle at 0% 0%, ${alpha(from, 0.16)}, transparent 38%) padding-box`,
+            `radial-gradient(circle at 100% 100%, ${alpha(to, 0.14)}, transparent 45%) padding-box`,
             `linear-gradient(${palette.backgroundApp}, ${palette.backgroundApp}) padding-box`,
-            `linear-gradient(125deg, ${blue} 0%, ${alpha(blue, 0.3)} 30%, ${alpha(purple, 0.35)} 70%, ${alpha(purple, 0.85)} 100%) border-box`,
+            `linear-gradient(125deg, ${from} 0%, ${alpha(from, 0.3)} 30%, ${alpha(to, 0.35)} 70%, ${alpha(to, 0.85)} 100%) border-box`,
             `linear-gradient(${palette.backgroundApp}, ${palette.backgroundApp}) border-box`,
         ].join(', '),
     };
-};
+}
+
+/** Dark panel with a border that runs from blue to purple. */
+export const gradientPanelSx = ({palette}: Theme) => panelBetween(palette, palette.primary.main, palette.secondary.main);
+
+/** The same panel in red, for what cannot be undone. */
+export const dangerPanelSx = ({palette}: Theme) => panelBetween(palette, palette.error.main, palette.error.main);
 
 /** Soft arc in the top right corner of a panel. */
 export const panelArcSx = {
@@ -29,11 +31,14 @@ export const panelArcSx = {
     },
 } as const;
 
+function iconTile(color: string) {
+    return {display: 'grid', placeItems: 'center', flexShrink: 0, color, bgcolor: alpha(color, 0.12), border: `1px solid ${alpha(color, 0.22)}`};
+}
+
 /** Rounded tile behind an icon. */
-export const panelIconTileSx = ({palette}: Theme) => ({
-    display: 'grid', placeItems: 'center', flexShrink: 0, color: 'primary.main',
-    bgcolor: alpha(palette.primary.main, 0.12), border: `1px solid ${alpha(palette.primary.main, 0.22)}`,
-});
+export const panelIconTileSx = ({palette}: Theme) => iconTile(palette.primary.main);
+
+export const dangerIconTileSx = ({palette}: Theme) => iconTile(palette.error.main);
 
 /** A thin line on both sides of the text, where there is room for them. */
 export const panelSideLinesSx = {

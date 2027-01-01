@@ -173,6 +173,7 @@ function ScheduleReservationEditor({
     const eventOfDay = seatableEvent && seatableEventDate === date ? seatableEvent : null;
     const scheduledQuery = useSeatableReservations({
         enabled: canSeatScheduled, choosing: useScheduled, organizationId, venueId, timeZone, serviceDate: date || null, eventId: eventOfDay?.id ?? null, event: eventOfDay,
+        chosenId: scheduled?.id,
     });
     const pending = create.isPending || update.isPending || updateEventBooking.isPending || findGuest.isPending || updateGuest.isPending || remove.isPending;
     const {canLeave, hasLeft} = useLeavableSave(pending && !remove.isPending);

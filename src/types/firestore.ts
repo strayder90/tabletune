@@ -51,6 +51,9 @@ export interface Organization {
     /** Where the owner wants the payment details, and what they wrote. Both stay after the answer, until the next request. */
     planContact?: string | null;
     planMessage?: string | null;
+    /** Set while the owner wants the organization deleted. TableTune does it by hand, see `getDeletionWindow`. Missing if never asked. */
+    deletionRequestedAt?: string | null;
+    deletionReason?: string | null;
     /** When the form on the website was sent. */
     requestedAt: string | null;
     /** When the admin marked the welcome message as sent. Missing until then. */

@@ -104,6 +104,8 @@ Auth handles passwords only. See also Part 4.1 — superseded.
     planRequestedAt: Timestamp | null;   // both written by the owner, cleared by activating or declining
     planContact?: string | null;         // email for the payment details, sent with the last request
     planMessage?: string | null;         // up to 2000 characters, sent with the last request
+    deletionRequestedAt?: Timestamp | null; // set while the owner wants the organization deleted; `super_admin` deletes it by hand
+    deletionReason?: string | null;      // up to 500 characters; cancelling clears both
     requestedAt: Timestamp | null;       // when the website form was sent
     welcomeSentAt?: Timestamp | null;    // when the admin marked the welcome message as sent; only the admin writes it
     createdBy: string;

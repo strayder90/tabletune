@@ -18,7 +18,7 @@ const MAY_IMPORT = {
     permissions: ['dashboard'],
     reservations: ['dashboard', 'floorEditor'],
     settings: ['dashboard'],
-    staff: ['dashboard'],
+    staff: ['dashboard', 'settings/constants'],
     tables: ['dashboard', 'floorEditor', 'reservations'],
     venues: ['authorization/components', 'events', 'floors', 'staff'],
 };

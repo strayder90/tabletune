@@ -51,7 +51,7 @@ describe('useChangeCustomer', () => {
         [{kind: 'resume'}, 'resumeOrganization', ['Retro']],
         [{kind: 'recordPayment', payment}, 'recordPayment', [retro, payment]],
         [{kind: 'removePayment', payment}, 'removePayment', ['Retro', 'p1']],
-        [{kind: 'delete'}, 'deleteOrganization', ['Retro']],
+        [{kind: 'delete'}, 'deleteOrganization', [retro]],
         [{kind: 'sendPasswordEmail', email: 'mila@example.com'}, 'sendPasswordEmail', ['mila@example.com']],
     ])('$kind does that to this customer and nothing else', async (change, service, args) => {
         const {result} = renderHook(() => useChangeCustomer(), {wrapper: createWrapper()});

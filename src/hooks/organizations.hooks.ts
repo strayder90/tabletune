@@ -2,7 +2,7 @@ import {useEffect, useRef} from 'react';
 import {useMutation, useQueryClient} from '@tanstack/react-query';
 import type {UseMutationResult, UseQueryResult} from '@tanstack/react-query';
 
-import {getOrganization, requestPlan, startTrial, watchOrganization} from '@/services/organizations';
+import {cancelDeletion, getOrganization, requestDeletion, requestPlan, startTrial, watchOrganization} from '@/services/organizations';
 import type {FirestoreServiceError} from '@/services/errors';
 import type {Organization, RequestPlanInput} from '@/types/firestore';
 import {useLiveQuery} from '@/hooks/liveQuery';
@@ -86,16 +86,34 @@ export function useTrialDaysLeft(): number | null {
     return organization ? getTrialDaysLeft(organization) : null;
 }
 
+/** A change the main owner makes. The organization is read again before it counts as done. */
+function useOwnerChange<T extends {organizationId: string}>(mutationFn: (variables: T) => Promise<void>): UseMutationResult<void, FirestoreServiceError, T> {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn,
+        onSuccess: (_data, {organizationId}) => queryClient.invalidateQueries({queryKey: organizationKeys.detail(organizationId)}),
+    });
+}
+
 interface RequestPlanVariables {
     organizationId: string;
     request: RequestPlanInput;
 }
 
 export function useRequestPlan(): UseMutationResult<void, FirestoreServiceError, RequestPlanVariables> {
-    const queryClient = useQueryClient();
+    return useOwnerChange(({organizationId, request}) => requestPlan(organizationId, request));
+}
 
-    return useMutation({
-        mutationFn: ({organizationId, request}) => requestPlan(organizationId, request),
-        onSuccess: (_data, {organizationId}) => queryClient.invalidateQueries({queryKey: organizationKeys.detail(organizationId)}),
-    });
+interface RequestDeletionVariables {
+    organizationId: string;
+    reason: string | null;
+}
+
+export function useRequestDeletion(): UseMutationResult<void, FirestoreServiceError, RequestDeletionVariables> {
+    return useOwnerChange(({organizationId, reason}) => requestDeletion(organizationId, reason));
+}
+
+export function useCancelDeletion(): UseMutationResult<void, FirestoreServiceError, {organizationId: string}> {
+    return useOwnerChange(({organizationId}) => cancelDeletion(organizationId));
 }

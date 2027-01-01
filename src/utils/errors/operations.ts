@@ -64,6 +64,8 @@ export const OPERATIONS = {
     'change-support': 'The change wasn’t saved',
     'create-support': 'Your message wasn’t sent',
     'request-plan': 'The plan wasn’t requested',
+    'request-deletion': 'The deletion wasn’t requested',
+    'cancel-deletion': 'The request wasn’t cancelled',
 } as const;
 
 export type Operation = keyof typeof OPERATIONS;

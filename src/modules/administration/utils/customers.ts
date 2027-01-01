@@ -73,6 +73,12 @@ export function getPlanRequests(customers: readonly Customer[]): Customer[] {
         .toSorted((a, b) => (a.organization.planRequestedAt ?? '').localeCompare(b.organization.planRequestedAt ?? ''));
 }
 
+/** Whoever asked first has to be deleted first. */
+export function getDeletionRequests(customers: readonly Customer[]): Customer[] {
+    return customers.filter(({organization}) => organization.deletionRequestedAt)
+        .toSorted((a, b) => a.organization.deletionRequestedAt!.localeCompare(b.organization.deletionRequestedAt!));
+}
+
 function hasNeverLoggedIn({status, trialStartedAt}: Organization): boolean {
     return status === 'trial' && !trialStartedAt;
 }

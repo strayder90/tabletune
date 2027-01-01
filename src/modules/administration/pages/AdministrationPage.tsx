@@ -20,7 +20,7 @@ import SupportPanel from '@modules/administration/components/SupportPanel';
 import type {ApproveRequestFormValues} from '@modules/administration/forms/approveRequestSchema';
 import type {AdministrationTab, AskForAction, Customer, CustomerAction, WelcomeRecipient} from '@modules/administration/types';
 import {describeChange} from '@modules/administration/utils/customerActions';
-import {getPlanRequests, needsWelcome, toCustomers} from '@modules/administration/utils/customers';
+import {getDeletionRequests, getPlanRequests, needsWelcome, toCustomers} from '@modules/administration/utils/customers';
 import ConfirmDialog from '@modules/app/components/ConfirmDialog';
 import ErrorState from '@modules/app/components/ErrorState';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
@@ -84,7 +84,8 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
     const takenSlugs = useMemo(() => customers.map(({organization}) => organization.slug), [customers]);
     const unwelcomed = useMemo(() => customers.filter(needsWelcome), [customers]);
     const planRequests = getPlanRequests(customers);
-    const openCount = requests.length + planRequests.length;
+    const deletionRequests = getDeletionRequests(customers);
+    const openCount = requests.length + planRequests.length + deletionRequests.length;
 
     const approving = requests.find(({id}) => id === requestId);
     // Only the customer in the open window needs an owner and payments here. The list loads its own.
@@ -202,6 +203,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                             isPhone={isPhone}
                             requests={requests}
                             planRequests={planRequests}
+                            deletionRequests={deletionRequests}
                             onApprove={({id}) => {
                                 approve.reset();
                                 setNotice(undefined);
