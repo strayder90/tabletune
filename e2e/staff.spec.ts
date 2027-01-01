@@ -57,11 +57,9 @@ test('an email address that is already taken is refused, and what was typed stay
     await page.goto('/admin/staff/add');
     await fillInNora(form, nora);
     await form.getByRole('button', {name: 'Create'}).click();
-    const refusal = page.getByRole('dialog').filter({hasText: 'An account with this email already exists.'});
 
-    await expect(refusal).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(refusal).toBeHidden();
+    await expect(form.getByRole('alert')).toContainText('An account with this email already exists.');
+    await expect(form.getByRole('textbox', {name: 'Email'})).toHaveValue(nora.email);
     await expect(form.getByRole('textbox', {name: 'First Name'})).toHaveValue('Nora');
     expect((await restaurant.stored('users')).filter(({firstName}) => firstName === 'Nora')).toHaveLength(1);
 });

@@ -137,6 +137,6 @@ test('a zone is recolored, and a table of a zone without a name says that it bel
     fireEvent.change(color, {target: {value: '#112233'}});
     fireEvent.blur(color);
     expect(change).toHaveBeenLastCalledWith('vip', {zone: expect.objectContaining({color: '#112233', tableIds: []})});
-    fireEvent.click(screen.getByRole('button', {name: 'Select tables from list'}));
+    fireEvent.click(screen.getByRole('button', {name: /^Select tables from list$/}));
     expect(screen.getByLabelText('T1 · Another zone')).toBeDisabled();
 });

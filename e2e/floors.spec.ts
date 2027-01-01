@@ -40,6 +40,8 @@ test('Edit Floor Map centers the phone picker above navigation even after resizi
         return panel && Math.abs(panel.x + panel.width / 2 - 180) <= 1 && Math.abs(panel.y + panel.height / 2 - 282) <= 1
             && panel.y >= 15 && panel.y + panel.height <= 640 - 76;
     }).toBe(true);
+    // It still grows while it opens, and everything in it with it.
+    await expect(picker).toHaveCSS('opacity', '1');
     await picker.getByLabel('HEX', {exact: true}).fill('#fe4365');
     const apply = picker.getByRole('button', {name: 'Apply'});
 

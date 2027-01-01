@@ -60,6 +60,21 @@ export const TABLE_STATUS_LABELS: Record<TableStatus, string> = {
     occupied: 'Occupied',
 };
 
+function countBookedVipTables(canvasTables: Table[], statusMap: Record<string, TableStatus>): number {
+    return canvasTables.filter(({id, shape}) => shape === 'vip_booth' && RESERVED_OR_OCCUPIED.includes(statusMap[id] ?? 'free')).length;
+}
+
+/** The VIP card of an event and of the day to day. */
+export function vipTablesMetric(canvasTables: Table[], statusMap: Record<string, TableStatus>): DashboardMetricCard {
+    return {
+        id: 'metric-vip',
+        label: 'VIP Tables',
+        value: countBookedVipTables(canvasTables, statusMap).toString(),
+        description: 'Premium tables',
+        tone: 'warning',
+    };
+}
+
 /** Feed cap for the recent-activity card */
 const ACTIVITY_FEED_LIMIT = 50;
 
@@ -101,9 +116,6 @@ export function computeDashboardMetrics(
     const canvasTables = visibleAcrossLevels(tables, canvasWidth, canvasHeight, upper);
     const occupiedCount = canvasTables.filter((table) => statusMap[table.id] === 'occupied').length;
     const averageOccupancy = canvasTables.length > 0 ? Math.round((occupiedCount / canvasTables.length) * 100) : 0;
-    const vipCount = canvasTables.filter(
-        (table) => table.shape === 'vip_booth' && RESERVED_OR_OCCUPIED.includes(statusMap[table.id] ?? 'free')
-    ).length;
 
     return [
         {
@@ -127,13 +139,7 @@ export function computeDashboardMetrics(
             description: 'Physically seated tables',
             tone: 'success',
         },
-        {
-            id: 'metric-vip',
-            label: 'VIP Tables',
-            value: vipCount.toString(),
-            description: 'Premium tables',
-            tone: 'warning',
-        },
+        vipTablesMetric(canvasTables, statusMap),
     ];
 }
 
@@ -177,9 +183,7 @@ export function computeLiveStatusRows(
     const canvasTables = visibleAcrossLevels(tables, canvasWidth, canvasHeight, upper);
     const occupiedCount = canvasTables.filter((table) => (statusMap[table.id] ?? 'free') === 'occupied').length;
     const vipCount = canvasTables.filter((table) => table.shape === 'vip_booth').length;
-    const bookedVipCount = canvasTables.filter(
-        (table) => table.shape === 'vip_booth' && RESERVED_OR_OCCUPIED.includes(statusMap[table.id] ?? 'free')
-    ).length;
+    const bookedVipCount = countBookedVipTables(canvasTables, statusMap);
     const walkInsCount = reservations.filter(
         (reservation) => reservation.tag === 'Walk-in' && ACTIVE_RESERVATION_STATUSES.includes(reservation.status)
     ).length;

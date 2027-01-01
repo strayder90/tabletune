@@ -173,7 +173,7 @@ describe('zones', () => {
         clickTable('a');
         expect(assigned('bar')).toEqual([]);
         expect(assigned('terrace')).toEqual(['a']);
-        press('Select tables from list');
+        press(/^Select tables from list$/);
         expect(screen.getByLabelText('A · Terrace')).toBeDisabled();
         fireEvent.click(screen.getByLabelText('B · 4 seats'));
         expect(assigned('bar')).toEqual(['b']);
@@ -251,7 +251,7 @@ describe('zones', () => {
     test('searches the table list of a zone', () => {
         setup({decorElements: [zone('bar', 'Bar area', [])]});
         clickDecor('bar');
-        press('Select tables from list');
+        press(/^Select tables from list$/);
         fireEvent.change(screen.getByLabelText('Search tables'), {target: {value: 'zz'}});
         expect(screen.getByText('No matching tables.')).toBeInTheDocument();
     });

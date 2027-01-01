@@ -19,10 +19,10 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import LayersOutlined from '@mui/icons-material/LayersOutlined';
 import MoreVert from '@mui/icons-material/MoreVert';
 import OpenInFull from '@mui/icons-material/OpenInFull';
-import StarBorder from '@mui/icons-material/StarBorder';
 
 import BackgroundSwatch from '@modules/floors/components/BackgroundSwatch';
 import FloorMapThumbnail from '@modules/floors/components/FloorMapThumbnail';
+import SetActiveMenuItem from '@modules/floors/components/SetActiveMenuItem';
 import ActiveStatusPill from '@modules/app/components/ActiveStatusPill';
 import Can from '@modules/authorization/components/Can';
 import {useFloorMapActions} from '@modules/floors/hooks/useFloorMapActions';
@@ -30,7 +30,6 @@ import {PermissionAction} from '@/utils/permission';
 import type {MobileFloorMapCardProps} from '@modules/floors/types';
 import {formatDateTime} from '@utils/date-utils';
 import {floorCount} from '@/utils/floorLevels';
-import {GOLD_ACCENT} from '@utils/mui/colorTokens';
 
 const dateWithDot = (date: string | null) => formatDateTime(date).replace(' - ', ' • ');
 
@@ -132,10 +131,8 @@ function MobileFloorMapCard({
                         <EditOutlined sx={{fontSize: 18, mr: 1, color: 'primary.main'}} />
                         Edit
                     </MenuItem>
-                    <MenuItem onClick={() => handleMenuAction(() => onSetActive(floorMap.id))}>
-                        <StarBorder sx={{fontSize: 18, mr: 1, color: GOLD_ACCENT}} />
-                        {floorMap.activeMap ? 'Deactivate' : 'Activate'}
-                    </MenuItem>
+                    <SetActiveMenuItem isActive={floorMap.activeMap} gap={1}
+                        onSelect={(isActive) => handleMenuAction(() => onSetActive(floorMap.id, isActive))} />
                 </Can>
                 {canDuplicate && (
                     <MenuItem onClick={() => handleMenuAction(() => onDuplicate(floorMap))}>

@@ -1,4 +1,4 @@
-import type {Page} from '@playwright/test';
+import type {Locator, Page} from '@playwright/test';
 
 import {expect, fillInGuest, floorPlan, signInMember, test} from './restaurant';
 
@@ -134,6 +134,31 @@ test('the floor of an event, of a guest without a table and of the dashboard can
     await page.getByRole('button', {name: 'Rotate floor clockwise'}).tap();
     await expect.poll(async () => (await size()).height > (await size()).width).toBe(true);
     expect(await restaurant.stored('reservations')).toEqual(before);
+});
+
+test('the floors of the overview and the button that turns them fit inside their card on every phone', async ({page, restaurant}) => {
+    await restaurant.addSecondFloor();
+    await signInMember(page, await restaurant.addMember({kind: 'manager'}));
+    await page.goto('/dashboard');
+    const card = page.locator('.MuiPaper-root').filter({has: page.getByText('FLOOR PREVIEW')}).last();
+    const floors = page.getByRole('group', {name: 'Floor level'});
+    const turn = page.getByRole('button', {name: 'Rotate floor clockwise'});
+    const edges = async (item: Locator) => {
+        const {x, width} = (await item.boundingBox())!;
+
+        return {left: x, right: x + width};
+    };
+
+    for (const width of [320, 360, 402, 600]) {
+        await page.setViewportSize({width, height: 874});
+        await expect(turn).toBeVisible();
+        // The icon stands before the two buttons.
+        await expect.poll(async () => (await edges(floors.locator('..'))).left).toBeGreaterThanOrEqual((await edges(card)).left + 16);
+        expect((await edges(floors)).right).toBeLessThan((await edges(turn)).left);
+        expect((await edges(turn)).right).toBeLessThanOrEqual((await edges(card)).right - 16);
+    }
+    await page.getByRole('button', {name: 'Floor 2'}).tap();
+    await expect(page.getByRole('button', {name: 'Floor 2'})).toHaveAttribute('aria-pressed', 'true');
 });
 
 test.describe('desktop pointer', () => {

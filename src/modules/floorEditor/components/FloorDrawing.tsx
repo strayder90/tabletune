@@ -17,7 +17,7 @@ import {
     getTableDimensions,
     tableFootprint,
 } from '@modules/floorEditor/utils/tableUtils';
-import type {FloorMap, Table, TableStatus} from '@/types/firestore';
+import type {DecorElement, FloorMap, Table, TableStatus} from '@/types/firestore';
 import {floorOrder} from '@/utils/floorOrder';
 
 /** How far the highlight sticks out around a table. */
@@ -191,10 +191,7 @@ function FloorDrawing({floorMap, tables, statusMap, scale, rotation: viewRotatio
                 width: element.width * scale, height: element.height * scale,
                 transform: `rotate(${element.rotation}deg)`, transformOrigin: 'top left',
                 zIndex: stack.get('decor:' + element.id),
-            }}>{isAreaType(element.type) ? <RotatedLayer rotation={-rotation}
-                width={(sideways ? element.height : element.width) * scale} height={(sideways ? element.width : element.height) * scale}>
-                <ZonePreview element={sideways ? {...element, width: element.height, height: element.width} : element}/>
-            </RotatedLayer> :
+            }}>{isAreaType(element.type) ? <UprightArea element={element} rotation={rotation} scale={scale}/> :
                 <DecorThumbnail type={element.type} element={element} stretch defsId={defsId}/>}</div>)}
             {/* Empty state gates on the on-floor set, not the raw
                 doc count: a map with docs but zero tables intersecting
@@ -287,6 +284,16 @@ function FloorDrawing({floorMap, tables, statusMap, scale, rotation: viewRotatio
             </RotatedLayer>
         </Box>
     );
+}
+
+/** An area with a readable name on a turned floor: drawn with its sides swapped and turned back, it covers the same place. */
+function UprightArea({element, rotation, scale}: {element: DecorElement; rotation: number; scale: number}) {
+    const sides = [element.width, element.height] as const;
+    const [across, down] = rotation % 180 === 0 ? sides : [sides[1], sides[0]];
+
+    return <RotatedLayer rotation={-rotation} width={across * scale} height={down * scale}>
+        <ZonePreview element={{...element, width: across, height: down}}/>
+    </RotatedLayer>;
 }
 
 /** Turn around the centre so every item's local coordinates stay unchanged. */

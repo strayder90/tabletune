@@ -96,6 +96,21 @@ test('somebody whose access to the events was taken away sees no floor either', 
     await expect(preview(page)).toHaveCount(0);
 });
 
+test('the overview of the day counts a VIP table as soon as it is booked', async ({page, restaurant}) => {
+    const vipTable = await restaurant.addTable('VIP 1', {shape: 'vip_booth'});
+    const card = page.getByTestId('restaurant-dashboard').locator('.MuiPaper-root').filter({hasText: 'VIP Tables'});
+
+    await restaurant.book('Ada Guest', {status: 'checked_in'});
+    await signInMember(page, await restaurant.addMember({kind: 'manager'}));
+    await page.goto('/dashboard');
+    await expect(page.getByText('1 physically seated')).toBeVisible();
+    await expect(card).toHaveText('VIP Tables0Premium tables');
+    await expect(page.getByText('Venue Status')).toHaveCount(0);
+
+    await restaurant.book('Eve Guest', {tableId: vipTable});
+    await expect(card).toHaveText('VIP Tables1Premium tables');
+});
+
 test('an open dashboard follows an event that is announced and called off again', async ({page, restaurant}) => {
     await restaurant.book('Ada Guest', {status: 'checked_in'});
     await signInMember(page, await restaurant.addMember({kind: 'manager'}));

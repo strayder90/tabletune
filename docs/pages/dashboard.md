@@ -20,7 +20,8 @@ venue see [Analytics & Reports](analytics-reports.md); the Dashboard stays the l
 While Day to day is shown, a white calendar icon with an **Open schedule** tooltip stands on the line of the tabs, at the right edge
 (from `sm` up at the bottom of that line, close to the cards). Without an event there are no tabs and it stands at the bottom right
 of the Overview title block, level with the day row. It needs `schedule` READ.
-Its Venue Status value is green when open, red when closed, and amber when closing soon. Unknown hours use the default text color. The reservation and guest cards describe their values as **Active reservations** and **Guest count**.
+Its cards are Reservations, Expected Guests, Table Occupancy and **VIP Tables**, which counts the same way as on the Event tab
+(`vipTablesMetric`) and shows a dash while tonight's event is unknown. The opening hours stand in the Day to day tab, when there are tabs. The reservation and guest cards describe their values as **Active reservations** and **Guest count**.
 
 ## Route
 
@@ -307,7 +308,7 @@ All venue staff who need to monitor and manage table and event operations for th
   width of the card, not of the window (`WIDE_HEADER_MIN_WIDTH`, 740px):
   - **Wide:** one row with the title, an open search field, Floor 1 / Floor 2 and **Open Floor Map** with its text.
   - **Narrow (phones):** the title with two round buttons, search and Open Floor Map (icon only, same accessible name). The
-    floor switch has a row of its own. The search icon slides its field open over the title (`ExpandingSearch` with
+    floor switch has a row of its own, only as wide as its text, with the button that turns the floor at the other end. The search icon slides its field open over the title (`ExpandingSearch` with
     `slidesOver`) and makes way for it, so that a long name fits. A click elsewhere or Escape closes and clears the field and
     brings the icon back; ✕ only clears the text.
 - **Open Floor Map** calls `onOpenFloor` with the floor on screen. The event dashboard opens

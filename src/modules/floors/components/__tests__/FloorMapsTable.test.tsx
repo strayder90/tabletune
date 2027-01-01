@@ -221,7 +221,20 @@ describe('FloorMapsTable', () => {
         fireEvent.click(actionButton);
         fireEvent.click(screen.getByText('Activate'));
 
-        expect(onSetActive).toHaveBeenCalledWith('map-1');
+        expect(onSetActive).toHaveBeenCalledWith('map-1', true);
+    });
+
+    test('an open menu keeps offering what it said, also when a colleague was faster', () => {
+        const onSetActive = vi.fn();
+        const map = createMockFloorMap('map-1', 'Main Floor');
+        const {rerender} = renderComponent({floorMaps: [map], onSetActive});
+
+        fireEvent.click(screen.getByLabelText('Actions for Main Floor'));
+        rerender(<FloorMapsTable {...defaultProps} floorMaps={[{...map, activeMap: true}]} onSetActive={onSetActive} />);
+        expect(screen.queryByText('Deactivate')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByText('Activate'));
+
+        expect(onSetActive).toHaveBeenCalledWith('map-1', true);
     });
 
     test('calls onDelete from action menu', () => {

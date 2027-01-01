@@ -148,7 +148,7 @@ describe('MobileFloorMapCard', () => {
         fireEvent.click(actionButton);
         fireEvent.click(screen.getByText('Activate'));
 
-        expect(onSetActive).toHaveBeenCalledWith('map-123');
+        expect(onSetActive).toHaveBeenCalledWith('map-123', true);
     });
 
     test('calls onDelete from action menu', () => {

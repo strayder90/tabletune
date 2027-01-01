@@ -274,14 +274,12 @@ export function useFloorMaps(): UseFloorMapsReturn {
     );
 
     const handleSetActive = useCallback(
-        (mapId: string) => {
+        (mapId: string, isActive: boolean) => {
             setSetActiveError(null);
 
-            // Optimistic update: toggle the target map; a new main floor replaces the old one
+            // Optimistic update: a new main floor replaces the old one
             const queryKey = floorMapKeys.byVenue(venueId!, organizationId ?? '');
             const previous = queryClient.getQueryData<FloorMap[]>(queryKey);
-            // The opposite of what the button showed, whatever a colleague has done since.
-            const isActive = !previous?.find((m) => m.id === mapId)?.activeMap;
 
             queryClient.setQueryData(queryKey, (old: FloorMap[] | undefined) =>
                 old?.map((m) => m.id === mapId ? {...m, activeMap: isActive} : isActive ? {...m, activeMap: false} : m));

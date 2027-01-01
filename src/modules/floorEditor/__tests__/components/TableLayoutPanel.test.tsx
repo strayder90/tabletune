@@ -31,7 +31,7 @@ describe('table layout controls', () => {
             onPreview={preview} onApply={vi.fn()}/>);
         fireEvent.click(screen.getByRole('button', {name: 'Table layout'}));
         fireEvent.click(screen.getByRole('button', {name: 'Renumber'}));
-        const section = screen.getByRole('button', {name: 'Select tables from list'});
+        const section = screen.getByRole('button', {name: /^Select tables from list$/});
 
         expect(section).toHaveAttribute('aria-expanded', 'false');
         fireEvent.click(section);
@@ -125,7 +125,7 @@ describe('table layout controls', () => {
         // A click on the choice that is active must not leave the panel without one.
         fireEvent.click(screen.getByRole('button', {name: 'Renumber'}));
         fireEvent.click(screen.getByRole('button', {name: 'Selected'}));
-        fireEvent.click(screen.getByRole('button', {name: 'Select tables from list'}));
+        fireEvent.click(screen.getByRole('button', {name: /^Select tables from list$/}));
         expect(screen.getByLabelText('T1')).toBeChecked();
         fireEvent.click(screen.getByLabelText('T2'));
         fireEvent.click(screen.getByLabelText('T1'));
@@ -170,7 +170,7 @@ describe('table layout controls', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Table layout'}));
         rerender(panel('b'));
         fireEvent.click(screen.getByRole('button', {name: 'Renumber'}));
-        fireEvent.click(screen.getByRole('button', {name: 'Select tables from list'}));
+        fireEvent.click(screen.getByRole('button', {name: /^Select tables from list$/}));
         expect(screen.getByRole('checkbox', {name: 'T2'})).toBeChecked();
         expect(screen.getByRole('checkbox', {name: 'T1'})).not.toBeChecked();
     });

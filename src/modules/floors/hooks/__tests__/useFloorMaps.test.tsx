@@ -1086,7 +1086,7 @@ describe('useFloorMaps', () => {
         const {result} = renderHook(() => useFloorMaps(), {wrapper: createWrapper(queryClient)});
 
         act(() => {
-            result.current.handleSetActive('map-1');
+            result.current.handleSetActive('map-1', true);
         });
 
         expect(mockSetActiveMutate).toHaveBeenCalledWith(
@@ -1108,7 +1108,7 @@ describe('useFloorMaps', () => {
         const {result} = renderHook(() => useFloorMaps(), {wrapper: createWrapper(queryClient)});
 
         act(() => {
-            result.current.handleSetActive('map-1');
+            result.current.handleSetActive('map-1', true);
         });
         act(() => {
             lastMutateOptions(mockSetActiveMutate).onError?.(new Error('Toggle failed'));
@@ -1123,7 +1123,7 @@ describe('useFloorMaps', () => {
         const {result} = renderHook(() => useFloorMaps(), {wrapper: createWrapper()});
 
         act(() => {
-            result.current.handleSetActive('map-1');
+            result.current.handleSetActive('map-1', true);
         });
 
         // No cached list to flip: the optimistic updater bails on `!old`, so the
@@ -1150,7 +1150,7 @@ describe('useFloorMaps', () => {
         const {result} = renderHook(() => useFloorMaps(), {wrapper: createWrapper()});
 
         act(() => {
-            result.current.handleSetActive('map-1');
+            result.current.handleSetActive('map-1', true);
         });
 
         // Optimistic write is skipped (no cache under that key), but the mutation

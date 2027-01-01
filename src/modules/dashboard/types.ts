@@ -12,7 +12,6 @@ export interface DashboardMetricCard {
     value: string;
     description: string;
     tone: DashboardMetricTone;
-    valueColor?: 'success.main' | 'error.main' | 'warning.main';
 }
 
 export type DashboardActivityTone = 'checkedIn' | 'confirmed' | 'waiting' | 'muted';
