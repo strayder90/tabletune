@@ -109,7 +109,8 @@ export interface Restaurant extends Account {
     approvedDaysAgo: (days: number) => Promise<void>;
     addMember: (options?: MemberOptions) => Promise<Account & {roleId: string}>;
     addVenue: (name: string, options?: {dayToDayBusiness?: boolean}) => Promise<{venueId: string; floorId: string; tableId: string}>;
-    addTable: (label: string, options?: {capacity?: number; positionX?: number; positionY?: number}) => Promise<string>;
+    /** `wasBooked` for a table that somebody had before. For any other the app looks up all its bookings when it is booked first. */
+    addTable: (label: string, options?: {capacity?: number; positionX?: number; positionY?: number; wasBooked?: boolean}) => Promise<string>;
     addEvent: (options?: EventOptions) => Promise<string>;
     cancelEvent: (eventId: string) => Promise<void>;
     book: (guest: string, options?: BookingOptions) => Promise<string>;
@@ -214,11 +215,15 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
             return {...member, roleId};
         },
 
-        addTable: async (label, {capacity = 4, positionX = 80, positionY = 80} = {}) => {
+        addTable: async (label, {capacity = 4, positionX = 80, positionY = 80, wasBooked = false} = {}) => {
             const table = db.collection('tables').doc();
 
             await table.set({venueId, floorMapId: floorId, label, capacity, shape: 'square', positionX, positionY, width: 120, height: 120, rotation: 0,
                 diameter: null, ...dates()});
+
+            if (wasBooked) {
+                await db.doc(`reservationTableLocks/${table.id}`).set({organizationId, venueId, revision: 1, lastReservationId: 'earlier', entries: {}, ...dates()});
+            }
 
             return table.id;
         },

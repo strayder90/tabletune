@@ -89,7 +89,8 @@ function RestaurantFloorPage() {
     const [error, setError] = useState('');
     const [errorRevision, setErrorRevision] = useState(0);
     const [selectedAssignTable, setSelectedAssignTable] = useState<{id: string; label: string} | null>(null);
-    const [recentAssignment, setRecentAssignment] = useState<{id: string; tableId: string; date: string} | null>(null);
+    /** A day on which guests were just given a table. */
+    const [assignedDate, setAssignedDate] = useState<string | null>(null);
     const [notice, setNotice] = useState('');
     const [tableNotice, setTableNotice] = useState<string | null>(null);
     const [dismissedAssignmentPrompt, setDismissedAssignmentPrompt] = useState<string | null>(null);
@@ -127,24 +128,21 @@ function RestaurantFloorPage() {
     const assignmentPromptId = assignmentMode ? existing?.reservationId : undefined;
     const assignmentDate = assignmentMode ? existing?.date : undefined;
     const browsingOtherDate = Boolean(assignmentDate && assignmentDate !== date);
+    // An assignment looks at the days around too. Afterwards the floor stays with them: asking for fewer days would take the drawing away meanwhile.
+    const showsDaysAround = assignmentMode || assignedDate === date;
     // Guests from the evening before can still sit at their table.
     const bookings = useScheduleReservations(active.organizationId, active.id,
-        shiftScheduleDate(date, assignmentMode ? -2 : date === today ? -1 : 0), assignmentMode ? shiftScheduleDate(date, 2) : date,
+        shiftScheduleDate(date, showsDaysAround ? -2 : date === today ? -1 : 0), showsDaysAround ? shiftScheduleDate(date, 2) : date,
         {context: {kind: 'service'}});
     const guests = useBookingGuests(active.organizationId, bookings.data, eventPlan);
+    const guestToSeat = (bookings.data ?? []).find((item) => item.id === existing?.reservationId)?.guestId;
+    // The floor shows the assignment as soon as it is saved, a moment before this page leaves it.
+    const isAssigned = !update.isError && Boolean(update.variables?.assignExisting) && update.variables?.reservationId === existing?.reservationId;
     const existingBooking = assignmentMode ? (bookings.data ?? []).find((item) => item.id === existing?.reservationId &&
         item.bookingType === 'service' && item.organizationId === active.organizationId && item.venueId === active.id &&
         item.serviceDate === date && (item.tableId ?? null) === existing?.originalTableId && ACTIVE_RESERVATION_STATUSES.includes(item.status)) : undefined;
-    const knownBookings = useMemo(() => {
-        const items = (bookings.data ?? []).filter((item): item is ServiceReservation => item.bookingType === 'service' && item.serviceDate <= date);
-
-        return recentAssignment?.date === date ? items.map((item) => item.id === recentAssignment.id
-            ? {...item, tableId: recentAssignment.tableId, status: 'confirmed' as const} : item) : items;
-    }, [bookings.data, date, recentAssignment]);
-    useEffect(() => {
-        if (!assignmentMode && recentAssignment && (bookings.data ?? []).some((item) => item.id === recentAssignment.id &&
-            item.tableId === recentAssignment.tableId && item.status === 'confirmed')) setRecentAssignment(null);
-    }, [assignmentMode, bookings.data, recentAssignment]);
+    const knownBookings = useMemo(() => (bookings.data ?? [])
+        .filter((item): item is ServiceReservation => item.bookingType === 'service' && item.serviceDate <= date), [bookings.data, date]);
     // Today's floor shows who keeps a table right now, whether for the restaurant or for the event. Other days show the plan.
     const keptNow = useServiceHolds(knownBookings);
     const heldBookings = useMemo(() => date === today ? [...keptNow, ...eventBookings] : knownBookings.filter((item) => item.serviceDate === date),
@@ -266,7 +264,7 @@ function RestaurantFloorPage() {
         try {
             await update.mutateAsync({reservationId: existing.reservationId, data: {tableId: selectedAssignTable.id, status: 'confirmed', ...stay?.changes},
                 assignExisting: {organizationId: existing.organizationId, venueId: existing.venueId, originalTableId: existing.originalTableId}});
-            setRecentAssignment({id: existing.reservationId, tableId: selectedAssignTable.id, date});
+            setAssignedDate(date);
             setSelectedAssignTable(null);
             setNotice('Table assigned.');
             navigate(`${floorPath}${search}`, {replace: true, state: routeState?.fromRestaurantList
@@ -446,7 +444,7 @@ function RestaurantFloorPage() {
                     </Stack>
                 </PageInfoBanner>
             </Container>}
-            {assignmentMode && !browsingOtherDate && !loading && !failed && !existingBooking && <Container maxWidth='lg' sx={BANNER_SX}>
+            {assignmentMode && !browsingOtherDate && !loading && !failed && !existingBooking && !isAssigned && <Container maxWidth='lg' sx={BANNER_SX}>
                 <AppBanner severity='warning'>This reservation is no longer available for assignment.</AppBanner>
             </Container>}
             <Box sx={{flex: 1, minHeight: 0, position: 'relative', overflow: 'hidden'}}>
@@ -501,7 +499,7 @@ function RestaurantFloorPage() {
                     onSavingChange={(isSaving) => setSavedBooking(isSaving && editing ? {reservation: editing, openedAt: location.key} : null)} />
             )}
             {existing && <AssignTableConfirmation table={selectedAssignTable}
-                guestName={guestDisplayName(guests.data?.find((guest) => guest.id === existingBooking?.guestId))}
+                guestName={guestDisplayName(guests.data?.find((guest) => guest.id === guestToSeat))}
                 until={assignedUntil ? formatVenueTime(assignedUntil, {timeZone}) : undefined}
                 pending={update.isPending} onCancel={() => setSelectedAssignTable(null)}
                 onConfirm={() => { void confirmExistingAssignment(); }} />}

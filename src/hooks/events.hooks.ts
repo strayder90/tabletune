@@ -8,6 +8,7 @@ import type {Event, CreateEventInput, UpdateEventInput} from '@/types/firestore'
 import {useLiveQuery, useLiveSources} from '@/hooks/liveQuery';
 import {currentEventsSource, eventSource} from '@/hooks/liveSources';
 import {eventKeys, eventFloorMapKeys, reservationKeys} from '@/hooks/queryKeys';
+import {showingSaved} from '@/hooks/showingSaved';
 import {useEventVisibility} from '@/hooks/useEventVisibility';
 import {filterVisibleEvents, hideDraftEvent} from '@/utils/eventVisibility';
 
@@ -227,7 +228,7 @@ export function useDeleteEvent(): UseMutationResult<void, FirestoreServiceError,
     const queryClient = useQueryClient();
 
     return useMutation<void, FirestoreServiceError, string>({
-        mutationFn: (eventId: string) => eventService.deleteEvent(eventId),
+        mutationFn: (eventId: string) => showingSaved(queryClient, () => eventService.deleteEvent(eventId)),
         onSettled: () => {
             [eventKeys, eventFloorMapKeys, reservationKeys].forEach(({all}) => queryClient.invalidateQueries({queryKey: all}));
         },
