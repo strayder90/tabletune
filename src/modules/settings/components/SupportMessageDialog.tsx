@@ -1,14 +1,18 @@
 import {useForm, useWatch} from 'react-hook-form';
+import {Link} from '@mui/material';
 import AccountCircleOutlined from '@mui/icons-material/AccountCircleOutlined';
 import ApartmentRounded from '@mui/icons-material/ApartmentRounded';
 import ArticleOutlined from '@mui/icons-material/ArticleOutlined';
 import ContactMailOutlined from '@mui/icons-material/ContactMailOutlined';
 import DevicesOutlined from '@mui/icons-material/DevicesOutlined';
 import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
+import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import SendRounded from '@mui/icons-material/SendRounded';
 import SupportAgentOutlined from '@mui/icons-material/SupportAgentOutlined';
 
+import AppBanner from '@modules/app/components/AppBanner';
+import CopyButton from '@modules/app/components/CopyButton';
 import DetailRow from '@modules/app/components/DetailRow';
 import DetailSection from '@modules/app/components/DetailSection';
 import EntityFormActions from '@modules/app/components/EntityFormActions';
@@ -18,7 +22,7 @@ import GradientAvatar from '@modules/app/components/GradientAvatar';
 import CountedHelperText from '@modules/settings/components/CountedHelperText';
 import SupportTopicPicker from '@modules/settings/components/SupportTopicPicker';
 import {resolveRoleLabel} from '@modules/settings/constants/accountLabels';
-import {MAX_SUPPORT_TEXT_LENGTH, SUPPORT_TOPICS} from '@modules/settings/constants/support';
+import {MAX_SUPPORT_TEXT_LENGTH, SUPPORT_DOMAIN, SUPPORT_EMAIL, SUPPORT_MAILBOX, supportMailto, SUPPORT_TOPICS} from '@modules/settings/constants/support';
 import {supportMessageSchema} from '@modules/settings/forms/supportMessageSchema';
 import type {SupportMessageFormValues} from '@modules/settings/forms/supportMessageSchema';
 import type {BillingPlan} from '@modules/settings/types';
@@ -41,6 +45,8 @@ interface SupportMessageDialogProps {
     /** The plan the message begins with. Only counts when the form is mounted. */
     plan?: BillingPlan;
     period: BillingPeriod;
+    /** For a page that is not about support: the message begins as a Question with this example, and the address stands below it. */
+    questionExample?: string;
     onClose: () => void;
     onSent: () => void;
 }
@@ -48,15 +54,16 @@ interface SupportMessageDialogProps {
 const EMPTY: SupportMessageFormValues = {topic: 'problem', text: '', contact: ''};
 
 /** Keep it mounted while it is closed: a message that was not sent yet is still there on the next opening. */
-function SupportMessageDialog({open, page, plan, period, onClose, onSent}: SupportMessageDialogProps) {
+function SupportMessageDialog({open, page, plan, period, questionExample, onClose, onSent}: SupportMessageDialogProps) {
     const login = useAppSelector(selectUser);
     const {data: profile} = useUser(login?.uid);
     const {name: venueName} = useActiveVenue();
     const send = useSendSupportMessage();
     const account = login?.email ?? '';
+    const empty: SupportMessageFormValues = questionExample ? {...EMPTY, topic: 'question'} : EMPTY;
     const {register, handleSubmit, control, reset, formState: {errors}} = useForm<SupportMessageFormValues>({
         resolver: zodResolver(supportMessageSchema),
-        defaultValues: plan ? {...EMPTY, topic: 'question', text: `We would like the ${plan.name} plan (${describePrice(plan, period)}).`} : EMPTY,
+        defaultValues: plan ? {...EMPTY, topic: 'question', text: `We would like the ${plan.name} plan (${describePrice(plan, period)}).`} : empty,
     });
     const [topic, text] = useWatch({control, name: ['topic', 'text']});
     const busy = send.isPending;
@@ -72,7 +79,7 @@ function SupportMessageDialog({open, page, plan, period, onClose, onSent}: Suppo
 
     const submit = (values: SupportMessageFormValues) => send.mutate({...values, venueName: venueName ?? null, page, device, appVersion}, {
         onSuccess: () => {
-            reset(EMPTY);
+            reset(empty);
             onSent();
         },
     });
@@ -105,7 +112,7 @@ function SupportMessageDialog({open, page, plan, period, onClose, onSent}: Suppo
                 Icon={EditNoteOutlined}
                 required
                 multiline
-                placeholder={SUPPORT_TOPICS[topic].example}
+                placeholder={(topic === 'question' && questionExample) || SUPPORT_TOPICS[topic].example}
                 minRows={4}
                 maxRows={8}
                 disabled={busy}
@@ -135,6 +142,16 @@ function SupportMessageDialog({open, page, plan, period, onClose, onSent}: Suppo
                 {page && <DetailRow label='Page before' Icon={ArticleOutlined}>{page}</DetailRow>}
                 <DetailRow label='Device' Icon={DevicesOutlined}>{[device, appVersion].filter(Boolean).join(' · ')}</DetailRow>
             </DetailSection>
+            {questionExample && (
+                // Not an alert: nothing is wrong, and a screen reader should not interrupt for it.
+                <AppBanner severity='warning' role='note' icon={<EmailOutlined />} action={<CopyButton value={SUPPORT_EMAIL} label='Copy email' color='warning.main' />}
+                    sx={{alignItems: 'center', '& .MuiAlert-message': {flex: 1, minWidth: 0}, '& .MuiAlert-icon': {mr: 1}, '& .MuiAlert-action': {pt: 0, pl: 1}}}>
+                    You can also email us:{' '}
+                    <Link href={supportMailto('TableTune support')} color='warning.main' sx={{display: 'block', fontWeight: 700, overflowWrap: 'anywhere', textDecorationColor: 'currentColor'}}>
+                        {SUPPORT_MAILBOX}<wbr />@{SUPPORT_DOMAIN}
+                    </Link>
+                </AppBanner>
+            )}
         </FormDialog>
     );
 }

@@ -12,8 +12,9 @@ import BillingPeriodSwitch from '@modules/settings/components/BillingPeriodSwitc
 import PlanCards from '@modules/settings/components/PlanCards';
 import PlanRequestedBanner from '@modules/settings/components/PlanRequestedBanner';
 import RequestPlanDialog from '@modules/settings/components/RequestPlanDialog';
+import SupportMessageDialog from '@modules/settings/components/SupportMessageDialog';
 import {BILLING_PLANS} from '@modules/settings/constants/billingPlans';
-import {supportMailto} from '@modules/settings/constants/support';
+import {MESSAGE_SENT} from '@modules/settings/constants/support';
 import {usePlanUsage} from '@modules/settings/hooks/usePlanUsage';
 import {getBillingPeriod} from '@modules/settings/utils/billing';
 import {useOwnedOrganization} from '@/hooks/organizations.hooks';
@@ -23,6 +24,8 @@ import type {BillingPeriod} from '@/types/firestore';
 import {formButtonSx} from '@utils/mui/formButtonSx';
 import AppLogo from '@modules/app/components/AppLogo';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
+import NoticeSnackbar from '@modules/app/components/NoticeSnackbar';
+import type {Notice} from '@modules/app/types';
 
 const linkSx = {...formButtonSx, px: 2.5, color: 'text.primary', borderColor: 'borderLight'};
 
@@ -37,7 +40,7 @@ const pausedPageSx = ({palette}: Theme) => ({
         background: `linear-gradient(160deg, ${alpha(palette.text.primary, 0.055)}, ${alpha(palette.background.paper, 0.18)})`,
         boxShadow: `inset 0 1px 5px ${alpha(palette.primary.light, 0.09)}`,
         '& .MuiButton-startIcon': {mr: 1.5, '& svg': {fontSize: 24}},
-        '&[href]:first-of-type, &:hover:not(.Mui-disabled), &.Mui-focusVisible': {
+        '&[data-main], &:hover:not(.Mui-disabled), &.Mui-focusVisible': {
             borderColor: palette.primary.light, backgroundColor: alpha(palette.primary.main, 0.12),
             boxShadow: `inset 0 0 18px ${alpha(palette.primary.main, 0.24)}, 0 0 24px ${alpha(palette.primary.main, 0.18)}`,
         },
@@ -72,6 +75,8 @@ function OrganizationLockedPage(): React.JSX.Element | null {
     const hasVenue = Boolean(useAppSelector(selectSelectedVenueId));
     const {handleLogout, isLoggingOut, logoutError} = useDashboardActions();
     const [isDialogOpen, setDialogOpen] = useState(false);
+    const [isWriting, setWriting] = useState(false);
+    const [notice, setNotice] = useState<Notice>();
     // Kept while the window closes, or its title would change on the way out.
     const [plan, setPlan] = useState(BILLING_PLANS[0]);
     const [chosenPeriod, setChosenPeriod] = useState<BillingPeriod>();
@@ -128,12 +133,32 @@ function OrganizationLockedPage(): React.JSX.Element | null {
             <Stack data-lock-actions direction={{xs: 'column', sm: 'row'}} spacing={isPaused ? {xs: 1.5, sm: 2.5} : 1.5}
                 sx={{justifyContent: 'center', ...(isPaused && {alignSelf: 'center', width: {xs: 'min(100%, 320px)', sm: 'auto'}})}}>
                 {/* Both pages need a venue, which an owner who never finished the setup does not have. */}
-                {hasVenue && <Button component={Link} to='/admin/settings/account' variant='outlined' startIcon={<PersonOutlined />} sx={linkSx}>Account</Button>}
+                {hasVenue && <Button data-main component={Link} to='/admin/settings/account' variant='outlined' startIcon={<PersonOutlined />} sx={linkSx}>Account</Button>}
                 {hasVenue && !isPaused
                     ? <Button component={Link} to='/support' variant='outlined' startIcon={<SupportAgentOutlined />} sx={linkSx}>Support</Button>
-                    : <Button href={supportMailto('TableTune support')} variant='outlined' startIcon={<EmailOutlined />} sx={linkSx}>Write to us</Button>}
+                    : (
+                        <Button data-main={hasVenue ? undefined : true} variant='outlined' startIcon={<EmailOutlined />} sx={linkSx}
+                            onClick={() => {
+                                setNotice(undefined);
+                                setWriting(true);
+                            }}>Write to us</Button>
+                    )}
                 <Button variant='outlined' startIcon={<Logout />} disabled={isLoggingOut} onClick={() => { void handleLogout(); }} sx={linkSx}>Log Out</Button>
             </Stack>
+            <SupportMessageDialog
+                open={isWriting}
+                page={null}
+                period={period}
+                questionExample={isPaused
+                    ? 'For example: Why is our organization paused, and what do you need from us to turn it on again?'
+                    : 'For example: Our free trial ended before we could try the app. Can we have a few more days?'}
+                onClose={() => setWriting(false)}
+                onSent={() => {
+                    setWriting(false);
+                    setNotice(MESSAGE_SENT);
+                }}
+            />
+            <NoticeSnackbar notice={notice} onClose={() => setNotice(undefined)} />
         </Container>
     );
 }

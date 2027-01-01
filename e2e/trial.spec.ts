@@ -1,3 +1,5 @@
+import type {Page} from '@playwright/test';
+
 import {expect, openMenu, signIn, signInMember, submitLogin, test} from './restaurant';
 
 test('the free days begin with the first login of the owner, and a later login does not start them again', async ({page, secondDevice, newcomer}) => {
@@ -119,7 +121,6 @@ test('a paused owner can reach account and pricing but reservations stay locked 
 
     const paused = owner.getByRole('heading', {name: 'Your organization is paused'});
     await expect(paused).toBeVisible();
-    await expect(owner.getByRole('link', {name: 'Write to us'})).toHaveAttribute('href', /^mailto:/);
     await owner.getByRole('link', {name: 'Account'}).click();
     await expect(owner.getByRole('heading', {name: 'Account', exact: true})).toBeVisible();
     await owner.goto('/pricing');
@@ -134,6 +135,57 @@ test('a paused owner can reach account and pricing but reservations stay locked 
     await expect(owner.getByRole('button', {name: /^Choose/})).toHaveCount(0);
     await owner.getByRole('button', {name: 'Log Out'}).click();
     await expect(owner.getByRole('button', {name: 'Log In'})).toBeVisible();
+});
+
+/** Fills in and sends the form that "Write to us" opens on the page of a locked organization. */
+async function writeToUs(page: Page, text: string): Promise<void> {
+    await page.getByRole('button', {name: 'Write to us'}).click();
+    const form = page.getByRole('dialog', {name: 'Send a message'});
+
+    await expect(form.getByRole('link', {name: /@/})).toHaveAttribute('href', /^mailto:/);
+    await form.getByRole('textbox', {name: 'What would you like to know?'}).fill(text);
+    await form.getByRole('textbox', {name: 'How can we reach you?'}).fill('olga.private@example.com');
+    await form.getByRole('button', {name: 'Send message'}).click();
+}
+
+test('a paused owner writes to us from the page itself, and the admin reads it at once', async ({page: office, secondDevice: owner, restaurant, admin}) => {
+    const text = `Why are we paused? ${restaurant.organizationId}`;
+
+    await restaurant.pause();
+    await office.goto('/');
+    await submitLogin(office, admin.email, admin.password);
+    await office.waitForURL('**/administration/requests');
+    await office.getByRole('button', {name: /^Support/}).click();
+
+    await owner.setViewportSize({width: 360, height: 780});
+    await owner.goto('/');
+    await submitLogin(owner, restaurant.email, restaurant.password);
+    await writeToUs(owner, text);
+    await expect(owner.getByText('Your message was sent. We will get back to you.')).toBeVisible();
+    await expect(owner.getByRole('dialog')).toBeHidden();
+    await expect(owner.getByRole('heading', {name: 'Your organization is paused'})).toBeVisible();
+
+    const row = office.getByRole('row').filter({hasText: text});
+
+    await expect(row).toContainText('New');
+    await row.click();
+    await expect(office.getByRole('dialog', {name: 'Olga Owner'}).getByRole('link', {name: 'Answer'})).toHaveAttribute('href', /^mailto:olga\.private@example\.com\?/);
+
+    // Only one message every 5 minutes. What was written stays, next to another way to reach us.
+    await writeToUs(owner, 'One more thing');
+    const form = owner.getByRole('dialog', {name: 'Send a message'});
+
+    await expect(form.getByRole('alert')).toContainText('one message every 5 minutes');
+    await expect(form.getByRole('textbox', {name: 'What would you like to know?'})).toHaveValue('One more thing');
+});
+
+test('an owner whose trial ended before the setup can still write to us', async ({page, newcomer}) => {
+    await newcomer.onTrial(-3);
+    await page.goto('/');
+    await submitLogin(page, newcomer.email, newcomer.password);
+    await expect(page.getByRole('heading', {name: 'Your free trial has ended'})).toBeVisible();
+    await writeToUs(page, `Can we have a few more days? ${newcomer.organizationId}`);
+    await expect(page.getByText('Your message was sent. We will get back to you.')).toBeVisible();
 });
 
 test('an owner who logs in long after the approval still gets the whole trial and the roles for the team', async ({page, newcomer}) => {
