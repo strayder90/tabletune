@@ -24,7 +24,7 @@ test('password emails continue to the shared staging welcome page', async () => 
     expect(request).toHaveBeenCalledTimes(1);
 });
 
-test.each(['UNAUTHORIZED_DOMAIN', 'INVALID_CONTINUE_URI'])('still sends the password email when Firebase rejects %s', async code => {
+test.each(['UNAUTHORIZED_DOMAIN', 'INVALID_CONTINUE_URI', 'UNAUTHORIZED_DOMAIN : Domain not allowlisted by project'])('still sends the password email when Firebase rejects %s', async code => {
     request.mockResolvedValueOnce(failure(code)).mockResolvedValueOnce(sent());
     await sendPasswordEmail('alex@example.test');
     expect(request).toHaveBeenCalledTimes(2);
@@ -35,6 +35,16 @@ test.each(['TOO_MANY_ATTEMPTS_TRY_LATER', 'INVALID_EMAIL', 'EMAIL_NOT_FOUND'])('
     request.mockResolvedValueOnce(failure(code));
     await expect(sendPasswordEmail('alex@example.test')).rejects.toThrow();
     expect(request).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+    ['RESET_PASSWORD_EXCEED_LIMIT', 'auth/too-many-requests'],
+    ['QUOTA_EXCEEDED : Exceeded daily quota for email sending', 'auth/too-many-requests'],
+    ['TOO_MANY_ATTEMPTS_TRY_LATER : Try again later', 'auth/too-many-requests'],
+    ['SOMETHING_NEW : Nobody knows it', 'auth/unknown'],
+])('reads the code of %s', async (message, code) => {
+    request.mockResolvedValueOnce(failure(message));
+    await expect(sendPasswordEmail('alex@example.test')).rejects.toMatchObject({code});
 });
 
 test('does not retry a network failure and surfaces an unsuccessful fallback', async () => {

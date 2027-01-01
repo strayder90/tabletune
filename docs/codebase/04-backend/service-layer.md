@@ -24,9 +24,9 @@ Modules under `src/services/` export async functions that read and write named F
 ## Architecture
 Password emails from `sendPasswordEmail` include the shared `WELCOME_URL` from
 `src/constants/welcome.ts`, currently `https://tabletuneio-staging.web.app/welcome`.
-If Firebase rejects that address with `UNAUTHORIZED_DOMAIN` or `INVALID_CONTINUE_URI`,
+If Firebase rejects that address with `UNAUTHORIZED_DOMAIN` or `INVALID_CONTINUE_URI`, with or without an explanation behind ` : `,
 the service retries once without it. Other failures propagate without retry.
-Firebase Authentication must authorize the staging domain for the Continue link to appear.
+Firebase Authentication must authorize the staging domain (Authentication, Settings, Authorized domains) for the Continue link to appear.
 
 `useUpdateFloorMap` sends second-floor upgrades from map settings through `addSecondFloor`. The transaction
 rejects an upgrade when the map has disappeared or Floor 2 already exists, protecting concurrent edits.
