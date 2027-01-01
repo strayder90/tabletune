@@ -3,9 +3,10 @@ import {afterAll, beforeAll, expect, test, vi} from 'vitest';
 
 import {openAdmin} from '../e2e/organization';
 import {activatePlan, extendTrial, getOrganization, pauseOrganization, resumeOrganization} from '@/services/organizations';
-import {getPayments, recordPayment} from '@/services/payments';
+import {getAllPayments, getPayments, getPaymentSummary, recordPayment} from '@/services/payments';
 import {approveRequest} from '@/services/registrationRequests';
 import type {Payment, RegistrationRequest} from '@/types/firestore';
+import {summarizePayments} from '@/utils/paymentSummary';
 
 import {connect, type Client} from './clients';
 import {seedCustomers} from './fixtures';
@@ -84,12 +85,14 @@ test('each works on customers of their own', async () => {
 });
 
 test('all write down a payment of the same customer at once, and a repeated one counts once', async () => {
-    await everybody((admin) => timed('write down payments of one customer', admin, () => recordPayment({id: 'org1', name: 'Bench 1'}, payment('from' + admin))));
-    await everybody((admin) => timed('write down payments of one customer', admin, () => recordPayment({id: 'org1', name: 'Bench 1'}, payment('the same'))));
+    await everybody((admin) => timed('write down payments of one customer', admin, () => recordPayment({id: 'org1', name: 'Bench 1', ownerId: 'org1'}, payment('from' + admin))));
+    await everybody((admin) => timed('write down payments of one customer', admin, () => recordPayment({id: 'org1', name: 'Bench 1', ownerId: 'org1'}, payment('the same'))));
     const {entries} = await admins[0]!.as(() => getPayments('org1'));
 
     // Twelve from before, one from everybody, and the repeated one.
     expect(entries).toHaveLength(12 + ADMINS + 1);
+    // All of them changed the one summary, and it still agrees with every payment there is.
+    expect(await admins[0]!.as(getPaymentSummary)).toEqual(summarizePayments(await admins[0]!.as(getAllPayments)));
 });
 
 test('all approve the same request at once, and it becomes one customer', async () => {

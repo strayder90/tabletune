@@ -26,7 +26,7 @@ describe('what the admin reads', () => {
     });
 
     test('a late payment says since when', () => {
-        expect(describePaymentStatus('overdue', [makePayment('p', {paidUntil: daysAgo(2)})])).toMatch(/^since /);
+        expect(describePaymentStatus('overdue', daysAgo(2))).toMatch(/^since /);
     });
 
     test('a customer from before there was a choice pays by the month', () => {

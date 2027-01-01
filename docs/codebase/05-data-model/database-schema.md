@@ -40,7 +40,8 @@ The actively referenced collections and their key fields are:
 | `activity_logs/{id}` | `organizationId`, `venueId` (nullable), `userId`, `entityType`, `action`, `diff` | org or venue; append-only |
 | `registrationRequests/{id}` | `firstName`, `lastName`, `email`, `organization`, `status` (`pending`), `environment` (`production` or `staging`), `createdAt` | none; anyone may create, super admin handles |
 | `supportMessages/{id}` | `topic` (`problem`, `question`, `idea`), `text`, `contact`, `senderId`, `senderName`, `account`, `role`, `organizationId`, `venueName`, `page`, `device`, `appVersion`, `status` (`new`, `done`), `createdAt` | none; everyone with an active account may create, super admin handles |
-| `payments/{organizationId}` | `organizationName`, `entries` (`id`, `plan`, `amount`, `months`, `paidAt`, `paidUntil`, `note`) | none; super admin only |
+| `payments/{organizationId}` | `organizationName`, `firstName`, `lastName`, `email`, `entries` (`id`, `plan`, `amount`, `months`, `paidAt`, `paidUntil`, `note`) | none; super admin only |
+| `payments/~summary` | `paidUntilByCustomer`, `centsByQuarter`, `updatedAt` | none; super admin only |
 
 `operations_feed` has no type or service and is Planned; only two indexes exist for it.
 

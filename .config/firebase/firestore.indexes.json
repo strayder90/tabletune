@@ -319,6 +319,8 @@
         {"collectionGroup": "floorMaps", "fieldPath": "objectGroups", "indexes": []},
         {"collectionGroup": "floorMaps", "fieldPath": "lockedTableIds", "indexes": []},
         {"collectionGroup": "floorMaps", "fieldPath": "secondLevel", "indexes": []},
-        {"collectionGroup": "eventFloorMaps", "fieldPath": "canvasData", "indexes": []}
+        {"collectionGroup": "eventFloorMaps", "fieldPath": "canvasData", "indexes": []},
+        {"collectionGroup": "payments", "fieldPath": "paidUntilByCustomer", "indexes": []},
+        {"collectionGroup": "payments", "fieldPath": "centsByQuarter", "indexes": []}
     ]
 }

@@ -17,7 +17,7 @@ Lifecycle state lives on documents, not in UI state: events and reservations car
 | `activity_logs` | Append-only audit entry |
 | `registrationRequests` | Created as `pending` by the public website, then handled by a super admin |
 | `supportMessages` | Created as `new`, marked `done` and deleted by a super admin, also together with the organization. Deleting a user leaves them |
-| `payments` | Entries are added and removed by a super admin. They stay when the customer is deleted |
+| `payments` | Entries are added and removed by a super admin. They stay when the customer is deleted, with the name and email of the owner |
 | `organizations` | Deleted by a super admin with everything in them, see [Delete a customer](../../pages/administration.md#delete-a-customer) |
 
 ## Architecture

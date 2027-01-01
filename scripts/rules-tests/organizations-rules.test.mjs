@@ -163,9 +163,12 @@ try {
 
     await allow(setDoc(paymentsOf(admin), paid), 'the admin writes down a payment');
     await allow(getDocs(collection(admin, 'payments')), 'the admin reads all payments');
+    await allow(setDoc(doc(admin, 'payments', '~summary'), {paidUntilByCustomer: {}, centsByQuarter: {}}), 'the admin updates the summary of all payments');
     for (const [db, who] of [[owner, 'the owner'], [member, 'a team member'], [former, 'an admin who was switched off']]) {
         await deny(getDoc(paymentsOf(db)), `${who} reads the payments`);
         await deny(setDoc(paymentsOf(db), paid), `${who} writes a payment`);
+        await deny(getDoc(doc(db, 'payments', '~summary')), `${who} reads the summary of all payments`);
+        await deny(setDoc(doc(db, 'payments', '~summary'), {centsByQuarter: {}}), `${who} writes the summary of all payments`);
         await deny(deleteDoc(doc(db, 'organizations', OWNER)), `${who} deletes the organization`);
     }
 

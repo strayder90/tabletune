@@ -1,8 +1,8 @@
 /** Events from the first click to the database. Everything but the database is real. */
 import {act, fireEvent, screen, waitFor, within} from '@testing-library/react';
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
-import {eventTimes} from '@/testing/eventTimes';
+import {eventTimes, noonToday} from '@/testing/eventTimes';
 import {createFakeFirestore, type FakeFirestore} from '@/testing/fakeFirestore';
 import {openApp, savePerson, seedOrganization, type OpenApp} from '@/testing/openApp';
 import {addLocalDays} from '@/utils/venue-time';
@@ -38,9 +38,13 @@ async function chooseFromMenu(event: string, item: RegExp) {
 }
 
 beforeEach(() => {
+    // An event of this evening has to be still to come, whenever the tests run.
+    vi.useFakeTimers({toFake: ['Date'], now: noonToday()});
     world.db = createFakeFirestore();
     seedOrganization(db());
 });
+
+afterEach(() => { vi.useRealTimers(); });
 
 test('a new event is saved for this venue with its floor, and shows in the list without a reload', async () => {
     app = await openApp('/operations/events');

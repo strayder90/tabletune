@@ -124,6 +124,9 @@ stays when the customer is deleted:
 // payments/{orgId}
 {
     organizationName: string;
+    firstName?: string;                  // the owner at the last payment; missing in older documents until the next one
+    lastName?: string;
+    email?: string;
     entries: {
         id: string;
         plan: 'basic' | 'pro' | 'enterprise' | null;
@@ -135,7 +138,16 @@ stays when the customer is deleted:
     }[];
     updatedAt: Timestamp;
 }
+
+// payments/~summary: what all of them come to, updated with every payment
+{
+    paidUntilByCustomer: {[orgId: string]: Timestamp};
+    centsByQuarter: {[quarterHoursSince1970: string]: number};
+    updatedAt: Timestamp;                // the same as that of the payment it was saved with
+}
 ```
+
+Why it can be trusted, and what happens without it: [What the Overview reads](../pages/administration.md#what-it-reads).
 
 ---
 

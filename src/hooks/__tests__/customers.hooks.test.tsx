@@ -8,13 +8,16 @@ import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {auth} from '@/firebase/firebase';
 import {
-    useApproveRequest, useChangeCustomer, useCustomerAccounts, useDeclineRequest, useOrganizations, useOrganizationUsage, useOwners, usePendingRequests,
+    useApproveRequest, useChangeCustomer, useCustomerAccounts, useDeclineRequest, useOrganizations, useOrganizationUsage, useOwners, usePaymentSummary,
+    usePendingRequests,
 } from '@/hooks/administration.hooks';
 import {closeLiveQueries, LISTENER_SILENT_MS} from '@/hooks/liveQuery';
 import {useOrganization} from '@/hooks/organizations.hooks';
 import {useChangeSupportMessage, useNewSupportCounts, useSendSupportMessage, useSupportMessage, useSupportMessages} from '@/hooks/support.hooks';
 import {FirestoreServiceError} from '@/services/errors';
 import {createFakeFirestore, type FakeFirestore} from '@/testing/fakeFirestore';
+import type {Payment} from '@/types/firestore';
+import {sumReceived} from '@/utils/paymentSummary';
 import {makeOrganization, makePayment, makeRequest} from '@modules/administration/__tests__/fixtures';
 
 import {createTestContext} from './testUtils';
@@ -194,10 +197,12 @@ describe('payments', () => {
 
     test('are added to those of before, with their dates, and stay with this customer', async () => {
         db().colleague.save('payments/rival', {organizationName: 'rival', entries: [{id: 'theirs'}]});
+        db().colleague.save(`users/${retro.ownerId}`, {firstName: 'Olga', lastName: 'Owner', email: 'olga@example.com'});
         const customer = open();
 
         await act(() => customer.current.change.mutateAsync({organization: retro, change: {kind: 'recordPayment', payment: january}}));
         await act(() => customer.current.change.mutateAsync({organization: retro, change: {kind: 'recordPayment', payment: february}}));
+        expect(db().read('payments/retro')).toMatchObject({organizationName: 'retro', firstName: 'Olga', lastName: 'Owner', email: 'olga@example.com'});
 
         await waitFor(() => expect(customer.current.payments).toMatchObject({id: 'retro', entries: [january, february]}));
         expect(db().read('payments/rival')?.entries).toEqual([{id: 'theirs'}]);
@@ -233,6 +238,25 @@ describe('payments', () => {
         expect(ids(stored())).toEqual(['january']);
     });
 
+    test('the first payment makes the summary of all, and every later one keeps it up to date', async () => {
+        db().colleague.save('payments/rival', {organizationName: 'rival', entries: [makePayment('theirs', {amount: 10.1})]});
+        const customer = show(() => ({summary: usePaymentSummary(), change: useChangeCustomer()}));
+        const change = (kind: 'recordPayment' | 'removePayment', payment: Payment) =>
+            act(() => customer.current.change.mutateAsync({organization: retro, change: {kind, payment}}));
+        const sum = () => sumReceived(customer.current.summary.data!, 0, Infinity);
+
+        await waitFor(() => expect(customer.current.summary.data).toBeNull());
+        await change('recordPayment', january);
+        await waitFor(() => expect(customer.current.summary.data).toMatchObject({paidUntilByCustomer: {retro: january.paidUntil, rival: expect.any(String)}}));
+        expect(sum()).toBe(59.1);
+        await change('recordPayment', february);
+        await waitFor(() => expect(sum()).toBe(158.1));
+        await change('removePayment', january);
+        await change('removePayment', february);
+        await waitFor(() => expect(sum()).toBe(10.1));
+        expect(customer.current.summary.data!.paidUntilByCustomer).not.toHaveProperty('retro');
+    });
+
     test('there is nothing to take back from a customer who never paid', async () => {
         const customer = open();
 
@@ -251,8 +275,9 @@ describe('payments', () => {
 });
 
 describe('messages to support', () => {
+    let sent = 0;
     const write = (id: string, topic: string, status = 'new') => db().colleague.save(`supportMessages/${id}`, {
-        topic, status, text: id, createdAt: Timestamp.fromMillis(Date.now()),
+        topic, status, text: id, createdAt: Timestamp.fromMillis(Date.now() + (sent += 1)),
     });
 
     beforeEach(() => {
@@ -266,9 +291,9 @@ describe('messages to support', () => {
             wrapper: context.Wrapper, initialProps: {topic: 'problem'},
         });
 
-        await waitFor(() => expect(ids(shown.result.current.data)).toEqual(['answered', 'broken']));
+        await waitFor(() => expect(ids(shown.result.current.data)).toEqual(['broken', 'answered']));
         act(() => write('another', 'problem'));
-        await waitFor(() => expect(ids(shown.result.current.data)).toEqual(['another', 'answered', 'broken']));
+        await waitFor(() => expect(ids(shown.result.current.data)).toEqual(['another', 'broken', 'answered']));
 
         shown.rerender({topic: 'idea'});
         expect(shown.result.current.data).toBeUndefined();
@@ -281,7 +306,7 @@ describe('messages to support', () => {
         await waitFor(() => expect(shown.result.current.data).toHaveLength(2));
         db().hold();
         shown.rerender({count: 20});
-        expect(ids(shown.result.current.data)).toEqual(['answered', 'broken']);
+        expect(ids(shown.result.current.data)).toEqual(['broken', 'answered']);
     });
 
     test('one that somebody sends names who and where they are, whatever they typed', async () => {

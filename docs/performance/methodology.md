@@ -61,7 +61,8 @@ The same size always gives the same data, apart from ids and today's date.
 old events and names of the team. Long ids that are alike take the library longer to compare, so pages open faster with `realistic`: that is
 the data, not the app. Compare only runs with the same kind of data. The report names it, and `perf:report -- --save` refuses anything but `legacy`.
 
-Administration is measured with 100, 500, 1,000 and 2,000 customers, each with an owner, some with payments and requests. 2,000 is the number
+Administration is measured with 100, 500, 1,000 and 2,000 customers, each with an owner, some with payments and requests: the Overview, the
+requests, the customers, and the window that lists every payment. 2,000 is the number
 TableTune is planned for, decided by the owner of the product on 28 December 2026. A customer is an **organization**, not a person. Every
 number of customers gets an emulator of its own.
 

@@ -224,7 +224,8 @@ test('a floor that could not be saved keeps the changes, and saves them once the
 
     await turn(false);
     await page.getByRole('button', {name: 'Save', exact: true}).click();
-    await expect(page.getByRole('alert').filter({hasText: REFUSED})).toBeVisible(NOTICED);
+    // The page can say it as well, next to the message about the save.
+    await expect(page.getByRole('alert').filter({hasText: REFUSED}).first()).toBeVisible(NOTICED);
     await expect(page.getByText('2 tables', {exact: true})).toBeVisible();
     expect(await restaurant.stored('tables')).toHaveLength(1);
 

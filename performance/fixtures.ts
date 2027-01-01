@@ -250,6 +250,14 @@ export async function seedCustomers(admin: Admin, count: number): Promise<void> 
         id: 'payment' + month, plan: 'basic', amount: 49, months: 1, note: null, paidAt: Timestamp.fromMillis(now.toMillis() - month * 30 * DAY),
         paidUntil: Timestamp.fromMillis(now.toMillis() - (month - 1) * 30 * DAY),
     }))}]);
+    const payers = Array.from({length: count}, (_, i) => i).filter((i) => !isOnTrial(i));
+    const quarterOf = (month: number) => Math.floor((now.toMillis() - month * 30 * DAY) / (15 * 60_000));
+
+    // What the app itself keeps up to date with every payment.
+    await db.doc('payments/~summary').set({
+        updatedAt: now, paidUntilByCustomer: Object.fromEntries(payers.map((i) => ['org' + i, Timestamp.fromMillis(now.toMillis() + 30 * DAY)])),
+        centsByQuarter: Object.fromEntries(Array.from({length: 12}, (_, month) => [quarterOf(month), 4900 * payers.length])),
+    });
 }
 
 /** 15, 50 or 80 people, as many as the plans allow, and 50 on average. */

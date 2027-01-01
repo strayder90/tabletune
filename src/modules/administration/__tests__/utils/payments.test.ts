@@ -6,18 +6,17 @@ import {formatPayment, getCurrentPeriod, getNextPaidUntil, getPaymentStatus} fro
 const onPlan = makeOrganization('Retro', {status: 'active', plan: 'basic'});
 const onTrial = makeOrganization('Retro');
 const old = makePayment('old', {paidUntil: daysAgo(10)});
-const current = makePayment('current', {paidUntil: daysAgo(-20)});
 
 describe('getPaymentStatus', () => {
     test.each([
-        ['a plan without a payment', onPlan, [], 'pending'],
-        ['a trial, which costs nothing', onTrial, [], null],
-        ['a period that goes on', onPlan, [current, old], 'paid'],
-        ['a period that is over', onPlan, [old], 'overdue'],
+        ['a plan without a payment', onPlan, null, 'pending'],
+        ['a trial, which costs nothing', onTrial, null, null],
+        ['a period that goes on', onPlan, daysAgo(-20), 'paid'],
+        ['a period that is over', onPlan, daysAgo(10), 'overdue'],
         // "Pending" would be a wrong accusation while the payments are not read.
         ['payments that are not known', onPlan, undefined, null],
-    ])('%s', (_case, organization, payments, status) => {
-        expect(getPaymentStatus({organization, payments}, new Date())).toBe(status);
+    ])('%s', (_case, organization, paidUntil, status) => {
+        expect(getPaymentStatus({organization, paidUntil}, new Date())).toBe(status);
     });
 });
 
