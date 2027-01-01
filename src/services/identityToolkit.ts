@@ -31,7 +31,8 @@ export function emailInUseError(): FirestoreServiceError {
  * Maps an Identity Toolkit REST error to a user-facing `FirestoreServiceError`.
  *
  * The REST API reports failures as `{ "error": { "code": 400,
- * "message": "EMAIL_EXISTS" } }`. The `FirestoreServiceError.code` mirrors the
+ * "message": "EMAIL_EXISTS" } }`, some with an explanation behind the code:
+ * `"UNAUTHORIZED_DOMAIN : Domain not allowlisted by project"`. The `FirestoreServiceError.code` mirrors the
  * SDK auth error codes so callers can react to the failure consistently.
  */
 function mapIdentityToolkitError(error: unknown, context: string): FirestoreServiceError {
@@ -40,7 +41,7 @@ function mapIdentityToolkitError(error: unknown, context: string): FirestoreServ
             ? (error as {error?: {message?: string}}).error?.message
             : undefined;
 
-    switch (message) {
+    switch (message?.split(' : ')[0]) {
         case 'UNAUTHORIZED_DOMAIN':
         case 'INVALID_CONTINUE_URI':
             return new FirestoreServiceError('auth/invalid-continue-uri', 'The welcome page is not authorized for password emails.');
@@ -62,6 +63,8 @@ function mapIdentityToolkitError(error: unknown, context: string): FirestoreServ
                 'Email/password sign-up is not enabled for this project.'
             );
         case 'TOO_MANY_ATTEMPTS_TRY_LATER':
+        case 'RESET_PASSWORD_EXCEED_LIMIT':
+        case 'QUOTA_EXCEEDED':
             return new FirestoreServiceError(
                 'auth/too-many-requests',
                 'Too many attempts. Please try again later.'
