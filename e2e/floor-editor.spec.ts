@@ -84,26 +84,22 @@ test('a floor saved to a file can be brought back as a new floor, and the origin
     const saved = page.waitForEvent('download');
 
     await page.getByRole('button', {name: 'Floor menu'}).click();
+    await expect(page.getByRole('menuitem')).toHaveCount(3);
     await page.getByRole('menuitem', {name: 'Export floor plan'}).click();
     const file = {name: 'floor.json', mimeType: 'application/json', buffer: await readFile(await (await saved).path())};
-    const importFile = async (content: typeof file) => {
-        const chooser = page.waitForEvent('filechooser');
 
-        await page.getByRole('button', {name: 'Floor menu'}).click();
-        await page.getByRole('menuitem', {name: 'Import floor plan'}).click();
-        await (await chooser).setFiles(content);
-    };
+    await page.goto('/floor-maps/add');
+    const dialog = page.getByRole('dialog', {name: 'New Floor Map'});
+    const chooser = page.waitForEvent('filechooser');
 
-    await importFile({...file, buffer: Buffer.from('{"not": "a floor"}')});
-    await expect(page.getByRole('alert')).toBeVisible();
-    expect(await restaurant.stored('floorMaps')).toHaveLength(1);
-
-    await importFile(file);
-    await expect.poll(async () => (await restaurant.stored('floorMaps')).length).toBe(2);
+    await dialog.getByRole('button', {name: 'Import floor map'}).click();
+    await (await chooser).setFiles(file);
+    await expect(dialog.getByText(/1 floor · 2 tables/)).toBeVisible();
+    await dialog.getByRole('textbox', {name: /Name/}).fill('Copy of the hall');
+    await dialog.getByRole('button', {name: 'Create', exact: true}).click();
+    await expect(dialog).toBeHidden();
     const copy = (await restaurant.stored('floorMaps')).find(({id}) => id !== restaurant.floorId)!;
 
-    await page.waitForURL(`**/floor-maps/floors/${copy.id}/edit`);
-    await expect(page.getByText('2 tables', {exact: true})).toBeVisible();
     expect(copy.activeMap).toBe(false);
     const tables = await restaurant.stored('tables');
     const on = (floorId: string) => tables.filter(({floorMapId}) => floorMapId === floorId).map(({label, capacity}) => `${label}:${capacity}`).sort();

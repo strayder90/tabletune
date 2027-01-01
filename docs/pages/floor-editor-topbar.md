@@ -55,15 +55,14 @@ while the controls keep their 48px row; on desktop `env()` resolves to `0`, so t
 
 ## Controls Reference
 
-### Import / Export
+### Export
 
 The **Floor menu** (⋯, `FloorFileMenu`) shows each entry as a card with an icon and a short hint. One card is highlighted at a
 time, following the pointer or the arrow keys. It holds:
 
 | Entry             | Result                                                | Available                                             |
 | ----------------- | ----------------------------------------------------- | ----------------------------------------------------- |
-| Import floor plan | A new, inactive floor map from a TableTune JSON file  | Without unsaved changes, with floor and table CREATE  |
-| Export floor plan | TableTune JSON that can be imported again             | Without unsaved changes                               |
+| Export floor plan | TableTune JSON that [Add floor map](floor-maps.md) can import again | Without unsaved changes                               |
 | Export as image   | PNG of the floor on screen                            | Always, once tables have loaded                       |
 | Export as PDF     | A4 PDF with a page for every floor                    | Always, once tables have loaded                       |
 
@@ -165,7 +164,7 @@ When `isPreviewMode` is `true`, the toolbar renders a simplified layout:
 </Box>
 ```
 
-All other toolbar controls (Import, Export, Undo, Redo, Grid Toggle, Zoom Controls, Save indicator) are hidden during preview mode.
+All other toolbar controls (Export, Undo, Redo, Grid Toggle, Zoom Controls, Save indicator) are hidden during preview mode.
 
 ---
 

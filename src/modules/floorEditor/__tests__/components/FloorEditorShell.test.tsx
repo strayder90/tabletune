@@ -275,7 +275,7 @@ vi.mock('@/hooks/tables.hooks', () => ({
 }));
 
 vi.mock('@modules/floorEditor/hooks/useFloorPersistence', () => ({
-    useFloorPersistence: () => ({save: mockSave, importFile: vi.fn(), error: null, setError: vi.fn(), busy: false}),
+    useFloorPersistence: () => ({save: mockSave}),
 }));
 
 // Phase 2 RBAC — the shell resolves the tables/floors bits itself. Mutable so
