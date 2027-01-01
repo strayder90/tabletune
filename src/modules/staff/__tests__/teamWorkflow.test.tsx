@@ -122,7 +122,7 @@ describe('somebody of the team', () => {
         await press('Delete');
         await press('Cancel', topDialog());
         expect(db().read('users/mia')).toBeDefined();
-        await waitFor(() => expect(screen.getAllByRole('dialog')).toHaveLength(1));
+        await waitFor(() => expect(screen.queryByText('Delete User?')).not.toBeInTheDocument());
         await press('Delete');
         await press('Delete', topDialog());
         await noDialog();

@@ -220,7 +220,8 @@ function StaffPage(): React.JSX.Element {
     const isForbiddenMode = (isAddMode && !canCreateStaff) ||
         (isEditMode && (editingStaff ? !canEditMember(editingStaff) : !canUpdateStaff));
 
-    const dialogOpen = (isAddMode || isEditMode) && !isForbiddenMode;
+    // Without the person, the form would be the one for a new user.
+    const dialogOpen = (isAddMode || Boolean(editingStaff)) && !isForbiddenMode;
 
     const detailsStaff = isDetailsMode
         ? (staffMembers.find((m) => m.id === staffId) ?? null)
