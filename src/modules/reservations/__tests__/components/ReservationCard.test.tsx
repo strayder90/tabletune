@@ -195,4 +195,13 @@ describe('ReservationCard', () => {
 
         expect(onOpen).toHaveBeenCalledExactlyOnceWith(mockReservation.id);
     });
+
+    test('names the table of a restaurant booking, and none while it waits for one', () => {
+        const {unmount} = renderReservationCard({...mockReservation, bookingType: 'service', tableId: 't1', tableLabel: 'T1'});
+        expect(screen.getByText('T1')).toBeInTheDocument();
+        unmount();
+
+        renderReservationCard({...mockReservation, bookingType: 'service', tableId: undefined, tableLabel: 'T1'});
+        expect(screen.queryByText('T1')).not.toBeInTheDocument();
+    });
 });

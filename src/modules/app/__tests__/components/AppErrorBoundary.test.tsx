@@ -39,3 +39,21 @@ test('a crashed page offers a reload, and another page opens normally', () => {
 
     expect(screen.getByText('Working page')).toBeInTheDocument();
 });
+
+test('Reload loads the page again', () => {
+    const reload = vi.fn();
+
+    vi.stubGlobal('location', {...window.location, reload});
+    render(<MemoryRouter initialEntries={['/broken']}><Pages /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', {name: 'Reload'}));
+    vi.unstubAllGlobals();
+
+    expect(reload).toHaveBeenCalledOnce();
+});
+
+test('a crash without an error object does not leave the screen blank either', () => {
+    const Broken = (): null => { throw null; };
+
+    render(<AppErrorBoundary resetKey='/'><Broken /></AppErrorBoundary>);
+    expect(screen.getByText('This page stopped working')).toBeInTheDocument();
+});

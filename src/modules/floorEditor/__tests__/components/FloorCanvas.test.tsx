@@ -1262,7 +1262,7 @@ describe('FloorCanvas', () => {
             return true;
         }};
 
-        Object.assign(stageRef.current!, {find: () => [touched]});
+        Object.assign(stageRef.current!, {find: (matches: (node: typeof touched) => boolean) => [touched].filter(matches)});
         render(<FloorCanvas editor venueId='venue-1' eventId='' floorMapId='floor-map-001' canvasViewportRef={createViewportRef()} gridStep={8}
             panBoundsConfig={DEFAULT_PAN_BOUNDS} roomWidth={900} roomHeight={1305} stageRef={stageRef} canvasContainerRef={vi.fn()}
             containerWidth={800} containerHeight={600} scale={1} position={{x: 100, y: 50}} {...createZoomHandlers()} transformRef={transformRef}/>);
@@ -1478,6 +1478,50 @@ describe('FloorCanvas', () => {
         } finally {
             elementFromPointSpy.mockRestore();
         }
+    });
+
+    describe('two taps on the floor', () => {
+        /** The second finger lands `after` milliseconds later. Meanwhile the clock of the phone can be set to another time. */
+        function tapTwice(after: number, clockIsSetBy = 0) {
+            const clock = vi.spyOn(Date, 'now');
+            const opened = Date.now();
+            const stageRef = createStageRef();
+            const transformRef = {current: {x: 0, y: 0, scale: 0.35}};
+            const atFinger = vi.spyOn(document, 'elementFromPoint').mockReturnValue(stageRef.current!.content);
+
+            render(
+                <FloorCanvas
+                    venueId='venue-1' eventId='test-event' floorMapId='floor-map-001' canvasViewportRef={createViewportRef()} gridStep={8}
+                    panBoundsConfig={DEFAULT_PAN_BOUNDS} roomWidth={900} roomHeight={1305} stageRef={stageRef}
+                    canvasContainerRef={createContainerRefCallback()} containerWidth={800} containerHeight={600} scale={0.35} position={{x: 0, y: 0}}
+                    {...createZoomHandlers()} transformRef={transformRef}
+                />
+            );
+
+            for (const [landedAt, clockShows] of [[1000, opened], [1000 + after, opened + after + clockIsSetBy]]) {
+                const event = createTouchEvent('touchstart', [createTouch(200, 150)]);
+
+                Object.defineProperty(event, 'timeStamp', {value: landedAt});
+                clock.mockReturnValue(clockShows);
+                screen.getByTestId('floor-canvas-container').dispatchEvent(event);
+            }
+            clock.mockRestore();
+            atFinger.mockRestore();
+
+            return transformRef.current.scale;
+        }
+
+        test('come closer when they follow each other quickly', () => {
+            expect(tapTwice(200)).toBeCloseTo(0.35 * 1.8);
+        });
+
+        test('are two single taps when time passes between them', () => {
+            expect(tapTwice(700)).toBe(0.35);
+        });
+
+        test.fails('KNOWN DEFECT: stay two single taps when the phone corrects its clock between them', () => {
+            expect(tapTwice(700, -1000)).toBe(0.35);
+        });
     });
 
     test('touch handlers are cleaned up on unmount', () => {
@@ -1752,5 +1796,102 @@ describe('FloorCanvas', () => {
         } finally {
             elementFromPointSpy.mockRestore();
         }
+    });
+
+    describe('fingers in the editor', () => {
+        const fingers = (...places: [number, number][]) => places.map(([x, y]) => createTouch(x, y));
+
+        function setup(props: Partial<React.ComponentProps<typeof FloorCanvas>> = {}, stage: object = {}) {
+            const transformRef = {current: {x: 0, y: 0, scale: 1}};
+            const stageRef = createStageRef();
+
+            Object.assign(stageRef.current!, stage);
+            render(<FloorCanvas editor venueId='venue-1' eventId='' floorMapId='floor-map-001' canvasViewportRef={createViewportRef()} gridStep={8}
+                panBoundsConfig={DEFAULT_PAN_BOUNDS} roomWidth={900} roomHeight={1305} stageRef={stageRef} canvasContainerRef={vi.fn()}
+                containerWidth={800} containerHeight={600} scale={1} position={{x: 0, y: 0}} {...createZoomHandlers()} transformRef={transformRef} {...props}/>);
+            const container = screen.getByTestId('floor-canvas-container');
+
+            return {transformRef, touch: (type: string, ...places: [number, number][]) => act(() => {
+                container.dispatchEvent(createTouchEvent(type, fingers(...places)));
+            })};
+        }
+
+        test.each([
+            ['on an object leaves the floor where it is, so that the object can be dragged', {}, 0],
+            ['on an object moves the floor while panning is switched on', {panMode: true}, 60],
+        ])('one finger %s', (_name, props, moved) => {
+            const {transformRef, touch} = setup(props, {getIntersection: () => ({})});
+
+            touch('touchstart', [100, 100]);
+            touch('touchmove', [160, 100]);
+            expect(transformRef.current.x).toBe(moved);
+        });
+
+        test('one finger next to the objects moves the floor', () => {
+            const {transformRef, touch} = setup({}, {getIntersection: () => null});
+
+            touch('touchstart', [100, 100]);
+            touch('touchmove', [160, 100]);
+            expect(transformRef.current.x).toBe(60);
+        });
+
+        test('goes on moving with one finger when the other one is lifted after a pinch, without a jump', () => {
+            const {transformRef, touch} = setup({}, {getIntersection: () => null});
+
+            touch('touchstart', [200, 150], [300, 150]);
+            touch('touchmove', [150, 150], [350, 150]);
+            const pinched = {...transformRef.current};
+
+            touch('touchend', [350, 150]);
+            expect(transformRef.current).toEqual(pinched);
+            touch('touchmove', [340, 130]);
+            expect(transformRef.current).toEqual({...pinched, x: pinched.x - 10, y: pinched.y - 20});
+        });
+
+        test('while panning is switched on, no table is chosen and none can be', () => {
+            setup({panMode: true, selectedTableId: 'table-1', onTableClick: vi.fn()});
+            expect(screen.getByTestId('table-layer')).toHaveAttribute('data-selected-table-id', '');
+            expect(screen.getByTestId('table-layer')).toHaveAttribute('data-has-click-handler', 'false');
+        });
+    });
+});
+
+describe('moving the floor with the mouse', () => {
+    function setup() {
+        const transformRef = {current: {x: 0, y: 0, scale: 1}};
+
+        render(<FloorCanvas editor venueId='venue-1' eventId='' floorMapId='floor-map-001' canvasViewportRef={createViewportRef()} gridStep={8}
+            panBoundsConfig={DEFAULT_PAN_BOUNDS} roomWidth={900} roomHeight={1305} stageRef={createStageRef()} canvasContainerRef={vi.fn()}
+            containerWidth={800} containerHeight={600} scale={1} position={{x: 0, y: 0}} {...createZoomHandlers()} transformRef={transformRef}/>);
+
+        return {transformRef, container: screen.getByTestId('floor-canvas-container')};
+    }
+
+    test('works with the right button, but not while the left one is dragging an object', () => {
+        const {transformRef, container} = setup();
+
+        fireEvent.mouseDown(container, {button: 2, buttons: 3, clientX: 10, clientY: 10});
+        fireEvent.mouseMove(window, {buttons: 3, clientX: 60, clientY: 10});
+        expect(transformRef.current.x).toBe(0);
+        fireEvent.mouseDown(container, {button: 2, buttons: 2, clientX: 10, clientY: 10});
+        fireEvent.mouseMove(window, {buttons: 2, clientX: 60, clientY: 10});
+        expect(transformRef.current.x).toBe(50);
+        fireEvent.mouseUp(window, {button: 2});
+    });
+
+    test('opens no menu over the floor or right after moving it, but leaves the menu of the rest of the page', () => {
+        const {container} = setup();
+        const menu = (where: Element) => fireEvent.contextMenu(where);
+        const start = Date.now();
+        const now = vi.spyOn(Date, 'now').mockReturnValue(start);
+
+        expect(menu(document.body)).toBe(true);
+        expect(menu(container)).toBe(false);
+        fireEvent.mouseDown(container, {button: 2, buttons: 2});
+        fireEvent.mouseUp(window, {button: 2});
+        expect(menu(document.body)).toBe(false);
+        now.mockReturnValue(start + 200);
+        expect(menu(document.body)).toBe(true);
+        now.mockRestore();
     });
 });

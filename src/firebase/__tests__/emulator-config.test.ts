@@ -15,6 +15,21 @@ describe('local Firebase emulator configuration', () => {
         expect(firebaseConfig.projectId).toBe('demo-tabletune');
     });
 
+    test.each([['is missing', undefined], ['holds only spaces', '   ']])('a build whose API key %s stops and names the variable', async (_, value) => {
+        vi.stubEnv('VITE_USE_FIREBASE_EMULATORS', 'false');
+        vi.stubEnv('VITE_FIREBASE_API_KEY', value);
+
+        await expect(import('../config')).rejects.toThrow('Missing required Firebase environment variable: VITE_FIREBASE_API_KEY');
+    });
+
+    test('a released app talks to the project named in its own settings', async () => {
+        vi.stubEnv('VITE_USE_FIREBASE_EMULATORS', 'false');
+        vi.stubEnv('VITE_FIREBASE_PROJECT_ID', ' my-project ');
+        const {firebaseConfig} = await import('../config');
+
+        expect(firebaseConfig.projectId).toBe('my-project');
+    });
+
     test('rejects emulator mode in production builds', async () => {
         vi.stubEnv('VITE_USE_FIREBASE_EMULATORS', 'true');
         vi.stubEnv('DEV', false);

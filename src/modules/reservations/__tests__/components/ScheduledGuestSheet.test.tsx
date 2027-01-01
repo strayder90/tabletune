@@ -1,4 +1,4 @@
-import {fireEvent, render, screen, waitFor, within} from '@testing-library/react';
+import {act, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import ScheduledReservationField from '@modules/reservations/components/ScheduledReservationField';
@@ -71,7 +71,7 @@ describe('the booked guests on a phone', () => {
         openList();
         const search = screen.getByPlaceholderText('Search scheduled reservations');
 
-        search.focus();
+        act(() => search.focus());
         expect(search).toHaveFocus();
         fireEvent.touchMove(screen.getByRole('listbox'));
         expect(search).not.toHaveFocus();

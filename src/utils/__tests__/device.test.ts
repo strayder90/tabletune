@@ -17,6 +17,7 @@ describe('describeDevice', () => {
         [`Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0 Mobile Safari/537.36`, 5, 'Android phone · Samsung Internet'],
         [`Mozilla/5.0 (Windows NT 10.0; Win64; x64) ${CHROME} Safari/537.36 Edg/140.0`, 0, 'Windows · Edge'],
         ['Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0', 0, 'Linux · Firefox'],
+        [`Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) ${CHROME} Safari/537.36`, 0, 'Chromebook · Chrome'],
         ['something new', 0, 'Unknown device'],
     ])('%s with %i touch points', (userAgent, maxTouchPoints, expected) => {
         expect(describeDevice({userAgent, maxTouchPoints})).toBe(expected);

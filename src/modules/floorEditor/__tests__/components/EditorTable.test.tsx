@@ -93,4 +93,31 @@ describe('table handles', () => {
         expect(drawn()).toBe(1);
         expect(handles.seats).toMatchObject({x: -10, y: -13, width: 120, height: 55});
     });
+
+    test('a table without a saved place or angle goes back to the corner when a resize does not fit', () => {
+        const node = {x: () => 250, y: () => 140, scaleX: () => 10, scaleY: () => 10, scale: vi.fn(), position: vi.fn(), rotation: vi.fn(() => 0)};
+
+        render(<TableHandles width={60} height={40} table={{...table, shape: 'square', positionX: null, positionY: null, rotation: null}}
+            onEditTable={vi.fn()} panBoundsConfig={{roomWidth: 500, roomHeight: 400, padding: 10}} target={{current: node as unknown as Konva.Group}}/>);
+        fireEvent.click(screen.getByText('Proportional'));
+        expect(node.position).toHaveBeenCalledWith({x: 0, y: 0});
+        expect(node.rotation).toHaveBeenLastCalledWith(0);
+    });
+
+    test('a rectangular table may change one side only', () => {
+        render(<TableHandles width={60} height={40} table={{...table, shape: 'rectangle'}} onEditTable={vi.fn()}
+            panBoundsConfig={{roomWidth: 500, roomHeight: 400, padding: 10}} target={{current: null}}/>);
+        expect(screen.getByText('Independent')).toBeInTheDocument();
+    });
+
+    test('still draws the right chairs after many different sizes', () => {
+        const {rerender} = render(<TableSeats table={table} width={60} height={60} shadow={shadow}/>);
+        const first = {...handles.seats};
+
+        for (let size = 61; size < 200; size += 1) rerender(<TableSeats table={table} width={size} height={size} shadow={shadow}/>);
+        rerender(<TableSeats table={table} width={60} height={60} shadow={shadow}/>);
+        expect(handles.seats).toMatchObject({x: first.x, y: first.y, width: first.width, height: first.height});
+        rerender(<TableSeats table={{...table, capacity: 0}} width={60} height={60} shadow={shadow}/>);
+        expect(handles.seats).toMatchObject({x: -30, y: -30, width: 60, height: 60});
+    });
 });

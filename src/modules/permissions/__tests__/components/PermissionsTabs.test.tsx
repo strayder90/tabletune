@@ -1,4 +1,4 @@
-import {describe, expect, test, vi} from 'vitest';
+import {afterEach, describe, expect, test, vi} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 
 import {ThemeProvider} from '@utils/mui';
@@ -51,5 +51,32 @@ describe('PermissionsTabs', () => {
         fireEvent.click(screen.getByRole('tab', {name: /permissions/i}));
 
         expect(onChange).toHaveBeenCalledWith('permissions');
+    });
+});
+describe('on a screen too narrow for both tabs', () => {
+    afterEach(() => {
+        localStorage.clear();
+        vi.unstubAllGlobals();
+    });
+
+    /** The browser reports that the last tab is out of sight. */
+    function arrowColor(mode: string): string {
+        vi.stubGlobal('IntersectionObserver', class {
+            constructor(private report: (entries: {isIntersecting: boolean}[]) => void) {}
+            observe() { this.report([{isIntersecting: false}]); }
+            disconnect() {}
+        });
+        localStorage.setItem('tabletune.theme', mode);
+        const {container, unmount} = render(<ThemeProvider><PermissionsTabs value='roles' onChange={vi.fn()} /></ThemeProvider>);
+        const {color} = getComputedStyle(container.querySelector('.MuiTabs-scrollButtons')!);
+
+        unmount();
+
+        return color;
+    }
+
+    test('the arrow to the other tab is not white on white in the light theme', () => {
+        expect(arrowColor('dark')).toMatch(/^rgba\(255, ?255, ?255/);
+        expect(arrowColor('light')).not.toMatch(/^rgba?\(255, ?255, ?255/);
     });
 });

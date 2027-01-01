@@ -396,6 +396,7 @@ describe('a booking that this device saves', () => {
         db().hold();
         db().whenAccepted(() => {
             db().refuseSaves('unavailable');
+            db().refuseReads('unavailable');
             throw Object.assign(new Error('The line broke'), {code: 'unavailable'});
         });
         await act(() => expect(now().create.mutateAsync(dinner())).rejects.toThrow('The line broke'));
@@ -480,6 +481,7 @@ describe('a booking that this device saves', () => {
 
         act(() => db().refuseAll('unavailable'));
         db().refuseSaves(null);
+        db().refuseReads(null);
         await settle();
         expect(now().status).toEqual({t1: 'reserved'});
         db().release();
@@ -727,6 +729,7 @@ describe('a booking that this device saves', () => {
             let isRefused = false;
 
             return {
+                ...real,
                 delete: (reference) => {
                     isRefused ||= reference.path.startsWith('reservations/');
                     real.delete(reference);

@@ -95,4 +95,11 @@ describe('live reads', () => {
         expect(onError).toHaveBeenCalledTimes(1);
         expect(stops[0]).toHaveBeenCalled();
     });
+
+    test('tells nobody about a start that failed when the page has already been left', async () => {
+        mocks.onSnapshot.mockReset().mockImplementation(() => { throw new Error('closed'); });
+        watchList()(onValue, onError)();
+        await new Promise((resolve) => { setTimeout(resolve, 5); });
+        expect(onError).not.toHaveBeenCalled();
+    });
 });

@@ -46,4 +46,25 @@ describe('ScheduleToolbar', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Clear Filters'}));
         expect(onFilters).toHaveBeenCalledWith({status: 'all'});
     });
+
+    test('a typed date opens that day, an unfinished one does not, and the interval is a choice of the filters', () => {
+        const onDate = vi.fn();
+        const onInterval = vi.fn();
+        const {container} = render(<LocalizationProvider dateAdapter={AdapterDayjs}>
+            <ScheduleToolbar view='day' date='2026-06-10' filters={{status: 'all'}} canCreate intervalMinutes={30} onInterval={onInterval}
+                onView={vi.fn()} onDate={onDate} onShift={vi.fn()} onToday={vi.fn()} onFilters={vi.fn()} onCreate={vi.fn()} />
+        </LocalizationProvider>);
+        const input = container.querySelector('input')!;
+
+        fireEvent.change(input, {target: {value: 'Jul 04, 2026'}});
+        expect(onDate).toHaveBeenLastCalledWith('2026-07-04');
+        onDate.mockClear();
+        fireEvent.change(input, {target: {value: ''}});
+        expect(onDate).not.toHaveBeenCalled();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Filters'}));
+        fireEvent.mouseDown(screen.getByRole('combobox', {name: 'Time interval'}));
+        fireEvent.click(screen.getByRole('option', {name: '15 minutes'}));
+        expect(onInterval).toHaveBeenCalledWith(15);
+    });
 });

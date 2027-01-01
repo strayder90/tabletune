@@ -1,8 +1,10 @@
+import {getContrastRatio, ThemeProvider} from '@mui/material/styles';
 import {fireEvent, render, screen} from '@testing-library/react';
 import {describe, expect, test, vi} from 'vitest';
 
 import type {Table} from '@/types/firestore';
 import {TableLayoutPanel} from '@modules/floorEditor/components/TableLayoutPanel';
+import {lightTheme, theme as darkTheme} from '@utils/mui/theme';
 
 const table: Table = {id: 'a', venueId: 'v', floorMapId: 'f', label: 'T1', shape: 'rectangle', capacity: 4,
     positionX: 20, positionY: 20, width: 80, height: 40, rotation: 0, createdAt: '', updatedAt: ''};
@@ -102,5 +104,47 @@ describe('table layout controls', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Table layout'}));
         fireEvent.change(screen.getByLabelText('Total tables'), {target: {value: total}});
         expect(screen.getByRole('button', {name: 'Duplicate row'})).toBeDisabled();
+    });
+
+    test('starts with renumbering for somebody who may not add tables', () => {
+        render(<TableLayoutPanel tables={[table]} selectedId='a' roomWidth={600} roomHeight={400} canCreate={false} canUpdate
+            onPreview={vi.fn()} onApply={vi.fn()}/>);
+        fireEvent.click(screen.getByRole('button', {name: 'Table layout'}));
+        expect(screen.getByRole('button', {name: 'Renumber'})).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('button', {name: 'Row'})).toBeDisabled();
+    });
+
+    test('renumbers the chosen table and those that are ticked, and not one that is unticked again', () => {
+        const second = {...table, id: 'b', label: 'T2', positionX: 180};
+        const apply = vi.fn();
+
+        render(<TableLayoutPanel tables={[table, second]} selectedId='a' roomWidth={600} roomHeight={400} canCreate canUpdate
+            onPreview={vi.fn()} onApply={apply}/>);
+        fireEvent.click(screen.getByRole('button', {name: 'Table layout'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Renumber'}));
+        // A click on the choice that is active must not leave the panel without one.
+        fireEvent.click(screen.getByRole('button', {name: 'Renumber'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Selected'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Select tables from list'}));
+        expect(screen.getByLabelText('T1')).toBeChecked();
+        fireEvent.click(screen.getByLabelText('T2'));
+        fireEvent.click(screen.getByLabelText('T1'));
+        fireEvent.change(screen.getByLabelText('Start'), {target: {value: '7'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Renumber tables'}));
+        expect(apply).toHaveBeenCalledExactlyOnceWith({creates: [], labels: [{id: 'b', label: expect.stringMatching(/7$/)}]});
+    });
+
+    test('says in both themes why a layout is not possible', () => {
+        for (const theme of [lightTheme, darkTheme]) {
+            const {unmount} = render(<ThemeProvider theme={theme}><TableLayoutPanel tables={[table]} selectedId={null} roomWidth={600} roomHeight={400}
+                canCreate canUpdate onPreview={vi.fn()} onApply={vi.fn()}/></ThemeProvider>);
+
+            fireEvent.click(screen.getByRole('button', {name: 'Table layout'}));
+            const reason = screen.getByText('Select a positioned table on the canvas first.');
+
+            expect(getContrastRatio(getComputedStyle(reason).color, theme.palette.background.paper)).toBeGreaterThanOrEqual(4.5);
+            expect(screen.getByRole('button', {name: 'Duplicate row'})).toBeDisabled();
+            unmount();
+        }
     });
 });

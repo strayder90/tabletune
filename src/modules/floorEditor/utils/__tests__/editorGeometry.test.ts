@@ -39,4 +39,12 @@ describe('floor editor geometry', () => {
     test('avoids both existing and in-flight labels when duplicating', () => {
         expect(nextTableLabel([{label: ' t1 '}, {label: 'T4'}], new Set(['T2']))).toBe('T3');
     });
+
+    test('keeps a new table away from walls and furniture, and gives up when they fill the floor', () => {
+        const wall = {left: 0, top: 0, width: 400, height: 180};
+        const place = findPlacement(room, [], 20, [wall]);
+
+        expect(place!.y).toBeGreaterThanOrEqual(180);
+        expect(findPlacement(room, [], 20, [{left: 0, top: 0, width: 400, height: 300}])).toBeNull();
+    });
 });

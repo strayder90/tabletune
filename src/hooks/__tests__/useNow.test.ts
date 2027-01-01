@@ -34,3 +34,15 @@ test('catches up at once when the page becomes visible again', () => {
     act(() => { document.dispatchEvent(new Event('visibilitychange')); });
     expect(result.current).toBe(quarterPast);
 });
+
+test('does not wake up a page that was put away', () => {
+    vi.setSystemTime(quarterPast - 10 * minute);
+    const {result} = renderHook(() => useNow());
+    const before = result.current;
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+
+    vi.setSystemTime(quarterPast);
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(result.current).toBe(before);
+    hidden.mockRestore();
+});

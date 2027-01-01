@@ -1,7 +1,11 @@
+import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
+import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {fireEvent, render, screen, within} from '@testing-library/react';
 import {expect, test, vi} from 'vitest';
 
 import SchedulePhoneDay from '@modules/reservations/schedule/components/SchedulePhoneDay';
+import SchedulePhoneFilters from '@modules/reservations/schedule/components/SchedulePhoneFilters';
+import ScheduleReservationRow from '@modules/reservations/schedule/components/ScheduleReservationRow';
 import type {GuestProfile, ServiceReservation} from '@/types/firestore';
 
 const booking = (id: string, time: string, status: ServiceReservation['status']) => ({
@@ -51,4 +55,29 @@ test('shows everything a search finds right in the list, also earlier guests and
 test('shows everybody on another day', () => {
     renderDay(NaN);
     expect(names()).toEqual(['Missed', 'Seated', 'Late', 'Next']);
+});
+
+test('a guest who comes alone is one guest, and a tag stands next to the name', () => {
+    render(<ScheduleReservationRow row={{reservation: {...booking('Ada', '18:30', 'confirmed'), guestsCount: 1, tag: 'VIP'}, guestName: 'Ada', time: '18:30', status: 'Reserved', tableLabel: undefined}} />);
+
+    const row = screen.getByRole('button', {name: 'Ada, 1 guest, 18:30'});
+
+    expect(row).toBeDisabled();
+    expect(row).toHaveTextContent(/No table/);
+    expect(within(row).getByText('VIP')).toBeInTheDocument();
+});
+
+test('the filters open in a sheet and close again, with what was typed kept', () => {
+    const onSearch = vi.fn();
+    render(<LocalizationProvider dateAdapter={AdapterDayjs}>
+        <SchedulePhoneFilters date='2026-06-10' onDate={vi.fn()} search='Ada' onSearch={onSearch} />
+    </LocalizationProvider>);
+    expect(screen.getByRole('button', {name: 'Add Reservation'})).toBeDisabled();
+
+    fireEvent.click(screen.getByTestId('schedule-filters-open'));
+    expect(screen.getByTestId('schedule-filters-open')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByDisplayValue('Ada')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByDisplayValue('Ada'), {key: 'Escape'});
+    expect(screen.getByTestId('schedule-filters-open')).toHaveAttribute('aria-expanded', 'false');
+    expect(onSearch).not.toHaveBeenCalled();
 });

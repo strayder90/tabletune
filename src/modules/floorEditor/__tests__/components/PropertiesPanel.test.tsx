@@ -866,3 +866,115 @@ describe('PropertiesPanel editor actions', () => {
         expect(onRedo).toHaveBeenCalledOnce();
     });
 });
+
+describe('PropertiesPanel — inside the floor editor', () => {
+    const save = vi.fn();
+
+    beforeEach(() => {
+        mockUseTable.mockReturnValue({data: createTableData({diameter: 90, rotation: null}), isLoading: false, isError: false});
+        mockUseUpdateTable.mockReturnValue({mutate: save});
+        mockUseDeleteTable.mockReturnValue({mutate: vi.fn(), isPending: false});
+        mockUseUpdateFloorMap.mockReturnValue({mutate: vi.fn()});
+    });
+
+    afterEach(() => {
+        vi.clearAllMocks();
+    });
+
+    function type(label: string, value: string) {
+        fireEvent.change(screen.getByLabelText(label), {target: {value}});
+        fireEvent.blur(screen.getByLabelText(label));
+    }
+
+    test('hands a delete to the editor, which can undo it', () => {
+        const onDeleteTable = vi.fn();
+
+        render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' onDeleteTable={onDeleteTable}/>);
+        fireEvent.click(screen.getByRole('button', {name: 'Delete table'}));
+        expect(onDeleteTable).toHaveBeenCalledExactlyOnceWith('table-1');
+        expect(DEFAULT_PROPS.onClose).not.toHaveBeenCalled();
+    });
+
+    test.each(['', '0', '12.5', '100001'])('puts the diameter back when "%s" was typed', (value) => {
+        render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1'/>);
+        type('Diameter', value);
+        expect(screen.getByLabelText('Diameter')).toHaveValue(90);
+        expect(save).not.toHaveBeenCalled();
+    });
+
+    test('saves no angle and no name that is the same as before', () => {
+        render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1'/>);
+        type('Rotation', '360');
+        expect(screen.getByLabelText('Rotation')).toHaveValue(0);
+        type('Label', '  ');
+        expect(screen.getByLabelText('Label')).toHaveValue('T1');
+        expect(save).not.toHaveBeenCalled();
+    });
+
+    test('unlocks a locked table', () => {
+        const onToggleLock = vi.fn();
+        const {rerender} = render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' onToggleLock={onToggleLock} locked/>);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Unlock'}));
+        expect(onToggleLock).toHaveBeenCalledOnce();
+        rerender(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' onToggleLock={onToggleLock}/>);
+        expect(screen.getByRole('button', {name: 'Lock'})).toBeInTheDocument();
+    });
+
+    test('a failed delete can be dismissed, and a running one cannot be started again', () => {
+        mockUseDeleteTable.mockReturnValue({mutate: (_args: unknown, {onError}: {onError: (error: Error) => void}) => onError(new Error('')), isPending: false});
+        const {rerender} = render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1'/>);
+
+        fireEvent.click(screen.getByRole('button', {name: 'Delete table'}));
+        expect(screen.getByRole('alert')).toHaveTextContent('Failed to delete table');
+        fireEvent.click(screen.getByRole('button', {name: 'Close'}));
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+        mockUseDeleteTable.mockReturnValue({mutate: vi.fn(), isPending: true});
+        rerender(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' gridStep={9}/>);
+        expect(screen.getByRole('button', {name: 'Delete table'})).toBeDisabled();
+    });
+
+    test('an empty history says so', () => {
+        render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1'/>);
+        fireEvent.click(screen.getByRole('tab', {name: 'History'}));
+        expect(screen.getByText('No changes yet')).toBeInTheDocument();
+    });
+
+    test('takes the size for the number of seats when a round table was never resized', () => {
+        mockUseTable.mockReturnValue({data: createTableData({diameter: null, capacity: 4}), isLoading: false, isError: false});
+        const {rerender} = render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1'/>);
+        const size = (screen.getByLabelText('Diameter') as HTMLInputElement).value;
+
+        type('Diameter', '-3');
+        type('Diameter', size);
+        expect(screen.getByLabelText('Diameter')).toHaveValue(Number(size));
+        expect(save).not.toHaveBeenCalled();
+        rerender(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' canUpdateTable={false}/>);
+        expect(screen.getByText('Diameter: ' + size)).toBeInTheDocument();
+    });
+
+    test('shows the saved size of a round table to somebody who may only look', () => {
+        render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' canUpdateTable={false}/>);
+        expect(screen.getByText('Diameter: 90')).toBeInTheDocument();
+    });
+
+    test('puts a size of the floor back that is not a number, and explains a refusal without a reason', () => {
+        const refuse = vi.fn((_input: unknown, {onError}: {onError: (error: Error) => void}) => onError(new Error('')));
+
+        mockUseUpdateFloorMap.mockReturnValue({mutate: refuse});
+        render(<PropertiesPanel {...DEFAULT_PROPS}/>);
+        type('Width', '');
+        type('Height', '');
+        type('Height', '1305');
+        type('Background', '#333333');
+        expect(screen.getByLabelText('Width')).toHaveValue(900);
+        expect(screen.getByLabelText('Height')).toHaveValue(1305);
+        expect(refuse).not.toHaveBeenCalled();
+        type('Width', '1000');
+        expect(screen.getByRole('alert')).toHaveTextContent('Failed to update floor width');
+        type('Height', '1000');
+        expect(screen.getByRole('alert')).toHaveTextContent('Failed to update floor height');
+        type('Background', '#112233');
+        expect(screen.getByRole('alert')).toHaveTextContent('Failed to update floor background');
+    });
+});

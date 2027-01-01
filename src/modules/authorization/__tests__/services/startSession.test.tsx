@@ -92,6 +92,26 @@ test('a team member gets only the venues they were given', async () => {
     expect(mocks.owned).not.toHaveBeenCalled();
 });
 
+test('keeps the details of the venues a team member may work in, and of no other', async () => {
+    mocks.read.mockResolvedValue({role: 'hostess', organizationId: 'org', venueIds: ['venue-1']});
+    mocks.assigned.mockResolvedValue([{id: 'venue-1', organizationId: 'org'}, {id: 'venue-2', organizationId: 'org'}]);
+    notify(first);
+
+    await waitFor(() => expect(client.getQueryData(venueKeys.detail('venue-1'))).toEqual({id: 'venue-1', organizationId: 'org'}));
+    expect(client.getQueryData(venueKeys.detail('venue-2'))).toBeUndefined();
+});
+
+test('a team member without a venue asks for none, and for no events either', async () => {
+    mocks.read.mockResolvedValue({role: 'hostess', organizationId: 'org', venueIds: []});
+    notify(first);
+
+    await waitFor(() => expect(client.getQueryData(userKeys.detail(first.uid))).toBeDefined());
+    await new Promise(resolve => { setTimeout(resolve, 0); });
+    expect(mocks.assigned).not.toHaveBeenCalled();
+    expect(mocks.owned).not.toHaveBeenCalled();
+    expect(mocks.events).not.toHaveBeenCalled();
+});
+
 test('reuses owned venue documents only within the current organization and preserves newer detail', async () => {
     const own = {id: 'main', organizationId: 'org', ownerId: first.uid};
 

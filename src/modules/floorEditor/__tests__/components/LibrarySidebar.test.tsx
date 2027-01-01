@@ -586,4 +586,30 @@ describe('LibrarySidebar', () => {
             expect(screen.queryByText('You do not have permission to add tables.')).not.toBeInTheDocument();
         });
     });
+
+    test('the search leaves out every section without a match, and says when no table matches', () => {
+        renderExpandedLibrary(<LibrarySidebar floorMapId='floor-map-001' onPlaceTable={mockOnPlaceTable} onPlaceDecor={vi.fn()} canUpdateFloor/>);
+        const search = (value: string) => fireEvent.change(screen.getByLabelText('Search elements'), {target: {value}});
+
+        search('palm');
+        expect(screen.getByRole('button', {name: 'Place Palm tree'})).toBeInTheDocument();
+        expect(screen.getByText('No matching tables')).toBeInTheDocument();
+        search('sofa');
+        expect(screen.queryByText('No matching tables')).not.toBeInTheDocument();
+        search('nothing like this');
+        expect(screen.queryByRole('button', {name: /^Place/})).not.toBeInTheDocument();
+        search('');
+        expect(screen.getByRole('button', {name: 'Place Round table'})).toBeInTheDocument();
+    });
+
+    test('a zone is found by its name, also beside one without a name', () => {
+        const zone = {id: 'z', type: 'zone', x: 0, y: 0, width: 100, height: 100, rotation: 0} as const;
+
+        renderExpandedLibrary(<LibrarySidebar floorMapId='floor-map-001' onPlaceTable={mockOnPlaceTable} canUpdateFloor onCreateZone={vi.fn()} onSelectZone={vi.fn()}
+            onZoneVisibility={vi.fn()} zones={[zone, {...zone, id: 'y', name: 'Garden'}] as never}/>);
+        fireEvent.change(screen.getByLabelText('Search elements'), {target: {value: 'garden'}});
+        expect(screen.getByText('Garden')).toBeInTheDocument();
+        fireEvent.change(screen.getByLabelText('Search elements'), {target: {value: 'roof'}});
+        expect(screen.queryByText('Zones & Regions')).not.toBeInTheDocument();
+    });
 });

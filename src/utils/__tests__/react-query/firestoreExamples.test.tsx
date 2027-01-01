@@ -64,4 +64,14 @@ describe('Firestore query examples', () => {
         expect(firestore.setDoc).toHaveBeenCalledWith('venue-ref', {name: 'Main'}, {merge: true});
         expect(invalidate).toHaveBeenCalledWith({queryKey: ['venues']});
     });
+
+    test('a refused save reaches the page and leaves what it shows alone', async () => {
+        const {client, wrapper} = createWrapper();
+        const {result} = renderHook(() => useUpdateVenueProfile('v1'), {wrapper});
+        const invalidate = vi.spyOn(client, 'invalidateQueries');
+
+        firestore.setDoc.mockRejectedValueOnce(new Error('refused'));
+        await act(() => expect(result.current.mutateAsync({name: 'Main'})).rejects.toThrow('refused'));
+        expect(invalidate).not.toHaveBeenCalled();
+    });
 });

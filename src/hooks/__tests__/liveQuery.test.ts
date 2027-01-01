@@ -1,7 +1,7 @@
 import {act, renderHook} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
-import {LISTEN_AGAIN_MS, LISTEN_ON_MS, LISTENER_SILENT_MS, openLiveQuery, useLiveQuery} from '@/hooks/liveQuery';
+import {closeLiveQueries, LISTEN_AGAIN_MS, LISTEN_ON_MS, LISTENER_SILENT_MS, openLiveQuery, useLiveQuery} from '@/hooks/liveQuery';
 import {FirestoreServiceError} from '@/services/errors';
 
 import {createTestContext} from './testUtils';
@@ -128,7 +128,7 @@ describe('a live query', () => {
 
         const second = show();
 
-        await vi.advanceTimersByTimeAsync(LISTEN_ON_MS);
+        await act(() => vi.advanceTimersByTimeAsync(LISTEN_ON_MS));
         expect(watch).toHaveBeenCalledTimes(1);
         expect(stop).not.toHaveBeenCalled();
 
@@ -168,5 +168,52 @@ describe('a live query', () => {
         await settle();
         expect(watch).not.toHaveBeenCalled();
         expect(read).not.toHaveBeenCalled();
+    });
+
+    test('a page that comes back within the minute keeps the same listener', async () => {
+        const first = show();
+
+        await push(['Ada']);
+        first.unmount();
+        await act(() => vi.advanceTimersByTimeAsync(LISTEN_ON_MS / 2));
+        show();
+        await act(() => vi.advanceTimersByTimeAsync(LISTEN_ON_MS));
+        expect(watch).toHaveBeenCalledOnce();
+        expect(stop).not.toHaveBeenCalled();
+    });
+
+    test('signing out ends every listener at once, also one that was about to try again', async () => {
+        show();
+        await settle();
+        refuse(new FirestoreServiceError('permission-denied', 'No access'));
+        closeLiveQueries(context.queryClient);
+        await act(() => vi.advanceTimersByTimeAsync(LISTEN_AGAIN_MS + 1));
+        expect(stop).toHaveBeenCalledOnce();
+        expect(watch).toHaveBeenCalledOnce();
+    });
+
+    test('leaving an old page does not end the listener of whoever signed in since then', async () => {
+        const old = show();
+
+        await push(['Ada']);
+        closeLiveQueries(context.queryClient);
+        stop.mockClear();
+        void openLiveQuery(context.queryClient, {queryKey, read, watch});
+        show();
+        old.unmount();
+        await act(() => vi.advanceTimersByTimeAsync(LISTEN_ON_MS / 2));
+        await push(['Bob']);
+        expect(context.queryClient.getQueryData(queryKey)).toEqual(['Bob']);
+    });
+
+    test('a page that is still open after its listener ended reads by itself', async () => {
+        const {result} = show();
+
+        await push(['Ada', 'Bob']);
+        closeLiveQueries(context.queryClient);
+        await act(() => context.queryClient.invalidateQueries({queryKey}));
+        await settle();
+        expect(read).toHaveBeenCalledOnce();
+        expect(result.current.data).toEqual(['Ada']);
     });
 });

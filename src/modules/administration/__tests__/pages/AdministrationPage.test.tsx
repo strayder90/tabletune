@@ -74,6 +74,8 @@ describe('AdministrationPage', () => {
         mocks.payments.mockReturnValue(loaded([]));
         mocks.approve.error = null;
         mocks.change.error = null;
+        mocks.change.isPending = false;
+        mocks.approve.isPending = false;
     });
 
     test('counts everything that waits for an answer', () => {
@@ -532,5 +534,186 @@ describe('AdministrationPage', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
 
         expect(mocks.refetch).toHaveBeenCalled();
+    });
+
+    test('shows that it is loading, and then says that nothing is waiting', () => {
+        mocks.requests.mockReturnValue(loaded(undefined));
+        const {rerender} = open();
+
+        expect(screen.getByRole('progressbar')).toBeInTheDocument();
+        mocks.requests.mockReturnValue(loaded([]));
+        mocks.organizations.mockReturnValue(loaded([active]));
+        rerender(pageAt('/administration/requests'));
+        expect(screen.getByText('No open requests')).toBeInTheDocument();
+    });
+
+    test('answers whoever asked first, also when an old request has no date', () => {
+        mocks.organizations.mockReturnValue(loaded([]));
+        mocks.requests.mockReturnValue(loaded([
+            makeRequest('new', 'Newest'), makeRequest('old', 'Oldest', {createdAt: daysAgo(5)}), makeRequest('undated', 'Undated', {createdAt: undefined}),
+        ]));
+        open();
+
+        expect(screen.getAllByRole('button', {name: /^Approve /}).map((button) => button.getAttribute('aria-label')))
+            .toEqual(['Approve Undated', 'Approve Oldest', 'Approve Newest']);
+    });
+
+    test('a declined request closes its window and says so', async () => {
+        finish(mocks.decline.mutate);
+        open();
+        fireEvent.click(screen.getByRole('button', {name: 'Decline Bella Vista'}));
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Decline'}));
+
+        expect(await screen.findByText('The request of Bella Vista is declined.')).toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        fireEvent.click(screen.getByRole('button', {name: 'Close'}));
+        await waitFor(() => expect(screen.queryByText('The request of Bella Vista is declined.')).not.toBeInTheDocument());
+    });
+
+    test('a request stays when declining fails or is called off', async () => {
+        mocks.decline.error = new Error('The database did not answer.');
+        open();
+        fireEvent.click(screen.getByRole('button', {name: 'Decline Bella Vista'}));
+        const dialog = within(screen.getByRole('dialog'));
+
+        expect(dialog.getByText('The database did not answer.')).toBeInTheDocument();
+        fireEvent.click(dialog.getByRole('button', {name: 'Cancel'}));
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(mocks.decline.mutate).not.toHaveBeenCalled();
+        mocks.decline.error = null;
+    });
+
+    test('opens a customer from the list, with their payments from new to old', async () => {
+        mocks.payments.mockReturnValue(loaded([{id: 'Skyline', organizationName: 'Skyline', entries: [
+            makePayment('old', {paidAt: daysAgo(40), note: 'Invoice 1'}), makePayment('new', {paidAt: daysAgo(3), note: 'Invoice 2'}),
+        ]}]));
+        open('/administration/customers');
+        fireEvent.click(screen.getByText('Skyline'));
+        const details = within(await screen.findByRole('dialog', {name: /Skyline/}));
+
+        expect(details.getAllByText(/^Invoice/).map(({textContent}) => textContent)).toEqual(['Invoice 2', 'Invoice 1']);
+    });
+
+    test('says what is missing about a customer whose owner has no profile and no welcome message yet', async () => {
+        mocks.owners.mockReturnValue(loaded([]));
+        mocks.organizations.mockReturnValue(loaded([makeOrganization('Retro', {trialStartedAt: null})]));
+        open('/administration/customers/Retro/details');
+
+        expect(within(screen.getByRole('dialog', {name: /Retro/})).getByText('Not sent yet')).toBeInTheDocument();
+    });
+
+    test('tells an empty list from a search without a result', () => {
+        mocks.organizations.mockReturnValue(loaded([]));
+        const {rerender} = open('/administration/customers');
+
+        expect(screen.getByText('No customers yet')).toBeInTheDocument();
+        mocks.organizations.mockReturnValue(loaded([trial, active]));
+        rerender(pageAt('/administration/customers'));
+        fireEvent.change(screen.getByPlaceholderText('Search for organizations or owners'), {target: {value: 'nobody'}});
+        expect(screen.getByText('No customers found')).toBeInTheDocument();
+    });
+
+    test('says that the search leaves out the owners when they could not be loaded', () => {
+        mocks.owners.mockReturnValue({data: undefined, isError: true});
+        open('/administration/customers');
+        fireEvent.change(screen.getByPlaceholderText('Search for organizations or owners'), {target: {value: 'sky'}});
+
+        expect(screen.getByText(/finds organizations only/)).toBeInTheDocument();
+        expect(screen.getByText('Skyline')).toBeInTheDocument();
+    });
+
+    test('activates with the billing that was agreed on, when that is not the one they asked for', async () => {
+        open();
+        fireEvent.click(screen.getByRole('button', {name: 'Activate Retro'}));
+        fireEvent.mouseDown(screen.getByRole('combobox', {name: /Billing/}));
+        fireEvent.click(screen.getByRole('option', {name: /Monthly/i}));
+        fireEvent.click(within(screen.getByRole('dialog', {name: /Retro/})).getByRole('button', {name: 'Activate plan'}));
+
+        expect(mocks.change.mutate.mock.calls[0]![0]).toMatchObject({change: {kind: 'activate', plan: 'pro', period: 'monthly'}});
+    });
+
+    test('declines a plan from its details', async () => {
+        open('/administration/requests/Retro/plan');
+        fireEvent.click(within(screen.getByRole('dialog', {name: /Retro/})).getByRole('button', {name: 'Decline'}));
+        fireEvent.click(within(await screen.findByRole('dialog', {name: 'Decline the plan of Retro?'})).getByRole('button', {name: 'Decline'}));
+
+        expect(mocks.change.mutate.mock.calls[0]![0]).toMatchObject({organization: trial, change: {kind: 'declinePlan'}});
+    });
+
+    test('shows that it is busy while an account is made, and does not make a second one', () => {
+        mocks.approve.isPending = true;
+        open('/administration/requests/r1/approve');
+        const button = screen.getByRole('button', {name: 'Approving...'});
+
+        expect(button).toBeDisabled();
+        fireEvent.click(button);
+        expect(mocks.approve.mutate).not.toHaveBeenCalled();
+    });
+
+    describe('on a phone, where lists are cards', () => {
+        beforeEach(() => {
+            const {matchMedia} = window;
+
+            vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({...matchMedia(query), matches: query.includes('max-width')}));
+        });
+
+        afterEach(() => { vi.restoreAllMocks(); });
+
+        test('opens a customer, who still waits for the welcome message', async () => {
+            mocks.organizations.mockReturnValue(loaded([makeOrganization('Retro', {trialStartedAt: null})]));
+            open('/administration/customers');
+
+            expect(screen.getByText('Welcome email Pending')).toBeInTheDocument();
+            fireEvent.click(screen.getAllByText('Retro').at(-1)!);
+            expect(await screen.findByRole('dialog', {name: /Retro/})).toBeInTheDocument();
+        });
+
+        test('opens what a customer asks for', async () => {
+            open();
+            fireEvent.click(screen.getByText('Retro'));
+            expect(within(await screen.findByRole('dialog', {name: /Retro/})).getByText('Can we pay once a year?')).toBeInTheDocument();
+        });
+    });
+
+    test('a customer who asked for no plan gets the one the admin chooses', () => {
+        mocks.organizations.mockReturnValue(loaded([makeOrganization('Retro')]));
+        open('/administration/customers/Retro/details');
+        fireEvent.click(screen.getByRole('button', {name: 'Activate plan'}));
+        const dialog = within(screen.getByRole('dialog', {name: /^Activate|plan of Retro|Retro$/}));
+
+        fireEvent.click(dialog.getByRole('button', {name: 'Activate plan'}));
+        expect(mocks.change.mutate.mock.calls[0]![0]).toMatchObject({change: {kind: 'activate', plan: 'basic', period: 'monthly'}});
+    });
+
+    test('a trial that has not begun is extended by days, because it has no end yet', () => {
+        mocks.organizations.mockReturnValue(loaded([makeOrganization('Retro', {trialStartedAt: null})]));
+        open('/administration/customers/Retro/details');
+        fireEvent.click(screen.getByRole('button', {name: 'Extend trial'}));
+
+        expect(screen.getByText(/days from the first login$/)).toBeInTheDocument();
+    });
+
+    test('a plan request without a contact is answered at the email of the owner, and without either there is nothing to answer', () => {
+        const {planContact: _planContact, ...withoutContact} = trial;
+
+        mocks.organizations.mockReturnValue(loaded([withoutContact]));
+        const {rerender} = open('/administration/requests/Retro/plan');
+
+        expect(screen.getByRole('link', {name: 'Answer'}).getAttribute('href')).toContain('mila');
+        mocks.owners.mockReturnValue(loaded([]));
+        rerender(pageAt('/administration/requests/Retro/plan'));
+        expect(screen.queryByRole('link', {name: 'Answer'})).not.toBeInTheDocument();
+    });
+
+    test('a customer is not deleted twice while the first try is still running', () => {
+        mocks.change.isPending = true;
+        open('/administration/customers');
+        fireEvent.click(screen.getByRole('button', {name: 'Actions for Skyline'}));
+        fireEvent.click(screen.getByRole('menuitem', {name: 'Delete'}));
+        fireEvent.change(screen.getByRole('textbox', {name: /to confirm/}), {target: {value: 'Skyline'}});
+        fireEvent.submit(screen.getByRole('textbox', {name: /to confirm/}));
+
+        expect(screen.getByRole('button', {name: 'Deleting...'})).toBeDisabled();
+        expect(mocks.change.mutate).not.toHaveBeenCalled();
     });
 });

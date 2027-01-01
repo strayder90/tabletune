@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'vitest';
 
-import {mapAuthErrorToField} from '@modules/settings/utils/authErrorMapping';
+import {mapAuthErrorToField, resolveAuthFieldProps} from '@modules/settings/utils/authErrorMapping';
 
 describe('mapAuthErrorToField', () => {
     test('given a wrong current password, when mapped, then the message belongs to the current-password field', () => {
@@ -114,5 +114,19 @@ describe('mapAuthErrorToField', () => {
             field: 'currentPassword',
             message: 'Incorrect password. Please try again.',
         });
+    });
+});
+
+describe('the message under a password field', () => {
+    const refused = {field: 'currentPassword', message: 'Incorrect password.'} as const;
+
+    test('shows what the person typed wrong before what the server refused', () => {
+        expect(resolveAuthFieldProps('currentPassword', 'Enter your password', refused)).toEqual({error: true, helperText: 'Enter your password'});
+        expect(resolveAuthFieldProps('currentPassword', undefined, refused)).toEqual({error: true, helperText: 'Incorrect password.'});
+    });
+
+    test('never blames another field for what the server refused', () => {
+        expect(resolveAuthFieldProps('newPassword', undefined, refused)).toEqual({error: false});
+        expect(resolveAuthFieldProps('newPassword', undefined, null)).toEqual({error: false});
     });
 });

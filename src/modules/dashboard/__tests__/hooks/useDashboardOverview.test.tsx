@@ -483,4 +483,15 @@ describe('useDashboardOverview', () => {
         rerender();
         expect(mockUseCurrentEvents).toHaveBeenLastCalledWith('venue-2', 'org-1');
     });
+
+    test('keeps the live map when the saved layout of the event is damaged, and never calls it ready without one', async () => {
+        mockUseCurrentEvents.mockReturnValue(query([activeEvent]));
+        mockUseFloorMap.mockReturnValue(query(floorMap));
+        mockUseEventFloorMap.mockReturnValue(query({originalFloorMapId: floorMap.id, venueId: activeEvent.venueId, organizationId: activeEvent.organizationId,
+            createdAt: activeEvent.createdAt, canvasData: '{"tables": "none"}'}));
+        const {result} = renderHook(() => useDashboardOverview());
+
+        await waitFor(() => expect(result.current.isLoading).toBe(false));
+        expect(result.current.floorMap).toEqual(floorMap);
+    });
 });

@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'vitest';
 
-import {floorOrder, moveInStack} from '@/utils/floorOrder';
+import {floorOrder, moveInStack, moveToEnd} from '@/utils/floorOrder';
 import type {DecorElement} from '@/types/firestore';
 
 describe('floor stacking', () => {
@@ -24,5 +24,13 @@ describe('floor stacking', () => {
         expect(moveInStack(next, 'structure:a', 0)).toEqual(order);
         expect(moveInStack(order, 'structure:a', 2)).toEqual(['table:a', 'table:b', 'structure:a']);
         expect(moveInStack(order, 'table:b', 3)).toBe(order);
+    });
+
+    test('brings several objects to one end together, in the order they had', () => {
+        const order = ['table:1', 'decor:plant', 'table:2', 'structure:wall'];
+
+        expect(moveToEnd(order, ['table:2', 'table:1'], 'front')).toEqual(['decor:plant', 'structure:wall', 'table:1', 'table:2']);
+        expect(moveToEnd(order, ['structure:wall', 'table:2'], 'back')).toEqual(['table:2', 'structure:wall', 'table:1', 'decor:plant']);
+        expect(moveToEnd(order, ['table:9'], 'front')).toEqual(order);
     });
 });

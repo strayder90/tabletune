@@ -94,3 +94,43 @@ describe('venue clock against the device clock', () => {
         });
     });
 });
+
+describe('a day with lunch and dinner', () => {
+    const twice: Venue = {...venue, timeZone: 'UTC', serviceHours: {...venue.serviceHours!, wednesday: [{opens: '18:00', closes: '23:00'}, {opens: '11:00', closes: '15:00'}]}};
+
+    test('runs from the first opening to the last closing, in whatever order the hours were entered', () => {
+        expect(getServicePeriods(twice, '2026-06-10').map(({start}) => start)).toEqual(['2026-06-10T11:00:00.000Z', '2026-06-10T18:00:00.000Z']);
+        expect(getServiceDayWindow(twice, '2026-06-10')).toEqual({start: '2026-06-10T11:00:00.000Z', end: '2026-06-10T23:00:00.000Z'});
+    });
+
+    test('is closed between the two', () => {
+        expect(['12:00', '14:45', '16:00', '19:00'].map((time) => getVenueOperatingStatus(twice, `2026-06-10T${time}:00Z`)))
+            .toEqual(['open', 'closing_soon', 'closed', 'open']);
+    });
+});
+
+describe('a venue whose state cannot be told', () => {
+    const noon = '2026-06-10T12:00:00Z';
+    const unreadable: Venue = {...venue, serviceHours: {...venue.serviceHours!, tuesday: [{opens: 'late', closes: 'later'}], wednesday: []}};
+
+    test('switched off or marked closed is closed, whatever its hours say', () => {
+        expect(getVenueOperatingStatus({...venue, active: false}, noon)).toBe('closed');
+        expect(getVenueOperatingStatus({...venue, serviceHours: {...venue.serviceHours!, closed: true}}, noon)).toBe('closed');
+    });
+
+    test('is unknown, never open, without a time zone, a usable moment or readable hours', () => {
+        expect(getVenueOperatingStatus({...venue, timeZone: undefined}, noon)).toBe('unknown');
+        expect(getVenueOperatingStatus(venue, 'soon')).toBe('unknown');
+        expect(getVenueOperatingStatus(unreadable, noon)).toBe('unknown');
+    });
+
+    test('works on the calendar date when last night cannot be read, and needs a time zone for that', () => {
+        expect(getVenueServiceDate(unreadable, new Date(noon))).toBe('2026-06-10');
+        expect(() => getVenueServiceDate({...venue, timeZone: undefined}, new Date(noon))).toThrow(RangeError);
+    });
+});
+
+test('refuses a moment or a number of days that makes no sense, instead of showing a wrong date', () => {
+    expect(() => instantToVenueParts('soon', 'UTC')).toThrow(RangeError);
+    expect(() => addLocalDays('2026-06-10', 0.5)).toThrow(RangeError);
+});

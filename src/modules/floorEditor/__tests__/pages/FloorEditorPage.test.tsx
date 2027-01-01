@@ -1,5 +1,5 @@
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
-import {render, screen} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
 
 import FloorEditorPage from '@modules/floorEditor/pages/FloorEditorPage';
 
@@ -38,8 +38,10 @@ vi.mock('@modules/floorEditor/hooks/useAutoCreateFloorMap', () => ({
     useAutoCreateFloorMap: (...args: unknown[]) => mockUseAutoCreateFloorMap(...args),
 }));
 
+const mockNavigate = vi.fn();
+
 vi.mock('react-router-dom', () => ({
-    useNavigate: () => vi.fn(),
+    useNavigate: () => mockNavigate,
     useParams: () => ({eventId: 'test-event-123'}),
 }));
 
@@ -235,5 +237,32 @@ describe('FloorEditorPage', () => {
 
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.queryByTestId('floor-editor-shell')).not.toBeInTheDocument();
+    });
+
+    test('leaves to the list of floor maps, and opens a floor that was imported', () => {
+        mockUseResolveFloorMapId.mockReturnValue({data: mockMap, isLoading: false, isError: false, error: null});
+        mockUseAutoCreateFloorMap.mockReturnValue({floorMapId: mockMap.id, isCreating: false, isCreateError: false});
+        render(<FloorEditorPage />);
+        const {onExit, onImported} = MockFloorEditorShell.mock.calls[0]![0] as {onExit: () => void; onImported: (id: string) => void};
+
+        onExit();
+        expect(mockNavigate).toHaveBeenLastCalledWith('/floor-maps');
+        onImported('copy');
+        expect(mockNavigate).toHaveBeenLastCalledWith('/floor-maps/floors/copy/edit');
+    });
+
+    test('leads from the phone screen to the list of floor maps', () => {
+        const place = {href: ''};
+
+        mockUseMediaQuery.mockReturnValue(true);
+        vi.stubGlobal('location', place);
+
+        try {
+            render(<FloorEditorPage />);
+            fireEvent.click(screen.getByRole('button', {name: 'Back to Floor Maps'}));
+            expect(place.href).toBe('/floor-maps');
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 });

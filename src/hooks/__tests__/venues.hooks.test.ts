@@ -1,18 +1,22 @@
 import {vi, describe, test, expect, beforeEach} from 'vitest';
 import {renderHook, waitFor, act} from '@testing-library/react';
 
+import {userKeys, venueKeys} from '@/hooks/queryKeys';
 import * as venueService from '@/services/venues';
 import {FirestoreServiceError} from '@/services/errors';
 import type {Venue} from '@/types/firestore';
 
 import {createWrapper, createTestContext} from './testUtils';
-import {useVenue, useVenuesByOwner, useVenuesByIds, useCreateVenue, useUpdateVenue, useDeleteVenue} from '../venues.hooks';
+import {
+    useCreateAssignedVenue, useCreateVenue, useDeleteVenue, useUpdateVenue, useVenue, useVenuesByIds, useVenuesByOwner,
+} from '../venues.hooks';
 
 vi.mock('@/services/venues', () => ({
     getVenue: vi.fn(),
     getVenuesByOwner: vi.fn(),
     getVenuesByIds: vi.fn(),
     createVenue: vi.fn(),
+    createAssignedVenue: vi.fn(),
     updateVenue: vi.fn(),
     deleteVenue: vi.fn(),
 }));
@@ -367,5 +371,22 @@ describe('useDeleteVenue', () => {
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(result.current.error?.code).toBe('firestore/permission-denied');
+    });
+});
+
+describe('useCreateAssignedVenue', () => {
+    test('a team member who adds a venue sees it at once: both the venues and their own profile are read again', async () => {
+        const {queryClient, Wrapper} = createTestContext();
+
+        vi.mocked(venueService.createAssignedVenue).mockResolvedValue('new-venue');
+        queryClient.setQueryData(venueKeys.byIds(['venue-1']), mockVenues);
+        queryClient.setQueryData(userKeys.detail('mia'), {id: 'mia', venueIds: ['venue-1']});
+        const {result} = renderHook(() => useCreateAssignedVenue(), {wrapper: Wrapper});
+        const data = {name: 'Roof Bar', ownerId: 'owner', organizationId: 'org'} as Parameters<typeof venueService.createAssignedVenue>[0];
+
+        await act(() => expect(result.current.mutateAsync({data, userId: 'mia'})).resolves.toBe('new-venue'));
+        expect(venueService.createAssignedVenue).toHaveBeenCalledExactlyOnceWith(data, 'mia');
+        expect(queryClient.getQueryState(venueKeys.byIds(['venue-1']))?.isInvalidated).toBe(true);
+        expect(queryClient.getQueryState(userKeys.detail('mia'))?.isInvalidated).toBe(true);
     });
 });

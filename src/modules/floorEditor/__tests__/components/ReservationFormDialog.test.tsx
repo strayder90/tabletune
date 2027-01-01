@@ -12,6 +12,7 @@ import {SLOW_SAVE_MS} from '@/hooks/useLeavableSave';
 import {PermissionAction} from '@/utils/permission';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import type {ReservationFormDialogProps} from '@modules/floorEditor/types';
+import {settled} from '@/testing/settled';
 
 // ── Mocks (hoisted before vi.mock) ──
 
@@ -198,8 +199,10 @@ function getPickerInput(label: string): HTMLInputElement {
 
 async function selectOption(label: RegExp, optionName: string): Promise<void> {
     fireEvent.mouseDown(screen.getByLabelText(label));
+    await settled();
     await waitFor(() => expect(screen.getByRole('option', {name: optionName})).toBeInTheDocument());
     fireEvent.click(screen.getByRole('option', {name: optionName}));
+    await settled();
 }
 
 async function selectStatus(optionName: string): Promise<void> {
@@ -216,14 +219,18 @@ function fillRequiredCreateFields(): void {
 /** RHF isDirty/isValid flush asynchronously after field changes — wait for the button to enable. */
 async function clickSave(): Promise<void> {
     const saveButton = screen.getByRole('button', {name: 'Save'}) as HTMLButtonElement;
+    await settled();
     await waitFor(() => expect(saveButton.disabled).toBe(false));
     fireEvent.click(saveButton);
+    await settled();
 }
 
 async function clickCreate(): Promise<void> {
     const createButton = screen.getByRole('button', {name: 'Create'}) as HTMLButtonElement;
+    await settled();
     await waitFor(() => expect(createButton.disabled).toBe(false));
     fireEvent.click(createButton);
+    await settled();
 }
 
 function getDeleteConfirmDialog(): HTMLElement {
@@ -512,6 +519,7 @@ describe('ReservationFormDialog', () => {
             data: expect.objectContaining({status: 'arrived'}),
         });
         expect(mockOnClose).toHaveBeenCalledTimes(1);
+        await settled();
     });
 
     test('edit mode renders title and prefills status Reserved for confirmed', () => {
@@ -558,6 +566,7 @@ describe('ReservationFormDialog', () => {
         });
         expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
         expect(mockOnClose).toHaveBeenCalledTimes(1);
+        await settled();
     });
 
     test.each(['checked_in', 'arrived'] as const)('completes a reservation of %s guests when their table is set to Free', async (status) => {
@@ -579,6 +588,7 @@ describe('ReservationFormDialog', () => {
         });
         expect(mockMoveReservationToWaitingListMutateAsync).not.toHaveBeenCalled();
         expect(mockOnClose).toHaveBeenCalledTimes(1);
+        await settled();
     });
 
     test('guest-name change on a Free edit fires guest update AND move hook (two writes, onClose once)', async () => {
@@ -606,6 +616,7 @@ describe('ReservationFormDialog', () => {
         });
         expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
         expect(mockOnClose).toHaveBeenCalledTimes(1);
+        await settled();
     });
 
     test('terminal origin (completed) edited with Free stays terminal — updateReservation gets status completed, move NOT called', async () => {
@@ -682,6 +693,7 @@ describe('ReservationFormDialog', () => {
         expect(await screen.findByText('Move failed')).toBeInTheDocument();
         expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
         expect(mockOnClose).not.toHaveBeenCalled();
+        await settled();
     });
 
     test('edit mode keeps status confirmed when form stays reserved (guests bumped)', async () => {
@@ -1388,6 +1400,7 @@ describe('ReservationFormDialog', () => {
         expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledWith(
             expect.objectContaining({email: 'ada@example.com'})
         );
+        await settled();
     });
 
     test('whitespace-only email is valid and submitted as an empty string', async () => {
@@ -1404,6 +1417,7 @@ describe('ReservationFormDialog', () => {
         expect(mockFindOrCreateGuestMutateAsync).toHaveBeenCalledWith(
             expect.objectContaining({email: ''})
         );
+        await settled();
     });
 
     test('wait-list create sends a trimmed email to findOrCreateGuest', async () => {
@@ -1420,6 +1434,7 @@ describe('ReservationFormDialog', () => {
             expect.objectContaining({email: 'waitlist@example.com'})
         );
         expect(mockCreateReservationMutateAsync).toHaveBeenCalledTimes(1);
+        await settled();
     });
 
     test('invalid non-empty email shows the exact helper message and fires no mutation', async () => {
@@ -1522,7 +1537,7 @@ describe('ReservationFormDialog', () => {
         expect(mockUpdateGuestMutateAsync).not.toHaveBeenCalled();
     });
 
-    test('read-only mode disables Email and submitting cannot mutate the guest or reservation', () => {
+    test('read-only mode disables Email and submitting cannot mutate the guest or reservation', async () => {
         mockUseGuest.mockReturnValue({data: {...guestProfile, email: 'ada@example.com'}});
 
         renderDialog({readOnly: true});
@@ -1537,6 +1552,7 @@ describe('ReservationFormDialog', () => {
         expect(mockUpdateGuestMutateAsync).not.toHaveBeenCalled();
         expect(mockUpdateReservationMutateAsync).not.toHaveBeenCalled();
         expect(mockOnClose).not.toHaveBeenCalled();
+        await settled();
     });
 
     // ── Edit → create transition (stuck edit-mode regression) ──
@@ -1925,7 +1941,7 @@ describe('ReservationFormDialog', () => {
             expect(screen.getByRole('combobox', {name: 'Tag'})).toHaveTextContent('No tag');
         });
 
-        test('gates the event query on wait-list create only', () => {
+        test('gates the event query on wait-list create only', async () => {
             const {rerender} = renderGatedDialog();
 
             expect(mockUseEventsByVenue).toHaveBeenLastCalledWith('venue-001', 'org-001');
@@ -1938,6 +1954,7 @@ describe('ReservationFormDialog', () => {
             rerender(gatedDialogJsx({tableId: 'table-001'}));
             expect(mockUseEventsByVenue).toHaveBeenLastCalledWith(undefined, undefined);
             expect(screen.queryByLabelText(/^Event/)).not.toBeInTheDocument();
+            await settled();
         });
 
         test('preselects the earliest upcoming event and lists every event regardless of status', async () => {
@@ -1953,11 +1970,12 @@ describe('ReservationFormDialog', () => {
             expect(screen.getByRole('option', {name: 'Later Event — 05-12-2026'})).toBeInTheDocument();
         });
 
-        test('prefers the event selected on the reservations page when it is available', () => {
+        test('prefers the event selected on the reservations page when it is available', async () => {
             renderGatedDialog({eventId: 'event-later'});
 
             expect(eventValue()).toHaveValue('event-later');
             expect(eventSelect()).toHaveTextContent('Later Event');
+            await settled();
         });
 
         test('renders an exact menu label for a UTC timestamp on mocked today', async () => {
@@ -1980,12 +1998,13 @@ describe('ReservationFormDialog', () => {
             expect(await screen.findByRole('option', {name: 'Upcoming Event — 28-11-2026'})).toBeInTheDocument();
         });
 
-        test('shows only the event name in the closed field', () => {
+        test('shows only the event name in the closed field', async () => {
             renderGatedDialog();
 
             expect(eventSelect().textContent?.trim()).toBe('Upcoming Event');
             expect(eventSelect()).not.toHaveTextContent('—');
             expect(eventSelect()).not.toHaveTextContent('2026-11-29');
+            await settled();
         });
 
         test('renders name-only menu options for malformed, missing, and non-string dates', async () => {
@@ -2013,7 +2032,7 @@ describe('ReservationFormDialog', () => {
             expect(listbox.textContent).not.toContain('—');
         });
 
-        test('falls back to the earliest event overall when no event is upcoming', () => {
+        test('falls back to the earliest event overall when no event is upcoming', async () => {
             mockUseEventsByVenue.mockReturnValue({
                 data: [gatedEvents[0], {...gatedEvents[2], startDate: '2026-05-01'}],
                 isError: false,
@@ -2025,9 +2044,10 @@ describe('ReservationFormDialog', () => {
             renderGatedDialog();
 
             expect(eventValue()).toHaveValue('event-later');
+            await settled();
         });
 
-        test('shows every query-state helper text and disables the Event select', () => {
+        test('shows every query-state helper text and disables the Event select', async () => {
             const {rerender} = renderGatedDialog();
 
             mockUseEventsByVenue.mockReturnValue({
@@ -2074,6 +2094,7 @@ describe('ReservationFormDialog', () => {
             rerender(gatedDialogJsx({venueId: ''}));
             expect(screen.getByText('Event selection unavailable.')).toBeInTheDocument();
             expect(eventSelect()).toHaveAttribute('aria-disabled', 'true');
+            await settled();
         });
 
         test('keeps a valid selection and an enabled Create button during refetch', async () => {
@@ -2118,6 +2139,7 @@ describe('ReservationFormDialog', () => {
             rerender(gatedDialogJsx());
 
             expect(eventValue()).toHaveValue('event-later');
+            await settled();
         });
 
         test('requires an event when none are available and defaults when events arrive', async () => {
@@ -2152,6 +2174,7 @@ describe('ReservationFormDialog', () => {
             });
             rerender(gatedDialogJsx());
             expect(eventValue()).toHaveValue('event-later');
+            await settled();
         });
 
         test('writes the form-selected eventId into the wait-list create payload', async () => {
@@ -2186,7 +2209,7 @@ describe('ReservationFormDialog', () => {
             expect(mockOnClose).toHaveBeenCalledTimes(1);
         });
 
-        test('places Event to the left of Reserved by in one sm+ row', () => {
+        test('places Event to the left of Reserved by in one sm+ row', async () => {
             renderGatedDialog();
 
             const eventCell = eventSelect().closest('.MuiGrid-grid-sm-6');
@@ -2202,6 +2225,7 @@ describe('ReservationFormDialog', () => {
                 eventSelect().compareDocumentPosition(screen.getByLabelText(/Reserved by/)) &
                     Node.DOCUMENT_POSITION_FOLLOWING
             ).toBeTruthy();
+            await settled();
         });
 
         test('renders no Event field and keeps prop eventId in gated-off modes', async () => {

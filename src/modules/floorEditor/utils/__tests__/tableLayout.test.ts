@@ -41,4 +41,29 @@ describe('table layout plans', () => {
         expect(plan).toMatchObject({changes: {labels: [{id: 'a', label: 'VIP5'}, {id: 'b', label: 'VIP6'}, {id: 'c', label: 'VIP7'}]}});
         expect(planTableRenumber([table, right], ['b'], 't', 1)).toMatchObject({error: expect.stringContaining('duplicate')});
     });
+
+    test('refuses a source that is not on the floor, sizes that make no sense, and more tables than a floor may hold', () => {
+        const many = Array.from({length: 199}, (_, index) => ({...table, id: `x${index}`, label: `X${index}`}));
+        const plan = (source: Table, rows: number, gap = 10, all = [source]) => planTableCopies([source], 'a', rows, 1, gap, gap, 5000, 5000, all);
+
+        expect(plan({...table, positionX: null}, 2)).toEqual({error: 'Select a positioned table on the canvas first.'});
+        expect(plan(table, 1)).toEqual({error: 'Enter valid dimensions and spacing.'});
+        expect(plan(table, 1.5)).toEqual({error: 'Enter valid dimensions and spacing.'});
+        expect(plan(table, 2, -1)).toEqual({error: 'Enter valid dimensions and spacing.'});
+        expect(plan(table, 3, 10, [table, ...many])).toEqual({error: 'A floor plan can contain at most 200 tables.'});
+    });
+
+    test('numbers tables without a place on the floor last, and the same way every time', () => {
+        const unplaced = ['z', 'b'].map((id) => ({...table, id, label: id, positionX: null}));
+        const turned = {...table, id: 'c', label: 'c', positionY: 200, rotation: undefined as unknown as number};
+        const plan = planTableRenumber([...unplaced, turned, table], ['z', 'b', 'c', 'a'], ' T', 1);
+
+        expect('changes' in plan && plan.changes.labels).toEqual([{id: 'c', label: 'T2'}, {id: 'b', label: 'T3'}, {id: 'z', label: 'T4'}]);
+        expect(planTableRenumber([table], [], 'T', 1)).toEqual({error: 'Select at least one table to renumber.'});
+        expect(planTableRenumber([table], ['a'], 'T', -1)).toEqual({error: 'Enter a valid prefix and starting number.'});
+    });
+
+    test('copies next to a table that has no place yet are not in its way', () => {
+        expect(planTableCopies([table, {...table, id: 'b', label: 'T2', positionX: null}], 'a', 1, 2, 10, 0, 500, 300)).toHaveProperty('changes');
+    });
 });

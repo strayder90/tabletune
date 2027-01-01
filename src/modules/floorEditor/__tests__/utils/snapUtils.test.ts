@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'vitest';
 
-import {snapToGrid, getViewportCenter, DEFAULT_GRID_STEP, clampToRoomBounds} from '@modules/floorEditor/utils/snapUtils';
+import {snapToGrid, getViewportCenter, DEFAULT_GRID_STEP, GUIDE_X, GUIDE_Y, clampToRoomBounds, snapDropped} from '@modules/floorEditor/utils/snapUtils';
 
 describe('DEFAULT_GRID_STEP', () => {
     test('equals 8', () => {
@@ -279,5 +279,17 @@ describe('clampToRoomBounds', () => {
         // height > roomHeight => center: (800-1000)/2 = -100
         expect(result.x).toBe(-150);
         expect(result.y).toBe(-100);
+    });
+});
+
+describe('snapDropped', () => {
+    const dropped = (guides: Record<string, boolean>) => ({x: () => 17, y: () => 21, getAttr: (name: string) => guides[name]});
+
+    test.each([
+        ['the grid', {}, {x: 20, y: 20}],
+        ['a guide from top to bottom', {[GUIDE_X]: true}, {x: 17, y: 20}],
+        ['a guide from side to side', {[GUIDE_Y]: true}, {x: 20, y: 21}],
+    ])('an object stays on %s', (_name, guides, place) => {
+        expect(snapDropped(dropped(guides) as never, 10)).toEqual(place);
     });
 });

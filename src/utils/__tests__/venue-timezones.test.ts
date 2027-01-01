@@ -69,4 +69,9 @@ describe('venue timezone options', () => {
         vi.mocked(venueTime.resolveVenueTimeZone).mockReturnValue({timeZone: 'Europe/Belgrade', isFallback: false});
         expect(getDefaultVenueTimeZone()).toBe('Europe/Belgrade');
     });
+
+    test('a zone that does not exist cannot be chosen, however often it is asked', () => {
+        expect(isSelectableVenueTimeZone('Europe/Atlantis')).toBe(false);
+        expect(isSelectableVenueTimeZone('Europe/Atlantis')).toBe(false);
+    });
 });

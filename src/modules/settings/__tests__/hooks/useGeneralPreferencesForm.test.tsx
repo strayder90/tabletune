@@ -288,4 +288,22 @@ describe('useGeneralPreferencesForm', () => {
         ]);
         expect(result.current.control).toBeDefined();
     });
+
+    test('a reset selects the defaults without saving them, and is ignored while a save is on its way', async () => {
+        let release: (() => void) | undefined;
+
+        mockMutateAsync.mockImplementationOnce(() => new Promise<void>((resolve) => { release = resolve; }));
+        const result = renderForm({...baseUser, preferences: {timezone: 'Europe/London', currency: 'GBP', dateFormat: 'YYYY-MM-DD'}});
+
+        await act(async () => { void result.current.onSubmit(); });
+        act(() => result.current.resetToDefaults());
+        expect(screen.getByLabelText('timezone')).toHaveValue('Europe/London');
+
+        await act(async () => { release?.(); });
+        expect(result.current.isSaved).toBe(true);
+        act(() => result.current.resetToDefaults());
+        expect(screen.getByLabelText('timezone')).toHaveValue('UTC');
+        expect(result.current.isSaved).toBe(false);
+        expect(mockMutateAsync).toHaveBeenCalledOnce();
+    });
 });

@@ -3,6 +3,7 @@ import {describe, expect, test, vi} from 'vitest';
 
 import ScheduleReservationsDialog from '@modules/reservations/schedule/components/ScheduleReservationsDialog';
 import type {GuestProfile, ServiceReservation} from '@/types/firestore';
+import {settled} from '@/testing/settled';
 
 const guest = (id: string, firstName: string): GuestProfile => ({
     id, organizationId: 'o', firstName, lastName: 'Lee', phoneNumber: null, email: '', notes: '', tags: [], createdAt: '', updatedAt: '',
@@ -35,7 +36,7 @@ describe('ScheduleReservationsDialog', () => {
         expect(onSelect).toHaveBeenCalledWith('late');
     });
 
-    test('opens the search from its icon, and Escape closes the search but not the dialog', () => {
+    test('opens the search from its icon, and Escape closes the search but not the dialog', async () => {
         const {onClose} = renderDialog();
 
         expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
@@ -48,6 +49,7 @@ describe('ScheduleReservationsDialog', () => {
         fireEvent.keyDown(input, {key: 'Escape'});
         expect(names()).toHaveLength(2);
         expect(onClose).not.toHaveBeenCalled();
+        await settled();
     });
 
     test('retracts and clears the search on a click elsewhere, without swallowing that click', async () => {

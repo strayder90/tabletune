@@ -52,12 +52,12 @@ describe('useRoleForm', () => {
         expect(result.current.formState.isDirty).toBe(false);
     });
 
-    test('toggleCrudAction flips a single action bit', () => {
+    test('toggleCrudAction flips a single action bit', async () => {
         const {result} = renderRoleForm(true, editRole);
 
         expect(result.current.isCrudChecked('staff', PermissionAction.CREATE)).toBe(false);
 
-        act(() => {
+        await act(async () => {
             result.current.toggleCrudAction('staff', PermissionAction.CREATE);
         });
 
@@ -66,24 +66,24 @@ describe('useRoleForm', () => {
         expect(result.current.isCrudChecked('staff', PermissionAction.DELETE)).toBe(false);
 
         // Toggling again removes the bit.
-        act(() => {
+        await act(async () => {
             result.current.toggleCrudAction('staff', PermissionAction.CREATE);
         });
 
         expect(result.current.permissions.staff).toBe(1);
     });
 
-    test('toggleCrudAll sets the ALL mask and clears it on the second toggle', () => {
+    test('toggleCrudAll sets the ALL mask and clears it on the second toggle', async () => {
         const {result} = renderRoleForm(true, editRole);
 
-        act(() => {
+        await act(async () => {
             result.current.toggleCrudAll('staff');
         });
         expect(result.current.permissions.staff).toBe(PermissionAction.ALL);
         expect(result.current.isCrudAll('staff')).toBe(true);
         expect(result.current.isCrudPartial('staff')).toBe(false);
 
-        act(() => {
+        await act(async () => {
             result.current.toggleCrudAll('staff');
         });
         expect(result.current.permissions.staff).toBe(0);
@@ -109,73 +109,73 @@ describe('useRoleForm', () => {
         expect(result.current.isCrudPartial('venues')).toBe(false); // 0 → not partial
     });
 
-    test('toggling an absent resource starts from zero (nullish fallback)', () => {
+    test('toggling an absent resource starts from zero (nullish fallback)', async () => {
         const {result} = renderRoleForm(true, editRole);
 
         // venues is absent from editRole — toggleCrudAll reads it as 0 first.
-        act(() => {
+        await act(async () => {
             result.current.toggleCrudAll('venues');
         });
         expect(result.current.permissions.venues).toBe(PermissionAction.ALL);
 
-        act(() => {
+        await act(async () => {
             result.current.toggleCrudAll('venues');
         });
         expect(result.current.permissions.venues).toBe(0);
 
         // A fresh hook toggles a still-absent resource with a single action bit.
         const {result: fresh} = renderRoleForm(true, editRole);
-        act(() => {
+        await act(async () => {
             fresh.current.toggleCrudAction('venues', PermissionAction.CREATE);
         });
         expect(fresh.current.permissions.venues).toBe(PermissionAction.CREATE);
     });
 
-    test('toggleCapability flips a boolean capability flag', () => {
+    test('toggleCapability flips a boolean capability flag', async () => {
         const {result} = renderRoleForm(true, editRole);
 
         expect(result.current.capabilities['dashboard.view']).toBe(true);
 
-        act(() => {
+        await act(async () => {
             result.current.toggleCapability('dashboard.view');
         });
 
         expect(result.current.capabilities['dashboard.view']).toBe(false);
         expect(result.current.isCapabilityChecked('dashboard.view')).toBe(false);
 
-        act(() => {
+        await act(async () => {
             result.current.toggleCapability('dashboard.view');
         });
 
         expect(result.current.capabilities['dashboard.view']).toBe(true);
     });
 
-    test('toggleCapability enables a flag that was absent', () => {
+    test('toggleCapability enables a flag that was absent', async () => {
         const {result} = renderRoleForm(true, editRole);
 
         expect(result.current.capabilities['roles.manage']).toBeUndefined();
 
-        act(() => {
+        await act(async () => {
             result.current.toggleCapability('roles.manage');
         });
 
         expect(result.current.capabilities['roles.manage']).toBe(true);
     });
 
-    test('toggleCapability writes an explicit boolean for floorPreview.view', () => {
+    test('toggleCapability writes an explicit boolean for floorPreview.view', async () => {
         const {result} = renderRoleForm(true, editRole);
 
         // The edit role's map predates the key → absent, not `false`.
         expect(result.current.capabilities['floorPreview.view']).toBeUndefined();
 
-        act(() => {
+        await act(async () => {
             result.current.toggleCapability('floorPreview.view');
         });
 
         // Explicit `true` is written (not left absent).
         expect(result.current.capabilities['floorPreview.view']).toBe(true);
 
-        act(() => {
+        await act(async () => {
             result.current.toggleCapability('floorPreview.view');
         });
 
@@ -197,7 +197,7 @@ describe('useRoleForm', () => {
         expect(submitted?.capabilities).not.toHaveProperty('floorPreview.view');
     });
 
-    test('isGroupChecked and isGroupPartial reflect the group rows', () => {
+    test('isGroupChecked and isGroupPartial reflect the group rows', async () => {
         const {result} = renderRoleForm(true, editRole);
 
         // staff=1 (partial), events absent → mixed group.
@@ -208,17 +208,17 @@ describe('useRoleForm', () => {
         // enabled on the edit role — only staff needs flipping to ALL.
         const allCrud: CrudRowDef[] = [{key: 'staff', name: 'Staff', description: ''}];
         const allCaps: CapRowDef[] = [{key: 'dashboard.view', name: 'View Dashboard', description: ''}];
-        act(() => {
+        await act(async () => {
             result.current.toggleCrudAll('staff');
         });
         expect(result.current.isGroupChecked(allCrud, allCaps)).toBe(true);
         expect(result.current.isGroupPartial(allCrud, allCaps)).toBe(false);
     });
 
-    test('toggleGroup fills every row (ALL masks + capability true) and clears on the second call', () => {
+    test('toggleGroup fills every row (ALL masks + capability true) and clears on the second call', async () => {
         const {result} = renderRoleForm(true, editRole);
 
-        act(() => {
+        await act(async () => {
             // Flatten existing partial state in the group rows first.
             result.current.toggleGroup(crudRows, capRows);
         });
@@ -230,7 +230,7 @@ describe('useRoleForm', () => {
         expect(result.current.isGroupChecked(crudRows, capRows)).toBe(true);
 
         // Second call clears the whole group.
-        act(() => {
+        await act(async () => {
             result.current.toggleGroup(crudRows, capRows);
         });
 
@@ -248,7 +248,7 @@ describe('useRoleForm', () => {
         expect(result.current.groupCounts(crudRows, capRows)).toEqual({selected: 2, total: 10});
     });
 
-    test('toggleGroup leaves locked CRUD bits alone', () => {
+    test('toggleGroup leaves locked CRUD bits alone', async () => {
         const venueRole: Role = {
             ...editRole,
             permissions: {venues: 4},
@@ -258,7 +258,7 @@ describe('useRoleForm', () => {
         const venueCapRows: CapRowDef[] = [{key: 'dashboard.view', name: 'View Dashboard', description: ''}];
         const {result} = renderRoleForm(true, venueRole);
 
-        act(() => {
+        await act(async () => {
             result.current.toggleGroup(venueCrudRows, venueCapRows, [PermissionAction.READ]);
         });
 
@@ -270,7 +270,7 @@ describe('useRoleForm', () => {
             total: 2,
         });
 
-        act(() => {
+        await act(async () => {
             result.current.toggleGroup(venueCrudRows, venueCapRows, [PermissionAction.READ]);
         });
 
@@ -282,7 +282,7 @@ describe('useRoleForm', () => {
         });
     });
 
-    test('toggleGroup switches everything when nothing is locked', () => {
+    test('toggleGroup switches everything when nothing is locked', async () => {
         const venueRole: Role = {
             ...editRole,
             permissions: {venues: 4},
@@ -292,12 +292,12 @@ describe('useRoleForm', () => {
         const venueCapRows: CapRowDef[] = [{key: 'dashboard.view', name: 'View Dashboard', description: ''}];
         const {result} = renderRoleForm(true, venueRole);
 
-        act(() => {
+        await act(async () => {
             result.current.toggleGroup(venueCrudRows, venueCapRows, CRUD_ACTION_BITS);
         });
         expect(result.current.permissions.venues).toBe(15);
 
-        act(() => {
+        await act(async () => {
             result.current.toggleGroup(venueCrudRows, venueCapRows, CRUD_ACTION_BITS);
         });
         expect(result.current.permissions.venues).toBe(0);

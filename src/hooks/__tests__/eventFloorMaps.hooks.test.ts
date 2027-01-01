@@ -7,6 +7,7 @@ import type {EventFloorMap} from '@/types/firestore';
 import {
     useEventFloorMap,
     useEventFloorMapsByEvent,
+    useEventFloorMapsByVenue,
     useCreateEventFloorMap,
     useDeleteEventFloorMap,
 } from '@/hooks/eventFloorMaps.hooks';
@@ -16,17 +17,17 @@ import {createWrapper, createTestContext} from './testUtils';
 vi.mock('@/services/eventFloorMaps', () => ({
     getEventFloorMap: vi.fn(),
     getEventFloorMapsByEvent: vi.fn(),
+    getEventFloorMapsByVenue: vi.fn(),
     createEventFloorMap: vi.fn(),
     deleteEventFloorMap: vi.fn(),
 }));
 
-vi.mock('@/hooks/events.hooks', () => ({
-    useEvent: () => ({data: {id: 'event-1', status: 'confirmed'}, isLoading: false, isSuccess: true}),
-    useEventsByVenue: () => ({data: [{id: 'event-1', status: 'confirmed'}], isLoading: false, isSuccess: true}),
-}));
+const world = vi.hoisted(() => ({hidesDrafts: false, event: {} as Record<string, unknown>, events: {} as Record<string, unknown>}));
+
+vi.mock('@/hooks/events.hooks', () => ({useEvent: () => world.event, useEventsByVenue: () => world.events}));
 
 vi.mock('@/hooks/useEventVisibility', () => ({
-    useEventVisibility: () => ({hidesDrafts: false, isResolved: true}),
+    useEventVisibility: () => ({hidesDrafts: world.hidesDrafts, isResolved: true}),
 }));
 
 // ── Data fixtures ──
@@ -50,6 +51,14 @@ const mockSnapshots = [
         canvasData: '{"canvasWidth":1600,"canvasHeight":900}',
     } as EventFloorMap,
 ];
+
+beforeEach(() => {
+    Object.assign(world, {
+        hidesDrafts: false,
+        event: {data: {id: 'event-1', status: 'confirmed'}, isLoading: false, isSuccess: true},
+        events: {data: [{id: 'event-1', status: 'confirmed'}], isLoading: false, isSuccess: true},
+    });
+});
 
 // ── Query Hooks ──
 
@@ -319,5 +328,64 @@ describe('useDeleteEventFloorMap', () => {
         });
 
         expect(queryClient.getQueryState(['eventFloorMaps', 'event', 'event-1'])?.isInvalidated).toBe(true);
+    });
+});
+
+describe('floor maps of events that somebody may not see', () => {
+    const service = vi.mocked(eventFloorMapService);
+    const ofDraft = {...mockSnapshot, id: 'snap-draft', eventId: 'draft'} as EventFloorMap;
+
+    beforeEach(() => {
+        vi.resetAllMocks();
+        world.hidesDrafts = true;
+        service.getEventFloorMap.mockResolvedValue(mockSnapshot);
+        service.getEventFloorMapsByEvent.mockResolvedValue(mockSnapshots);
+        service.getEventFloorMapsByVenue.mockResolvedValue([mockSnapshot, ofDraft]);
+    });
+
+    test('stay hidden while it is unknown whether the event is a draft, and show once it is not', async () => {
+        world.event = {data: undefined, isSuccess: false};
+        const {result, rerender} = renderHook(() => useEventFloorMap('snap-1'), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(service.getEventFloorMap).toHaveBeenCalled());
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toBeNull();
+
+        // A draft answers with nothing for this person.
+        world.event = {data: null, isSuccess: true};
+        rerender();
+        expect(result.current.data).toBeNull();
+
+        world.event = {data: {id: 'event-1', status: 'confirmed'}, isSuccess: true};
+        rerender();
+        expect(result.current.data).toEqual(mockSnapshot);
+    });
+
+    test('are not even asked for by event before the event is known, and a draft has none', async () => {
+        world.event = {data: undefined, isSuccess: false};
+        const {result, rerender} = renderHook(() => useEventFloorMapsByEvent('event-1', 'org-1'), {wrapper: createWrapper()});
+
+        expect(result.current.fetchStatus).toBe('idle');
+        world.event = {data: null, isSuccess: true};
+        rerender();
+        await waitFor(() => expect(result.current.data).toEqual([]));
+        expect(service.getEventFloorMapsByEvent).toHaveBeenCalledExactlyOnceWith('event-1', 'org-1');
+    });
+
+    test('are left out of the list of a venue, which others see in full', async () => {
+        const {result, rerender} = renderHook(() => useEventFloorMapsByVenue('venue-1', 'org-1'), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.data?.map(({id}) => id)).toEqual(['snap-1']));
+        expect(service.getEventFloorMapsByVenue).toHaveBeenCalledExactlyOnceWith('venue-1', 'org-1');
+        world.hidesDrafts = false;
+        rerender();
+        expect(result.current.data?.map(({id}) => id)).toEqual(['snap-1', 'snap-draft']);
+    });
+
+    test.each([[undefined, 'org-1'], ['venue-1', null]])('nothing is asked for venue %s of organization %s', (venueId, organizationId) => {
+        const {result} = renderHook(() => useEventFloorMapsByVenue(venueId, organizationId), {wrapper: createWrapper()});
+
+        expect(result.current.fetchStatus).toBe('idle');
+        expect(service.getEventFloorMapsByVenue).not.toHaveBeenCalled();
     });
 });

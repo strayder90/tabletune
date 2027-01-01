@@ -497,4 +497,15 @@ describe('CreateVenueDialog', () => {
         expect(screen.getByRole('button', {name: /^create$/i})).toBeInTheDocument();
         expect(screen.queryByRole('button', {name: /^save$/i})).not.toBeInTheDocument();
     });
+
+    test('Escape does not close the form while it is being saved', () => {
+        const onClose = vi.fn();
+        const {rerender} = renderDialog({onClose, isSubmitting: true});
+        fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+        expect(onClose).not.toHaveBeenCalled();
+
+        rerender(<ThemeProvider><CreateVenueDialog {...defaultProps} onClose={onClose} /></ThemeProvider>);
+        fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+        expect(onClose).toHaveBeenCalledOnce();
+    });
 });

@@ -232,4 +232,25 @@ describe('useContainerSize', () => {
         expect(result.current.width).toBe(800);
         expect(result.current.height).toBe(600);
     });
+
+    test('a second move of the panel takes over from the first, and none goes on after the canvas is gone', () => {
+        vi.useFakeTimers();
+        const element = document.createElement('div');
+        const {result, unmount} = renderHook(() => useContainerSize());
+
+        act(() => result.current.ref(element));
+        act(() => resizeObserverCallback([{contentRect: {width: 900, height: 600}} as ResizeObserverEntry], null as unknown as ResizeObserver));
+        act(() => result.current.holdWidth(1000, 200));
+        act(() => {vi.advanceTimersByTime(150);});
+        act(() => result.current.holdWidth(1100, 200));
+        act(() => {vi.advanceTimersByTime(150);});
+        expect(result.current).toMatchObject({width: 1100, held: true});
+        act(() => {vi.advanceTimersByTime(100);});
+        // The element has no size of its own here, so the last known width stays.
+        expect(result.current).toMatchObject({width: 1100, held: false});
+        act(() => result.current.holdWidth(1200, 200));
+        unmount();
+        expect(vi.getTimerCount()).toBe(0);
+        vi.useRealTimers();
+    });
 });

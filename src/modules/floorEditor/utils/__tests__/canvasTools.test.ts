@@ -31,4 +31,24 @@ describe('canvas tools', () => {
     test('clamps a group movement as a unit at the floor boundary', () => {
         expect(groupTranslation(objects, 100, -50, 120, 100)).toEqual({dx: 10, dy: -10});
     });
+
+    test.each([
+        ['right', [90, 100, 90], [10, 20, 30]],
+        ['centerX', [50, 55, 50], [10, 20, 30]],
+        ['bottom', [10, 40, 90], [30, 30, 30]],
+        ['centerY', [10, 40, 90], [20, 20, 20]],
+        ['top', [10, 40, 90], [10, 10, 10]],
+    ] as const)('aligns to %s', (action, lefts, tops) => {
+        const placed = layoutPositions(objects, action, 200, 200).sort((a, b) => a.key < b.key ? 1 : -1);
+        const inOrder = ['table:a', 'decor:b', 'structure:c'].map((key) => placed.find((item) => item.key === key)!);
+
+        expect(inOrder.map(({left}) => left)).toEqual(lefts);
+        expect(inOrder.map(({top}) => top)).toEqual(tops);
+    });
+
+    test('leaves everything where it is when the result would not fit on the floor, or the objects overlap too much to spread', () => {
+        expect(layoutPositions([...objects, {...objects[0], key: 'table:d', top: -50, y: -50}], 'left', 200, 200)).toEqual([]);
+        expect(layoutPositions(objects.map((item) => ({...item, left: 10, x: 10})), 'horizontal', 200, 200)).toEqual([]);
+        expect(groupTranslation([], 5, 5, 100, 100)).toEqual({dx: 0, dy: 0});
+    });
 });

@@ -41,6 +41,7 @@ vi.mock('@/hooks/tables.hooks', () => ({
 // Mock TableShape so we can verify it renders
 // eslint-disable-next-line no-unused-vars
 let tableShapeOnDragEnd: ((tableId: string, x: number, y: number) => void) | null = null;
+let shapeProps: {onTableClick?: (id: string) => void; onDragStart?: (id: string) => void; onEditTable?: (id: string, changes: object) => void} = {};
 
 vi.mock('@modules/floorEditor/components/TableShape', () => ({
     default: function MockTableShape({
@@ -53,6 +54,7 @@ vi.mock('@modules/floorEditor/components/TableShape', () => ({
         interactive,
         onTableClick,
         onDragStart,
+        onEditTable,
         panBoundsConfig,
     }: {
         table: {id: string; label: string};
@@ -64,8 +66,11 @@ vi.mock('@modules/floorEditor/components/TableShape', () => ({
         interactive?: boolean;
         onTableClick?: (tableId: string) => void;
         onDragStart?: (tableId: string) => void;
+        onEditTable?: (tableId: string, changes: object) => void;
         panBoundsConfig: PanBoundsConfig;
     }) {
+        shapeProps = {onTableClick, onDragStart, onEditTable};
+
         // Expose onDragEnd for test access
         if (onDragEnd) {
             tableShapeOnDragEnd = onDragEnd;
@@ -872,5 +877,63 @@ describe('TableLayer', () => {
 
             expect(() => tableShapeOnDragEnd!('table-1', 150, 250)).not.toThrow();
         });
+    });
+});
+
+describe('tables in the editor', () => {
+    const mutate = vi.fn();
+    const on = {edit: vi.fn(), group: vi.fn(), end: vi.fn()};
+    const layer = (props: Partial<React.ComponentProps<typeof TableLayer>> = {}) => render(<TableLayer floorMapId='f' venueId='v' gridStep={8}
+        panBoundsConfig={DEFAULT_PAN_BOUNDS} onEditTable={on.edit} onGroupMove={on.group} onTableDragEnd={on.end} {...props}/>);
+
+    beforeEach(() => {
+        vi.clearAllMocks();
+        mockUseTablesByFloorMap.mockReturnValue({data: mockTables, isLoading: false, isError: false, error: null});
+        mockUseUpdateTable.mockReturnValue({mutate, isPending: false});
+    });
+
+    test('a moved table goes into the draft and not into the database', () => {
+        layer();
+        tableShapeOnDragEnd!('table-1', 150, 250);
+        expect(on.edit).toHaveBeenCalledExactlyOnceWith('table-1', {positionX: 150, positionY: 250});
+        expect(on.end).toHaveBeenCalledExactlyOnceWith('table-1');
+        expect(mutate).not.toHaveBeenCalled();
+        expect(mockQueryClient.setQueryData).not.toHaveBeenCalled();
+    });
+
+    test.each([
+        ['selected', {multiSelectedKeys: ['table:table-1', 'table:table-2']}],
+        ['grouped', {groupedKeys: new Set(['table:table-1'])}],
+    ] as const)('a %s table takes the others along when it is moved', (_name, props) => {
+        layer(props as Partial<React.ComponentProps<typeof TableLayer>>);
+        tableShapeOnDragEnd!('table-1', 150, 250);
+        expect(on.group).toHaveBeenCalledExactlyOnceWith('table:table-1', 150, 250);
+        expect(on.edit).not.toHaveBeenCalled();
+        expect(mutate).not.toHaveBeenCalled();
+        expect(on.end).toHaveBeenCalledOnce();
+    });
+
+    test('shows only the tables that pass the filter', () => {
+        layer({visibleTableIds: ['table-2']});
+        expect(screen.getAllByTestId('konva-group').map((node) => node.getAttribute('data-table-id'))).toEqual(['table-2']);
+    });
+
+    test('tells the editor which table was clicked, picked up or resized', () => {
+        const click = vi.fn();
+        const start = vi.fn();
+
+        layer({onTableClick: click, onTableDragStart: start, visibleTableIds: ['table-2']});
+        shapeProps.onTableClick!('table-2');
+        shapeProps.onDragStart!('table-2');
+        shapeProps.onEditTable!('table-2', {width: 90});
+        expect(click).toHaveBeenCalledExactlyOnceWith('table-2');
+        expect(start).toHaveBeenCalledExactlyOnceWith('table-2');
+        expect(on.edit).toHaveBeenCalledExactlyOnceWith('table-2', {width: 90});
+    });
+
+    test('draws walls and furniture also when the floor has no tables, or they are not there yet', () => {
+        mockUseTablesByFloorMap.mockReturnValue({data: undefined, isLoading: true, isError: false, error: null});
+        layer({renderScene: (nodes, tables) => <p>{nodes.size} tables of {tables.length} and the walls</p>});
+        expect(screen.getByText('0 tables of 0 and the walls')).toBeInTheDocument();
     });
 });

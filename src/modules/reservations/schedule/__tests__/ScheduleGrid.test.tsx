@@ -1,5 +1,5 @@
 import {fireEvent, render, screen} from '@testing-library/react';
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import ScheduleGrid from '@modules/reservations/schedule/components/ScheduleGrid';
 import type {ScheduleBooking} from '@modules/reservations/schedule/types';
@@ -279,5 +279,67 @@ describe('ScheduleGrid', () => {
         } finally {
             vi.unstubAllGlobals();
         }
+    });
+
+    describe('a booking that is dragged', () => {
+        const hour = 60 * 60_000;
+        const open = (more: Partial<ScheduleBooking> = {}, windowEnd = 4 * hour) => {
+            const onMove = vi.fn();
+            const onEdit = vi.fn();
+
+            render(<ScheduleGrid tables={tables} bookings={[{...booking, ...more}]} windowStart={0} windowEnd={windowEnd}
+                timeZone='UTC' now={NaN} intervalMinutes={30} onEdit={onEdit} onMove={onMove} />);
+
+            return {onMove, onEdit, card: screen.getByRole('button', {name: /Ada Lee/}), other: screen.getByRole('group', {name: 'T2 schedule'})};
+        };
+        const dataTransfer = {setData: vi.fn(), effectAllowed: 'move'};
+
+        beforeEach(() => vi.stubGlobal('DragEvent', MouseEvent));
+        afterEach(() => vi.unstubAllGlobals());
+
+        test('can be dropped on a table, while a file from the desktop cannot', () => {
+            const {card, other} = open();
+
+            // `fireEvent` tells whether the page left the event alone, which refuses the drop.
+            expect(fireEvent.dragOver(other)).toBe(true);
+            fireEvent.dragStart(card, {clientY: 0, dataTransfer});
+            expect(fireEvent.dragOver(other)).toBe(false);
+        });
+
+        test('moves nowhere when the drag was cancelled, or ends outside the working hours', () => {
+            const {card, other, onMove} = open();
+
+            fireEvent.dragStart(card, {clientY: 0, dataTransfer});
+            fireEvent.dragEnd(card);
+            fireEvent.drop(other, {clientY: 60});
+            expect(onMove).not.toHaveBeenCalled();
+
+            fireEvent.dragStart(card, {clientY: 0, dataTransfer});
+            fireEvent.drop(other, {clientY: 10_000});
+            expect(onMove).not.toHaveBeenCalled();
+        });
+
+        test('is not made longer by a stretch that was given up, and a click on its edge does not open it', () => {
+            const {card, onMove, onEdit} = open();
+            const edge = card.querySelector('[aria-hidden="true"]:last-child') as HTMLElement;
+            edge.setPointerCapture = vi.fn();
+
+            fireEvent.click(edge);
+            expect(onEdit).not.toHaveBeenCalled();
+            fireEvent.pointerMove(edge, {clientY: 90});
+            fireEvent.pointerDown(edge, {clientY: 0, pointerId: 1});
+            fireEvent.pointerMove(edge, {clientY: 90});
+            fireEvent.pointerCancel(edge);
+            fireEvent.pointerUp(edge);
+            expect(onMove).not.toHaveBeenCalled();
+        });
+    });
+
+    test('leaves out a booking outside the hours that are shown, and reads well for a single guest', () => {
+        render(<ScheduleGrid tables={tables} bookings={[{...booking, guestsCount: 1}, {...booking, id: 'late', guestName: 'Late Guest', startsAt: 9 * 60 * 60_000, endsAt: 10 * 60 * 60_000}]}
+            windowStart={0} windowEnd={120 * 60_000} timeZone='UTC' now={NaN} intervalMinutes={30} onEdit={vi.fn()} onMove={vi.fn()} />);
+
+        expect(screen.getByRole('button', {name: 'Ada Lee, 1 guest, 00:00'})).toBeInTheDocument();
+        expect(screen.queryByText('Late Guest')).not.toBeInTheDocument();
     });
 });

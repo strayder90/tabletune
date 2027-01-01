@@ -792,4 +792,94 @@ describe('ScheduleReservationEditor', () => {
         await waitFor(() => expect(screen.queryByText('Delete Reservation?')).not.toBeInTheDocument());
         expect(mocks.remove).not.toHaveBeenCalled();
     });
+
+    test('guests cannot be checked in without a table', async () => {
+        const close = vi.fn();
+        render(<ScheduleReservationEditor {...props} reservation={{...existing, status: 'checked_in'}} onClose={close} />);
+        fireEvent.change(screen.getByLabelText('Notes'), {target: {value: 'By the window'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+        expect(await screen.findByText('Assign a table before checking in.')).toBeInTheDocument();
+        expect(mocks.update).not.toHaveBeenCalled();
+        expect(close).not.toHaveBeenCalled();
+    });
+
+    test('a failure without a reason still says what did not work', async () => {
+        mocks.create.mockRejectedValueOnce('offline');
+        render(<ScheduleReservationEditor {...props} onClose={vi.fn()} />);
+        enterGuest();
+        fireEvent.click(screen.getByRole('button', {name: 'Create'}));
+        expect(await screen.findByText('Unable to save reservation.')).toBeInTheDocument();
+        expect(screen.getByLabelText(/First Name/)).toHaveValue('Ada');
+    });
+
+    test('a deletion that fails without a reason says so', async () => {
+        mocks.remove.mockRejectedValueOnce('offline');
+        render(<ScheduleReservationEditor {...props} reservation={existing} canDelete onClose={vi.fn()} />);
+        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+        expect(await screen.findByText('Unable to delete reservation.')).toBeInTheDocument();
+    });
+
+    test('closes on Cancel without saving', () => {
+        const close = vi.fn();
+        render(<ScheduleReservationEditor {...props} onClose={close} />);
+        enterGuest();
+        fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+        expect(close).toHaveBeenCalledOnce();
+        expect(mocks.create).not.toHaveBeenCalled();
+    });
+
+    test('a cleared start also clears the end, and a new start brings back the length of the stay', () => {
+        render(<ScheduleReservationEditor {...props} onClose={vi.fn()} />);
+        enterGuest();
+        fireEvent.change(screen.getByLabelText('Starts'), {target: {value: ''}});
+        expect(screen.getByLabelText('Ends')).toHaveValue('');
+        expect(screen.getByRole('button', {name: 'Create'})).toBeDisabled();
+        fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '18:00'}});
+        expect(screen.getByLabelText('Ends')).toHaveValue('20:00');
+        expect(screen.getByRole('button', {name: 'Create'})).toBeEnabled();
+    });
+
+    test('a time the clocks skip has no end and cannot be saved', () => {
+        // In Paris the clocks go from 02:00 to 03:00 on 29 March 2026.
+        render(<ScheduleReservationEditor {...props} timeZone='Europe/Paris' serviceDate='2026-03-29' serviceHours={openDaily('00:00', '23:00')} onClose={vi.fn()} />);
+        enterGuest();
+        fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '02:30'}});
+        expect(screen.getByLabelText('Ends')).toHaveValue('');
+        expect(screen.getByRole('button', {name: 'Create'})).toBeDisabled();
+    });
+
+    test('the day cleared and chosen again keeps the time of the guests', () => {
+        render(<ScheduleReservationEditor {...props} onClose={vi.fn()} />);
+        enterGuest();
+        fireEvent.change(screen.getByLabelText('Work date'), {target: {value: ''}});
+        expect(screen.getByRole('button', {name: 'Create'})).toBeDisabled();
+        fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '17:00'}});
+        fireEvent.change(screen.getByLabelText('Work date'), {target: {value: '2026-06-12'}});
+        expect(screen.getByLabelText('Starts')).toHaveValue('17:00');
+        expect(screen.getByRole('button', {name: 'Create'})).toBeEnabled();
+    });
+
+    test('on a day without opening hours a stay keeps its full length', async () => {
+        const closed: VenueServiceHours = {monday: [], tuesday: [], wednesday: [], thursday: [], friday: [], saturday: [], sunday: []};
+        render(<ScheduleReservationEditor {...props} serviceHours={closed} onClose={vi.fn()} />);
+        enterGuest();
+        fireEvent.change(screen.getByLabelText('Starts'), {target: {value: '23:00'}});
+        fireEvent.click(screen.getByRole('button', {name: 'Create'}));
+        await waitFor(() => expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
+            startsAt: '2026-06-10T23:00:00.000Z', endsAt: '2026-06-11T01:00:00.000Z',
+        })));
+    });
+
+    test('a scheduled booking brings along who took it, or the person who seats the guests', async () => {
+        mocks.scheduled = [{...existing, status: 'waiting', reservedBy: '', tag: 'VIP', notes: ''}];
+        render(<ScheduleReservationEditor {...props} initialTableId='t' operators={[]} onClose={vi.fn()} />);
+        fireEvent.click(screen.getByRole('switch', {name: 'Add scheduled reservation'}));
+        fireEvent.change(screen.getByRole('combobox', {name: 'Guest name'}), {target: {value: 'Alex'}});
+        fireEvent.click(screen.getByRole('option', {name: /Alex Smith/}));
+        expect(screen.getByRole('combobox', {name: 'Reserved by'})).toHaveTextContent('Me');
+        fireEvent.click(screen.getByRole('button', {name: 'Create'}));
+        await waitFor(() => expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({data: expect.objectContaining({reservedBy: 'u', tag: 'VIP', notes: ''})})));
+    });
 });

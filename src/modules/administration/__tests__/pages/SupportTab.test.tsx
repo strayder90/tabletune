@@ -208,4 +208,26 @@ describe('Support tab', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Customers'}));
         expect(screen.getAllByText('Retro').length).toBeGreaterThan(0);
     });
+
+    test('a message stays when deleting it is called off', async () => {
+        open();
+        fireEvent.click(openMessage('The floor is empty').getByRole('button', {name: 'Delete'}));
+        fireEvent.click(within(await screen.findByRole('dialog', {name: /Delete this message/})).getByRole('button', {name: 'Cancel'}));
+
+        await waitFor(() => expect(screen.queryByRole('dialog', {name: /Delete this message/})).not.toBeInTheDocument());
+        expect(mocks.change.mutate).not.toHaveBeenCalled();
+        expect(screen.getByRole('dialog', {name: /Mia Member/})).toBeInTheDocument();
+    });
+
+    test('opens a message from its card on a phone, where the topic and the venue are on the card', () => {
+        const {matchMedia} = window;
+        const phone = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({...matchMedia(query), matches: query.includes('max-width')}));
+
+        open();
+        const card = within(screen.getByRole('button', {name: /The floor is empty/}));
+
+        expect(card.getByText('Retro Bar')).toBeInTheDocument();
+        expect(openMessage('The floor is empty').getByText('The floor is empty')).toBeInTheDocument();
+        phone.mockRestore();
+    });
 });

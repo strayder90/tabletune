@@ -323,6 +323,19 @@ describe('PermissionsPage', () => {
             expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         });
 
+        test('deleting a role asks first, then leads back to the list', async () => {
+            mockDeleteMutate.mockImplementation((_role: unknown, options?: {onSuccess?: () => void}) => options?.onSuccess?.());
+            mockPermissionGate.mockReturnValue(createPermissionGate({isBypass: true}));
+            renderPage(['/admin/roles/custom-1/edit']);
+            fireEvent.click(screen.getByRole('button', {name: 'Delete'}));
+            const question = await screen.findByRole('dialog', {name: 'Delete Role?'});
+
+            expect(mockDeleteMutate).not.toHaveBeenCalled();
+            fireEvent.click(within(question).getByRole('button', {name: /delete/i}));
+            expect(mockDeleteMutate).toHaveBeenCalledExactlyOnceWith({roleId: 'custom-1', orgId: 'org-1'}, expect.anything());
+            await waitFor(() => expect(screen.queryByRole('textbox', {name: /role name/i})).not.toBeInTheDocument());
+        });
+
         test('the owner can delete a custom role, but not a default one', () => {
             mockPermissionGate.mockReturnValue(createPermissionGate({isBypass: true}));
             const page = renderPage(['/admin/roles/custom-1/edit']);
@@ -333,6 +346,19 @@ describe('PermissionsPage', () => {
             expect(saveButton()).toBeInTheDocument();
             expect(screen.queryByRole('button', {name: 'Delete'})).not.toBeInTheDocument();
         });
+    });
+
+    test('asks again for everything it needs when the roles could not be loaded', () => {
+        const [refetchRoles, refetchPermissions] = [vi.fn(), vi.fn()];
+
+        mockUseRoles.mockReturnValue({data: undefined, isLoading: false, isError: true, refetch: refetchRoles});
+        mockUsePermissions.mockReturnValue({data: undefined, isLoading: false, isError: true, refetch: refetchPermissions});
+        renderPage();
+        expect(screen.queryByRole('button', {name: 'Add Role'})).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: /try again|retry/i}));
+        expect(refetchRoles).toHaveBeenCalledOnce();
+        expect(refetchPermissions).toHaveBeenCalledOnce();
     });
 
     test('degrades gracefully when the users query fails (counts read 0)', () => {

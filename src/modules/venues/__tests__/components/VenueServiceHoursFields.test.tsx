@@ -33,4 +33,22 @@ describe('VenueServiceHoursFields', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Remove Monday period 1'}));
         expect(onChange).toHaveBeenCalledWith({...value, monday: []});
     });
+
+    test('a change of the second period of a day leaves the first as it is', () => {
+        const onChange = vi.fn();
+        const monday = [{opens: '08:00', closes: '11:00'}, {opens: '18:00', closes: '23:00'}];
+        const value = {...defaultServiceHours(), monday};
+        render(<VenueServiceHoursFields value={value} disabled={false} onChange={onChange} />);
+        fireEvent.change(within(screen.getByRole('group', {name: 'Monday period 2'})).getByLabelText('Closes'), {target: {value: '22:00'}});
+
+        expect(onChange).toHaveBeenCalledWith({...value, monday: [monday[0], {opens: '18:00', closes: '22:00'}]});
+    });
+
+    test('a venue without saved hours starts from the usual ones', () => {
+        const onChange = vi.fn();
+        render(<VenueServiceHoursFields value={undefined} disabled={false} onChange={onChange} />);
+        fireEvent.click(screen.getByRole('switch', {name: 'Venue temporarily closed'}));
+
+        expect(onChange).toHaveBeenCalledWith({...defaultServiceHours(), closed: true});
+    });
 });

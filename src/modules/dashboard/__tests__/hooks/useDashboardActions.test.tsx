@@ -62,4 +62,12 @@ describe('opening the floor of an event', () => {
         act(() => result.current.handleOpenEventFloor('party', floor, level));
         expect(result.current.path).toBe(path);
     });
+
+    test('says something useful even when the reason of a failed logout has no text', async () => {
+        const {result} = setup();
+
+        service.logoutUser.mockRejectedValue(Object.assign(new Error(), {message: undefined}));
+        await act(() => result.current.handleLogout());
+        expect(result.current.logoutError).toBe('Unable to log out. Please try again.');
+    });
 });

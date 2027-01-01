@@ -6,6 +6,7 @@ import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 
 import RestaurantFloorPage from '@modules/reservations/schedule/pages/RestaurantFloorPage';
 import {PermissionAction} from '@/utils/permission';
+import {settled} from '@/testing/settled';
 
 const mocks = vi.hoisted(() => ({
     dual: false,
@@ -459,7 +460,7 @@ describe('RestaurantFloorPage', () => {
         expect(screen.getByText('Booking for table')).toBeTruthy();
     });
 
-    test('lists every booking of a table and acts on the chosen one', () => {
+    test('lists every booking of a table and acts on the chosen one', async () => {
         const booking = {bookingType: 'service', tableId: 'table', guestId: 'guest', serviceDate: '2026-01-15', guestsCount: 2};
         mocks.bookings = [
             {...booking, id: 'seated', status: 'checked_in', startsAt: '2026-01-15T12:00:00Z', endsAt: '2026-01-15T13:00:00Z'},
@@ -478,6 +479,7 @@ describe('RestaurantFloorPage', () => {
 
         fireEvent.click(screen.getAllByRole('button', {name: 'Edit'})[1]);
         expect(screen.getByTestId('location')).toHaveTextContent('/tables/table/reservations/later/edit');
+        await settled();
     });
 
     test('does not open a create form for a read-only operator', () => {
