@@ -58,7 +58,6 @@ interface FloorEditorShellProps {
     activeMap: FloorMap | null;
     eventId?: string;
     onExit?: () => void;
-    onImported?: (id: string) => void;
 }
 
 const EMPTY_TABLES: Table[] = [];
@@ -70,18 +69,17 @@ const INSPECTOR_WIDTH = 'clamp(250px,21vw,350px)';
 const PANEL_MS = 220;
 const NO_OP = () => {};
 
-function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImported}: FloorEditorShellProps) {
+function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit}: FloorEditorShellProps) {
     const {can} = usePermissionGate();
     const canCreateTable = can('tables', PermissionAction.CREATE);
     const canUpdateTable = can('tables', PermissionAction.UPDATE);
     const canDeleteTable = can('tables', PermissionAction.DELETE);
     const canUpdateFloor = can('floors', PermissionAction.UPDATE);
-    const canCreateFloor = can('floors', PermissionAction.CREATE);
     const readOnly = !canCreateTable && !canUpdateTable && !canDeleteTable && !canUpdateFloor;
     const venueId = activeMap?.venueId ?? '';
     const {data: serverTables, error: tablesError, isError, isLoading} = useTablesByFloorMap(venueId, floorMapId);
     const persistence = useFloorPersistence({floorMapId, venueId, organizationId: activeMap?.organizationId ?? '',
-        tables: serverTables, canCreateTable, canUpdateTable, canDeleteTable, canUpdateFloor, canCreateFloor, onImported});
+        tables: serverTables, canCreateTable, canUpdateTable, canDeleteTable, canUpdateFloor});
     const [selectedLevel, setSelectedLevel] = useState<FloorLevel>(1);
     const level = activeMap?.secondLevel ? selectedLevel : 1;
     const edits = useFloorDraft(persistence, activeMap, serverTables, level, switchLevel);
@@ -561,11 +559,6 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         else window.location.assign('/floor-maps');
     }
 
-    function discard() {
-        edits.discard();
-        persistence.setError(null);
-    }
-
     function exit() {
         if (edits.dirty) setLeaveDialog(true);
         else leave();
@@ -574,9 +567,9 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
     /** Everything the memoized panels and the canvas call. A plain function here would render all of them on each click. */
     const on = useStableHandlers({
         placeTable: place, placeDecor, placeStructure, selectDecor, setZoneVisibility, changeDecor, updateStructure,
-        finishDrawing, finishZoneDraw, inspectDraw, selectArea, dragObjects, exit, exportFloor, discard,
+        finishDrawing, finishZoneDraw, inspectDraw, selectArea, dragObjects, exit, exportFloor, discard: edits.discard,
         save: edits.save, undo: edits.undo, redo: edits.redo, updateTable: edits.update, updateFloor: edits.updateFloor,
-        applyTableLayout: edits.applyTableLayout, importFile: persistence.importFile, arrange: actions.arrange, duplicate: actions.duplicate,
+        applyTableLayout: edits.applyTableLayout, arrange: actions.arrange, duplicate: actions.duplicate,
         changeLevel: (next: FloorLevel) => switchLevel(next),
         createZone: () => placeDecor('zone'),
         lockSelection: () => {actions.setLocked(actions.selected.map(({key}) => key), true); clearSelection();},
@@ -654,12 +647,11 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
         '@media (prefers-reduced-motion: reduce)': {transition: 'none'},
     }}>
         <FloorEditorTopBar levels={levels} floorMapId={floorMapId} floorName={workingMap?.name ?? ''} isGridVisible={grid}
-            isPreviewMode={preview} zoomPercent={zoomLabel} saveState={edits.busy || persistence.busy ? 'saving' : edits.dirty ? 'unsaved' : 'saved'}
+            isPreviewMode={preview} zoomPercent={zoomLabel} saveState={edits.busy ? 'saving' : edits.dirty ? 'unsaved' : 'saved'}
             onSave={on.save} onDiscard={on.discard} dirty={edits.dirty} canRenameFloor={false} onFloorNameChange={NO_OP}
             onGridToggle={on.toggleGrid} onPreviewToggle={on.togglePreview}
             onZoomIn={on.zoomIn} onZoomOut={on.zoomOut} onFitToScreen={on.fitToScreen} onExit={on.exit}
             canExportFile={!edits.dirty} onExport={tables && !isError && !isLoading && !exportFormat ? on.exportFloor : undefined}
-            onImport={!edits.dirty && canCreateFloor && canCreateTable && onImported ? on.importFile : undefined}
             panMode={pan} drawing={!!drawStructureType || toolMode !== 'select'} onPanMode={on.changePan}
             onUndo={undo} onRedo={redo} libraryOpen={showLibrary} inspectorOpen={showInspector}
             onLibraryToggle={!preview && !readOnly ? on.toggleLibrary : undefined} onInspectorToggle={on.toggleInspector}/>
@@ -670,7 +662,6 @@ function FloorEditorShell({floorMapId, activeMap, eventId = '', onExit, onImport
             {tablesError && <ErrorBanner error={toAppError(tablesError, 'load-tables')}/>}
             {error && <ErrorBanner error={error} onClose={() => setError(null)}/>}
             {edits.error && <ErrorBanner error={edits.error}/>}
-            {persistence.error && !edits.dirty && <ErrorBanner error={persistence.error} onClose={() => persistence.setError(null)}/>}
         </Box>
         {!preview && !readOnly && <Box inert={!library || edits.busy} aria-hidden={!library}
             sx={{gridArea: 'library', minWidth: 0, minHeight: 0, overflow: 'hidden'}}>

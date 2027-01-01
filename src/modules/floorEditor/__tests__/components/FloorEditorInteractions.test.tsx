@@ -38,7 +38,7 @@ vi.mock('@modules/floorEditor/hooks/useCanvasZoom', () => ({
 }));
 vi.mock('@/hooks/tables.hooks', () => ({useTablesByFloorMap: () => ({data: mocks.tables, isLoading: false, isError: false})}));
 vi.mock('@modules/floorEditor/hooks/useFloorPersistence', () => ({
-    useFloorPersistence: () => ({save: vi.fn(), error: null, busy: false, setError: vi.fn()}),
+    useFloorPersistence: () => ({save: vi.fn()}),
 }));
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: () => ({isReady: true, can: (resource: string, action: number) => mocks.bits.has(`${resource}:${action}`)}),

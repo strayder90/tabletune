@@ -83,22 +83,16 @@ describe('FloorEditorTopBar', () => {
         expect(screen.getByTestId('floor-editor-topbar')).toBeInTheDocument();
     });
 
-    test('history actions respect availability and JSON transfer uses the selected file', () => {
+    test('history actions respect availability and the floor can be exported as a file', () => {
         const onUndo = vi.fn();
-        const onImport = vi.fn();
         const onExport = vi.fn();
-        render(<FloorEditorTopBar {...createProps({onUndo, onImport, onExport})} />);
+        render(<FloorEditorTopBar {...createProps({onUndo, onExport})} />);
         fireEvent.click(screen.getByLabelText('Undo'));
         expect(onUndo).toHaveBeenCalledOnce();
         expect(screen.getByLabelText('Redo')).toBeDisabled();
         fireEvent.click(screen.getByLabelText('Floor menu'));
         fireEvent.click(screen.getByText('Export floor plan'));
         expect(onExport).toHaveBeenCalledExactlyOnceWith('json');
-        fireEvent.click(screen.getByLabelText('Floor menu'));
-        fireEvent.click(screen.getByText('Import floor plan'));
-        const snapshot = new File(['{}'], 'layout.json');
-        fireEvent.change(screen.getByLabelText('Choose floor JSON'), {target: {files: [snapshot]}});
-        expect(onImport).toHaveBeenCalledWith(snapshot);
     });
 
     test('pictures can be exported with unsaved changes, a JSON file cannot', () => {
@@ -288,18 +282,5 @@ describe('FloorEditorTopBar', () => {
         expect(css.indexOf('height:48px')).toBeLessThan(css.indexOf('height:calc(48px + env(safe-area-inset-top))'));
         expect(css.indexOf('padding-top:0px')).toBeLessThan(css.indexOf('padding-top:env(safe-area-inset-top)'));
         expect(css).not.toContain('NaNpx');
-    });
-
-    // ── RBAC: canRenameFloor ──
-
-    test('closing the file window without a choice imports nothing', () => {
-        const onImport = vi.fn();
-        render(<FloorEditorTopBar {...createProps({onImport, canExportFile: true})} />);
-        const input = screen.getByLabelText('Choose floor JSON');
-
-        fireEvent.change(input, {target: {files: []}});
-        expect(onImport).not.toHaveBeenCalled();
-        fireEvent.change(input, {target: {files: [new File(['{}'], 'hall.json')]}});
-        expect(onImport).toHaveBeenCalledOnce();
     });
 });

@@ -79,7 +79,6 @@ function FloorEditorPage(): React.JSX.Element {
         <FloorEditorShell
             key={floorMapId}
             onExit={() => navigate('/floor-maps')}
-            onImported={(id: string) => navigate(`/floor-maps/floors/${id}/edit`)}
             floorMapId={floorMapId}
             activeMap={activeMap ?? null}
             eventId={eventId}

@@ -16,7 +16,6 @@ import {lightTheme, theme as darkTheme} from '@utils/mui/theme';
 const mocks = vi.hoisted(() => ({
     bits: new Set<string>(), canvas: {} as unknown, draft: [] as unknown, tables: [] as unknown[], tablesFailed: false,
     save: vi.fn(), downloadFile: vi.fn(), floorPdf: vi.fn(), floorPng: vi.fn(), drawnTables: -1,
-    importError: {value: null as string | null}, setImportError: vi.fn(),
 }));
 
 vi.mock('@modules/floorEditor/components/FloorCanvas', async () => {
@@ -58,7 +57,7 @@ vi.mock('@/hooks/tables.hooks', () => {
 });
 vi.mock('@/hooks/floorMaps.hooks', () => ({useUpdateFloorMap: () => ({mutate: vi.fn()})}));
 vi.mock('@modules/floorEditor/hooks/useFloorPersistence', () => ({
-    useFloorPersistence: () => ({save: mocks.save, importFile: vi.fn(), error: mocks.importError.value, busy: false, setError: mocks.setImportError}),
+    useFloorPersistence: () => ({save: mocks.save}),
 }));
 vi.mock('@/hooks/permissions.hooks', () => ({
     usePermissionGate: () => ({isReady: true, can: (resource: string, action: number) => mocks.bits.has(`${resource}:${action}`)}),
@@ -649,19 +648,6 @@ describe('saving, exporting and leaving', () => {
             expect(screen.getByText('The picture of the floor could not be made. Try again or use another format.')).toBeInTheDocument();
         } finally {
             vi.useRealTimers();
-        }
-    });
-
-    test('says why a floor plan could not be imported, and takes it away when somebody closes it', () => {
-        mocks.importError.value = 'This file holds no floor plan.';
-
-        try {
-            setup();
-            expect(alert()).toHaveTextContent('This file holds no floor plan.');
-            fireEvent.click(within(alert()).getByRole('button', {name: 'Close'}));
-            expect(mocks.setImportError).toHaveBeenCalledWith(null);
-        } finally {
-            mocks.importError.value = null;
         }
     });
 

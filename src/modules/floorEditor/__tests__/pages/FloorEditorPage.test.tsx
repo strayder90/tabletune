@@ -247,16 +247,14 @@ describe('FloorEditorPage', () => {
         expect(screen.queryByTestId('floor-editor-shell')).not.toBeInTheDocument();
     });
 
-    test('leaves to the list of floor maps, and opens a floor that was imported', () => {
+    test('leaves to the list of floor maps', () => {
         mockUseResolveFloorMapId.mockReturnValue({data: mockMap, isLoading: false, isError: false, error: null});
         mockUseAutoCreateFloorMap.mockReturnValue({floorMapId: mockMap.id, isCreating: false, isCreateError: false});
         render(<FloorEditorPage />);
-        const {onExit, onImported} = MockFloorEditorShell.mock.calls[0]![0] as {onExit: () => void; onImported: (id: string) => void};
+        const {onExit} = MockFloorEditorShell.mock.calls[0]![0] as {onExit: () => void};
 
         onExit();
         expect(mockNavigate).toHaveBeenLastCalledWith('/floor-maps');
-        onImported('copy');
-        expect(mockNavigate).toHaveBeenLastCalledWith('/floor-maps/floors/copy/edit');
     });
 
     test('leads from the phone screen to the list of floor maps', () => {

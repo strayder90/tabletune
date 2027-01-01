@@ -1,4 +1,4 @@
-import {memo, useRef, useState} from 'react';
+import {memo, useState} from 'react';
 import {Box, Button, Chip, CircularProgress, Divider, IconButton, Stack, Tooltip, Typography} from '@mui/material';
 import AddRounded from '@mui/icons-material/AddRounded';
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
@@ -28,10 +28,9 @@ function FloorEditorTopBar({
     levels,
     floorName, isGridVisible, isPreviewMode, zoomPercent, saveState, onSave, onDiscard, dirty,
     onGridToggle, onPreviewToggle, onZoomIn, onZoomOut, onFitToScreen,
-    onExit, onImport, onExport, canExportFile = true, onUndo, onRedo, onPanMode, panMode, drawing, onLibraryToggle, onInspectorToggle, libraryOpen, inspectorOpen,
+    onExit, onExport, canExportFile = true, onUndo, onRedo, onPanMode, panMode, drawing, onLibraryToggle, onInspectorToggle, libraryOpen, inspectorOpen,
 }: FloorEditorTopBarProps) {
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-    const file = useRef<HTMLInputElement>(null);
 
     const busy = saveState === 'saving';
 
@@ -44,11 +43,7 @@ function FloorEditorTopBar({
         }]}>
             {onExit && <IconButton aria-label='Back to floor maps' onClick={onExit} disabled={busy}><ArrowBackRounded /></IconButton>}
             <Stack direction='row' sx={{alignItems: 'center', gap: 1, display: {xs: 'none', md: 'flex'}}}>
-                <svg width='34' height='32' viewBox='0 0 34 32' aria-hidden='true'>
-                    <path fill='#4261E5' d='M1 9 17 3 33 9 17 15Z'/>
-                    <path fill='#3051CC' d='M1 9 17 15V21L6 17 4 25 1 26Z'/>
-                    <path fill='#6979FF' d='M17 15 33 9V25L30 24 17 30Z'/>
-                </svg>
+                <Box component='img' src='/favicon.svg' alt='' sx={{width: 32, height: 32}}/>
                 <Typography variant='h6' sx={{fontWeight: 700, fontSize: 23}}>TableTune</Typography>
                 <Divider orientation='vertical' flexItem sx={{mx: 1}} />
                 <Typography sx={{whiteSpace: 'nowrap'}}>Floor editor</Typography>
@@ -76,15 +71,7 @@ function FloorEditorTopBar({
                     sx={{textTransform: 'none', height: 32, px: 1.75, background: ({palette}) => palette.mode === 'light' ? palette.gradientPrimary : 'linear-gradient(110deg,#5B8CFF,#805AF4)'}}>Done</Button>
                 <IconButton aria-label='Floor menu' aria-haspopup='menu' aria-expanded={Boolean(anchor)}
                     onClick={(event) => setAnchor(event.currentTarget)}><MoreHorizRounded /></IconButton>
-                <input type='file' ref={file} hidden accept='.json,application/json' aria-label='Choose floor JSON'
-                    onChange={(event) => {
-                        const picked = event.target.files?.[0];
-
-                        if (picked) onImport?.(picked);
-                        event.target.value = '';
-                    }} />
-                <FloorFileMenu anchor={anchor} busy={busy} canExportFile={canExportFile} onClose={() => setAnchor(null)}
-                    onImport={onImport && (() => file.current?.click())} onExport={onExport}/>
+                <FloorFileMenu anchor={anchor} busy={busy} canExportFile={canExportFile} onClose={() => setAnchor(null)} onExport={onExport}/>
             </>}
         </Box>
         {!isPreviewMode && <Stack direction='row' role='toolbar' aria-label='Canvas tools' sx={{

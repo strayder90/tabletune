@@ -5,7 +5,6 @@ import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import ImageOutlined from '@mui/icons-material/ImageOutlined';
 import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import InsertDriveFileOutlined from '@mui/icons-material/InsertDriveFileOutlined';
-import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined';
 
 import type {FloorEditorTopBarProps} from '@modules/floorEditor/types';
 
@@ -22,7 +21,6 @@ function PdfIcon() {
 }
 
 const ENTRIES = [
-    {format: null, label: 'Import floor plan', hint: 'TableTune JSON • Creates an inactive copy', Icon: UploadFileOutlined},
     {format: 'json', label: 'Export floor plan', hint: 'TableTune JSON • Can be imported again', Icon: FileDownloadOutlined},
     {format: 'png', label: 'Export as image', hint: 'PNG • The floor on screen', Icon: ImageOutlined},
     {format: 'pdf', label: 'Export as PDF', hint: 'A4 • Every floor on its own page', Icon: PdfIcon},
@@ -34,11 +32,10 @@ interface FloorFileMenuProps {
     /** False with unsaved changes: the file would not match the saved floor. */
     canExportFile: boolean;
     onClose: () => void;
-    onImport?: () => void;
     onExport: FloorEditorTopBarProps['onExport'];
 }
 
-function FloorFileMenu({anchor, busy, canExportFile, onClose, onImport, onExport}: FloorFileMenuProps) {
+function FloorFileMenu({anchor, busy, canExportFile, onClose, onExport}: FloorFileMenuProps) {
     return (
         <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={onClose}
             anchorOrigin={{vertical: 'bottom', horizontal: 'right'}} transformOrigin={{vertical: 'top', horizontal: 'right'}}
@@ -54,14 +51,12 @@ function FloorFileMenu({anchor, busy, canExportFile, onClose, onImport, onExport
                 const unsaved = format === 'json' && !canExportFile;
 
                 return (
-                    <MenuItem key={label} aria-label={label} disabled={busy || unsaved || (format ? !onExport : !onImport)}
+                    <MenuItem key={label} aria-label={label} disabled={busy || unsaved || !onExport}
                         // One highlight at a time: it follows the pointer as well as the arrow keys.
                         onMouseEnter={(event) => event.currentTarget.focus()}
                         onClick={() => {
                             onClose();
-
-                            if (format) onExport?.(format);
-                            else onImport?.();
+                            onExport?.(format);
                         }}
                         sx={({palette, transitions}) => {
                             const surface = `linear-gradient(${palette.backgroundSurface}, ${palette.backgroundSurface}) padding-box`;
@@ -98,7 +93,7 @@ function FloorFileMenu({anchor, busy, canExportFile, onClose, onImport, onExport
                 display: 'flex', alignItems: 'center', gap: 1, mt: 0.25, pt: 1, px: 0.5, borderTop: 1, borderColor: 'borderPrimary', outline: 0,
             }}>
                 <InfoOutlined color='primary' sx={{fontSize: 16}}/>
-                <Typography variant='caption' color='text.secondary'>Choose an option to export or import your floor plan.</Typography>
+                <Typography variant='caption' color='text.secondary'>Choose how to export your floor plan.</Typography>
             </Box>
         </Menu>
     );

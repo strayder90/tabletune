@@ -124,7 +124,6 @@ export interface FloorEditorTopBarProps {
     dirty?: boolean;
     drawing?: boolean;
     onExit?: () => void;
-    onImport?: (file: File) => void;
     onExport?: (format: FloorExportFormat) => void;
     /** A JSON file describes the saved floor, so it is unavailable while there are unsaved changes. */
     canExportFile?: boolean;
