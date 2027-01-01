@@ -3,15 +3,17 @@ import {CircularProgress} from '@mui/material';
 import EmailOutlined from '@mui/icons-material/EmailOutlined';
 import {z} from 'zod';
 
-import AppBanner from '@modules/app/components/AppBanner';
 import FormField from '@modules/app/components/FormField';
 import PasswordField from '@modules/app/components/PasswordField';
 import {loginSchema, type LoginFormValues} from '@modules/authorization/forms/loginSchema';
 import {useLoginForm} from '@modules/authorization/hooks/useLoginForm';
 import {Form, SubmitButton} from '@modules/authorization/styles/AuthorizationPage.styles';
+import {toShownError} from '@utils/errors/appError';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 interface LoginFormProps {
-    serverError: string | null;
+    /** What Firebase answered. */
+    serverError: {code: string} | null;
     submitLogin: (values: LoginFormValues) => Promise<void>;
 }
 
@@ -22,6 +24,8 @@ function LoginForm({serverError, submitLogin}: LoginFormProps): React.JSX.Elemen
         formState: {errors, isSubmitting},
         setError,
     }: ReturnType<typeof useLoginForm> = useLoginForm();
+
+    const failure = toShownError(serverError, 'sign-in');
 
     async function onSubmit(values: LoginFormValues): Promise<void> {
         const validationResult: z.ZodSafeParseResult<LoginFormValues> = loginSchema.safeParse(values);
@@ -47,9 +51,7 @@ function LoginForm({serverError, submitLogin}: LoginFormProps): React.JSX.Elemen
 
     return (
         <Form onSubmit={handleSubmit(onSubmit)} noValidate>
-            {serverError ?
-                <AppBanner severity='error'>{serverError}</AppBanner> : null
-            }
+            {failure && <ErrorBanner error={failure} />}
 
             <FormField
                 label='Email Address'

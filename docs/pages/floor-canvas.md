@@ -43,7 +43,12 @@ Round table diameter and rotation share a row in Properties. Duplicate and Delet
 Structure properties group Rotation and Color in a row. The stacking controls are labelled Layer order.
 The sidebars scroll independently without visible scrollbars.
 
-Floor background, zone, structure and shape fill/border colors use a shared picker. Choose a color visually, enter
+Floor backgrounds, zones, area labels, structures and shapes use a shared color picker. On larger screens it opens
+8 px outside the right edge of the dialog when space allows. Otherwise it opens beside the swatch, preferring
+the right side. On phones or when neither side fits, it opens above or below the swatch, wherever there is more
+room. Only the color controls scroll. **Apply** and **Cancel** stay visible above the phone navigation bar and keyboard.
+
+Choose a color visually, enter
 HEX or RGB values, or select a preset or recent color. Recent colors are stored on the device. Supported browsers
 also offer a screen eyedropper. The picker popup hides during screen sampling and returns after selection or
 cancel. HEX Copy and Paste and RGB Copy use the device clipboard when available, with a
@@ -87,8 +92,11 @@ drawn zone can be moved on the canvas. Older zones without drawn bounds fit assi
 with padding. The library shows table and seat counts. Named area features can also contain table assignments.
 Closing Properties, pressing Escape or hiding the inspector cancels table assignment mode.
 
-Properties provides top-left, top-centre, top-right and centre label positions, font size and opacity. Saved boundaries
-use solid borders. The table picker scrolls with the sidebar.
+In Properties, position the area name at the top left, top centre, top right or centre. Use **Font color** beside
+**Font size** to change the label independently of **Zone color** and opacity. Type a HEX value directly or open
+the color swatch for copy and paste controls. Unlock a locked area before editing.
+Saved labels keep their custom color in `style.fill`, including through JSON export and import. Areas without a
+custom color retain their default label colors. Saved boundaries use solid borders. The table picker scrolls with the sidebar.
 
 Zones group tables for display and do not change individual reservations. Operational floor maps and the dashboard
 preview render zone boundaries. The app no longer makes event snapshots. Stored ones that hold table IDs keep

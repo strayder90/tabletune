@@ -22,7 +22,7 @@ import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
-import ErrorState from '@modules/app/components/ErrorState';
+import FullPageError from '@modules/app/components/FullPageError';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {useFloorMaps} from '@modules/floors/hooks/useFloorMaps';
 import FloorMapsTable from '@modules/floors/components/FloorMapsTable';
@@ -35,6 +35,8 @@ import {SNACKBAR_ABOVE_NAV_SX} from '@utils/layout/constants';
 import {PermissionAction} from '@/utils/permission';
 import type {FloorMap} from '@/types/firestore';
 import type {CreateFloorMapFormValues} from '@modules/floors/types';
+import {toAppError} from '@utils/errors/appError';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 function FloorMapsPage(): React.JSX.Element {
     const closeRouteDialog = useCloseRouteDialog('/floor-maps');
@@ -53,6 +55,7 @@ function FloorMapsPage(): React.JSX.Element {
 
     const {
         floorMapsQuery,
+        floorImport,
         defaultFloorCount,
         renameTarget,
         deleteTarget,
@@ -84,6 +87,7 @@ function FloorMapsPage(): React.JSX.Element {
         updateError,
         handleUpdate,
         venuesError,
+        venuesFailure,
     } = useFloorMaps();
 
     const {data: floorMaps, isLoading, error} = floorMapsQuery;
@@ -124,20 +128,7 @@ function FloorMapsPage(): React.JSX.Element {
     // offered an "Add Floor" CTA, i.e. a write into a tenant we could not read,
     // with no retry. Same retryable `ErrorState` the read failure already used.
     if (error || venuesError) {
-        return (
-            <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
-                <ErrorState
-                    title={venuesError ? 'Unable to Load Venues' : 'Unable to Load Floor Maps'}
-                    description="We couldn't load your floor maps right now. This may be a temporary issue or require additional configuration. Please try again in a moment."
-                    error={error}
-                    onRetry={handleRetry}
-                    secondaryAction={{
-                        label: 'Go Back',
-                        onClick: () => navigate(-1),
-                    }}
-                />
-            </Box>
-        );
+        return <FullPageError error={venuesError ? toAppError(venuesFailure, 'load-venues') : toAppError(error, 'load-floors')} onRetry={handleRetry} />;
     }
 
     // ── Loading state: header + divider + spinner, nothing else ──
@@ -263,6 +254,8 @@ function FloorMapsPage(): React.JSX.Element {
 
             {/* ── Dialogs ── */}
             <CreateFloorMapDialog
+                key={floorImport?.venueId}
+                floorImport={floorImport}
                 open={isAddMode}
                 defaultFloorCount={defaultFloorCount}
                 onClose={handleClose}
@@ -323,18 +316,10 @@ function FloorMapsPage(): React.JSX.Element {
             {/* ── Set Active Error Snackbar ── */}
             <Snackbar
                 open={Boolean(setActiveError)}
-                autoHideDuration={6000}
-                onClose={clearSetActiveError}
                 anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
                 sx={SNACKBAR_ABOVE_NAV_SX}
             >
-                <AppBanner
-                    onClose={clearSetActiveError}
-                    severity='error'
-                    sx={{width: '100%'}}
-                >
-                    {setActiveError}
-                </AppBanner>
+                <div>{setActiveError && <ErrorBanner error={setActiveError} onClose={clearSetActiveError} />}</div>
             </Snackbar>
         </PageShell>
     );

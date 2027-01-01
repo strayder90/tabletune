@@ -280,6 +280,30 @@ for (const check of CHECKS) {
     }
 }
 
+/** Support looks up every code of an error there, and has to read the same words as the customer. */
+function checkErrorCatalog(srcFile, doc) {
+    const source = readFileSync(resolve(root, srcFile), 'utf-8');
+    const text = readFileSync(resolve(root, doc), 'utf-8');
+    const entries = [...source.matchAll(/^ {4}'(TT-[A-Z]+-\d{3})': entry\('[a-z ]+', '(.*?)'(?:, .*)?\),$/gm)];
+    const described = new Map(text.split(/^### /m).slice(1).map((section) => [section.slice(0, section.indexOf('\n')).trim(), section]));
+
+    // An entry written in another way would be left out without a word.
+    if (!entries.length || entries.length !== (source.match(/'TT-[A-Z]+-\d{3}':/g) ?? []).length) {
+        errors.add(`config error: not every entry of ${srcFile} could be read; keep each on one line`);
+    }
+
+    for (const [, code, message] of entries) {
+        if (!described.has(code)) drifts.add(`drift: ${doc} does not describe ${code}`);
+        else if (!described.get(code).includes(message)) drifts.add(`drift: ${doc} ${code}: the explanation differs from ${srcFile}`);
+    }
+
+    for (const code of described.keys()) {
+        if (!entries.some(([, known]) => known === code)) drifts.add(`drift: ${doc} describes ${code}, which ${srcFile} does not have`);
+    }
+}
+
+checkErrorCatalog('src/utils/errors/catalog.ts', 'docs/engineering/error-catalog.md');
+
 for (const error of errors) {
     console.error(error);
 }

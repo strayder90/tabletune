@@ -3,6 +3,7 @@ import {act, fireEvent, render as renderPlain, screen, waitFor, within} from '@t
 import {MemoryRouter, Route, Routes, useLocation, useNavigate} from 'react-router-dom';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
+import {FirestoreServiceError} from '@/services/errors';
 import RestaurantSchedulePage from '@modules/reservations/schedule/pages/RestaurantSchedulePage';
 import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {HideBottomBarContext} from '@modules/dashboard/hooks/useHiddenBottomBar';
@@ -286,7 +287,7 @@ describe('RestaurantSchedulePage', () => {
             expect(screen.getByRole('progressbar')).toBeInTheDocument();
             answer({data: undefined, isLoading: false, isError: true});
             rerender(<ScheduleTestApp key='failed' />);
-            expect(screen.getByRole('alert')).toHaveTextContent('Unable to load the restaurant schedule.');
+            expect(screen.getByRole('alert')).toHaveTextContent('Unable to load the schedule');
             expect(screen.queryByTestId('grid-tables')).not.toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
             expect(refetch).toHaveBeenCalledOnce();
@@ -493,9 +494,9 @@ describe('RestaurantSchedulePage', () => {
             await waitFor(() => expect(mocks.updateEvent).toHaveBeenCalledWith({reservationId: 'b',
                 data: {tableId: 't2', date: '2026-06-10', time: '18:30'}}));
             expect(mocks.update).not.toHaveBeenCalled();
-            mocks.updateEvent.mockRejectedValueOnce(new Error('This table is already reserved during that time.'));
+            mocks.updateEvent.mockRejectedValueOnce(new FirestoreServiceError('reservation/table-conflict', 'x'));
             fireEvent.click(screen.getByText('Move event'));
-            expect(await screen.findByText('This table is already reserved during that time.')).toBeInTheDocument();
+            expect(await screen.findByText('Table already reserved')).toBeInTheDocument();
         } finally {
             clock.mockRestore();
         }
@@ -726,7 +727,7 @@ describe('RestaurantSchedulePage', () => {
             fireEvent.click(screen.getByText('Open booking'));
             expect(screen.getByText('Reserved')).toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', {name: 'Check'}));
-            expect(await screen.findByText('Check-in failed')).toBeInTheDocument();
+            expect(await screen.findByText('The guests weren’t checked in')).toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', {name: 'Check'}));
             await waitFor(() => expect(mocks.update).toHaveBeenLastCalledWith({reservationId: 'booking', data: {status: 'checked_in'}}));
             expect(await screen.findByText('Reservation checked in.')).toBeInTheDocument();
@@ -903,7 +904,7 @@ describe('RestaurantSchedulePage', () => {
         const today = new Date().toISOString().slice(0, 10);
         mocks.schedule.mockReturnValue({data: [{id: 'b', bookingType: 'service', serviceDate: today,
             startsAt: `${today}T00:00:00Z`, tableId: 't', status: 'confirmed', guestsCount: 2}]});
-        mocks.update.mockRejectedValue(new Error('Table already reserved'));
+        mocks.update.mockRejectedValue(new FirestoreServiceError('reservation/table-conflict', 'x'));
         const {rerender} = render(<ScheduleTestApp />);
         fireEvent.click(screen.getByText('Move'));
         expect(await screen.findByText('Table already reserved')).toBeInTheDocument();

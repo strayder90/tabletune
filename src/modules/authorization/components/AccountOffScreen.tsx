@@ -1,9 +1,9 @@
 import {Box} from '@mui/material';
 import BlockOutlined from '@mui/icons-material/BlockOutlined';
 
-import AppBanner from '@modules/app/components/AppBanner';
 import ErrorState from '@modules/app/components/ErrorState';
 import {useDashboardActions} from '@modules/dashboard/hooks/useDashboardActions';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 interface AccountOffScreenProps {
     /**
@@ -42,7 +42,7 @@ function AccountOffScreen({reason = 'turnedOff'}: AccountOffScreenProps) {
 
     return (
         <Box sx={{display: 'flex', flexDirection: 'column', minHeight: ['100vh', '100dvh']}}>
-            {logoutError && <AppBanner severity='error'>{logoutError}</AppBanner>}
+            {logoutError && <ErrorBanner error={logoutError} />}
             <ErrorState
                 icon={<BlockOutlined sx={{fontSize: {xs: 36, md: 44}}} />}
                 {...TEXTS[reason]}

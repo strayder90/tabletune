@@ -10,6 +10,7 @@ import {DrawerContextProvider, useDrawer} from '@modules/dashboard/hooks/useDraw
 import {HideBottomBarContext} from '@modules/dashboard/hooks/useHiddenBottomBar';
 import {useMobileNavHandler} from '@modules/dashboard/hooks/useMobileNavHandler';
 import {getMobileSection} from '@modules/dashboard/utils/mobileSection';
+import ConnectionNotice from '@modules/dashboard/components/ConnectionNotice';
 
 interface DashboardLayoutProps {
     /** For pages that draw a bottom bar of their own. */
@@ -43,6 +44,7 @@ function DashboardLayoutInner({hasOwnBottomBar = false}: DashboardLayoutProps): 
             {!hasOwnBottomBar && !isBottomBarHidden && (
                 <MobileBottomNav value={getMobileSection(pathname)} isMenuActive={isDrawerOpen} onChange={handleMobileNavChange} />
             )}
+            <ConnectionNotice />
             {mountDrawer && <NavigationDrawer open={isDrawerOpen} onClose={closeDrawer} />}
         </Box>
     );

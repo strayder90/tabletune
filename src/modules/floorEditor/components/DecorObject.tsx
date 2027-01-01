@@ -50,7 +50,7 @@ export const DecorObject = memo(function DecorObject({element, selected, editor,
                     strokeWidth={selected ? 2 : 1} opacity={selected ? 1 : 0.65} hitStrokeWidth={12}/>
                 <Text x={label.x} y={label.y} width={label.width} height={label.height} align={label.align}
                     verticalAlign={label.verticalAlign} text={element.name || area.name}
-                    fontSize={label.fontSize} fontStyle='bold' fill={area.text} ellipsis wrap='none'/>
+                    fontSize={label.fontSize} fontStyle='bold' fill={element.style?.fill ?? area.text} ellipsis wrap='none'/>
             </> : isShapeType(type) ? <>
                 <Rect width={width} height={height} fill='rgba(0,0,0,0)'/>
                 <ShapeArtwork element={{...element, type}} width={width} height={height}/>

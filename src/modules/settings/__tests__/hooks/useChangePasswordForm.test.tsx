@@ -172,7 +172,7 @@ describe('useChangePasswordForm', () => {
 
         // THEN the form-level alert carries it and no field claims it
         expect(result.current.authFieldError).toEqual({field: null, message: 'Too many attempts'});
-        expect(result.current.submitError).toBe('Too many attempts');
+        expect(result.current.submitError).toMatchObject({code: 'TT-AUTH-003'});
         expect(result.current.isSaved).toBe(false);
     });
 

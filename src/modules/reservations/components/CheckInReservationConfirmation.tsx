@@ -1,5 +1,7 @@
 import {Typography} from '@mui/material';
 
+import type {ShownError} from '@utils/errors/types';
+
 import ReservationConfirmationDialog from './ReservationConfirmationDialog';
 
 interface CheckInReservationConfirmationProps {
@@ -7,7 +9,7 @@ interface CheckInReservationConfirmationProps {
     tableLabel: string;
     open: boolean;
     pending?: boolean;
-    error?: string;
+    error?: ShownError | null;
     onCancel: () => void;
     onConfirm: () => void;
 }
@@ -19,7 +21,7 @@ function CheckInReservationConfirmation({guestName, tableLabel, open, pending = 
                 <Typography variant='body2' sx={{color: 'text.secondary', mb: 1}}>
                     Check in <strong>{guestName}</strong> at the table <strong>{tableLabel}</strong>?
                 </Typography>
-                <Typography variant='caption' sx={{color: 'text.disabled'}}>This will mark the reservation as checked in.</Typography>
+                <Typography variant='caption' sx={{color: 'text.secondary'}}>This will mark the reservation as checked in.</Typography>
         </ReservationConfirmationDialog>
     );
 }

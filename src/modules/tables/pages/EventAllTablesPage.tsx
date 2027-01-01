@@ -50,6 +50,7 @@ import {eventBookingDefaults, isGuestPresent} from '@/utils/operations';
 import {instantToVenueParts, resolveVenueTimeZone} from '@/utils/venue-time';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import TableCard from '@modules/tables/components/TableCard';
+import {toAppError, toShownError} from '@utils/errors/appError';
 
 
 const PAGE_SIZE = 10;
@@ -141,7 +142,7 @@ function EventAllTablesPage(): React.JSX.Element {
     const {toggleDrawer} = useDrawer();
     const {eventId} = useParams<{eventId: string}>();
     // ── Data fetching ──
-    const {data: event, isLoading: eventLoading, isError: eventError} = useEvent(eventId);
+    const {data: event, isLoading: eventLoading, isError: eventError, error: eventFailure} = useEvent(eventId);
     const floorMapSnapshotId = event?.floorMapSnapshotId;
 
     const {data: eventFloorMap, isLoading: floorMapLoading} = useEventFloorMap(floorMapSnapshotId);
@@ -541,8 +542,7 @@ function EventAllTablesPage(): React.JSX.Element {
     if (eventError && !eventLoading) {
         return (
             <PageLoadError
-                title='Event not found'
-                description="This event may have been deleted or you don't have access."
+                error={toAppError(eventFailure, 'load-event')}
                 actionLabel='Back to Events'
                 onAction={handleBack}
             />
@@ -552,8 +552,10 @@ function EventAllTablesPage(): React.JSX.Element {
     // A floor without all bookings would show taken tables as free.
     if (bookings.isError) {
         return (
-            <PageLoadError title='Unable to load the bookings' description='Without them nobody can say which tables are free. Please try again.'
-                onAction={bookings.refetch} />
+            <PageLoadError
+                error={toAppError(bookings.error, 'load-availability')}
+                onAction={bookings.refetch}
+            />
         );
     }
 
@@ -817,7 +819,7 @@ function EventAllTablesPage(): React.JSX.Element {
                             reservation={detailDisplayData}
                             onClose={handleDetailModalClose}
                             isCheckInPending={checkInMutation.isPending}
-                            errorMessage={checkInMutation.error?.message}
+                            error={toShownError(checkInMutation.error, 'check-in')}
                             onErrorClose={checkInMutation.reset}
                             hideFloorPlanAction
                             bookedFor={detailReservation?.bookingType === 'service' ? 'Day to day' : undefined}

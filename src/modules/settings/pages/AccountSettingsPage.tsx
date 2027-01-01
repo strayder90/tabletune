@@ -11,10 +11,11 @@ import {useOrganization} from '@/hooks/organizations.hooks';
 import {useRole} from '@/hooks/roles.hooks';
 import {useVenuesByIds} from '@/hooks/venues.hooks';
 import {useUser} from '@/hooks/users.hooks';
+import {toLoadError} from '@utils/errors/appError';
 
 function AccountSettingsPage(): React.JSX.Element {
     const authUser = useAppSelector(selectUser);
-    const {data: profile, isLoading, isError, refetch} = useUser(authUser?.uid);
+    const {data: profile, isLoading, isError, error, refetch} = useUser(authUser?.uid);
     const {data: organization} = useOrganization(profile?.organizationId);
     const {data: venues} = useVenuesByIds(profile?.venueIds);
     const {data: role} = useRole(profile?.roleId);
@@ -25,6 +26,7 @@ function AccountSettingsPage(): React.JSX.Element {
             helper='Manage your personal profile details.'
             isLoading={isLoading}
             hasError={isError || !profile}
+            error={toLoadError(error, 'load-account')}
             onRetry={() => { void refetch(); }}
         >
             {profile && (

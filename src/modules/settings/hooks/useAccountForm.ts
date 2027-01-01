@@ -5,9 +5,10 @@ import {useUpdateUser} from '@/hooks/users.hooks';
 import {zodResolver} from '@/utils/zodResolver';
 import {accountFormSchema} from '@modules/settings/forms/accountSchema';
 import type {AccountFormValues} from '@modules/settings/forms/accountSchema';
-import {toProfileWriteErrorMessage} from '@modules/settings/utils/submitErrorMessage';
 import type {AccountFormState} from '@modules/settings/types';
 import type {AppUser} from '@/types/firestore';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 
 const PHONE_PATTERN = /^\+?[\d\s()-]+$/;
 const MIN_PHONE_DIGITS = 7;
@@ -50,7 +51,7 @@ function normalizedPhone(value: string | undefined): string | null {
  */
 export function useAccountForm(user: AppUser): AccountFormState {
     const {mutateAsync, isPending} = useUpdateUser();
-    const [submitError, setSubmitError] = useState<string | null>(null);
+    const [submitError, setSubmitError] = useState<ShownError | null>(null);
     const [isSaved, setIsSaved] = useState(false);
     const inFlightRef = useRef(false);
 
@@ -90,7 +91,7 @@ export function useAccountForm(user: AppUser): AccountFormState {
 
             setIsSaved(true);
         } catch (cause: unknown) {
-            setSubmitError(toProfileWriteErrorMessage(cause));
+            setSubmitError(toShownError(cause, 'save-profile'));
         } finally {
             inFlightRef.current = false;
         }

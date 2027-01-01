@@ -90,7 +90,9 @@ test('somebody whose access to the events was taken away sees no floor either', 
     await signIn(page, restaurant);
     await failFor(page, 'events', 'forbidden');
     await page.goto('/dashboard');
-    await expect(page.getByRole('dialog', {name: 'Access denied'})).toBeVisible(NOTICED);
+    await expect(page.getByRole('alert').filter({hasText: 'The floor is not up to date'})).toContainText('Your current permissions don’t allow this', NOTICED);
+    // The page says it, so no window covers what still works.
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
     await expect(preview(page)).toHaveCount(0);
 });
 
@@ -120,13 +122,13 @@ test('the floor of an event and the list of its tables show nothing as free whil
         const answerAgain = await failFor(page, 'reservations');
 
         await page.goto(path);
-        await expect(page.getByText(/Unable to load the bookings/)).toBeVisible(NOTICED);
+        await expect(page.getByText(/Unable to say which tables are free/)).toBeVisible(NOTICED);
         await expect(floorPlan(page)).toHaveCount(0);
         await expect(page.getByTestId('table-count-available')).toHaveCount(0);
 
         await answerAgain();
         await page.getByRole('button', {name: 'Retry'}).click();
-        await expect(page.getByText(/Unable to load the bookings/)).toHaveCount(0, NOTICED);
+        await expect(page.getByText(/Unable to say which tables are free/)).toHaveCount(0, NOTICED);
 
         if (path.endsWith('/manage')) {
             await expect(page.getByTestId('table-count-reserved')).toContainText('1');
@@ -154,7 +156,7 @@ test('the floor of an event shows the day-to-day guests of its own venue, whiche
     const answerAgain = await failFor(secondDevice, 'venues');
 
     await secondDevice.goto(floor);
-    await expect(secondDevice.getByText(/Unable to load the bookings/)).toBeVisible(NOTICED);
+    await expect(secondDevice.getByText(/Unable to say which tables are free/)).toBeVisible(NOTICED);
     await expect(floorPlan(secondDevice)).toHaveCount(0);
     await answerAgain();
     await secondDevice.getByRole('button', {name: 'Retry'}).click();
@@ -172,7 +174,7 @@ test('a link to an event of somebody else, or to nothing at all, still opens the
         await page.goto(`/operations/reservations?eventId=${encodeURIComponent(id)}`);
         await expect(page.getByRole('row', {name: /Ada Guest/})).toBeVisible();
         await expect(page).not.toHaveURL(/eventId/);
-        await expect(page.getByText('Access denied')).toHaveCount(0);
+        await expect(page.getByText('You don’t have access')).toHaveCount(0);
         await expect(page.getByText('Secret night')).toHaveCount(0);
     }
 });

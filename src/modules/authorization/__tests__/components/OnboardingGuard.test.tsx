@@ -145,7 +145,7 @@ describe('OnboardingGuard', () => {
         renderWithGuard();
 
         expect(screen.queryByText(/Venues Content/)).not.toBeInTheDocument();
-        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(screen.getByText(/Something went wrong|Unable to load/)).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     });
@@ -162,7 +162,7 @@ describe('OnboardingGuard', () => {
         renderWithGuard();
 
         expect(screen.getByText(/Venues Content/)).toBeInTheDocument();
-        expect(screen.queryByText('Something Went Wrong')).not.toBeInTheDocument();
+        expect(screen.queryByText(/Something went wrong|Unable to load/)).not.toBeInTheDocument();
     });
 
     test('ErrorState retry button calls refetch', () => {
@@ -186,14 +186,14 @@ describe('OnboardingGuard', () => {
             gateDefaults({hasVenues: null, isLoading: true, isError: true, error: new Error('fail'), refetch: refetchMock})
         );
         const {rerender} = renderWithGuard();
-        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(screen.getByText(/Something went wrong|Unable to load/)).toBeInTheDocument();
 
         mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: false, isError: false}));
         act(() => {
             rerender(guardJSX());
         });
 
-        expect(screen.queryByText('Something Went Wrong')).not.toBeInTheDocument();
+        expect(screen.queryByText(/Something went wrong|Unable to load/)).not.toBeInTheDocument();
         expect(screen.getByText('Onboarding Content')).toBeInTheDocument();
     });
 
@@ -205,14 +205,14 @@ describe('OnboardingGuard', () => {
             gateDefaults({hasVenues: null, isLoading: true, isError: true, error: new Error('fail')})
         );
         const {rerender} = renderWithGuard();
-        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(screen.getByText(/Something went wrong|Unable to load/)).toBeInTheDocument();
 
         mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true, isError: false}));
         act(() => {
             rerender(guardJSX());
         });
 
-        expect(screen.queryByText('Something Went Wrong')).not.toBeInTheDocument();
+        expect(screen.queryByText(/Something went wrong|Unable to load/)).not.toBeInTheDocument();
         expect(screen.getByText(/Venues Content/)).toBeInTheDocument();
     });
 
@@ -328,7 +328,7 @@ describe('OnboardingGuard', () => {
 
             renderWithGuard();
 
-            expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+            expect(screen.getByText(/Something went wrong|Unable to load/)).toBeInTheDocument();
             expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
             expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
             // Fail-closed: neither audience is admitted on an unreadable profile.
@@ -364,7 +364,7 @@ describe('OnboardingGuard', () => {
 
             // The `isStaff` branch reads the profile, so it cannot be evaluated on
             // an unresolved role — fail closed and offer the retry.
-            expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+            expect(screen.getByText(/Something went wrong|Unable to load/)).toBeInTheDocument();
             expect(screen.queryByText(/Venues Content/)).not.toBeInTheDocument();
         });
 
@@ -390,14 +390,14 @@ describe('OnboardingGuard', () => {
             mockUseUser.mockReturnValue({data: undefined, isSuccess: false, isError: true, refetch: vi.fn()});
             mockUseOnboardingGate.mockReturnValue(gateDefaults({hasVenues: true}));
             const {rerender} = renderWithGuard();
-            expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+            expect(screen.getByText(/Something went wrong|Unable to load/)).toBeInTheDocument();
 
             mockUseUser.mockReturnValue({data: {role: 'hostess', venueIds: ['v1']}, isSuccess: true, isError: false});
             act(() => {
                 rerender(guardJSX());
             });
 
-            expect(screen.queryByText('Something Went Wrong')).not.toBeInTheDocument();
+            expect(screen.queryByText(/Something went wrong|Unable to load/)).not.toBeInTheDocument();
             expect(screen.getByText(/Venues Content/)).toBeInTheDocument();
         });
     });

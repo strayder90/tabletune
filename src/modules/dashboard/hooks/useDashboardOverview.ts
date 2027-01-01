@@ -119,6 +119,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
         || tablesQuery.isError
         || dayToDay.isError
         || reservationsQuery.isError;
+    const failure = (mode.error && mode.failure) || joinQueries([directFloorMapQuery, tablesQuery, dayToDay, reservationsQuery]).error;
     // Without all bookings that take a table away, nobody can say which tables are free.
     const unknown = useMemo(() => ({bookings: mode.error || reservationsQuery.isError, tables: isError}), [mode.error, reservationsQuery.isError, isError]);
     const retry = useStableCallback(() => {
@@ -169,6 +170,7 @@ export function useDashboardOverview(): UseDashboardOverviewResult {
         guests: guestsQuery.data ?? [],
         isLoading,
         isError,
+        failure,
         unknown,
         retry,
     };

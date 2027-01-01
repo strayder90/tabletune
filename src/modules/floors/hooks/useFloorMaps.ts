@@ -14,7 +14,11 @@ import {
     useSetActiveFloorMap,
     useDeleteFloorMap,
 } from '@/hooks/floorMaps.hooks';
-import {floorMapKeys} from '@/hooks/queryKeys';
+import {floorMapKeys, tableKeys} from '@/hooks/queryKeys';
+import {usePermissionGate} from '@/hooks/permissions.hooks';
+import {PermissionAction} from '@/utils/permission';
+import {importFloorPlan} from '@/services/floorPlanPersistence';
+import type {FloorPlanFile} from '@modules/floorEditor/utils/floorPlanFile';
 import {copyName} from '@modules/floors/utils/floorMapUtils';
 import {getFloorMapUsage} from '@/services/floorMaps';
 import type {FloorMap, FloorMapUsageEvent} from '@/types/firestore';
@@ -23,13 +27,16 @@ import type {
     FloorMapsQueryResult,
     UseFloorMapsReturn,
 } from '@modules/floors/types';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 
 export function useFloorMaps(): UseFloorMapsReturn {
     const navigate = useNavigate();
     const queryClient = useQueryClient();
     const user = useAppSelector(selectUser);
+    const {can, isReady} = usePermissionGate();
 
-    const {id: venueId, organizationId, defaultFloorCount, venuesError, venuesResolved, refetchVenues} = useActiveVenue();
+    const {id: venueId, organizationId, defaultFloorCount, venuesError, venuesFailure, venuesResolved, refetchVenues} = useActiveVenue();
 
     // ORG SCOPE (ISSUE-1 fix — never substitute the signed-in user's uid).
     //
@@ -106,11 +113,11 @@ export function useFloorMaps(): UseFloorMapsReturn {
     const pendingDeleteTargetRef = useRef<string | null>(null);
 
     // ── Error state ──
-    const [createError, setCreateError] = useState<string | null>(null);
-    const [renameError, setRenameError] = useState<string | null>(null);
-    const [deleteError, setDeleteError] = useState<string | null>(null);
-    const [setActiveError, setSetActiveError] = useState<string | null>(null);
-    const [updateError, setUpdateError] = useState<string | null>(null);
+    const [createError, setCreateError] = useState<ShownError | null>(null);
+    const [renameError, setRenameError] = useState<ShownError | null>(null);
+    const [deleteError, setDeleteError] = useState<ShownError | null>(null);
+    const [setActiveError, setSetActiveError] = useState<ShownError | null>(null);
+    const [updateError, setUpdateError] = useState<ShownError | null>(null);
 
     // ── Success feedback ──
     const [successMessage, setSuccessMessage] = useState<string | null>(null);
@@ -207,7 +214,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                         onSuccess?.();
                     },
                     onError: (error) => {
-                        setCreateError(error.message);
+                        setCreateError(toShownError(error, 'create-floor'));
                     },
                 }
             );
@@ -227,7 +234,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                         setSuccessMessage('Floor map renamed successfully');
                     },
                     onError: (error) => {
-                        setRenameError(error.message);
+                        setRenameError(toShownError(error, 'save-floor'));
                     },
                 }
             );
@@ -258,7 +265,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                         onSuccess?.();
                     },
                     onError: (error) => {
-                        setUpdateError(error.message);
+                        setUpdateError(toShownError(error, 'save-floor'));
                     },
                 }
             );
@@ -295,7 +302,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                         }
                         // Somebody else may have changed a floor in the meantime.
                         void queryClient.invalidateQueries({queryKey});
-                        setSetActiveError(error.message);
+                        setSetActiveError(toShownError(error, 'activate-floor'));
                     },
                 }
             );
@@ -315,7 +322,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                     setSuccessMessage(`Created ${name}. The copy is inactive.`);
                 },
                 onError: (error) => {
-                    setSetActiveError(error.message);
+                    setSetActiveError(toShownError(error, 'create-floor'));
                 },
             });
         },
@@ -350,7 +357,7 @@ export function useFloorMaps(): UseFloorMapsReturn {
                                 });
                         }
 
-                        setDeleteError(error.message);
+                        setDeleteError(toShownError(error, 'delete-floor'));
                     },
                 }
             );
@@ -379,9 +386,19 @@ export function useFloorMaps(): UseFloorMapsReturn {
     }, [venuesError, refetchVenues, floorMapsQueryRaw]);
 
     return {
+        floorImport: venueId && organizationId && user?.uid && isReady && can('floors', PermissionAction.CREATE) && can('tables', PermissionAction.CREATE) ? {
+            venueId,
+            async create(plan: FloorPlanFile, name: string) {
+                await importFloorPlan({...plan.floor, name, venueId, organizationId, activeMap: false, createdBy: user.uid}, plan.tables);
+                void queryClient.invalidateQueries({queryKey: floorMapKeys.all});
+                void queryClient.invalidateQueries({queryKey: tableKeys.all});
+                setSuccessMessage('Floor map imported as an inactive copy.');
+            },
+        } : undefined,
         floorMapsQuery,
         defaultFloorCount,
         venuesError,
+        venuesFailure,
         isCreateOpen,
         renameTarget,
         deleteTarget,

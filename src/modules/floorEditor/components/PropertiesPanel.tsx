@@ -5,7 +5,6 @@ import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import LockOpenOutlined from '@mui/icons-material/LockOpenOutlined';
 import LockOutlined from '@mui/icons-material/LockOutlined';
 
-import AppBanner from '@modules/app/components/AppBanner';
 import {useTable, useUpdateTable, useDeleteTable} from '@/hooks/tables.hooks';
 import {useUpdateFloorMap} from '@/hooks/floorMaps.hooks';
 import type {TableShape, UpdateTableInput, UpdateFloorMapInput} from '@/types/firestore';
@@ -13,6 +12,9 @@ import {getCircleDimensions, LIBRARY_TABLE_TEMPLATES} from '@modules/floorEditor
 import {snapToGrid} from '@modules/floorEditor/utils/snapUtils';
 import type {PropertiesPanelProps} from '@modules/floorEditor/types';
 import {useDraftTables} from '@modules/floorEditor/hooks/useFloorDraft';
+import {toLoadError, toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 import {TableThumbnail} from './TableThumbnail';
 import {
@@ -83,7 +85,7 @@ function PropertiesPanel({
     const [localBgColor, setLocalBgColor] = useState(backgroundColor);
 
     // Floor settings error state (F2)
-    const [floorSettingsError, setFloorSettingsError] = useState<string | null>(null);
+    const [floorSettingsError, setFloorSettingsError] = useState<ShownError | null>(null);
 
     // Sync floor settings when props change
     useEffect(() => {
@@ -111,7 +113,7 @@ function PropertiesPanel({
                 {mapId: floorMapId, data: {canvasWidth: value}},
                 {
                     onError: (err: Error) => {
-                        setFloorSettingsError(err?.message || 'Failed to update floor width');
+                        setFloorSettingsError(toShownError(err, 'save-floor'));
                     },
                 }
             );
@@ -130,7 +132,7 @@ function PropertiesPanel({
                 {mapId: floorMapId, data: {canvasHeight: value}},
                 {
                     onError: (err: Error) => {
-                        setFloorSettingsError(err?.message || 'Failed to update floor height');
+                        setFloorSettingsError(toShownError(err, 'save-floor'));
                     },
                 }
             );
@@ -153,7 +155,7 @@ function PropertiesPanel({
                 {mapId: floorMapId, data: {backgroundColor: trimmed}},
                 {
                     onError: (err: Error) => {
-                        setFloorSettingsError(err?.message || 'Failed to update floor background');
+                        setFloorSettingsError(toShownError(err, 'save-floor'));
                     },
                 }
             );
@@ -170,7 +172,7 @@ function PropertiesPanel({
                     {mapId: floorMapId, data: {backgroundColor: hex}},
                     {
                         onError: (err: Error) => {
-                            setFloorSettingsError(err?.message || 'Failed to update floor background');
+                            setFloorSettingsError(toShownError(err, 'save-floor'));
                         },
                     }
                 );
@@ -193,7 +195,7 @@ function PropertiesPanel({
         else mutateTable(input);
     }}), [onUpdateTable, mutateTable]);
     const deleteTable = useDeleteTable();
-    const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [deleteError, setDeleteError] = useState<ShownError | null>(null);
 
     // Element local state
     const [localLabel, setLocalLabel] = useState('');
@@ -322,7 +324,7 @@ function PropertiesPanel({
                     onClose();
                 },
                 onError: (err) => {
-                    setDeleteError(err?.message || 'Failed to delete table');
+                    setDeleteError(toShownError(err, 'delete-table'));
                 },
             }
         );
@@ -369,7 +371,8 @@ function PropertiesPanel({
                         {/* ── Error state ── */}
                         {(isTableError || (!isTableLoading && !table)) && (
                             <Box sx={{px: 2}}>
-                                <AppBanner severity='error'>Failed to load table data</AppBanner>
+                                <ErrorBanner error={toLoadError(draftTables ? null : tableQuery.error, 'load-tables') ?? 'This table no longer exists.'}
+                                    action={isTableError ? {label: 'Retry', onClick: () => void tableQuery.refetch()} : undefined} />
                             </Box>
                         )}
 
@@ -555,9 +558,7 @@ function PropertiesPanel({
                                     {canDeleteTable && (
                                         <Box sx={deleteButtonSx}>
                                             {deleteError && (
-                                                <AppBanner severity='error' onClose={() => setDeleteError(null)} sx={{mb: 1}} role='alert'>
-                                                    {deleteError}
-                                                </AppBanner>
+                                                <Box sx={{mb: 1}}><ErrorBanner error={deleteError} onClose={() => setDeleteError(null)} /></Box>
                                             )}
                                             <Button
                                                 color='error'
@@ -642,9 +643,7 @@ function PropertiesPanel({
 
                         {/* Floor settings error alert (F2) */}
                         {floorSettingsError && (
-                            <AppBanner severity='error' onClose={() => setFloorSettingsError(null)} sx={{mt: 1}} role='alert'>
-                                {floorSettingsError}
-                            </AppBanner>
+                            <Box sx={{mt: 1}}><ErrorBanner error={floorSettingsError} onClose={() => setFloorSettingsError(null)} /></Box>
                         )}
                     </Box>
                 ) : (

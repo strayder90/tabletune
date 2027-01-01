@@ -76,17 +76,18 @@ describe('FloorMapsTable', () => {
         const onRefetch = vi.fn();
         renderComponent({isError: true, error: new Error('Failed to fetch'), onRefetch});
 
-        expect(screen.getByText('Failed to fetch')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the floor maps')).toBeInTheDocument();
+        expect(screen.queryByText(/Failed to fetch/)).not.toBeInTheDocument();
 
         const retryButton = screen.getByText('Retry');
         fireEvent.click(retryButton);
         expect(onRefetch).toHaveBeenCalled();
     });
 
-    test('renders error state with default message when no error message', () => {
+    test('says what is missing also when the error says nothing', () => {
         renderComponent({isError: true, error: null});
 
-        expect(screen.getByText('Failed to load floor maps')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the floor maps')).toBeInTheDocument();
     });
 
     // ── Empty state ──

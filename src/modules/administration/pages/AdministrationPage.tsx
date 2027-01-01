@@ -31,7 +31,6 @@ import PageShell from '@modules/app/components/PageShell';
 import PillTabs from '@modules/app/components/PillTabs';
 import {useCloseRouteDialog} from '@modules/app/components/RouteHistoryProvider';
 import type {Notice} from '@modules/app/types';
-import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import BottomBar from '@modules/dashboard/components/BottomBar';
 import {useDrawer} from '@modules/dashboard/hooks/useDrawer';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
@@ -48,6 +47,7 @@ import type {CustomerChange} from '@/hooks/administration.hooks';
 import {useNewSupportCounts} from '@/hooks/support.hooks';
 import {useLastShown} from '@/hooks/useLastShown';
 import type {Payment, RegistrationRequest} from '@/types/firestore';
+import {toLoadError, toShownError} from '@utils/errors/appError';
 
 /** Where the admin of TableTune lets organizations in and decides how long they can use the app. */
 function AdministrationPage({tab}: {tab: AdministrationTab}) {
@@ -184,7 +184,10 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                 )}
             />
             {queries.some(({data, isError}) => !data && isError) ? (
-                <ErrorState onRetry={() => { for (const {refetch} of queries) void refetch(); }} />
+                <ErrorState
+                    error={toLoadError(queries.find(({data, error}) => !data && error)?.error, 'load-administration')}
+                    onRetry={() => { for (const {refetch} of queries) void refetch(); }}
+                />
             ) : queries.some(({data}) => !data) ? <LoadingSpinner /> : (
                 <PageScrollArea withNavReserve={isPhone} containerSx={{pt: 1, pb: 3}}>
                     {tab !== 'support' && (
@@ -259,7 +262,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                     request={lastApproving}
                     takenSlugs={takenSlugs}
                     busy={approve.isPending}
-                    error={approve.error && getErrorMessage(approve.error)}
+                    error={toShownError(approve.error, 'approve-request')}
                     onClose={closeRouteDialog}
                     onApprove={handleApprove}
                 />
@@ -270,7 +273,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                     title={`Decline ${lastDeclining.organization}?`}
                     confirmLabel='Decline'
                     busy={decline.isPending}
-                    error={decline.error && getErrorMessage(decline.error)}
+                    error={toShownError(decline.error, 'decline-request')}
                     onClose={() => setDeclining(undefined)}
                     onConfirm={handleDecline}
                 >
@@ -289,7 +292,7 @@ function AdministrationPage({tab}: {tab: AdministrationTab}) {
                     action={lastAsked.action}
                     payment={lastAsked.payment}
                     busy={change.isPending}
-                    error={change.error && getErrorMessage(change.error)}
+                    error={toShownError(change.error, lastAsked.action === 'delete' ? 'delete-customer' : 'change-customer')}
                     onClose={() => setAsked(undefined)}
                     onConfirm={handleChange}
                 />

@@ -1,66 +1,27 @@
 # Feature: Global Error Handling
 
-> Last verified: 2026-11-21 (full docs↔code audit)
+The window over the whole app when something is refused. Everything else about errors, such as codes, details, retries and the parts to
+use, is in [Error handling](../engineering/error-handling.md).
 
-## Scope
+## When it opens
 
-The app has one **global** error surface: an access-denied modal for TanStack Query cache updates that settle with a
-Firestore permission-denied error. It is intentionally narrow.
+`GlobalErrorModal` is mounted once in `src/App.tsx`. `usePermissionDeniedNotification` listens to the query cache. When a read is refused
+(`permission-denied`, with or without `firestore/` in front) and no page has shown it within 0.1 seconds, the window opens:
+"You don’t have access", with details for support and "Go to Dashboard" as the only way on.
 
-- It does **not** replace page-level `ErrorState` for generic load failures, empty data, retryable venue errors, or form
-  validation errors.
-- It does **not** subscribe directly to Firebase SDK errors; services wrap SDK failures in `FirestoreServiceError`, and
-  the hook inspects the query cache.
-- App-update prompts are a separate surface ([App Update](../pages/app-update.md)).
+| Situation | Result |
+|---|---|
+| Several reads are refused together | One window |
+| The page or the form shows the same refusal (`useShowsError`) | No window, also not later on another page |
+| The query has `meta: {showsRefusalItself: true}` | No window: a part of a page must not block the rest |
+| The account is turned off, deleted or not approved | No window: that page explains it, and has the Log Out button |
+| Another error, such as a lost connection | No window: the page shows it |
+| A refusal from before, still in the cache | Nothing until the read fails again |
+| Somebody else logs in | It is gone |
 
-## Runtime Flow
-
-```
-Firestore service throws FirestoreServiceError('permission-denied')
-  → TanStack Query query settles as error
-  → query-cache 'updated' event
-  → usePermissionDeniedNotification() sets the surfaced error
-  → GlobalErrorModal renders ErrorDialog "Access denied"
-  → "Go to Dashboard" dismisses + navigates to /dashboard (replace)
-```
-
-`GlobalErrorModal` is mounted once in `src/App.tsx`, beside `AppUpdateNotification` and after `TabletuneRouter`.
-
-## Trigger Rules
-
-| Situation                                                        | Result                                                          |
-|------------------------------------------------------------------|-----------------------------------------------------------------|
-| Query update settles with `permission-denied` or `firestore/permission-denied` | Modal opens once for that query hash                 |
-| Same query retries while the error is still surfaced              | Deduped; the modal does not flicker or re-trigger                |
-| Cached failure from a previous session                            | Does **not** surface until the query fails again                |
-| The visitor's own account is turned off                           | No modal: `AccountOffScreen` explains it, and the modal would cover its Log Out button |
-| Non-permission error (`not-found`, `unavailable`, etc.)            | No global modal; page-level error handling applies              |
-| Dismiss / "Go to Dashboard"                                       | Clears the error and query hash, so a later denial can surface  |
-
-The dialog uses `getErrorMessage(error)`, which maps permission denial to "You do not have permission to perform this
-action." There is no Cancel action and backdrop clicks do not dismiss it; the only escape is "Go to Dashboard".
-
-## Files
-
-| File                                                             | Purpose                                                      |
-|------------------------------------------------------------------|--------------------------------------------------------------|
-| `src/App.tsx`                                                    | Mounts `GlobalErrorModal` once at the root                   |
-| `src/modules/app/components/GlobalErrorModal.tsx`                | Root-level access-denied dialog                              |
-| `src/modules/app/hooks/usePermissionDeniedNotification.ts`       | Query-cache observer + dedupe state                          |
-| `src/modules/app/components/ErrorDialog.tsx`                     | Shared dialog chrome                                         |
-| `src/modules/app/utils/errorMessages.ts`                         | User-friendly error-code mapping                             |
-| `src/services/errors.ts`                                         | `FirestoreServiceError` + `isPermissionDeniedError` guard    |
+Escape and a click beside it do not close it: the page behind has nothing to show.
 
 ## Tests
 
-| Suite                                                                       | Covers                                                      |
-|-----------------------------------------------------------------------------|-------------------------------------------------------------|
-| `src/modules/app/__tests__/components/GlobalErrorModal.test.tsx`            | Render gating, message, navigation, backdrop, re-triggering |
-| `src/modules/app/__tests__/hooks/usePermissionDeniedNotification.test.tsx`  | Cache subscription, raw/prefixed codes, dedupe, dismiss     |
-| `src/modules/app/utils/__tests__/errorMessages.test.ts`                     | Error-code → copy mapping                                   |
-
-## Known Limitations
-
-- The observer reacts to cache **updates**, so a failure already cached before the app mounted stays silent.
-- The global modal is specific to permission denial; it is not a toast system. Crashed pages are caught by `AppErrorBoundary` in `TabletuneRouter`.
-- Page-level `ErrorState` still owns retry affordances for ordinary load failures.
+`GlobalErrorModal.test.tsx`, `usePermissionDeniedNotification.test.tsx`, `e2e/errors.spec.ts` (five refusals, one window) and
+`e2e/availability.spec.ts`.

@@ -102,7 +102,7 @@ describe('without a usable floor', () => {
         for (const query of [mocks.venue, mocks.floor, mocks.bookings]) query.refetch = refetch;
         mocks.tables = {isError: true, refetch};
         open();
-        expect(screen.getByRole('alert')).toHaveTextContent('Unable to load the restaurant floor.');
+        expect(screen.getByRole('alert')).toHaveTextContent('Unable to load the floor');
         press('Retry');
         expect(refetch).toHaveBeenCalledTimes(4);
     });
@@ -240,7 +240,7 @@ describe('working with a booking', () => {
         open();
         press('Select table');
         press('Check');
-        expect(await screen.findByText('Offline')).toBeInTheDocument();
+        expect(await screen.findByText('The guests weren’t checked in')).toBeInTheDocument();
         press('Check');
         expect(await screen.findByText('Reservation checked in.')).toBeInTheDocument();
     });
@@ -251,7 +251,7 @@ describe('working with a booking', () => {
         open();
         press('Select table');
         press('Free');
-        expect(await screen.findByText('Offline')).toBeInTheDocument();
+        expect(await screen.findByText('The table wasn’t freed')).toBeInTheDocument();
         press('Free');
         expect(await screen.findByText('Reservation moved to Waiting.')).toBeInTheDocument();
         expect(mocks.free).toHaveBeenLastCalledWith('booking');

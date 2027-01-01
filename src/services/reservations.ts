@@ -12,7 +12,7 @@ import {onlyWithoutIndex, readFormattedDocument, readFormattedDocuments, splitFo
 import {mapWatch, watchBoth, watchFormattedDocument, watchFormattedDocuments} from '@/services/liveReads';
 import type {Watch} from '@/services/liveReads';
 import {getDocs} from '@/services/timedReads';
-import {FirestoreServiceError, isMissingIndex, mapToFirestoreServiceError} from '@/services/errors';
+import {isMissingIndex, mapToFirestoreServiceError} from '@/services/errors';
 import {writeReservationAtomically} from '@/services/reservation-transactions';
 import type {AssignScheduledScope} from '@/services/reservation-transactions';
 import {ACTIVE_RESERVATION_STATUSES, withoutUnclaimedTable} from '@/services/reservation-availability';
@@ -235,12 +235,6 @@ export async function renameGuestOnBookings(guestId: string, organizationId: str
     }
 }
 
-/** Refusals whose own message already tells staff what is wrong. */
-function isExplainedRefusal(error: unknown): boolean {
-    return error instanceof FirestoreServiceError &&
-        ['reservation/table-conflict', 'reservation/not-available', 'reservation/capacity'].includes(error.code);
-}
-
 /**
  * Creates a new reservation document with an auto-generated ID.
  *
@@ -251,8 +245,6 @@ export async function createReservation(data: CreateReservationInput): Promise<s
     try {
         return await writeReservationAtomically({create: data});
     } catch (error: unknown) {
-        if (isExplainedRefusal(error)) throw error;
-
         throw mapToFirestoreServiceError(error, 'Failed to create reservation');
     }
 }
@@ -272,8 +264,6 @@ export async function updateReservation(
     try {
         await writeReservationAtomically({id: reservationId, changes: data, ...(assignScheduled ? {assignScheduled} : {})});
     } catch (error: unknown) {
-        if (isExplainedRefusal(error)) throw error;
-
         throw mapToFirestoreServiceError(
             error,
             `Failed to update reservation ${reservationId}`
@@ -319,8 +309,6 @@ export async function freeTable(reservationId: string): Promise<void> {
     try {
         await writeReservationAtomically({id: reservationId, free: true});
     } catch (error: unknown) {
-        if (isExplainedRefusal(error)) throw error;
-
         throw mapToFirestoreServiceError(error, 'Failed to free the table');
     }
 }
@@ -448,8 +436,6 @@ export async function createServiceReservation(data: CreateServiceReservationInp
     try {
         return await writeReservationAtomically({create: data});
     } catch (error) {
-        if (isExplainedRefusal(error)) throw error;
-
         throw mapToFirestoreServiceError(error, 'Failed to create service reservation');
     }
 }
@@ -461,8 +447,6 @@ export async function updateServiceReservation(
     try {
         await writeReservationAtomically({id, changes: data, ...(assignScheduled ? {assignScheduled} : {}), ...(assignExisting ? {assignExisting} : {})});
     } catch (error) {
-        if (isExplainedRefusal(error)) throw error;
-
         throw mapToFirestoreServiceError(error, 'Failed to update service reservation');
     }
 }

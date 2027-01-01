@@ -35,6 +35,10 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('the payments of a custome
         await recordPayment(retro, second);
         await recordPayment(retro, second);
         await expect(getPayments('retro')).resolves.toMatchObject({id: 'retro', organizationName: 'Retro Group', entries: [first, second]});
+        // Corrected after a lost answer, it is still the same payment.
+        await recordPayment(retro, {...second, amount: 99, note: 'Bank transfer', paidUntil: '2026-04-28T13:05:00.000Z'});
+        await expect(getPayments('retro')).resolves.toMatchObject({entries: [first, {id: 'second', amount: 99, note: 'Bank transfer'}]});
+        await recordPayment(retro, second);
         await expect(getPayments('never-paid')).resolves.toMatchObject({id: 'never-paid', entries: []});
 
         await removePayment('retro', 'first');

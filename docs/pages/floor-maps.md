@@ -173,10 +173,10 @@ Rendered via the shared `PageHeader` component (`@modules/app/components/PageHea
 - **Loading:** Centered `CircularProgress` (size 40) in remaining space, gated on `floorMapsQuery.isLoading` — which
   includes the org-resolution window (`isOrgPending`), so a page opened on a hard refresh shows the loader rather than
   an empty list while `useActiveVenue()` settles
-- **Error (failed floor map read):** `ErrorState` — "Unable to Load Floor Maps" + description + collapsible error
+- **Error (failed floor map read):** `ErrorState` — "Unable to load the floor maps" + description + collapsible error
   details + Retry + "Go Back" secondary button (`navigate(-1)`); Retry calls `handleRetry` → `refetch()`
 - **Error (failed venue read, `venuesError`):** the same shared `ErrorState` (`@modules/app/components/ErrorState`) the
-  floor map read failure already uses, with the title "Unable to Load Venues". It deliberately does **not** fall through
+  floor map read failure already uses, with the title "Unable to load the venues". It deliberately does **not** fall through
   to the empty state, because that state's header offers an **Add Floor** CTA and the read that failed is the one that
   decides whether this tenant can be written to at all — the same distinction `CreateStaffDialog` draws for its venue
   list ("Couldn't load venues — try again." instead of "No venues yet — create a venue first."). Retry calls
@@ -218,8 +218,12 @@ mobile — the hint banner directs users to desktop.
 
 **CreateFloorMapDialog** (`src/modules/floors/components/CreateFloorMapDialog.tsx`):
 
-- **Create mode:** Title "Add New Floor", fields: Name, Canvas Width (default `900`), Canvas Height (default `1300`),
+- **New Floor Map** at `/floor-maps/add` offers manual creation with Name, Canvas Width (default `900`), Canvas Height (default `1300`),
   Grid Step (default `24`), Background Color (default `#333333`)
+- **Import floor map** is available here with CREATE permission for both floors and tables. Choose a [TableTune JSON file](floor-canvas.md)
+  to check the file and preview the floor and table counts. You can rename the map before saving. **Create** saves an inactive copy
+  in the current venue, leaving the active map unchanged. **Reset** clears the import. If the file is invalid, the dialog explains
+  the problem and lets you choose another file.
 - **Edit mode:** Same fields pre-filled from the target map
 - **Background color picker:** the floor editor's `FloorBackgroundField` (`src/components/`): color picker, HEX copy and
   paste, and quick floor colors. Accepts `#RGB` / `#RRGGBB` and saves the six-digit form
@@ -249,7 +253,7 @@ mobile — the hint banner directs users to desktop.
 - **Success:** `Snackbar` bottom-center with `AppBanner severity='success'`, auto-hides after 4s — messages like
   "Floor map created successfully", "Floor map renamed successfully", "Floor map updated successfully", "Floor map
   status updated", "Floor map deleted successfully"
-- **Set-active failure:** `Snackbar` with `AppBanner severity='error'`, auto-hides after 6s
+- **Set-active failure:** an `ErrorBanner` above the list. It stays until somebody closes it
 
 ### Navigation
 
@@ -264,7 +268,7 @@ mobile — the hint banner directs users to desktop.
 1. **Venue scoping:** Floor maps are scoped by `venueId` (active venue) — not by `ownerId`. All queries/mutations
    inject the active venue id; `organizationId` comes from `useActiveVenue()` and is the **venue owner's uid**, never the
    signed-in operator's own uid. Guessing it (`activeOrgId ?? user?.uid`) breaks org-assigned team members on a hard
-   refresh with a Firestore "Access denied" — see
+   refresh with a Firestore "You don’t have access" — see
    [Organization Scope and Venue-Read States](#organization-scope-and-venue-read-states).
 2. **A failed venue read is not an empty floor map list.** It renders a retryable `ErrorState`, not the empty state with
    its Add Floor CTA.
@@ -290,8 +294,8 @@ mobile — the hint banner directs users to desktop.
 | Case                          | Handling                                                                                                                        |
 |-------------------------------|---------------------------------------------------------------------------------------------------------------------------------|
 | Loading                       | Centered CircularProgress — also covers the org-resolution window (`isOrgPending`), not just the in-flight read |
-| Error (floor map read)        | ErrorState "Unable to Load Floor Maps" + Retry (`handleRetry` → `refetch`) + Go Back                   |
-| **Failed venue read**         | **`venuesError` → retryable `ErrorState` "Unable to Load Venues"** + Retry (`refetchVenues`) + Go Back. Distinct from an empty floor map list, whose header offers an Add Floor CTA into a tenant we could not read |
+| Error (floor map read)        | ErrorState "Unable to load the floor maps" + Retry (`handleRetry` → `refetch`) + Go Back                   |
+| **Failed venue read**         | **`venuesError` → retryable `ErrorState` "Unable to load the venues"** + Retry (`refetchVenues`) + Go Back. Distinct from an empty floor map list, whose header offers an Add Floor CTA into a tenant we could not read |
 | Empty (resolved, zero maps)  | Icon + "No floor maps yet" prompt; Add Floor button in header remains                                    |
 | Data (resolved, ≥1 map)      | Desktop table / mobile card list                                                                          |
 | **Venue read still pending**  | `venuesResolved === false && venuesError === false` → **loader**. Not an empty state: a *disabled* TanStack v5 query reports `isLoading === false`, so the page folds `isOrgPending` into the returned `isLoading` |

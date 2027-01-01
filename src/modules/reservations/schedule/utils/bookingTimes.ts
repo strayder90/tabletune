@@ -4,6 +4,7 @@ import {instantToVenueParts, venueLocalToInstant} from '@/utils/venue-time';
 import {getFreeUntil, getNextFreeTime, type TimeSpan} from '@/services/reservation-availability';
 import type {ServiceReservation, UpdateServiceReservationInput, Venue} from '@/types/firestore';
 import {getServiceBookingEnd, isGuestPresent} from '@/utils/operations';
+import {InvalidInputError} from '@/services/errors';
 
 const DAY_MS = 24 * 3_600_000;
 
@@ -99,7 +100,7 @@ export function moveServiceBooking(
     const serviceDate = shiftScheduleDate(booking.serviceDate, days);
     const closes = getClosingTime(venue, serviceDate);
 
-    if (closes && Date.parse(startsAt) >= closes.at) throw new Error(describeClosingTime(closes));
+    if (closes && Date.parse(startsAt) >= closes.at) throw new InvalidInputError(describeClosingTime(closes));
 
     return {
         serviceDate,

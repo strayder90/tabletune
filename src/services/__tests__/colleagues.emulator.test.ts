@@ -267,11 +267,15 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('colleagues who work in th
             expect((await stored('users')).filter(({email}) => email === 'ann@example.com')).toHaveLength(1);
         });
 
-        // A defect of the app, not of the test: declining does not look at what the request is now. Once it is repaired, `.fails` has to go.
-        test.fails('KNOWN DEFECT: a request that became a customer cannot be declined afterwards', async () => {
+        test('a request that became a customer cannot be declined afterwards', async () => {
             await as('admin', () => approveRequest(request, input, 'admin'));
-            await outcomes(as('second-admin', () => declineRequest('r1')));
+            expect(await outcomes(as('second-admin', () => declineRequest('r1')))).toEqual(['requests/already-answered']);
             expect(await stored('registrationRequests')).toEqual([expect.objectContaining({status: 'approved'})]);
+        });
+
+        test('declining it twice is no conflict', async () => {
+            expect(await outcomes(as('admin', () => declineRequest('r1')), as('second-admin', () => declineRequest('r1')))).toEqual(['done', 'done']);
+            expect(await stored('registrationRequests')).toEqual([expect.objectContaining({status: 'declined'})]);
         });
     });
 

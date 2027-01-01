@@ -70,7 +70,7 @@ describe('a picture of the floor', () => {
     test('that the browser cannot make is an error and not an empty file', async () => {
         vi.mocked(HTMLCanvasElement.prototype.toBlob).mockImplementation((done) => done(null));
 
-        await expect(floorPng(picture('Main'))).rejects.toThrow('The floor image could not be created.');
-        await expect(floorPdf([picture('Main')])).rejects.toThrow('The floor image could not be created.');
+        await expect(floorPng(picture('Main'))).rejects.toMatchObject({code: 'floor/image-failed'});
+        await expect(floorPdf([picture('Main')])).rejects.toMatchObject({code: 'floor/image-failed'});
     });
 });

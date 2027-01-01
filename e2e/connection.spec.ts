@@ -77,7 +77,7 @@ test('a page whose code does not arrive says so, and opens once the connection i
     await page.getByRole('button', {name: 'Toggle Administration section'}).click();
     await page.getByTestId('roles-nav-link').click();
 
-    await expect(page.getByText('This page stopped working')).toBeVisible();
+    await expect(page.getByText('This page could not be opened')).toBeVisible();
     await page.unroute(/PermissionsPage/);
     await page.getByRole('button', {name: 'Reload'}).click();
     // The address stayed, so the reload leads to the page that was asked for.

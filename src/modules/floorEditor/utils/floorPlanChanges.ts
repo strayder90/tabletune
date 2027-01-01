@@ -2,6 +2,7 @@ import {hashKey} from '@tanstack/react-query';
 
 import type {FloorPlanChanges} from '@/services/floorPlanPersistence';
 import type {CreateTableInput, FloorMap, Table, UpdateFloorMapInput, UpdateTableInput} from '@/types/firestore';
+import {InvalidInputError, RefusedError} from '@/services/errors';
 
 export interface FloorPlan {
     floor: FloorMap | null;
@@ -63,8 +64,8 @@ export function assertTableLabels(tables: Table[], {creates, updates}: FloorPlan
     for (const {label} of tables) counts.set(normalize(label), (counts.get(normalize(label)) ?? 0) + 1);
 
     for (const label of [...creates.map(({input}) => input.label), ...updates.flatMap(({changes}) => changes.label ?? [])]) {
-        if (!label.trim() || label.trim().length > 100) throw new Error('Enter a table label of at most 100 characters.');
+        if (!label.trim() || label.trim().length > 100) throw new InvalidInputError('Enter a table label of at most 100 characters.');
 
-        if (counts.get(normalize(label))! > 1) throw new Error(`Another table on this floor map is already called ${label.trim()}.`);
+        if (counts.get(normalize(label))! > 1) throw new RefusedError('table/duplicate-name', `Another table on this floor map is already called ${label.trim()}.`);
     }
 }

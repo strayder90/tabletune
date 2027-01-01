@@ -1,15 +1,22 @@
 import {Box, Button, Container, Typography} from '@mui/material';
 
+import ErrorDetails from '@modules/app/components/ErrorDetails';
+import {useShowsError} from '@modules/app/hooks/shownErrors';
+import type {AppError} from '@utils/errors/types';
 import {MOBILE_NAV_LIFT} from '@utils/layout/constants';
 
 interface PageLoadErrorProps {
-    title: string;
-    description: string;
+    error: AppError | null;
+    /** For a page that can say more exactly what is missing. */
+    title?: string;
+    description?: string;
     onAction: () => void;
     actionLabel?: string;
 }
 
-function PageLoadError({title, description, onAction, actionLabel = 'Retry'}: PageLoadErrorProps) {
+function PageLoadError({error, title = error?.title, description = error?.message, onAction, actionLabel = 'Retry'}: PageLoadErrorProps) {
+    useShowsError(error);
+
     return (
         <Box sx={{
             minHeight: '100vh',
@@ -27,8 +34,9 @@ function PageLoadError({title, description, onAction, actionLabel = 'Retry'}: Pa
                     textAlign: 'center',
                 }}>
                     <Typography variant='h5' sx={{fontWeight: 600, color: 'text.primary'}}>{title}</Typography>
-                    <Typography variant='body2' color='text.secondary'>{description}</Typography>
-                    <Button variant='contained' onClick={onAction}>{actionLabel}</Button>
+                    <Typography variant='body2' color='text.secondary' sx={{maxWidth: 480}}>{description}</Typography>
+                    <Button variant='contained' onClick={onAction} sx={{minHeight: 44}}>{actionLabel}</Button>
+                    {error && <Box sx={{width: '100%', maxWidth: 480}}><ErrorDetails key={error.reference} error={error} /></Box>}
                 </Box>
             </Container>
         </Box>

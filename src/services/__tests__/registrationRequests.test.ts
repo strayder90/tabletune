@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {FirestoreServiceError} from '@/services/errors';
-import {approveRequest} from '@/services/registrationRequests';
+import {approveRequest, declineRequest} from '@/services/registrationRequests';
 import type {RegistrationRequest} from '@/types/firestore';
 
 const mocks = vi.hoisted(() => ({
@@ -21,13 +21,12 @@ vi.mock('firebase/firestore', () => ({
     query: vi.fn(),
     where: vi.fn(),
     limit: vi.fn(),
-    updateDoc: vi.fn(),
     serverTimestamp: () => 'now',
     doc: (_db: unknown, collection: string, id: string) => `${collection}/${id}`,
     runTransaction: (_db: unknown, run: Run) => mocks.transaction(run),
 }));
 vi.mock('@/services/formattedReads', () => ({readFormattedDocuments: vi.fn(), readFirstFormattedDocument: mocks.findSlug}));
-vi.mock('@/services/timedReads', () => ({getDoc: mocks.savedOrganization}));
+vi.mock('@/services/timedReads', () => ({getDoc: mocks.savedOrganization, confirmWrite: (write: Promise<unknown>) => write}));
 vi.mock('@/services/liveReads', () => ({watchFormattedDocuments: vi.fn()}));
 vi.mock('@/services/identityToolkit', () => ({
     signUpWithIdentityToolkit: mocks.signUp, deleteAuthAccount: mocks.deleteAccount, sendPasswordEmail: mocks.sendEmail,
@@ -138,5 +137,24 @@ describe('approveRequest', () => {
 
         await expect(approve()).resolves.toEqual({organizationId: 'owner-1', emailSent: false});
         expect(mocks.deleteAccount).not.toHaveBeenCalled();
+    });
+});
+
+describe('declining a request', () => {
+    beforeEach(() => {
+        vi.resetAllMocks();
+        mocks.transaction.mockImplementation((run: Run) => attempt(run));
+    });
+
+    test.each([['is still open', 'pending', 1], ['was declined by the try before, whose answer got lost', 'declined', 0]])('works when it %s', async (_, status, writes) => {
+        mocks.stored.mockReturnValue({status});
+        await expect(declineRequest('request-1')).resolves.toBeUndefined();
+        expect(mocks.update).toHaveBeenCalledTimes(writes);
+    });
+
+    test('is refused when it has become a customer meanwhile', async () => {
+        mocks.stored.mockReturnValue({status: 'approved'});
+        await expect(declineRequest('request-1')).rejects.toMatchObject({code: 'requests/already-answered'});
+        expect(mocks.update).not.toHaveBeenCalled();
     });
 });

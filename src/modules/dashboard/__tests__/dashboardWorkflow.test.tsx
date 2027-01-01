@@ -56,7 +56,7 @@ describe('on the day of an event', () => {
 
         await act(async () => { db().refuseAll('unavailable'); });
         await app.settle();
-        expect(screen.getByText('Failed to load dashboard data.')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the overview')).toBeInTheDocument();
         expect(page()).toMatch(/Tables Occupied—/);
         expect(count('Free')).toBeUndefined();
     });
@@ -102,6 +102,6 @@ describe('on a day without an event', () => {
 
         expect(page()).not.toMatch(/Ada/);
         expect(db().takeReads().filter((read) => read.startsWith('guestProfiles'))).toEqual([]);
-        expect(within(document.body).queryByText('Something Went Wrong')).not.toBeInTheDocument();
+        expect(within(document.body).queryByText(/Something went wrong|Unable to load/)).not.toBeInTheDocument();
     });
 });

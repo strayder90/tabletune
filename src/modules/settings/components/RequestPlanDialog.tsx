@@ -16,7 +16,6 @@ import EntityFormActions from '@modules/app/components/EntityFormActions';
 import FormDialog from '@modules/app/components/FormDialog';
 import FormField from '@modules/app/components/FormField';
 import GradientAvatar from '@modules/app/components/GradientAvatar';
-import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import CountedHelperText from '@modules/settings/components/CountedHelperText';
 import PlanLimitWarning from '@modules/settings/components/PlanLimitWarning';
 import {MAX_SUPPORT_TEXT_LENGTH} from '@modules/settings/constants/support';
@@ -28,6 +27,7 @@ import {useRequestPlan} from '@/hooks/organizations.hooks';
 import type {BillingPeriod, Organization} from '@/types/firestore';
 import {countDays, getTrialDaysLeft} from '@/utils/organizationAccess';
 import {zodResolver} from '@utils/zodResolver';
+import {toShownError} from '@utils/errors/appError';
 
 interface RequestPlanDialogProps {
     open: boolean;
@@ -81,7 +81,7 @@ function RequestPlanDialog({open, organization, plan, period, usage, onClose}: R
             maxWidth={520}
             busy={busy}
             closeDisabled={busy}
-            error={request.error && getErrorMessage(request.error)}
+            error={toShownError(request.error, 'request-plan')}
             onClose={handleClose}
             onSubmit={handleSubmit(submit)}
             actions={(

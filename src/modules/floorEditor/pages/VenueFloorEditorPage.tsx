@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {useNavigate, useParams} from 'react-router-dom';
 import {Box, Button, Typography, useMediaQuery, useTheme} from '@mui/material';
 import MapOutlined from '@mui/icons-material/MapOutlined';
@@ -6,18 +6,25 @@ import MapOutlined from '@mui/icons-material/MapOutlined';
 import {useFloorMap} from '@/hooks/floorMaps.hooks';
 import {useTablesByFloorMap} from '@/hooks/tables.hooks';
 import ErrorDialog from '@modules/app/components/ErrorDialog';
+import {useShowsError} from '@modules/app/hooks/shownErrors';
 import FloorLoader from '@modules/floorEditor/components/FloorLoader';
 import FloorEditorShell from '@modules/floorEditor/components/FloorEditorShell';
+import {toAppError, toLoadError} from '@utils/errors/appError';
+import {FirestoreServiceError} from '@/services/errors';
 
 function VenueFloorEditorPage(): React.JSX.Element {
     const {floorMapId} = useParams<{floorMapId: string}>();
-    const {data: activeMap, isLoading, isError} = useFloorMap(floorMapId);
+    const {data: activeMap, isLoading, isError, error} = useFloorMap(floorMapId);
     // The editor reads the same query. Waiting for it here keeps the tables from appearing after the room.
     const {isLoading: tablesLoading} = useTablesByFloorMap(activeMap?.venueId, activeMap?.id);
 
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
     const navigate = useNavigate();
+    const [missing] = useState(() => toAppError(new FirestoreServiceError('not-found', 'No floor map at this address.'), 'load-floor'));
+    const failure = toLoadError(error, 'load-floor');
+
+    useShowsError(failure);
 
     // Missing documents resolve to null. Undefined data can still mean the
     // query is waiting, even when isLoading is false.
@@ -25,16 +32,11 @@ function VenueFloorEditorPage(): React.JSX.Element {
         return <FloorLoader/>;
     }
 
-    if (!floorMapId || isError || !activeMap) {
+    if (!floorMapId || !activeMap) {
         return (
             <ErrorDialog
-                open
-                title={isError ? 'Failed to load floor plan' : 'Floor plan not found'}
-                message={isError
-                    ? 'We could not load this floor plan. Return to Floor Maps and try again.'
-                    : 'The requested floor plan could not be found. Choose another plan from Floor Maps.'}
-                actionLabel='Back to Floor Maps'
-                onBackToPage={() => navigate('/floor-maps')}
+                error={failure ?? missing}
+                action={{label: 'Back to Floor Maps', onClick: () => navigate('/floor-maps')}}
             />
         );
     }

@@ -2,6 +2,7 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {act, render} from '@testing-library/react';
 import {afterEach, beforeEach, expect, test, vi} from 'vitest';
 
+import {userKeys} from '@/hooks/queryKeys';
 import RoleSeedBootstrap from '@/modules/permissions/components/RoleSeedBootstrap';
 
 const mocks = vi.hoisted(() => ({seed: vi.fn(), user: null as {uid: string} | null}));
@@ -73,6 +74,26 @@ test('a page whose data is refused again and again does not keep the default rol
     await pass(1000);
     expect(mocks.seed).toHaveBeenCalled();
     clearInterval(again);
+});
+
+test('leaves the page alone that says the account could not be loaded, and starts once it was', async () => {
+    // The network takes a moment either way.
+    const readAccount = async (answer: () => Promise<unknown>) => {
+        void client.fetchQuery({
+            queryKey: userKeys.detail('ada'), queryFn: () => new Promise((resolve) => { setTimeout(resolve, 100); }).then(answer), retry: false,
+        }).catch(() => undefined);
+        await pass(50);
+        await pass(100);
+    };
+
+    render(app());
+    await readAccount(() => Promise.reject(new Error('offline')));
+    await pass(10_000);
+    expect(mocks.seed).not.toHaveBeenCalled();
+
+    await readAccount(() => Promise.resolve({id: 'ada'}));
+    await pass(2500);
+    expect(mocks.seed).toHaveBeenCalled();
 });
 
 test('does nothing for somebody who signed out, and starts over for the next person', async () => {

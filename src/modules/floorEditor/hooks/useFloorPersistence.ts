@@ -5,10 +5,12 @@ import {floorMapKeys, tableKeys} from '@/hooks/queryKeys';
 import {importFloorPlan, saveFloorPlan} from '@/services/floorPlanPersistence';
 import {findReservedTable} from '@/services/reservations';
 import {onBothLevels, remapLayoutTables} from '@/utils/floorLayout';
-import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import type {FloorMap, Table} from '@/types/firestore';
-import {MAX_FILE_BYTES, parseFloorPlanFile} from '@modules/floorEditor/utils/floorPlanFile';
+import {readFloorPlanFile} from '@modules/floorEditor/utils/floorPlanFile';
 import {assertTableLabels, floorPlanChanges, type FloorPlan} from '@modules/floorEditor/utils/floorPlanChanges';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
+import {FirestoreServiceError, RefusedError} from '@/services/errors';
 
 interface Options {
     floorMapId: string;
@@ -25,7 +27,7 @@ interface Options {
 }
 
 function requirePermission(allowed: boolean): void {
-    if (!allowed) throw new Error('You do not have permission to make this change.');
+    if (!allowed) throw new FirestoreServiceError('permission-denied', 'The role does not allow this change.');
 }
 
 /** Permission-checked writes of the floor editor: saving a whole draft and importing a file. */
@@ -35,7 +37,7 @@ export function useFloorPersistence({
     const client = useQueryClient();
     const importing = useRef(false);
     const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<ShownError | null>(null);
 
     async function save(before: FloorPlan, after: FloorPlan): Promise<void> {
         const changes = floorPlanChanges(before, after);
@@ -50,13 +52,13 @@ export function useFloorPersistence({
         const stored = new Set(tables?.map(({id}) => id));
         const missing = [...updates.map(({id}) => id), ...removes].find((id) => !stored.has(id));
 
-        if (missing) throw new Error(`Table ${labels.get(missing) ?? ''} was removed elsewhere. Discard your changes to load the latest floor.`);
+        if (missing) throw new RefusedError('floor/changed', `Table ${labels.get(missing) ?? ''} was removed elsewhere. Discard your changes to load the latest floor.`);
 
         if (removes.length) {
             const reserved = await findReservedTable(removes, organizationId);
 
             if (reserved) {
-                throw new Error(`Table ${labels.get(reserved) ?? ''} is referenced by a reservation and cannot be deleted. Undo the deletion to save your other changes.`);
+                throw new RefusedError('table/reserved', `Table ${labels.get(reserved) ?? ''} is referenced by a reservation and cannot be deleted. Undo the deletion to save your other changes.`);
             }
         }
 
@@ -80,21 +82,22 @@ export function useFloorPersistence({
         importing.current = true;
         setBusy(true);
         setError(null);
+        let isRead = false;
 
         try {
             requirePermission(canCreateFloor && canCreateTable);
 
-            if (!venueId || !organizationId || !onImported) throw new Error('The destination venue is unavailable.');
+            if (!venueId || !organizationId || !onImported) throw new FirestoreServiceError('failed-precondition', 'The venue is not known yet.');
 
-            if (file.size > MAX_FILE_BYTES) throw new Error('The floor plan file must be smaller than 1 MB.');
-            const plan = parseFloorPlanFile(await file.text());
+            const plan = await readFloorPlanFile(file);
+            isRead = true;
             const id = await importFloorPlan({...plan.floor, venueId, organizationId, activeMap: false}, plan.tables);
 
             void client.invalidateQueries({queryKey: floorMapKeys.all});
             void client.invalidateQueries({queryKey: tableKeys.all});
             onImported(id);
         } catch (cause: unknown) {
-            setError(getErrorMessage(cause));
+            setError(toShownError(cause, isRead ? 'create-floor' : 'import-floor'));
         } finally {
             importing.current = false;
             setBusy(false);

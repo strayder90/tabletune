@@ -37,6 +37,45 @@ function Feedback({message}: {message: string}) {
     </Stack>;
 }
 
+const pickerWidth = 340;
+const gap = 8;
+const margin = 16;
+
+function pickerPlacement(anchor: HTMLElement) {
+    const rect = anchor.getBoundingClientRect();
+    const {innerWidth, innerHeight, visualViewport} = window;
+    const mobile = innerWidth < 600;
+    const top = (visualViewport?.offsetTop ?? 0) + margin;
+    const bottom = Math.min(innerHeight - (mobile ? MOBILE_NAV_HEIGHT : 0),
+        visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight) - margin;
+    const rightLimit = innerWidth - pickerWidth - margin - gap;
+    const fitsRight = rect.right <= rightLimit;
+
+    if (!mobile && (fitsRight || rect.left >= pickerWidth + margin + gap)) {
+        // MUI clamps against the layout viewport, which can extend behind a tablet keyboard.
+        const vertical = top > margin || bottom < innerHeight - margin ? (top + bottom) / 2 - rect.top : 'center';
+        const dialogRight = anchor.closest('[role="dialog"]')?.getBoundingClientRect().right;
+        const right = dialogRight && dialogRight <= rightLimit ? dialogRight : rect.right;
+
+        return {
+            anchorOrigin: {vertical, horizontal: fitsRight ? right - rect.left + gap : -gap},
+            transformOrigin: {vertical: 'center', horizontal: fitsRight ? 'left' : 'right'},
+            maxHeight: bottom - top,
+        } as const;
+    }
+
+    // Keep the swatch visible and the picker clear of the keyboard and bottom navigation.
+    const above = Math.min(rect.top - gap, bottom);
+    const below = Math.max(rect.bottom + gap, top);
+    const openUp = above - top > bottom - below;
+
+    return {
+        anchorOrigin: {vertical: (openUp ? above : below) - rect.top, horizontal: 'left'},
+        transformOrigin: {vertical: openUp ? 'bottom' : 'top', horizontal: 'left'},
+        maxHeight: Math.max(above - top, bottom - below),
+    } as const;
+}
+
 interface ColorPickerFieldProps {
     label: string;
     value: string;
@@ -46,11 +85,14 @@ interface ColorPickerFieldProps {
     onDraftChange?: (raw: string) => void;
     /** For forms that show their own label above the field. */
     hideLabel?: boolean;
+    /** Keep clipboard actions inside the picker when the inline field is narrow. */
+    compact?: boolean;
 }
 
-export function ColorPickerField({label, value, disabled = false, onChange, onDraftChange, hideLabel = false}: ColorPickerFieldProps) {
+export function ColorPickerField({label, value, disabled = false, onChange, onDraftChange, hideLabel = false, compact = false}: ColorPickerFieldProps) {
     const [draft, setDraft] = useState(value);
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+    const [placement, setPlacement] = useState<ReturnType<typeof pickerPlacement>>();
     const [hsv, setHsv] = useState<HsvColor>(() => hexToHsv(value));
     const [pickerHex, setPickerHex] = useState(value);
     const [rgb, setRgb] = useState<string[]>(() => hexToRgb(value).map(String));
@@ -63,6 +105,21 @@ export function ColorPickerField({label, value, disabled = false, onChange, onDr
         setDraft(value);
         setInvalid(false);
     }, [value]);
+
+    useEffect(() => {
+        if (!anchor) return;
+        const reposition = () => setPlacement(pickerPlacement(anchor));
+
+        window.addEventListener('resize', reposition);
+        window.visualViewport?.addEventListener('resize', reposition);
+        window.visualViewport?.addEventListener('scroll', reposition);
+
+        return () => {
+            window.removeEventListener('resize', reposition);
+            window.visualViewport?.removeEventListener('resize', reposition);
+            window.visualViewport?.removeEventListener('scroll', reposition);
+        };
+    }, [anchor]);
 
     function commit(raw: string) {
         const hex = normalizeHex(raw);
@@ -91,6 +148,7 @@ export function ColorPickerField({label, value, disabled = false, onChange, onDr
         setRgb(hexToRgb(hex).map(String));
         setRecent(readRecent());
         setFeedback('');
+        setPlacement(pickerPlacement(element));
         setAnchor(element);
     }
 
@@ -227,19 +285,18 @@ export function ColorPickerField({label, value, disabled = false, onChange, onDr
             }}
                 onBlur={() => commit(draft)} onKeyDown={(event) => {if (event.key === 'Enter') event.currentTarget.querySelector('input')?.blur();}}
                 slotProps={{htmlInput: {'aria-label': label + ' HEX', maxLength: 7}}} sx={{flex: 1, minWidth: 0, '& input': {px: 1, fontFamily: 'monospace'}}}/>
-            {clipboardActions(false)}
+            {!compact && clipboardActions(false)}
         </Stack>
         {invalid ? <FormHelperText error>Enter a valid HEX color.</FormHelperText> :
             feedback && !anchor ? <Feedback message={feedback}/> : null}
         <Popover open={!!anchor} anchorEl={anchor} onClose={() => {if (!samplingScreen) setAnchor(null);}}
             disableEnforceFocus={samplingScreen}
-            anchorReference='none'
-            slotProps={{paper: {sx: {visibility: samplingScreen ? 'hidden' : 'visible', p: 2, width: 340, maxWidth: 'calc(100vw - 32px)', borderRadius: 2,
+            anchorOrigin={placement?.anchorOrigin} transformOrigin={placement?.transformOrigin} marginThreshold={margin}
+            slotProps={{paper: {role: 'dialog', 'aria-label': label, sx: {visibility: samplingScreen ? 'hidden' : 'visible',
+                display: 'flex', flexDirection: 'column', width: pickerWidth, maxWidth: 'calc(100vw - 32px)', borderRadius: 2,
                 border: 1, borderColor: 'borderPrimary', bgcolor: 'background.paper',
-                // Centered; on phones in the space above the bottom nav, which is drawn over popovers.
-                inset: {xs: `16px 16px ${MOBILE_NAV_HEIGHT + 16}px`, sm: '16px'}, m: 'auto', height: 'fit-content',
-                maxHeight: {xs: `calc(100dvh - ${MOBILE_NAV_HEIGHT + 32}px)`, sm: 'calc(100dvh - 32px)'}}}}}>
-            <Stack spacing={1.5}>
+                maxHeight: placement?.maxHeight, overflow: 'hidden'}}}}>
+            <Stack spacing={1.5} sx={{p: 2, pb: 1, overflowY: 'auto', overscrollBehavior: 'contain', '& > *': {flexShrink: 0}}}>
                 <Typography variant='subtitle2'>{label}</Typography>
                 <Stack direction='row' spacing={1}>
                 <Box role='slider' tabIndex={0} aria-label='Saturation and brightness' aria-valuemin={0} aria-valuemax={100}
@@ -286,12 +343,12 @@ export function ColorPickerField({label, value, disabled = false, onChange, onDr
                 {typeof (window as Window & {EyeDropper?: unknown}).EyeDropper === 'function' &&
                     <Button size='small' variant='outlined' startIcon={<ColorizeRounded/>} onClick={() => {void pickFromScreen();}}>Pick color from screen</Button>}
                 {feedback && <Feedback message={feedback}/>}
-                <Stack direction='row' spacing={1} sx={{justifyContent: 'flex-end'}}>
-                    <Button size='small' variant='outlined' onClick={() => setAnchor(null)}>Cancel</Button>
-                    <Button size='small' variant='contained' disabled={!normalizeHex(pickerHex)} onClick={() => {
-                        if (commit(pickerHex)) {setAnchor(null); setFeedback('');}
-                    }}>Apply</Button>
-                </Stack>
+            </Stack>
+            <Stack direction='row' spacing={1} sx={{justifyContent: 'flex-end', flexShrink: 0, px: 2, pt: 0.5, pb: 2}}>
+                <Button size='small' variant='outlined' onClick={() => setAnchor(null)}>Cancel</Button>
+                <Button size='small' variant='contained' disabled={!normalizeHex(pickerHex)} onClick={() => {
+                    if (commit(pickerHex)) {setAnchor(null); setFeedback('');}
+                }}>Apply</Button>
             </Stack>
         </Popover>
     </Box>;

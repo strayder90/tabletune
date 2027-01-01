@@ -53,7 +53,7 @@ describe('EventVisibilityGuard', () => {
         expect(screen.getByLabelText('Loading')).toBeInTheDocument();
     });
 
-    test('stays on the event and offers a retry when the read failed', () => {
+    test('stays on the event and offers a retry and a way back when the read failed', () => {
         const refetch = vi.fn();
         mockUseEvent.mockReturnValue({data: undefined, isError: true, refetch});
 
@@ -62,5 +62,8 @@ describe('EventVisibilityGuard', () => {
 
         expect(refetch).toHaveBeenCalledOnce();
         expect(screen.queryByText('Events List')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', {name: 'Back to Events'}));
+        expect(screen.getByText('Events List')).toBeInTheDocument();
     });
 });

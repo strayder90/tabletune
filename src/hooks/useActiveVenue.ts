@@ -8,6 +8,7 @@ import {selectVenue, clearVenue} from '@redux/venue/VenueSlice';
 import {selectSelectedVenueId} from '@redux/venue/venueSelectors';
 import {isStaffRole} from '@utils/roleUtils';
 import type {VenueServiceHours} from '@/types/firestore';
+import type {FirestoreServiceError} from '@/services/errors';
 
 export interface ActiveVenue {
     id: string | undefined;
@@ -28,6 +29,8 @@ export interface ActiveVenue {
      * that reads as "this account has no venues".
      */
     venuesError: boolean;
+    /** What went wrong then. */
+    venuesFailure?: FirestoreServiceError | null;
     /**
      * True once the ACTIVE venue list is SETTLED SUCCESSFULLY — which includes
      * the legitimate "this actor has zero venues" answer.
@@ -71,6 +74,8 @@ export function useActiveVenue(): ActiveVenue {
     const scopes = useMemo(() => venues.map(({id, name, organizationId, ownerId, timeZone}) => ({id, name, organizationId, ownerId, timeZone})), [venues]);
     const isLoading = isStaff ? assignedLoading : ownedLoading;
     const venuesError = Boolean(profileQuery.isError || (isStaff ? assignedError : ownedError));
+
+    const venuesFailure = profileQuery.error ?? (isStaff ? assignedQuery.error : ownedQuery.error);
 
     // The venue LIST is not resolvable until the profile read settles: a staff
     // member's `venueIds` live on the profile, and `useVenuesByIds` is DISABLED
@@ -151,6 +156,7 @@ export function useActiveVenue(): ActiveVenue {
         defaultFloorCount: activeVenue?.defaultFloorCount,
         isLoading,
         venuesError,
+        venuesFailure,
         venuesResolved,
         refetchVenues,
         venues: scopes,

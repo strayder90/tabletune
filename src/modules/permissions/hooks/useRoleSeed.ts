@@ -13,10 +13,11 @@ import {useUser} from '@/hooks/users.hooks';
 import {FirestoreServiceError} from '@/services/errors';
 import * as rolesService from '@/services/roles';
 import * as permissionsService from '@/services/permissions';
-import {getErrorMessage} from '@/modules/app/utils/errorMessages';
 import {DEFAULT_PERMISSIONS_CATALOG} from '@/modules/permissions/constants/roleCatalog';
 import type {UseRoleSeedResult} from '@/modules/permissions/types';
 import type {UserRole} from '@/types/firestore';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 
 /**
  * Roles whose holders may trigger org-default-role seeding.
@@ -61,7 +62,7 @@ export function useRoleSeed(): UseRoleSeedResult {
     const inFlightRef = useRef(false);
     const queryClient = useQueryClient();
 
-    const [seedError, setSeedError] = useState<string | null>(null);
+    const [seedError, setSeedError] = useState<ShownError | null>(null);
 
     const {data: profile} = useUser(user?.uid);
     // The rules refuse every new role while the organization is locked, also before a late first login has started the trial.
@@ -119,7 +120,7 @@ export function useRoleSeed(): UseRoleSeedResult {
             onError: (error) => {
                 // attemptedForUidRef intentionally NOT set → retry on next mount.
                 inFlightRef.current = false;
-                setSeedError(getErrorMessage(error));
+                setSeedError(toShownError(error, 'create-role'));
             },
         });
     }, [authInitialized, isAuthenticated, user, profile, orgId, isLocked]);

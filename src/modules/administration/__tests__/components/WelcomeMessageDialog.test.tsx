@@ -1,6 +1,7 @@
 import {fireEvent, render, screen, waitFor} from '@testing-library/react';
 import {beforeEach, expect, test, vi} from 'vitest';
 
+import {FirestoreServiceError} from '@/services/errors';
 import WelcomeMessageDialog from '@modules/administration/components/WelcomeMessageDialog';
 import {ThemeProvider} from '@utils/mui';
 import {settled} from '@/testing/settled';
@@ -74,9 +75,9 @@ test('only the admin saying so marks the message as sent, not opening or copying
 });
 
 test('stays open with the reason when marking fails', () => {
-    markSent.error = new Error('No connection.');
+    markSent.error = new FirestoreServiceError('unavailable', 'x');
     render(<ThemeProvider><WelcomeMessageDialog recipient={recipient} onClose={vi.fn()} onSent={vi.fn()} /></ThemeProvider>);
-    expect(screen.getByRole('alert')).toHaveTextContent('No connection.');
+    expect(screen.getByRole('alert')).toHaveTextContent('The change wasn’t saved');
     expect(screen.getByRole('button', {name: 'Mark as sent'})).toBeEnabled();
 });
 

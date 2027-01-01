@@ -130,7 +130,7 @@ describe('useChangePassword', () => {
 
         // THEN it is normalised into the service error type
         await waitFor(() => expect(result.current.error?.code).toBe('auth/unknown'));
-        expect(result.current.error?.message).toBe('network down');
+        expect(result.current.error?.message).not.toContain('network down');
     });
 
     test('given a non-Error thrown value, when changing the password, then a generic message is stored', async () => {

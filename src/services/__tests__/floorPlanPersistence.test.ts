@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
+import {UNCONFIRMED_CODE} from '@/services/errors';
 import {duplicateFloorMap, importFloorPlan, saveFloorPlan} from '@/services/floorPlanPersistence';
 import type {CreateFloorMapInput, DecorElement, FloorMap, StructureElement, Table} from '@/types/firestore';
 
@@ -131,5 +132,21 @@ describe('saving a draft', () => {
     test('refuses more writes than one commit can hold', async () => {
         await expect(saveFloorPlan('f1', {creates: [], updates: [], removes: Array.from({length: 500}, (_, i) => String(i))})).rejects.toThrow('Too many tables');
         expect(mocks.commit).not.toHaveBeenCalled();
+    });
+
+    test('a save without an answer that is sent again writes the same new tables, not a second set', async () => {
+        const changes = (draft: string) => ({creates: [{id: draft, input: {...layout, venueId: 'v1', floorMapId: 'f1'}}], updates: [], removes: []});
+        const savedAs = () => mocks.set.mock.lastCall![0].id as string;
+
+        mocks.commit.mockRejectedValueOnce({code: 'unavailable', message: 'offline'});
+        await expect(saveFloorPlan('f1', changes('draft-9'))).rejects.toMatchObject({code: UNCONFIRMED_CODE});
+        const first = savedAs();
+
+        await saveFloorPlan('f1', changes('draft-9'));
+        expect(savedAs()).toBe(first);
+
+        // Confirmed, so the name is free again for another draft.
+        await saveFloorPlan('f1', changes('draft-9'));
+        expect(savedAs()).not.toBe(first);
     });
 });

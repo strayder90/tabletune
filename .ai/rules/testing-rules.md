@@ -31,6 +31,7 @@ broken."** If you can't, don't write it. A change with no testable behaviour nee
 | Hooks with logic | Branching, `enabled` conditions, cache invalidation, derived state |
 | User flows | Fill in and submit, error then retry, confirm a destructive action, filter a list |
 | Conditional UI | Loading, error, empty and success, when the component itself decides between them |
+| Errors | The code for a failure, what people read, how they go on, and what must not be there: raw text, an empty list, a second save |
 | Bug fixes | One regression test that fails without the fix. Always required |
 
 ## Browser tests (Playwright)

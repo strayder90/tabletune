@@ -38,10 +38,7 @@ function toAuthorizationServiceError(cause: unknown): AuthorizationServiceError 
         return cause;
     }
 
-    return new AuthorizationServiceError(
-        'auth/unknown',
-        cause instanceof Error ? cause.message : DEFAULT_ACCOUNT_ERROR_MESSAGE
-    );
+    return new AuthorizationServiceError('auth/unknown', DEFAULT_ACCOUNT_ERROR_MESSAGE);
 }
 
 /**

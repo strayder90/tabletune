@@ -115,7 +115,7 @@ describe('SecuritySettingsPage', () => {
 
         renderPage();
 
-        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(screen.getByText(/Something went wrong|Unable to load/)).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
 
@@ -127,7 +127,7 @@ describe('SecuritySettingsPage', () => {
 
         renderPage();
 
-        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(screen.getByText(/Something went wrong|Unable to load/)).toBeInTheDocument();
     });
 
     test('given a loaded profile, when the page renders, then only the password section renders', () => {

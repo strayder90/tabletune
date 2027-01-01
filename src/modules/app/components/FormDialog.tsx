@@ -1,10 +1,14 @@
-import type {ReactNode, SubmitEvent} from 'react';
+import type {ComponentProps, ReactNode, SubmitEvent} from 'react';
 import {Box, DialogContent, Stack} from '@mui/material';
 
 import AppBanner from '@modules/app/components/AppBanner';
 import AppDialog from '@modules/app/components/AppDialog';
 import DialogHeader from '@modules/app/components/DialogHeader';
+import DialogProgress from '@modules/app/components/DialogProgress';
 import ErrorBanner from '@modules/app/components/ErrorBanner';
+import {FormLockContext} from '@modules/app/hooks/useFormLock';
+import {isUnsafeToRepeat} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 import {thinScrollbar} from '@utils/mui/thinScrollbar';
 
 interface FormDialogProps {
@@ -13,12 +17,15 @@ interface FormDialogProps {
     description?: ReactNode;
     avatar?: ReactNode;
     maxWidth?: number;
+    /** Shows a progress bar along the top edge. */
     busy?: boolean;
     closeDisabled?: boolean;
     /** Something to know while saving. Stays in view above the fields. */
     notice?: string;
     /** Failed save. Stays in view above the fields. */
-    error?: string | null;
+    error?: ShownError | null;
+    /** What to do about the error in this form. */
+    errorAction?: ComponentProps<typeof ErrorBanner>['action'];
     /** Lets the user dismiss the error. */
     onErrorClose?: () => void;
     onClose: () => void;
@@ -30,20 +37,24 @@ interface FormDialogProps {
 
 /** Dialog with a header, a scrolling column of fields and a fixed button row. */
 function FormDialog({
-    open, title, description, avatar, maxWidth = 600, busy, closeDisabled, notice, error, onErrorClose, onClose, onSubmit, actions, children,
+    open, title, description, avatar, maxWidth = 600, busy, closeDisabled, notice, error, errorAction, onErrorClose, onClose, onSubmit, actions, children,
 }: FormDialogProps) {
+    // The same thing could be there twice. Nobody can save again before somebody has looked.
+    const isLocked = isUnsafeToRepeat(error);
+
     const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
         event.preventDefault();
 
-        if (!busy) onSubmit(event);
+        if (!busy && !isLocked) onSubmit(event);
     };
 
     return (
-        <AppDialog open={open} onClose={onClose} maxWidth={maxWidth} busy={busy}>
+        <AppDialog open={open} onClose={onClose} maxWidth={maxWidth}>
+            {busy && <DialogProgress />}
             <DialogHeader title={title} detail={description} avatar={avatar} closeDisabled={closeDisabled} onClose={onClose} />
             <Box component='form' onSubmit={handleSubmit} noValidate sx={{display: 'flex', flexDirection: 'column', minHeight: 0}}>
                 {notice && <Box sx={{px: 2, pb: 1.5}}><AppBanner severity='warning'>{notice}</AppBanner></Box>}
-                {error && <Box sx={{px: 2, pb: 1.5}}><ErrorBanner message={error} onClose={onErrorClose} /></Box>}
+                {error && <Box sx={{px: 2, pb: 1.5}}><ErrorBanner error={error} action={errorAction} onClose={isLocked ? undefined : onErrorClose} /></Box>}
                 <DialogContent
                     dividers
                     // Focusable, so the fields can also be scrolled with the keyboard.
@@ -57,7 +68,7 @@ function FormDialog({
                 >
                     <Stack spacing={1.5}>{children}</Stack>
                 </DialogContent>
-                {actions}
+                <FormLockContext value={isLocked}>{actions}</FormLockContext>
             </Box>
         </AppDialog>
     );

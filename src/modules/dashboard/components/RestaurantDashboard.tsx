@@ -1,5 +1,5 @@
 import {useMemo} from 'react';
-import {AlertTitle, Box, Button, Stack} from '@mui/material';
+import {AlertTitle, Box, Stack} from '@mui/material';
 import {useNavigate} from 'react-router-dom';
 
 import AppBanner from '@modules/app/components/AppBanner';
@@ -23,6 +23,8 @@ import EventFloorPreview from '@modules/dashboard/components/lazyFloorPreview';
 import type {DashboardMetricCard} from '@modules/dashboard/types';
 import {ACTIVE_RESERVATION_STATUSES} from '@modules/dashboard/utils/dashboardOverview';
 import {deriveTableStatusMap} from '@modules/floorEditor/utils/tableUtils';
+import {toAppError} from '@utils/errors/appError';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 interface RestaurantDashboardProps {
     /** True while the page cannot say yet whether it is about an event. The data already loads, so that nobody waits for one after the other. */
@@ -83,19 +85,23 @@ function RestaurantDashboard({isUndecided = false}: RestaurantDashboardProps) {
         else if (eventHolds.isError) eventHolds.refetch();
     }
 
-    const retryButton = <Button color='inherit' onClick={retry}>Retry</Button>;
+    const retryAction = {label: 'Retry', onClick: retry};
+    const failure = toAppError(mode.error ? mode.failure : eventHolds.error, 'load-dashboard');
+    // Trying again changes nothing for somebody who lost the permission, so they read what does.
+    const floorFailure = failure.category === 'permission' ? failure
+        : {...failure, message: 'Tonight’s event could not be loaded, so nobody can say which tables are free.'};
 
-    if (own.isError) return <AppBanner severity='error' action={retryButton}>Unable to load restaurant dashboard data.</AppBanner>;
+    if (own.isError) return <ErrorBanner error={toAppError(own.error, 'load-dashboard')} action={retryAction} />;
 
     if (own.isLoading || eventHolds.isLoading) return <LoadingSpinner />;
 
     return (
         <Stack spacing={2} data-testid='restaurant-dashboard'>
             {isFloorUnknown && (
-                <AppBanner severity='error' action={retryButton}>
-                    <AlertTitle>The floor is not up to date</AlertTitle>
-                    Tonight&#39;s event could not be loaded, so nobody can say which tables are free.
-                </AppBanner>
+                <ErrorBanner
+                    error={{...floorFailure, title: 'The floor is not up to date'}}
+                    action={retryAction}
+                />
             )}
             {floor.data === null ? (
                 <AppBanner severity='info' action={<BannerLinkButton to='/floor-maps' resource='floors'>Floors</BannerLinkButton>}>

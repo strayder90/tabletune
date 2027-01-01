@@ -2,6 +2,94 @@ import type {Page} from '@playwright/test';
 
 import {expect, signIn, test} from './restaurant';
 
+test('New Floor Map opens the picker to the right when both sides fit', async ({page, restaurant}) => {
+    await signIn(page, restaurant);
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.goto('/floor-maps/add');
+    const swatch = page.getByRole('button', {name: 'Choose background color'});
+    const picker = page.getByRole('dialog', {name: 'Background color'});
+
+    await swatch.focus();
+    const dialog = (await page.getByRole('dialog', {name: 'New Floor Map'}).boundingBox())!;
+
+    await swatch.click();
+    await expect(picker).toHaveCSS('opacity', '1');
+    await expect.poll(async () => Math.round((await picker.boundingBox())!.x - dialog.x - dialog.width)).toBe(8);
+    await picker.getByRole('button', {name: 'Cancel'}).click();
+    await expect(swatch).toBeFocused();
+});
+
+test('phone color picker follows the swatch and keeps Apply above the navigation', async ({page, restaurant}) => {
+    await signIn(page, restaurant);
+    await page.setViewportSize({width: 390, height: 844});
+    await page.goto('/floor-maps/add');
+    const swatch = page.getByRole('button', {name: 'Choose background color'});
+    const picker = page.getByRole('dialog', {name: 'Background color'});
+
+    await swatch.scrollIntoViewIfNeeded();
+    const button = (await swatch.boundingBox())!;
+
+    await swatch.click();
+    await expect.poll(async () => {
+        const panel = await picker.boundingBox();
+
+        return panel && Math.round(Math.max(button.y - panel.y - panel.height, panel.y - button.y - button.height));
+    }).toBe(8);
+    await page.setViewportSize({width: 360, height: 640});
+    await expect.poll(async () => {
+        const panel = await picker.boundingBox();
+
+        return panel && panel.x >= 15 && panel.x + panel.width <= 345 && panel.y >= 15 && panel.y + panel.height <= 640 - 76;
+    }).toBe(true);
+    await picker.getByLabel('HEX', {exact: true}).fill('#fe4365');
+    const apply = picker.getByRole('button', {name: 'Apply'});
+
+    await expect(apply).toBeInViewport({ratio: 1});
+    expect(await apply.evaluate((button) => getComputedStyle(button.parentElement!).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+    const actions = await apply.boundingBox();
+
+    await picker.getByRole('button', {name: 'Preset colors #111827'}).scrollIntoViewIfNeeded();
+    expect(await apply.boundingBox()).toEqual(actions);
+    await apply.click();
+    await expect(page.getByLabel('Background color HEX', {exact: true})).toHaveValue('#fe4365');
+});
+
+for (const width of [390, 1280]) {
+    test(`import a TableTune file from New Floor Map at ${width}px`, async ({page, restaurant}) => {
+        await signIn(page, restaurant);
+        await page.setViewportSize({width, height: 844});
+        await page.goto('/floor-maps/add');
+        const dialog = page.getByRole('dialog', {name: 'New Floor Map'});
+        const pick = async (json: string) => {
+            const chooser = page.waitForEvent('filechooser');
+
+            await dialog.getByRole('button', {name: 'Import floor map'}).click();
+            await (await chooser).setFiles({name: 'plan.json', mimeType: 'application/json', buffer: Buffer.from(json)});
+        };
+
+        await pick('{}');
+        await expect(dialog.getByText('This file is not a TableTune floor plan.')).toBeVisible();
+        await pick(JSON.stringify({
+            format: 'tabletune-floor-plan', version: 2,
+            floor: {name: 'Terrace', canvasWidth: 850, canvasHeight: 700, gridStep: 24, backgroundColor: '#333333', structureElements: []},
+            tables: [{label: 'A4', shape: 'square', capacity: 4, positionX: 120, positionY: 210, width: 75, height: 75, rotation: 0}],
+        }));
+        await expect(dialog.getByText(/1 floor · 1 table/)).toBeVisible();
+        expect(await restaurant.stored('floorMaps')).toHaveLength(1);
+        await dialog.getByRole('textbox', {name: /Name/}).fill('Patio');
+        await dialog.getByRole('button', {name: 'Create', exact: true}).click();
+        await expect(dialog).toBeHidden();
+        await page.reload();
+        await expect(page.getByText('Patio', {exact: true}).first()).toBeVisible();
+        const maps = await restaurant.stored('floorMaps');
+        const copy = maps.find(({name}) => name === 'Patio')!;
+
+        expect(maps).toHaveLength(2);
+        expect(copy).toMatchObject({activeMap: false, venueId: restaurant.venueId, canvasWidth: 850});
+        expect(await restaurant.stored('tables')).toContainEqual(expect.objectContaining({floorMapId: copy.id, label: 'A4', positionX: 120}));
+    });
+}
+
 async function chooseAction(page: Page, floor: string, action: string): Promise<void> {
     await page.getByRole('button', {name: `Actions for ${floor}`, exact: true}).click();
     await page.getByRole('menuitem', {name: action}).click();

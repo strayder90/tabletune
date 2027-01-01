@@ -5,7 +5,6 @@ import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
 import type {FloorMap, Venue} from '@/types/firestore';
-import type {ErrorDialogProps} from '@modules/app/types';
 import type {CreateVenueDialogProps} from '@modules/venues/components/CreateVenueDialog';
 import type {CreateFloorMapDialogProps} from '@modules/floors/types';
 import type {EventFormDialogProps} from '@modules/events/types';
@@ -145,7 +144,6 @@ const mockCreateVenueDialog = vi.hoisted(() => vi.fn());
 const mockCreateStaffDialog = vi.hoisted(() => vi.fn());
 const mockCreateFloorMapDialog = vi.hoisted(() => vi.fn());
 const mockEventFormDialog = vi.hoisted(() => vi.fn());
-const mockErrorDialog = vi.hoisted(() => vi.fn());
 
 vi.mock('@modules/venues/components/CreateVenueDialog', () => ({
     default: mockCreateVenueDialog,
@@ -161,10 +159,6 @@ vi.mock('@modules/floors/components/CreateFloorMapDialog', () => ({
 
 vi.mock('@modules/events/components/EventFormDialog', () => ({
     default: mockEventFormDialog,
-}));
-
-vi.mock('@modules/app/components/ErrorDialog', () => ({
-    default: mockErrorDialog,
 }));
 
 const mockUser = {uid: 'user-1', email: 'test@example.com', name: 'Test User'};
@@ -279,14 +273,6 @@ function getLastEventDialogProps(): EventFormDialogProps {
     return calls[calls.length - 1][0] as EventFormDialogProps;
 }
 
-function getLastErrorDialogProps(): ErrorDialogProps {
-    const calls = mockErrorDialog.mock.calls;
-
-    expect(calls.length).toBeGreaterThan(0);
-
-    return calls[calls.length - 1][0] as ErrorDialogProps;
-}
-
 interface MutateOptions {
     onSuccess?: () => void;
     onError?: (err: Error) => void;
@@ -298,7 +284,6 @@ function resetPageTestState(): void {
     mockCreateStaffDialog.mockImplementation(() => null);
     mockCreateFloorMapDialog.mockImplementation(() => null);
     mockEventFormDialog.mockImplementation(() => null);
-    mockErrorDialog.mockImplementation(() => null);
     mockUseCreateFloorMap.mockReset();
     mockUseCreateFloorMap.mockImplementation(() => ({mutate: vi.fn(), isPending: false}));
     mockUseFloorMapsByVenue.mockReset();
@@ -380,7 +365,7 @@ describe('VenuesOnboardingPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('Error loading venues')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', {name: /^Retry$/i}));
 
@@ -570,7 +555,7 @@ describe('VenuesOnboardingPage', () => {
         const floorDialogProps = getLastFloorDialogProps();
 
         expect(floorDialogProps.open).toBe(true);
-        expect(floorDialogProps.submitError).toBe('Firestore write failed');
+        expect(floorDialogProps.submitError).toMatchObject({code: 'TT-APP-001'});
         expect(selectCompletedSteps(store.getState())).not.toContain(2);
     });
 
@@ -721,7 +706,7 @@ describe('VenuesOnboardingPage', () => {
         const eventDialogProps = getLastEventDialogProps();
 
         expect(eventDialogProps.open).toBe(true);
-        expect(eventDialogProps.submitError).toBe('Firestore write failed');
+        expect(eventDialogProps.submitError).toMatchObject({title: 'The event wasn’t created'});
         expect(selectCompletedSteps(store.getState())).not.toContain(4);
     });
 
@@ -906,7 +891,7 @@ describe('VenuesOnboardingPage', () => {
         const floorDialogProps = getLastFloorDialogProps();
 
         expect(floorDialogProps.open).toBe(true);
-        expect(floorDialogProps.submitError).toBe('Firestore write failed');
+        expect(floorDialogProps.submitError).toMatchObject({code: 'TT-APP-001'});
     });
 
     test.each([
@@ -1023,7 +1008,7 @@ describe('VenuesOnboardingPage', () => {
         );
     });
 
-    test('staff creation error opens the shared error dialog with the mapped message', () => {
+    test('an employee who could not be added: the form stays open and says so, and the step is not done', () => {
         const createUserMutate = vi.fn();
         mockUseCreateUserAccount.mockReturnValue({mutate: createUserMutate, isPending: false});
 
@@ -1048,52 +1033,8 @@ describe('VenuesOnboardingPage', () => {
             (createUserMutate.mock.calls[0][1] as MutateOptions).onError?.(new Error('Firestore write failed'));
         });
 
-        const errorDialogProps = getLastErrorDialogProps();
-
-        expect(errorDialogProps.open).toBe(true);
-        expect(errorDialogProps.message).toBe('Firestore write failed');
+        expect(getLastStaffDialogProps()).toMatchObject({open: true, submitError: {title: 'The employee wasn’t added', code: 'TT-APP-001'}});
         expect(selectCompletedSteps(store.getState())).not.toContain(3);
-        // Staff dialog stays open underneath the error overlay
-        expect(getLastStaffDialogProps().open).toBe(true);
-    });
-
-    test('error dialog cancel closes it and Back-to-page navigates to /', () => {
-        const createUserMutate = vi.fn();
-        mockUseCreateUserAccount.mockReturnValue({mutate: createUserMutate, isPending: false});
-
-        renderOnboardingWithCompletedSteps([makeVenue('v1', 'Club A')], [1, 2]);
-
-        fireEvent.click(screen.getByRole('button', {name: /^Start step$/i}));
-
-        act(() => {
-            getLastStaffDialogProps().onSubmit({
-                firstName: 'Jane',
-                lastName: 'Doe',
-                email: 'jane.doe@luminus.org',
-                phoneNumber: null,
-                password: 'secret123',
-                role: 'manager',
-                venueIds: ['v1'],
-                isActive: true,
-            });
-        });
-
-        act(() => {
-            (createUserMutate.mock.calls[0][1] as MutateOptions).onError?.(new Error('boom'));
-        });
-
-        act(() => {
-            getLastErrorDialogProps().onCancel?.();
-        });
-
-        expect(getLastErrorDialogProps().open).toBe(false);
-
-        act(() => {
-            getLastErrorDialogProps().onBackToPage();
-        });
-
-        expect(mockNavigate).toHaveBeenCalledWith('/');
-        expect(getLastErrorDialogProps().open).toBe(false);
     });
 
     test('staff submit without a signed-in user fires no mutation', () => {

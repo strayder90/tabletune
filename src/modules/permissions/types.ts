@@ -8,6 +8,7 @@ import type {
 } from '@/types/firestore';
 import type {PermissionActionValue} from '@/utils/permission';
 import type {RoleFormValues} from '@/modules/permissions/forms/roleFormSchema';
+import type {ShownError} from '@utils/errors/types';
 
 // Re-exported so components consume the form values type from the module root.
 export type {RoleFormValues} from '@/modules/permissions/forms/roleFormSchema';
@@ -104,7 +105,7 @@ export interface RoleFormDialogProps {
     assignedCount?: number;
     isSubmitting: boolean;
     isDeleting?: boolean;
-    submitError: string | null;
+    submitError: ShownError | null;
     onClose: () => void;
     onSubmit: (values: RoleFormValues) => void;
     onDelete?: () => void;
@@ -114,7 +115,7 @@ export interface RoleFormDialogProps {
 
 export interface UseRoleSeedResult {
     isSeeding: boolean;
-    seedError: string | null;
+    seedError: ShownError | null;
     /**
      * Resolved organization id for the authenticated user's org-scoped data.
      *
@@ -129,7 +130,7 @@ export interface UseRoleSeedResult {
 export interface PermissionsCrudReturn {
     isFormOpen: boolean;
     editTarget: Role | null;
-    formError: string | null;
+    formError: ShownError | null;
     isSubmitting: boolean;
     isDeleting: boolean;
     openCreateForm: () => void;

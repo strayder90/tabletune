@@ -1,6 +1,7 @@
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import {render, screen, fireEvent} from '@testing-library/react';
 
+import {FirestoreServiceError} from '@/services/errors';
 import PropertiesPanel from '@modules/floorEditor/components/PropertiesPanel';
 import type {Table, TableShape} from '@/types/firestore';
 
@@ -234,7 +235,7 @@ describe('PropertiesPanel', () => {
         fireEvent.change(widthInput, {target: {value: '1000'}});
         fireEvent.blur(widthInput);
 
-        expect(screen.getByRole('alert')).toHaveTextContent('Width update failed');
+        expect(screen.getByRole('alert')).toHaveTextContent('The floor wasn’t saved');
     });
 
     test('shows floor settings error alert when height mutation fails (F2)', () => {
@@ -249,7 +250,7 @@ describe('PropertiesPanel', () => {
         fireEvent.change(heightInput, {target: {value: '1400'}});
         fireEvent.blur(heightInput);
 
-        expect(screen.getByRole('alert')).toHaveTextContent('Height update failed');
+        expect(screen.getByRole('alert')).toHaveTextContent('The floor wasn’t saved');
     });
 
     test('shows floor settings error alert when background mutation fails (F2)', () => {
@@ -264,7 +265,7 @@ describe('PropertiesPanel', () => {
         fireEvent.change(bgInput, {target: {value: '#1e3a5f'}});
         fireEvent.blur(bgInput);
 
-        expect(screen.getByRole('alert')).toHaveTextContent('Background update failed');
+        expect(screen.getByRole('alert')).toHaveTextContent('The floor wasn’t saved');
     });
 
     test('shows floor settings error alert when preset color mutation fails (F2)', () => {
@@ -276,7 +277,7 @@ describe('PropertiesPanel', () => {
 
         fireEvent.click(screen.getByTestId('preset-color-1e3a5f'));
 
-        expect(screen.getByRole('alert')).toHaveTextContent('Background update failed');
+        expect(screen.getByRole('alert')).toHaveTextContent('The floor wasn’t saved');
     });
 
     test('floor settings error alert can be dismissed (F2)', () => {
@@ -686,7 +687,7 @@ describe('PropertiesPanel', () => {
         const deleteBtn = screen.getByRole('button', {name: /delete table/i});
         fireEvent.click(deleteBtn);
 
-        expect(screen.getByRole('alert')).toHaveTextContent('Network error');
+        expect(screen.getByRole('alert')).toHaveTextContent('The table wasn’t deleted');
     });
 
     test('shows spinner while loading table properties', () => {
@@ -703,30 +704,25 @@ describe('PropertiesPanel', () => {
         expect(spinner).toHaveAttribute('aria-label', 'Loading table properties');
     });
 
-    test('shows error message when table data fails to load', () => {
-        mockUseTable.mockReturnValue({
-            data: undefined,
-            isLoading: false,
-            isError: true,
-        });
+    test('a table that cannot be read offers another try', () => {
+        const refetch = vi.fn();
+        mockUseTable.mockReturnValue({data: undefined, isLoading: false, isError: true, refetch, error: new FirestoreServiceError('unavailable', 'tables/table-1')});
 
         render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' />);
 
-        const errorEl = screen.getByText('Failed to load table data');
-        expect(errorEl).toBeInTheDocument();
-        expect(errorEl.closest('[role="alert"]')).toBeInTheDocument();
+        expect(screen.getByRole('alert')).toHaveTextContent('Unable to load the tables');
+        expect(screen.getByRole('alert')).not.toHaveTextContent('tables/table-1');
+        fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+        expect(refetch).toHaveBeenCalledOnce();
     });
 
-    test('shows error message when table data is null', () => {
-        mockUseTable.mockReturnValue({
-            data: null,
-            isLoading: false,
-            isError: false,
-        });
+    test('a table that is gone says so, and trying again is no help', () => {
+        mockUseTable.mockReturnValue({data: null, isLoading: false, isError: false, error: null});
 
         render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1' />);
 
-        expect(screen.getByText('Failed to load table data')).toBeInTheDocument();
+        expect(screen.getByRole('alert')).toHaveTextContent('This table no longer exists.');
+        expect(screen.queryByRole('button', {name: 'Retry'})).not.toBeInTheDocument();
     });
 });
 
@@ -926,7 +922,7 @@ describe('PropertiesPanel — inside the floor editor', () => {
         const {rerender} = render(<PropertiesPanel {...DEFAULT_PROPS} tableId='table-1'/>);
 
         fireEvent.click(screen.getByRole('button', {name: 'Delete table'}));
-        expect(screen.getByRole('alert')).toHaveTextContent('Failed to delete table');
+        expect(screen.getByRole('alert')).toHaveTextContent('The table wasn’t deleted');
         fireEvent.click(screen.getByRole('button', {name: 'Close'}));
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         mockUseDeleteTable.mockReturnValue({mutate: vi.fn(), isPending: true});
@@ -971,10 +967,10 @@ describe('PropertiesPanel — inside the floor editor', () => {
         expect(screen.getByLabelText('Height')).toHaveValue(1305);
         expect(refuse).not.toHaveBeenCalled();
         type('Width', '1000');
-        expect(screen.getByRole('alert')).toHaveTextContent('Failed to update floor width');
+        expect(screen.getByRole('alert')).toHaveTextContent('The floor wasn’t saved');
         type('Height', '1000');
-        expect(screen.getByRole('alert')).toHaveTextContent('Failed to update floor height');
         type('Background', '#112233');
-        expect(screen.getByRole('alert')).toHaveTextContent('Failed to update floor background');
+        expect(refuse).toHaveBeenCalledTimes(3);
+        expect(screen.getByRole('alert')).toHaveTextContent('The floor wasn’t saved');
     });
 });

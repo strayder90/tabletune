@@ -60,10 +60,10 @@ describe('somebody who is not signed in', () => {
     });
 
     test.each([
-        ['a wrong password', 'olga@example.com', 'wrong-one', 'Incorrect password. Please try again.'],
-        ['an address without an account', 'nobody@example.com', 'right-one', 'No account exists for this email address.'],
+        ['a wrong password', 'olga@example.com', 'wrong-one', 'Invalid email or password. Please try again.'],
+        ['an address without an account', 'nobody@example.com', 'right-one', 'Invalid email or password. Please try again.'],
         ['a login that is turned off', 'off@example.com', 'right-one', 'This account has been disabled. Contact your administrator.'],
-        ['no connection', 'offline@example.com', 'right-one', 'Network error. Check your connection and try again.'],
+        ['no connection', 'offline@example.com', 'right-one', 'Check your internet connection and try again.'],
     ])('with %s stays there with the reason, and no data is asked for', async (_name, email, password, reason) => {
         logins().addLogin('off@example.com', {uid: 'off', password: 'right-one', refusal: 'auth/user-disabled'});
         logins().addLogin('offline@example.com', {uid: 'offline', password: 'right-one', refusal: 'auth/network-request-failed'});

@@ -1,68 +1,50 @@
-import React from 'react';
-import {
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Divider,
-    IconButton,
-    Typography,
-} from '@mui/material';
-import CloseIcon from '@mui/icons-material/Close';
-import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
+import {useId} from 'react';
+import {Box, Button, DialogActions, DialogContent, Typography} from '@mui/material';
+import {alpha} from '@mui/material/styles';
+import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
+import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 
-import {dialogSlotProps} from '@constants';
+import AppDialog from '@modules/app/components/AppDialog';
+import DialogHeader from '@modules/app/components/DialogHeader';
+import ErrorDetails from '@modules/app/components/ErrorDetails';
 import type {ErrorDialogProps} from '@modules/app/types';
+import {useLastShown} from '@/hooks/useLastShown';
+import {formButtonSx} from '@utils/mui/formButtonSx';
 
-function ErrorDialog({
-    open,
-    title = 'Error',
-    message,
-    actionLabel = 'Back to page',
-    onCancel,
-    onBackToPage,
-}: ErrorDialogProps): React.JSX.Element {
+/** A failure that needs a decision before the work can go on. Everything else belongs in the form or on the page itself. */
+function ErrorDialog({error, action, onClose}: ErrorDialogProps) {
+    const shown = useLastShown(error ?? undefined);
+    const id = useId();
+
+    if (!shown) return null;
+
+    const {severity, title, message, reference} = shown;
+    const Icon = severity === 'warning' ? WarningAmberRounded : ErrorOutlineRounded;
+
     return (
-        <Dialog open={open} onClose={onCancel} maxWidth='xs' fullWidth slotProps={dialogSlotProps}>
-            <DialogTitle
-                sx={{
-                    display: 'grid',
-                    gridTemplateColumns: '1fr auto 1fr',
-                    alignItems: 'center',
-                    gap: 1.5,
-                    fontWeight: 700,
-                }}
-            >
-                <ReportProblemOutlined color='error' sx={{fontSize: 28, justifySelf: 'start'}} />
-                {title}
-                {onCancel && (
-                    <IconButton
-                        onClick={onCancel}
-                        size='small'
-                        sx={{justifySelf: 'end', color: 'text.disabled'}}
-                    >
-                        <CloseIcon />
-                    </IconButton>
+        <AppDialog open={error !== null} onClose={() => onClose?.()} maxWidth={480} role='alertdialog' labelledBy={`${id}-title`} describedBy={`${id}-text`}>
+            <DialogHeader
+                title={title}
+                titleId={`${id}-title`}
+                avatar={(
+                    <Box sx={({palette}) => ({
+                        display: 'grid', placeItems: 'center', width: 44, height: 44, flexShrink: 0, borderRadius: '50%',
+                        color: palette[severity].main, bgcolor: alpha(palette[severity].main, 0.12),
+                    })}>
+                        <Icon />
+                    </Box>
                 )}
-            </DialogTitle>
-            <Divider />
-            <DialogContent>
-                <Typography variant='body2' sx={{color: 'text.disabled'}}>
-                    {message}
-                </Typography>
+                onClose={onClose}
+            />
+            <DialogContent sx={{px: 2, py: 0}}>
+                <Typography id={`${id}-text`} sx={{color: 'text.primary', lineHeight: 1.6, overflowWrap: 'anywhere'}}>{message}</Typography>
+                <ErrorDetails key={reference} error={shown} />
             </DialogContent>
-            <DialogActions sx={{px: 3, pb: 2}}>
-                {onCancel && (
-                    <Button onClick={onCancel} variant='outlined' size='small'>
-                        Cancel
-                    </Button>
-                )}
-                <Button onClick={onBackToPage} variant='outlined' size='small' color='error'>
-                    {actionLabel}
-                </Button>
+            <DialogActions sx={{p: 2, gap: 1, flexWrap: 'wrap', '& .MuiButton-root': {...formButtonSx, m: 0, px: 2, flex: {xs: '1 1 auto', sm: '0 0 auto'}}}}>
+                {onClose && <Button variant='outlined' onClick={onClose} sx={{color: 'text.primary', borderColor: 'borderLight'}}>Close</Button>}
+                {action && <Button variant='contained' autoFocus onClick={action.onClick}>{action.label}</Button>}
             </DialogActions>
-        </Dialog>
+        </AppDialog>
     );
 }
 

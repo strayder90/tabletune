@@ -71,7 +71,7 @@ describe('preloadable', () => {
         const Page = preloadable(vi.fn(load).mockRejectedValueOnce(new Error('No connection')), 'Loading');
         const {unmount} = render(<Boundary><Page label='Pressed' /></Boundary>);
 
-        expect(await screen.findByText('Crashed: No connection')).toBeInTheDocument();
+        expect(await screen.findByText('Crashed: The code of this page did not arrive.')).toBeInTheDocument();
         unmount();
         render(<Boundary><Page label='Pressed' /></Boundary>);
         expect(await screen.findByText('Pressed 0')).toBeInTheDocument();

@@ -114,8 +114,8 @@ describe('VenueFloorEditorPage', () => {
 
         renderAtRoute('/floor-maps/floors/map-1/edit');
 
-        expect(screen.getByText('Failed to load floor plan')).toBeInTheDocument();
-        const dialog = screen.getByRole('dialog');
+        expect(screen.getByText('Unable to load the floor')).toBeInTheDocument();
+        const dialog = screen.getByRole('alertdialog');
         expect(within(dialog).getByRole('button', {name: 'Back to Floor Maps'})).toBeInTheDocument();
     });
 
@@ -125,8 +125,8 @@ describe('VenueFloorEditorPage', () => {
 
         renderAtRoute('/floor-maps/floors/missing/edit');
 
-        const dialog = screen.getByRole('dialog');
-        expect(within(dialog).getByText('Floor plan not found')).toBeInTheDocument();
+        const dialog = screen.getByRole('alertdialog');
+        expect(within(dialog).getByText(/This entry no longer exists/)).toBeInTheDocument();
         expect(within(dialog).queryByRole('button', {name: 'Cancel'})).not.toBeInTheDocument();
         expect(screen.queryByTestId('floor-editor-shell')).not.toBeInTheDocument();
         fireEvent.click(within(dialog).getByRole('button', {name: 'Back to Floor Maps'}));

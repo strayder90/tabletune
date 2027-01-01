@@ -16,7 +16,6 @@ import PersonOutlined from '@mui/icons-material/PersonOutlined';
 import StarBorder from '@mui/icons-material/StarBorder';
 
 import ActiveStatusPill from '@modules/app/components/ActiveStatusPill';
-import AppBanner from '@modules/app/components/AppBanner';
 import CardMenu from '@modules/app/components/CardMenu';
 import DataTable from '@modules/app/components/DataTable';
 import type {DataColumn} from '@modules/app/components/DataTable';
@@ -32,6 +31,8 @@ import {formatDateTime} from '@utils/date-utils';
 import {floorCount} from '@/utils/floorLevels';
 import {emptyStateIconSx} from '@modules/floors/styles/floorMaps.styles';
 import {activeStatusColor} from '@utils/mui/colorTokens';
+import {toAppError} from '@utils/errors/appError';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 function FloorMapsTable({
     floorMaps,
@@ -59,16 +60,7 @@ function FloorMapsTable({
     // ── Error state ──
     if (isError) {
         return (
-            <AppBanner
-                severity='error'
-                action={
-                    <Button color='inherit' size='small' onClick={onRefetch}>
-                        Retry
-                    </Button>
-                }
-            >
-                {error?.message || 'Failed to load floor maps'}
-            </AppBanner>
+            <ErrorBanner error={toAppError(error, 'load-floors')} action={{label: 'Retry', onClick: onRefetch}} />
         );
     }
 

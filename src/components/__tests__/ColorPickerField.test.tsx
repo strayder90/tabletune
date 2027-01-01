@@ -11,6 +11,39 @@ describe('color picker field', () => {
         else Reflect.deleteProperty(navigator, 'clipboard');
     });
 
+    test('moves above or below the swatch as the visible phone viewport changes', () => {
+        const viewport = Object.assign(new EventTarget(), {offsetTop: 0, height: 800});
+
+        vi.stubGlobal('visualViewport', viewport);
+        vi.stubGlobal('innerWidth', 390);
+        vi.stubGlobal('innerHeight', 800);
+        try {
+            render(<ColorPickerField label='Font color' value='#ffcc22' onChange={vi.fn()}/>);
+            const button = screen.getByRole('button', {name: 'Choose font color'});
+
+            vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 250, 36, 36));
+            fireEvent.click(button);
+            const panel = screen.getByRole('dialog', {name: 'Font color'});
+
+            expect(getComputedStyle(panel).maxHeight).toBe('414px');
+            viewport.height = 430;
+            act(() => {viewport.dispatchEvent(new Event('resize'));});
+            expect(getComputedStyle(panel).maxHeight).toBe('226px');
+            viewport.offsetTop = 90;
+            act(() => {viewport.dispatchEvent(new Event('scroll'));});
+            expect(getComputedStyle(panel).maxHeight).toBe('210px');
+            vi.stubGlobal('innerWidth', 844);
+            act(() => {window.dispatchEvent(new Event('resize'));});
+            expect(getComputedStyle(panel).maxHeight).toBe('398px');
+            expect(panel.style.left).toBe('144px');
+            expect(panel.style.top).toBe('305px');
+            fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+            expect(screen.getByLabelText('Font color HEX')).toHaveValue('#ffcc22');
+        } finally {
+            vi.unstubAllGlobals();
+        }
+    });
+
     test('commits valid HEX on blur and leaves invalid values uncommitted', () => {
         const change = vi.fn();
 
@@ -162,6 +195,32 @@ describe('color picker field', () => {
             expect(change).not.toHaveBeenCalled();
         });
 
+        test('keeps the color when it is closed without Apply, and refuses an unfinished one', () => {
+            const change = open();
+
+            fireEvent.change(hex(), {target: {value: '#12'}});
+            expect(screen.getByRole('button', {name: 'Apply'})).toBeDisabled();
+            fireEvent.change(hex(), {target: {value: '#123456'}});
+            fireEvent.keyDown(screen.getByRole('button', {name: 'Apply'}), {key: 'Escape'});
+            expect(change).not.toHaveBeenCalled();
+        });
+
+        test('applying the color it already has changes nothing and is not remembered', () => {
+            const change = open();
+
+            fireEvent.click(screen.getByRole('button', {name: 'Apply'}));
+            expect(change).not.toHaveBeenCalled();
+            expect(localStorage.getItem(recentKey)).toBeNull();
+        });
+
+        test('another hue keeps how strong and bright the color is', () => {
+            const change = open();
+
+            fireEvent.change(screen.getByRole('slider', {name: 'Hue'}), {target: {value: 120}});
+            fireEvent.click(screen.getByRole('button', {name: 'Apply'}));
+            expect(change).toHaveBeenCalledWith('#00ff00');
+        });
+
         test('offers the colors used before and leaves out damaged ones', () => {
             localStorage.setItem(recentKey, JSON.stringify(['#123456', 'nonsense', 7]));
             const change = open();
@@ -198,5 +257,42 @@ describe('color picker field', () => {
         expect(change).not.toHaveBeenCalled();
         fireEvent.click(paste);
         await waitFor(() => expect(change).toHaveBeenCalledExactlyOnceWith('#00ff00'));
+    });
+
+    test('Enter in the field applies what was typed', () => {
+        const change = vi.fn();
+
+        render(<ColorPickerField label='Zone color' value='#6366f1' onChange={change}/>);
+        const input = screen.getByLabelText('Zone color HEX');
+
+        act(() => input.focus());
+        fireEvent.change(input, {target: {value: '#abcdef'}});
+        fireEvent.keyDown(input, {key: 'a'});
+        expect(change).not.toHaveBeenCalled();
+        fireEvent.keyDown(input, {key: 'Enter'});
+        expect(change).toHaveBeenCalledWith('#abcdef');
+    });
+
+    test.each([
+        ['right of the swatch when there is room', 100, 1200, 'right'],
+        ['left of it at the edge of the screen', 900, 1000, 'left'],
+    ])('opens %s on a computer', (_name, left, innerWidth, side) => {
+        vi.stubGlobal('innerWidth', innerWidth);
+        vi.stubGlobal('innerHeight', 900);
+        vi.stubGlobal('visualViewport', undefined);
+
+        try {
+            render(<ColorPickerField label='Font color' value='#ffcc22' onChange={vi.fn()}/>);
+            const button = screen.getByRole('button', {name: 'Choose font color'});
+
+            vi.spyOn(button, 'getBoundingClientRect').mockReturnValue(new DOMRect(left, 250, 36, 36));
+            fireEvent.click(button);
+            const panel = screen.getByRole('dialog', {name: 'Font color'});
+
+            expect(getComputedStyle(panel).maxHeight).toBe('868px');
+            expect(parseFloat(panel.style.left) > left ? 'right' : 'left').toBe(side);
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 });

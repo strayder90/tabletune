@@ -5,11 +5,13 @@ import {Box} from '@mui/material';
 import type {FloorMap, Table} from '@/types/firestore';
 import {downloadFile} from '@/utils/download';
 import {floorAtLevel, tablesAtLevel, type FloorLevel} from '@/utils/floorLevels';
-import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import type {CanvasViewportRef, FloorImageFormat} from '@modules/floorEditor/types';
 import {floorPdf, floorPng, type FloorPicture} from '@modules/floorEditor/utils/floorImage';
 import {getPositionedTables} from '@modules/floorEditor/utils/tableUtils';
 import {useStableCallback} from '@/hooks/useStableCallback';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
+import {FirestoreServiceError} from '@/services/errors';
 
 import FloorCanvas from './FloorCanvas';
 
@@ -19,7 +21,7 @@ interface Props {
     tables: Table[];
     /** The floor on screen. */
     level: FloorLevel;
-    onDone: (error?: string) => void;
+    onDone: (error?: ShownError | null) => void;
 }
 
 const READY_CHECK_MS = 30;
@@ -54,7 +56,7 @@ export function FloorImageExport({format, floor, tables, level, onDone}: Props) 
                 format === 'pdf' ? floor.name : pictures[0].title, format);
             onDone();
         } catch (cause: unknown) {
-            onDone(getErrorMessage(cause));
+            onDone(toShownError(cause, 'export-floor'));
         }
     });
 
@@ -66,7 +68,7 @@ export function FloorImageExport({format, floor, tables, level, onDone}: Props) 
                 void download();
             } else if (Date.now() - started > READY_TIMEOUT_MS) {
                 clearInterval(timer);
-                onDone('The floor image could not be created. Please try again.');
+                onDone(toShownError(new FirestoreServiceError('floor/image-failed', 'The floor was not drawn in time.'), 'export-floor'));
             }
         }, READY_CHECK_MS);
 

@@ -176,7 +176,7 @@ reservation denominator unless noted below.
 |---|---|---|
 | Loading | `analytics-loading` | Spinner while the role-aware venue list or any composed query is in flight |
 | Tenant unresolved | `analytics-unresolved-tenant` | "No active venue is available" — select or assign a venue first |
-| Error | `analytics-error` | Reusable `ErrorState` with title "Could not load analytics" and a retry that refetches venue, reservations, events, users, and guests |
+| Error | `analytics-error` | Reusable `ErrorState` with title "Unable to load the report" and a retry that refetches venue, reservations, events, users, and guests |
 | Invalid custom range | `analytics-range-error` | Inline validation; no data section renders |
 | Empty | `analytics-empty` | "No reservations match the selected filters." with a hint to widen the range or pick All Events — only when the roster is also empty |
 | Populated | `analytics-page` | Summary cards → charts → team performance → guests (unheaded accessible region); shown when reservations **or** active roster members exist, so a zero-reservation window keeps the full roster at 0 |

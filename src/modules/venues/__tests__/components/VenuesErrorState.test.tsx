@@ -1,86 +1,26 @@
-import {describe, expect, test, vi} from 'vitest';
-import {render, screen, fireEvent} from '@testing-library/react';
+import {fireEvent, render, screen} from '@testing-library/react';
+import {expect, test, vi} from 'vitest';
 
+import {FirestoreServiceError} from '@/services/errors';
 import VenuesErrorState from '@modules/venues/components/VenuesErrorState';
-import {ThemeProvider} from '@utils/mui';
 
-function renderComponent(props: Record<string, unknown> = {}) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const safeProps = props as any;
-    const defaultProps = {
-        error: new Error('Test error'),
-        onRetry: vi.fn(),
-    };
+const error = new FirestoreServiceError('unavailable', 'Failed to get venues: organizations/org-1');
 
-    return render(
-        <ThemeProvider>
-            <VenuesErrorState {...defaultProps} {...safeProps} />
-        </ThemeProvider>
-    );
-}
+test('says that the venues could not be loaded, without the words of the database, and tries again', () => {
+    const onRetry = vi.fn();
+    render(<VenuesErrorState error={error} onRetry={onRetry} />);
 
-describe('VenuesErrorState', () => {
-    test('renders error heading', () => {
-        renderComponent();
+    expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
+    expect(screen.queryByText(/org-1/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', {name: 'Go Back'})).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
+    expect(onRetry).toHaveBeenCalledOnce();
+});
 
-        expect(screen.getByText('Error loading venues')).toBeInTheDocument();
-    });
+test('leads back where there is somewhere to go', () => {
+    const onBack = vi.fn();
+    render(<VenuesErrorState error={error} onRetry={vi.fn()} onBack={onBack} />);
 
-    test('renders error message', () => {
-        renderComponent({error: new Error('Failed to connect')});
-
-        expect(screen.getByText('Failed to connect')).toBeInTheDocument();
-    });
-
-    test('renders default error message when error is null', () => {
-        renderComponent({error: null});
-
-        expect(screen.getByText(/Unable to fetch venue data/)).toBeInTheDocument();
-    });
-
-    test('renders Retry button', () => {
-        renderComponent();
-
-        const button = screen.getByRole('button', {name: /retry/i});
-        expect(button).toBeInTheDocument();
-    });
-
-    test('calls onRetry when Retry button is clicked', () => {
-        const onRetry = vi.fn();
-        renderComponent({onRetry});
-
-        fireEvent.click(screen.getByRole('button', {name: /retry/i}));
-
-        expect(onRetry).toHaveBeenCalledTimes(1);
-    });
-
-    test('renders Go Back button when onBack is provided', () => {
-        renderComponent({onBack: vi.fn()});
-
-        const button = screen.getByRole('button', {name: /go back/i});
-        expect(button).toBeInTheDocument();
-    });
-
-    test('calls onBack when Go Back button is clicked', () => {
-        const onBack = vi.fn();
-        renderComponent({onBack});
-
-        fireEvent.click(screen.getByRole('button', {name: /go back/i}));
-
-        expect(onBack).toHaveBeenCalledTimes(1);
-    });
-
-    test('does not render Go Back button when onBack is not provided', () => {
-        renderComponent({onBack: undefined});
-
-        const buttons = screen.getAllByRole('button');
-        expect(buttons).toHaveLength(1); // Only Retry button
-    });
-
-    test('renders error icon', () => {
-        const {container} = renderComponent();
-
-        const icon = container.querySelector('svg');
-        expect(icon).toBeInTheDocument();
-    });
+    fireEvent.click(screen.getByRole('button', {name: 'Go Back'}));
+    expect(onBack).toHaveBeenCalledOnce();
 });

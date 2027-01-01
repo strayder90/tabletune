@@ -1,3 +1,5 @@
+import type {ShownError} from '@utils/errors/types';
+
 // super_admin excluded from form — system-level role, not assignable via onboarding
 export type StaffRole = 'venue_owner' | 'manager' | 'hostess' | 'staff';
 
@@ -59,6 +61,8 @@ export interface CreateStaffDialogProps {
     onClose: () => void;
     onSubmit: (_data: CreateStaffInput) => void;
     isSubmitting: boolean;
+    /** Failed save or deletion. */
+    submitError?: ShownError | null;
     venues?: Array<{id: string; name: string}>;
     venuesError?: boolean;
     /** What comes after the @ in a new login. Undefined until it is known. */

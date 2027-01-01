@@ -895,8 +895,8 @@ describe('FloorEditorShell', () => {
 
     // ── FIX-2: the silent-revert surface ──
     describe('refused table write feedback (FIX-2)', () => {
-        const WRITE_ERROR_TEXT = 'Missing or insufficient permissions.';
-        const RULES_DENIED_TEXT = 'You do not have permission to perform this action.';
+        const WRITE_ERROR_TEXT = 'The floor wasn’t saved';
+        const RULES_DENIED_TEXT = 'You don’t have access';
 
         test('shows a dismissible error when a table write is refused', () => {
             render(<FloorEditorShell floorMapId='map-1' activeMap={baseMockMap} />);

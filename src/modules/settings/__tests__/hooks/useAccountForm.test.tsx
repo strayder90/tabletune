@@ -3,7 +3,6 @@ import {act, fireEvent, render} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 
 import {useAccountForm} from '@modules/settings/hooks/useAccountForm';
-import {PROFILE_WRITE_ERROR_MESSAGE} from '@modules/settings/utils/submitErrorMessage';
 import {FirestoreServiceError} from '@/services/errors';
 import type {AppUser} from '@/types/firestore';
 
@@ -239,8 +238,8 @@ describe('useAccountForm', () => {
         expect(result.current.submitError).toBeNull();
     });
 
-    test('given the update rejects with an Error, when the submit settles, then its message is surfaced', async () => {
-        mockMutateAsync.mockRejectedValue(new Error('Permission denied'));
+    test('given the update is refused, when the submit settles, then it says so without the words of Firebase', async () => {
+        mockMutateAsync.mockRejectedValue(new FirestoreServiceError('permission-denied', 'Missing or insufficient permissions.'));
 
         const result = renderForm();
 
@@ -248,7 +247,7 @@ describe('useAccountForm', () => {
             await result.current.onSubmit();
         });
 
-        expect(result.current.submitError).toBe('Permission denied');
+        expect(result.current.submitError).toMatchObject({title: 'You don’t have access', message: expect.not.stringContaining('insufficient')});
         expect(result.current.isSaved).toBe(false);
     });
 
@@ -261,7 +260,7 @@ describe('useAccountForm', () => {
             await result.current.onSubmit();
         });
 
-        expect(result.current.submitError).toBe('Something went wrong. Please try again.');
+        expect(result.current.submitError).toMatchObject({title: 'Your details weren’t saved', code: 'TT-NET-001'});
         expect(result.current.isSaved).toBe(false);
     });
 
@@ -284,7 +283,7 @@ describe('useAccountForm', () => {
 
         // THEN the stale success banner cannot sit above the fresh failure
         expect(result.current.isSaved).toBe(false);
-        expect(result.current.submitError).toBe('Offline');
+        expect(result.current.submitError).toMatchObject({title: 'Your details weren’t saved'});
     });
 
     test('given the mutation reports pending, when the hook renders, then pending is passed through', () => {
@@ -309,8 +308,8 @@ describe('useAccountForm', () => {
         });
 
         // THEN the internal uid is never shown to the operator
-        expect(result.current.submitError).toBe(PROFILE_WRITE_ERROR_MESSAGE);
-        expect(result.current.submitError).not.toContain('user-1');
+        expect(result.current.submitError).toMatchObject({title: 'Your details weren’t saved', code: 'TT-APP-001'});
+        expect(JSON.stringify(result.current.submitError)).not.toContain('user-1');
         expect(result.current.isSaved).toBe(false);
     });
 
@@ -465,7 +464,7 @@ describe('useAccountForm', () => {
         await act(async () => {
             await result.current.onSubmit();
         });
-        expect(result.current.submitError).toBe('Offline');
+        expect(result.current.submitError).toMatchObject({title: 'Your details weren’t saved'});
 
         await act(async () => {
             result.current.resetForm();

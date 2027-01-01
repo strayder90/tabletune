@@ -1,10 +1,10 @@
-import {arrayUnion, doc, runTransaction, serverTimestamp, setDoc, Timestamp} from 'firebase/firestore';
+import {doc, runTransaction, serverTimestamp, Timestamp} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {readFormattedDocument} from '@/services/formattedReads';
 import {mapWatch, watchFormattedDocument} from '@/services/liveReads';
-import {withTimeLimit} from '@/services/timedReads';
+import {confirmWrite} from '@/services/timedReads';
 import type {Watch} from '@/services/liveReads';
 import type {CustomerPayments, Organization, Payment} from '@/types/firestore';
 import {timestampToDateString} from '@/utils/date-utils';
@@ -35,18 +35,23 @@ export function watchPayments(organizationId: string): Watch<CustomerPayments> {
 }
 
 /**
- * Writes down a payment. When the answer got lost and the same payment is sent again, it is stored once: Firestore adds
- * nothing to a list that is already in it.
+ * Writes down a payment. When the answer got lost and the same payment is sent again, it takes the place of the first one, also
+ * when its amount or its note was corrected in between.
  */
 export async function recordPayment({id, name}: Pick<Organization, 'id' | 'name'>, payment: Payment): Promise<void> {
     const entry = {
         ...payment, paidAt: Timestamp.fromDate(new Date(payment.paidAt)), paidUntil: Timestamp.fromDate(new Date(payment.paidUntil)),
     };
 
+    const reference = paymentsDocRef(id);
+
     try {
-        await withTimeLimit(setDoc(
-            paymentsDocRef(id), {organizationName: name, entries: arrayUnion(entry), updatedAt: serverTimestamp()}, {merge: true}
-        ));
+        await confirmWrite(runTransaction(db, async (transaction) => {
+            const stored: Pick<Payment, 'id'>[] = (await transaction.get(reference)).data()?.entries ?? [];
+            const entries = [...stored.filter((other) => other.id !== payment.id), entry];
+
+            transaction.set(reference, {organizationName: name, entries, updatedAt: serverTimestamp()}, {merge: true});
+        }));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, 'Failed to save the payment');
     }
@@ -57,7 +62,7 @@ export async function removePayment(organizationId: string, paymentId: string): 
     const reference = paymentsDocRef(organizationId);
 
     try {
-        await withTimeLimit(runTransaction(db, async (transaction) => {
+        await confirmWrite(runTransaction(db, async (transaction) => {
             const entries: Pick<Payment, 'id'>[] = (await transaction.get(reference)).data()?.entries ?? [];
 
             transaction.update(reference, {entries: entries.filter(({id}) => id !== paymentId), updatedAt: serverTimestamp()});

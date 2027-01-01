@@ -26,6 +26,7 @@ import {isServiceReserved} from '@modules/reservations/types';
 import type {ReservationDisplayData} from '@modules/reservations/types';
 import {formatDateTime} from '@utils/date-utils';
 import {formButtonSx} from '@utils/mui/formButtonSx';
+import type {ShownError} from '@utils/errors/types';
 
 /**
  * Read-only reservation detail.
@@ -43,9 +44,8 @@ interface ReservationDetailModalProps {
     onCheckIn?: (id: string) => void;
     onAssignTable?: () => void;
     onViewTable?: () => void;
-    errorMessage?: string;
+    error?: ShownError | null;
     onErrorClose?: () => void;
-    errorRevision?: number;
     isCheckInPending?: boolean;
     hideFloorPlanAction?: boolean;
     /**
@@ -125,9 +125,8 @@ function ReservationDetailModal({
     onCheckIn,
     onAssignTable,
     onViewTable,
-    errorMessage,
+    error,
     onErrorClose,
-    errorRevision,
     isCheckInPending = false,
     hideFloorPlanAction = false,
     canUpdateReservation = false,
@@ -251,7 +250,7 @@ function ReservationDetailModal({
             onClose={onClose}
             actions={actions}
         >
-            {errorMessage && <ErrorBanner message={errorMessage} onClose={onErrorClose} resetKey={errorRevision} />}
+            {error && <ErrorBanner error={error} onClose={onErrorClose} />}
             <ReservationDetails reservation={reservation} bookedFor={bookedFor} isCreatorLoading={isCreatorLoading} />
         </DetailsDialog>
     );

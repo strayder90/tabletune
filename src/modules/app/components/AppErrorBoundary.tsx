@@ -1,6 +1,7 @@
 import {Component} from 'react';
 
 import ErrorState from '@modules/app/components/ErrorState';
+import {toAppError} from '@utils/errors/appError';
 import type {AppErrorBoundaryProps, AppErrorBoundaryState} from '@modules/app/types';
 
 /**
@@ -11,7 +12,7 @@ class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorBoundary
     state: AppErrorBoundaryState = {error: null, resetKey: this.props.resetKey};
 
     static getDerivedStateFromError(error: unknown): Partial<AppErrorBoundaryState> {
-        return {error: error ?? new Error('Unknown error')};
+        return {error: toAppError(error, 'open-page')};
     }
 
     static getDerivedStateFromProps({resetKey}: AppErrorBoundaryProps, state: AppErrorBoundaryState): AppErrorBoundaryState | null {
@@ -23,8 +24,6 @@ class AppErrorBoundary extends Component<AppErrorBoundaryProps, AppErrorBoundary
 
         return (
             <ErrorState
-                title='This page stopped working'
-                description='Your saved data is safe. Reload the page to continue.'
                 error={this.state.error}
                 primaryAction={{label: 'Reload', onClick: () => window.location.reload()}}
             />

@@ -1,7 +1,6 @@
 import {
     collection,
     doc,
-    addDoc,
     updateDoc,
     limit,
     query,
@@ -19,11 +18,12 @@ import type {
 } from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {createDocument} from '@/services/createDocument';
 import {readFirstFormattedDocument, readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {mapWatch, watchFormattedDocument, watchFormattedDocuments} from '@/services/liveReads';
 import type {Watch} from '@/services/liveReads';
-import {getDoc, getDocs} from '@/services/timedReads';
-import {FirestoreServiceError, isFirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
+import {confirmWrite, getDoc, getDocs} from '@/services/timedReads';
+import {FirestoreServiceError, mapToFirestoreServiceError, RefusedError} from '@/services/errors';
 import {findReservedTable} from '@/services/reservations';
 import {getTablesByFloorMap} from '@/services/tables';
 import type {
@@ -117,18 +117,7 @@ export function watchActiveFloorMap(venueId: string, organizationId: string): Wa
  * Returns the newly created document ID.
  */
 export async function createFloorMap(data: CreateFloorMapInput): Promise<string> {
-    try {
-        const docRef = await addDoc(collection(db, COLLECTION_NAME), {
-            ...data,
-            activeMap: data.activeMap ?? false,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-        });
-
-        return docRef.id;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, 'Failed to create floor map');
-    }
+    return createDocument(COLLECTION_NAME, {...data, activeMap: data.activeMap ?? false}, 'Failed to create floor map');
 }
 
 /** Upgrade from map settings only. A stale form must never replace a newly drawn upstairs layout. */
@@ -136,16 +125,15 @@ export async function addSecondFloor(mapId: string, data: UpdateFloorMapInput): 
     const ref = floorMapDocRef(mapId);
 
     try {
-        await runTransaction(db, async (transaction) => {
+        await confirmWrite(runTransaction(db, async (transaction) => {
             const snapshot = await transaction.get(ref);
 
             if (!snapshot.exists()) throw new FirestoreServiceError('not-found', 'Floor map no longer exists.');
 
-            if (snapshot.data().secondLevel) throw new FirestoreServiceError('already-exists', 'Floor 2 already exists. Refresh to see the latest changes.');
+            if (snapshot.data().secondLevel) throw new RefusedError('already-exists', 'Floor 2 already exists. Refresh to see the latest changes.');
             transaction.update(ref, {...data, updatedAt: serverTimestamp()});
-        });
+        }));
     } catch (error: unknown) {
-        if (isFirestoreServiceError(error)) throw error;
         throw mapToFirestoreServiceError(error, 'Failed to add Floor 2');
     }
 }
@@ -158,10 +146,10 @@ export async function addSecondFloor(mapId: string, data: UpdateFloorMapInput): 
  */
 export async function updateFloorMap(mapId: string, data: UpdateFloorMapInput): Promise<void> {
     try {
-        await updateDoc(floorMapDocRef(mapId), {
+        await confirmWrite(updateDoc(floorMapDocRef(mapId), {
             ...data,
             updatedAt: serverTimestamp(),
-        });
+        }));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to update floor map ${mapId}`);
     }
@@ -207,7 +195,7 @@ export async function setActiveFloorMap(venueId: string, mapId: string): Promise
         }
 
         batch.update(floorMapDocRef(mapId), {activeMap: !currentActive, updatedAt: serverTimestamp()});
-        await batch.commit();
+        await confirmWrite(batch.commit());
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to set active floor map ${mapId}`);
     }
@@ -280,7 +268,7 @@ async function getTablesToDelete(map: FloorMap): Promise<Table[]> {
     if (reservedId) {
         const label = tables.find(({id}) => id === reservedId)?.label ?? '';
 
-        throw new FirestoreServiceError('floor-map-reserved',
+        throw new RefusedError('floor-map-reserved',
             `This floor map cannot be deleted because table ${label} has a current or past reservation.`);
     }
 
@@ -306,9 +294,8 @@ export async function deleteFloorMap(mapId: string): Promise<void> {
 
         tables.forEach(({id}) => batch.delete(doc(db, 'tables', id)));
         batch.delete(floorMapDocRef(mapId));
-        await batch.commit();
+        await confirmWrite(batch.commit());
     } catch (error: unknown) {
-        if (isFirestoreServiceError(error)) throw error;
         throw mapToFirestoreServiceError(error, `Failed to delete floor map ${mapId}`);
     }
 }

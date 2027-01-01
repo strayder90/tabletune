@@ -1,7 +1,8 @@
-import {QueryCache, QueryClient} from '@tanstack/react-query';
+import {MutationCache, QueryCache, QueryClient} from '@tanstack/react-query';
 import type {Query} from '@tanstack/react-query';
 
-import {isConnectionError, isReadTimeoutError} from '@/services/errors';
+import {isConnectionError, isReadTimeoutError, isUnconfirmedError} from '@/services/errors';
+import {staleReads} from '@/utils/react-query/staleReads';
 
 /**
  * A refresh in the background that finds no connection leaves the page as it was: the loaded data is still the best we
@@ -12,12 +13,16 @@ function createQueryCache(): QueryCache {
     const refused = new WeakSet<Query<unknown, unknown, unknown>>();
 
     return new QueryCache({
-        onSuccess: (_data, query) => { refused.delete(query); },
+        onSuccess: (_data, query) => {
+            refused.delete(query);
+            staleReads.answered(query);
+        },
         onError: (error, query) => {
             if (!isConnectionError(error)) {
                 refused.add(query);
             } else if (query.state.data !== undefined && !refused.has(query)) {
                 query.setState({status: 'success', error: null});
+                staleReads.add(query);
             }
         },
     });
@@ -36,6 +41,10 @@ function createQueryCache(): QueryCache {
  */
 export const queryClient: QueryClient = new QueryClient({
     queryCache: createQueryCache(),
+    // Nobody knows whether this save arrived, so what is on screen may be wrong either way. Ask again.
+    mutationCache: new MutationCache({
+        onError: (error) => { if (isUnconfirmedError(error)) void queryClient.invalidateQueries(); },
+    }),
     defaultOptions: {
         queries: {
             staleTime: 5 * 60 * 1000, // 5 minutes

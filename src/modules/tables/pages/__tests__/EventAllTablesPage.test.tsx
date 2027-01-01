@@ -5,6 +5,7 @@ import {Provider} from 'react-redux';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 
+import {FirestoreServiceError} from '@/services/errors';
 import EventAllTablesPage from '@modules/tables/pages/EventAllTablesPage';
 import {login} from '@redux/authentication/AuthenticationSlice';
 import {store} from '@redux/store';
@@ -597,7 +598,7 @@ describe('EventAllTablesPage', () => {
             answer({isError: true});
             renderComponent();
             expect(screen.queryByTestId('FloorCanvas')).not.toBeInTheDocument();
-            expect(screen.getByText(/Unable to load the bookings/)).toBeInTheDocument();
+            expect(screen.getByText('Unable to say which tables are free')).toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
             expect(refetch).toHaveBeenCalledOnce();
         } finally {
@@ -606,16 +607,14 @@ describe('EventAllTablesPage', () => {
     });
 
     // ── Error state ──
-    test('shows error state when event fails with "Event not found"', () => {
+    test('says that the event is not there any more, and nothing more than that', () => {
         mockUseEvent.mockReturnValue({
-            data: null, isLoading: false, isError: true, error: new Error('Not found'), refetch: vi.fn(),
+            data: null, isLoading: false, isError: true, error: new FirestoreServiceError('not-found', 'No document events/gala'), refetch: vi.fn(),
         });
 
         renderComponent();
-        expect(screen.getByText('Event not found')).toBeInTheDocument();
-        expect(
-            screen.getByText("This event may have been deleted or you don't have access."),
-        ).toBeInTheDocument();
+        expect(screen.getByText('Event not available')).toBeInTheDocument();
+        expect(screen.queryByText(/events\/gala/)).not.toBeInTheDocument();
     });
 
     test('error state shows Back to Events button', () => {

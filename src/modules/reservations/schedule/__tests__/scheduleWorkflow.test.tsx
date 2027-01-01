@@ -248,7 +248,7 @@ describe('the restaurant floor', () => {
         const alert = screen.getByRole('alert');
 
         expect(stored('Ada')?.status).toBe('checked_in');
-        await act(async () => { fireEvent.click(within(alert).getByRole('button')); });
+        await act(async () => { fireEvent.click(within(alert).getByRole('button', {name: 'Close'})); });
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
@@ -316,7 +316,7 @@ describe('guests who wait for a table', () => {
         db().colleague.save('reservations/Ada', {tableId: 't1', status: 'confirmed'});
         await press(/^(Assign|Confirm|Yes)/);
 
-        expect(screen.getByText('This reservation is no longer available for assignment.')).toBeInTheDocument();
+        expect(screen.getByText('Reservation no longer available')).toBeInTheDocument();
         expect(stored('Ada')?.tableId).toBe('t1');
         await act(async () => { db().release(); });
     });

@@ -110,7 +110,7 @@ Shown below a `<Divider>` when a table is selected (`tableId` is truthy). Contai
 |--------------|----------------------------------------------------------|
 | **No table** | Only Floor Settings shown; nothing below the divider     |
 | **Loading**  | `CircularProgress` spinner, centered in the element area |
-| **Error**    | "Failed to load table data" text, centered               |
+| **Error**    | "Unable to load the tables" with Retry, or "This table no longer exists."               |
 
 ### Identity Section
 

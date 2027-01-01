@@ -2,6 +2,7 @@ import type Konva from 'konva';
 
 import type {FloorLevelLayout} from '@/types/firestore';
 import {buildImagePdf, type PdfImage} from '@/utils/imagePdf';
+import {FirestoreServiceError} from '@/services/errors';
 
 /** Chairs of a table against the wall reach past the edge of the room. */
 const MARGIN = 20;
@@ -54,7 +55,7 @@ function drawFloor({stage, layout}: FloorPicture, pixelRatio: number): HTMLCanva
 
 function toBlob(canvas: HTMLCanvasElement, type: 'image/png' | 'image/jpeg'): Promise<Blob> {
     return new Promise((resolve, reject) => canvas.toBlob(
-        (blob) => blob ? resolve(blob) : reject(new Error('The floor image could not be created.')), type, 0.92));
+        (blob) => blob ? resolve(blob) : reject(new FirestoreServiceError('floor/image-failed', 'The browser made no picture.')), type, 0.92));
 }
 
 export function floorPng(picture: FloorPicture): Promise<Blob> {

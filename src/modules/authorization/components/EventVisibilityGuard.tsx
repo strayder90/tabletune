@@ -1,13 +1,15 @@
 import React from 'react';
-import {Navigate, Outlet, useParams} from 'react-router-dom';
+import {Navigate, Outlet, useNavigate, useParams} from 'react-router-dom';
 
 import ErrorState from '@modules/app/components/ErrorState';
 import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import {useEvent} from '@/hooks/events.hooks';
+import {toLoadError} from '@utils/errors/appError';
 
 function EventVisibilityGuard(): React.JSX.Element {
     const {eventId} = useParams<{eventId?: string}>();
     const eventQuery = useEvent(eventId);
+    const navigate = useNavigate();
 
     if (eventQuery.data) return <Outlet />;
 
@@ -17,11 +19,11 @@ function EventVisibilityGuard(): React.JSX.Element {
     if (eventQuery.isError) {
         return (
             <ErrorState
-                title='Could not load this event'
-                description='This is usually a temporary connection problem. Please try again.'
+                error={toLoadError(eventQuery.error, 'load-event')}
                 onRetry={() => {
                     void eventQuery.refetch();
                 }}
+                secondaryAction={{label: 'Back to Events', onClick: () => { navigate('/operations/events', {replace: true}); }}}
             />
         );
     }

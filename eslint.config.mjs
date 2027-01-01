@@ -180,6 +180,11 @@ export default defineConfig([
         ignores: ['src/modules/app/components/AppBanner.tsx'],
         rules: {
             'no-restricted-imports': ['error', {paths: FORBIDDEN_IMPORTS}],
+            // They take a whole error from '@utils/errors/appError'. A lone message can be the words of Firebase, with ids and links.
+            'no-restricted-syntax': ['error', {
+                selector: 'JSXOpeningElement[name.name=/^(ErrorBanner|ErrorState|ErrorDialog|PageLoadError)$/] MemberExpression[property.name="message"]',
+                message: "Pass toShownError(error, operation) or toLoadError(error, operation) from '@utils/errors/appError', not a message.",
+            }],
         },
     },
     ...boundaries(FORBIDDEN_IMPORTS),

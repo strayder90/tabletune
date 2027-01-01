@@ -6,7 +6,7 @@ This page describes the error-reporting facilities that exist in the app and the
 
 ## Overview
 
-There is no Sentry, Datadog, or other remote logging SDK in source. Error handling is local: service errors are normalized, and UI components present them to the user. Firebase Analytics is configured by identifier but has no SDK initialization beyond app setup.
+There is no Sentry, Datadog, or other remote logging SDK in source. Error handling is local: every failure gets a stable code such as `TT-RES-001`, and customers can copy its details for support (see [Error catalog](../../engineering/error-catalog.md)). Firebase Analytics is configured by identifier but has no SDK initialization beyond app setup.
 
 | Facility | State |
 |---|---|
@@ -19,7 +19,7 @@ There is no Sentry, Datadog, or other remote logging SDK in source. Error handli
 
 ## Architecture
 
-`src/services/errors.ts` provides `FirestoreServiceError`, `isFirestoreServiceError`, `isPermissionDeniedError`, and `mapToFirestoreServiceError`. UI surfaces include `GlobalErrorModal`, `ErrorState`, `ErrorDialog`, `getErrorMessage`, and `usePermissionDeniedNotification`. No central collection point receives these errors.
+`src/services/errors.ts` provides `FirestoreServiceError`, `isFirestoreServiceError`, `isPermissionDeniedError`, and `mapToFirestoreServiceError`. `toAppError` in `src/utils/errors/appError.ts` turns each into what people read, and `describeError` into what support may see. The parts that show them are listed in [Error handling](../../engineering/error-handling.md). No central collection point receives these errors; a proposal for one is at the end of that page.
 
 ## Implementation Details
 
@@ -35,7 +35,7 @@ There is no Sentry, Datadog, or other remote logging SDK in source. Error handli
 - `src/services/errors.ts` (`FirestoreServiceError`, `mapToFirestoreServiceError`)
 - `src/modules/app/components/GlobalErrorModal.tsx` (`GlobalErrorModal`)
 - `src/modules/app/hooks/usePermissionDeniedNotification.ts` (`usePermissionDeniedNotification`)
-- `src/modules/app/utils/errorMessages.ts` (`getErrorMessage`)
+- `src/utils/errors/appError.ts` (`toAppError`), `src/utils/errors/describeError.ts` (`describeError`)
 - `src/firebase/firebase.ts`
 
 ## Dependencies and Relationships
@@ -47,11 +47,12 @@ Error handling is shared by [Shared App Shell](../../features/shared-page-shell.
 - Only waiting times are reported. Production failures are not centrally collected; diagnosis relies on user reports and local reproduction.
 - A configured measurement identifier does not imply active analytics.
 - Rules are emulator-verified in CI-style local runs, not monitored at runtime.
+- The speed reports of Firebase Performance Monitoring are not a list of errors.
 - An error reporting SDK would require new configuration and secret handling.
 
 ## Related Documentation
 
-- [Global Error Handling](../../features/global-error-handling.md)
+- [Error Handling](../../engineering/error-handling.md) and [Global Error Handling](../../features/global-error-handling.md)
 - [Troubleshooting](../10-deployment-and-operations/troubleshooting.md)
 - [Shared App Shell](../../features/shared-page-shell.md)
 

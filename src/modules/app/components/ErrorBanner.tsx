@@ -1,29 +1,48 @@
 import {useEffect, useRef} from 'react';
+import {AlertTitle, Button} from '@mui/material';
 
 import AppBanner from '@modules/app/components/AppBanner';
+import ErrorDetails from '@modules/app/components/ErrorDetails';
+import {useShowsError} from '@modules/app/hooks/shownErrors';
+import type {ShownError} from '@utils/errors/types';
 
-export const TABLE_CONFLICT_MESSAGE = 'This table is already reserved during that time.';
+const TABLE_TAKEN = 'TT-RES-001';
 
 interface ErrorBannerProps {
-    message: string;
+    /** A failure, or a sentence that the form itself has written. */
+    error: ShownError;
+    /** What to do about it here, such as looking whether it was saved after all. */
+    action?: {label: string; busy?: boolean; onClick: () => void};
     onClose?: () => void;
-    resetKey?: unknown;
 }
 
-function ErrorBanner({message, onClose, resetKey}: ErrorBannerProps) {
+function ErrorBanner({error, action, onClose}: ErrorBannerProps) {
     const closeRef = useRef(onClose);
+    const failure = typeof error === 'string' ? null : error;
 
+    useShowsError(failure);
     useEffect(() => { closeRef.current = onClose; }, [onClose]);
     useEffect(() => {
-        if (message !== TABLE_CONFLICT_MESSAGE) return;
+        if (failure?.code !== TABLE_TAKEN) return undefined;
 
         const timer = window.setTimeout(() => closeRef.current?.(), 5000);
 
         return () => window.clearTimeout(timer);
-    }, [message, resetKey]);
+    }, [failure]);
 
     return (
-        <AppBanner severity='error' onClose={onClose}>{message}</AppBanner>
+        <AppBanner severity={failure?.severity ?? 'error'} onClose={onClose} sx={{'& .MuiAlert-message': {flex: 1, minWidth: 0, overflowWrap: 'anywhere'}}}>
+            {failure && <AlertTitle sx={{mb: 0.25}}>{failure.title}</AlertTitle>}
+            {typeof error === 'string' ? error : error.message}
+            {action && (
+                <Button type='button' variant='outlined' size='small' disabled={action.busy} onClick={action.onClick}
+                    sx={{display: 'flex', minHeight: 44, mt: 1, textTransform: 'none'}}>
+                    {action.label}
+                </Button>
+            )}
+            {/* Whoever can solve it alone needs no code for support. */}
+            {failure && (failure.severity === 'error' || failure.outcome !== 'failed') && <ErrorDetails key={failure.reference} error={failure} />}
+        </AppBanner>
     );
 }
 

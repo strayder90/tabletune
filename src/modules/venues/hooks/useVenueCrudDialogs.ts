@@ -9,6 +9,8 @@ import {isStaffRole} from '@utils/roleUtils';
 import type {UseVenueCrudDialogsReturn} from '@modules/venues/types';
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
 import type {CreateVenueInput, UpdateVenueInput, Venue} from '@/types/firestore';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 
 function venueDetails(values: CreateVenueFormValues): Omit<CreateVenueInput, 'ownerId' | 'organizationId'> {
     return {
@@ -45,7 +47,7 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
 
     const [dialogOpen, setDialogOpen] = useState(false);
     const [editingVenue, setEditingVenue] = useState<Venue | undefined>(undefined);
-    const [submitError, setSubmitError] = useState<string | null>(null);
+    const [submitError, setSubmitError] = useState<ShownError | null>(null);
 
     const isEditMode = editingVenue !== undefined;
 
@@ -75,7 +77,7 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
                 return;
             }
 
-            const onError = (err: Error) => setSubmitError(err.message);
+            const onError = (err: Error) => setSubmitError(toShownError(err, 'create-venue'));
 
             if (memberOrgId) {
                 if (!orgOwnerId) {
@@ -124,7 +126,7 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
                         handleCloseDialog();
                     },
                     onError: (err) => {
-                        setSubmitError(err.message);
+                        setSubmitError(toShownError(err, 'save-venue'));
                     },
                 }
             );
@@ -140,7 +142,7 @@ export function useVenueCrudDialogs(): UseVenueCrudDialogsReturn {
                 handleCloseDialog();
             },
             onError: (err) => {
-                setSubmitError(err.message);
+                setSubmitError(toShownError(err, 'delete-venue'));
             },
         });
     }, [editingVenue, deleteVenue, handleCloseDialog]);

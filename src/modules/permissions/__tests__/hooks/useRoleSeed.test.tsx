@@ -10,7 +10,6 @@ import type {AppUser, UserRole} from '@/types/firestore';
 const mockUseAppSelector = vi.hoisted(() => vi.fn());
 const mockEnsurePermissions = vi.hoisted(() => vi.fn());
 const mockEnsureOrgDefaultRoles = vi.hoisted(() => vi.fn());
-const mockGetErrorMessage = vi.hoisted(() => vi.fn());
 const mockUseUser = vi.hoisted(() => vi.fn());
 const mockUseOrganizationLock = vi.hoisted(() => vi.fn());
 
@@ -39,10 +38,6 @@ vi.mock('@/hooks/users.hooks', () => ({
 }));
 
 vi.mock('@/hooks/useOrganizationLock', () => ({useOrganizationLock: mockUseOrganizationLock}));
-
-vi.mock('@/modules/app/utils/errorMessages', () => ({
-    getErrorMessage: (error: unknown) => mockGetErrorMessage(error),
-}));
 
 let sharedQueryClient: QueryClient;
 
@@ -75,7 +70,6 @@ const settle = () => act(() => new Promise<void>((resolve) => { setTimeout(resol
 describe('useRoleSeed', () => {
     beforeEach(() => {
         vi.clearAllMocks();
-        mockGetErrorMessage.mockImplementation((error: Error) => error.message);
         // Default: no user + profile query pending (nothing to seed).
         mockUseAppSelector.mockImplementation((selector: string) => {
             if (selector === 'auth-initialized') return true;
@@ -243,7 +237,7 @@ describe('useRoleSeed', () => {
         const {result} = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
 
         await waitFor(() => {
-            expect(result.current.seedError).toBe('seed boom');
+            expect(result.current.seedError).toMatchObject({title: 'The role wasn’t created'});
         });
         expect(result.current.isSeeding).toBe(false);
         expect(result.current.orgId).toBe('org-1');
@@ -364,7 +358,7 @@ describe('useRoleSeed', () => {
         const first = renderHook(() => useRoleSeed(), {wrapper: createWrapper()});
 
         await waitFor(() => {
-            expect(first.result.current.seedError).toBe('seed boom');
+            expect(first.result.current.seedError).toMatchObject({title: 'The role wasn’t created'});
         });
 
         // Remounting (page revisit) retries the seed.

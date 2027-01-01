@@ -62,6 +62,9 @@ import {
 import {defaultBookingStart} from '@modules/reservations/schedule/utils/bookingTimes';
 import {formatScheduleDate, formatScheduleTime, schedulePeriodDates, shiftScheduleDate, shiftSchedulePeriod} from '@modules/reservations/schedule/utils/scheduleLayout';
 import type {ScheduleView} from '@modules/reservations/schedule/utils/scheduleLayout';
+import {toAppError, toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
+import {joinQueries} from '@/utils/react-query/joinQueries';
 
 function RestaurantSchedulePage() {
     const navigate = useNavigate();
@@ -117,11 +120,10 @@ function RestaurantSchedulePage() {
     const [intervalMinutes, setIntervalMinutes] = useState(30);
     const [gridFilters, setFilters] = useState<ScheduleFilters>({status: 'all'});
     const filters: ScheduleFilters = isPhone ? {status: 'all'} : gridFilters;
-    const [message, setMessage] = useState<{severity: 'success' | 'error' | 'info'; text: string} | null>(
+    const [message, setMessage] = useState<{severity: 'success' | 'info'; text: string} | {severity: 'error'; error: ShownError} | null>(
         () => routeState?.assignmentSuccess ? {severity: 'success', text: 'Table assigned.'} : null
     );
-    const [detailError, setDetailError] = useState('');
-    const [detailErrorRevision, setDetailErrorRevision] = useState(0);
+    const [detailError, setDetailError] = useState<ShownError | null>(null);
     const [guestSearch, setGuestSearch] = useState('');
     const [summaryDialog, setSummaryDialog] = useState<'guests' | 'reservations' | null>(null);
 
@@ -299,7 +301,7 @@ function RestaurantSchedulePage() {
         if (!selectedDetail?.tableId || selectedDetail.id !== id || !['confirmed', 'pending', 'arrived', 'waiting'].includes(selectedDetail.status) ||
             !canUpdate || update.isPending) return;
 
-        setDetailError('');
+        setDetailError(null);
 
         try {
             if (selectedDetail.bookingType === 'service') {
@@ -310,8 +312,7 @@ function RestaurantSchedulePage() {
             setDetailId(null);
             setMessage({severity: 'success', text: 'Reservation checked in.'});
         } catch (error) {
-            setDetailError(error instanceof Error ? error.message : 'Unable to check in this reservation.');
-            setDetailErrorRevision((revision) => revision + 1);
+            setDetailError(toShownError(error, 'check-in'));
         }
     }
 
@@ -332,7 +333,7 @@ function RestaurantSchedulePage() {
         const source = [...reservations, ...dayToDayHolds].find((item) => item.id === move.id);
 
         if (!source || !tables.some((table) => table.id === move.tableId)) {
-            setMessage({severity: 'error', text: 'Select a table on the active floor.'});
+            setMessage({severity: 'error', error: 'Select a table on the active floor.'});
 
             return;
         }
@@ -356,7 +357,7 @@ function RestaurantSchedulePage() {
             } else return;
             setMessage({severity: 'success', text: 'Reservation updated.'});
         } catch (error) {
-            setMessage({severity: 'error', text: error instanceof Error ? error.message : 'Unable to move reservation.'});
+            setMessage({severity: 'error', error: toAppError(error, 'move-reservation')});
         }
     }
 
@@ -364,13 +365,14 @@ function RestaurantSchedulePage() {
         venueQuery.isLoading || (!activeEvent && floor.isLoading) || tableQuery.isLoading || reservationsQuery.isLoading || events.isLoading || guestQuery.isLoading ||
         // The list of a phone doesn't show them, and in the grid their tables would look free.
         (!isPhone && dayToDay.isLoading)));
-    const failed = mode.error || venueQuery.isError || (!activeEvent && floor.isError) || tableQuery.isError ||
-        reservationsQuery.isError || events.isError || guestQuery.isError || (!isPhone && dayToDay.isError);
+    const reads = joinQueries([venueQuery, tableQuery, reservationsQuery, events, guestQuery, ...(activeEvent ? [] : [floor]), ...(isPhone ? [] : [dayToDay])]);
+    const failed = mode.error || reads.isError;
+    const failure = mode.error ? mode.failure : reads.error;
     // The tabs and the filter sheet stay while other bookings load: a highlight can slide across and the sheet stays open.
     const showsTabs = Boolean(venue) && mode.isResolved && !failed;
 
     const notices = <>
-        {message?.severity === 'error' && <ErrorBanner message={message.text} onClose={() => setMessage(null)} resetKey={message} />}
+        {message?.severity === 'error' && <ErrorBanner error={message.error} onClose={() => setMessage(null)} />}
         {message?.severity === 'info' && <AppBanner severity='info' onClose={() => setMessage(null)}>{message.text}</AppBanner>}
     </>;
     const hasFloorMap = Boolean(activeEvent ? eventFloorId : floor.data);
@@ -394,7 +396,7 @@ function RestaurantSchedulePage() {
                     {showsTabs && isPhone && <SchedulePhoneFilters date={date} onDate={selectDate} search={guestSearch} onSearch={setGuestSearch}
                         onCreate={canCreate && !loading ? openNew : undefined} />}
                     {loading ? <LoadingSpinner /> : failed ? (
-                        <AppBanner severity='error' action={<Button color='inherit' onClick={() => {
+                        <ErrorBanner error={toAppError(failure, 'load-schedule')} action={{label: 'Retry', onClick: () => {
                             mode.retry();
                             void venueQuery.refetch();
                             void floor.refetch();
@@ -404,7 +406,7 @@ function RestaurantSchedulePage() {
                             events.refetch();
 
                             if (dayToDay.isError) dayToDay.refetch();
-                        }}>Retry</Button>}>Unable to load the restaurant schedule.</AppBanner>
+                        }}} />
                     ) : !venue ? (
                         <AppBanner severity='info'>Select a venue to view its schedule.</AppBanner>
                     ) : (
@@ -485,7 +487,7 @@ function RestaurantSchedulePage() {
                                 guests={guests} timeZone={timeZone} now={now} onClose={() => setSummaryDialog(null)} />}
                             {summaryDialog === 'reservations' && <ScheduleReservationsDialog dateLabel={dateLabel} reservations={dayReservations}
                                 guests={guests} tables={allTables} timeZone={timeZone} onSelect={canUpdate ? setDetailId : undefined} onClose={() => setSummaryDialog(null)} />}
-                            {detail && canUpdate && <ReservationDetailModal open reservation={detail} onClose={() => { setDetailId(null); setDetailError(''); }}
+                            {detail && canUpdate && <ReservationDetailModal open reservation={detail} onClose={() => { setDetailId(null); setDetailError(null); }}
                                 canUpdateReservation isCreatorLoading={users.isLoading}
                                 bookedFor={activeEvent && selectedDetail?.bookingType === 'service' ? 'Day to day' : undefined}
                                 hideFloorPlanAction={!selectedDetail || (activeEvent ? !activeEvent.floorMapSnapshotId : !floor.data) ||
@@ -497,8 +499,7 @@ function RestaurantSchedulePage() {
                                     : selectedDetail?.bookingType === 'service' && !assignedToActiveFloor ? () => assignTable(selectedDetail) : undefined}
                                 onCheckIn={selectedDetail?.tableId
                                     ? (id) => { void checkIn(id); } : undefined}
-                                isCheckInPending={update.isPending || updateEvent.isPending} errorMessage={detailError} onErrorClose={() => setDetailError('')}
-                                errorRevision={detailErrorRevision} />}
+                                isCheckInPending={update.isPending || updateEvent.isPending} error={detailError} onErrorClose={() => setDetailError(null)} />}
                             {activeEvent && addingToEvent === activeEvent.id && canCreate && active.id && active.organizationId && (
                                 <ReservationFormDialog open eventId={activeEvent.id} venueId={active.id} organizationId={active.organizationId}
                                     permissionResource='schedule' {...eventBookingDefaults(activeEvent)} onClose={() => setAddingToEvent(null)}

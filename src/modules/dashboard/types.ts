@@ -2,6 +2,7 @@ import type {BookingGuest, CapabilityKey, CrudResourceKey, Event, FloorMap, Sche
 import type {useOperationsTab} from '@/hooks/useOperationsTab';
 import type {ReservationMode} from '@/hooks/useReservationMode';
 import type {PermissionActionValue, PermissionExpression} from '@/utils/permission';
+import type {ShownError} from '@utils/errors/types';
 
 export type DashboardMetricTone = 'primary' | 'gold' | 'success' | 'warning';
 
@@ -110,6 +111,8 @@ export interface UseDashboardOverviewResult {
     guests: BookingGuest[];
     isLoading: boolean;
     isError: boolean;
+    /** What went wrong then. */
+    failure: unknown;
     /** What nobody can say because a read failed. */
     unknown: {bookings: boolean; tables: boolean};
     retry: () => void;
@@ -120,7 +123,7 @@ export interface UseDashboardActionsResult {
 
     handleOpenEventFloor(eventIdentifier: string, floorMapSnapshotId?: string | null, level?: 1 | 2): void;
     isLoggingOut: boolean;
-    logoutError: string | null;
+    logoutError: ShownError | null;
 }
 
 export type MobileSection = 'overview' | 'events' | 'reservations' | 'menu';

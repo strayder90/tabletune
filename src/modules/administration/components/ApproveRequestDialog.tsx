@@ -14,6 +14,7 @@ import type {RegistrationRequest} from '@/types/firestore';
 import {TRIAL_DAYS} from '@/utils/organizationAccess';
 import {suggestSlug, TEAM_LOGIN_ENDING} from '@/utils/teamLogin';
 import {zodResolver} from '@utils/zodResolver';
+import type {ShownError} from '@utils/errors/types';
 
 interface ApproveRequestDialogProps {
     open: boolean;
@@ -21,7 +22,7 @@ interface ApproveRequestDialogProps {
     /** Short names that other organizations have. */
     takenSlugs: readonly string[];
     busy: boolean;
-    error: string | null;
+    error: ShownError | null;
     onClose: () => void;
     onApprove: (values: ApproveRequestFormValues) => void;
 }

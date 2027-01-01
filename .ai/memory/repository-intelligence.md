@@ -140,7 +140,7 @@ NOTE: `/admin/venue/floors/:floorMapId/edit` route was removed. Only `/floor-map
 - pages: `SettingsPage` — hub rendering only the Account / Security / General cards (the other eight categories are commented out in `settingsCategories`); `AccountSettingsPage` (edit first/last/phone; read-only email / role / organization / venues), `SecuritySettingsPage` (password / email / reset), `GeneralSettingsPage` (timezone / currency / dateFormat — stored-only, no app-wide effect)
 - components: `SettingsCard` (navigable / coming-soon / wide), `SettingsPanel`, `AccountProfileForm`, `AccountOverviewCard`, `ChangePasswordForm`, `ChangeEmailForm`, `PasswordResetSection`, `GeneralPreferencesForm`, `PreferenceSelect`, `TimezonePreference`; `SecurityCard` (static) kept but no longer rendered
 - hooks: `useAccountForm`, `useChangePasswordForm`, `useChangeEmailForm`, `useSendPasswordReset`, `useGeneralPreferencesForm`
-- schemas/utils: `accountSchema`, `changePasswordSchema`, `changeEmailSchema`, `generalPreferencesSchema`; `resolveUserPreferences` (defaults), `profileDisplay`, `authErrorMapping`, `submitErrorMessage`
+- schemas/utils: `accountSchema`, `changePasswordSchema`, `changeEmailSchema`, `generalPreferencesSchema`; `resolveUserPreferences` (defaults), `profileDisplay`, `authErrorMapping`
 - constants: `settingsCategories`, `settingsGates` (`isSettingsGateSatisfied`, fail-closed), `preferencesOptions`, `accountLabels`
 - data: `useUser` gates each sub-page and `useUpdateUser` writes the profile; credentials go only through the sanctioned `@/hooks/account.hooks` bridge to `authService` (`.ai/rules/module-rules.md`, 8th exception)
 

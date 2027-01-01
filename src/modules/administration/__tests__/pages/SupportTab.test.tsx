@@ -188,12 +188,12 @@ describe('Support tab', () => {
         const details = openMessage('The floor is empty');
 
         fireEvent.click(details.getByRole('button', {name: 'Mark as done'}));
-        expect(details.getByRole('alert')).toHaveTextContent('The database did not answer');
+        expect(details.getByRole('alert')).toHaveTextContent('The change wasn’t saved');
         expect(screen.queryByText('The message is marked as done.')).not.toBeInTheDocument();
     });
 
     test('says that waiting helps while the database builds the index of the list', () => {
-        mocks.messages.mockReturnValue({data: undefined, error: new FirestoreServiceError('failed-precondition', 'The query requires an index.')});
+        mocks.messages.mockReturnValue({data: undefined, error: new FirestoreServiceError('missing-index', 'x')});
         open();
         expect(screen.getByText(/still building the index/)).toBeInTheDocument();
     });

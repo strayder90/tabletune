@@ -105,6 +105,7 @@ function makeMetric(overrides: Partial<DashboardMetricCard> & {id: string}): Das
 }
 
 const emptyOverview: UseDashboardOverviewResult = {
+    failure: null,
     venueId: 'venue-1',
     dayToDayBusiness: true,
     mode: {hours: {dayToDayBusiness: true, timeZone: 'UTC'}, now: Date.now(), isEventLive: false},
@@ -993,7 +994,7 @@ describe('Dashboard', () => {
 
         renderDashboard();
 
-        expect(screen.getByText('Failed to load dashboard data.')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the overview')).toBeInTheDocument();
         // Gated on hasActiveEvent, NOT isError — both instances render
         expect(screen.getAllByText('Live Operations Feed')).toHaveLength(2);
         expect(screen.getAllByText('Real-time event operations and recent activity.')).toHaveLength(2);
@@ -1043,7 +1044,7 @@ describe('Dashboard', () => {
 
         renderDashboard();
 
-        expect(screen.getByText('Failed to load dashboard data.')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the overview')).toBeInTheDocument();
         // Nobody knows whether there is an event, so the page must not say that there is none.
         expect(screen.queryByText(/No upcoming event/)).not.toBeInTheDocument();
         fireEvent.click(screen.getByRole('button', {name: 'Retry'}));

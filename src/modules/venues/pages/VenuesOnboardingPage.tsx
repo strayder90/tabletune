@@ -9,8 +9,6 @@ import VenuesErrorState from '@modules/venues/components/VenuesErrorState';
 import CreateStaffDialog from '@modules/staff/components/CreateStaffDialog';
 import CreateFloorMapDialog from '@modules/floors/components/CreateFloorMapDialog';
 import EventFormDialog from '@modules/events/components/EventFormDialog';
-import ErrorDialog from '@modules/app/components/ErrorDialog';
-import {getErrorMessage} from '@modules/app/utils/errorMessages';
 import {formValuesToCreate} from '@modules/events/utils/eventMapper';
 import {useVenueCrudDialogs} from '@modules/venues/hooks/useVenueCrudDialogs';
 import {useVenuesQuery} from '@modules/venues/hooks/useVenuesQuery';
@@ -30,6 +28,8 @@ import type {CreateFloorMapFormValues} from '@modules/floors/types';
 import type {CreateStaffInput} from '@modules/staff/types';
 import type {EventFormValues} from '@modules/events/validation/eventFormSchema';
 import type {CreateAppUserInput} from '@/types/firestore';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 
 function VenuesOnboardingPage() {
     const {venues, isLoading, error, refetch} = useVenuesQuery();
@@ -66,11 +66,11 @@ function VenuesOnboardingPage() {
     } = venueDialogs;
 
     const [staffDialogOpen, setStaffDialogOpen] = useState(false);
-    const [staffErrorDialog, setStaffErrorDialog] = useState<{message: string} | null>(null);
+    const [staffSubmitError, setStaffSubmitError] = useState<ShownError | null>(null);
     const [floorDialogOpen, setFloorDialogOpen] = useState(false);
-    const [floorSubmitError, setFloorSubmitError] = useState<string | null>(null);
+    const [floorSubmitError, setFloorSubmitError] = useState<ShownError | null>(null);
     const [eventDialogOpen, setEventDialogOpen] = useState(false);
-    const [eventSubmitError, setEventSubmitError] = useState<string | null>(null);
+    const [eventSubmitError, setEventSubmitError] = useState<ShownError | null>(null);
 
     const {data: venueFloorMaps} = useFloorMapsByVenue(
         profile ? sortedVenues[0]?.id : undefined,
@@ -151,7 +151,7 @@ function VenuesOnboardingPage() {
 
     const handleCloseStaffDialog = useCallback(() => {
         setStaffDialogOpen(false);
-        setStaffErrorDialog(null);
+        setStaffSubmitError(null);
     }, []);
 
     const handleFloorDialogSubmit = useCallback(
@@ -180,7 +180,7 @@ function VenuesOnboardingPage() {
                     {
                         onSuccess: () => setFloorDialogOpen(false),
                         onError: (err) => {
-                            setFloorSubmitError(err.message);
+                            setFloorSubmitError(toShownError(err, 'save-floor'));
                         },
                     }
                 );
@@ -207,7 +207,7 @@ function VenuesOnboardingPage() {
                         setFloorDialogOpen(false);
                     },
                     onError: (err) => {
-                        setFloorSubmitError(err.message);
+                        setFloorSubmitError(toShownError(err, 'create-floor'));
                     },
                 }
             );
@@ -233,7 +233,7 @@ function VenuesOnboardingPage() {
                     setEventDialogOpen(false);
                 },
                 onError: (err) => {
-                    setEventSubmitError(err.message);
+                    setEventSubmitError(toShownError(err, 'create-event'));
                 },
             });
         },
@@ -262,6 +262,7 @@ function VenuesOnboardingPage() {
                 ...(resolvedRoleId ? {roleId: resolvedRoleId} : {}),
             };
 
+            setStaffSubmitError(null);
             createUser.mutate(
                 {data: input, password: data.password},
                 {
@@ -270,7 +271,7 @@ function VenuesOnboardingPage() {
                         handleCloseStaffDialog();
                     },
                     onError: (err) => {
-                        setStaffErrorDialog({message: getErrorMessage(err)});
+                        setStaffSubmitError(toShownError(err, 'create-employee'));
                     },
                 }
             );
@@ -334,6 +335,7 @@ function VenuesOnboardingPage() {
                 onClose={handleCloseStaffDialog}
                 onSubmit={handleCreateStaff}
                 isSubmitting={createUser.isPending}
+                submitError={staffSubmitError}
                 venues={sortedVenues?.map(v => ({id: v.id, name: v.name}))}
                 loginDomain={loginDomain}
                 loginDomainError={loginDomainError}
@@ -359,15 +361,6 @@ function VenuesOnboardingPage() {
                     submitError={eventSubmitError}
                 />
             )}
-            <ErrorDialog
-                open={staffErrorDialog !== null}
-                message={staffErrorDialog?.message ?? ''}
-                onCancel={() => setStaffErrorDialog(null)}
-                onBackToPage={() => {
-                    setStaffErrorDialog(null);
-                    navigate('/');
-                }}
-            />
         </>
     );
 }

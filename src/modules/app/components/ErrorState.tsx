@@ -2,23 +2,24 @@ import React, {useState, useEffect} from 'react';
 import {
     Box,
     Button,
-    Collapse,
     Typography,
 } from '@mui/material';
 import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined';
 import RefreshOutlined from '@mui/icons-material/RefreshOutlined';
 import ArrowBackOutlined from '@mui/icons-material/ArrowBackOutlined';
-import CheckOutlined from '@mui/icons-material/CheckOutlined';
-import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
+import {alpha} from '@mui/material/styles';
 import type {SxProps, Theme} from '@mui/material/styles';
 
+import ErrorDetails from '@modules/app/components/ErrorDetails';
+import {useShowsError} from '@modules/app/hooks/shownErrors';
 import type {ErrorStateProps} from '@modules/app/types';
 
-const DEFAULT_TITLE = 'Something Went Wrong';
+const DEFAULT_TITLE = 'Something went wrong';
 const DEFAULT_DESCRIPTION =
     "We couldn't load your data right now. This may be a temporary issue. Please try again in a moment.";
 
 const mainButtonSx: SxProps<Theme> = {
+    minHeight: 44,
     fontWeight: 600,
     borderRadius: 1.5,
     px: 3,
@@ -32,25 +33,18 @@ const mainButtonSx: SxProps<Theme> = {
 };
 
 function ErrorState({
-    title = DEFAULT_TITLE,
-    description = DEFAULT_DESCRIPTION,
     error,
+    title = error?.title ?? DEFAULT_TITLE,
+    description = error?.message ?? DEFAULT_DESCRIPTION,
     onRetry,
     primaryAction,
     secondaryAction,
     icon,
 }: ErrorStateProps): React.JSX.Element {
-    const [showTech, setShowTech] = useState(false);
-    const [copied, setCopied] = useState(false);
     const [visible, setVisible] = useState(false);
+    const isWarning = error?.severity === 'warning';
 
-    // Log error on mount (dev only)
-    useEffect(() => {
-        if (error && import.meta.env.DEV) {
-            // eslint-disable-next-line no-console
-            console.error('[ErrorState]', error);
-        }
-    }, [error]);
+    useShowsError(error);
 
     // Fade-in on mount
     useEffect(() => {
@@ -58,26 +52,6 @@ function ErrorState({
 
         return () => cancelAnimationFrame(id);
     }, []);
-
-    const errorMessage =
-        error instanceof Error
-            ? error.message
-            : error
-              ? String(error)
-              : null;
-
-    const isFirebaseIndexError =
-        errorMessage?.includes('requires an index') ?? false;
-
-
-
-    function handleCopyError(): void {
-        if (errorMessage) {
-            void navigator.clipboard.writeText(errorMessage);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
-        }
-    }
 
     return (
         <Box
@@ -91,6 +65,7 @@ function ErrorState({
                 opacity: visible ? 1 : 0,
                 transform: visible ? 'translateY(0)' : 'translateY(8px)',
                 transition: 'opacity 400ms ease, transform 400ms ease',
+                '@media (prefers-reduced-motion: reduce)': {transition: 'none', transform: 'none'},
             }}
         >
             <Box
@@ -112,8 +87,8 @@ function ErrorState({
                         width: {xs: 72, md: 88},
                         height: {xs: 72, md: 88},
                         borderRadius: '50%',
-                        backgroundColor: 'rgba(239, 68, 68, 0.08)',
-                        color: theme.palette.error.main,
+                        backgroundColor: alpha(theme.palette[isWarning ? 'warning' : 'error'].main, 0.08),
+                        color: theme.palette[isWarning ? 'warning' : 'error'].main,
                     })}
                 >
                     {icon ?? (
@@ -144,9 +119,7 @@ function ErrorState({
                         maxWidth: 420,
                     }}
                 >
-                    {isFirebaseIndexError
-                        ? 'A database index needs to be created for this query. Click the link in Technical Details below to create it, or contact support for assistance.'
-                        : description}
+                    {description}
                 </Typography>
 
                 {/* Action buttons */}
@@ -186,6 +159,7 @@ function ErrorState({
                             startIcon={<ArrowBackOutlined />}
                             onClick={secondaryAction.onClick}
                             sx={{
+                                minHeight: 44,
                                 fontWeight: 600,
                                 borderRadius: 1.5,
                                 px: 3,
@@ -204,76 +178,7 @@ function ErrorState({
                     )}
                 </Box>
 
-                {/* Technical details (expandable) */}
-                {errorMessage && (
-                    <Box sx={{width: '100%', mt: 1}}>
-                        <Button
-                            variant='text'
-                            size='small'
-                            onClick={() => setShowTech((prev) => !prev)}
-                            sx={{
-                                textTransform: 'none',
-                                fontWeight: 500,
-                                fontSize: '0.8rem',
-                                color: 'text.disabled',
-                                '&:hover': {
-                                    color: 'text.secondary',
-                                    backgroundColor: 'transparent',
-                                },
-                            }}
-                        >
-                            {showTech ? 'Hide Technical Details' : 'Show Technical Details'}
-                        </Button>
-                        <Collapse in={showTech}>
-                            <Box
-                                sx={{
-                                    mt: 1.5,
-                                    p: 2,
-                                    borderRadius: 1.5,
-                                    backgroundColor: 'rgba(0, 0, 0, 0.2)',
-                                    border: '1px solid',
-                                    borderColor: 'divider',
-                                    textAlign: 'left',
-                                }}
-                            >
-                                <Typography
-                                    variant='caption'
-                                    component='pre'
-                                    sx={{
-                                        color: 'text.disabled',
-                                        fontSize: '0.75rem',
-                                        lineHeight: 1.5,
-                                        whiteSpace: 'pre-wrap',
-                                        wordBreak: 'break-word',
-                                        m: 0,
-                                        mb: 1.5,
-                                        fontFamily: 'monospace',
-                                    }}
-                                >
-                                    {errorMessage}
-                                </Typography>
-
-                                <Button
-                                    variant='text'
-                                    size='small'
-                                    startIcon={copied ? <CheckOutlined /> : <ContentCopyOutlined />}
-                                    onClick={handleCopyError}
-                                    sx={{
-                                        textTransform: 'none',
-                                        fontSize: '0.75rem',
-                                        fontWeight: 500,
-                                        color: 'text.disabled',
-                                        '&:hover': {color: 'text.secondary', backgroundColor: 'transparent'},
-                                        minWidth: 0,
-                                        px: 0.5,
-                                    }}
-                                >
-                                    {copied ? 'Copied' : 'Copy Error'}
-                                </Button>
-                            </Box>
-                        </Collapse>
-                    </Box>
-                )}
+                {error && <ErrorDetails key={error.reference} error={error} />}
             </Box>
         </Box>
     );

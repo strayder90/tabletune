@@ -198,12 +198,12 @@ describe('AuthorizationPage', () => {
     test('displays server error alert when present', () => {
         mockUseLoginActions.mockReturnValue({
             submitLogin: vi.fn(),
-            serverError: 'Invalid credentials',
+            serverError: {code: 'auth/wrong-password'},
         });
 
         renderPage();
 
-        expect(screen.getByRole('alert')).toHaveTextContent('Invalid credentials');
+        expect(screen.getByRole('alert')).toHaveTextContent('Invalid email or password.');
     });
 
     test('already-authenticated user shows spinner and redirects', () => {
@@ -357,7 +357,7 @@ describe('AuthorizationPage', () => {
 
         renderPage();
 
-        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(screen.getByText(/Something went wrong|Unable to load/)).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
         expect(screen.queryByText(/log in/i)).not.toBeInTheDocument();
         expect(mockNavigate).not.toHaveBeenCalled();
@@ -371,7 +371,7 @@ describe('AuthorizationPage', () => {
 
         renderPage();
 
-        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(screen.getByText(/Something went wrong|Unable to load/)).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
         expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
         expect(mockNavigate).not.toHaveBeenCalled();
@@ -398,7 +398,7 @@ describe('AuthorizationPage', () => {
         );
 
         const view = renderPage();
-        expect(screen.getByText('Something Went Wrong')).toBeInTheDocument();
+        expect(screen.getByText(/Something went wrong|Unable to load/)).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
         expect(mockNavigate).not.toHaveBeenCalled();
 
@@ -442,7 +442,7 @@ describe('AuthorizationPage', () => {
 
         renderPage();
 
-        expect(screen.queryByText('Something Went Wrong')).not.toBeInTheDocument();
+        expect(screen.queryByText(/Something went wrong|Unable to load/)).not.toBeInTheDocument();
         expect(mockNavigate).toHaveBeenCalledWith('/dashboard', {replace: true});
     });
 

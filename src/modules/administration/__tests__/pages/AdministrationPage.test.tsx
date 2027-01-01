@@ -3,6 +3,7 @@ import {fireEvent, render, screen, waitFor, within} from '@testing-library/react
 import {MemoryRouter, Route, Routes} from 'react-router-dom';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
+import {FirestoreServiceError} from '@/services/errors';
 import {daysAgo, makeOrganization, makeOwner, makePayment, makeRequest} from '@modules/administration/__tests__/fixtures';
 import AdministrationPage from '@modules/administration/pages/AdministrationPage';
 import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
@@ -152,10 +153,10 @@ describe('AdministrationPage', () => {
     );
 
     test('keeps the window open with the reason when approving fails', () => {
-        mocks.approve.error = new Error('An account with this email already exists.');
+        mocks.approve.error = new FirestoreServiceError('auth/email-already-in-use', 'EMAIL_EXISTS');
         open('/administration/requests/r1/approve');
 
-        expect(within(screen.getByRole('dialog')).getByText('An account with this email already exists.')).toBeInTheDocument();
+        expect(within(screen.getByRole('dialog')).getByText('This email is already in use')).toBeInTheDocument();
     });
 
     test('asks before it declines a request', () => {
@@ -254,13 +255,13 @@ describe('AdministrationPage', () => {
     });
 
     test('keeps the window open with the reason when a change fails, and does not say that it worked', () => {
-        mocks.change.error = new Error('The database did not answer in time.');
+        mocks.change.error = new FirestoreServiceError('unavailable', 'x');
         open('/administration/customers/Skyline/details');
         fireEvent.click(screen.getByRole('button', {name: 'Pause'}));
         const dialog = within(screen.getByRole('dialog', {name: 'Pause Skyline?'}));
 
         fireEvent.click(dialog.getByRole('button', {name: 'Pause'}));
-        expect(dialog.getByText('The database did not answer in time.')).toBeInTheDocument();
+        expect(dialog.getByText('The change wasn’t saved')).toBeInTheDocument();
         expect(screen.queryByText(/is paused/)).not.toBeInTheDocument();
     });
 
@@ -452,6 +453,24 @@ describe('AdministrationPage', () => {
             expect(sent()).toMatchObject({kind: 'recordPayment', payment: {plan: 'basic', amount: 529, months: 12, note: null}});
         });
 
+        test('sends the very same payment again after a lost answer, also when the first try is in the list by then', async () => {
+            const path = '/administration/customers/Skyline/details';
+            const {rerender} = open(path);
+
+            fireEvent.click(screen.getByRole('button', {name: 'Mark as paid'}));
+            const dialog = within(await screen.findByRole('dialog', {name: 'Payment from Skyline'}));
+            const press = () => fireEvent.click(dialog.getByRole('button', {name: 'Mark as paid'}));
+            const sentPayments = () => mocks.change.mutate.mock.calls.map(([{change}]) => change.payment);
+
+            press();
+            await waitFor(() => expect(sentPayments()).toHaveLength(1));
+            mocks.payments.mockReturnValue(loaded([{id: 'Skyline', organizationName: 'Skyline', entries: sentPayments()}]));
+            rerender(pageAt(path));
+            press();
+            await waitFor(() => expect(sentPayments()).toHaveLength(2));
+            expect(sentPayments()[1]).toEqual(sentPayments()[0]);
+        });
+
         test('begins with a year for a customer on annual billing', async () => {
             mocks.organizations.mockReturnValue(loaded([{...active, billingPeriod: 'annual'}]));
             const dialog = await openWindow();
@@ -571,12 +590,12 @@ describe('AdministrationPage', () => {
     });
 
     test('a request stays when declining fails or is called off', async () => {
-        mocks.decline.error = new Error('The database did not answer.');
+        mocks.decline.error = new FirestoreServiceError('unavailable', 'x');
         open();
         fireEvent.click(screen.getByRole('button', {name: 'Decline Bella Vista'}));
         const dialog = within(screen.getByRole('dialog'));
 
-        expect(dialog.getByText('The database did not answer.')).toBeInTheDocument();
+        expect(dialog.getByText('The request wasn’t declined')).toBeInTheDocument();
         fireEvent.click(dialog.getByRole('button', {name: 'Cancel'}));
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         expect(mocks.decline.mutate).not.toHaveBeenCalled();

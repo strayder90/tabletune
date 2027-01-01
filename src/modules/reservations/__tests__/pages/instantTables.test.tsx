@@ -275,7 +275,7 @@ describe('the table of a booking that was just saved', () => {
             holdReports();
             db().whenAccepted(() => { db().refuseSaves('unavailable'); });
             await press(/^(Assign|Create|Save)/);
-            await screen.findByText(/Reservation saved, but guest details could not be updated/);
+            await screen.findByText('Guest details weren’t saved');
             expect(tables()).toBe('t1 free, t2 reserved');
             db().whenAccepted(null);
             db().refuseSaves(null);

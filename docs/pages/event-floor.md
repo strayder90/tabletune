@@ -68,7 +68,7 @@ Venue staff who need to view and manage the floor layout, table assignments, and
 | **Loading**            | `queryResult.isLoading`                  | Centered `FloorLoader`                                                                                                                                                                                                                         |
 | **Creating floor map** | `isCreating`                             | Spinner + "Creating floor plan..." text                                                                                                                                                                                                         |
 | **No floor map**       | `!floorMapId` after resolution complete  | Fallback page: `MapOutlinedIcon` (72px, 60% opacity), "No dedicated floors found" heading, "Please create and assign a floor to this event." body text, "Go Back" button (gradient `#5B8CFF → #7C5CFC`, `ArrowBackRoundedIcon`, `navigate(-1)`) |
-| **Error**              | `queryResult.isError`, `isCreateError`, or the floor map failed to load and the event has no snapshot | Centered "Failed to load floor plan" error text                                                                                                                                                                                                 |
+| **Error**              | `queryResult.isError`, `isCreateError`, or the floor map failed to load and the event has no snapshot | Centered "Unable to load the floor" error text                                                                                                                                                                                                 |
 | **Floor map exists**   | `floorMapId` present                     | Full-viewport FloorCanvas with zoom/pan                                                                                                                                                                                                         |
 
 ### Mobile Layout
@@ -344,7 +344,7 @@ away from the floor view.
 
 - **Loading:** Centered spinner while floor map query is in flight
 - **No floor map (after loading complete):** Shows fallback page with Go Back button — no infinite spinner
-- **Error:** Query or creation error shows "Failed to load floor plan" error text
+- **Error:** Query or creation error shows "Unable to load the floor" error text
 - **Auto-creation disabled:** Floor maps must be created manually in Venue Settings. `useAutoCreateFloorMap` returns
   undefined for `floorMapId` when no map exists
 - **Auth — not authenticated:** Blocked by `AuthorizationGuard` before this page renders

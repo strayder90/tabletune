@@ -3,6 +3,7 @@ import CheckRounded from '@mui/icons-material/CheckRounded';
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import type {SvgIconComponent} from '@mui/icons-material';
 
+import {useFormLock} from '@modules/app/hooks/useFormLock';
 import {formButtonSx, formSubmitButtonSx, wordsOnlyWhenTightSx} from '@utils/mui/formButtonSx';
 
 interface EntityFormActionsProps {
@@ -27,6 +28,7 @@ interface EntityFormActionsProps {
 function EntityFormActions({
     editing, submitting, deleting = false, saveDisabled, canLeave = false, disabled = false, readOnly = false, submit, onClose, onReset, onDelete,
 }: EntityFormActionsProps) {
+    const isLocked = useFormLock();
     const blocked = submitting || disabled;
     const {label, busyLabel, Icon} = submit ?? {label: editing ? 'Save' : 'Create', busyLabel: 'Saving...', Icon: CheckRounded};
 
@@ -54,7 +56,7 @@ function EntityFormActions({
                     <Button onClick={onReset} variant='outlined' color='warning' size='small' fullWidth disabled={blocked}>Reset</Button>
                 )}
                 {!readOnly && (
-                    <Button type='submit' variant='contained' size='small' fullWidth disabled={saveDisabled} startIcon={<Icon />} sx={submit && wordsOnlyWhenTightSx}>
+                    <Button type='submit' variant='contained' size='small' fullWidth disabled={saveDisabled || isLocked} startIcon={<Icon />} sx={submit && wordsOnlyWhenTightSx}>
                         {submitting ? busyLabel : label}
                     </Button>
                 )}

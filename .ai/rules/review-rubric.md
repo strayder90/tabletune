@@ -14,6 +14,7 @@ findings that matter over many weak ones; skip rows the diff doesn't touch.
 | **Security** | Secret or personal data in code, logs or tests; unsafe HTML; looser rule without approval |
 | **UI** | Missing loading, error or empty state; table on mobile; target under 44px; missing label; double bottom-nav padding |
 | **Forms** | Validation on blur; Save enabled without changes; server error not in an `ErrorBanner`; title flash on close |
+| **Errors** | Apply `.ai/skills/error-handling/SKILL.md`. Raw text of Firebase or an exception; a swallowed failure; missing data drawn as empty or zero; "saved" or "failed" without knowing; a retry that makes something twice; two messages for one failure; private data in the details |
 | **Effects** | Listener or timer not cleaned up; wrong dependencies; state derived in an effect that could be computed |
 | **Types and style** | `any`, `object`, `@ts-ignore`, `React.FC`, `console.*`, hardcoded colours, new relative imports across folders |
 | **Performance** | Unbounded work, unnecessary requests or rendering, missing before/after evidence for an affected hot path |

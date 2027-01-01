@@ -286,6 +286,13 @@ describe('authService', () => {
             expect(authModuleMocks.updatePasswordMock).not.toHaveBeenCalled();
         });
 
+        test('leaves it open whether the password was changed when the answer got lost', async () => {
+            firebaseInstanceMocks.authMock.currentUser = {uid: 'uid-1', email: 'me@example.com'} as User;
+            authModuleMocks.updatePasswordMock.mockRejectedValue({code: 'auth/network-request-failed', message: 'internal'});
+
+            await expect(updateUserPassword('NewPass123!')).rejects.toMatchObject({code: 'unconfirmed'});
+        });
+
         test('maps a weak-password failure to its human-readable message', async () => {
             firebaseInstanceMocks.authMock.currentUser = {uid: 'uid-1', email: 'me@example.com'} as User;
             authModuleMocks.updatePasswordMock.mockRejectedValue({

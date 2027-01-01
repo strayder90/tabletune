@@ -3,7 +3,8 @@ import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {readFormattedDocument, readFormattedDocuments, readFormattedDocumentsByIds} from '@/services/formattedReads';
-import {mapToFirestoreServiceError} from '@/services/errors';
+import {isUnconfirmedError, mapToFirestoreServiceError} from '@/services/errors';
+import {confirmWrite} from '@/services/timedReads';
 import {deleteAuthAccount, emailInUseError, signUpWithIdentityToolkit} from '@/services/identityToolkit';
 import {toStoredLogin} from '@/utils/teamLogin';
 import type {AppUser, CreateAppUserInput, UpdateAppUserInput} from '@/types/firestore';
@@ -56,7 +57,7 @@ export async function getOwners(): Promise<AppUser[]> {
  */
 export async function createUser(userId: string, data: CreateAppUserInput): Promise<void> {
     try {
-        await setDoc(userDocRef(userId), {
+        await confirmWrite(setDoc(userDocRef(userId), {
             ...data,
             phoneNumber: data.phoneNumber ?? null,
             venueIds: data.venueIds ?? [],
@@ -64,7 +65,7 @@ export async function createUser(userId: string, data: CreateAppUserInput): Prom
             createdBy: data.createdBy ?? null,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
-        });
+        }));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to create user ${userId}`);
     }
@@ -99,7 +100,8 @@ export async function createUserAccount(data: CreateAppUserInput, password: stri
     try {
         await createUser(localId, data);
     } catch (error: unknown) {
-        await deleteAuthAccount(idToken);
+        // The profile can still arrive, and a profile without its login would lock that person out.
+        if (!isUnconfirmedError(error)) await deleteAuthAccount(idToken);
 
         throw error;
     }
@@ -115,10 +117,10 @@ export async function createUserAccount(data: CreateAppUserInput, password: stri
  */
 export async function updateUser(userId: string, data: UpdateAppUserInput): Promise<void> {
     try {
-        await updateDoc(userDocRef(userId), {
+        await confirmWrite(updateDoc(userDocRef(userId), {
             ...data,
             updatedAt: serverTimestamp(),
-        });
+        }));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to update user ${userId}`);
     }
@@ -129,7 +131,7 @@ export async function updateUser(userId: string, data: UpdateAppUserInput): Prom
  */
 export async function deleteUser(userId: string): Promise<void> {
     try {
-        await deleteDoc(userDocRef(userId));
+        await confirmWrite(deleteDoc(userDocRef(userId)));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to delete user ${userId}`);
     }

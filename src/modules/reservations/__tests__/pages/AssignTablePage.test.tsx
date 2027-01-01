@@ -1,6 +1,6 @@
 import React, {act} from 'react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
-import {render, screen, fireEvent, waitFor} from '@testing-library/react';
+import {render, screen, fireEvent, waitFor, within} from '@testing-library/react';
 
 import {FirestoreServiceError} from '@/services/errors';
 import {ThemeProvider} from '@utils/mui';
@@ -286,7 +286,7 @@ describe('AssignTablePage', () => {
             answer({isError: true});
             renderPage();
             expect(screen.queryByTestId('mock-floor-canvas')).not.toBeInTheDocument();
-            expect(screen.getByText(/Unable to load the bookings/)).toBeInTheDocument();
+            expect(screen.getByText('Unable to say which tables are free')).toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
             expect(refetch).toHaveBeenCalledOnce();
         } finally {
@@ -390,15 +390,14 @@ describe('AssignTablePage', () => {
 
     // ── Error state ──
 
-    test('renders reservation-not-found error state with back action', () => {
-        mockUseReservation.mockReturnValue({data: null, isLoading: false, isError: true});
+    test('says that the reservation could not be loaded, with a way back', () => {
+        mockUseReservation.mockReturnValue({data: null, isLoading: false, isError: true, error: new FirestoreServiceError('unavailable', 'x')});
 
         renderPage();
 
-        expect(screen.getByText('Reservation not found')).toBeInTheDocument();
-        expect(
-            screen.getByText(/This reservation may have been deleted or you don't have access\./)
-        ).toBeInTheDocument();
+        // A lost connection must not read as if somebody had deleted the booking.
+        expect(screen.getByText('Unable to load the reservations')).toBeInTheDocument();
+        expect(screen.queryByText(/deleted/)).not.toBeInTheDocument();
         expect(screen.queryByRole('button', {name: 'recenter floor map'})).not.toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', {name: 'Back to Reservations'}));
@@ -605,7 +604,7 @@ describe('AssignTablePage', () => {
         const {unmount} = renderPage();
         act(() => MockFloorCanvas.mock.calls[0][0].onTableClick('table-1'));
         fireEvent.click(screen.getByRole('button', {name: 'Assign'}));
-        expect(await screen.findByText('This table is already reserved during that time.')).toBeInTheDocument();
+        expect(await screen.findByText('Table already reserved')).toBeInTheDocument();
         unmount();
 
         mockHolds.current = [{id: 'dinner', tableId: 'table-1', startsAt: '2026-06-10T18:00:00Z', endsAt: null}];
@@ -619,7 +618,7 @@ describe('AssignTablePage', () => {
         mockHolds.current = [];
     });
 
-    test('failed assign shows error snackbar and closes dialog', async () => {
+    test('a table that could not be assigned: the question closes and the page says so until somebody closes it', async () => {
         mockUpdateReservationMutateAsync.mockRejectedValue(new Error('boom'));
 
         renderPage();
@@ -631,12 +630,14 @@ describe('AssignTablePage', () => {
         fireEvent.click(screen.getByRole('button', {name: 'Assign'}));
 
         await waitFor(() => {
-            expect(screen.getByText('Failed to assign table. Please try again.')).toBeInTheDocument();
+            expect(screen.getByText('The table wasn’t assigned')).toBeInTheDocument();
         });
         await waitFor(() => {
             expect(screen.queryByText('Assign Table')).not.toBeInTheDocument();
         });
         expect(mockNavigate).not.toHaveBeenCalled();
+        fireEvent.click(within(screen.getByRole('alert')).getByRole('button', {name: 'Close'}));
+        expect(screen.queryByText('The table wasn’t assigned')).not.toBeInTheDocument();
     });
 
     test('does not call mutation when reservationId is missing', () => {

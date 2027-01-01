@@ -1,6 +1,6 @@
 import React from 'react';
 import {beforeEach, afterEach, describe, expect, test, vi} from 'vitest';
-import {act, render, screen, fireEvent, waitFor, within} from '@testing-library/react';
+import {act, render as renderComponent, screen, fireEvent, waitFor, within} from '@testing-library/react';
 import dayjs from 'dayjs';
 import {LocalizationProvider} from '@mui/x-date-pickers/LocalizationProvider';
 import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
@@ -8,11 +8,14 @@ import {AdapterDayjs} from '@mui/x-date-pickers/AdapterDayjs';
 import {ThemeProvider} from '@utils/mui';
 import type {Event, GuestProfile, Reservation} from '@/types/firestore';
 import type {GatedProps} from '@modules/floorEditor/__tests__/types';
+import {FirestoreServiceError} from '@/services/errors';
+import {UnconfirmedReservationError} from '@/services/reservation-transactions';
 import {SLOW_SAVE_MS} from '@/hooks/useLeavableSave';
 import {PermissionAction} from '@/utils/permission';
 import ReservationFormDialog from '@modules/floorEditor/components/ReservationFormDialog';
 import type {ReservationFormDialogProps} from '@modules/floorEditor/types';
 import {settled} from '@/testing/settled';
+import {createWrapper} from '@/hooks/__tests__/testUtils';
 
 // ── Mocks (hoisted before vi.mock) ──
 
@@ -147,6 +150,8 @@ interface DialogProps {
     initialTime?: string;
     onSaved?: () => void;
 }
+
+const render = (component: React.ReactElement) => renderComponent(component, {wrapper: createWrapper()});
 
 function renderDialogJsx(props: DialogProps = {}): React.ReactElement {
     return (
@@ -360,6 +365,30 @@ describe('ReservationFormDialog', () => {
         }
     });
 
+    test('a booking without an answer locks its own form, and not the one of the next guest', async () => {
+        mockCreateReservationMutateAsync.mockRejectedValue(new UnconfirmedReservationError('res-lost'));
+        const {rerender} = renderDialog({existingReservation: undefined});
+
+        fillRequiredCreateFields();
+        await selectOption(/Reserved by/, 'Staff User');
+        await clickCreate();
+        expect(await screen.findByText('We couldn’t confirm that this was saved')).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Check reservation'})).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Create'})).toBeDisabled();
+        expect(screen.getByLabelText(/First Name/)).not.toHaveValue('');
+
+        // Closed with the Back button of the browser.
+        rerender(renderDialogJsx({existingReservation: undefined, open: false}));
+        rerender(renderDialogJsx({existingReservation: undefined}));
+        expect(screen.queryByText('We couldn’t confirm that this was saved')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Check reservation'})).not.toBeInTheDocument();
+        mockCreateReservationMutateAsync.mockResolvedValue('res-next');
+        fillRequiredCreateFields();
+        await selectOption(/Reserved by/, 'Staff User');
+        await clickCreate();
+        await waitFor(() => expect(mockOnClose).toHaveBeenCalledOnce());
+    });
+
     // ── Seating a guest who is already booked for the event ──
 
     describe('add scheduled reservation', () => {
@@ -479,13 +508,13 @@ describe('ReservationFormDialog', () => {
         });
 
         test('stays open with the reason when somebody else was faster, and starts clean at the next table', async () => {
-            mockUpdateReservationMutateAsync.mockRejectedValue(new Error('This scheduled reservation is no longer available for assignment.'));
+            mockUpdateReservationMutateAsync.mockRejectedValue(new FirestoreServiceError('reservation/not-available', 'x'));
             offer(waitingGuest);
             const {rerender} = openAdd();
             await choose(/^Ada Lovelace.*19:30/);
             await clickCreate();
 
-            expect(await screen.findByText(/no longer available/)).toBeInTheDocument();
+            expect(await screen.findByText('Reservation no longer available')).toBeInTheDocument();
             expect(mockOnClose).not.toHaveBeenCalled();
 
             rerender(renderDialogJsx({existingReservation: undefined, open: false}));
@@ -690,7 +719,7 @@ describe('ReservationFormDialog', () => {
         await selectStatus('Free');
         await clickSave();
 
-        expect(await screen.findByText('Move failed')).toBeInTheDocument();
+        expect(await screen.findByText('The reservation wasn’t saved')).toBeInTheDocument();
         expect(screen.getByText('Edit Reservation')).toBeInTheDocument();
         expect(mockOnClose).not.toHaveBeenCalled();
         await settled();
@@ -830,7 +859,7 @@ describe('ReservationFormDialog', () => {
         fireEvent.change(screen.getByLabelText(/^Guests/), {target: {value: '5'}});
         await clickSave();
 
-        expect(await screen.findByText('Update failed')).toBeInTheDocument();
+        expect(await screen.findByText('The reservation wasn’t saved')).toBeInTheDocument();
         expect(mockOnClose).not.toHaveBeenCalled();
     });
 
@@ -977,7 +1006,7 @@ describe('ReservationFormDialog', () => {
         const confirmDialog = getDeleteConfirmDialog();
         fireEvent.click(within(confirmDialog).getByRole('button', {name: 'Delete'}));
 
-        expect(await screen.findByText('Delete failed')).toBeInTheDocument();
+        expect(await screen.findByText('The reservation wasn’t deleted')).toBeInTheDocument();
         expect(mockOnClose).not.toHaveBeenCalled();
     });
 

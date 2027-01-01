@@ -5,10 +5,12 @@ import RestartAltRounded from '@mui/icons-material/RestartAltRounded';
 import AppBanner from '@modules/app/components/AppBanner';
 import {settingsActionBarSx, settingsActionButtonSx} from '@modules/settings/styles/Settings.styles';
 import {formSubmitButtonSx} from '@utils/mui/formButtonSx';
+import type {ShownError} from '@utils/errors/types';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 interface SettingsFormActionsProps {
     pending: boolean;
-    error: string | null | undefined;
+    error: ShownError | null | undefined;
     saved: boolean;
     successMessage: string;
     submitLabel: string;
@@ -24,7 +26,7 @@ function SettingsFormActions({
 }: SettingsFormActionsProps) {
     return (
         <>
-            {error && <AppBanner severity='error'>{error}</AppBanner>}
+            {error && <ErrorBanner error={error} />}
             {saved && <AppBanner severity='success'>{successMessage}</AppBanner>}
             <Box sx={{...settingsActionBarSx, ...(!divided && {borderTop: 0})}}>
                 {onReset && (

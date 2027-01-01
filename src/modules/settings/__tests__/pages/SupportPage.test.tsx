@@ -87,7 +87,7 @@ describe('SupportPage', () => {
     test('offers another way to reach us when a message is refused, because waiting may not help', () => {
         mocks.send.error = new FirestoreServiceError('support/refused', 'no');
         open();
-        expect(form().getByRole('alert')).toHaveTextContent(/one message every 5 minutes.*write to tabletuneio\.customercare@outlook\.com/);
+        expect(form().getByRole('alert')).toHaveTextContent(/one message every 5 minutes.*write to us by email/);
     });
 
     test('keeps the text when sending fails, and after Cancel', async () => {
@@ -98,7 +98,7 @@ describe('SupportPage', () => {
         submit();
 
         await waitFor(() => expect(mocks.send.mutate).toHaveBeenCalled());
-        expect(form().getByRole('alert')).toHaveTextContent('The database did not answer');
+        expect(form().getByRole('alert')).toHaveTextContent('Your message wasn’t sent');
         expect(form().getByRole('textbox', {name: 'What happened?'})).toHaveValue('The floor is empty');
 
         fireEvent.click(form().getByRole('button', {name: 'Cancel'}));

@@ -195,9 +195,9 @@ Rendered via the shared `PageHeader` component; the shell, header rhythm, and sc
 - **Loading:** Page shell + header chrome + centered `LoadingSpinner`, gated on `eventsQuery.isLoading` — which includes
   the org-resolution window (`isOrgPending`), so a hard refresh shows the loader rather than an empty list while
   `useActiveVenue()` settles
-- **Error (failed venue read, `venuesError`):** retryable `ErrorState` — "Unable to Load Venues" + description + "Go
+- **Error (failed venue read, `venuesError`):** retryable `ErrorState` — "Unable to load the venues" + description + "Go
   Back" (`navigate(-1)`); Retry calls `handleRetry` → `refetchVenues()`
-- **Error (failed event read, `eventsQuery.error`):** retryable `ErrorState` — "Unable to Load Events" + description +
+- **Error (failed event read, `eventsQuery.error`):** retryable `ErrorState` — "Unable to load the events" + description +
   collapsible error details + "Go Back"; Retry calls `handleRetry` → `refetch()` on the event query. The page previously
   ignored `eventsQuery.error` entirely and fell through to "No events found"
 - Both error states reuse the shared `ErrorState` (`@modules/app/components/ErrorState`) — the same component the
@@ -280,7 +280,7 @@ falls back to the create form instead of opening an empty modal.
 | **Loading**            | Centered `CircularProgress` spinner                                                                                                                                                          |
 | **Creating floor map** | Spinner + "Creating floor plan..." text                                                                                                                                                      |
 | **No floor map**       | Centered page: `MapOutlinedIcon` (72px), "No dedicated floors found", "Please create and assign a floor to this event.", "Go Back" button (gradient, `ArrowBackRoundedIcon`, `navigate(-1)`) |
-| **Error**              | "Failed to load floor plan" error text                                                                                                                                                       |
+| **Error**              | "Unable to load the floor" error text                                                                                                                                                       |
 | **Floor map exists**   | Interactive FloorCanvas with zoom/pan                                                                                                                                                        |
 
 ## Data Flow
@@ -342,7 +342,7 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 1. Status lifecycle: `draft → confirmed → completed` (or `cancelled` from any non-terminal state)
 2. Events are venue-scoped via `venueId` and org-scoped via `organizationId`. The org id is the **venue owner's uid**
    for an owner *and* for an org-assigned team member, resolved from `useActiveVenue()` — never the signed-in
-   operator's own uid, which produced a Firestore "Access denied" on a hard refresh
+   operator's own uid, which produced a Firestore "You don’t have access" on a hard refresh
 3. An event uses the live floor: `floorMapSnapshotId` holds the id of the chosen floor map, not of a copy. Later changes to
    the room and its tables show up in the event, because events and restaurant bookings share the same tables
 4. Older events can point to a stored copy in `eventFloorMaps`. Those are still shown; the app no longer makes new ones
@@ -446,9 +446,9 @@ Form validation in `src/modules/events/validation/eventFormSchema.ts`:
   `eventsQuery.isLoading`), never the empty state
 - **Org resolved, actor has zero venues** (`venuesResolved === true`, empty list): the empty state renders — the
   legitimate "this account has no venues" answer
-- **Failed venue read:** `venuesError` → retryable `ErrorState` "Unable to Load Venues"; Retry re-runs the venue list
+- **Failed venue read:** `venuesError` → retryable `ErrorState` "Unable to load the venues"; Retry re-runs the venue list
   via `refetchVenues`
-- **Failed event read:** `eventsQuery.error` → retryable `ErrorState` "Unable to Load Events"; Retry re-runs the event
+- **Failed event read:** `eventsQuery.error` → retryable `ErrorState` "Unable to load the events"; Retry re-runs the event
   query
 - **Create with no resolved org:** fail-closed no-op, never a write with `organizationId: ''`
 

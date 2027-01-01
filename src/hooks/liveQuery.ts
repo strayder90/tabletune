@@ -7,6 +7,7 @@ import type {Listener} from '@/hooks/liveSaves';
 import type {BookingScope} from '@/hooks/savedBookings';
 import type {FirestoreServiceError} from '@/services/errors';
 import type {Watch} from '@/services/liveReads';
+import {staleReads} from '@/utils/react-query/staleReads';
 
 /** Going back and forth between two pages must not load everything again each time. */
 export const LISTEN_ON_MS = 60_000;
@@ -42,6 +43,7 @@ function listen<T>(client: QueryClient, {queryKey, watch, bookings}: LiveSource<
             listener.latest = {reported, value: withSaves(listener, reported, listener.latest?.reported)};
             settleFirst(listener.latest);
             client.setQueryData(queryKey, listener.latest.value);
+            staleReads.reported(queryKey);
         }, () => {
             // The plain read now decides what the page shows: it knows a way around a missing index, or reports the error.
             listener.latest = undefined;

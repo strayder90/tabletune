@@ -1,5 +1,6 @@
 import type {CreateVenueFormValues} from '@modules/venues/forms/createVenueSchema';
 import type {Venue} from '@/types/firestore';
+import type {ShownError} from '@utils/errors/types';
 
 export interface VenuesTableProps {
     venues: Venue[];
@@ -63,7 +64,7 @@ export interface UseVenuesQueryReturn {
 export interface UseVenueCrudDialogsReturn {
     dialogOpen: boolean;
     editingVenue: Venue | undefined;
-    submitError: string | null;
+    submitError: ShownError | null;
     isEditMode: boolean;
     isSubmittingVenue: boolean;   // createVenue.isPending || updateVenue.isPending
     isDeletingVenue: boolean;     // deleteVenue.isPending

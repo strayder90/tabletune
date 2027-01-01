@@ -35,7 +35,7 @@ import LoadingSpinner from '@modules/app/components/LoadingSpinner';
 import PageHeader from '@modules/app/components/PageHeader';
 import PageScrollArea from '@modules/app/components/PageScrollArea';
 import PageShell from '@modules/app/components/PageShell';
-import ErrorState from '@modules/app/components/ErrorState';
+import FullPageError from '@modules/app/components/FullPageError';
 import EventCard from '@modules/events/components/EventCard';
 import LoadMoreButton from '@modules/events/components/LoadMoreButton';
 import EventFormDialog from '@modules/events/components/EventFormDialog';
@@ -60,6 +60,7 @@ import {useEventVisibility} from '@/hooks/useEventVisibility';
 import {useAppDispatch, useAppSelector} from '@redux/hooks';
 import {setEventTab} from '@redux/events/EventsSlice';
 import {selectEventTab} from '@redux/events/eventsSelectors';
+import {toAppError} from '@utils/errors/appError';
 
 const EVENTS_PER_PAGE = 10;
 
@@ -114,6 +115,7 @@ function EventsPage(): React.JSX.Element {
         clearCreateError,
         clearSuccessMessage,
         venuesError,
+        venuesFailure,
         handleRetry,
     } = useEventsCrud();
 
@@ -298,20 +300,7 @@ function EventsPage(): React.JSX.Element {
     // tenant whose events we could not read, with no retry. Same retryable
     // `ErrorState` the floor-maps page uses for its read failure.
     if (venuesError || eventsQuery.error) {
-        return (
-            <Box sx={{display: 'flex', flexDirection: 'column', minHeight: {xs: ['100vh', '100dvh'], sm: ['100vh', '100dvh']}}}>
-                <ErrorState
-                    title={venuesError ? 'Unable to Load Venues' : 'Unable to Load Events'}
-                    description="We couldn't load your events right now. This may be a temporary issue or require additional configuration. Please try again in a moment."
-                    error={eventsQuery.error}
-                    onRetry={handleRetry}
-                    secondaryAction={{
-                        label: 'Go Back',
-                        onClick: () => navigate(-1),
-                    }}
-                />
-            </Box>
-        );
+        return <FullPageError error={venuesError ? toAppError(venuesFailure, 'load-venues') : toAppError(eventsQuery.error, 'load-events')} onRetry={handleRetry} />;
     }
 
     // ── Loading state: header + divider + spinner, nothing else ──
@@ -469,7 +458,7 @@ function EventsPage(): React.JSX.Element {
             {/* A failed card action; a failed save shows inside the form instead. */}
             {createError && !dialogOpen && (
                 <Container maxWidth='lg' sx={{pt: 2.5}}>
-                    <ErrorBanner message={createError} onClose={clearCreateError} />
+                    <ErrorBanner error={createError} onClose={clearCreateError} />
                 </Container>
             )}
 

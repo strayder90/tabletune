@@ -24,13 +24,14 @@ import {defaultServiceHours, resolveVenueTimeZone} from '@/utils/venue-time';
 import {filterVenueTimeZones, getDefaultVenueTimeZone, getVenueTimeZoneOptions} from '@/utils/venue-timezones';
 import type {Venue} from '@/types/firestore';
 import {useConfirmation} from '@/hooks/useConfirmation';
+import type {ShownError} from '@utils/errors/types';
 
 export interface CreateVenueDialogProps {
     open: boolean;
     onClose: () => void;
     onSubmit: (_values: CreateVenueFormValues) => void;
     isSubmitting: boolean;
-    submitError: string | null;
+    submitError: ShownError | null;
     /** Existing venue data for edit mode. Omit for create mode. */
     venue?: Venue;
     onDelete?: () => void;

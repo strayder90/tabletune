@@ -30,6 +30,7 @@ import TeamPerformanceTable from '@modules/analytics/components/TeamPerformanceT
 import {GuestAnalyticsCharts} from '@modules/analytics/components/GuestAnalyticsCharts';
 import {useAnalyticsData} from '@modules/analytics/hooks/useAnalyticsData';
 import {useAnalyticsFilters} from '@modules/analytics/hooks/useAnalyticsFilters';
+import {toLoadError} from '@utils/errors/appError';
 
 
 
@@ -187,9 +188,7 @@ function AnalyticsPage(): React.JSX.Element {
                             {!isLoading && !tenantUnresolved && isError && (
                                 <Box data-testid='analytics-error'>
                                     <ErrorState
-                                        title='Could not load analytics'
-                                        description='Some analytics data could not be loaded. Try again in a moment.'
-                                        error={error}
+                                        error={toLoadError(error, 'load-report')}
                                         onRetry={retry}
                                     />
                                 </Box>

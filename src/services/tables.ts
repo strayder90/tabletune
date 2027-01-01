@@ -1,7 +1,6 @@
 import {
     collection,
     doc,
-    addDoc,
     updateDoc,
     deleteDoc,
     query,
@@ -11,10 +10,12 @@ import {
 import type {DocumentReference, Query} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
+import {createDocument} from '@/services/createDocument';
 import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {watchFormattedDocuments} from '@/services/liveReads';
 import type {Watch} from '@/services/liveReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
+import {confirmWrite} from '@/services/timedReads';
 import type {
     Table,
     CreateTableInput,
@@ -91,17 +92,7 @@ export function watchTablesByFloorMap(venueId: string, floorMapId: string): Watc
  * Returns the newly created document ID.
  */
 export async function createTable(data: CreateTableInput): Promise<string> {
-    try {
-        const docRef = await addDoc(collection(db, COLLECTION_NAME), {
-            ...data,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-        });
-
-        return docRef.id;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, 'Failed to create table');
-    }
+    return createDocument(COLLECTION_NAME, data, 'Failed to create table');
 }
 
 /**
@@ -112,10 +103,10 @@ export async function createTable(data: CreateTableInput): Promise<string> {
  */
 export async function updateTable(tableId: string, data: UpdateTableInput): Promise<void> {
     try {
-        await updateDoc(tableDocRef(tableId), {
+        await confirmWrite(updateDoc(tableDocRef(tableId), {
             ...data,
             updatedAt: serverTimestamp(),
-        });
+        }));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to update table ${tableId}`);
     }
@@ -126,7 +117,7 @@ export async function updateTable(tableId: string, data: UpdateTableInput): Prom
  */
 export async function deleteTable(tableId: string): Promise<void> {
     try {
-        await deleteDoc(tableDocRef(tableId));
+        await confirmWrite(deleteDoc(tableDocRef(tableId)));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to delete table ${tableId}`);
     }

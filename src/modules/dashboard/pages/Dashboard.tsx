@@ -1,6 +1,6 @@
 import React, {useEffect, useMemo, useReducer} from 'react';
 import {Link} from 'react-router-dom';
-import {AlertTitle, Box, Button, IconButton, Stack, Tooltip, Typography, useMediaQuery, useTheme} from '@mui/material';
+import {AlertTitle, Box, IconButton, Stack, Tooltip, Typography, useMediaQuery, useTheme} from '@mui/material';
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined';
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined';
 import EventOutlined from '@mui/icons-material/EventOutlined';
@@ -30,6 +30,8 @@ import {usePermissionGate} from '@/hooks/permissions.hooks';
 import {formatDateMedium} from '@/utils/date-utils';
 import {PermissionAction} from '@/utils/permission';
 import {DashboardRoot} from '@modules/dashboard/styles/Dashboard.styles';
+import {toAppError} from '@utils/errors/appError';
+import ErrorBanner from '@modules/app/components/ErrorBanner';
 
 /** Columns shared by the heading row and the cards, so a heading lines up with the card below it. */
 const DASHBOARD_COLUMNS_SX = {
@@ -59,6 +61,7 @@ function Dashboard(): React.JSX.Element {
         guests,
         isLoading,
         isError,
+        failure,
         unknown,
         retry,
     } = useDashboardOverview();
@@ -206,20 +209,11 @@ function Dashboard(): React.JSX.Element {
 
                             {/* The day of the restaurant says by itself what is missing. */}
                             {isError && !showRestaurant ? (
-                                <AppBanner
-                                    severity='error'
-                                    action={<Button color='inherit' onClick={retry}>Retry</Button>}
-                                >
-                                    Failed to load dashboard data.
-                                </AppBanner>
+                                <ErrorBanner error={toAppError(failure, 'load-dashboard')} action={{label: 'Retry', onClick: retry}} />
                             ) : null}
 
                             {logoutError ? (
-                                <AppBanner
-                                    severity='error'
-                                >
-                                    {logoutError}
-                                </AppBanner>
+                                <ErrorBanner error={logoutError} />
                             ) : null}
 
                             {hasActiveEvent ? (

@@ -1,11 +1,11 @@
-import {collection, doc, limit, query, runTransaction, serverTimestamp, updateDoc, where} from 'firebase/firestore';
+import {collection, doc, limit, query, runTransaction, serverTimestamp, where} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {FirestoreServiceError, mapToFirestoreServiceError} from '@/services/errors';
+import {FirestoreServiceError, mapToFirestoreServiceError, RefusedError, UNCONFIRMED_CODE} from '@/services/errors';
 import {readFirstFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {deleteAuthAccount, sendPasswordEmail, signUpWithIdentityToolkit} from '@/services/identityToolkit';
 import {watchFormattedDocuments} from '@/services/liveReads';
-import {getDoc, withTimeLimit} from '@/services/timedReads';
+import {confirmWrite, getDoc} from '@/services/timedReads';
 import {TRIAL_DAYS} from '@/utils/organizationAccess';
 import type {ApproveRequestInput, Organization, RegistrationRequest} from '@/types/firestore';
 
@@ -28,6 +28,8 @@ function makeUnknownPassword(): string {
     return `Aa1!${crypto.randomUUID()}${crypto.randomUUID()}`;
 }
 
+const alreadyAnswered = () => new FirestoreServiceError('requests/already-answered', 'This request was already answered.');
+
 /** Writes the organization and its owner, and closes the request, or does none of it. */
 async function writeCustomer(request: RegistrationRequest, input: ApproveRequestInput, ownerId: string, adminId: string): Promise<void> {
     const requestRef = doc(db, COLLECTION_NAME, request.id);
@@ -41,9 +43,7 @@ async function writeCustomer(request: RegistrationRequest, input: ApproveRequest
 
         const stored = await transaction.get(requestRef);
 
-        if (stored.data()?.status !== 'pending') {
-            throw new FirestoreServiceError('requests/already-answered', 'This request was already answered.');
-        }
+        if (stored.data()?.status !== 'pending') throw alreadyAnswered();
 
         transaction.set(organizationRef, {
             name: input.organizationName,
@@ -83,7 +83,7 @@ async function makeLogin(email: string): Promise<{localId: string; idToken: stri
     } catch (error: unknown) {
         // Never take over that login: whoever made it knows its password, and may not be the one who asked.
         if (error instanceof FirestoreServiceError && error.code === 'auth/email-already-in-use') {
-            throw new FirestoreServiceError(error.code, 'This email already has a login. If nobody uses it, delete it in Firebase under '
+            throw new RefusedError(error.code, 'This email already has a login. If nobody uses it, delete it in Firebase under '
                 + 'Authentication and approve again. Otherwise enter another email.');
         }
 
@@ -96,7 +96,7 @@ async function wasCustomerSaved(ownerId: string): Promise<boolean> {
     try {
         return (await getDoc(doc(db, 'organizations', ownerId))).exists();
     } catch {
-        throw new FirestoreServiceError('requests/unconfirmed', 'The connection was lost, so it is unclear whether this was saved. '
+        throw new RefusedError(UNCONFIRMED_CODE, 'The connection was lost, so it is unclear whether this was saved. '
             + 'Look for the organization under Customers before you try again.');
     }
 }
@@ -116,7 +116,7 @@ export async function approveRequest(request: RegistrationRequest, input: Approv
     );
 
     if (sameSlug) {
-        throw new FirestoreServiceError('organizations/slug-taken', `${sameSlug.name} already uses this ending. Please choose another one.`);
+        throw new RefusedError('organizations/slug-taken', `${sameSlug.name} already uses this ending. Please choose another one.`);
     }
 
     const {localId, idToken} = await makeLogin(input.ownerEmail);
@@ -127,7 +127,7 @@ export async function approveRequest(request: RegistrationRequest, input: Approv
         if (!await wasCustomerSaved(localId)) {
             await deleteAuthAccount(idToken);
 
-            throw error instanceof FirestoreServiceError ? error : mapToFirestoreServiceError(error, 'Failed to approve the request');
+            throw mapToFirestoreServiceError(error, 'Failed to approve the request');
         }
     }
 
@@ -140,9 +140,17 @@ export async function approveRequest(request: RegistrationRequest, input: Approv
     }
 }
 
+/** Another admin may have approved it meanwhile: a customer must not end up with a declined request. */
 export async function declineRequest(requestId: string): Promise<void> {
+    const requestRef = doc(db, COLLECTION_NAME, requestId);
+
     try {
-        await withTimeLimit(updateDoc(doc(db, COLLECTION_NAME, requestId), {status: 'declined'}));
+        await confirmWrite(runTransaction(db, async (transaction) => {
+            const status = (await transaction.get(requestRef)).data()?.status;
+
+            if (status === 'pending') transaction.update(requestRef, {status: 'declined'});
+            else if (status !== 'declined') throw alreadyAnswered();
+        }));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, 'Failed to decline the request');
     }

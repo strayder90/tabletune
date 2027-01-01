@@ -187,7 +187,7 @@ describe('RestaurantDashboard', () => {
             mocks.reservations.mockReturnValue({data: undefined, isError: true, refetch: retry});
             show();
 
-            expect(screen.getByRole('alert')).toHaveTextContent('Unable to load restaurant dashboard data.');
+            expect(screen.getByRole('alert')).toHaveTextContent('Unable to load the overview');
             expect(screen.queryByText(/Expected Guests/)).not.toBeInTheDocument();
             fireEvent.click(screen.getByRole('button', {name: 'Retry'}));
             expect(retry).toHaveBeenCalledOnce();

@@ -2,7 +2,6 @@ import {
     arrayRemove,
     arrayUnion,
     collection,
-    addDoc,
     doc,
     updateDoc,
     query,
@@ -14,9 +13,10 @@ import type {DocumentReference} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
 import {deleteVenueWithContents} from '@/services/cascadeDelete';
+import {createDocument} from '@/services/createDocument';
 import {readFormattedDocument, readFormattedDocuments} from '@/services/formattedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
-import {getDoc, getDocs} from '@/services/timedReads';
+import {confirmWrite, getDoc, getDocs} from '@/services/timedReads';
 import type {
     Venue,
     CreateVenueInput,
@@ -114,17 +114,7 @@ export async function getVenuesByIds(venueIds: string[]): Promise<Venue[]> {
  * The `createdAt` and `updatedAt` fields are set to the Firestore server timestamp.
  */
 export async function createVenue(data: CreateVenueInput): Promise<string> {
-    try {
-        const docRef = await addDoc(collection(db, COLLECTION_NAME), {
-            ...data,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-        });
-
-        return docRef.id;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, 'Failed to create venue');
-    }
+    return createDocument(COLLECTION_NAME, data, 'Failed to create venue');
 }
 
 /**
@@ -142,7 +132,7 @@ export async function createAssignedVenue(data: CreateVenueInput, userId: string
 
         batch.set(venueRef, {...data, createdAt: serverTimestamp(), updatedAt: serverTimestamp()});
         batch.update(doc(db, 'users', userId), {venueIds: arrayUnion(venueRef.id), updatedAt: serverTimestamp()});
-        await batch.commit();
+        await confirmWrite(batch.commit());
 
         return venueRef.id;
     } catch (error: unknown) {
@@ -158,10 +148,10 @@ export async function createAssignedVenue(data: CreateVenueInput, userId: string
  */
 export async function updateVenue(venueId: string, data: UpdateVenueInput): Promise<void> {
     try {
-        await updateDoc(venueDocRef(venueId), {
+        await confirmWrite(updateDoc(venueDocRef(venueId), {
             ...data,
             updatedAt: serverTimestamp(),
-        });
+        }));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to update venue ${venueId}`);
     }

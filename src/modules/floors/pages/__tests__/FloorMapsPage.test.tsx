@@ -210,7 +210,7 @@ describe('FloorMapsPage', () => {
 
         expect(container.querySelector('.MuiCircularProgress-root')).toBeInTheDocument();
         expect(screen.queryByText('No floor maps yet')).not.toBeInTheDocument();
-        expect(screen.queryByText('Unable to Load Floor Maps')).not.toBeInTheDocument();
+        expect(screen.queryByText('Unable to load the floor maps')).not.toBeInTheDocument();
     });
 
     test('given the org has not resolved yet, when the page is deep-linked to /edit, then it does not bounce to the list', () => {
@@ -253,7 +253,7 @@ describe('FloorMapsPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('Unable to Load Floor Maps')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the floor maps')).toBeInTheDocument();
     });
 
     test('calls handleRetry when retry button clicked in error state', () => {
@@ -307,7 +307,7 @@ describe('FloorMapsPage', () => {
 
         renderComponent();
 
-        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
         expect(screen.getByRole('button', {name: /retry/i})).toBeInTheDocument();
         // NOT "this account has no floor maps".
         expect(screen.queryByText('No floor maps yet')).not.toBeInTheDocument();
@@ -335,7 +335,7 @@ describe('FloorMapsPage', () => {
         renderComponent();
 
         expect(screen.queryByRole('button', {name: /add floor/i})).not.toBeInTheDocument();
-        expect(screen.getByText('Unable to Load Venues')).toBeInTheDocument();
+        expect(screen.getByText('Unable to load the venues')).toBeInTheDocument();
     });
 
     test('given a resolved EMPTY venue list (zero venues, no failure), when the page renders, then the empty state still shows', () => {
@@ -357,7 +357,7 @@ describe('FloorMapsPage', () => {
         renderComponent();
 
         expect(screen.getByText('No floor maps yet')).toBeInTheDocument();
-        expect(screen.queryByText('Unable to Load Venues')).not.toBeInTheDocument();
+        expect(screen.queryByText('Unable to load the venues')).not.toBeInTheDocument();
     });
 
     // ── Empty state ──

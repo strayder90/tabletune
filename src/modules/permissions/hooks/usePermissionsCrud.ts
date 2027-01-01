@@ -3,11 +3,12 @@ import {useCallback, useState} from 'react';
 import {useAppSelector} from '@redux/hooks';
 import {selectUser} from '@redux/authentication/authenticationSelectors';
 import {useCreateRole, useDeleteRole, useUpdateRole} from '@/hooks/roles.hooks';
-import {getErrorMessage} from '@/modules/app/utils/errorMessages';
 import type {Role} from '@/types/firestore';
 import type {RoleFormValues} from '@/modules/permissions/forms/roleFormSchema';
 import {formToRoleFields, formToRoleUpdate} from '@/modules/permissions/utils/roleMapper';
 import type {PermissionsCrudReturn} from '@/modules/permissions/types';
+import {toShownError} from '@utils/errors/appError';
+import type {ShownError} from '@utils/errors/types';
 
 /**
  * Dialog state and mutations of the Roles & Permissions page. An open form
@@ -30,7 +31,7 @@ export function usePermissionsCrud(
     const [editTarget, setEditTarget] = useState<Role | null>(null);
 
     // ── Error state ──
-    const [formError, setFormError] = useState<string | null>(null);
+    const [formError, setFormError] = useState<ShownError | null>(null);
 
     const openForm = useCallback((role: Role | null) => {
         setFormError(null);
@@ -78,7 +79,7 @@ export function usePermissionsCrud(
                     // Keep editTarget during the exit animation.
                     onSuccess?.();
                 },
-                onError: (error: Error) => setFormError(getErrorMessage(error)),
+                onError: (error: Error) => setFormError(toShownError(error, editTarget ? 'save-role' : 'create-role')),
             };
 
             if (editTarget) {
@@ -97,7 +98,7 @@ export function usePermissionsCrud(
             setFormError(null);
             deleteMutation.mutate({roleId: editTarget.id, orgId}, {
                 onSuccess,
-                onError: (error) => setFormError(getErrorMessage(error)),
+                onError: (error) => setFormError(toShownError(error, 'delete-role')),
             });
         },
         [editTarget, orgId, deleteMutation]

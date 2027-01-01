@@ -1,6 +1,5 @@
 import {
     collection,
-    addDoc,
     doc,
     deleteDoc,
     query,
@@ -11,7 +10,8 @@ import {
 import type {DocumentReference, QuerySnapshot, Timestamp} from 'firebase/firestore';
 
 import {db} from '@/firebase/firebase';
-import {getDocs} from '@/services/timedReads';
+import {createDocument} from '@/services/createDocument';
+import {confirmWrite, getDocs} from '@/services/timedReads';
 import {mapToFirestoreServiceError} from '@/services/errors';
 import {formatDocumentDates} from '@/utils/date-utils';
 import type {
@@ -70,17 +70,7 @@ export async function getFloorMapsByOwner(ownerId: string, venueId?: string | nu
  * The `createdAt` and `updatedAt` fields are set to the Firestore server timestamp.
  */
 export async function createFloorMap(data: CreateOnboardingFloorMapInput): Promise<string> {
-    try {
-        const docRef = await addDoc(collection(db, COLLECTION_NAME), {
-            ...data,
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-        });
-
-        return docRef.id;
-    } catch (error: unknown) {
-        throw mapToFirestoreServiceError(error, 'Failed to create floor map');
-    }
+    return createDocument(COLLECTION_NAME, data, 'Failed to create floor map');
 }
 
 /**
@@ -88,10 +78,10 @@ export async function createFloorMap(data: CreateOnboardingFloorMapInput): Promi
  */
 export async function updateFloorMap(floorMapId: string, data: UpdateOnboardingFloorMapInput): Promise<void> {
     try {
-        await updateDoc(floorMapDocRef(floorMapId), {
+        await confirmWrite(updateDoc(floorMapDocRef(floorMapId), {
             ...data,
             updatedAt: serverTimestamp(),
-        });
+        }));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to update floor map ${floorMapId}`);
     }
@@ -103,7 +93,7 @@ export async function updateFloorMap(floorMapId: string, data: UpdateOnboardingF
  */
 export async function deleteFloorMap(floorMapId: string): Promise<void> {
     try {
-        await deleteDoc(floorMapDocRef(floorMapId));
+        await confirmWrite(deleteDoc(floorMapDocRef(floorMapId)));
     } catch (error: unknown) {
         throw mapToFirestoreServiceError(error, `Failed to delete floor map ${floorMapId}`);
     }
