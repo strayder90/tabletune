@@ -70,6 +70,29 @@ test('an approved organization gets a login, and its owner starts with setting u
     await secondDevice.waitForURL('**/onboarding');
 });
 
+test('an approved owner gets the password email also while Firebase refuses the address of the welcome page', async ({page, admin}) => {
+    const name = uniqueName('Casa Nova');
+    const {email} = await admin.requestAccount(name);
+    let refused = 0;
+
+    // The emulator allows every address, so this answers like the real server for one that nobody put on its list.
+    await page.route('**/accounts:sendOobCode**', async (route) => {
+        if (!(route.request().postDataJSON() as {continueUrl?: string}).continueUrl) return route.continue();
+
+        refused += 1;
+
+        return route.fulfill({status: 400, json: {error: {code: 400, message: 'UNAUTHORIZED_DOMAIN : Domain not allowlisted by project'}}});
+    });
+    await page.goto('/');
+    await submitLogin(page, admin.email, admin.password);
+    await page.getByRole('button', {name: `Approve ${name}`}).click();
+    await page.getByRole('dialog').getByRole('button', {name: 'Approve', exact: true}).click();
+    await expect(page.getByText(`${name} is approved. The password email is on its way.`)).toBeVisible();
+    expect(refused).toBe(1);
+    // It throws when no email has arrived.
+    await admin.choosePassword(email);
+});
+
 test('on a phone, the bar at the bottom leads to requests, customers, support and the menu', async ({page, admin}) => {
     await page.setViewportSize({width: 320, height: 700});
     await page.goto('/');
@@ -198,6 +221,9 @@ test('the admin writes down a payment and takes a wrong one back', async ({page,
     await payment.getByRole('button', {name: 'Mark as paid'}).click();
     await expect(page.getByText(`The payment of ${restaurant.groupName} is saved: €1,499 · 12 months.`)).toBeVisible();
     await expect(row).toContainText(/Paiduntil/);
+    const [status, until] = await Promise.all([row.getByText('Paid', {exact: true}).boundingBox(), row.getByText(/^until/).boundingBox()]);
+
+    expect(status!.y + status!.height).toBeLessThanOrEqual(until!.y);
     // Nothing to write down until the paid time is over.
     await row.getByRole('button', {name: `Actions for ${restaurant.groupName}`}).click();
     await expect(page.getByRole('menuitem', {name: 'Pause'})).toBeVisible();
@@ -212,6 +238,35 @@ test('the admin writes down a payment and takes a wrong one back', async ({page,
     await page.getByRole('dialog', {name: 'Remove this payment?'}).getByRole('button', {name: 'Remove'}).click();
     await expect(details.getByText('Invoice 12')).toBeHidden();
     await expect(details.getByText('Pending')).toBeVisible();
+    await details.getByRole('button', {name: 'Close', exact: true}).click();
+    await expect(details).toBeHidden();
+});
+
+test('the buttons of a customer fit in one row, with Close wherever there is room', async ({page, admin, restaurant}) => {
+    await restaurant.onTrial(10);
+    await page.goto('/');
+    await submitLogin(page, admin.email, admin.password);
+    await page.waitForURL('**/administration/requests');
+    await page.goto(`/administration/customers/${restaurant.organizationId}/details`);
+    const details = page.getByRole('dialog', {name: restaurant.groupName});
+    const names = ['Pause', 'Close', 'Extend trial', 'Activate plan'];
+
+    for (const width of [1280, 600, 320]) {
+        await page.setViewportSize({width, height: 800});
+        const shown = width < 600 ? names.filter((name) => name !== 'Close') : names;
+        const frame = (await details.boundingBox())!;
+        let edge = frame.x;
+
+        for (const name of names) await expect(details.getByRole('button', {name, exact: true})).toBeVisible({visible: shown.includes(name)});
+
+        for (const name of shown) {
+            const box = (await details.getByRole('button', {name, exact: true}).boundingBox())!;
+
+            expect(box.x).toBeGreaterThanOrEqual(edge);
+            edge = box.x + box.width;
+        }
+        expect(edge).toBeLessThanOrEqual(frame.x + frame.width);
+    }
 });
 
 test('a deleted customer is gone with the whole team, and another customer notices nothing', async ({page, secondDevice: theirs, admin, restaurant, competitor}) => {

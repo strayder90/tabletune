@@ -62,6 +62,18 @@ function CustomerDetailsDialog({open, customer, onClose, onAction}: CustomerDeta
     const colors = useAccessColors();
     const {organization, owner, ownerName, access, accessLabel} = customer;
     const {plan, billingPeriod, requestedPlan, planContact, planMessage} = organization;
+    // Only the menu of the list offers the emails, which have no room here, and deleting, which is never a next step.
+    const [leftButton, ...buttons] = getCustomerActions(customer).filter((action) => action !== 'sendPasswordEmail' && action !== 'welcome' && action !== 'delete').map((action) => {
+        const {sx, ...look} = {sx: {}, ...buttonLook(action)};
+        const {Icon} = ACTION_ICONS[action];
+
+        return (
+            <Button key={action} {...look} startIcon={<Icon />} onClick={() => onAction(customer, action)}
+                sx={{...actionButtonSx, ...sx}}>
+                {ACTION_LABELS[action]}
+            </Button>
+        );
+    });
     const planPill = (name: string) => <StatusPill label={name} color={palette.beige.main} Icon={WorkspacePremiumOutlined} />;
 
     return (
@@ -71,18 +83,21 @@ function CustomerDetailsDialog({open, customer, onClose, onAction}: CustomerDeta
             detail={accessLabel}
             avatar={<GradientAvatar>{organization.name.slice(0, 2).toUpperCase()}</GradientAvatar>}
             onClose={onClose}
-            // Only the menu of the list offers the email, which has no room here, and deleting, which is never a next step.
-            actions={getCustomerActions(customer).filter((action) => action !== 'sendPasswordEmail' && action !== 'welcome' && action !== 'delete').map((action) => {
-                const {sx, ...look} = {sx: {}, ...buttonLook(action)};
-                const {Icon} = ACTION_ICONS[action];
-
-                return (
-                    <Button key={action} {...look} startIcon={<Icon />} onClick={() => onAction(customer, action)}
-                        sx={{...actionButtonSx, ...sx}}>
-                        {ACTION_LABELS[action]}
+            // Four buttons need more room than the other details windows have.
+            maxWidth={520}
+            actions={(
+                <>
+                    {leftButton}
+                    <Button variant='outlined' onClick={onClose} sx={{
+                        ...actionButtonSx, color: 'text.primary', borderColor: 'borderLight',
+                        // A phone has no room for a fourth button. The cross at the top closes the window there.
+                        display: {xs: buttons.length > 1 ? 'none' : 'inline-flex', sm: 'inline-flex'},
+                    }}>
+                        Close
                     </Button>
-                );
-            })}
+                    {buttons}
+                </>
+            )}
         >
             <DetailSection divided title='Access' Icon={HourglassBottomRounded}>
                 <DetailRow label='Status' Icon={CheckCircleOutlined}><StatusPill label={ACCESS_LABELS[access]} color={colors[access]} /></DetailRow>

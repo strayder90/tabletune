@@ -155,7 +155,7 @@ function CustomersPanel({isPhone, customers, onOpen, onAction}: CustomersPanelPr
                         {label: 'Welcome email', render: (customer) => getWelcomeStatus(customer) && <WelcomePill customer={customer} />},
                         {label: 'Plan', Icon: WorkspacePremiumOutlined, from: 'md', render: ({organization, planLabel}) =>
                             (organization.requestedPlan ?? organization.plan) && planLabel},
-                        {label: 'Payment', from: 'md', render: (customer) => customer.paymentStatus && <PaymentStatusLine customer={customer} />},
+                        {label: 'Payment', from: 'md', render: (customer) => customer.paymentStatus && <PaymentStatusLine stacked customer={customer} />},
                         {label: 'Actions', render: (customer) => <CustomerMenu customer={customer} onAction={onAction} />},
                     ]}
                 />
