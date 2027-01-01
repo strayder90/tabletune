@@ -154,3 +154,13 @@ describe('eventDisplayMapper', () => {
         });
     });
 });
+
+test('an event with an old or broken date shows as past, without a time it does not have', () => {
+    expect(mapFirestoreEventToDisplayData({...mockEvent, startDate: '24/08/2025'})).toMatchObject({isPast: true, isActive: false, startTime: '', endTime: ''});
+    expect(mapFirestoreEventToDisplayData({...mockEvent, startDate: '2026-06-15', endDate: ''})).toMatchObject({dateIso: '2026-06-15', startTime: ''});
+    expect(mapFirestoreEventToDisplayData({...mockEvent, startDate: '2026-06-15T'})).toMatchObject({startTime: ''});
+});
+
+test('a status this version does not know counts as a draft, so nobody books for it', () => {
+    expect(mapFirestoreEventToDisplayData({...mockEvent, status: 'postponed' as Event['status']})).toMatchObject({status: 'draft'});
+});

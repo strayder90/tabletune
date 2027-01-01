@@ -10,6 +10,7 @@ import {DrawerContextProvider} from '@modules/dashboard/hooks/useDrawer';
 import {withoutDrafts} from '@/testing/eventQueries';
 import {eventTimes, openEveryDay} from '@/testing/eventTimes';
 import {ThemeProvider} from '@utils/mui/ThemeProvider';
+import {settled} from '@/testing/settled';
 
 type Query = {data?: unknown; isLoading?: boolean; isError?: boolean; refetch?: () => void};
 type Move = {id: string; tableId: string; startsAt: number; endsAt: number; arrivalOnly?: boolean};
@@ -160,6 +161,7 @@ describe('moving a booking', () => {
         mocks.move = {...moved, arrivalOnly: true};
         press('Drop booking');
         expect(mocks.update).toHaveBeenLastCalledWith({reservationId: 'dinner', data: {tableId: 't', startsAt: '2026-06-10T19:00:00.000Z'}});
+        await settled();
     });
 
     test('refuses a table that is not on this floor, and lets the message be closed', () => {

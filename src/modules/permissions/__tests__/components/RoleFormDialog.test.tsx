@@ -7,6 +7,7 @@ import RoleFormDialog from '@/modules/permissions/components/RoleFormDialog';
 import type {Role} from '@/types/firestore';
 import {createDenyAllGate, createPermissionGate} from '@/testing/permissionGate';
 import {PermissionAction} from '@/utils/permission';
+import {settled} from '@/testing/settled';
 
 const mocks = vi.hoisted(() => ({usePermissionGate: vi.fn()}));
 
@@ -262,7 +263,7 @@ describe('RoleFormDialog', () => {
         expect(within(admin).queryByTestId('crud-row-roles')).not.toBeInTheDocument();
     });
 
-    test('Can do all toggles/clears all four CRUD actions and shows partial indeterminate state', () => {
+    test('Can do all toggles/clears all four CRUD actions and shows partial indeterminate state', async () => {
         renderDialog({role: {...managerRole, permissions: {reservations: 1}, capabilities: {}}});
 
         const read = checkboxInput('crud-action-reservations-read');
@@ -296,6 +297,7 @@ describe('RoleFormDialog', () => {
         expect(del).not.toBeChecked();
         expect(all).not.toBeChecked();
         expect(all).not.toHaveAttribute('data-indeterminate', 'true');
+        await settled();
     });
 
     test('shows a linear progress bar while submitting and disables all actions', () => {
@@ -358,7 +360,7 @@ describe('RoleFormDialog', () => {
         expect(region).toHaveAttribute('aria-label', 'Permission groups');
     });
 
-    test('group master checkbox toggles the whole group via the form state', () => {
+    test('group master checkbox toggles the whole group via the form state', async () => {
         renderDialog();
 
         // Operations has zero selections → starts collapsed; expand it first.
@@ -372,6 +374,7 @@ describe('RoleFormDialog', () => {
         expect(checkboxInput('crud-action-events-read')).toBeChecked();
         expect(checkboxInput('crud-action-events-delete')).toBeChecked();
         expect(saveButton()).toBeEnabled();
+        await settled();
     });
 
     test('renders CRUD groups as five labeled rows in exact order', () => {
@@ -499,7 +502,7 @@ describe('RoleFormDialog', () => {
         expect(values.permissions.staff).toBe(1);
     });
 
-    test('group master selects all floors actions', () => {
+    test('group master selects all floors actions', async () => {
         renderDialog();
 
         fireEvent.click(screen.getByTestId('group-collapse-floors'));
@@ -510,5 +513,6 @@ describe('RoleFormDialog', () => {
         expect(checkboxInput('crud-action-floors-update')).toBeChecked();
         expect(checkboxInput('crud-action-floors-delete')).toBeChecked();
         expect(saveButton()).toBeEnabled();
+        await settled();
     });
 });

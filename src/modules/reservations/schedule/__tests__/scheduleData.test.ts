@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'vitest';
 
 import type {GuestProfile, Reservation, ServiceReservation, Venue} from '@/types/firestore';
-import {getScheduleBookings, getScheduleMetrics, getScheduleWindow, guestDisplayName, isCancelled, isScheduleVisible, reservationDate} from '@modules/reservations/schedule/utils/scheduleData';
+import {getEventBlocks, getScheduleBookings, getScheduleMetrics, getScheduleWindow, guestDisplayName, isCancelled, isScheduleVisible, reservationDate} from '@modules/reservations/schedule/utils/scheduleData';
 import {formatScheduleDate, formatScheduleTime, scheduleBlockPosition, schedulePeriodDates, shiftScheduleDate, shiftSchedulePeriod} from '@modules/reservations/schedule/utils/scheduleLayout';
 import type {ScheduleBooking} from '@modules/reservations/schedule/types';
 
@@ -100,5 +100,32 @@ describe('schedule data', () => {
         expect(isScheduleVisible(event)).toBe(true);
         expect(getScheduleBookings([released, other], [guest], true).map((item) => item.id)).toEqual(['other']);
         expect(getScheduleMetrics([released, other], tables)).toEqual({reservations: 1, guests: 2, seatedTables: 0, totalTables: 2, occupancy: 0});
+    });
+});
+
+describe('bookings with something missing', () => {
+    test('a guest without a name, or whose profile is gone, is still listed', () => {
+        expect(guestDisplayName({firstName: ' ', lastName: ''})).toBe('Guest');
+        expect(getScheduleBookings([booking], [], true)[0]?.guestName).toBe('Guest');
+    });
+
+    test('a booking without a usable time neither shows in the plan nor stretches its hours', () => {
+        const broken = {...booking, startsAt: 'not a time', endsAt: null};
+
+        expect(getScheduleBookings([broken], [guest], true)).toEqual([]);
+        expect(getScheduleWindow(venue, '2026-06-10', [broken], 'UTC')).toEqual(getScheduleWindow(venue, '2026-06-10', [], 'UTC'));
+    });
+
+    test('guests who stay longer than planned are drawn until now, without an end', () => {
+        const now = Date.parse('2026-06-10T10:20:00Z');
+        const [drawn] = getScheduleBookings([booking], [guest], true, 'UTC', {venue, now});
+
+        expect(drawn).toMatchObject({endsAt: now, arrivalOnly: true});
+    });
+
+    test('guests of an event that is gone take no table in the day-to-day plan', () => {
+        const ofEvent = {...booking, bookingType: undefined, eventId: 'gone', date: '2026-06-10', time: '20:00', status: 'confirmed'} as unknown as Reservation;
+
+        expect(getEventBlocks([ofEvent], [], [guest], venue, Date.parse('2026-06-10T09:00:00Z'))).toEqual([]);
     });
 });

@@ -1,7 +1,7 @@
 import {describe, expect, test} from 'vitest';
 
 import {
-    bookingInterval, bookingsConflict, getFreeUntil, getNextFreeTime, getTakenTimes, isTableTaken, requestedInterval, withoutUnclaimedTable,
+    bookingInterval, bookingsConflict, getFreeUntil, getNextFreeTime, getTakenTimes, isTableTaken, requestedInterval, withoutUnclaimedTable, keepsTable
 } from '@/services/reservation-availability';
 import type {Reservation, ServiceReservation} from '@/types/firestore';
 
@@ -152,5 +152,19 @@ describe('the gaps between the bookings of a table', () => {
     test('are over for the day once the guests of the event come', () => {
         expect(getNextFreeTime(taken, at('21:00'))).toBe(Date.parse('2026-06-11T03:00:00Z'));
         expect(getFreeUntil(taken, at('21:00'))).toBe(Infinity);
+    });
+});
+
+describe('a very old booking that was saved without a status', () => {
+    const {status: _status, ...withoutStatus} = service;
+    const old = withoutStatus as ServiceReservation;
+
+    test('waits like any other: it holds its table, and gives it up when the guests do not come', () => {
+        const start = Date.parse(service.startsAt);
+
+        expect(bookingInterval(old, venue)).toMatchObject({status: 'pending'});
+        expect(keepsTable(old, venue, start)).toBe(true);
+        expect(withoutUnclaimedTable(old, start)).toBe(old);
+        expect(withoutUnclaimedTable(old, start + 24 * 3_600_000)).toMatchObject({tableId: null, status: 'waiting'});
     });
 });

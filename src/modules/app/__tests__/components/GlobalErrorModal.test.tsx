@@ -38,6 +38,7 @@ function renderModal(client: QueryClientType) {
                     <GlobalErrorModal />
                     <Routes>
                         <Route path='/dashboard' element={<div>Dashboard page</div>} />
+                        <Route path='*' element={null} />
                     </Routes>
                 </MemoryRouter>
             </QueryClientProvider>

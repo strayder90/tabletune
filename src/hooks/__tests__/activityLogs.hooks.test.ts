@@ -23,10 +23,15 @@ vi.mock('@/services/activityLogs', () => ({
     deleteActivityLog: vi.fn(),
 }));
 
+const events = vi.hoisted(() => ({
+    one: {data: {id: 'event-1', status: 'confirmed'} as object | null | undefined, isLoading: false, isSuccess: true},
+    all: {data: [{id: 'event-1', status: 'confirmed'}] as object[] | undefined, isLoading: false, isSuccess: true},
+}));
+
 vi.mock('@/hooks/events.hooks', () => ({
-    useEvent: () => ({data: {id: 'event-1', status: 'confirmed'}, isLoading: false, isSuccess: true}),
-    useEventsByVenue: () => ({data: [{id: 'event-1', status: 'confirmed'}], isLoading: false, isSuccess: true}),
-    useEventsByOrganization: () => ({data: [{id: 'event-1', status: 'confirmed'}], isLoading: false, isSuccess: true}),
+    useEvent: () => events.one,
+    useEventsByVenue: () => events.all,
+    useEventsByOrganization: () => events.all,
 }));
 
 vi.mock('@/hooks/useEventVisibility', () => ({
@@ -430,5 +435,40 @@ describe('useDeleteActivityLog', () => {
 
         const queryState = queryClient.getQueryState(['activity_logs', 'venue', 'venue-1']);
         expect(queryState?.isInvalidated).toBe(true);
+    });
+});
+
+describe('the history of events that somebody may not see', () => {
+    const entry = mockLogs[0]!;
+    const original = {...events};
+
+    beforeEach(() => {
+        Object.assign(events, original);
+        vi.mocked(useEventVisibility).mockReturnValue({hidesDrafts: true, isResolved: true});
+        vi.mocked(activityLogService.getActivityLog).mockResolvedValue(entry);
+        vi.mocked(activityLogService.getActivityLogsByVenue).mockResolvedValue(mockLogs);
+    });
+
+    test.each([
+        ['is hidden while the event is still loading', undefined, false, null],
+        ['is hidden for a draft', null, true, null],
+        ['shows for an event they may see', {id: 'event-1'}, true, entry],
+    ])('one entry %s', async (_, data, isSuccess, shown) => {
+        events.one = {...original.one, data, isSuccess};
+        const {result} = renderHook(() => useActivityLog('log-1'), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toEqual(shown);
+    });
+
+    test('a list shows nothing until it is known which events are drafts', async () => {
+        events.all = {...original.all, data: undefined, isSuccess: false};
+        const {result, rerender} = renderHook(() => useActivityLogsByVenue('venue-1'), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toEqual([]);
+        events.all = original.all;
+        rerender();
+        expect(result.current.data?.map(({id}) => id)).toEqual(['log-1', 'log-2']);
     });
 });

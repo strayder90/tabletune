@@ -358,3 +358,9 @@ describe('animateTransform', () => {
         expect(onFrame).toHaveBeenCalled();
     });
 });
+
+describe('a floor that has no room to move', () => {
+    test('stays in the middle of a very small canvas', () => {
+        expect(clampPosition({x: 300, y: -300, scale: 1}, 80, 60, 10, 20, 50)).toEqual({x: 35, y: 20, scale: 1});
+    });
+});

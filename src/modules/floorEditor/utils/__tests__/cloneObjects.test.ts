@@ -51,4 +51,24 @@ describe('copying objects', () => {
     test('refuses copies that are larger than the floor', () => {
         expect(copyOffset(clipObjects(['structure:w'], source), [], {...room, roomWidth: 150, attempt: 1})).toBeNull();
     });
+
+    test('moves a copy a little when it has no table, and nothing at all when nothing was copied', () => {
+        const place = {...room, attempt: 2};
+
+        expect(copyOffset(clipObjects(['structure:w'], source), [], place)).toEqual({dx: 40, dy: 40});
+        expect(copyOffset(clipObjects([], source), [], place)).toEqual({dx: 0, dy: 0});
+    });
+
+    test('puts the copy of a table a step aside when the whole floor is taken', () => {
+        const everywhere = [{left: 0, top: 0, width: 600, height: 600}];
+
+        expect(copyOffset(clipObjects(['table:t'], source), everywhere, {...room, attempt: 0})).toEqual({dx: 20, dy: 20});
+    });
+
+    test('a round table keeps its size', () => {
+        const round = {...table, shape: 'round' as const, diameter: 90};
+        const copy = cloneObjects({...source, tables: [round], structures: [], decor: [], groups: []}, {dx: 0, dy: 0, structures: [], nextLabel: () => 'T9'});
+
+        expect(copy.creates[0].input).toMatchObject({shape: 'round', diameter: 90});
+    });
 });

@@ -3,7 +3,7 @@ import {describe, expect, test} from 'vitest';
 import {openEveryDay} from '@/testing/eventTimes';
 import type {Event, Reservation, ServiceReservation} from '@/types/firestore';
 import {
-    describeEventHours, describeService, findEventHoursProblem, getBookingArrival, getEventPhase, getEventWindow, getServicePhase, getTableRelease,
+    describeDayToDayHold, describeEventHours, describeService, findEventHoursProblem, getBookingArrival, getEventPhase, getEventWindow, getServicePhase, getTableRelease,
     hasOpenedSince, isEventOnWorkDay, selectCancelledEvent, selectCurrentEvent, selectTableEvent, getEventNight, getEventStartDate, sortByArrival, suggestEventEndTime,
 } from '@/utils/operations';
 
@@ -281,4 +281,70 @@ test('switches from the day to day to the event in the same minute', () => {
 
     expect(state(at('2026-06-10T20:15') - 1)).toEqual(['open', false]);
     expect(state(at('2026-06-10T20:15'))).toEqual(['over', true]);
+});
+
+describe('a venue whose saved hours cannot be read', () => {
+    const broken = {...venue, serviceHours: openEveryDay('late', 'later')};
+
+    test('still runs its events by their own times and refuses none of them', () => {
+        expect(getEventWindow(party, broken)).toEqual({start: at('2026-06-10T21:00'), end: at('2026-06-11T03:00')});
+        expect(getEventPhase(party, broken, at('2026-06-10T22:00'))).toBe('live');
+        expect(findEventHoursProblem({night: '2026-06-10', startTime: '21:00', endTime: '03:00'} as never, broken)).toBeNull();
+    });
+
+    test('is not reported as closed, and says nothing about its hours', () => {
+        expect(getServicePhase(broken, at('2026-06-10T12:00'))).toBe('open');
+        expect(describeService(broken, at('2026-06-10T12:00'))).toBe('');
+        expect(hasOpenedSince(party, broken, at('2026-06-11T12:00'))).toBe(false);
+    });
+});
+
+describe('dates and times that are still being typed or were stored wrongly', () => {
+    test('an event without a usable date keeps the evening it names and is never live', () => {
+        expect(getEventStartDate('2026-06', '01:00', venue)).toBe('2026-06');
+        expect(getEventNight({startDate: 'not-a-date 01:00', endDate: ''}, venue)).toBe('not-a-date');
+        expect(getEventPhase({startDate: undefined as unknown as string, endDate: ''}, venue, at('2026-06-10T12:00'))).toBe('past');
+    });
+});
+
+test('says whether guests from day to day are at the table, or when they are expected', () => {
+    const booking = {startsAt: '2026-06-10T18:30:00Z'};
+
+    expect(describeDayToDayHold('7', {...booking, status: 'checked_in'}, venue)).toContain('Table 7 is occupied');
+    expect(describeDayToDayHold('7', {...booking, status: 'confirmed'}, {...venue, timeZone: 'Europe/Paris'})).toContain('for 20:30');
+});
+
+describe('data that is damaged or not finished', () => {
+    const broken = {startDate: 'soon', endDate: 'later'};
+    const nowhere = {...venue, timeZone: 'Nowhere/Land'};
+    const booking = (changes: object) => ({date: '2026-06-10', time: '21:00', status: 'confirmed', ...changes}) as Reservation;
+
+    test('an event without an opening in the day after it ends at six in the morning', () => {
+        const weekend = {...venue, serviceHours: {...openEveryDay('08:00', '16:00'), wednesday: [], thursday: []}};
+
+        expect(getEventWindow({...party, endDate: '2026-06-10T23:59:00'}, weekend)!.end).toBe(at('2026-06-11T06:00'));
+    });
+
+    test('guests keep their table while nobody can tell when they have to leave', () => {
+        expect(getTableRelease(booking({}), venue, null)).toBe(Infinity);
+        expect(getTableRelease(booking({}), venue, broken)).toBe(Infinity);
+        expect(getTableRelease({bookingType: 'service', serviceDate: 'someday', startsAt: '2026-06-10T12:00:00Z', endsAt: null, status: 'checked_in', createdAt: ''} as unknown as ServiceReservation, venue))
+            .toBe(Infinity);
+    });
+
+    test('a booking whose time cannot be read counts from the start of its event, and goes last without one', () => {
+        expect(getBookingArrival(booking({time: 'late'}), venue, party)).toBe(at('2026-06-10T21:00'));
+        expect(getBookingArrival(booking({time: 'late'}), venue)).toBe(Infinity);
+    });
+
+    test('an event that cannot be read was not followed by a new working day', () => {
+        expect(hasOpenedSince(broken, venue, at('2026-06-11T09:00'))).toBe(false);
+        expect(hasOpenedSince(party, nowhere, at('2026-06-11T09:00'))).toBe(true);
+    });
+
+    test('a day without working hours reads as closed', () => {
+        const wednesdayOff = {...venue, serviceHours: {...openEveryDay('08:00', '16:00'), wednesday: []}};
+
+        expect(describeService(wednesdayOff, at('2026-06-10T12:00'))).toBe('Closed');
+    });
 });

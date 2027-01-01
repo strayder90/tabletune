@@ -762,8 +762,8 @@ Creates Reservation document with auto-ID. No table doc mutation.
 ## Edge Cases
 
 - **No table assigned:** `tableId` is `null` until `createReservationWithTableAssignment` or manual assignment
-- **Concurrent assignment:** Two staff assigning different reservations to the same table — last write wins (Firestore
-  behavior)
+- **Concurrent assignment:** two people who give the same table to different guests at the same moment. Only one gets it: the
+  lock of the table refuses the other, who reads that the table is already reserved
 - **Invalid transition:** Service throws if status change violates the lifecycle rules
 - **Empty results:** All `get*` functions return `[]` when no reservations exist
 - **Org id unavailable (active venue not loaded / read failed):** the scoped queries stay inactive; guest names fall

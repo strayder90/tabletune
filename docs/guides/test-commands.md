@@ -107,13 +107,38 @@ wait until the browser has saved the login; a test that is faster than that has 
 | `login`, `access`, `roles`, `tenants` | Login, logout, accounts turned off, what each role may do, separation of customers and venues |
 | `onboarding`, `venues`, `staff`, `floors`, `floor-editor` | Setting up and changing a restaurant |
 | `booking`, `reservations`, `schedule`, `events`, `event-bookings` | Daily work and events, including double bookings |
+| `instant-tables` | A table shows a saved change at once, on a computer and a phone, while the reports of the database are held back (`e2e/table-status.ts`) |
 | `settings`, `analytics`, `phone`, `connection` | Profile and password, reports, phone layout, lost connection |
+| `same-moment` | Two people who save, delete or change the same booking at the same moment, rights that end while a form is open, a returning guest, and logging out in another tab |
+| `floor-changes` | Changes in the floor editor that are not saved yet, cannot be saved or are thrown away |
+| `phone-management` | The scheduler, the team, events, reports and the floor in use, managed from a phone |
 | `live` | A colleague sees a new booking or a changed floor at once |
 | `availability` | No table looks free while the event or its bookings are missing, Retry brings them back, and years of old events stay out of today's pages |
 | `slow-start` | Tapping on, changing the venue and logging out while the bookings are still on their way, a first visit over slow 4G, a start without a connection, and no code of other pages before the bookings |
 
 Find elements by role and name first. Use a `data-testid` where a name is missing or not unique, such as `event-card`,
 `reservation-card`, `table-count-available` and the menu entries (`reservations-nav-link`).
+
+A test named `KNOWN DEFECT: …` describes what the app should do and does not do yet. It is marked with `test.fails` (Vitest) or
+`test.fail()` (Playwright), so it breaks as soon as the defect is repaired. Remove the mark then. The open ones are listed in the
+[test hardening report](test-hardening-report.md#g-application-bugs).
+
+## Workflow tests
+
+The `*Workflow.test.tsx` suites open the real app at an address: routes, guards, pages, hooks and services. Only Firebase is
+replaced, by stand-ins in `src/testing/`. Use them for a flow that crosses several parts of the app and needs a refusal, a late
+answer or a colleague that a browser test cannot arrange easily. Everything the security rules decide still needs the emulator.
+
+| Helper | Gives the test |
+|---|---|
+| `openApp.tsx` | `openApp(path, {as, venue})` with `settle`, `go` and `location`; `seedOrganization` and `savePerson` for the data. `withSession: true` lets the login decide who is there |
+| `fakeFirestore.ts`, `firestoreStandIn.ts` | A database in memory. `refuseSaves` and `refuseReads` make it refuse, `colleague.save` changes something from another device |
+| `authStandIn.ts` | The logins of Firebase in memory: wrong passwords, accounts that are off, a session that ends |
+| `FloorCanvasStandIn.tsx` | A floor whose tables are buttons, for pages that only need to know which one was tapped |
+| `settled.ts` | Waits for what a form still does by itself after the last step, so that React has nothing left to update when the test ends |
+
+`src/services/__tests__/colleagues.emulator.test.ts` is the place for people who act at the same moment: `as('hana', () => …)` runs
+any service with the connection, and so the rights, of that person.
 
 ## Important Considerations
 

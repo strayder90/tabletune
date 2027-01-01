@@ -325,4 +325,20 @@ describe('usePermissionsCrud', () => {
             expect(result.current.isSubmitting).toBe(true);
         });
     });
+
+    test('deletes nothing when no role is open', () => {
+        const {result} = renderCrud([managerRole]);
+
+        act(() => result.current.handleDelete(vi.fn()));
+        expect(mockDeleteMutate).not.toHaveBeenCalled();
+    });
+
+    test('a new role belongs to the organization, and has no author while the login is unknown', () => {
+        mockSelectUser.mockReturnValue(null);
+        const {result} = renderCrud([managerRole]);
+
+        act(() => result.current.openCreateForm());
+        act(() => result.current.handleSubmit({...formValues, name: 'Sommelier'}, vi.fn()));
+        expect(mockCreateMutate.mock.lastCall![0]).toMatchObject({name: 'Sommelier', organizationId: 'org-1', createdBy: null});
+    });
 });

@@ -177,3 +177,24 @@ describe('eventMapper', () => {
         });
     });
 });
+
+describe('events from before some fields existed', () => {
+    const old = {...mockFirestoreEvent, description: undefined, startDate: '2026-06-15', endDate: undefined, status: undefined, category: undefined,
+        coverImageUrl: undefined, entryPrice: undefined} as unknown as Event;
+
+    test('open in the form with usable values instead of blanks that cannot be saved', () => {
+        expect(eventToFormValues(old)).toMatchObject({
+            description: '', startDate: '2026-06-15', startTime: '20:00', status: 'draft', category: '', coverImageUrl: '', entryPrice: '0', floorMapId: '',
+        });
+    });
+
+    test('without any date leave the date to be chosen', () => {
+        expect(eventToFormValues({...old, startDate: undefined as unknown as string})).toMatchObject({startDate: '', startTime: '20:00', endTime: ''});
+    });
+
+    test('are saved as a draft in the evening when neither was chosen', () => {
+        const saved = formValuesToUpdate({...mockFormValues, startTime: '', endTime: '23:00', status: undefined, description: undefined} as unknown as Parameters<typeof formValuesToUpdate>[0]);
+
+        expect(saved).toMatchObject({startDate: '2026-06-15T20:00:00', endDate: '2026-06-15T23:00:00', status: 'draft', description: ''});
+    });
+});

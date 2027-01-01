@@ -208,4 +208,79 @@ describe('floor draft', () => {
         expect(api.save).toHaveBeenCalledOnce();
         expect(result.current.tables?.[0].capacity).toBe(4);
     });
+
+    test('does nothing for an edit that holds nothing', () => {
+        const {result} = renderHook(() => useFloorDraft(backend(), floor, [table]));
+
+        act(() => {
+            result.current.applyTableLayout({creates: [], labels: []});
+            result.current.applyEdit({floor: {}}, 'Nothing');
+            result.current.applyCanvasPositions([], 'Nothing');
+            result.current.undo();
+            result.current.redo();
+        });
+        expect(result.current.dirty).toBe(false);
+        expect(result.current.history).toEqual([]);
+    });
+
+    test('moves one wall and one chair, and leaves the others in their place', () => {
+        const wall = {id: 'w', type: 'wall' as const, x: 0, y: 0, width: 100, height: 10, rotation: 0, color: '#888888', layer: 1 as const, locked: false};
+        const chair = {id: 'c', type: 'chair' as const, x: 200, y: 200, width: 30, height: 30, rotation: 0, locked: false};
+        const full = {...floor, structureElements: [wall, {...wall, id: 'v'}], decorElements: [chair, {...chair, id: 'd'}]};
+        const {result} = renderHook(() => useFloorDraft(backend(), full, [table]));
+
+        act(() => result.current.applyCanvasPositions([{key: 'structure:w', x: 20, y: 30}, {key: 'decor:c', x: 220, y: 230}], 'Moved'));
+        expect(result.current.floor?.structureElements?.map(({x, y}) => [x, y])).toEqual([[20, 30], [0, 0]]);
+        expect(result.current.floor?.decorElements?.map(({x, y}) => [x, y])).toEqual([[220, 230], [200, 200]]);
+        expect(result.current.tables).toEqual([table]);
+    });
+
+    test('takes no new edits, undo or second save while it is being saved', async () => {
+        const api = backend();
+        let finish = () => {};
+
+        api.save.mockReturnValue(new Promise<void>((resolve) => {finish = resolve;}));
+        const {result} = renderHook(() => useFloorDraft(api, floor, [table, {...table, id: 'u', label: 'T2'}]));
+        const created = vi.fn();
+
+        act(() => result.current.update('t', {label: 'Window'}));
+        act(() => {void result.current.save();});
+        expect(result.current.busy).toBe(true);
+        act(() => {
+            result.current.update('t', {label: 'Late'});
+            result.current.create({venueId: 'v', floorMapId: 'f', label: 'T9', shape: 'round', capacity: 2}, created);
+            result.current.undo();
+            result.current.redo();
+            result.current.discard();
+            void result.current.save();
+        });
+        expect(result.current.tables?.map(({label}) => label)).toEqual(['Window', 'T2']);
+        expect(created).not.toHaveBeenCalled();
+        await act(async () => finish());
+        expect(api.save).toHaveBeenCalledOnce();
+        expect(result.current).toMatchObject({busy: false, dirty: false});
+    });
+
+    test('says something readable when saving fails without a reason', async () => {
+        const api = backend();
+
+        api.save.mockRejectedValue('offline');
+        const {result} = renderHook(() => useFloorDraft(api, floor, [table]));
+
+        act(() => result.current.updateFloor({name: 'Garden'}));
+        await act(async () => {await result.current.save();});
+        expect(result.current.error).toBe('Unable to save the floor draft.');
+        expect(result.current.floor?.name).toBe('Garden');
+    });
+
+    test('warns before the browser closes with unsaved changes, and not without them', () => {
+        const {result} = renderHook(() => useFloorDraft(backend(), floor, [table]));
+        const closes = () => window.dispatchEvent(new Event('beforeunload', {cancelable: true}));
+
+        expect(closes()).toBe(true);
+        act(() => result.current.update('t', {label: 'Window'}));
+        expect(closes()).toBe(false);
+        act(() => result.current.discard());
+        expect(closes()).toBe(true);
+    });
 });

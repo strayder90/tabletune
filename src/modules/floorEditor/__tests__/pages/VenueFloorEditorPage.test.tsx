@@ -175,4 +175,23 @@ describe('VenueFloorEditorPage', () => {
             eventId: '',
         });
     });
+
+    test('leads back to the floor maps from a phone', () => {
+        mockUseMediaQuery.mockReturnValue(true);
+        mockUseFloorMap.mockReturnValue({data: {id: 'map-1'}, isLoading: false, isError: false, error: null});
+        renderAtRoute('/floor-maps/floors/map-1/edit');
+        fireEvent.click(screen.getByRole('button', {name: 'Back to Floor Maps'}));
+        expect(screen.getByText('Floor Maps List')).toBeInTheDocument();
+    });
+
+    test('opens a floor that was imported, and leaves to the list', () => {
+        mockUseFloorMap.mockReturnValue({data: {id: 'map-1'}, isLoading: false, isError: false, error: null});
+        MockFloorEditorShell.mockImplementation(({floorMapId, onExit, onImported}: {floorMapId: string; onExit: () => void; onImported: (id: string) => void}) => <>
+            <p>Editing {floorMapId}</p><button onClick={onExit}>Exit</button><button onClick={() => onImported('copy')}>Import</button></>);
+        renderAtRoute('/floor-maps/floors/map-1/edit');
+        fireEvent.click(screen.getByText('Import'));
+        expect(screen.getByText('Editing copy')).toBeInTheDocument();
+        fireEvent.click(screen.getByText('Exit'));
+        expect(screen.getByText('Floor Maps List')).toBeInTheDocument();
+    });
 });

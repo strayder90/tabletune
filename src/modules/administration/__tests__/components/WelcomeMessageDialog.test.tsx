@@ -3,6 +3,7 @@ import {beforeEach, expect, test, vi} from 'vitest';
 
 import WelcomeMessageDialog from '@modules/administration/components/WelcomeMessageDialog';
 import {ThemeProvider} from '@utils/mui';
+import {settled} from '@/testing/settled';
 
 const markSent = vi.hoisted(() => ({mutate: vi.fn(), isPending: false, error: null as Error | null}));
 
@@ -59,7 +60,7 @@ test('failed password email is visible while keeping the manual welcome draft us
     expect(screen.getByRole('link', {name: 'Open in email'})).toBeInTheDocument();
 });
 
-test('only the admin saying so marks the message as sent, not opening or copying it', () => {
+test('only the admin saying so marks the message as sent, not opening or copying it', async () => {
     const onSent = vi.fn();
     markSent.mutate.mockImplementation((_id: string, {onSuccess}: {onSuccess: () => void}) => onSuccess());
     render(<ThemeProvider><WelcomeMessageDialog recipient={recipient} onClose={vi.fn()} onSent={onSent} /></ThemeProvider>);
@@ -69,6 +70,7 @@ test('only the admin saying so marks the message as sent, not opening or copying
     fireEvent.click(screen.getByRole('button', {name: 'Mark as sent'}));
     expect(markSent.mutate).toHaveBeenCalledExactlyOnceWith('o1', expect.anything());
     expect(onSent).toHaveBeenCalledOnce();
+    await settled();
 });
 
 test('stays open with the reason when marking fails', () => {
@@ -76,4 +78,15 @@ test('stays open with the reason when marking fails', () => {
     render(<ThemeProvider><WelcomeMessageDialog recipient={recipient} onClose={vi.fn()} onSent={vi.fn()} /></ThemeProvider>);
     expect(screen.getByRole('alert')).toHaveTextContent('No connection.');
     expect(screen.getByRole('button', {name: 'Mark as sent'})).toBeEnabled();
+});
+
+test('pressing Enter in the subject sends nothing and keeps the draft', () => {
+    const close = vi.fn();
+    const sent = vi.fn();
+    render(<ThemeProvider><WelcomeMessageDialog recipient={recipient} onClose={close} onSent={sent} /></ThemeProvider>);
+    fireEvent.change(screen.getByLabelText('Subject'), {target: {value: 'Hello'}});
+    fireEvent.submit(screen.getByLabelText('Subject').closest('form')!);
+    expect(screen.getByLabelText('Subject')).toHaveValue('Hello');
+    expect(sent).not.toHaveBeenCalled();
+    expect(close).not.toHaveBeenCalled();
 });

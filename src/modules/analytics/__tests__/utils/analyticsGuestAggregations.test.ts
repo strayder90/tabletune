@@ -435,4 +435,14 @@ describe('buildGuestAnalytics via buildAnalyticsViewModel', () => {
             {key: 'oneTime', label: 'One-time', count: 2, share: 100},
         ]);
     });
+
+    test('guests without a saved name and with the same number of visits are ranked the same way every time', () => {
+        const reservations = ['g-3', 'g-1', 'g-2', ' '].map((guestId) => makeReservation({id: guestId, guestId, guestName: undefined}));
+        const guests = [makeGuest({id: 'g-2', firstName: '', lastName: ' ', email: 'b@example.com'}), makeGuest({id: 'g-1', firstName: '', lastName: '', email: ''}),
+            makeGuest({id: 'g-3', firstName: 'Ada', lastName: ''})];
+        const named = (order: typeof reservations) => buildGuestAnalytics(selectTopGuestBookings(order), guests).topGuests.map(({label}) => label);
+
+        expect(named(reservations)).toEqual(['Ada', 'b@example.com', 'g-1']);
+        expect(named(reservations.toReversed())).toEqual(['Ada', 'b@example.com', 'g-1']);
+    });
 });

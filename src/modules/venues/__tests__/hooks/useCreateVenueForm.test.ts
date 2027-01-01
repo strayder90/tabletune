@@ -83,4 +83,19 @@ describe('useCreateVenueForm', () => {
 
         expect(isValid).toBe(true);
     });
+
+    test.each([
+        ['a time zone that does not exist', {timeZone: 'Mars/Olympus'}, 'Enter a valid IANA timezone'],
+        ['working hours of a restaurant without a time zone', {type: 'restaurant' as const, timeZone: ''}, 'A venue timezone is required for service hours'],
+    ])('refuses %s', async (_, changes, message) => {
+        const {result} = renderHook(() => useCreateVenueForm());
+
+        act(() => {
+            result.current.reset({...result.current.getValues(), name: 'Rooftop', address: 'Hill 2', ...changes});
+        });
+        await act(async () => {
+            expect(await result.current.trigger()).toBe(false);
+        });
+        expect(result.current.getFieldState('timeZone').error?.message).toBe(message);
+    });
 });

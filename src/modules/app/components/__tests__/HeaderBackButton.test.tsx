@@ -51,4 +51,27 @@ describe('header back navigation', () => {
         fireEvent.click(screen.getByRole('button', {name: floor ? 'Back' : 'Go back'}));
         expect(screen.getByText('Fallback page')).toBeInTheDocument();
     });
+
+    describe('where the visited pages are not recorded', () => {
+        const Plain = () => <BrowserRouter><Routes>
+            <Route path='/origin' element={<><Link to='/destination'>Open destination</Link><LocationProbe /></>} />
+            <Route path='/destination' element={<Destination floor={false} />} />
+            <Route path='/fallback' element={<div>Fallback page</div>} />
+        </Routes></BrowserRouter>;
+
+        test('goes one step back in the history of the app', async () => {
+            window.history.replaceState({idx: 0}, '', '/origin');
+            render(<Plain />);
+            fireEvent.click(screen.getByRole('link', {name: 'Open destination'}));
+            fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
+            await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/origin'));
+        });
+
+        test('never leaves the app after a direct entry', () => {
+            window.history.replaceState({idx: 0}, '', '/destination');
+            render(<Plain />);
+            fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
+            expect(screen.getByText('Fallback page')).toBeInTheDocument();
+        });
+    });
 });

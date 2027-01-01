@@ -1,9 +1,10 @@
 import {beforeEach, describe, expect, test, vi} from 'vitest';
-import {fireEvent, render, screen, within} from '@testing-library/react';
+import {act, fireEvent, render, screen, within} from '@testing-library/react';
 
 import {ThemeProvider, theme as appTheme} from '@utils/mui';
 import ReservationSearch from '@modules/reservations/components/ReservationSearch';
 import type {ReservationSearchProps} from '@modules/reservations/types';
+import {settled} from '@/testing/settled';
 
 const defaultProps: ReservationSearchProps = {
     value: '',
@@ -25,11 +26,11 @@ function renderSearch(overrides: Partial<ReservationSearchProps> = {}): ReturnTy
 
 function activateNativeButton(button: HTMLElement, key: 'Enter' | ' '): void {
     expect(button.tagName).toBe('BUTTON');
-    button.focus();
+    act(() => button.focus());
     fireEvent.keyDown(button, {key});
     // happy-dom does not perform the browser's native <button> keyboard click.
     // MUI IconButton is a native <button>, so no custom key handler is added.
-    button.click();
+    fireEvent.click(button);
     fireEvent.keyUp(button, {key});
 }
 
@@ -137,7 +138,7 @@ describe('ReservationSearch — legacy fields', () => {
         expect(onChange).toHaveBeenNthCalledWith(2, '');
     });
 
-    test('given a non-empty value, when the operator activates the desktop clear button with Enter and Space, then onChange receives an empty string once per activation', () => {
+    test('given a non-empty value, when the operator activates the desktop clear button with Enter and Space, then onChange receives an empty string once per activation', async () => {
         const onChange = vi.fn();
         renderSearch({onChange, value: 'Maria'});
 
@@ -148,9 +149,10 @@ describe('ReservationSearch — legacy fields', () => {
         expect(onChange).toHaveBeenCalledTimes(2);
         expect(onChange).toHaveBeenNthCalledWith(1, '');
         expect(onChange).toHaveBeenNthCalledWith(2, '');
+        await settled();
     });
 
-    test('given a non-empty value, when the operator activates the mobile clear button with Enter and Space, then onChange receives an empty string once per activation', () => {
+    test('given a non-empty value, when the operator activates the mobile clear button with Enter and Space, then onChange receives an empty string once per activation', async () => {
         const onChange = vi.fn();
         renderSearch({onChange, value: 'Maria'});
 
@@ -161,6 +163,7 @@ describe('ReservationSearch — legacy fields', () => {
         expect(onChange).toHaveBeenCalledTimes(2);
         expect(onChange).toHaveBeenNthCalledWith(1, '');
         expect(onChange).toHaveBeenNthCalledWith(2, '');
+        await settled();
     });
 
     test('given a non-empty value, when the operator clears it and the controlled value becomes empty, then both legacy clear buttons disappear', () => {
@@ -269,7 +272,7 @@ describe('ReservationSearch — sheet mode', () => {
         expect(onChange).toHaveBeenCalledWith('');
     });
 
-    test('given sheetMode and a non-empty value, when the operator activates the sheet clear button with Enter and Space, then onChange receives an empty string once per activation', () => {
+    test('given sheetMode and a non-empty value, when the operator activates the sheet clear button with Enter and Space, then onChange receives an empty string once per activation', async () => {
         const onChange = vi.fn();
         renderSearch({sheetMode: true, onChange, value: 'Maria'});
 
@@ -280,6 +283,7 @@ describe('ReservationSearch — sheet mode', () => {
         expect(onChange).toHaveBeenCalledTimes(2);
         expect(onChange).toHaveBeenNthCalledWith(1, '');
         expect(onChange).toHaveBeenNthCalledWith(2, '');
+        await settled();
     });
 
     test('given sheetMode, when the controlled value becomes empty after a clear, then the sheet clear button disappears', () => {

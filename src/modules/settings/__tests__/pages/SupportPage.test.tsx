@@ -44,6 +44,7 @@ describe('SupportPage', () => {
     beforeEach(() => {
         vi.resetAllMocks();
         mocks.send.error = null;
+        mocks.send.isPending = false;
     });
 
     test('sends the message with what helps to find the problem, and says so', async () => {
@@ -104,5 +105,28 @@ describe('SupportPage', () => {
         await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
         fireEvent.click(screen.getByRole('link', {name: 'Send a message'}));
         expect(form().getByRole('textbox', {name: 'What happened?'})).toHaveValue('The floor is empty');
+    });
+
+    test('cannot be closed or sent twice while the message is on its way', () => {
+        mocks.send.isPending = true;
+        open();
+        fireEvent.click(form().getByRole('button', {name: 'Cancel'}));
+        fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+
+        expect(screen.getByRole('dialog', {name: /Send a message/})).toBeInTheDocument();
+        expect(form().getByRole('button', {name: /Sending/})).toBeDisabled();
+        expect(mocks.send.reset).not.toHaveBeenCalled();
+    });
+
+    test('the note that a message was sent can be put away', async () => {
+        mocks.send.mutate.mockImplementation((_message: unknown, options: {onSuccess: () => void}) => options.onSuccess());
+        open();
+        write('What happened?', 'The floor is empty');
+        write('How can we reach you?', 'maria.k@example.com');
+        submit();
+        await screen.findByText('Your message was sent. We will get back to you.');
+
+        fireEvent.click(within(screen.getByText('Your message was sent. We will get back to you.').closest('[role="alert"], [role="status"]') as HTMLElement).getByRole('button', {name: /close/i, hidden: true}));
+        await waitFor(() => expect(screen.queryByText('Your message was sent. We will get back to you.')).not.toBeInTheDocument());
     });
 });

@@ -4,11 +4,13 @@ import {act, render, screen} from '@testing-library/react';
 import {beforeEach, describe, expect, test, vi} from 'vitest';
 import type Konva from 'konva';
 
-import type {DecorElement, StructureElement, Table} from '@/types/firestore';
+import type {DecorElement, DecorType, StructureElement, Table} from '@/types/firestore';
+import {isAreaType} from '@/utils/floorAreas';
 import type {FloorCanvasProps} from '@modules/floorEditor/types';
 import FloorCanvas from '@modules/floorEditor/components/FloorCanvas';
 import {StructureLayer} from '@modules/floorEditor/components/StructureLayer';
 import {canvasObjects} from '@modules/floorEditor/utils/canvasTools';
+import {ART_TONES, DECOR_CATALOG, decorArtwork, isShapeType} from '@modules/floorEditor/utils/decorArtwork';
 
 type Handler = (event: unknown) => void;
 interface NodeProps {
@@ -16,9 +18,11 @@ interface NodeProps {
     draggable?: boolean;
     listening?: boolean;
     fill?: string;
+    stroke?: string;
     text?: string;
     points?: number[];
     onClick?: Handler;
+    onTap?: Handler;
     onDragStart?: Handler;
     onDragMove?: Handler;
     onDragEnd?: Handler;
@@ -29,15 +33,23 @@ interface NodeProps {
     sceneFunc?: (context: unknown) => void;
 }
 
-const konva = vi.hoisted(() => ({props: new WeakMap<Element, unknown>(), pointer: {x: 0, y: 0}, resized: undefined as unknown}));
+const konva = vi.hoisted(() => ({props: new WeakMap<Element, unknown>(), pointer: {x: 0, y: 0}, resized: undefined as unknown, bounds: [] as {kind: string; width: number}[]}));
 
 vi.mock('react-konva', () => {
-    const shape = (kind: string) => function ShapeDouble({children, ref, ...props}: PropsWithChildren<{ref?: RefObject<unknown>; id?: string; text?: string}>) {
+    const shape = (kind: string) => function ShapeDouble({children, ref, ...props}: PropsWithChildren<{ref?: RefObject<unknown> | ((node: unknown) => void); id?: string; text?: string}>) {
         return <div data-kind={kind} id={props.id} ref={(element) => {
             if (element) konva.props.set(element, props);
 
+            if (typeof ref === 'function') {
+                const node = element && {getClientRect: () => ({x: 0, y: -60, width: 60, height: 120})};
+
+                ref(node);
+
+                if (node) konva.bounds.push({kind, width: node.getClientRect().width});
+            }
+
             // Only the object with resize handles and the scene itself hand out their node.
-            if (kind === 'Group' && ref) ref.current = props.id ? konva.resized : {getChildren: () => []};
+            if (kind === 'Group' && ref && typeof ref !== 'function') ref.current = props.id ? konva.resized : {getChildren: () => []};
         }}>{props.text}{children}</div>;
     };
 
@@ -109,6 +121,8 @@ const drawnZone = (id: string, x: number, tableIds: string[] = [], rest: Partial
     decor('zone', {id, x, width: 100, height: 100, name: id, zone: {tableIds, visible: true, color: '#6366F1', boundsMode: 'drawn'}, ...rest});
 const table = (id: string, positionX: number): Table => ({id, venueId: 'v', floorMapId: 'f', label: id, shape: 'square', capacity: 2,
     positionX, positionY: 120, width: 40, height: 40, rotation: 0, createdAt: '', updatedAt: ''});
+
+const wall: StructureElement = {id: 'w', type: 'wall', x: 0, y: 300, width: 200, height: 10, rotation: 0, color: '#888888', layer: 1, locked: false};
 
 beforeEach(() => {
     konva.resized = new NodeDouble('resized', 0, 0);
@@ -194,6 +208,119 @@ describe('furniture and shapes on the canvas', () => {
         expect(screen.getByText('N')).toBeInTheDocument();
         expect(all('Ellipse')).toHaveLength(1);
         expect(all('Line').map(({points}) => points)).toContainEqual([0, 20, 60, 20]);
+    });
+});
+
+describe('how the objects are drawn', () => {
+    const layer = (props: Partial<React.ComponentProps<typeof StructureLayer>>) => <StructureLayer elements={[]} editor onChange={vi.fn()}
+        onDecorChange={vi.fn()} roomWidth={600} roomHeight={400} snapStep={20} {...props}/>;
+
+    /** A screen that writes down every shape and the colour it gets. */
+    function paper() {
+        const painted: unknown[] = [];
+        const state = {open: 0};
+        const colours: string[] = [];
+        const screen = {
+            getTransform: () => ({a: 50, b: 0, c: 0, d: 50}), scale: vi.fn(), translate: vi.fn(), beginPath: vi.fn(), lineTo: vi.fn(),
+            roundRect: vi.fn(), ellipse: vi.fn(), strokeStyle: '', fillStyle: '' as unknown, shadowBlur: 0,
+            createLinearGradient: () => ({addColorStop: (_at: number, colour: string) => colours.push(colour)}),
+            save: () => {state.open += 1;}, restore: () => {state.open -= 1;},
+            fill: () => painted.push('fill'), stroke: () => painted.push(screen.strokeStyle),
+        };
+
+        return {screen, painted, colours, state};
+    }
+
+    test.each(Object.keys(DECOR_CATALOG).filter((type) => !isShapeType(type as DecorElement['type']) && !isAreaType(type as DecorElement['type'])) as DecorType[])(
+        'a %s has all its parts, in the colours of its thumbnail', (type) => {
+            vi.stubGlobal('Path2D', class {});
+            render(layer({decor: [decor(type)]}));
+            const {screen: canvas, painted, colours, state} = paper();
+            const parts = decorArtwork(type);
+
+            all('Shape')[0].sceneFunc!({_context: canvas});
+            vi.unstubAllGlobals();
+
+            expect(painted).toHaveLength(parts.length);
+            expect(painted.filter((kind) => kind !== 'fill')).toEqual(parts.flatMap((part) => part.kind === 'line' ? [part.color] : []));
+            expect(colours).toEqual(parts.flatMap((part) => part.kind === 'line' ? [] : ART_TONES[part.tone]));
+            // Or the shadow of one part would fall on everything that is drawn after it.
+            expect(state.open).toBe(0);
+        });
+
+    test('a tap selects furniture, walls and zones like a click does, and nothing in a preview', () => {
+        const on = {decor: vi.fn(), structure: vi.fn()};
+        const objects = {elements: [wall], decor: [decor('sofa'), drawnZone('bar', 300)], onSelect: on.structure, onDecorSelect: on.decor};
+        const {rerender} = render(layer(objects));
+        const tap = () => ['structure:w', 'decor:sofa', 'decor:bar'].forEach((key) => act(() => object(key).onTap?.({})));
+
+        tap();
+        expect(on.structure.mock.calls).toEqual([['w']]);
+        expect(on.decor.mock.calls).toEqual([['sofa'], ['bar']]);
+        rerender(layer({...objects, editor: false}));
+        act(() => object('structure:w').onClick?.({}));
+        tap();
+        expect(on.structure).toHaveBeenCalledOnce();
+        expect(on.decor).toHaveBeenCalledTimes(2);
+    });
+
+    test('a wall that moves with other objects goes back until the whole move is saved', () => {
+        const group = vi.fn();
+        const change = vi.fn();
+
+        render(layer({elements: [wall], decor: [decor('sofa')], multiSelectedKeys: ['structure:w', 'decor:sofa'], onGroupMove: group, onChange: change}));
+        expect(drop('structure:w', 139, 90).at()).toEqual({x: 0, y: 300});
+        expect(group).toHaveBeenCalledExactlyOnceWith('structure:w', 140, 100);
+        expect(change).not.toHaveBeenCalled();
+    });
+
+    test('dropping the end of a wall does not move the wall itself', () => {
+        const change = vi.fn();
+        const end = new NodeDouble('', 150, 5);
+
+        render(layer({elements: [wall], onChange: change}));
+        act(() => object('structure:w').onDragEnd?.({target: end, currentTarget: new NodeDouble('canvas-structure:w', 0, 300)}));
+        expect(change).not.toHaveBeenCalled();
+    });
+
+    test('the swing of a door does not make the box larger that resizes it', () => {
+        konva.bounds.length = 0;
+        render(layer({elements: [{id: 'door', type: 'door', x: 0, y: 0, width: 60, height: 10, rotation: 0, color: '#ffffff'}] as never}));
+        expect(konva.bounds).toContainEqual({kind: 'Path', width: 0});
+    });
+
+    test('a locked object that is chosen has an outline, because it has no handles', () => {
+        render(layer({decor: [decor('sofa', {locked: true}), decor('chair', {x: 300})], selectedDecorId: 'sofa'}));
+        expect(all('Rect').filter(({stroke}) => stroke === '#5B8CFF')).toHaveLength(1);
+        expect(all('Transformer')).toEqual([]);
+    });
+
+    test('dragging a corner of a polygon does not start dragging the polygon', () => {
+        render(layer({decor: [decor('shapePolygon', {points: [0, 0, 100, 0, 50, 100]})], selectedDecorId: 'shapePolygon'}));
+        const event = {cancelBubble: false};
+
+        act(() => all('Circle')[0].onDragStart?.(event));
+        expect(event.cancelBubble).toBe(true);
+    });
+
+    test('a zone that is chosen stands out, and has a name even when it was never given one', () => {
+        const zone = drawnZone('bar', 100, [], {name: undefined});
+
+        render(layer({decor: [zone], selectedDecorId: 'bar'}));
+        expect(screen.getByText('New zone')).toBeInTheDocument();
+        expect(all('Rect').some(({stroke}) => stroke === '#5B8CFF')).toBe(true);
+    });
+
+    test('a zone without a place of its own can still be chosen, unless it is hidden', () => {
+        const select = vi.fn();
+        const waiting = decor('zone', {id: 'bar', name: 'Bar', zone: {tableIds: [], visible: true, color: '#6366F1'}});
+        const {rerender} = render(layer({decor: [waiting], onDecorSelect: select, selectedDecorId: 'bar'}));
+
+        act(() => object('decor:bar').onTap?.({}));
+        expect(select).toHaveBeenCalledExactlyOnceWith('bar');
+        expect(screen.getByText('Bar')).toBeInTheDocument();
+        rerender(layer({decor: [{...waiting, zone: {...waiting.zone!, visible: false}}]}));
+        expect(screen.queryByText('Bar')).not.toBeInTheDocument();
     });
 });
 
@@ -302,7 +429,6 @@ describe('the canvas around the objects', () => {
     });
 
     test('lets a single wall join other walls without guides', () => {
-        const wall: StructureElement = {id: 'w', type: 'wall', x: 0, y: 300, width: 200, height: 10, rotation: 0, color: '#888888', layer: 1, locked: false};
         const {node, stage} = setup({structureElements: [wall], guideObjects: canvasObjects([], [wall], chairs)});
         const target = node('structure:w');
 
@@ -362,5 +488,10 @@ describe('the canvas around the objects', () => {
         setup({panMode: true, selectedDecorId: 'a', onDecorSelect: vi.fn()});
         expect(object('decor:a').draggable).toBe(false);
         expect(all('Transformer')).toEqual([]);
+    });
+
+    test('outlines objects that stand on each other', () => {
+        setup({collisions: [{key: 'table:a', box: {left: 0, top: 0, width: 10, height: 10}, points: [0, 0, 10, 0, 10, 10]}]});
+        expect(all('Line').map(({points}) => points)).toContainEqual([0, 0, 10, 0, 10, 10]);
     });
 });

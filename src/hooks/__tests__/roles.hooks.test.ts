@@ -5,12 +5,14 @@ import * as roleService from '@/services/roles';
 import {FirestoreServiceError} from '@/services/errors';
 
 import {createWrapper, createTestContext} from './testUtils';
-import {useRole, useRoles, useUpdateRole} from '../roles.hooks';
+import {useCreateRole, useDeleteRole, useRole, useRoles, useUpdateRole} from '../roles.hooks';
 
 vi.mock('@/services/roles', () => ({
     getRole: vi.fn(),
     getRolesByOrganization: vi.fn(),
     updateRole: vi.fn(),
+    createRole: vi.fn(),
+    deleteRole: vi.fn(),
     ensureOrgDefaultRoles: vi.fn(),
     findDefaultRoleByKind: vi.fn(),
 }));
@@ -219,5 +221,46 @@ describe('useUpdateRole', () => {
 
         await waitFor(() => expect(result.current.isError).toBe(true));
         expect(queryClient.getQueryState(['roles', 'organization', 'org-1'])?.isInvalidated).toBeFalsy();
+    });
+});
+describe('adding and deleting a custom role', () => {
+    const {createRole, deleteRole} = vi.mocked(roleService);
+    const sommelier = {name: 'Sommelier', description: '', permissions: {reservations: 1}, capabilities: {}, organizationId: 'org-1', createdBy: 'owner'};
+
+    beforeEach(() => { vi.resetAllMocks(); });
+
+    /** Renders both changes beside a list of roles that has already loaded. */
+    function open() {
+        const {queryClient, Wrapper} = createTestContext();
+
+        queryClient.setQueryData(['roles', 'list', 'org-1'], mockRoles);
+        const {result} = renderHook(() => ({create: useCreateRole(), remove: useDeleteRole()}), {wrapper: Wrapper});
+
+        return {result, isListOutdated: () => queryClient.getQueryState(['roles', 'list', 'org-1'])?.isInvalidated};
+    }
+
+    test('a new role can be given to people at once', async () => {
+        const {result, isListOutdated} = open();
+
+        createRole.mockResolvedValue('role-9');
+        await act(() => expect(result.current.create.mutateAsync(sommelier)).resolves.toBe('role-9'));
+        expect(createRole.mock.lastCall![0]).toEqual(sommelier);
+        expect(isListOutdated()).toBe(true);
+    });
+
+    test('a deleted role is looked up in its own organization and leaves the list', async () => {
+        const {result, isListOutdated} = open();
+
+        await act(() => result.current.remove.mutateAsync({roleId: 'custom-1', orgId: 'org-1'}));
+        expect(deleteRole).toHaveBeenCalledExactlyOnceWith('custom-1', 'org-1');
+        expect(isListOutdated()).toBe(true);
+    });
+
+    test('a role that people still have stays, with the reason', async () => {
+        const {result, isListOutdated} = open();
+
+        deleteRole.mockRejectedValue(new FirestoreServiceError('role-in-use', '2 people have this role.'));
+        await act(() => expect(result.current.remove.mutateAsync({roleId: 'custom-1', orgId: 'org-1'})).rejects.toThrow('2 people have this role.'));
+        expect(isListOutdated()).toBe(false);
     });
 });

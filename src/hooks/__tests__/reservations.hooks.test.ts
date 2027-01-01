@@ -952,3 +952,85 @@ describe('mutation cache invalidation', () => {
         expect(queryState?.isInvalidated).toBe(true);
     });
 });
+
+describe('bookings of events that somebody may not see', () => {
+    const hidden = (answer: object) => {
+        mockUseEventVisibility.mockReturnValue({hidesDrafts: true, isResolved: true});
+        mockUseEvent.mockReturnValue(answer);
+    };
+    const waiting = {data: undefined, isLoading: true, isSuccess: false, isError: false};
+    const seen = {data: {id: 'event-1', status: 'confirmed'}, isLoading: false, isSuccess: true, isError: false};
+
+    beforeEach(() => {
+        vi.resetAllMocks();
+        vi.mocked(reservationService.getReservation).mockResolvedValue(mockReservation);
+        vi.mocked(reservationService.getReservationsByEvent).mockResolvedValue(mockReservations);
+        vi.mocked(reservationService.getReservationsByEventWithStatus).mockResolvedValue(mockReservations);
+    });
+
+    test('one booking shows only once its event is known to be no draft', async () => {
+        hidden(waiting);
+        const {result, rerender} = renderHook(() => useReservation('res-1'), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.isSuccess).toBe(true));
+        expect(result.current.data).toBeNull();
+        hidden({...seen, data: null});
+        rerender();
+        expect(result.current.data).toBeNull();
+        hidden(seen);
+        rerender();
+        expect(result.current.data).toEqual(mockReservation);
+    });
+
+    test('a restaurant booking has no event to wait for', async () => {
+        const dinner = {...mockReservation, eventId: undefined, bookingType: 'service'} as unknown as Reservation;
+
+        hidden(waiting);
+        vi.mocked(reservationService.getReservation).mockResolvedValue(dinner);
+        const {result} = renderHook(() => useReservation('res-1'), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.data).toMatchObject({id: 'res-1', bookingType: 'service'}));
+    });
+
+    test('the list waits with the event, and then shows the bookings', async () => {
+        hidden(waiting);
+        const {result, rerender} = renderHook(() => useReservationsByEvent('event-1', 'org-1'), {wrapper: createWrapper()});
+
+        expect(result.current.isLoading).toBe(true);
+        expect(reservationService.getReservationsByEvent).not.toHaveBeenCalled();
+        hidden(seen);
+        rerender();
+        await waitFor(() => expect(result.current.data).toHaveLength(2));
+    });
+
+    test('the list fails with the event, and trying again asks for the event', async () => {
+        const refetch = vi.fn();
+        const error = new FirestoreServiceError('unavailable', 'No connection');
+
+        hidden({...waiting, isLoading: false, isError: true, error, refetch});
+        const {result} = renderHook(() => useReservationsByEvent('event-1', 'org-1'), {wrapper: createWrapper()});
+
+        expect(result.current).toMatchObject({isError: true, isLoading: false, error});
+        void result.current.refetch();
+        expect(refetch).toHaveBeenCalledOnce();
+    });
+
+    test('a draft has no bookings for them, with and without a status', async () => {
+        hidden({...seen, data: null});
+        const {result} = renderHook(() => ({
+            all: useReservationsByEvent('event-1', 'org-1'), pending: useReservationsByEventWithStatus('event-1', 'pending', 'org-1'),
+        }), {wrapper: createWrapper()});
+
+        await waitFor(() => expect(result.current.all.isSuccess && result.current.pending.isSuccess).toBe(true));
+        expect([result.current.all.data, result.current.pending.data]).toEqual([[], []]);
+    });
+});
+
+test('giving a scheduled booking its table says for which venue, so a table given meanwhile is not replaced', async () => {
+    vi.mocked(reservationService.updateReservation).mockResolvedValue(undefined);
+    const {result} = renderHook(() => useUpdateReservation(), {wrapper: createWrapper()});
+    const assignScheduled = {organizationId: 'org-1', venueId: 'venue-1'};
+
+    await act(() => result.current.mutateAsync({reservationId: 'res-1', data: {tableId: 'table-2'}, assignScheduled}));
+    expect(reservationService.updateReservation).toHaveBeenCalledExactlyOnceWith('res-1', {tableId: 'table-2'}, assignScheduled);
+});

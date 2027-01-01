@@ -55,4 +55,13 @@ describe('getGuestOverview', () => {
     test('handles a day without reservations', () => {
         expect(getGuestOverview([], [], 'UTC', 0)).toMatchObject({total: 0, average: 0, hours: [], busiest: undefined, largest: undefined});
     });
+
+    test('counts the tags, the most common one first, without those of cancelled reservations', () => {
+        const overview = getGuestOverview([
+            service('a', '10:00', 2, {tag: 'Birthday'}), service('b', '11:00', 2, {tag: 'VIP'}), service('c', '12:00', 2, {tag: 'VIP'}),
+            service('d', '13:00', 2, {tag: 'Birthday', status: 'cancelled'}), service('e', '14:00', 2),
+        ], guests, 'UTC', 0);
+
+        expect(overview.tags).toEqual([{tag: 'VIP', count: 2}, {tag: 'Birthday', count: 1}]);
+    });
 });

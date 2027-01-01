@@ -14,3 +14,15 @@ test('moves across month boundaries using local calendar dates', () => {
     fireEvent.click(screen.getByRole('button', {name: 'Previous work day'}));
     expect(change).toHaveBeenLastCalledWith('2026-12-30');
 });
+
+test('takes a date that is typed, and ignores one that is not finished', () => {
+    const change = vi.fn();
+    const {container} = render(<LocalizationProvider dateAdapter={AdapterDayjs}><ReservationWorkDate date='2026-12-31' onChange={change} /></LocalizationProvider>);
+    const input = container.querySelector('input')!;
+
+    fireEvent.change(input, {target: {value: '15/06/2026'}});
+    expect(change).toHaveBeenLastCalledWith('2026-06-15');
+    change.mockClear();
+    fireEvent.change(input, {target: {value: ''}});
+    expect(change).not.toHaveBeenCalled();
+});

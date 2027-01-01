@@ -6,7 +6,7 @@ import {ThemeProvider} from '@utils/mui';
 import BillingPage from '@modules/settings/pages/BillingPage';
 import type {Organization} from '@/types/firestore';
 
-const mocks = vi.hoisted(() => ({useOrganization: vi.fn(), requestPlan: vi.fn(), refetch: vi.fn()}));
+const mocks = vi.hoisted(() => ({useOrganization: vi.fn(), requestPlan: vi.fn(), isSending: false, refetch: vi.fn()}));
 
 vi.mock('@redux/hooks', () => ({useAppSelector: () => ({uid: 'owner-1'})}));
 vi.mock('@/hooks/users.hooks', () => ({
@@ -15,7 +15,7 @@ vi.mock('@/hooks/users.hooks', () => ({
 }));
 vi.mock('@/hooks/organizations.hooks', () => ({
     useOrganization: mocks.useOrganization,
-    useRequestPlan: () => ({mutate: mocks.requestPlan, isPending: false, error: null, reset: vi.fn()}),
+    useRequestPlan: () => ({mutate: mocks.requestPlan, isPending: mocks.isSending, error: null, reset: vi.fn()}),
 }));
 vi.mock('@/hooks/useActiveVenue', () => ({
     useActiveVenue: () => ({venues: [{id: 'v1', organizationId: 'org-1'}, {id: 'v2', organizationId: 'org-1'}], venuesResolved: true}),
@@ -152,5 +152,49 @@ describe('BillingPage', () => {
 
         expect(mocks.refetch).toHaveBeenCalled();
         expect(screen.queryByText('Payment')).not.toBeInTheDocument();
+    });
+
+    test('sends no request when the owner changes their mind', async () => {
+        given({});
+        renderPage();
+        fireEvent.click(screen.getByRole('button', {name: 'Request Basic'}));
+        fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', {name: 'Cancel'}));
+
+        await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+        expect(mocks.requestPlan).not.toHaveBeenCalled();
+    });
+
+    test('follows the light theme, so the plans stay readable on a bright page', () => {
+        /** The colour of the first thing behind the button that has one. */
+        const backgroundOf = (name: string) => {
+            let behind = screen.getByRole('button', {name}).parentElement;
+
+            while (behind && !getComputedStyle(behind).backgroundColor) behind = behind.parentElement;
+
+            return behind && getComputedStyle(behind).backgroundColor;
+        };
+        const dark = renderPage();
+        const inTheDark = backgroundOf('Choose Pro');
+
+        dark.unmount();
+        localStorage.setItem('tabletune.theme', 'light');
+        renderPage();
+        expect(backgroundOf('Choose Pro')).not.toBe(inTheDark);
+        localStorage.clear();
+    });
+
+    test('the request stays open while it is being sent', () => {
+        given({});
+        mocks.isSending = true;
+
+        try {
+            renderPage();
+            fireEvent.click(screen.getByRole('button', {name: 'Choose Pro'}));
+            fireEvent.click(screen.getByRole('button', {name: 'Request Pro'}));
+            fireEvent.keyDown(screen.getByRole('dialog'), {key: 'Escape'});
+            expect(screen.getByRole('dialog')).toBeInTheDocument();
+        } finally {
+            mocks.isSending = false;
+        }
     });
 });

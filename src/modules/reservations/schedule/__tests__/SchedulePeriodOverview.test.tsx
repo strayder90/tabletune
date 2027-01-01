@@ -21,4 +21,13 @@ describe('SchedulePeriodOverview', () => {
         expect(screen.getAllByText('0 guests')[0]).toHaveStyle({color: '#22C55E'});
         expect(screen.getAllByText('0 seated')[0]).toHaveStyle({color: '#F59E0B'});
     });
+
+    test('outlines only the days on which the search found a guest', () => {
+        render(<SchedulePeriodOverview dates={schedulePeriodDates('2026-06-10', 'week')} selectedDate='2026-06-10' reservations={[]} tables={[]}
+            matchedDates={new Set(['2026-06-11'])} onSelect={vi.fn()} />);
+        const outline = (date: string) => getComputedStyle(screen.getByRole('button', {name: `Open ${date}, 0 reservations`})).boxShadow;
+
+        expect(outline('2026-06-11')).toContain('inset');
+        expect(outline('2026-06-10')).not.toContain('inset');
+    });
 });

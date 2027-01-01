@@ -1,4 +1,4 @@
-import {render, screen, fireEvent, waitFor} from '@testing-library/react';
+import {act, render, screen, fireEvent, waitFor} from '@testing-library/react';
 import {describe, expect, test, vi, beforeEach, afterEach} from 'vitest';
 import ErrorState from '@modules/app/components/ErrorState';
 
@@ -161,5 +161,25 @@ describe('ErrorState', () => {
         expect(
             screen.getByText(/couldn't load your data right now/i)
         ).toBeInTheDocument();
+    });
+
+    test.each([['an error', new Error('index missing'), 'index missing'], ['a plain text', 'offline', 'offline']])('copies the details of %s for support and says so', (_, error, text) => {
+        const writeText = vi.fn().mockResolvedValue(undefined);
+
+        vi.useFakeTimers();
+        vi.stubGlobal('navigator', {...window.navigator, clipboard: {writeText}});
+
+        try {
+            render(<ErrorState error={error} />);
+            fireEvent.click(screen.getByRole('button', {name: /show technical details/i}));
+            fireEvent.click(screen.getByRole('button', {name: /copy error/i}));
+            expect(writeText).toHaveBeenCalledWith(text);
+            expect(screen.getByRole('button', {name: 'Copied'})).toBeInTheDocument();
+            act(() => { vi.advanceTimersByTime(2000); });
+            expect(screen.getByRole('button', {name: /copy error/i})).toBeInTheDocument();
+        } finally {
+            vi.unstubAllGlobals();
+            vi.useRealTimers();
+        }
     });
 });

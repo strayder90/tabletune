@@ -113,6 +113,7 @@ function renderComponent(initialEntries: string[] = ['/']) {
                             <Route path='floor-maps/add' element={<FloorMapsPage />} />
                             <Route path='floor-maps/:floorMapId/edit' element={<FloorMapsPage />} />
                             <Route path='floor-maps' element={<FloorMapsPage />} />
+                            <Route path='dashboard' element={<h1>The dashboard</h1>} />
                             <Route path='*' element={<FloorMapsPage />} />
                         </Routes>
                     </ThemeProvider>
@@ -180,6 +181,15 @@ describe('FloorMapsPage', () => {
     // EMPTY state. These rows pin the page half of that contract: the single
     // `isLoading` gate must show the loader, never the empty state, and must not
     // fire the `/edit` not-found redirect before the read has settled.
+
+    test('leads back to the dashboard while the floor maps are loading', () => {
+        mockUseFloorMaps.mockReturnValue(buildMockUseFloorMapsOverrides({
+            floorMapsQuery: {data: undefined, isLoading: true, isError: false, error: null, refetch: vi.fn()},
+        }));
+        renderComponent();
+        fireEvent.click(screen.getByRole('button', {name: 'Go back'}));
+        expect(screen.getByRole('heading', {name: 'The dashboard'})).toBeInTheDocument();
+    });
 
     test('given the org has not resolved yet, when the page renders, then the loader shows instead of the empty state', () => {
         // Exactly what the hook returns during the window: no data, isLoading

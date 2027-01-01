@@ -15,4 +15,9 @@ describe('object groups', () => {
         ]);
         expect(leaveGroups(groups, ['table:2'])).toEqual([groups[0]]);
     });
+
+    test('makes no group of a single object', () => {
+        expect(joinGroup(groups, ['decor:1'], 'c')).toEqual(groups);
+        expect(joinGroup(undefined, ['decor:1'], 'c')).toEqual([]);
+    });
 });

@@ -4,6 +4,7 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {render, screen} from '@testing-library/react';
 import type {PanBoundsConfig, TableShapeProps} from '@modules/floorEditor/types';
 import TableShape from '@modules/floorEditor/components/TableShape';
+import {TABLE_SURFACE} from '@modules/floorEditor/utils/tableUtils';
 /* eslint-enable import/order */
 
 const TABLE_RECT = 'rect';
@@ -42,6 +43,7 @@ function toDataAttrs(props: Record<string, unknown>): Record<string, string> {
 const mockGroupController = {
     // eslint-disable-next-line no-unused-vars
     onDragEnd: null as ((x: number, y: number) => void) | null,
+    dropAt: null as ((target: object) => void) | null,
     onTableClick: null as (() => void) | null,
     onTap: null as (() => void) | null,
     onDragStart: null as (() => void) | null,
@@ -152,6 +154,7 @@ vi.mock('react-konva', () => ({
     Group: ({children, onDragEnd, onClick, onTap, onDragStart, onDragMove, ...props}: Record<string, unknown>) => {
         // Wire up onDragEnd so tests can trigger it
         if (onDragEnd) {
+            mockGroupController.dropAt = (target) => (onDragEnd as (event: {target: object}) => void)({target});
             mockGroupController.onDragEnd = (x: number, y: number) => {
                 // eslint-disable-next-line no-unused-vars
                 (onDragEnd as (e: Record<string, unknown>) => void)({
@@ -224,6 +227,7 @@ vi.mock('react-konva', () => ({
     Rect: createShapeMock('rect', 'konva-rect', konvaMocks.rectNodes),
     Shape: ({sceneFunc: _draw, ...props}: Record<string, unknown>) => React.createElement('seats', toDataAttrs(props)),
     Text: (props: Record<string, unknown>) => React.createElement('text', {'data-testid': 'konva-text', ...toDataAttrs(props)}),
+    Transformer: () => React.createElement('i', {'data-testid': 'resize-handles'}),
 }));
 
 function createTableProps(
@@ -1101,5 +1105,41 @@ describe('TableShape', () => {
             // previewMode still governs listening — read-only does not widen it.
             expect(group).toHaveAttribute('data-listening', 'false');
         });
+    });
+});
+
+describe('a table in the editor', () => {
+    const top = () => document.querySelector(TABLE_RECT)!;
+    const square = (rest: Partial<TableShapeProps['table']> = {}) => createTableProps({shape: 'square', ...rest}, 'occupied');
+
+    test('has the calm colours of the editor, whatever its status, until it is chosen', () => {
+        const {rerender} = render(<TableShape {...square()} editor onEditTable={vi.fn()} onDragEnd={vi.fn()} interactive/>);
+
+        expect(top()).toHaveAttribute('data-stroke', TABLE_SURFACE.stroke);
+        expect(top()).toHaveAttribute('data-fill-linear-gradient-color-stops', `0,${TABLE_SURFACE.top},1,${TABLE_SURFACE.bottom}`);
+        expect(screen.queryByTestId('resize-handles')).not.toBeInTheDocument();
+        rerender(<TableShape {...square()} editor onEditTable={vi.fn()} onDragEnd={vi.fn()} interactive isSelected/>);
+        expect(top()).not.toHaveAttribute('data-stroke', TABLE_SURFACE.stroke);
+        expect(screen.getByTestId('resize-handles')).toBeInTheDocument();
+    });
+
+    test.each([
+        ['locked', {interactive: false}],
+        ['one of several that are chosen', {interactive: true, multiSelection: true}],
+    ])('has no handles when it is %s', (_name, props) => {
+        render(<TableShape {...square()} editor onEditTable={vi.fn()} onDragEnd={vi.fn()} isSelected {...props}/>);
+        expect(screen.queryByTestId('resize-handles')).not.toBeInTheDocument();
+    });
+
+    test('goes back to where it was while a move of several objects is being saved', () => {
+        const onDragEnd = vi.fn();
+        const position = vi.fn();
+
+        render(<TableShape {...square({positionX: null, positionY: null, rotation: null})} editor onDragEnd={onDragEnd} multiSelection/>);
+        mockGroupController.dropAt!({x: () => 200, y: () => 160, position});
+        expect(onDragEnd).toHaveBeenCalledExactlyOnceWith('table-1', 200, 160);
+        expect(position).toHaveBeenCalledExactlyOnceWith({x: 0, y: 0});
+        mockGroupController.onDragMove!(2000, 100);
+        expect(mockGroupController.dragMovePositionMock).toHaveBeenCalledWith({x: 1140, y: 100});
     });
 });

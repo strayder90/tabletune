@@ -2,7 +2,7 @@
 import {Timestamp} from 'firebase/firestore';
 
 type Data = Record<string, unknown>;
-type Filter = {kind: 'where'; field: string; op: string; value: unknown} | {kind: 'orderBy' | 'limit'};
+type Filter = {kind: 'where'; field: string; op: string; value: unknown} | {kind: 'startAfter'; id: string} | {kind: 'orderBy' | 'limit'};
 
 interface Reference {
     path: string;
@@ -29,6 +29,7 @@ interface Follower {
 }
 
 const NOW = Symbol('time of the server');
+const ADDED = Symbol('values added to a list');
 /** The clock of the server is a day behind that of the device: whoever compares the two gets it wrong. */
 const SERVER_IS_BEHIND_MS = 24 * 3_600_000;
 
@@ -56,6 +57,17 @@ function matches({id, data}: Stored, {filters}: Question): boolean {
     });
 }
 
+const isAddition = (value: unknown): value is {[ADDED]: unknown[]} => typeof value === 'object' && value !== null && ADDED in value;
+
+/** A list gets only what it does not hold yet, like the real one. */
+function addTo(list: unknown, {[ADDED]: values}: {[ADDED]: unknown[]}): unknown[] {
+    const known = (Array.isArray(list) ? list : []) as unknown[];
+    const held = new Set(known.map((value) => JSON.stringify(value)));
+
+    return [...known, ...values.filter((value) => !held.has(JSON.stringify(value)))];
+}
+
+const placeOf = (question: Question | Reference) => isReference(question) ? question.path.split('/')[0]! : question.collection;
 const refuse = (code: string) => Object.assign(new Error(code), {code});
 
 /**
@@ -68,7 +80,12 @@ export function createFakeFirestore() {
     let clock = Date.now() - SERVER_IS_BEHIND_MS;
     let isHeld = false;
     let nextId = 0;
+    /** Why every question is refused, and why every save is. */
     let refusal: string | null = null;
+    let saveRefusal: string | null = null;
+    /** The one collection that is refused, if it is not all of them. */
+    let refusedPlace: string | undefined;
+    const refusesRead = (place: string) => refusal && (!refusedPlace || place === refusedPlace);
     /** Runs after the database has accepted a save and before the device hears of it. */
     let onAccepted: (() => void | Promise<void>) | null = null;
     const reads: string[] = [];
@@ -83,11 +100,13 @@ export function createFakeFirestore() {
 
         const range = target.filters.find((filter) => filter.kind === 'where' && ['>=', '<=', '<', '>'].includes(filter.op));
         const order = range && 'field' in range ? range.field : null;
+        const after = target.filters.find((filter) => filter.kind === 'startAfter')?.id;
 
         return [...stored].filter(([path]) => path.startsWith(`${target.collection}/`))
             .map(([path, data]) => ({id: path.split('/')[1]!, data}))
             .filter((item) => matches(item, target))
-            .sort((a, b) => (order ? String(plain(a.data[order])).localeCompare(String(plain(b.data[order]))) : 0) || (a.id < b.id ? -1 : 1));
+            .sort((a, b) => (order ? String(plain(a.data[order])).localeCompare(String(plain(b.data[order]))) : 0) || (a.id < b.id ? -1 : 1))
+            .filter((_item, index, all) => index > all.findIndex(({id}) => id === after));
     }
 
     const documentOf = ({id, data}: Stored) => ({id, exists: () => true, data: () => ({...data}), metadata: {fromCache: false}});
@@ -150,7 +169,11 @@ export function createFakeFirestore() {
 
         for (const [path, data] of changes) {
             if (data) {
-                stored.set(path, Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value === NOW ? Timestamp.fromMillis(clock) : value])));
+                const before = stored.get(path);
+
+                stored.set(path, Object.fromEntries(Object.entries(data).map(([key, value]) => [
+                    key, value === NOW ? Timestamp.fromMillis(clock) : isAddition(value) ? addTo(before?.[key], value) : value,
+                ])));
             } else {
                 stored.delete(path);
             }
@@ -171,7 +194,7 @@ export function createFakeFirestore() {
         return {path: `${place}/${key}`, id: key};
     };
     const getDocs = async (target: Question) => {
-        if (refusal) throw refuse(refusal);
+        if (refusal && refusesRead(target.collection)) throw refuse(refusal);
 
         reads.push(target.collection);
         const docs = answer(target).map((item) => ({...documentOf(item), ref: {path: `${target.collection}/${item.id}`, id: item.id}}));
@@ -179,7 +202,7 @@ export function createFakeFirestore() {
         return {docs, empty: !docs.length, size: docs.length, metadata: {fromCache: false}};
     };
     const getDoc = async (reference: Reference) => {
-        if (refusal) throw refuse(refusal);
+        if (refusal && refusesRead(reference.path.split('/')[0]!)) throw refuse(refusal);
 
         reads.push(reference.path);
 
@@ -187,7 +210,7 @@ export function createFakeFirestore() {
     };
 
     async function runTransaction<T>(_db: unknown, run: (transaction: unknown) => Promise<T>): Promise<T> {
-        if (refusal) throw refuse(refusal);
+        if (saveRefusal) throw refuse(saveRefusal);
 
         // Without an answer the library runs the whole transaction again, although the first one may have been accepted.
         for (let lost = 0; ;) {
@@ -233,32 +256,73 @@ export function createFakeFirestore() {
             where: (field: string, op: string, value: unknown): Filter => ({kind: 'where', field, op, value}),
             orderBy: (): Filter => ({kind: 'orderBy'}),
             limit: (): Filter => ({kind: 'limit'}),
+            startAfter: (last: {id: string}): Filter => ({kind: 'startAfter', id: last.id}),
             documentId: () => '__name__',
             serverTimestamp: () => NOW,
+            arrayUnion: (...values: unknown[]) => ({[ADDED]: values}),
+            getCountFromServer: async (target: Question) => {
+                if (refusal) throw refuse(refusal);
+
+                return {data: () => ({count: answer(target).length})};
+            },
             addDoc: async (target: Question, data: Data) => {
+                if (saveRefusal) throw refuse(saveRefusal);
+
                 const reference = doc(target);
 
                 put(reference.path, data);
 
                 return reference;
             },
-            setDoc: async ({path}: Reference, data: Data) => put(path, data),
+            setDoc: async ({path}: Reference, data: Data, options?: {merge?: boolean}) => {
+                if (saveRefusal) throw refuse(saveRefusal);
+
+                put(path, options?.merge ? {...stored.get(path), ...data} : data);
+            },
             updateDoc: async ({path}: Reference, data: Data) => {
-                if (refusal) throw refuse(refusal);
+                if (saveRefusal) throw refuse(saveRefusal);
 
                 put(path, {...stored.get(path), ...data});
             },
-            deleteDoc: async ({path}: Reference) => put(path, null),
+            deleteDoc: async ({path}: Reference) => {
+                if (saveRefusal) throw refuse(saveRefusal);
+
+                put(path, null);
+            },
             writeBatch: () => {
                 const changes = new Map<string, Data | null>();
 
-                return {delete: ({path}: Reference) => { changes.set(path, null); }, commit: async () => commit(changes)};
+                return {
+                    set: ({path}: Reference, data: Data) => { changes.set(path, data); },
+                    update: ({path}: Reference, data: Data) => {
+                        if (!stored.has(path) && !changes.has(path)) throw refuse('not-found');
+
+                        changes.set(path, {...stored.get(path), ...changes.get(path), ...data});
+                    },
+                    delete: ({path}: Reference) => { changes.set(path, null); },
+                    commit: async () => {
+                        if (saveRefusal) throw refuse(saveRefusal);
+
+                        commit(changes);
+                    },
+                };
             },
             onSnapshot: (question: Question | Reference, _options: unknown, onNext: Follower['onNext'], onError: Follower['onError']) => {
                 const follower: Follower = {question, onNext, onError, told: [], waiting: []};
 
                 followers.add(follower);
-                queueMicrotask(() => { if (followers.has(follower)) report(follower); });
+                queueMicrotask(() => {
+                    if (!followers.has(follower)) return;
+
+                    if (!refusal || !refusesRead(placeOf(question))) {
+                        report(follower);
+
+                        return;
+                    }
+
+                    followers.delete(follower);
+                    onError(refuse(refusal));
+                });
 
                 return () => { followers.delete(follower); };
             },
@@ -291,16 +355,26 @@ export function createFakeFirestore() {
 
             for (const follower of [...followers]) flush(follower);
         },
-        /** Every question and every save is refused from now on, and every listener ends. */
-        refuseAll: (code: string) => {
+        /** Every question and every save is refused from now on, and every listener ends. With a collection: only the questions to that one. */
+        refuseAll: (code: string, place?: string) => {
             refusal = code;
+            refusedPlace = place;
+
+            if (!place) saveRefusal = code;
 
             for (const follower of [...followers]) {
+                if (!refusesRead(placeOf(follower.question))) continue;
+
                 followers.delete(follower);
                 follower.onError(refuse(code));
             }
         },
-        refuseSaves: (code: string | null) => { refusal = code; },
+        refuseSaves: (code: string | null) => { saveRefusal = code; },
+        /** The same for every question. Listeners that are running stay. */
+        refuseReads: (code: string | null) => {
+            refusal = code;
+            refusedPlace = undefined;
+        },
         whenAccepted: (run: typeof onAccepted) => { onAccepted = run; },
     };
 }

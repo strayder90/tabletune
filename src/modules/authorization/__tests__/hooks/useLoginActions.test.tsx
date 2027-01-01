@@ -7,6 +7,22 @@ import {beforeEach, describe, expect, test, vi} from 'vitest';
 import {useLoginActions} from '@modules/authorization/hooks/useLoginActions';
 import AuthenticationReducer from '@redux/authentication/AuthenticationSlice';
 
+const navigation = vi.hoisted(() => ({failure: null as unknown}));
+
+vi.mock('react-router-dom', async (importOriginal) => {
+    const original = await importOriginal<typeof import('react-router-dom')>();
+
+    return {...original, useNavigate: () => {
+        const navigate = original.useNavigate();
+
+        return (...args: [string]) => {
+            if (navigation.failure) throw navigation.failure;
+
+            return navigate(...args);
+        };
+    }};
+});
+
 const service = vi.hoisted(() => ({loginUser: vi.fn(), mapFirebaseUserToAuthUser: vi.fn()}));
 
 vi.mock('@modules/authorization/services/authService', () => ({...service, logoutUser: vi.fn(), subscribeToAuthState: vi.fn()}));
@@ -24,6 +40,7 @@ function setup(state?: unknown) {
 }
 
 beforeEach(() => {
+    navigation.failure = null;
     service.loginUser.mockReset().mockResolvedValue({user});
     service.mapFirebaseUserToAuthUser.mockReset().mockReturnValue(user);
 });
@@ -50,5 +67,25 @@ describe('signing in', () => {
         expect(store.getState().authentication.isAuthenticated).toBe(false);
         await act(() => result.current.submitLogin(values));
         expect(result.current).toMatchObject({path: '/dashboard', serverError: null});
+    });
+
+    // Safari throws this after a hundred changes of the address within half a minute.
+    test.each([
+        ['with its reason', new Error('Attempt to use history.replaceState() more than 100 times'), 'Attempt to use history.replaceState() more than 100 times'],
+        ['without one', 'blocked', 'Unable to sign in. Please try again.'],
+    ])('says so when the browser refuses to open the next page %s', async (_, failure, message) => {
+        const {result} = setup();
+
+        navigation.failure = failure;
+        await act(() => result.current.submitLogin(values));
+        expect(result.current).toMatchObject({path: '/', serverError: message});
+    });
+
+    test('says something useful even when the reason of a failed login has no text', async () => {
+        const {result} = setup();
+
+        service.loginUser.mockRejectedValue(Object.assign(new Error(), {message: undefined}));
+        await act(() => result.current.submitLogin(values));
+        expect(result.current.serverError).toBe('Unable to sign in. Please try again.');
     });
 });

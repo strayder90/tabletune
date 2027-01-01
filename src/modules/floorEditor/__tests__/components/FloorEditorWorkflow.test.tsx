@@ -2,6 +2,7 @@
  * The whole editor at work: the real library, toolbar and property panels around a stand-in for the drawing surface.
  * What a user does on the canvas is played back through the callbacks the canvas receives.
  */
+import {getContrastRatio, ThemeProvider} from '@mui/material/styles';
 import {act, createEvent, fireEvent, render, screen, waitFor, within} from '@testing-library/react';
 import {afterEach, beforeEach, describe, expect, test, vi} from 'vitest';
 
@@ -9,6 +10,7 @@ import type {DecorElement, FloorMap, StructureElement, Table} from '@/types/fire
 import type {FloorCanvasProps} from '@modules/floorEditor/types';
 import FloorEditorShell from '@modules/floorEditor/components/FloorEditorShell';
 import {MAX_TABLES} from '@modules/floorEditor/utils/gridUtils';
+import {lightTheme, theme as darkTheme} from '@utils/mui/theme';
 
 const mocks = vi.hoisted(() => ({
     bits: new Set<string>(), canvas: {} as unknown, draft: [] as unknown, tables: [] as unknown[], tablesFailed: false,
@@ -25,7 +27,10 @@ vi.mock('@modules/floorEditor/components/FloorCanvas', async () => {
         if (props.layoutTables && props.containerWidth === 1) {
             const drawn = mocks.drawnTables < 0 ? props.layoutTables.length : mocks.drawnTables;
 
-            props.stageRef!.current = {find: () => ({length: drawn})} as never;
+            // A real canvas also holds walls and layers, which must not count as tables.
+            const nodes = [{id: () => 'canvas-structure:w'}, ...Array.from({length: drawn}, (_, index) => ({id: () => `canvas-table:${index}`}))];
+
+            props.stageRef!.current = {find: (matches: (node: {id: () => string}) => boolean) => nodes.filter(matches)} as never;
 
             return null;
         }
@@ -609,6 +614,17 @@ describe('saving, exporting and leaving', () => {
         expect(mocks.floorPdf.mock.calls[0][0].map(({title}: {title: string}) => title)).toEqual(['Main – Floor 1', 'Main – Floor 2']);
     });
 
+    test('downloads the floor on screen as a picture, named after the floor', async () => {
+        mocks.floorPng.mockResolvedValue('png');
+        setup();
+        press('Floor menu');
+        fireEvent.mouseEnter(screen.getByRole('menuitem', {name: 'Export as image'}));
+        expect(screen.getByRole('menuitem', {name: 'Export as image'})).toHaveFocus();
+        fireEvent.click(screen.getByRole('menuitem', {name: 'Export as image'}));
+        await waitFor(() => expect(mocks.downloadFile).toHaveBeenCalledWith('png', 'Main', 'png'));
+        expect(mocks.floorPdf).not.toHaveBeenCalled();
+    });
+
     test('says why a picture could not be made', async () => {
         mocks.floorPng.mockRejectedValue(new Error('Canvas is too large'));
         setup();
@@ -681,5 +697,201 @@ describe('access and small screens', () => {
             select();
             expect(open()).toEqual(['false', 'true']);
         }
+    });
+});
+
+describe('typing in the panels', () => {
+    const choose = (label: string, option: string) => {
+        fireEvent.mouseDown(screen.getByRole('combobox', {name: label}));
+        fireEvent.click(screen.getByRole('option', {name: option}));
+    };
+
+    test('renames and resizes the floor, and puts back what is not possible', () => {
+        setup();
+        type('Floor Name', ' Garden ');
+        type('Width', '1200');
+        type('Height', '1000');
+        expect(canvas()).toMatchObject({roomWidth: 1200, roomHeight: 1000});
+        expect(screen.getByLabelText('Floor Name')).toHaveValue('Garden');
+
+        type('Floor Name', ' ');
+        type('Width', '0');
+        type('Height', '12.5');
+        expect(screen.getByLabelText('Floor Name')).toHaveValue('Garden');
+        expect(screen.getByLabelText('Width')).toHaveValue(1200);
+        expect(screen.getByLabelText('Height')).toHaveValue(1000);
+        expect(canvas()).toMatchObject({roomWidth: 1200, roomHeight: 1000});
+    });
+
+    test('hides the floor settings while something is selected, and opens them on request', () => {
+        setup();
+        const settings = () => screen.getByRole('button', {name: /Floor Settings/});
+
+        expect(settings()).toHaveAttribute('aria-expanded', 'true');
+        clickTable('a');
+        expect(settings()).toHaveAttribute('aria-expanded', 'false');
+        fireEvent.click(settings());
+        expect(settings()).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    test('ties a window to a wall, lets go of it, turns it and makes it a door', () => {
+        setup({structureElements: [wall('w', 100, 500), {...wall('g', 150, 500), type: 'window', width: 60}]});
+        clickStructure('g');
+        choose('Wall', 'Wall 1');
+        expect(structures()[1].wallId).toBe('w');
+        choose('Wall', 'None');
+        expect(structures()[1].wallId).toBeUndefined();
+
+        type('Rotation', '30');
+        expect(structures()[1].rotation).toBe(30);
+        choose('Type', 'Door');
+        expect(structures()[1].type).toBe('door');
+        press('Flip hinge');
+        press('Flip hinge');
+        press('Flip side');
+        press('Flip side');
+        expect(structures()[1]).toMatchObject({hinge: 'left', swing: 'up'});
+    });
+
+    test('Enter finishes a number, and a number that stays the same changes nothing', () => {
+        setup({structureElements: [wall('w', 100, 500)], decorElements: [decor('sofa'), decor('shapeText')]});
+        clickStructure('w');
+        const finish = (label: string, value: string) => {
+            const field = screen.getByLabelText<HTMLInputElement>(label);
+
+            act(() => field.focus());
+            fireEvent.change(field, {target: {value}});
+            fireEvent.keyDown(field, {key: 'a'});
+            expect(field).toHaveFocus();
+            fireEvent.keyDown(field, {key: 'Enter'});
+        };
+
+        finish('Length', '300');
+        expect(structures()[0].width).toBe(300);
+        clickDecor('sofa');
+        finish('X', '200');
+        expect(decorations()[0].x).toBe(200);
+        finish('X', '200');
+        clickDecor('shapeText');
+        finish('Font size', '40');
+        expect(decorations()[1].style).toMatchObject({fontSize: 40});
+        finish('Font size', '9000');
+        expect(screen.getByLabelText('Font size')).toHaveValue(40);
+
+        press('Undo');
+        press('Undo');
+        press('Undo');
+        expect(button('Undo')).toBeDisabled();
+        expect(structures()[0].width).toBe(200);
+    });
+
+    test('sets how the text of a label looks', () => {
+        setup({decorElements: [decor('shapeText', {name: 'Entrance'})]});
+        clickDecor('shapeText');
+        choose('Font weight', '700');
+        choose('Text alignment', 'right');
+        expect(decorations()[0].style).toMatchObject({fontWeight: 700, textAlign: 'right'});
+    });
+
+    test('brings an object to the front and sends it back, alone or with others', () => {
+        setup({decorElements: [decor('sofa'), decor('chair')]});
+        const order = () => canvas().objectOrder?.filter((key) => key.startsWith('decor:')).at(-1);
+
+        clickDecor('sofa');
+        press('Bring to front');
+        expect(order()).toBe('decor:sofa');
+        press('Send to back');
+        expect(canvas().objectOrder?.[0]).toBe('decor:sofa');
+
+        fireEvent.keyDown(document.body, {key: 'a', ctrlKey: true});
+        press('Send to back');
+        press('Bring to front');
+        expect(canvas().objectOrder).toHaveLength(4);
+    });
+
+    test('moves one layer up and down, and an empty floor says that it is empty', () => {
+        setup({structureElements: [wall('w', 100, 500)]});
+        press('Layers');
+        const names = () => within(screen.getByRole('list', {name: 'Layers, front to back'})).getAllByRole('listitem').map((item) => item.textContent);
+
+        expect(names()).toEqual(['B', 'A', 'Wall']);
+        press('Bring Wall forward');
+        expect(names()).toEqual(['B', 'Wall', 'A']);
+        press('Send Wall backward');
+        expect(names()).toEqual(['B', 'A', 'Wall']);
+        fireEvent.drop(screen.getAllByRole('listitem')[0]);
+        expect(names()).toEqual(['B', 'A', 'Wall']);
+
+        fireEvent.keyDown(document.body, {key: 'a', ctrlKey: true});
+        fireEvent.keyDown(document.body, {key: 'Delete'});
+        expect(screen.getByText('This floor is empty.')).toBeInTheDocument();
+    });
+
+    test('groups objects, marks them in the layers, and takes the group apart', () => {
+        setup();
+        fireEvent.keyDown(document.body, {key: 'a', ctrlKey: true});
+        press(/^Group/);
+        press('Layers');
+        expect(screen.getAllByTitle('In a group')).toHaveLength(2);
+        fireEvent.keyDown(document.body, {key: 'a', ctrlKey: true});
+        press(/^Ungroup/);
+        expect(screen.queryByTitle('In a group')).not.toBeInTheDocument();
+    });
+});
+
+describe.each([['light', lightTheme], ['dark', darkTheme]])('the library in the %s theme', (_mode, theme) => {
+    test('shows which tool is in use, and its tip is readable', () => {
+        render(<ThemeProvider theme={theme}><FloorEditorShell floorMapId='f' activeMap={map}/></ThemeProvider>);
+        openLibrary('Structure');
+        const line = (name: string) => getComputedStyle(button(name)).borderColor;
+
+        expect(line('Draw wall')).toBe(line('Door'));
+        press('Draw wall');
+        expect(button('Draw wall')).toHaveAttribute('aria-pressed', 'true');
+        expect(line('Draw wall')).not.toBe(line('Door'));
+        const tip = getComputedStyle(screen.getByText(/^Tip:/).parentElement!).color;
+
+        expect(getContrastRatio(tip, theme.palette.backgroundInput)).toBeGreaterThanOrEqual(4.5);
+    });
+});
+
+describe('keys', () => {
+    const key = (name: string, options: object = {}) => fireEvent.keyDown(document.body, {key: name, ...options});
+
+    test('Space moves the floor only while it is held, and lets go when the window loses the focus', () => {
+        setup();
+        key(' ');
+        expect(canvas().panMode).toBe(true);
+        key(' ', {repeat: true});
+        fireEvent.keyUp(document.body, {key: 'a'});
+        expect(canvas().panMode).toBe(true);
+        fireEvent.keyUp(document.body, {key: ' '});
+        expect(canvas().panMode).toBe(false);
+        key(' ');
+        fireEvent.blur(window);
+        expect(canvas().panMode).toBe(false);
+    });
+
+    test('a combination that means nothing here is left to the browser, and so is copying text', () => {
+        setup();
+        expect(key('p', {ctrlKey: true})).toBe(true);
+        expect(key('q')).toBe(true);
+        vi.spyOn(window, 'getSelection').mockReturnValue({toString: () => 'some text'} as Selection);
+        expect(key('c', {ctrlKey: true})).toBe(true);
+    });
+
+    test('nothing can be deleted or copied while a preview is open', () => {
+        setup();
+        key('a', {ctrlKey: true});
+        press('Toggle preview');
+        key('Delete');
+        key('d', {ctrlKey: true});
+        expect(tables()).toHaveLength(2);
+    });
+
+    test('the Pan button does the same as holding Space', () => {
+        setup();
+        press('Pan');
+        expect(canvas().panMode).toBe(true);
     });
 });

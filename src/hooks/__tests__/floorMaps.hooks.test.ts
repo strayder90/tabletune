@@ -3,6 +3,7 @@ import {renderHook, waitFor, act} from '@testing-library/react';
 
 import * as floorMapService from '@/services/floorMaps';
 import {FirestoreServiceError} from '@/services/errors';
+import {duplicateFloorMap} from '@/services/floorPlanPersistence';
 import type {FloorMap} from '@/types/firestore';
 
 import {createWrapper, createTestContext} from './testUtils';
@@ -15,7 +16,10 @@ import {
     useUpdateFloorMap,
     useSetActiveFloorMap,
     useDeleteFloorMap,
+    useDuplicateFloorMap,
 } from '../floorMaps.hooks';
+
+vi.mock('@/services/floorPlanPersistence', () => ({duplicateFloorMap: vi.fn()}));
 
 /** Without a listener, so that these tests are about the plain reads. */
 const refusedWatch = vi.hoisted(() => (_onValue: unknown, onRefused: () => void) => {
@@ -33,6 +37,7 @@ vi.mock('@/services/floorMaps', () => ({
     getActiveFloorMap: vi.fn(),
     createFloorMap: vi.fn(),
     updateFloorMap: vi.fn(),
+    addSecondFloor: vi.fn(),
     setActiveFloorMap: vi.fn(),
     deleteFloorMap: vi.fn(),
 }));
@@ -636,4 +641,30 @@ describe('useFloorMapCount', () => {
         expect(renderHook(() => useFloorMapCount([]), {wrapper: createWrapper()}).result.current).toBe(0);
         expect(renderHook(() => useFloorMapCount(undefined), {wrapper: createWrapper()}).result.current).toBeUndefined();
     });
+});
+
+describe('useDuplicateFloorMap', () => {
+    test('a copy brings new tables along, so both the maps and the tables are read again', async () => {
+        const {queryClient, Wrapper} = createTestContext();
+
+        vi.mocked(duplicateFloorMap).mockResolvedValue('copy');
+        queryClient.setQueryData(['floorMaps', 'list'], []);
+        queryClient.setQueryData(['tables', 'list'], []);
+        const {result} = renderHook(() => useDuplicateFloorMap(), {wrapper: Wrapper});
+
+        await act(() => expect(result.current.mutateAsync({mapId: 'hall', name: 'Hall copy', createdBy: 'mia'})).resolves.toBe('copy'));
+        expect(duplicateFloorMap).toHaveBeenCalledExactlyOnceWith('hall', 'Hall copy', 'mia');
+        expect(queryClient.getQueryState(['floorMaps', 'list'])?.isInvalidated).toBe(true);
+        expect(queryClient.getQueryState(['tables', 'list'])?.isInvalidated).toBe(true);
+    });
+});
+
+test('a second floor is added in its own way, so two people cannot both add one', async () => {
+    const {result} = renderHook(() => useUpdateFloorMap(), {wrapper: createWrapper()});
+    const upstairs = {secondLevel: {backgroundColor: '#ffffff'}} as unknown as Parameters<typeof floorMapService.updateFloorMap>[1];
+
+    vi.mocked(floorMapService.updateFloorMap).mockClear();
+    await act(() => result.current.mutateAsync({mapId: 'hall', data: upstairs}));
+    expect(floorMapService.addSecondFloor).toHaveBeenCalledExactlyOnceWith('hall', upstairs);
+    expect(floorMapService.updateFloorMap).not.toHaveBeenCalled();
 });
