@@ -157,6 +157,12 @@ describe('ReservationsTrendChart', () => {
         }
     );
 
+    test('a week leaves the same space between all of its dates', async () => {
+        const {container} = renderTrend(7, 1280);
+
+        await waitFor(() => expect(tickLabels(container).filter(Boolean)).toEqual(['2026-11-24', '2026-11-26', '2026-11-28', '2026-11-30']));
+    });
+
     test('given a single-day range, when the real chart renders, then its only date stays complete', async () => {
         // GIVEN a one-point trend
         const {container} = renderTrend(1, 375);
@@ -168,6 +174,21 @@ describe('ReservationsTrendChart', () => {
         expect(chartWidth(container)).toBe(375);
         expect(tickLabels(container)).toEqual(['2026-11-30']);
     });
+
+    test.each([{most: 0, labels: ['0', '1', '2', '3', '4', '5']}, {most: 1, labels: ['0', '1']}])(
+        'days with at most $most reservations are counted in whole numbers from zero', async ({most, labels}) => {
+            setViewport(768);
+            const {container} = render(
+                <ThemeProvider>
+                    <ReservationsTrendChart data={buildTrend(7).map((point, index) => ({...point, count: index === 3 ? most : 0}))} />
+                </ThemeProvider>
+            );
+
+            await waitFor(() => expect(Array.from(
+                container.querySelectorAll('.MuiChartsAxis-directionY .MuiChartsAxis-tickLabel')
+            ).map(({textContent}) => textContent)).toEqual(labels));
+        }
+    );
 
     test('given no trend data, when rendered, then the empty state replaces the chart', () => {
         // GIVEN no points and no mock of the chart library

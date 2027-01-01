@@ -4,6 +4,7 @@ import type {
     AnalyticsGuestFrequencyDatum,
     AnalyticsTopGuestDatum,
 } from '@modules/analytics/types';
+import {share} from '@modules/analytics/utils/share';
 import type {ReportBooking} from '@/types/firestore';
 
 const UNKNOWN_GUEST_LABEL = 'Unknown guest';
@@ -13,15 +14,6 @@ const TOP_GUEST_LIMIT = 8;
 /** A few more than are shown, because a guest can be deleted. Few enough for one read. */
 const CANDIDATE_LIMIT = 15;
 const REPEAT_THRESHOLD = 2;
-
-/**
- * Mirrors the canonical `share()` in analyticsAggregations.ts. Importing that
- * helper here would create a module cycle because the canonical mapper calls
- * `buildGuestAnalytics`. Every caller here guarantees a non-zero denominator.
- */
-function share(count: number, total: number): number {
-    return Math.round((count / total) * 1000) / 10;
-}
 
 function guestLabel(guest: AnalyticsGuest): string {
 

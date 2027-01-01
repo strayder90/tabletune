@@ -176,9 +176,9 @@ export async function getReservationsByVenue(venueId: string, organizationId: st
                     if (!made || !(made >= from && made < until)) continue;
                 }
 
-                const {eventId, guestId, guestName, reservedBy} = row;
+                const {eventId, guestId, guestName, reservedBy, date, time, tag} = row;
 
-                result.push({id: item.id, eventId, guestId, guestName, reservedBy, createdAt: createdAt ?? undefined,
+                result.push({id: item.id, eventId, guestId, guestName, reservedBy, date, time, tag, createdAt: createdAt ?? undefined,
                     updatedAt: timestampToDateString(row.updatedAt) ?? undefined} as ReportBooking);
             }
 

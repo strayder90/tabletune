@@ -45,6 +45,9 @@ function model(overrides: Partial<AnalyticsViewModel> = {}): AnalyticsViewModel 
         trend: [{date: '2026-11-16', label: 'Nov 16', count: 5}],
         byStaff: [{uid: 'u-1', label: 'Ada Lovelace', count: 5, share: 100}],
         byEvent: [{eventId: 'event-1', label: 'Friday Night', count: 5}],
+        byHour: [],
+        byWeekday: [],
+        bookingTypes: [],
         teamRows: [{uid: 'u-1', label: 'Ada Lovelace', email: 'ada@example.com', count: 5, share: 100}],
         topGuests: [
             {guestId: 'guest-1', label: 'Ada Lovelace', count: 3, share: 60},

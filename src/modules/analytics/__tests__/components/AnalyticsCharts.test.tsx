@@ -60,6 +60,12 @@ function model(overrides: Partial<AnalyticsViewModel> = {}): AnalyticsViewModel 
             {uid: 'u-1', label: 'Ada Lovelace', email: 'ada@example.com', count: 2, share: 66.7},
             {uid: 'u-2', label: 'Grace Hopper', email: 'grace@example.com', count: 1, share: 33.3},
         ],
+        byHour: [{label: '20:00', count: 2}, {label: '21:00', count: 1}],
+        byWeekday: [{label: 'Fri', count: 3}],
+        bookingTypes: [
+            {key: 'planned', label: 'Planned', count: 2, share: 66.7},
+            {key: 'walkIn', label: 'Walk-in', count: 1, share: 33.3},
+        ],
         topGuests: [],
         guestFrequency: [],
         hasReservations: true,
@@ -74,6 +80,8 @@ function renderCharts(value: AnalyticsViewModel) {
         </ThemeProvider>
     );
 }
+
+const barsOf = (card: string) => within(screen.getByTestId(card)).getByTestId('mock-bar-chart');
 
 function setViewport(width: number): void {
     Object.defineProperty(window, 'matchMedia', {
@@ -100,7 +108,7 @@ describe('AnalyticsCharts', () => {
         setViewport(1024);
     });
 
-    test('given analytics data, when rendered, then all three charts receive their series', () => {
+    test('given analytics data, when rendered, then every chart receives its series', () => {
         // GIVEN a populated analytics view model on a tablet-or-wider screen
         setViewport(1200);
 
@@ -122,11 +130,17 @@ describe('AnalyticsCharts', () => {
         expect(line.getAttribute('data-series')).toContain('[2,0,1]');
         expect(line.getAttribute('data-x-axis')).toContain('2026-11-16');
 
-        const bars = screen.getAllByTestId('mock-bar-chart');
-        expect(bars[0].getAttribute('data-layout')).toBe('horizontal');
-        expect(bars[0].getAttribute('data-y-axis')).toContain('Ada Lovelace');
-        expect(bars[0].getAttribute('data-y-axis')).toContain('"width":96');
-        expect(bars[1].getAttribute('data-series')).toContain('"data":[3]');
+        expect(barsOf('analytics-staff-chart').getAttribute('data-layout')).toBe('horizontal');
+        expect(barsOf('analytics-staff-chart').getAttribute('data-y-axis')).toContain('Ada Lovelace');
+        expect(barsOf('analytics-staff-chart').getAttribute('data-y-axis')).toContain('"width":96');
+        expect(barsOf('analytics-event-chart').getAttribute('data-series')).toContain('"data":[3]');
+        expect(barsOf('analytics-hours-chart').getAttribute('data-series')).toContain('"data":[2,1]');
+        expect(barsOf('analytics-hours-chart').getAttribute('data-x-axis')).toContain('["20:00","21:00"]');
+        expect(barsOf('analytics-weekday-chart').getAttribute('data-x-axis')).toContain('"Fri"');
+        const types = within(screen.getByTestId('analytics-types-chart'));
+
+        expect(types.getByRole('img', {name: 'Booking types: Planned 2, Walk-in 1'}).querySelectorAll('circle')).toHaveLength(2);
+        expect(types.getAllByRole('listitem').map(({textContent}) => textContent)).toEqual(['Planned266.7%', 'Walk-in133.3%']);
     });
 
     test('given a mobile viewport, when rendered, then the staff chart uses compact labels', () => {
@@ -137,8 +151,7 @@ describe('AnalyticsCharts', () => {
         renderCharts(model());
 
         // THEN the horizontal staff chart reserves less width for its labels
-        const bars = screen.getAllByTestId('mock-bar-chart');
-        expect(bars[0].getAttribute('data-y-axis')).toContain('"width":64');
+        expect(barsOf('analytics-staff-chart').getAttribute('data-y-axis')).toContain('"width":64');
     });
 
     test('given no matching reservations, when rendered, then empty chart states replace the series', () => {
@@ -149,18 +162,31 @@ describe('AnalyticsCharts', () => {
             trend: [],
             byStaff: [],
             byEvent: [],
+            byHour: [{label: '20:00', count: 0}],
+            byWeekday: [{label: 'Fri', count: 0}],
+            bookingTypes: [{key: 'planned', label: 'Planned', count: 0, share: 0}, {key: 'walkIn', label: 'Walk-in', count: 0, share: 0}],
             teamRows: [],
         }));
 
         // THEN no chart library components are mounted and a readable empty state is shown
         expect(screen.queryByTestId('mock-line-chart')).not.toBeInTheDocument();
         expect(screen.queryByTestId('mock-bar-chart')).not.toBeInTheDocument();
-        expect(screen.getAllByText('No chart data for the selected filters.')).toHaveLength(3);
+        expect(screen.getAllByText('No chart data for the selected filters.')).toHaveLength(6);
+    });
+
+    test('a venue without walk-in guests gets a closed ring, and still reads that there were none', () => {
+        renderCharts(model({bookingTypes: [
+            {key: 'planned', label: 'Planned', count: 1, share: 100}, {key: 'walkIn', label: 'Walk-in', count: 0, share: 0},
+        ]}));
+        const ring = screen.getByRole('img', {name: 'Booking types: Planned 1, Walk-in 0'});
+
+        expect([...ring.querySelectorAll('circle')].map((arc) => arc.getAttribute('stroke-dasharray'))).toEqual(['100 0']);
+        expect(screen.getByText('Walk-in').closest('li')).toHaveTextContent('Walk-in00.0%');
     });
 
     test('a large team is shown in pages of seven', () => {
         const byStaff = Array.from({length: 8}, (_, index) => ({uid: `u-${index}`, label: `Person ${index + 1}`, count: 8 - index, share: 10}));
-        const names = () => screen.getAllByTestId('mock-bar-chart').map((chart) => chart.getAttribute('data-y-axis')).join();
+        const names = () => barsOf('analytics-staff-chart').getAttribute('data-y-axis');
 
         renderCharts(model({byStaff}));
         expect(names()).toContain('Person 7');
