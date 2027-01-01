@@ -337,12 +337,12 @@ describe('reservations service', () => {
         const created = {start: '2026-06-01', end: '2026-06-30'};
 
         test('asks for event bookings alone, made on these days in the calendar of the venue', async () => {
-            const booking = {eventId, venueId, guestId: 'g1', reservedBy: 'u1', notes: 'Window seat'};
+            const booking = {eventId, venueId, guestId: 'g1', reservedBy: 'u1', date: '2026-06-05', time: '21:00', tag: 'Walk-in', notes: 'Window seat'};
             firestoreModuleMocks.getDocsMock.mockResolvedValue({docs: [{id: 'event-1', data: () => booking}]});
 
             // Only what a report needs is kept: a year of bookings stays in memory.
             expect(await getReservationsByVenue(venueId, 'org-1', {...created, timeZone: 'Asia/Tokyo'}))
-                .toEqual([{id: 'event-1', eventId, guestId: 'g1', reservedBy: 'u1'}]);
+                .toEqual([{id: 'event-1', eventId, guestId: 'g1', reservedBy: 'u1', date: '2026-06-05', time: '21:00', tag: 'Walk-in'}]);
             expect(new Set(firestoreModuleMocks.whereMock.mock.calls)).toEqual(new Set([
                 ['organizationId', '==', 'org-1'],
                 ['venueId', '==', venueId],

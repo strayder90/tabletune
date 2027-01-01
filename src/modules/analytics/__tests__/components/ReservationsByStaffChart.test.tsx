@@ -130,6 +130,12 @@ describe('ReservationsByStaffChart', () => {
         expect(labels).toContain('3');
     });
 
+    test('a team without any reservation reads from 0 up in whole numbers, and never 0.000000', async () => {
+        const {container} = renderStaff([0, 0, 0]);
+
+        await waitFor(() => expect(valueTickLabels(container)).toEqual(['0', '1', '2', '3', '4', '5']));
+    });
+
     test('given no staff data, when rendered, then the empty state replaces the chart', () => {
         // GIVEN an empty staff breakdown and no mocked chart library
         const {container} = render(

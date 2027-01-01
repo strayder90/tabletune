@@ -680,7 +680,7 @@ export interface Reservation {
 }
 
 /** What a report needs to know of an event booking. A year of them stays in memory, so the rest is left out. */
-export type ReportBooking = Pick<Reservation, 'id' | 'eventId' | 'guestId' | 'guestName' | 'reservedBy' | 'createdAt' | 'updatedAt'>;
+export type ReportBooking = Pick<Reservation, 'id' | 'eventId' | 'guestId' | 'guestName' | 'reservedBy' | 'createdAt' | 'updatedAt' | 'date' | 'time' | 'tag'>;
 
 /** Whole days in the calendar of a venue, both included. */
 export interface VenueDays {

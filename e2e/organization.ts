@@ -80,6 +80,8 @@ interface BookingOptions {
     /** Books for this event instead of for the restaurant. */
     eventId?: string;
     phoneNumber?: string;
+    /** Such as `Walk-in`. */
+    tag?: string;
     /** Id of the team member who took the booking; the owner unless named. */
     takenBy?: string;
     /** For a second booking of somebody who is already in the guest book. */
@@ -249,7 +251,7 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
         },
         cancelEvent: async (eventId) => { await db.doc(`events/${eventId}`).update({status: 'cancelled', updatedAt: Timestamp.now()}); },
 
-        book: async (guest, {status = 'confirmed', tableId: at = tableId, guestsCount = 2, startsIn = 0, lasts = 2, createdIn = 0, eventId, phoneNumber, takenBy = organizationId, guestId = randomUUID()} = {}) => {
+        book: async (guest, {status = 'confirmed', tableId: at = tableId, guestsCount = 2, startsIn = 0, lasts = 2, createdIn = 0, eventId, phoneNumber, tag = null, takenBy = organizationId, guestId = randomUUID()} = {}) => {
             const reservation = db.collection('reservations').doc();
             const [firstName, lastName] = guest.split(' ');
             const startsAt = Date.now() + startsIn * HOUR;
@@ -261,7 +263,7 @@ export async function openRestaurant({isNew = false} = {}): Promise<Restaurant> 
 
             await db.doc(`guestProfiles/${guestId}`).set({organizationId, firstName, lastName, email: '', phoneNumber: phoneNumber ?? null, notes: '', tags: [], ...dates()});
             await reservation.set({...kind, organizationId, venueId, status, guestId, guestName: {firstName, lastName}, tableId: at, guestsCount, deposit: 0, depositCurrency: '', notes: '',
-                tag: null, reservedBy: takenBy, createdBy: takenBy, ...dates(), createdAt: Timestamp.fromMillis(Date.now() + createdIn * HOUR)});
+                tag, reservedBy: takenBy, createdBy: takenBy, ...dates(), createdAt: Timestamp.fromMillis(Date.now() + createdIn * HOUR)});
 
             return reservation.id;
         },

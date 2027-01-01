@@ -1,5 +1,6 @@
 # Page: Analytics & Reports
 
+> Changed 2027-01-01: three more charts (*Peak Reservation Hours*, *Reservations by Day*, *Booking Types*), and every chart counts in whole numbers from zero.
 > Changed 2026-12-30: long periods are read month by month, restaurant bookings stay in the database, and days follow the time zone of the venue. See [Phase 6](../performance/phase-6-results.md).
 > Last verified: 2026-11-24 — new `/analytics` page, `analytics.view` capability, drawer entry, additive Guests section, full-width trend dates, an unheaded but accessible Guests region, page-local role-aware Venue scoping, compact filter controls aligned with `/operations/reservations`, a venue roster that includes the selected venue's active owner by UID, and the standard shared-shell header back arrow plus a single mobile-gated four-section bottom bar. Desktop list filters now open themed MUI menus; the mobile bottom sheet keeps its native touch pickers.
 > 2026-11-29 additive check: Team performance search now has the shared `Clear search` end adornment on both viewports; page reset on search change is unchanged and no field/control count changed.
@@ -89,7 +90,11 @@ is about 17,000 of them. What saved totals would take is in [Phase 6](../perform
    On **xs (< 600px)** only the *Top Creator* tile is rendered; *Total Reservations*, *Active Team Members*, and
    *Average per Day* are hidden on mobile (`display: none` below `sm`) and remain visible at **sm+**. All charts (Trend,
    Users, Events, Guests) and Team Performance remain visible on mobile.
-3. **Charts** — *Reservations Trend* (zero-filled line chart, one point per day in the range), *Users* (`analytics-staff-chart`, horizontal bar chart; always lists every active user assigned to the selected venue plus its active owner matched by UID, including members with 0 matching reservations, and keeps an `Unknown` bucket for reservation owners outside the roster), and *Events* (bar chart; only events with at least one matching reservation). Each empty series shows "No chart data for the selected filters." instead of an empty axis. Trend x-axis labels always show complete `YYYY-MM-DD` values — including the rightmost date — with no ellipsis: the chart reserves right-hand space and caps visible labels at 3 (mobile), 6 (tablet) or 12 (desktop), preserving the first and last dates. **Users**, **Top Guests**, and **Repeat vs One-time Guests** horizontal charts show up to **7 rows per page** with pagination when more rows exist; they use tighter band widths/margins to give the plot more room.
+3. **Charts** — in this order, two side by side at `lg+`: the trend and the peak hours, the days and the booking types, the users and the events.
+   *Peak Reservation Hours* (`analytics-hours-chart`), *Reservations by Day* (`analytics-weekday-chart`) and *Booking Types*
+   (`analytics-types-chart`, a ring with numbers and shares) show "No chart data for the selected filters." when nothing matches.
+   Every axis that counts comes from `countAxis()` in `styles/charts.styles.ts`: whole numbers from 0, and 0 to 5 when there is nothing to
+   count. The ring is drawn by hand in `BookingTypesChart`, because the pie of the chart library would be one more download. *Reservations Trend* (zero-filled line chart, one point per day in the range), *Users* (`analytics-staff-chart`, horizontal bar chart; always lists every active user assigned to the selected venue plus its active owner matched by UID, including members with 0 matching reservations, and keeps an `Unknown` bucket for reservation owners outside the roster), and *Events* (bar chart; only events with at least one matching reservation). Each empty series shows "No chart data for the selected filters." instead of an empty axis. Trend x-axis labels always show complete `YYYY-MM-DD` values — including the rightmost date — with no ellipsis: the chart reserves right-hand space and caps visible labels at 3 (mobile), 6 (tablet) or 12 (desktop), preserving the first and last dates. **Users**, **Top Guests**, and **Repeat vs One-time Guests** horizontal charts show up to **7 rows per page** with pagination when more rows exist; they use tighter band widths/margins to give the plot more room.
 4. **Team performance** (`analytics-team-table` on desktop / `analytics-team-cards` on mobile) — one row per active roster member, including members with zero bookings. Search filters by label or email and uses the shared compact search field style (icon + rounded input, matching the Reservations search). Desktop columns (Staff Member / Reservations / Share) are sortable with `TableSortLabel`, `aria-sort`, and **light row dividers** (`rgba(255,255,255,0.08)`) consistent with other analytics/data tables; ties break by label then UID, and tie-breakers stay ascending even when the primary sort is descending. Mobile uses a "Sort by" select and numeric percentage text instead of a MUI `<Table>`, shows **up to 5 cards per page** with pagination when more than 5 match; on **desktop** the table shows **up to 10 rows per page** with pagination when more than 10 match. Both views reset to page 1 on search/sort/filter changes. The search field now receives the end adornment from
 `renderClearSearchAdornment` (`src/utils/mui/clearSearchAdornment.tsx`) through its existing `slotProps.input`: a
 native `IconButton` named `Clear search` appears only for a strict non-empty value (whitespace is non-empty), clears
@@ -132,7 +137,12 @@ working days: a booking written down at 01:00 counts on the new day, also while 
 Implemented by `buildAnalyticsViewModel` in `src/modules/analytics/utils/analyticsAggregations.ts`:
 
 - **Count basis:** `Reservation.createdAt` (ISO string → day in the time zone of the venue), inclusive of both range ends. The
-  reservation's own `date` field is **not** used.
+  reservation's own `date` never decides whether it counts; it only groups the chart of days.
+- **What guests are booked for:** `buildBookingPatterns` (`utils/bookingPatterns.ts`) counts the same bookings as every other section, those
+  *made* in the period, by the `date` and `time` the guests are booked for. Both are clocks at the venue already. The hours run from 06:00
+  to 05:00, so that one night stays together; the week from Monday to Sunday. A booking without a usable day or time is left out of that
+  chart only.
+- **Booking types:** the tag `Walk-in` makes a walk-in, as on the Overview. Every other booking was planned.
 - **Attribution identity:** `Reservation.reservedBy` (the "Reserved by" user the reservation belongs to), **not**
   `createdBy` (the immutable UID of whoever created the document). The Users chart, *Top Creator* card, and team rows
   attribute by `reservedBy`; the reservations table's *Creator* column still shows `createdBy`.
@@ -201,8 +211,9 @@ A selected venue that is no longer in the role-aware list (a stale `venueId`) re
   within its card. Below `lg` they stack at full width.
 - Guest cards stack on mobile and use two columns at `lg+`; every guest section spans use `minWidth: 0` and theme
   palette tokens only.
-- The trend chart reserves 48px of right-hand margin and filters its x-axis to at most 3 labels on mobile, 6 on tablet,
-  and 12 on desktop, so full dates never truncate or overflow at 320/375/768/1280px.
+- The trend chart reserves 48px of right-hand margin and writes at most 3 dates on mobile and 6 from `sm` up, in equal
+  steps back from the last day, so full dates never truncate or overflow at 320/375/768/1280px. The hours are written every 6 on mobile and
+  every 3 from `sm` up.
 - The page uses the shared shell (`PageShell` → `PageHeader` → `PageScrollArea`) with the filter bar in the header's
   `tools` slot and the standard back arrow (`Go back`, navigating one step back); see
   [Shared Page Shell](../features/shared-page-shell.md).
@@ -224,7 +235,7 @@ A selected venue that is no longer in the role-aware list (a stale `venueId`) re
 - `src/modules/analytics/utils/analyticsGuestAggregations.ts` (`buildGuestAnalytics`) — guest join and two series.
 - `src/modules/analytics/components/` — `AnalyticsFilterBar` (mode-aware native/MUI list filters + shared compact field
   `sx`; `useNativeSelect` defaults to `true` for the mobile sheet and is `false` for the desktop header),
-  `SummaryCards`, `AnalyticsCharts`, `TeamPerformanceTable`, and `GuestAnalyticsCharts`.
+  `SummaryCards`, `AnalyticsCharts`, `BookingTypesChart`, `ChartCard` (the frame of every chart), `TeamPerformanceTable`, and `GuestAnalyticsCharts`.
 - `src/modules/analytics/types.ts` — view-model and filter contracts, including `AnalyticsFilters.venueId`,
   `AnalyticsVenueScope`, and the shared `AnalyticsFilterBarProps` with its `useNativeSelect` mode flag.
 

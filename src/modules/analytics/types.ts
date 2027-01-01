@@ -63,6 +63,27 @@ export interface AnalyticsEventDatum {
     count: number;
 }
 
+/** Bookings of one hour of the day or one day of the week. */
+export interface AnalyticsCountDatum {
+    label: string;
+    count: number;
+}
+
+export interface AnalyticsBookingTypeDatum extends AnalyticsCountDatum {
+    key: 'planned' | 'walkIn';
+    /** Already a percentage (0–100). */
+    share: number;
+}
+
+/** What guests are booked for, and not when somebody wrote the booking down. */
+export interface AnalyticsBookingPatterns {
+    /** All 24 hours, from 06:00 on, so that one night stays together. */
+    byHour: AnalyticsCountDatum[];
+    /** Monday to Sunday. */
+    byWeekday: AnalyticsCountDatum[];
+    bookingTypes: AnalyticsBookingTypeDatum[];
+}
+
 export interface AnalyticsTeamRow {
     uid: string;
     label: string;
@@ -110,7 +131,7 @@ export interface AnalyticsSummary {
     topCreator: AnalyticsTopCreator | null;
 }
 
-export interface AnalyticsViewModel extends AnalyticsGuestAnalytics {
+export interface AnalyticsViewModel extends AnalyticsGuestAnalytics, AnalyticsBookingPatterns {
     range: AnalyticsDateRange;
     summary: AnalyticsSummary;
     trend: AnalyticsTrendPoint[];
@@ -144,6 +165,8 @@ export interface AnalyticsFilterBarProps {
 export interface AnalyticsChartCardProps {
     testId: string;
     title: string;
+    /** One line about what is counted. */
+    subtitle?: string;
     children: React.ReactNode;
     /** Vertically centers the card body within the card's remaining height; defaults to false. */
     centerContent?: boolean;

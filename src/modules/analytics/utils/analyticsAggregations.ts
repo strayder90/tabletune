@@ -3,6 +3,8 @@ import dayjs from 'dayjs';
 import {ANALYTICS_ALL_EVENTS} from '@modules/analytics/types';
 import {createDayFinder} from '@modules/analytics/utils/analyticsDates';
 import {buildGuestAnalytics} from '@modules/analytics/utils/analyticsGuestAggregations';
+import {buildBookingPatterns} from '@modules/analytics/utils/bookingPatterns';
+import {share} from '@modules/analytics/utils/share';
 import type {
     AnalyticsDateRange,
     AnalyticsEventDatum,
@@ -20,14 +22,6 @@ const UNKNOWN_EVENT_LABEL = 'Unknown event';
 
 function userLabel(user: AppUser): string {
     return `${user.firstName} ${user.lastName}`.trim() || user.email || user.id;
-}
-
-function share(count: number, total: number): number {
-    if (total === 0) {
-        return 0;
-    }
-
-    return Math.round((count / total) * 1000) / 10;
 }
 
 function compareCounts(
@@ -167,6 +161,7 @@ export function buildAnalyticsViewModel(
 
     return {
         ...guestAnalytics,
+        ...buildBookingPatterns(reservations),
         range,
         summary: {
             totalReservations: total,

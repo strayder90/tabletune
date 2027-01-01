@@ -1,137 +1,47 @@
 import React, {useEffect, useMemo, useState} from 'react';
-import {Box, Pagination, Paper, Typography, useMediaQuery} from '@mui/material';
+import {Box, Pagination, useMediaQuery} from '@mui/material';
 import {useTheme} from '@mui/material/styles';
-import type {Theme} from '@mui/material/styles';
 import {BarChart} from '@mui/x-charts/BarChart';
 import {LineChart} from '@mui/x-charts/LineChart';
-import {chartsTooltipClasses} from '@mui/x-charts';
 
+import BookingTypesChart from '@modules/analytics/components/BookingTypesChart';
+import ChartCard, {ChartEmpty} from '@modules/analytics/components/ChartCard';
+import {axisLabelStyle, chartSx, countAxis, tickLabelStyle} from '@modules/analytics/styles/charts.styles';
 import type {
-    AnalyticsChartCardProps,
-    AnalyticsEventDatum,
+    AnalyticsCountDatum,
     AnalyticsStaffDatum,
     AnalyticsTrendPoint,
     AnalyticsViewModel,
 } from '@modules/analytics/types';
 
-export const EMPTY_MESSAGE = 'No chart data for the selected filters.';
-
-export function chartSx(theme: Theme) {
-    return {
-        width: '100%',
-        minWidth: 0,
-        [`& .${chartsTooltipClasses.paper}`]: {
-            backgroundColor: 'backgroundSurfaceLight',
-            color: 'text.primary',
-            border: '1px solid',
-            borderColor: 'borderPrimary',
-        },
-        [`& .${chartsTooltipClasses.cell}`]: {
-            color: 'text.primary',
-        },
-        [`& .${chartsTooltipClasses.valueCell}`]: {
-            color: theme.palette.text.primary,
-        },
-    };
-}
-
-function tickLabelStyle(theme: Theme) {
-    return {fill: theme.palette.text.secondary, fontSize: 11};
-}
-
-function reservationsAxis(theme: Theme) {
-    return {
-        tickLabelStyle: tickLabelStyle(theme),
-        label: 'Reservations',
-        labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},
-    };
-}
-
-export function ChartCard({testId, title, children, centerContent = false}: AnalyticsChartCardProps): React.JSX.Element {
-    return (
-        <Paper
-            elevation={0}
-            data-testid={testId}
-            sx={{
-                p: 2,
-                minWidth: 0,
-                borderRadius: 2.5,
-                border: '1px solid',
-                borderColor: 'borderPrimary',
-                backgroundColor: 'backgroundSurface',
-                height: '100%',
-                ...(centerContent ? {display: 'flex', flexDirection: 'column'} : {}),
-            }}
-        >
-            <Typography variant='subtitle1' sx={{color: 'text.primary', fontWeight: 700, mb: 1}}>
-                {title}
-            </Typography>
-            <Box
-                sx={{
-                    width: '100%',
-                    minWidth: 0,
-                    ...(centerContent
-                        ? {flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center'}
-                        : {}),
-                }}
-            >
-                {children}
-            </Box>
-        </Paper>
-    );
-}
-
-export function ChartEmpty(): React.JSX.Element {
-    return (
-        <Box
-            sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                minHeight: 160,
-                px: 2,
-                textAlign: 'center',
-            }}
-        >
-            <Typography variant='body2' sx={{color: 'text.secondary'}}>
-                {EMPTY_MESSAGE}
-            </Typography>
-        </Box>
-    );
-}
-
 export function ReservationsTrendChart({data}: {data: AnalyticsTrendPoint[]}): React.JSX.Element {
     const theme = useTheme();
     const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-    const isWide = useMediaQuery(theme.breakpoints.up('lg'));
 
     if (data.length === 0) {
         return <ChartEmpty />;
     }
 
-    const labelCount = Math.min(data.length, isMobile ? 3 : isWide ? 12 : 6);
-    const labelIndices = new Set(
-        data.length === 1
-            ? [0]
-            : Array.from({length: labelCount}, (_unused, index) =>
-                Math.round(index * (data.length - 1) / (labelCount - 1)))
-    );
+    // Counted back from the last day in equal steps, so no single date is left out between two others.
+    const last = data.length - 1;
+    const step = Math.max(1, Math.ceil(last / (isMobile ? 2 : 5)));
     const tickStyle = tickLabelStyle(theme);
 
     return (
         <LineChart
             height={320}
+            hideLegend
             margin={{right: 48}}
             sx={chartSx(theme)}
             xAxis={[{
                 data: data.map((point) => point.date),
                 scaleType: 'point',
-                tickLabelInterval: (_value, index) => labelIndices.has(index),
+                tickLabelInterval: (_value, index) => (last - index) % step === 0,
                 tickLabelStyle: tickStyle,
                 label: 'Date',
-                labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},
+                labelStyle: axisLabelStyle(theme),
             }]}
-            yAxis={[reservationsAxis(theme)]}
+            yAxis={[countAxis(theme, 'Reservations', data.map((point) => point.count))]}
             series={[{
                 data: data.map((point) => point.count),
                 label: 'Reservations',
@@ -143,11 +53,10 @@ export function ReservationsTrendChart({data}: {data: AnalyticsTrendPoint[]}): R
     );
 }
 
-export function HorizontalCountChart({data, countLabel, ariaLabel, integerTicks = false}: {
-    data: ReadonlyArray<{label: string; count: number}>;
+export function HorizontalCountChart({data, countLabel, ariaLabel}: {
+    data: readonly AnalyticsCountDatum[];
     countLabel: string;
     ariaLabel?: string;
-    integerTicks?: boolean;
 }): React.JSX.Element {
     const theme = useTheme();
     const isTabletOrWider = useMediaQuery(theme.breakpoints.up('sm'));
@@ -164,7 +73,6 @@ export function HorizontalCountChart({data, countLabel, ariaLabel, integerTicks 
     if (data.length === 0) return <ChartEmpty />;
 
     const tickStyle = tickLabelStyle(theme);
-    const maxCount = pagedData.reduce((max, point) => Math.max(max, point.count), 0);
 
     return (
         <Box sx={{width: '100%', minWidth: 0}}>
@@ -181,12 +89,7 @@ export function HorizontalCountChart({data, countLabel, ariaLabel, integerTicks 
                     width: isTabletOrWider ? 96 : 64,
                     tickLabelStyle: tickStyle,
                 }]}
-                xAxis={[{
-                    ...(integerTicks ? {tickMinStep: Math.max(1, Math.ceil(maxCount / 5))} : {}),
-                    tickLabelStyle: tickStyle,
-                    label: countLabel,
-                    labelStyle: {fill: theme.palette.text.secondary, fontSize: 12},
-                }]}
+                xAxis={[countAxis(theme, countLabel, pagedData.map((point) => point.count))]}
                 series={[{
                     data: pagedData.map((point) => point.count),
                     label: countLabel,
@@ -204,39 +107,45 @@ export function HorizontalCountChart({data, countLabel, ariaLabel, integerTicks 
 }
 
 export function ReservationsByStaffChart({data}: {data: AnalyticsStaffDatum[]}) {
-    return <HorizontalCountChart data={data} countLabel='Reservations' integerTicks />;
+    return <HorizontalCountChart data={data} countLabel='Reservations' />;
 }
 
-export function ReservationsByEventChart({data}: {data: AnalyticsEventDatum[]}): React.JSX.Element {
+/** Reservations as columns: for each event, each day of the week or each hour. */
+function ColumnCountChart({data, color, labelEvery = 1}: {
+    data: readonly AnalyticsCountDatum[];
+    color: string;
+    /** Writes only every so many labels, where there is no room for all. */
+    labelEvery?: number;
+}): React.JSX.Element {
     const theme = useTheme();
+    const counts = data.map((point) => point.count);
 
-    if (data.length === 0) {
-        return <ChartEmpty />;
-    }
-
-    const tickStyle = tickLabelStyle(theme);
+    if (!counts.some(Boolean)) return <ChartEmpty />;
 
     return (
         <BarChart
             height={320}
             sx={chartSx(theme)}
+            hideLegend
+            borderRadius={4}
             xAxis={[{
                 data: data.map((point) => point.label),
                 scaleType: 'band',
-                tickLabelStyle: tickStyle,
+                categoryGapRatio: 0.4,
+                tickLabelInterval: (_value, index) => index % labelEvery === 0,
+                tickLabelStyle: tickLabelStyle(theme),
             }]}
-            yAxis={[reservationsAxis(theme)]}
-            series={[{
-                data: data.map((point) => point.count),
-                label: 'Reservations',
-                color: theme.palette.success.main,
-            }]}
+            yAxis={[countAxis(theme, 'Reservations', counts)]}
+            series={[{data: counts, label: 'Reservations', color}]}
             grid={{horizontal: true}}
         />
     );
 }
 
 function AnalyticsCharts({model}: {model: AnalyticsViewModel}): React.JSX.Element {
+    const {breakpoints, palette} = useTheme();
+    const isMobile = useMediaQuery(breakpoints.down('sm'));
+
     return (
         <Box
             sx={{
@@ -246,21 +155,24 @@ function AnalyticsCharts({model}: {model: AnalyticsViewModel}): React.JSX.Elemen
                 minWidth: 0,
             }}
         >
-            <Box sx={{gridColumn: {xs: 'auto', lg: '1 / -1'}, minWidth: 0}}>
-                <ChartCard testId='analytics-trend-chart' title='Reservations Trend'>
-                    <ReservationsTrendChart data={model.trend} />
-                </ChartCard>
-            </Box>
-            <Box sx={{minWidth: 0}}>
-                <ChartCard testId='analytics-staff-chart' title='Users' centerContent>
-                    <ReservationsByStaffChart data={model.byStaff} />
-                </ChartCard>
-            </Box>
-            <Box sx={{minWidth: 0}}>
-                <ChartCard testId='analytics-event-chart' title='Events'>
-                    <ReservationsByEventChart data={model.byEvent} />
-                </ChartCard>
-            </Box>
+            <ChartCard testId='analytics-trend-chart' title='Reservations Trend' subtitle='Reservations made each day'>
+                <ReservationsTrendChart data={model.trend} />
+            </ChartCard>
+            <ChartCard testId='analytics-hours-chart' title='Peak Reservation Hours' subtitle='The hours guests are booked for' centerContent>
+                <ColumnCountChart data={model.byHour} color={palette.secondary.main} labelEvery={isMobile ? 6 : 3} />
+            </ChartCard>
+            <ChartCard testId='analytics-weekday-chart' title='Reservations by Day' subtitle='The days of the week guests are booked for' centerContent>
+                <ColumnCountChart data={model.byWeekday} color={palette.info.main} />
+            </ChartCard>
+            <ChartCard testId='analytics-types-chart' title='Booking Types' subtitle='Planned reservations and walk-in guests' centerContent>
+                <BookingTypesChart data={model.bookingTypes} />
+            </ChartCard>
+            <ChartCard testId='analytics-staff-chart' title='Users' centerContent>
+                <ReservationsByStaffChart data={model.byStaff} />
+            </ChartCard>
+            <ChartCard testId='analytics-event-chart' title='Events' centerContent>
+                <ColumnCountChart data={model.byEvent} color={palette.success.main} />
+            </ChartCard>
         </Box>
     );
 }

@@ -1,7 +1,8 @@
 import React from 'react';
 import {Box} from '@mui/material';
 
-import {ChartCard, HorizontalCountChart} from '@modules/analytics/components/AnalyticsCharts';
+import {HorizontalCountChart} from '@modules/analytics/components/AnalyticsCharts';
+import ChartCard from '@modules/analytics/components/ChartCard';
 import type {
     AnalyticsViewModel,
 } from '@modules/analytics/types';
